@@ -22,19 +22,36 @@ const NEIGHBORS: Array[TileSet.CellNeighbor] = [
 	TileSet.CELL_NEIGHBOR_BOTTOM_RIGHT_CORNER,
 ]
 const BUILDINGS: Array[Dictionary] = [
-	{"name": "Centro de Expediciones", "path": "res://assets/art/kingdom/Froslia/Edificios/Centro de Expediciones.png", "position": Vector2(-320.0, -240.0), "target_size": Vector2(136.0, 120.0)},
-	{"name": "Escuela", "path": "res://assets/art/kingdom/Froslia/Edificios/Escuela.png", "position": Vector2(0.0, -400.0), "target_size": Vector2(132.0, 112.0)},
-	{"name": "Cuartel de la Guardia", "path": "res://assets/art/kingdom/Froslia/Edificios/Cuartel_de_la_Guardia.png", "position": Vector2(320.0, -240.0), "target_size": Vector2(132.0, 112.0)},
+	{"id":"centro_expediciones","name": "Centro de Expediciones", "path": "res://assets/art/kingdom/Froslia/Edificios/Centro de Expediciones.png", "position": Vector2(-320.0, -240.0), "target_size": Vector2(136.0, 120.0)},
+	{"id":"escuela","name": "Escuela", "path": "res://assets/art/kingdom/Froslia/Edificios/Escuela.png", "position": Vector2(0.0, -400.0), "target_size": Vector2(132.0, 112.0)},
+	{"id":"cuartel","name": "Cuartel de la Guardia", "path": "res://assets/art/kingdom/Froslia/Edificios/Cuartel_de_la_Guardia.png", "position": Vector2(320.0, -240.0), "target_size": Vector2(132.0, 112.0)},
 ]
 
 var _terrain_layers: Array[TileMapDual] = []
 
 
 func _ready() -> void:
+	add_to_group("froslia_reino")
 	_crear_terreno()
 	_crear_edificios()
 	_crear_interaccion_centro_expediciones()
 	_crear_limites()
+
+
+func teletransportar_admin_a_edificio(edificio_id: String, servicio: String = "") -> void:
+	var jugador := get_tree().get_first_node_in_group("player") as Node2D
+	if not is_instance_valid(jugador):
+		Events.notification_pushed.emit("No se encontró al jugador para el traslado.")
+		return
+	for edificio in BUILDINGS:
+		if str(edificio.get("id", "")) != edificio_id:
+			continue
+		var posicion: Vector2 = edificio.get("position", Vector2.ZERO)
+		jugador.global_position = to_global(posicion + Vector2(0.0, 88.0))
+		if not servicio.is_empty():
+			call_deferred("_abrir_menu_servicio_edificio", jugador, servicio)
+		return
+	Events.notification_pushed.emit("Ese edificio no está registrado en Froslia.")
 
 
 func _crear_terreno() -> void:
