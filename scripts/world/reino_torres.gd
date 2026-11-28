@@ -58,49 +58,6 @@ const INTERIOR_ALTO := 320.0
 var _interior_ancho_actual: float = INTERIOR_ANCHO
 var _interior_alto_actual: float = INTERIOR_ALTO
 
-# Cada edificio intenta primero su sprite específico y después uno genérico.
-# Los recursos ausentes conservan únicamente su estructura pixel-art disponible.
-const SPRITE_BUILDINGS: Array[Dictionary] = [
-	{"key":"castillo", "paths":["res://assets/art/kingdom/Torres/Edificios/Castillo.png","castillo.png","edificios/castillo.png"], "position":Vector2(0,-850), "size":Vector2(230,190), "hide":["CastleKeep","CastleFacade","CastleRoof","CastleDoor","CastleWindow","CastleTower"]},
-	{"key":"panaderia", "paths":["res://assets/art/kingdom/Torres/Edificios/Panaderia.png","casas/panaderia.png","edificios/panaderia.png","casas/casa.png"], "position":Vector2(-360,-120), "size":Vector2(96,92), "hide":["HouseBaker"]},
-	{"key":"posada", "paths":["res://assets/art/kingdom/Torres/Edificios/Posada.png","casas/posada.png","edificios/posada.png","casas/casa.png"], "position":Vector2(360,-120), "size":Vector2(104,102), "hide":["HouseInn"]},
-	{"key":"herbolario", "paths":["res://assets/art/kingdom/Torres/Edificios/Herbolario.png"], "position":Vector2(-150,160), "size":Vector2(112,96), "hide":[]},
-	{"key":"vivero", "paths":["res://assets/art/kingdom/Torres/Edificios/Vivero.png"], "position":Vector2(150,160), "size":Vector2(112,96), "hide":[]},
-	{"key":"casa_bruna", "sprite_node":"Sprite_Casa_Bruna", "paths":["res://assets/art/kingdom/Torres/Edificios/Casa_Comun.png","casas/vivienda_mason.png","casas/vivienda.png","casas/casa.png"], "position":Vector2(-1000,-350), "size":Vector2(96,88), "hide":["HouseMason"]},
-	{"key":"casa_elian", "sprite_node":"Sprite_Casa_Elian", "paths":["res://assets/art/kingdom/Torres/Edificios/Casa_Comun.png","casas/casa_oriente_a.png","casas/vivienda.png","casas/casa.png"], "position":Vector2(700,-350), "size":Vector2(96,90), "hide":["HouseEastA"]},
-	{"key":"casa_darven", "sprite_node":"Sprite_Casa_Darven", "paths":["res://assets/art/kingdom/Torres/Edificios/Casa_Comun.png","casas/casa_oriente_b.png","casas/vivienda.png","casas/casa.png"], "position":Vector2(850,-350), "size":Vector2(96,90), "hide":["HouseEastB"]},
-	{"key":"casa_saira", "sprite_node":"Sprite_Casa_Saira", "paths":["res://assets/art/kingdom/Torres/Edificios/Casa_Comun.png","casas/casa_oriente_c.png","casas/vivienda.png","casas/casa.png"], "position":Vector2(1000,-350), "size":Vector2(96,92), "hide":["HouseEastC"]},
-	{"key":"forja", "paths":["res://assets/art/kingdom/Torres/Edificios/Forja.png","edificios/forja.png","edificios/taller.png"], "position":Vector2(-500,180), "size":Vector2(104,92), "hide":["ForgeBase","ForgeRoof","ForgeOpening","ForgeFire"]},
-	{"key":"archivo_real", "paths":["res://assets/art/kingdom/Torres/Edificios/Archivo_Real.png"], "position":Vector2(-170,-280), "size":Vector2(116,94), "hide":["RoyalArchive"]},
-	{"key":"sala_consejo", "paths":["res://assets/art/kingdom/Torres/Edificios/Sala_del_Consejo.png"], "position":Vector2(170,-280), "size":Vector2(132,104), "hide":["CouncilHall"]},
-	{"key":"casa_estudio", "paths":["res://assets/art/kingdom/Torres/Edificios/Casa_de_Estudio_Oris.png"], "position":Vector2(-520,-430), "size":Vector2(122,98), "hide":["OrisStudy","StudyDome"]},
-	{"key":"biblioteca", "paths":["res://assets/art/kingdom/Torres/Edificios/Biblioteca.png"], "position":Vector2(0,-540), "size":Vector2(124,112), "hide":[]},
-	{"key":"centro_expediciones", "paths":["res://assets/art/kingdom/Torres/Edificios/Centro de Expediciones.png"], "position":Vector2(1180,300), "size":Vector2(136,120), "hide":[]},
-	{"key":"taberna", "paths":["res://assets/art/kingdom/Torres/Edificios/Taberna.png","res://assets/art/kingdom/Torres/Edificios/taberna.png"], "position":Vector2(760,-540), "size":Vector2(126,108), "hide":[]},
-	{"key":"escuela", "paths":["res://assets/art/kingdom/Torres/Edificios/Escuela.png","res://assets/art/kingdom/Torres/Edificios/escuela.png"], "position":Vector2(-760,-540), "size":Vector2(126,108), "hide":[]},
-	{"key":"clinica", "paths":["res://assets/art/kingdom/Torres/Edificios/Clinica.png"], "position":Vector2(360,430), "size":Vector2(116,104), "hide":[]},
-	{"key":"casa_comercio", "paths":["res://assets/art/kingdom/Torres/Edificios/Casa_de_Comercio.png"], "position":Vector2(500,180), "size":Vector2(122,100), "hide":["TradeHouse"]},
-	{"key":"cuartel", "paths":["res://assets/art/kingdom/Torres/Edificios/Cuartel_de_la_Guardia.png"], "position":Vector2(520,-430), "size":Vector2(126,104), "hide":["GuardBarracks","BarracksBed","BarracksBunk","BarracksArmor","BarracksArmory","BarracksWeaponRack","CuartelDetalle","DetalleCuartel"]},
-	{"key":"registro", "paths":["res://assets/art/kingdom/Torres/Edificios/Registro_de_la_Puerta.png"], "position":Vector2(1480,0), "size":Vector2(108,90), "hide":["GateOffice"]},
-	{"key":"reparaciones", "paths":["res://assets/art/kingdom/Torres/Edificios/Taller_de_Reparaciones.png"], "position":Vector2(-420,430), "size":Vector2(118,96), "hide":["RepairWorkshop"]},
-	{"key":"carpinteria", "paths":["res://assets/art/kingdom/Torres/Edificios/Carpinteria.png"], "position":Vector2(-160,430), "size":Vector2(114,96), "hide":["Cartwright","CarpentryWorkbench","CarpentryTools","CarpentryMaterials","CarpentryWood","CarpinteriaDetalle","DetalleCarpinteria"]},
-	{"key":"granero", "paths":["res://assets/art/kingdom/Torres/Edificios/Granero.png"], "position":Vector2(-760,600), "size":Vector2(124,102), "hide":["GrainStore"]},
-	{"key":"molino", "paths":["res://assets/art/kingdom/Torres/Edificios/Molino.png"], "position":Vector2(-500,600), "size":Vector2(114,96), "hide":["MillHouse"]},
-	{"key":"corrales", "paths":["res://assets/art/kingdom/Torres/Edificios/Corrales.png"], "position":Vector2(650,650), "size":Vector2(122,100), "hide":["AnimalPens"]},
-	{"key":"casa_granjeros", "paths":["res://assets/art/kingdom/Torres/Edificios/Casa_Comun.png","edificios/casa_granjeros.png","casas/vivienda.png","casas/casa.png"], "position":Vector2(950,850), "size":Vector2(126,102), "hide":["FarmersHall"]},
-	{"key":"casa_vacia_01", "sprite_node":"Sprite_Casa_Vacia_01", "paths":["res://assets/art/kingdom/Torres/Edificios/Casa_Comun.png","casas/vivienda_oeste_01.png","casas/vivienda.png","casas/casa.png"], "position":Vector2(-700,-350), "size":Vector2(84,82), "hide":["WestHome1Wall","WestHome1Roof","WestHome1Door","Casa_Vacia_01"]},
-	{"key":"casa_vacia_02", "sprite_node":"Sprite_Casa_Vacia_02", "paths":["res://assets/art/kingdom/Torres/Edificios/Casa_Comun.png","casas/vivienda_oeste_02.png","casas/vivienda.png","casas/casa.png"], "position":Vector2(-1000,-100), "size":Vector2(84,82), "hide":["WestHome2Wall","WestHome2Roof","WestHome2Door","Casa_Vacia_02"]},
-	{"key":"casa_vacia_03", "sprite_node":"Sprite_Casa_Vacia_03", "paths":["res://assets/art/kingdom/Torres/Edificios/Casa_Comun.png","casas/vivienda_oeste_03.png","casas/vivienda.png","casas/casa.png"], "position":Vector2(-850,-100), "size":Vector2(84,82), "hide":["WestHome3Wall","WestHome3Roof","WestHome3Door","Casa_Vacia_03"]},
-	{"key":"casa_vacia_04", "sprite_node":"Sprite_Casa_Vacia_04", "paths":["res://assets/art/kingdom/Torres/Edificios/Casa_Comun.png","casas/vivienda_oeste_04.png","casas/vivienda.png","casas/casa.png"], "position":Vector2(-700,-100), "size":Vector2(84,82), "hide":["WestHome4Wall","WestHome4Roof","WestHome4Door","Casa_Vacia_04"]},
-	{"key":"casa_vacia_05", "sprite_node":"Sprite_Casa_Vacia_05", "paths":["res://assets/art/kingdom/Torres/Edificios/Casa_Comun.png","casas/vivienda_oeste_05.png","casas/vivienda.png","casas/casa.png"], "position":Vector2(-1000,150), "size":Vector2(84,82), "hide":["WestHome5Wall","WestHome5Roof","WestHome5Door","Casa_Vacia_05"]},
-	{"key":"casa_vacia_06", "sprite_node":"Sprite_Casa_Vacia_06", "paths":["res://assets/art/kingdom/Torres/Edificios/Casa_Comun.png","casas/vivienda_oeste_06.png","casas/vivienda.png","casas/casa.png"], "position":Vector2(-850,150), "size":Vector2(84,82), "hide":["WestHome6Wall","WestHome6Roof","WestHome6Door","Casa_Vacia_06"]},
-	{"key":"casa_vacia_07", "sprite_node":"Sprite_Casa_Vacia_07", "paths":["res://assets/art/kingdom/Torres/Edificios/Casa_Comun.png","casas/vivienda_oeste_07.png","casas/vivienda.png","casas/casa.png"], "position":Vector2(700,-100), "size":Vector2(84,82), "hide":["WestHome7Wall","WestHome7Roof","WestHome7Door","Casa_Vacia_07"]},
-	{"key":"casa_vacia_08", "sprite_node":"Sprite_Casa_Vacia_08", "paths":["res://assets/art/kingdom/Torres/Edificios/Casa_Comun.png","casas/vivienda_oeste_08.png","casas/vivienda.png","casas/casa.png"], "position":Vector2(850,-100), "size":Vector2(84,82), "hide":["WestHome8Wall","WestHome8Roof","WestHome8Door","Casa_Vacia_08"]},
-	{"key":"casa_narel", "sprite_node":"Sprite_Casa_Narel", "paths":["res://assets/art/kingdom/Torres/Edificios/Casa_Comun.png","casas/vivienda_oeste_09.png","casas/vivienda.png","casas/casa.png"], "position":Vector2(-850,-350), "size":Vector2(84,82), "hide":["WestHome9Wall","WestHome9Roof","WestHome9Door","Casa_Narel"]},
-	{"key":"casa_vacia_10", "sprite_node":"Sprite_Casa_Vacia_10", "paths":["res://assets/art/kingdom/Torres/Edificios/Casa_Comun.png","casas/vivienda_oeste_10.png","casas/vivienda.png","casas/casa.png"], "position":Vector2(1000,-100), "size":Vector2(84,82), "hide":["WestHome10Wall","WestHome10Roof","WestHome10Door","Casa_Vacia_10"]},
-	{"key":"casa_vacia_11", "sprite_node":"Sprite_Casa_Vacia_11", "paths":["res://assets/art/kingdom/Torres/Edificios/Casa_Comun.png","casas/vivienda_oeste_11.png","casas/vivienda.png","casas/casa.png"], "position":Vector2(850,150), "size":Vector2(84,82), "hide":["WestHome11Wall","WestHome11Roof","WestHome11Door","Casa_Vacia_11"]}
-]
-
 @onready var _expedition_entrance: Area2D = $ExpeditionEntrance
 
 var _transicionando: bool = false
@@ -289,7 +246,7 @@ func _ready() -> void:
 	_capa_interior.name = "InteriorActivo"
 	_capa_interior.visible = false
 	add_child(_capa_interior)
-	_crear_grupos_edificios_nuevos()
+	_validar_edificios_en_escena()
 	_crear_objetivos_entrada()
 	# Preparar primero todos los elementos que sustituyen polígonos vectoriales.
 	# Esta fase es síncrona: no debe quedar un frame donde Torres muestre sus
@@ -297,7 +254,6 @@ func _ready() -> void:
 	_texturizar_mapa_pixelart()
 	_cargar_arboles_pixelart()
 	_cargar_puestos_pixelart()
-	_cargar_sprites_de_torres()
 	_registrar_pozos_agua()
 	_crear_luces_faroles()
 	_crear_ventanas_hogares()
@@ -382,12 +338,16 @@ func _obtener_grupo_entrada(entrada: Dictionary) -> Node2D:
 		"castillo": "Grupo_edificio_castillo",
 		"panaderia": "Grupo_edificio_panaderia",
 		"posada": "Grupo_edificio_posada",
+		"herbolario": "Grupo_edificio_herbolario",
+		"vivero": "Grupo_edificio_vivero",
 		"forja": "Grupo_edificio_forja",
 		"archivo_real": "Grupo_edificio_archivo_real",
 		"sala_consejo": "Grupo_edificio_sala_consejo",
 		"casa_estudio": "Grupo_edificio_casa_estudio",
 		"biblioteca": "Grupo_edificio_biblioteca",
 		"centro_expediciones": "Grupo_edificio_centro_expediciones",
+		"taberna": "Grupo_edificio_taberna",
+		"escuela": "Grupo_edificio_escuela",
 		"clinica": "Grupo_edificio_clinica",
 		"casa_comercio": "Grupo_edificio_casa_comercio",
 		"cuartel": "Grupo_edificio_cuartel",
@@ -404,19 +364,23 @@ func _obtener_grupo_entrada(entrada: Dictionary) -> Node2D:
 	return get_node_or_null(grupo_nombre) as Node2D
 
 
-func _crear_grupos_edificios_nuevos() -> void:
-	# Estos tres edificios no tenían nodos de fachada en la escena original.
-	# Los grupos mantienen una referencia estable para sprites, entradas y rutinas NPC.
-	for grupo_nombre: String in [
-		"Grupo_edificio_biblioteca",
-		"Grupo_edificio_centro_expediciones",
-		"Grupo_edificio_clinica"
-	]:
-		if is_instance_valid(get_node_or_null(grupo_nombre)):
+func _validar_edificios_en_escena() -> void:
+	# Las fachadas y su distribución viven en reino_torres.tscn.
+	# Este método sólo comprueba que cada entrada tenga un grupo y un sprite editables.
+	for entrada: Dictionary in ENTRADAS:
+		var edificio_id := str(entrada.get("id", ""))
+		var grupo := _obtener_grupo_entrada(entrada)
+		if not is_instance_valid(grupo):
+			push_error("ReinoTorres: falta el nodo de escena del edificio: " + edificio_id)
 			continue
-		var grupo := Node2D.new()
-		grupo.name = grupo_nombre
-		add_child(grupo)
+		var sprite_encontrado := false
+		for nodo in grupo.find_children("*", "Sprite2D", true, false):
+			var sprite := nodo as Sprite2D
+			if is_instance_valid(sprite) and sprite.texture != null:
+				sprite_encontrado = true
+				break
+		if not sprite_encontrado:
+			push_error("ReinoTorres: falta el Sprite2D editable del edificio: " + edificio_id)
 
 
 func _obtener_marcador_entrada(entrada: Dictionary) -> Marker2D:
@@ -1364,57 +1328,6 @@ func _agregar_sprite_pixelart(nombre: String, textura: Texture2D, limites: Rect2
 	sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	sprite.z_index = z
 	add_child(sprite)
-
-
-func _cargar_sprites_de_torres() -> void:
-	for building: Dictionary in SPRITE_BUILDINGS:
-		var clave := String(building["key"])
-
-		# Ocultar primero los antiguos polígonos vectoriales del edificio.
-		# Los sprites guardados en la escena son la fuente visual definitiva.
-		_ocultar_placeholder(building["hide"])
-		var grupo_edificio := _obtener_grupo_entrada({"id": clave})
-		var contenedor_sprite: Node = grupo_edificio if is_instance_valid(grupo_edificio) else self
-		var marcador_sprite := get_node_or_null("LayoutEdificios/Posicion_sprite_" + clave) as Marker2D
-		var sprite_existente := contenedor_sprite.get_node_or_null(NodePath(String(building.get("sprite_node", "Sprite_" + clave)))) as Sprite2D
-		if is_instance_valid(sprite_existente):
-			if is_instance_valid(marcador_sprite):
-				sprite_existente.position = contenedor_sprite.to_local(marcador_sprite.global_position)
-			print("ReinoTorres: sprite oficial de escena activo para ", clave)
-			continue
-
-		# Solo generar arte procedural cuando el edificio todavía no tiene
-		# un Sprite2D editable definido en la escena.
-		var texture := _buscar_textura(building["paths"])
-		var tiene_textura_personalizada := texture != null
-		if not tiene_textura_personalizada:
-			texture = TORRES_PIXEL_ART.crear_edificio(clave, absi(clave.hash()) % 7)
-
-		var sprite := Sprite2D.new()
-		sprite.name = String(building.get("sprite_node", "Sprite_" + clave.capitalize()))
-		sprite.texture = texture
-		if is_instance_valid(marcador_sprite):
-			sprite.position = contenedor_sprite.to_local(marcador_sprite.global_position)
-		else:
-			sprite.position = building["position"]
-		sprite.centered = true
-		sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-		var target_size: Vector2 = building["size"]
-		var texture_size := texture.get_size()
-		if texture_size.x > 0.0 and texture_size.y > 0.0:
-			var scale_factor := minf(target_size.x / texture_size.x, target_size.y / texture_size.y)
-			sprite.scale = Vector2.ONE * scale_factor
-		sprite.z_index = 3
-		if is_instance_valid(grupo_edificio):
-			grupo_edificio.add_child(sprite)
-		else:
-			add_child(sprite)
-		if tiene_textura_personalizada:
-			print("ReinoTorres: sprite externo cargado para ", clave)
-		else:
-			print("ReinoTorres: pixel art procedural cargado para ", clave)
-
-
 
 
 func obtener_posicion_exterior_para_viaje() -> Vector2:
