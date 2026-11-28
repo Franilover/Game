@@ -131,6 +131,7 @@ func _construir_interfaz() -> void:
 	_panel.custom_minimum_size = Vector2(620.0, 420.0)
 	_panel.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	_panel.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_panel.set_meta("ui_background_role", "floating")
 	centro.add_child(_panel)
 	PIXEL_UI_THEME.apply(_panel, false)
 
