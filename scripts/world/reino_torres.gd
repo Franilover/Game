@@ -248,9 +248,8 @@ func _ready() -> void:
 	add_child(_capa_interior)
 	_validar_edificios_en_escena()
 	_crear_objetivos_entrada()
-	# Preparar primero todos los elementos que sustituyen polígonos vectoriales.
-	# Esta fase es síncrona: no debe quedar un frame donde Torres muestre sus
-	# superficies de diseño antes de recibir sus sprites definitivos.
+	# Los edificios y sus entradas ya están definidos en la escena y no se
+	# reconstruyen ni recolocan durante el inicio de la zona.
 	_texturizar_mapa_pixelart()
 	_cargar_arboles_pixelart()
 	_cargar_puestos_pixelart()
@@ -384,10 +383,6 @@ func _validar_edificios_en_escena() -> void:
 
 
 func _obtener_marcador_entrada(entrada: Dictionary) -> Marker2D:
-	var id := str(entrada.get("id", ""))
-	var marcador_escena := get_node_or_null("LayoutEdificios/Posicion_entrada_" + id) as Marker2D
-	if is_instance_valid(marcador_escena):
-		return marcador_escena
 	var grupo := _obtener_grupo_entrada(entrada)
 	if not is_instance_valid(grupo):
 		return null
@@ -2835,18 +2830,6 @@ func _agregar_colision_muro(padre: Node, nombre: String, posicion: Vector2, tama
 	padre.add_child(cuerpo)
 
 
-
-
-func _buscar_textura(paths: Array) -> Texture2D:
-	for relative_path: String in paths:
-		var full_path := relative_path if relative_path.begins_with("res://") else TORRES_ART_ROOT.path_join(relative_path)
-		if not ResourceLoader.exists(full_path):
-			continue
-		var resource := load(full_path)
-		if resource is Texture2D:
-			return resource as Texture2D
-		push_warning("ReinoTorres: el recurso existe pero no es textura: " + full_path)
-	return null
 
 
 func _ocultar_placeholder(prefixes: Array) -> void:
