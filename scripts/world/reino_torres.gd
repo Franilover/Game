@@ -1463,6 +1463,7 @@ func teletransportar_admin_a_edificio(edificio_id: String, servicio: String = ""
 
 
 func _abrir_archivo_desde_admin(vista: String = "documentos_personajes") -> void:
+	return # Archivo real: documentos e historia desactivados temporalmente.
 	if get_tree().get_first_node_in_group("royal_archive_ui") != null:
 		return
 	var interfaz := ROYAL_ARCHIVE_UI_SCRIPT.new() as CanvasLayer
@@ -2057,7 +2058,7 @@ func _construir_habitacion(entrada: Dictionary) -> void:
 				_agregar_sprite_mueble(cuarto, "MesaTaberna%d" % i, MUEBLE_MESA_PLATOS, Vector2(x, y), Vector2(0.95, 0.9), 1)
 				_agregar_sprite_mueble(cuarto, "SillaTaberna%dA" % i, MUEBLE_SILLA_FRENTE, Vector2(x - 24, y + 34), Vector2.ONE, 1)
 				_agregar_sprite_mueble(cuarto, "SillaTaberna%dB" % i, MUEBLE_SILLA_FRENTE, Vector2(x + 24, y - 34), Vector2.ONE, 1)
-			_agregar_estacion_edificio(cuarto, "taberna", "Hablar en la taberna", Vector2(0, -85))
+			# Menú de sala común desactivado temporalmente.
 		"escuela":
 			# Aula ampliada: cuatro columnas de pupitres y un corredor central.
 			_agregar_sprite_mueble(cuarto, "PizarraEscuela", MUEBLE_MESA_DOCUMENTOS, Vector2(0, -145), Vector2(1.8, 0.8), 1)
@@ -2070,7 +2071,7 @@ func _construir_habitacion(entrada: Dictionary) -> void:
 					_agregar_sprite_mueble(cuarto, "AsientoEscuela_%d_%d" % [fila, columna], MUEBLE_SILLA_FRENTE, Vector2(x, y + 28), Vector2(0.8, 0.8), 1)
 			_agregar_sprite_mueble(cuarto, "EstanteEscuelaOeste", MUEBLE_ARMARIO, Vector2(-275, 112), Vector2(0.85, 0.85), 1)
 			_agregar_sprite_mueble(cuarto, "EstanteEscuelaEste", MUEBLE_ARMARIO, Vector2(275, 112), Vector2(0.85, 0.85), 1)
-			_agregar_estacion_edificio(cuarto, "escuela", "Consultar lecciones", Vector2(0, -62))
+			# Consulta de lecciones desactivada temporalmente.
 		"habitacion_posada":
 			_agregar_sprite_mueble(cuarto, "CamaHabitacion", MUEBLE_CAMA, Vector2(-130, -75), Vector2(1.1, 1.1), 1)
 			_agregar_sprite_mueble(cuarto, "CofreHabitacion", MUEBLE_COFRE, Vector2(155, 78), Vector2(0.9, 0.9), 1)
@@ -2085,17 +2086,17 @@ func _construir_habitacion(entrada: Dictionary) -> void:
 			_agregar_sprite_mueble(cuarto, "AlmacenForja", MUEBLE_ARMARIO, Vector2(-190, 95), Vector2(0.9, 0.9), 1)
 			_agregar_sprite_mueble(cuarto, "MaterialesForja", MUEBLE_COFRE, Vector2(195, 95), Vector2(0.85, 0.85), 1)
 			_agregar_estacion_edificio(cuarto, "forja", "Reparar herramientas", Vector2(65, 20))
-			_agregar_estacion_laboratorio(cuarto, "forja_inspeccion", "Inspeccionar armas y herramientas", Vector2(180, -48))
+			# Mesa de análisis desactivada temporalmente; se conserva el mobiliario.
 		"archivo":
 			_agregar_sprite_mueble(cuarto, "EstanteArchivoOeste", MUEBLE_ARMARIO, Vector2(-195, -105), Vector2(1.0, 1.0), 1)
 			_agregar_sprite_mueble(cuarto, "EstanteArchivoCentro", MUEBLE_ARMARIO, Vector2(-95, -105), Vector2(1.0, 1.0), 1)
 			_agregar_sprite_mueble(cuarto, "EstanteArchivoEste", MUEBLE_ARMARIO, Vector2(195, -105), Vector2(1.0, 1.0), 1)
 			_agregar_sprite_mueble(cuarto, "MesaDocumentosPersonajes", MUEBLE_MESA_DOCUMENTOS, Vector2(-105, 38), Vector2(1.35, 1.0), 1)
 			_agregar_sprite_mueble(cuarto, "AsientoPersonajes", MUEBLE_SILLA_FRENTE, Vector2(-105, 88), Vector2.ONE, 1)
-			_agregar_estacion_archivo(cuarto, "documentos_personajes", "Consultar personajes", Vector2(-105, 8))
+			# Consulta de documentos de personajes desactivada temporalmente.
 			_agregar_sprite_mueble(cuarto, "MesaHistoriaTorres", MUEBLE_MESA_DOCUMENTOS, Vector2(105, 38), Vector2(1.35, 1.0), 1)
 			_agregar_sprite_mueble(cuarto, "AsientoHistoria", MUEBLE_SILLA_FRENTE, Vector2(105, 88), Vector2.ONE, 1)
-			_agregar_estacion_archivo(cuarto, "historia_torres", "Consultar historia de Torres", Vector2(105, 8))
+			# Consulta de historia de Torres desactivada temporalmente.
 		"biblioteca":
 			# Estanterías perimetrales, consulta central y dos puestos laterales
 			# que aprovechan el ancho extra sin cerrar el corredor de entrada.
@@ -2162,7 +2163,7 @@ func _construir_habitacion(entrada: Dictionary) -> void:
 		"registro", "almacen":
 			_agregar_sprite_mueble(cuarto, "Mostrador", MUEBLE_MESA, Vector2(0, -95), Vector2(1.9, 1), 1)
 			if tipo == "registro":
-				_agregar_estacion_edificio(cuarto, "pasaje_exterior", "Solicitar pasaje al mundo exterior", Vector2(0, -42))
+				# Solicitud de pasaje exterior desactivada temporalmente.
 			_agregar_sprite_mueble(cuarto, "EstanteComercioOeste", MUEBLE_ARMARIO, Vector2(-190, -95), Vector2(0.9, 0.9), 1)
 			_agregar_sprite_mueble(cuarto, "EstanteComercioEste", MUEBLE_ARMARIO, Vector2(190, -95), Vector2(0.9, 0.9), 1)
 			_agregar_sprite_mueble(cuarto, "MesaInventario", MUEBLE_MESA_DOCUMENTOS, Vector2(0, 55), Vector2(1.35, 1), 2)
@@ -2609,8 +2610,8 @@ func _agregar_estacion_archivo(padre: Node, estacion_id: String, texto: String, 
 	padre.add_child(objetivo)
 
 
-func _puede_interactuar_estacion_archivo(_jugador: Node, estacion_id: String) -> bool:
-	return _interior_activo and _entrada_interior_id == "archivo_real" and estacion_id in ["documentos_personajes", "historia_torres"]
+func _puede_interactuar_estacion_archivo(_jugador: Node, _estacion_id: String) -> bool:
+	return false
 
 
 func _interactuar_estacion_archivo(_jugador: Node, estacion_id: String) -> void:
@@ -2642,8 +2643,8 @@ func _agregar_estacion_laboratorio(padre: Node, estacion_id: String, texto: Stri
 	padre.add_child(objetivo)
 
 
-func _puede_interactuar_estacion_laboratorio(_jugador: Node, estacion_id: String) -> bool:
-	return _interior_activo and _entrada_interior_id == "forja" and estacion_id == "forja_inspeccion"
+func _puede_interactuar_estacion_laboratorio(_jugador: Node, _estacion_id: String) -> bool:
+	return false
 
 
 func _interactuar_estacion_laboratorio(_jugador: Node, estacion_id: String) -> void:
@@ -2759,6 +2760,8 @@ func _cerrar_puesto_comercio(capa: CanvasLayer, fisica_previa: bool, input_previ
 
 
 func _abrir_menu_servicio_edificio(tipo: String) -> void:
+	if tipo in ["biblioteca", "clinica", "taberna", "escuela"]:
+		return # Menús desactivados temporalmente.
 	if get_tree().get_first_node_in_group("building_service_ui") != null:
 		return
 	var sistema := get_tree().get_first_node_in_group("interaction_system")
@@ -2826,6 +2829,10 @@ func _puede_interactuar_estacion_edificio(_jugador_objetivo: Node, tipo: String)
 	if not _interior_activo:
 		return false
 	if tipo == "pasaje_exterior":
+		return false
+	if tipo in ["taberna", "escuela", "biblioteca", "clinica"]:
+		return false
+	if tipo == "pasaje_exterior":
 		return _entrada_interior_id == "registro"
 	if tipo == "garumis" or tipo == "viaje_reinos":
 		return _entrada_interior_id == "centro_expediciones"
@@ -2867,6 +2874,7 @@ func _abrir_hub_garumis() -> void:
 
 
 func _mostrar_confirmacion_pasaje_exterior() -> void:
+	return # Solicitud de pasaje exterior desactivada temporalmente.
 	if get_tree().get_first_node_in_group("travel_ticket_dialog") != null:
 		return
 	var dialogo := ConfirmationDialog.new()
