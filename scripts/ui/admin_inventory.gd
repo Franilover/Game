@@ -387,7 +387,7 @@ func _cargar_edificios() -> void:
 		var sprite_ruta := _ruta_sprite_edificio(edificio)
 		var textura := load(sprite_ruta) as Texture2D if ResourceLoader.exists(sprite_ruta) else null
 		var boton := Button.new()
-		boton.name = "Edificio_" + id
+		boton.name = "Edificio_%s_%s" % [reino, id]
 		boton.text = ""
 		boton.custom_minimum_size = Vector2(64.0, 64.0)
 		boton.size_flags_horizontal = Control.SIZE_EXPAND_FILL
