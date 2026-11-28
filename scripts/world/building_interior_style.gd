@@ -95,13 +95,13 @@ func _construir_paredes(material: String) -> void:
 		_agregar_textura_repetida(
 			"MuroFrontalIzquierdo", textura,
 			Vector2(-mitad.x + ancho_izq / 2.0, frente_y + WALL_HEIGHT / 2.0),
-			Vector2(ancho_izq, WALL_HEIGHT), -9
+			Vector2(ancho_izq, WALL_HEIGHT), -9, false, false, false, false
 		)
 	if ancho_der > 0.0:
 		_agregar_textura_repetida(
 			"MuroFrontalDerecho", textura,
 			Vector2(DOOR_RIGHT + ancho_der / 2.0, frente_y + WALL_HEIGHT / 2.0),
-			Vector2(ancho_der, WALL_HEIGHT), -9
+			Vector2(ancho_der, WALL_HEIGHT), -9, false
 		)
 
 
@@ -110,18 +110,30 @@ func _agregar_textura_repetida(
 	textura: Texture2D,
 	posicion: Vector2,
 	dimensiones: Vector2,
-	orden: int
+	orden: int,
+	repetir_textura: bool = true
 ) -> void:
 	var sprite := Sprite2D.new()
 	sprite.name = nombre
 	sprite.texture = textura
 	sprite.centered = true
 	sprite.position = posicion
-	sprite.region_enabled = true
-	sprite.region_rect = Rect2(Vector2.ZERO, dimensiones)
-	sprite.texture_repeat = CanvasItem.TEXTURE_REPEAT_ENABLED
 	sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	sprite.z_index = orden
+	if repetir_textura:
+		sprite.region_enabled = true
+		sprite.region_rect = Rect2(Vector2.ZERO, dimensiones)
+		sprite.texture_repeat = CanvasItem.TEXTURE_REPEAT_ENABLED
+	else:
+		# Un único Sprite2D cubre todo el tramo; no crea mosaicos ni duplica
+		# segmentos para alcanzar el ancho o alto de la pared.
+		sprite.texture_repeat = CanvasItem.TEXTURE_REPEAT_DISABLED
+		var tamano_textura := textura.get_size()
+		if tamano_textura.x > 0.0 and tamano_textura.y > 0.0:
+			sprite.scale = Vector2(
+				dimensiones.x / tamano_textura.x,
+				dimensiones.y / tamano_textura.y
+			)
 	add_child(sprite)
 
 
