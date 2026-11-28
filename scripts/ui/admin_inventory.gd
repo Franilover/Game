@@ -311,23 +311,40 @@ func _cargar_edificios() -> void:
 	]
 	var seleccion_valida := false
 	var grupo_edificios := ButtonGroup.new()
+	var cuadricula := _crear_cuadricula()
+	cuadricula.columns = 4
+	cuadricula.add_theme_constant_override("h_separation", 6)
+	cuadricula.add_theme_constant_override("v_separation", 6)
 	for edificio in _edificios_admin:
 		var id := str(edificio.get("id", ""))
-		var boton := Button.new()
-		boton.text = str(edificio.get("nombre", id))
-		boton.alignment = HORIZONTAL_ALIGNMENT_LEFT
-		boton.custom_minimum_size = Vector2(0, 42)
-		boton.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		var sprite_ruta := "res://assets/art/kingdom/Torres/Edificios/" + str(edificio.get("sprite", ""))
-		boton.icon = load(sprite_ruta) as Texture2D
-		boton.expand_icon = false
-		boton.icon_alignment = HORIZONTAL_ALIGNMENT_LEFT
-		boton.button_pressed = id == _edificio_seleccionado
+		var textura := load(sprite_ruta) as Texture2D if ResourceLoader.exists(sprite_ruta) else null
+		var boton := Button.new()
+		boton.name = "Edificio_" + id
+		boton.text = ""
+		boton.custom_minimum_size = Vector2(64.0, 64.0)
+		boton.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		boton.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 		boton.toggle_mode = true
 		boton.button_group = grupo_edificios
+		boton.button_pressed = id == _edificio_seleccionado
 		boton.pressed.connect(_seleccionar_edificio_admin.bind(id))
 		PIXEL_UI_THEME.apply(boton, false)
-		_lista.add_child(boton)
+		cuadricula.add_child(boton)
+		if textura != null:
+			var imagen := TextureRect.new()
+			imagen.name = "Sprite"
+			imagen.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+			imagen.offset_left = 5.0
+			imagen.offset_top = 5.0
+			imagen.offset_right = -5.0
+			imagen.offset_bottom = -5.0
+			imagen.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+			imagen.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+			imagen.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+			imagen.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			imagen.texture = textura
+			boton.add_child(imagen)
 		seleccion_valida = seleccion_valida or id == _edificio_seleccionado
 	if not seleccion_valida and not _edificios_admin.is_empty():
 		_edificio_seleccionado = str(_edificios_admin[0].get("id", "castillo"))
