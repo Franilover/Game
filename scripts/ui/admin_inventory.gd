@@ -50,6 +50,7 @@ var _escenario_debug: Dictionary = {}
 var _controles_debug: Dictionary = {}
 var _resultado_debug: VBoxContainer = null
 var _edificio_seleccionado: String = "forja"
+var _reino_edificio_seleccionado: String = "Torres"
 var _edificios_admin: Array[Dictionary] = []
 var _columna_lista_admin: Control = null
 var _panel_detalle_admin: Control = null
@@ -393,7 +394,7 @@ func _cargar_edificios() -> void:
 		boton.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 		boton.toggle_mode = true
 		boton.button_group = grupo_edificios
-		boton.button_pressed = id == _edificio_seleccionado
+		boton.button_pressed = id == _edificio_seleccionado and reino == _reino_edificio_seleccionado
 		boton.pressed.connect(_seleccionar_edificio_admin.bind(id, reino))
 		PIXEL_UI_THEME.apply(boton, false)
 		cuadricula.add_child(boton)
