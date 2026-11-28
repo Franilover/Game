@@ -79,6 +79,10 @@ static func button_disabled_style() -> StyleBoxTexture:
 	return _texture_style("button_disabled.png", 5)
 
 
+static func floating_surface_style() -> StyleBoxTexture:
+	return _texture_style("background_flotante.png", 5)
+
+
 static func _background_role_for(control: Control) -> String:
 	var current: Node = control
 	while current != null:
