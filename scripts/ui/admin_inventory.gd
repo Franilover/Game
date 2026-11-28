@@ -53,6 +53,11 @@ var _edificio_seleccionado: String = "forja"
 var _edificios_admin: Array[Dictionary] = []
 var _columna_lista_admin: Control = null
 var _panel_detalle_admin: Control = null
+var _filtros_edificios: HBoxContainer = null
+var _filtro_menu_selector: OptionButton = null
+var _filtro_reino_selector: OptionButton = null
+var _filtro_menu_edificios: String = "todos"
+var _filtro_reino_edificios: String = "Torres"
 
 
 func _ready() -> void:
@@ -155,6 +160,39 @@ func _crear_ui() -> void:
 		encabezado.add_child(boton)
 		_botones[str(entrada[0])] = boton
 
+	_filtros_edificios = HBoxContainer.new()
+	_filtros_edificios.name = "FiltrosEdificios"
+	_filtros_edificios.add_theme_constant_override("separation", 8)
+	_filtros_edificios.visible = false
+	titulo_columna.add_child(_filtros_edificios)
+
+	var etiqueta_menu := Label.new()
+	etiqueta_menu.text = "Menú"
+	etiqueta_menu.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_filtros_edificios.add_child(etiqueta_menu)
+	_filtro_menu_selector = OptionButton.new()
+	_filtro_menu_selector.custom_minimum_size = Vector2(132, 26)
+	for opcion in [["Todos", "todos"], ["Con menú", "con_menu"], ["Sin menú", "sin_menu"]]:
+		_filtro_menu_selector.add_item(str(opcion[0]))
+		_filtro_menu_selector.set_item_metadata(_filtro_menu_selector.item_count - 1, str(opcion[1]))
+	_filtro_menu_selector.item_selected.connect(_al_cambiar_filtro_menu)
+	PIXEL_UI_THEME.apply(_filtro_menu_selector, false)
+	_filtros_edificios.add_child(_filtro_menu_selector)
+
+	var etiqueta_reino := Label.new()
+	etiqueta_reino.text = "Reino"
+	etiqueta_reino.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_filtros_edificios.add_child(etiqueta_reino)
+	_filtro_reino_selector = OptionButton.new()
+	_filtro_reino_selector.custom_minimum_size = Vector2(120, 26)
+	for opcion in [["Torres", "Torres"], ["Froslia", "Froslia"], ["Todos", "todos"]]:
+		_filtro_reino_selector.add_item(str(opcion[0]))
+		_filtro_reino_selector.set_item_metadata(_filtro_reino_selector.item_count - 1, str(opcion[1]))
+	_filtro_reino_selector.select(0)
+	_filtro_reino_selector.item_selected.connect(_al_cambiar_filtro_reino)
+	PIXEL_UI_THEME.apply(_filtro_reino_selector, false)
+	_filtros_edificios.add_child(_filtro_reino_selector)
+
 	var contenido := HBoxContainer.new()
 	_contenido_catalogo = contenido
 	contenido.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -253,6 +291,7 @@ func _cambiar_modo(modo: String) -> void:
 
 	var es_tiempo := _modo == "tiempo"
 	_contenido_catalogo.visible = not es_tiempo
+	_filtros_edificios.visible = _modo == "edificios"
 	_panel_tiempo.visible = es_tiempo
 	if es_tiempo:
 		_actualizar_panel_tiempo()
@@ -295,38 +334,56 @@ func _cargar_lista() -> void:
 
 func _cargar_edificios() -> void:
 	_edificios_admin = [
-		{"id":"castillo","nombre":"Castillo de Torres","sprite":"Castillo.png","acciones":[]},
-		{"id":"panaderia","nombre":"Panadería","sprite":"Panaderia.png","acciones":[]},
-		{"id":"posada","nombre":"Posada","sprite":"Posada.png","acciones":[{"nombre":"Recepción y estancia","servicio":"posada"}]},
-		{"id":"forja","nombre":"Forja","sprite":"Forja.png","acciones":[{"nombre":"Yunque · Reparar herramientas","servicio":"forja"},{"nombre":"Mesa de análisis","servicio":"laboratorio_forja"}]},
-		{"id":"casa_estudio","nombre":"Estudio Oris","sprite":"Casa_de_Estudio_Oris.png","acciones":[]},
-		{"id":"carpinteria","nombre":"Carpintería","sprite":"Carpinteria.png","acciones":[{"nombre":"Banco de carpintería · Encargar muebles","servicio":"carpinteria"}]},
-		{"id":"herbolario","nombre":"Herbolario","sprite":"Herbolario.png","acciones":[{"nombre":"Mesa de elaboración · Infusiones y remedios","servicio":"herbolario_elaboracion"},{"nombre":"Mesa de procesamiento · Secar y triturar","servicio":"herbolario_procesamiento"}]},
-		{"id":"vivero","nombre":"Vivero","sprite":"Vivero.png","acciones":[{"nombre":"Bancales · Cultivos y riego","servicio":"vivero"}]},
-		{"id":"biblioteca","nombre":"Biblioteca","sprite":"Biblioteca.png","acciones":[{"nombre":"Consultar biblioteca","servicio":"biblioteca"}]},
-		{"id":"archivo_real","nombre":"Archivo Real","sprite":"Archivo_Real.png","acciones":[{"nombre":"Documentos de personajes","servicio":"archivo_personajes"},{"nombre":"Historia de Torres","servicio":"archivo_historia"}]},
-		{"id":"centro_expediciones","nombre":"Centro de Expediciones","sprite":"Centro de Expediciones.png","acciones":[{"nombre":"Mesa de expediciones","servicio":"centro_expediciones"}]},
-		{"id":"clinica","nombre":"Clínica","sprite":"Clinica.png","acciones":[{"nombre":"Tratamientos","servicio":"clinica"}]},
-		{"id":"cuartel","nombre":"Cuartel de la Guardia","sprite":"Cuartel_de_la_Guardia.png","acciones":[{"nombre":"Licencias y entrenamiento","servicio":"cuartel"}]},
-		{"id":"casa_comercio","nombre":"Casa de Comercio","sprite":"Casa_de_Comercio.png","acciones":[]},
-		{"id":"taberna","nombre":"Taberna","sprite":"Taberna.png","acciones":[{"nombre":"Sala común","servicio":"taberna"}]},
-		{"id":"escuela","nombre":"Escuela de Oficios","sprite":"Escuela.png","acciones":[{"nombre":"Consultar lecciones","servicio":"escuela"}]},
-		{"id":"registro","nombre":"Registro de la Puerta","sprite":"Registro_de_la_Puerta.png","acciones":[{"nombre":"Solicitar pasaje al exterior","servicio":"pasaje_exterior"}]},
-		{"id":"sala_consejo","nombre":"Sala del Consejo","sprite":"Sala_del_Consejo.png","acciones":[]},
-		{"id":"reparaciones","nombre":"Taller de Reparaciones","sprite":"Taller_de_Reparaciones.png","acciones":[]},
-		{"id":"granero","nombre":"Granero","sprite":"Granero.png","acciones":[]},
-		{"id":"molino","nombre":"Molino","sprite":"Molino.png","acciones":[]},
-		{"id":"corrales","nombre":"Corrales","sprite":"Corrales.png","acciones":[]}
+		{"reino":"Torres","id":"castillo","nombre":"Castillo de Torres","sprite":"Castillo.png","acciones":[]},
+		{"reino":"Torres","id":"panaderia","nombre":"Panadería","sprite":"Panaderia.png","acciones":[]},
+		{"reino":"Torres","id":"posada","nombre":"Posada","sprite":"Posada.png","acciones":[{"nombre":"Recepción y estancia","servicio":"posada"}]},
+		{"reino":"Torres","id":"forja","nombre":"Forja","sprite":"Forja.png","acciones":[{"nombre":"Yunque · Reparar herramientas","servicio":"forja"},{"nombre":"Mesa de análisis","servicio":"laboratorio_forja"}]},
+		{"reino":"Torres","id":"casa_estudio","nombre":"Estudio Oris","sprite":"Casa_de_Estudio_Oris.png","acciones":[]},
+		{"reino":"Torres","id":"carpinteria","nombre":"Carpintería","sprite":"Carpinteria.png","acciones":[{"nombre":"Banco de carpintería · Encargar muebles","servicio":"carpinteria"}]},
+		{"reino":"Torres","id":"herbolario","nombre":"Herbolario","sprite":"Herbolario.png","acciones":[{"nombre":"Mesa de elaboración · Infusiones y remedios","servicio":"herbolario_elaboracion"},{"nombre":"Mesa de procesamiento · Secar y triturar","servicio":"herbolario_procesamiento"}]},
+		{"reino":"Torres","id":"vivero","nombre":"Vivero","sprite":"Vivero.png","acciones":[{"nombre":"Bancales · Cultivos y riego","servicio":"vivero"}]},
+		{"reino":"Torres","id":"biblioteca","nombre":"Biblioteca","sprite":"Biblioteca.png","acciones":[{"nombre":"Consultar biblioteca","servicio":"biblioteca"}]},
+		{"reino":"Torres","id":"archivo_real","nombre":"Archivo Real","sprite":"Archivo_Real.png","acciones":[{"nombre":"Documentos de personajes","servicio":"archivo_personajes"},{"nombre":"Historia de Torres","servicio":"archivo_historia"}]},
+		{"reino":"Torres","id":"centro_expediciones","nombre":"Centro de Expediciones","sprite":"Centro de Expediciones.png","acciones":[{"nombre":"Mesa de expediciones","servicio":"centro_expediciones"}]},
+		{"reino":"Torres","id":"clinica","nombre":"Clínica","sprite":"Clinica.png","acciones":[{"nombre":"Tratamientos","servicio":"clinica"}]},
+		{"reino":"Torres","id":"cuartel","nombre":"Cuartel de la Guardia","sprite":"Cuartel_de_la_Guardia.png","acciones":[{"nombre":"Licencias y entrenamiento","servicio":"cuartel"}]},
+		{"reino":"Torres","id":"casa_comercio","nombre":"Casa de Comercio","sprite":"Casa_de_Comercio.png","acciones":[]},
+		{"reino":"Torres","id":"taberna","nombre":"Taberna","sprite":"Taberna.png","acciones":[{"nombre":"Sala común","servicio":"taberna"}]},
+		{"reino":"Torres","id":"escuela","nombre":"Escuela de Oficios","sprite":"Escuela.png","acciones":[{"nombre":"Consultar lecciones","servicio":"escuela"}]},
+		{"reino":"Torres","id":"registro","nombre":"Registro de la Puerta","sprite":"Registro_de_la_Puerta.png","acciones":[{"nombre":"Solicitar pasaje al exterior","servicio":"pasaje_exterior"}]},
+		{"reino":"Torres","id":"sala_consejo","nombre":"Sala del Consejo","sprite":"Sala_del_Consejo.png","acciones":[]},
+		{"reino":"Torres","id":"reparaciones","nombre":"Taller de Reparaciones","sprite":"Taller_de_Reparaciones.png","acciones":[]},
+		{"reino":"Torres","id":"granero","nombre":"Granero","sprite":"Granero.png","acciones":[]},
+		{"reino":"Torres","id":"molino","nombre":"Molino","sprite":"Molino.png","acciones":[]},
+		{"reino":"Torres","id":"corrales","nombre":"Corrales","sprite":"Corrales.png","acciones":[]},
+		{"reino":"Froslia","id":"centro_expediciones","nombre":"Centro de Expediciones","sprite":"Centro de Expediciones.png","acciones":[{"nombre":"Mesa de expediciones","servicio":"centro_expediciones"}]},
+		{"reino":"Froslia","id":"escuela","nombre":"Escuela","sprite":"Escuela.png","acciones":[{"nombre":"Consultar lecciones","servicio":"escuela"}]},
+		{"reino":"Froslia","id":"cuartel","nombre":"Cuartel de la Guardia","sprite":"Cuartel_de_la_Guardia.png","acciones":[{"nombre":"Licencias y entrenamiento","servicio":"cuartel"}]}
 	]
+	var edificios_visibles: Array[Dictionary] = []
+	for edificio in _edificios_admin:
+		var coincide_reino := _filtro_reino_edificios == "todos" or str(edificio.get("reino", "")) == _filtro_reino_edificios
+		var tiene_menu := _detectar_menu_edificio(edificio)
+		var coincide_menu := _filtro_menu_edificios == "todos" or (_filtro_menu_edificios == "con_menu" and tiene_menu) or (_filtro_menu_edificios == "sin_menu" and not tiene_menu)
+		if coincide_reino and coincide_menu:
+			edificios_visibles.append(edificio)
 	var seleccion_valida := false
+	for edificio in edificios_visibles:
+		if str(edificio.get("id", "")) == _edificio_seleccionado and str(edificio.get("reino", "")) == _reino_edificio_seleccionado:
+			seleccion_valida = true
+			break
+	if not seleccion_valida and not edificios_visibles.is_empty():
+		_edificio_seleccionado = str(edificios_visibles[0].get("id", ""))
+		_reino_edificio_seleccionado = str(edificios_visibles[0].get("reino", "Torres"))
 	var grupo_edificios := ButtonGroup.new()
 	var cuadricula := _crear_cuadricula()
 	cuadricula.columns = 5
 	cuadricula.add_theme_constant_override("h_separation", 6)
 	cuadricula.add_theme_constant_override("v_separation", 6)
-	for edificio in _edificios_admin:
+	for edificio in edificios_visibles:
 		var id := str(edificio.get("id", ""))
-		var sprite_ruta := "res://assets/art/kingdom/Torres/Edificios/" + str(edificio.get("sprite", ""))
+		var reino := str(edificio.get("reino", "Torres"))
+		var sprite_ruta := _ruta_sprite_edificio(edificio)
 		var textura := load(sprite_ruta) as Texture2D if ResourceLoader.exists(sprite_ruta) else null
 		var boton := Button.new()
 		boton.name = "Edificio_" + id
@@ -337,7 +394,7 @@ func _cargar_edificios() -> void:
 		boton.toggle_mode = true
 		boton.button_group = grupo_edificios
 		boton.button_pressed = id == _edificio_seleccionado
-		boton.pressed.connect(_seleccionar_edificio_admin.bind(id))
+		boton.pressed.connect(_seleccionar_edificio_admin.bind(id, reino))
 		PIXEL_UI_THEME.apply(boton, false)
 		cuadricula.add_child(boton)
 		if textura != null:
@@ -354,14 +411,61 @@ func _cargar_edificios() -> void:
 			imagen.mouse_filter = Control.MOUSE_FILTER_IGNORE
 			imagen.texture = textura
 			boton.add_child(imagen)
-		seleccion_valida = seleccion_valida or id == _edificio_seleccionado
-	if not seleccion_valida and not _edificios_admin.is_empty():
-		_edificio_seleccionado = str(_edificios_admin[0].get("id", "castillo"))
+		seleccion_valida = seleccion_valida or (id == _edificio_seleccionado and reino == _reino_edificio_seleccionado)
+	if edificios_visibles.is_empty():
+		var aviso := Label.new()
+		aviso.text = "No hay edificios que coincidan con estos filtros."
+		aviso.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		_lista.add_child(aviso)
 
 
-func _seleccionar_edificio_admin(edificio_id: String) -> void:
+func _seleccionar_edificio_admin(edificio_id: String, reino: String) -> void:
 	_edificio_seleccionado = edificio_id
+	_reino_edificio_seleccionado = reino
 	_mostrar_detalle()
+
+
+func _al_cambiar_filtro_menu(indice: int) -> void:
+	if not is_instance_valid(_filtro_menu_selector):
+		return
+	_filtro_menu_edificios = str(_filtro_menu_selector.get_item_metadata(indice))
+	_cargar_lista()
+	_mostrar_detalle()
+
+
+func _al_cambiar_filtro_reino(indice: int) -> void:
+	if not is_instance_valid(_filtro_reino_selector):
+		return
+	_filtro_reino_edificios = str(_filtro_reino_selector.get_item_metadata(indice))
+	_cargar_lista()
+	_mostrar_detalle()
+
+
+func _detectar_menu_edificio(edificio: Dictionary) -> bool:
+	var acciones_variant: Variant = edificio.get("acciones", [])
+	if not acciones_variant is Array:
+		return false
+	for accion_variant in acciones_variant as Array:
+		if not accion_variant is Dictionary:
+			continue
+		var servicio := str((accion_variant as Dictionary).get("servicio", ""))
+		if _servicio_tiene_interfaz_registrada(servicio):
+			return true
+	return false
+
+
+func _servicio_tiene_interfaz_registrada(servicio: String) -> bool:
+	return servicio in [
+		"posada", "forja", "laboratorio_forja", "carpinteria", "herbolario_elaboracion",
+		"herbolario_procesamiento", "vivero", "biblioteca", "archivo_personajes",
+		"archivo_historia", "centro_expediciones", "clinica", "cuartel", "taberna",
+		"escuela", "pasaje_exterior"
+	]
+
+
+func _ruta_sprite_edificio(edificio: Dictionary) -> String:
+	var reino := str(edificio.get("reino", "Torres"))
+	return "res://assets/art/kingdom/%s/Edificios/%s" % [reino, str(edificio.get("sprite", ""))]
 
 
 func _mostrar_detalle_edificio() -> void:
@@ -370,7 +474,7 @@ func _mostrar_detalle_edificio() -> void:
 	_cantidad.visible = false
 	var edificio: Dictionary = {}
 	for entrada in _edificios_admin:
-		if str(entrada.get("id", "")) == _edificio_seleccionado:
+		if str(entrada.get("id", "")) == _edificio_seleccionado and str(entrada.get("reino", "Torres")) == _reino_edificio_seleccionado:
 			edificio = entrada
 			break
 	if edificio.is_empty():
@@ -378,7 +482,7 @@ func _mostrar_detalle_edificio() -> void:
 		_estado.text = "Selecciona un edificio."
 		return
 	_estado.visible = false
-	var ruta := "res://assets/art/kingdom/Torres/Edificios/" + str(edificio.get("sprite", ""))
+	var ruta := _ruta_sprite_edificio(edificio)
 	var textura := load(ruta) as Texture2D
 	var imagen := TextureRect.new()
 	imagen.custom_minimum_size = Vector2(0, 172)
@@ -393,6 +497,11 @@ func _mostrar_detalle_edificio() -> void:
 	titulo.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	titulo.add_theme_font_size_override("font_size", 16)
 	_detalle.add_child(titulo)
+	var estado_menu := Label.new()
+	estado_menu.text = "Interfaz disponible" if _detectar_menu_edificio(edificio) else "Sin interfaz registrada"
+	estado_menu.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	estado_menu.add_theme_font_size_override("font_size", 11)
+	_detalle.add_child(estado_menu)
 	var teletransporte := Button.new()
 	teletransporte.text = "Teletransportarme"
 	teletransporte.custom_minimum_size = Vector2(0, 30)
@@ -424,9 +533,10 @@ func _mostrar_detalle_edificio() -> void:
 
 
 func _teletransportar_a_edificio_admin(edificio_id: String, servicio: String) -> void:
-	var reino := get_tree().get_first_node_in_group("torres_reino")
+	var grupo_reino := "froslia_reino" if _reino_edificio_seleccionado == "Froslia" else "torres_reino"
+	var reino := get_tree().get_first_node_in_group(grupo_reino)
 	if not is_instance_valid(reino) or not reino.has_method("teletransportar_admin_a_edificio"):
-		Events.notification_pushed.emit("No se encontró el reino activo de Torres.")
+		Events.notification_pushed.emit("No se encontró el reino activo de " + _reino_edificio_seleccionado + ".")
 		return
 	reino.call("teletransportar_admin_a_edificio", edificio_id, servicio)
 	if servicio.is_empty():
