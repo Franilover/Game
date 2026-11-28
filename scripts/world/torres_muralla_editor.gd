@@ -110,7 +110,7 @@ func _generar_muralla_editable(scene_root: Node) -> void:
 		if is_instance_valid(capa_existente) and capa_existente.get_used_cells().size() >= EXPECTED_WALL_CELLS:
 			return
 		# Reparar nodos creados en intentos anteriores que quedaron vacíos.
-		scene_root.remove_child(existente)
+		carpeta_muralla.remove_child(existente)
 		existente.free()
 
 	var terreno: WorldTerrainVisual = WORLD_TERRAIN_SCRIPT.new() as WorldTerrainVisual
