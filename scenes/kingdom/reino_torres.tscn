@@ -1913,7 +1913,7 @@ position = Vector2(670, 782)
 shape = SubResource("Shape_casa_estudio")
 
 [node name="Sprite_casa_estudio" type="Sprite2D" parent="Grupo_edificio_casa_estudio" unique_id=961340026]
-position = Vector2(-670, -764)
+position = Vector2(0, 0)
 z_index = 3
 texture_filter = 1
 scale = Vector2(2.0416667, 2.0416667)
@@ -1955,7 +1955,7 @@ position = Vector2(-194, 780)
 shape = SubResource("Shape_cuartel")
 
 [node name="Sprite_cuartel" type="Sprite2D" parent="Grupo_edificio_cuartel" unique_id=1099564552]
-position = Vector2(194, -762)
+position = Vector2(0, 0)
 z_index = 3
 texture_filter = 1
 scale = Vector2(2.1666667, 2.1666667)
@@ -1997,7 +1997,7 @@ position = Vector2(9, -81)
 shape = SubResource("Shape_reparaciones")
 
 [node name="Sprite_reparaciones" type="Sprite2D" parent="Grupo_edificio_reparaciones" unique_id=41170510]
-position = Vector2(-9, 99)
+position = Vector2(0, 0)
 z_index = 3
 texture_filter = 1
 scale = Vector2(2, 2)
@@ -2018,7 +2018,7 @@ position = Vector2(0, -81)
 shape = SubResource("Shape_carpinteria")
 
 [node name="Sprite_carpinteria" type="Sprite2D" parent="Grupo_edificio_carpinteria" unique_id=148583894]
-position = Vector2(0, 99)
+position = Vector2(0, 0)
 z_index = 3
 texture_filter = 1
 scale = Vector2(2, 2)
@@ -2130,7 +2130,7 @@ position = Vector2(-4, -9)
 shape = SubResource("HouseCollision")
 
 [node name="Sprite_Casa_Bruna" type="Sprite2D" parent="Grupo_casa_bruna" unique_id=988479493]
-position = Vector2(4, 23)
+position = Vector2(0, 0)
 z_index = 3
 texture_filter = 1
 scale = Vector2(1.8333334, 1.8333334)
@@ -2151,7 +2151,7 @@ position = Vector2(5, -27)
 shape = SubResource("HouseCollision")
 
 [node name="Sprite_Casa_Elian" type="Sprite2D" parent="Grupo_casa_elian" unique_id=169486666]
-position = Vector2(-5, 41)
+position = Vector2(0, 0)
 z_index = 3
 texture_filter = 1
 scale = Vector2(1.875, 1.875)
@@ -2172,7 +2172,7 @@ position = Vector2(5, -27)
 shape = SubResource("HouseCollision")
 
 [node name="Sprite_Casa_Darven" type="Sprite2D" parent="Grupo_casa_darven" unique_id=18387691]
-position = Vector2(-5, 41)
+position = Vector2(0, 0)
 z_index = 3
 texture_filter = 1
 scale = Vector2(1.875, 1.875)
@@ -2193,7 +2193,7 @@ position = Vector2(5, -27)
 shape = SubResource("HouseCollision")
 
 [node name="Sprite_Casa_Saira" type="Sprite2D" parent="Grupo_casa_saira" unique_id=9389168]
-position = Vector2(-5, 41)
+position = Vector2(0, 0)
 z_index = 3
 texture_filter = 1
 scale = Vector2(1.9166666, 1.9166666)
@@ -2214,7 +2214,7 @@ position = Vector2(1, -5)
 shape = SubResource("DistrictBuildingSmall")
 
 [node name="Sprite_Casa_Vacia_01" type="Sprite2D" parent="Grupo_casa_vacia_01" unique_id=1801762545]
-position = Vector2(-1, 19)
+position = Vector2(0, 0)
 z_index = 3
 texture_filter = 1
 scale = Vector2(1.7083334, 1.7083334)
@@ -2235,7 +2235,7 @@ position = Vector2(-2, -19)
 shape = SubResource("DistrictBuildingSmall")
 
 [node name="Sprite_Casa_Vacia_02" type="Sprite2D" parent="Grupo_casa_vacia_02" unique_id=1824537837]
-position = Vector2(2, 33)
+position = Vector2(0, 0)
 z_index = 3
 texture_filter = 1
 scale = Vector2(1.7083334, 1.7083334)
@@ -2256,7 +2256,7 @@ position = Vector2(-2, -19)
 shape = SubResource("DistrictBuildingSmall")
 
 [node name="Sprite_Casa_Vacia_03" type="Sprite2D" parent="Grupo_casa_vacia_03" unique_id=2107454953]
-position = Vector2(2, 33)
+position = Vector2(0, 0)
 z_index = 3
 texture_filter = 1
 scale = Vector2(1.7083334, 1.7083334)
@@ -2277,7 +2277,7 @@ position = Vector2(-2, -19)
 shape = SubResource("DistrictBuildingSmall")
 
 [node name="Sprite_Casa_Vacia_04" type="Sprite2D" parent="Grupo_casa_vacia_04" unique_id=2116111228]
-position = Vector2(2, 33)
+position = Vector2(0, 0)
 z_index = 3
 texture_filter = 1
 scale = Vector2(1.7083334, 1.7083334)
@@ -2298,7 +2298,7 @@ position = Vector2(-2, -19)
 shape = SubResource("DistrictBuildingSmall")
 
 [node name="Sprite_Casa_Vacia_05" type="Sprite2D" parent="Grupo_casa_vacia_05" unique_id=1438870135]
-position = Vector2(2, 33)
+position = Vector2(0, 0)
 z_index = 3
 texture_filter = 1
 scale = Vector2(1.7083334, 1.7083334)
@@ -2319,7 +2319,7 @@ position = Vector2(-2, -19)
 shape = SubResource("DistrictBuildingSmall")
 
 [node name="Sprite_Casa_Vacia_06" type="Sprite2D" parent="Grupo_casa_vacia_06" unique_id=359503228]
-position = Vector2(2, 33)
+position = Vector2(0, 0)
 z_index = 3
 texture_filter = 1
 scale = Vector2(1.7083334, 1.7083334)
@@ -2340,7 +2340,7 @@ position = Vector2(2, -11)
 shape = SubResource("DistrictBuildingSmall")
 
 [node name="Sprite_Casa_Vacia_07" type="Sprite2D" parent="Grupo_casa_vacia_07" unique_id=546229844]
-position = Vector2(-2, 25)
+position = Vector2(0, 0)
 z_index = 3
 texture_filter = 1
 scale = Vector2(1.7083334, 1.7083334)
@@ -2361,7 +2361,7 @@ position = Vector2(2, -11)
 shape = SubResource("DistrictBuildingSmall")
 
 [node name="Sprite_Casa_Vacia_08" type="Sprite2D" parent="Grupo_casa_vacia_08" unique_id=600886225]
-position = Vector2(-2, 25)
+position = Vector2(0, 0)
 z_index = 3
 texture_filter = 1
 scale = Vector2(1.7083334, 1.7083334)
@@ -2382,7 +2382,7 @@ position = Vector2(-8, -7)
 shape = SubResource("DistrictBuildingSmall")
 
 [node name="Sprite_Casa_Narel" type="Sprite2D" parent="Grupo_casa_narel" unique_id=133680661]
-position = Vector2(8, 21)
+position = Vector2(0, 0)
 z_index = 3
 texture_filter = 1
 scale = Vector2(1.7083334, 1.7083334)
@@ -2403,7 +2403,7 @@ position = Vector2(2, -11)
 shape = SubResource("DistrictBuildingSmall")
 
 [node name="Sprite_Casa_Vacia_10" type="Sprite2D" parent="Grupo_casa_vacia_10" unique_id=328832531]
-position = Vector2(-2, 25)
+position = Vector2(0, 0)
 z_index = 3
 texture_filter = 1
 scale = Vector2(1.7083334, 1.7083334)
@@ -2424,7 +2424,7 @@ position = Vector2(2, -11)
 shape = SubResource("DistrictBuildingSmall")
 
 [node name="Sprite_Casa_Vacia_11" type="Sprite2D" parent="Grupo_casa_vacia_11" unique_id=560379736]
-position = Vector2(-2, 25)
+position = Vector2(0, 0)
 z_index = 3
 texture_filter = 1
 scale = Vector2(1.7083334, 1.7083334)
