@@ -120,7 +120,7 @@ func _generar_muralla_editable(scene_root: Node) -> void:
 	terreno.owner = scene_root
 
 	# Reutilizar exactamente el compositor y el atlas de Montaña del juego.
-	terreno.configurar(TILE_SIZE)
+	terreno.configurar(TILE_SIZE, [2])
 	await get_tree().process_frame
 	await get_tree().process_frame
 	terreno.finalizar_preparacion_renderer()
