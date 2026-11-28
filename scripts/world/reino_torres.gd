@@ -1448,8 +1448,6 @@ func teletransportar_admin_a_edificio(edificio_id: String, servicio: String = ""
 	if servicio.is_empty() or servicio == "cuartel":
 		return
 	match servicio:
-		"laboratorio_oris":
-			call_deferred("_interactuar_estacion_laboratorio", _jugador, "examen")
 		"laboratorio_forja":
 			call_deferred("_interactuar_estacion_laboratorio", _jugador, "forja_inspeccion")
 		"archivo_personajes":
@@ -2154,7 +2152,6 @@ func _construir_habitacion(entrada: Dictionary) -> void:
 			# aquí cuando existan mecánicas reales que los justifiquen.
 			_agregar_sprite_mueble(cuarto, "MesaAnalisis", MUEBLE_MESA_DOCUMENTOS, Vector2(0, -42), Vector2(1.45, 1.15), 1)
 			_agregar_sprite_mueble(cuarto, "AsientoAnalisis", MUEBLE_SILLA_DERECHA, Vector2(-55, 18), Vector2.ONE, 1)
-			_agregar_estacion_laboratorio(cuarto, "examen", "Estudiar", Vector2(0, 18))
 		"comercio":
 			_agregar_sprite_mueble(cuarto, "EstanteComercioOeste", MUEBLE_ARMARIO, Vector2(-220, -125), Vector2(0.85, 0.85), 1)
 			_agregar_sprite_mueble(cuarto, "EstanteComercioEste", MUEBLE_ARMARIO, Vector2(220, -125), Vector2(0.85, 0.85), 1)
@@ -2647,7 +2644,7 @@ func _agregar_estacion_laboratorio(padre: Node, estacion_id: String, texto: Stri
 
 
 func _puede_interactuar_estacion_laboratorio(_jugador: Node, estacion_id: String) -> bool:
-	return _interior_activo and ((_entrada_interior_id == "casa_estudio" and estacion_id == "examen") or (_entrada_interior_id == "forja" and estacion_id == "forja_inspeccion"))
+	return _interior_activo and _entrada_interior_id == "forja" and estacion_id == "forja_inspeccion"
 
 
 func _interactuar_estacion_laboratorio(_jugador: Node, estacion_id: String) -> void:
