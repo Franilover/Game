@@ -1463,7 +1463,8 @@ func teletransportar_admin_a_edificio(edificio_id: String, servicio: String = ""
 
 
 func _abrir_archivo_desde_admin(vista: String = "documentos_personajes") -> void:
-	return # Archivo real: documentos e historia desactivados temporalmente.
+	if vista in ["documentos_personajes", "historia_torres"]:
+		return
 	if get_tree().get_first_node_in_group("royal_archive_ui") != null:
 		return
 	var interfaz := ROYAL_ARCHIVE_UI_SCRIPT.new() as CanvasLayer
@@ -2828,12 +2829,8 @@ func _agregar_estacion_edificio(padre: Node, tipo: String, texto: String, posici
 func _puede_interactuar_estacion_edificio(_jugador_objetivo: Node, tipo: String) -> bool:
 	if not _interior_activo:
 		return false
-	if tipo == "pasaje_exterior":
+	if tipo in ["pasaje_exterior", "taberna", "escuela", "biblioteca", "clinica"]:
 		return false
-	if tipo in ["taberna", "escuela", "biblioteca", "clinica"]:
-		return false
-	if tipo == "pasaje_exterior":
-		return _entrada_interior_id == "registro"
 	if tipo == "garumis" or tipo == "viaje_reinos":
 		return _entrada_interior_id == "centro_expediciones"
 	if tipo.begins_with("cuartel_"):
@@ -2874,7 +2871,8 @@ func _abrir_hub_garumis() -> void:
 
 
 func _mostrar_confirmacion_pasaje_exterior() -> void:
-	return # Solicitud de pasaje exterior desactivada temporalmente.
+	if not _pasaje_exterior_habilitado():
+		return
 	if get_tree().get_first_node_in_group("travel_ticket_dialog") != null:
 		return
 	var dialogo := ConfirmationDialog.new()
@@ -2892,6 +2890,10 @@ func _mostrar_confirmacion_pasaje_exterior() -> void:
 	PIXEL_UI_THEME.apply(dialogo.get_ok_button(), false)
 	PIXEL_UI_THEME.apply(dialogo.get_cancel_button(), false)
 	dialogo.popup_centered()
+
+
+func _pasaje_exterior_habilitado() -> bool:
+	return false
 
 
 func _al_confirmar_pasaje_exterior() -> void:
