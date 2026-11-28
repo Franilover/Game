@@ -38,7 +38,7 @@ func _generar_terreno_reino_si_incompleto(scene_root: Node) -> void:
 
 	for zona: int in TORRES_TILEMAP_LAYOUT.ZONES:
 		var nombre := "TerrainDual_Zone_%02d" % zona
-		var capa := scene_root.get_node_or_null(nombre) as TileMapDual
+		var capa := scene_root.get_node_or_null("Tilemaps/Tierra/" + nombre) as TileMapDual
 		if not is_instance_valid(capa):
 			push_error("Torres editor: falta la capa editable %s." % nombre)
 			return
@@ -100,7 +100,11 @@ func _generar_terreno_reino_si_incompleto(scene_root: Node) -> void:
 
 
 func _generar_muralla_editable(scene_root: Node) -> void:
-	var existente := scene_root.get_node_or_null("TerrenoMurallaMontana")
+	var carpeta_muralla := scene_root.get_node_or_null("Tilemaps/Muralla y Montaña")
+	if not is_instance_valid(carpeta_muralla):
+		push_error("Torres editor: falta la carpeta Tilemaps/Muralla y Montaña.")
+		return
+	var existente := carpeta_muralla.get_node_or_null("TerrenoMurallaMontana")
 	if is_instance_valid(existente):
 		var capa_existente := existente.get_node_or_null("TerrainDual_Zone_02") as TileMapDual
 		if is_instance_valid(capa_existente) and capa_existente.get_used_cells().size() >= EXPECTED_WALL_CELLS:
@@ -112,7 +116,7 @@ func _generar_muralla_editable(scene_root: Node) -> void:
 	var terreno: WorldTerrainVisual = WORLD_TERRAIN_SCRIPT.new() as WorldTerrainVisual
 	terreno.name = "TerrenoMurallaMontana"
 	terreno.position = WALL_POSITION
-	scene_root.add_child(terreno)
+	carpeta_muralla.add_child(terreno)
 	terreno.owner = scene_root
 
 	# Reutilizar exactamente el compositor y el atlas de Montaña del juego.
