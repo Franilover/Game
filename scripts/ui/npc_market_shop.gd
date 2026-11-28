@@ -50,6 +50,7 @@ func _ready() -> void:
 	offset_bottom = -8.0
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	_crear_interfaz()
+	set_meta("ui_background_role", "floating")
 	PIXEL_UI_THEME.apply(self, false)
 	_actualizar_lista()
 
