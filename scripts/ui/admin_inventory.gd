@@ -312,7 +312,7 @@ func _cargar_edificios() -> void:
 	var seleccion_valida := false
 	var grupo_edificios := ButtonGroup.new()
 	var cuadricula := _crear_cuadricula()
-	cuadricula.columns = 4
+	cuadricula.columns = 3
 	cuadricula.add_theme_constant_override("h_separation", 6)
 	cuadricula.add_theme_constant_override("v_separation", 6)
 	for edificio in _edificios_admin:
