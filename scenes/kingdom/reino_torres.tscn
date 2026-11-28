@@ -1783,6 +1783,10 @@ script = ExtResource("2_reino")
 [node name="Arboles Oeste" type="Node2D" parent="Arboles" unique_id=2100000007]
 [node name="Arboles Este" type="Node2D" parent="Arboles" unique_id=2100000008]
 [node name="Tilemaps" type="Node2D" parent="." unique_id=2100000009]
+
+[node name="Tierra" type="Node2D" parent="Tilemaps" unique_id=2100000011]
+
+[node name="Muralla y Montaña" type="Node2D" parent="Tilemaps" unique_id=2100000012]
 [node name="Infraestructura" type="Node2D" parent="." unique_id=2100000010]
 
 [node name="Grupo_edificio_castillo" type="Node2D" parent="Edificios" unique_id=205283801]
@@ -2723,7 +2727,7 @@ position = Vector2(1150, 850)
 scale = Vector2(1.375, 1.625)
 texture = ExtResource("official_tree")
 
-[node name="TerrainDual_Zone_00" type="TileMapLayer" parent="Tilemaps" unique_id=560589640]
+[node name="TerrainDual_Zone_00" type="TileMapLayer" parent="Tilemaps/Tierra" unique_id=560589640]
 z_index = -4094
 z_as_relative = false
 texture_filter = 1
@@ -2734,7 +2738,7 @@ tile_set = SubResource("TileSet_c0mb3")
 script = ExtResource("4_7dy5d")
 godot_4_3_compatibility = false
 
-[node name="TerrainDual_Zone_01" type="TileMapLayer" parent="Tilemaps" unique_id=1812904495]
+[node name="TerrainDual_Zone_01" type="TileMapLayer" parent="Tilemaps/Tierra" unique_id=1812904495]
 z_index = -4095
 z_as_relative = false
 texture_filter = 1
@@ -2745,7 +2749,7 @@ tile_set = SubResource("TileSet_rokcb")
 script = ExtResource("4_7dy5d")
 godot_4_3_compatibility = false
 
-[node name="TerrainDual_Zone_08" type="TileMapLayer" parent="Tilemaps" unique_id=1238186988]
+[node name="TerrainDual_Zone_08" type="TileMapLayer" parent="Tilemaps/Tierra" unique_id=1238186988]
 z_index = -4087
 z_as_relative = false
 texture_filter = 1
@@ -2876,7 +2880,7 @@ target_size = Vector2(48, 64)
 [node name="EditorMurallaGenerator" type="Node" parent="Infraestructura" unique_id=1734159760]
 script = ExtResource("torres_wall_editor")
 
-[node name="TerrenoMurallaMontana" type="Node2D" parent="Tilemaps" unique_id=200511169]
+[node name="TerrenoMurallaMontana" type="Node2D" parent="Tilemaps/Muralla y Montaña" unique_id=200511169]
 position = Vector2(-1664, -1088)
 script = ExtResource("28_81qoj")
 
