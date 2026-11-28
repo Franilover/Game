@@ -90,6 +90,7 @@ func _crear_interfaz() -> void:
 	_panel.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	_panel.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	centro.add_child(_panel)
+	_panel.set_meta("ui_background_role", "floating")
 	PIXEL_UI_THEME.apply(_panel, false)
 
 	var margen := MarginContainer.new()
@@ -220,7 +221,7 @@ func _aplicar_fondo_seccion_boton(panel: PanelContainer) -> void:
 	if not is_instance_valid(panel):
 		return
 	PIXEL_UI_THEME.apply(panel, false)
-	var superficie := PIXEL_UI_THEME.button_surface_style()
+	var superficie := PIXEL_UI_THEME.floating_surface_style()
 	if superficie != null:
 		panel.add_theme_stylebox_override("panel", superficie)
 
