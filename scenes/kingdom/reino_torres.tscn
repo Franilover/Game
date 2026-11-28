@@ -1907,7 +1907,7 @@ position = Vector2(-520, -430)
 position = Vector2(0, 65)
 
 [node name="OrisStudyCollisionBody" type="StaticBody2D" parent="Grupo_edificio_casa_estudio" unique_id=1583734070]
-position = Vector2(670, 782)
+position = Vector2(0, 18)
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="Grupo_edificio_casa_estudio/OrisStudyCollisionBody" unique_id=557097082]
 shape = SubResource("Shape_casa_estudio")
@@ -1949,7 +1949,7 @@ position = Vector2(520, -430)
 position = Vector2(0, 68)
 
 [node name="GuardBarracksCollisionBody" type="StaticBody2D" parent="Grupo_edificio_cuartel" unique_id=791510463]
-position = Vector2(-194, 780)
+position = Vector2(0, 18)
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="Grupo_edificio_cuartel/GuardBarracksCollisionBody" unique_id=790719879]
 shape = SubResource("Shape_cuartel")
@@ -1991,7 +1991,7 @@ position = Vector2(-420, 430)
 position = Vector2(0, 64)
 
 [node name="RepairWorkshopCollisionBody" type="StaticBody2D" parent="Grupo_edificio_reparaciones" unique_id=830654552]
-position = Vector2(9, -81)
+position = Vector2(0, 18)
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="Grupo_edificio_reparaciones/RepairWorkshopCollisionBody" unique_id=1139055035]
 shape = SubResource("Shape_reparaciones")
@@ -2012,7 +2012,7 @@ position = Vector2(-160, 430)
 position = Vector2(0, 64)
 
 [node name="CartwrightCollisionBody" type="StaticBody2D" parent="Grupo_edificio_carpinteria" unique_id=1206000459]
-position = Vector2(0, -81)
+position = Vector2(0, 18)
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="Grupo_edificio_carpinteria/CartwrightCollisionBody" unique_id=1105853429]
 shape = SubResource("Shape_carpinteria")
@@ -2124,7 +2124,7 @@ position = Vector2(-1000, -350)
 position = Vector2(0, 54)
 
 [node name="Casa_Bruna" type="StaticBody2D" parent="Grupo_casa_bruna" unique_id=1666745475]
-position = Vector2(-4, -9)
+position = Vector2(0, 14)
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="Grupo_casa_bruna/Casa_Bruna" unique_id=1288703388]
 shape = SubResource("HouseCollision")
@@ -2145,7 +2145,7 @@ position = Vector2(700, -350)
 position = Vector2(0, 54)
 
 [node name="Casa_Elian" type="StaticBody2D" parent="Grupo_casa_elian" unique_id=1426582656]
-position = Vector2(5, -27)
+position = Vector2(0, 14)
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="Grupo_casa_elian/Casa_Elian" unique_id=1558992717]
 shape = SubResource("HouseCollision")
@@ -2166,7 +2166,7 @@ position = Vector2(850, -350)
 position = Vector2(0, 54)
 
 [node name="Casa_Darven" type="StaticBody2D" parent="Grupo_casa_darven" unique_id=2098323229]
-position = Vector2(5, -27)
+position = Vector2(0, 14)
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="Grupo_casa_darven/Casa_Darven" unique_id=1604576087]
 shape = SubResource("HouseCollision")
@@ -2187,7 +2187,7 @@ position = Vector2(1000, -350)
 position = Vector2(0, 54)
 
 [node name="Casa_Saira" type="StaticBody2D" parent="Grupo_casa_saira" unique_id=1313463682]
-position = Vector2(5, -27)
+position = Vector2(0, 14)
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="Grupo_casa_saira/Casa_Saira" unique_id=988752159]
 shape = SubResource("HouseCollision")
@@ -2208,7 +2208,7 @@ position = Vector2(-700, -350)
 position = Vector2(0, 54)
 
 [node name="Casa_Vacia_01" type="StaticBody2D" parent="Grupo_casa_vacia_01" unique_id=689874531]
-position = Vector2(1, -5)
+position = Vector2(0, 14)
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="Grupo_casa_vacia_01/Casa_Vacia_01" unique_id=863297955]
 shape = SubResource("DistrictBuildingSmall")
@@ -2229,7 +2229,7 @@ position = Vector2(-1000, -100)
 position = Vector2(0, 54)
 
 [node name="Casa_Vacia_02" type="StaticBody2D" parent="Grupo_casa_vacia_02" unique_id=1565616470]
-position = Vector2(-2, -19)
+position = Vector2(0, 14)
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="Grupo_casa_vacia_02/Casa_Vacia_02" unique_id=1522488637]
 shape = SubResource("DistrictBuildingSmall")
@@ -2250,7 +2250,7 @@ position = Vector2(-850, -100)
 position = Vector2(0, 54)
 
 [node name="Casa_Vacia_03" type="StaticBody2D" parent="Grupo_casa_vacia_03" unique_id=775321165]
-position = Vector2(-2, -19)
+position = Vector2(0, 14)
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="Grupo_casa_vacia_03/Casa_Vacia_03" unique_id=1296429590]
 shape = SubResource("DistrictBuildingSmall")
@@ -2271,7 +2271,7 @@ position = Vector2(-700, -100)
 position = Vector2(0, 54)
 
 [node name="Casa_Vacia_04" type="StaticBody2D" parent="Grupo_casa_vacia_04" unique_id=1745315483]
-position = Vector2(-2, -19)
+position = Vector2(0, 14)
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="Grupo_casa_vacia_04/Casa_Vacia_04" unique_id=69696839]
 shape = SubResource("DistrictBuildingSmall")
@@ -2292,7 +2292,7 @@ position = Vector2(-1000, 150)
 position = Vector2(0, 54)
 
 [node name="Casa_Vacia_05" type="StaticBody2D" parent="Grupo_casa_vacia_05" unique_id=1359688642]
-position = Vector2(-2, -19)
+position = Vector2(0, 14)
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="Grupo_casa_vacia_05/Casa_Vacia_05" unique_id=1649261960]
 shape = SubResource("DistrictBuildingSmall")
@@ -2313,7 +2313,7 @@ position = Vector2(-850, 150)
 position = Vector2(0, 54)
 
 [node name="Casa_Vacia_06" type="StaticBody2D" parent="Grupo_casa_vacia_06" unique_id=1160665617]
-position = Vector2(-2, -19)
+position = Vector2(0, 14)
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="Grupo_casa_vacia_06/Casa_Vacia_06" unique_id=1513613114]
 shape = SubResource("DistrictBuildingSmall")
@@ -2334,7 +2334,7 @@ position = Vector2(700, -100)
 position = Vector2(0, 54)
 
 [node name="Casa_Vacia_07" type="StaticBody2D" parent="Grupo_casa_vacia_07" unique_id=253019377]
-position = Vector2(2, -11)
+position = Vector2(0, 14)
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="Grupo_casa_vacia_07/Casa_Vacia_07" unique_id=89560665]
 shape = SubResource("DistrictBuildingSmall")
@@ -2355,7 +2355,7 @@ position = Vector2(850, -100)
 position = Vector2(0, 54)
 
 [node name="Casa_Vacia_08" type="StaticBody2D" parent="Grupo_casa_vacia_08" unique_id=105761202]
-position = Vector2(2, -11)
+position = Vector2(0, 14)
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="Grupo_casa_vacia_08/Casa_Vacia_08" unique_id=240526544]
 shape = SubResource("DistrictBuildingSmall")
@@ -2376,7 +2376,7 @@ position = Vector2(-850, -350)
 position = Vector2(0, 54)
 
 [node name="Casa_Narel" type="StaticBody2D" parent="Grupo_casa_narel" unique_id=279640052]
-position = Vector2(-8, -7)
+position = Vector2(0, 14)
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="Grupo_casa_narel/Casa_Narel" unique_id=1466812583]
 shape = SubResource("DistrictBuildingSmall")
@@ -2397,7 +2397,7 @@ position = Vector2(1000, -100)
 position = Vector2(0, 54)
 
 [node name="Casa_Vacia_10" type="StaticBody2D" parent="Grupo_casa_vacia_10" unique_id=1442189004]
-position = Vector2(2, -11)
+position = Vector2(0, 14)
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="Grupo_casa_vacia_10/Casa_Vacia_10" unique_id=1897923521]
 shape = SubResource("DistrictBuildingSmall")
@@ -2418,7 +2418,7 @@ position = Vector2(850, 150)
 position = Vector2(0, 54)
 
 [node name="Casa_Vacia_11" type="StaticBody2D" parent="Grupo_casa_vacia_11" unique_id=112161142]
-position = Vector2(2, -11)
+position = Vector2(0, 14)
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="Grupo_casa_vacia_11/Casa_Vacia_11" unique_id=1967644794]
 shape = SubResource("DistrictBuildingSmall")
@@ -2461,7 +2461,6 @@ position = Vector2(0, 62)
 
 [node name="Sprite_herbolario" type="Sprite2D" parent="Grupo_edificio_herbolario"]
 position = Vector2(0, 0)
-z_index = 3
 texture_filter = 1
 script = ExtResource("editor_sprite_fit")
 target_size = Vector2(112, 96)
@@ -2475,7 +2474,6 @@ position = Vector2(0, 62)
 
 [node name="Sprite_vivero" type="Sprite2D" parent="Grupo_edificio_vivero"]
 position = Vector2(0, 0)
-z_index = 3
 texture_filter = 1
 script = ExtResource("editor_sprite_fit")
 target_size = Vector2(112, 96)
@@ -2489,7 +2487,6 @@ position = Vector2(0, 62)
 
 [node name="Sprite_biblioteca" type="Sprite2D" parent="Grupo_edificio_biblioteca"]
 position = Vector2(0, 0)
-z_index = 3
 texture_filter = 1
 script = ExtResource("editor_sprite_fit")
 target_size = Vector2(124, 112)
@@ -2503,7 +2500,6 @@ position = Vector2(0, 62)
 
 [node name="Sprite_centro_expediciones" type="Sprite2D" parent="Grupo_edificio_centro_expediciones"]
 position = Vector2(0, 0)
-z_index = 3
 texture_filter = 1
 script = ExtResource("editor_sprite_fit")
 target_size = Vector2(136, 120)
@@ -2517,7 +2513,6 @@ position = Vector2(0, 62)
 
 [node name="Sprite_taberna" type="Sprite2D" parent="Grupo_edificio_taberna"]
 position = Vector2(0, 0)
-z_index = 3
 texture_filter = 1
 script = ExtResource("editor_sprite_fit")
 target_size = Vector2(126, 108)
@@ -2531,7 +2526,6 @@ position = Vector2(0, 62)
 
 [node name="Sprite_escuela" type="Sprite2D" parent="Grupo_edificio_escuela"]
 position = Vector2(0, 0)
-z_index = 3
 texture_filter = 1
 script = ExtResource("editor_sprite_fit")
 target_size = Vector2(126, 108)
@@ -2545,7 +2539,6 @@ position = Vector2(0, 62)
 
 [node name="Sprite_clinica" type="Sprite2D" parent="Grupo_edificio_clinica"]
 position = Vector2(0, 0)
-z_index = 3
 texture_filter = 1
 script = ExtResource("editor_sprite_fit")
 target_size = Vector2(116, 104)
