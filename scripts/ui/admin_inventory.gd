@@ -51,6 +51,8 @@ var _controles_debug: Dictionary = {}
 var _resultado_debug: VBoxContainer = null
 var _edificio_seleccionado: String = "forja"
 var _edificios_admin: Array[Dictionary] = []
+var _columna_lista_admin: Control = null
+var _panel_detalle_admin: Control = null
 
 
 func _ready() -> void:
@@ -160,6 +162,7 @@ func _crear_ui() -> void:
 	titulo_columna.add_child(contenido)
 
 	var izquierda := VBoxContainer.new()
+	_columna_lista_admin = izquierda
 	izquierda.custom_minimum_size = Vector2(112, 0)
 	izquierda.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	izquierda.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -196,6 +199,7 @@ func _crear_ui() -> void:
 	scroll.add_child(_lista)
 
 	var scroll_detalle := ScrollContainer.new()
+	_panel_detalle_admin = scroll_detalle
 	scroll_detalle.name = "CreatureObjectDetailScroll"
 	scroll_detalle.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
 	scroll_detalle.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
@@ -253,6 +257,11 @@ func _cambiar_modo(modo: String) -> void:
 	if es_tiempo:
 		_actualizar_panel_tiempo()
 		return
+
+	if is_instance_valid(_columna_lista_admin):
+		_columna_lista_admin.size_flags_stretch_ratio = 0.5 if _modo == "edificios" else 0.22
+	if is_instance_valid(_panel_detalle_admin):
+		_panel_detalle_admin.size_flags_stretch_ratio = 0.5 if _modo == "edificios" else 0.78
 
 	_seleccion.clear()
 	_cargar_lista()
@@ -312,7 +321,7 @@ func _cargar_edificios() -> void:
 	var seleccion_valida := false
 	var grupo_edificios := ButtonGroup.new()
 	var cuadricula := _crear_cuadricula()
-	cuadricula.columns = 4
+	cuadricula.columns = 5
 	cuadricula.add_theme_constant_override("h_separation", 6)
 	cuadricula.add_theme_constant_override("v_separation", 6)
 	for edificio in _edificios_admin:
