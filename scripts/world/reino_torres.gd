@@ -1499,8 +1499,6 @@ func _entrar_al_interior(entrada: Dictionary) -> void:
 	_limitar_camara_a_interior()
 	_interterior_colisiones(true)
 	_interior_activo = true
-	if _entrada_interior_id == "cuartel":
-		_abrir_menu_servicio_edificio("cuartel")
 	print("ReinoTorres: entrando a ", entrada["id"])
 
 
@@ -2173,6 +2171,7 @@ func _construir_habitacion(entrada: Dictionary) -> void:
 			_agregar_sprite_mueble(cuarto, "ArmarioCuartelOeste", MUEBLE_ARMARIO, Vector2(-205, -118), Vector2(0.85, 0.85), 1)
 			_agregar_sprite_mueble(cuarto, "ArmarioCuartelEste", MUEBLE_ARMARIO, Vector2(205, -118), Vector2(0.85, 0.85), 1)
 			_agregar_sprite_mueble(cuarto, "MesaLicencias", MUEBLE_MESA_DOCUMENTOS, Vector2(-105, 65), Vector2(1.2, 1), 1)
+			_agregar_estacion_edificio(cuarto, "cuartel", "Licencias y entrenamiento", Vector2(-105, 65))
 			_agregar_sprite_mueble(cuarto, "MesaArsenal", MUEBLE_MESA, Vector2(105, 65), Vector2(1.2, 1), 1)
 			_agregar_sprite_mueble(cuarto, "MesaEntrenamiento", MUEBLE_MESA, Vector2(0, -5), Vector2(1.45, 1.15), 1)
 		"taller", "carpinteria":
