@@ -39,6 +39,7 @@ var _jugador_fisica_previa := true
 var _jugador_input_previo := true
 var _jugador_unhandled_previo := true
 var _herramienta_seleccionada := -1
+var _arma_seleccionada := ITEM_ESPADA_MADERA
 var _mueble_seleccionado := "silla"
 var _receta_seleccionada := ""
 var _bancal_seleccionado := "BancalOeste"
@@ -1365,12 +1366,68 @@ func _construir_cuartel_licencia() -> void:
 
 
 func _construir_cuartel_armas() -> void:
-	if not bool(GameState.world_state.flags.get("licencia_espadas", false)):
-		_agregar_texto("Requiere licencia de espadas.")
-		return
+	var layout := _crear_selector_edificio(220.0, 260.0)
+	var lista := layout["list_content"] as GridContainer
+	var detalle := layout["detail_content"] as VBoxContainer
+	lista.columns = 2
+	var grupo := ButtonGroup.new()
+	var armas := [
+		{"id": ITEM_ESPADA_MADERA, "nombre": "Espada de Madera", "precio": PRECIO_ESPADA_MADERA},
+		{"id": ITEM_ESPADA_PIEDRA, "nombre": "Espada de Piedra", "precio": PRECIO_ESPADA_PIEDRA}
+	]
+	var seleccion_valida := false
+	for arma in armas:
+		var item_id := str(arma.get("id", ""))
+		var seleccionado := item_id == _arma_seleccionada
+		seleccion_valida = seleccion_valida or seleccionado
+		var objeto_icono: Dictionary = _world_items.buscar_item_por_id(item_id) if is_instance_valid(_world_items) else {"nombre": str(arma.get("nombre", ""))}
+		var boton := MENU_LAYOUT.crear_boton_sprite(ITEM_ICON_RESOLVER.obtener_icono(objeto_icono), seleccionado, Vector2(64, 64))
+		boton.button_group = grupo
+		boton.pressed.connect(_seleccionar_arma.bind(item_id))
+		lista.add_child(boton)
+		PIXEL_UI_THEME.apply(boton, false)
+	if not seleccion_valida and not armas.is_empty():
+		_arma_seleccionada = str(armas[0].get("id", ITEM_ESPADA_MADERA))
+	_mostrar_detalle_arma(detalle, armas)
 
-	_agregar_boton_arma("Espada de Madera", ITEM_ESPADA_MADERA, PRECIO_ESPADA_MADERA)
-	_agregar_boton_arma("Espada de Piedra", ITEM_ESPADA_PIEDRA, PRECIO_ESPADA_PIEDRA)
+
+func _seleccionar_arma(item_id: String) -> void:
+	_arma_seleccionada = item_id
+	_actualizar()
+
+
+func _mostrar_detalle_arma(detalle: VBoxContainer, armas: Array[Dictionary]) -> void:
+	_limpiar_detalle(detalle)
+	var definicion: Dictionary = {}
+	for arma in armas:
+		if str(arma.get("id", "")) == _arma_seleccionada:
+			definicion = arma
+			break
+	if definicion.is_empty():
+		return
+	var objeto: Dictionary = _world_items.buscar_item_por_id(_arma_seleccionada) if is_instance_valid(_world_items) else {"nombre": str(definicion.get("nombre", ""))}
+	var icono := TextureRect.new()
+	icono.texture = ITEM_ICON_RESOLVER.obtener_icono(objeto)
+	icono.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	icono.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	icono.custom_minimum_size = Vector2(0, 150)
+	detalle.add_child(icono)
+	_agregar_titulo_detalle(detalle, str(definicion.get("nombre", "Arma")))
+	var precio := int(definicion.get("precio", 0))
+	var info := Label.new()
+	info.text = "%d monedas" % precio
+	info.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	detalle.add_child(info)
+	var tiene_licencia := bool(GameState.world_state.flags.get("licencia_espadas", false))
+	if not tiene_licencia:
+		_agregar_texto_detalle_bloqueado(detalle, "Requiere licencia de espadas.")
+	else:
+		_agregar_boton_detalle(
+			detalle,
+			"Comprar",
+			Callable(self, "_comprar_arma").bind(_arma_seleccionada, precio),
+			GameState.obtener_dinero() < precio or not is_instance_valid(_world_items) or not is_instance_valid(_inventario)
+		)
 
 
 func _construir_cuartel_entrenamiento() -> void:
@@ -1459,6 +1516,14 @@ func _agregar_boton_arma(nombre: String, item_id: String, precio: int) -> void:
 	boton.pressed.connect(_comprar_arma.bind(item_id, precio))
 	fila.add_child(boton)
 	PIXEL_UI_THEME.apply(boton, false)
+
+
+func _agregar_texto_detalle_bloqueado(detalle: VBoxContainer, texto: String) -> void:
+	var etiqueta := Label.new()
+	etiqueta.text = texto
+	etiqueta.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	etiqueta.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	detalle.add_child(etiqueta)
 
 
 func _comprar_arma(item_id: String, precio: int) -> void:
