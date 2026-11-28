@@ -2302,6 +2302,7 @@ func _crear_interfaz_posada() -> void:
 	_menu_posada_panel = PanelContainer.new()
 	_menu_posada_panel.name = "PanelPosada"
 	_menu_posada_panel.custom_minimum_size = Vector2(310, 0)
+	_menu_posada_panel.set_meta("ui_background_role", "floating")
 	PIXEL_UI_THEME.apply(_menu_posada_panel, false)
 	centrador.add_child(_menu_posada_panel)
 
@@ -2428,7 +2429,7 @@ func _construir_tienda_muebles_posada() -> void:
 		boton.pressed.connect(_seleccionar_mueble_posada.bind(id))
 		lista.add_child(boton)
 		PIXEL_UI_THEME.apply(boton, false)
-	var fondo_seccion: StyleBoxTexture = PIXEL_UI_THEME.button_surface_style()
+	var fondo_seccion: StyleBoxTexture = PIXEL_UI_THEME.floating_surface_style()
 	if fondo_seccion != null:
 		(layout["list_panel"] as PanelContainer).add_theme_stylebox_override("panel", fondo_seccion.duplicate())
 		(layout["detail_panel"] as PanelContainer).add_theme_stylebox_override("panel", fondo_seccion.duplicate())
@@ -3011,6 +3012,7 @@ func _crear_selector_viajes() -> void:
 	_selector_viajes_panel.name = "SelectorViajes"
 	_selector_viajes_panel.custom_minimum_size = Vector2(380.0, 0.0)
 	_selector_viajes_panel.mouse_filter = Control.MOUSE_FILTER_STOP
+	_selector_viajes_panel.set_meta("ui_background_role", "floating")
 	_selector_viajes_center.add_child(_selector_viajes_panel)
 
 	var contenido := VBoxContainer.new()
