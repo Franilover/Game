@@ -391,13 +391,22 @@ func _marcar_frontera_por_celda_nueva(cell: Vector2i) -> void:
 		_marcar_variaciones_dirty(vecino, str(_cell_bioma.get(vecino, "")))
 
 
-func configurar(nuevo_tile_size: int) -> void:
+func configurar(nuevo_tile_size: int, zonas_requeridas: Array[int] = []) -> void:
 	tile_size = nuevo_tile_size
 	add_to_group("world_terrain_visual")
 
-	# TileMapDual debe crear sus Display antes de recibir celdas. Preparar
-	# todas las capas aquí evita que set_zone consulte claves inexistentes.
-	for zone in range(ZONE_TEXTURES.size()):
+	# Cada mapa declara sólo los tipos de terreno que realmente utiliza.
+	# Los mundos generales conservan el catálogo completo; las estructuras
+	# acotadas, como la muralla de Torres, crean únicamente su terreno activo.
+	var zonas_a_crear: Array[int] = zonas_requeridas.duplicate()
+	if zonas_a_crear.is_empty():
+		for zone in range(ZONE_TEXTURES.size()):
+			zonas_a_crear.append(zone)
+
+	for zone in zonas_a_crear:
+		if zone < 0 or zone >= ZONE_TEXTURES.size():
+			push_warning("WorldTerrainVisual: zona solicitada inválida: " + str(zone))
+			continue
 		_crear_capa_terreno(zone)
 
 	# Registrar todos los atlas antes de pintar la primera celda.
@@ -526,6 +535,9 @@ func _crear_capa_terreno(zone: int) -> TileMapDual:
 		layer.material = water_material
 	layer.name = "TerrainDual_Zone_%02d" % zone
 	layer.godot_4_3_compatibility = false
+	# En el editor mostrar la composición Dual Grid, no los tiles fuente
+	# cuadrados. La capa de origen sigue siendo seleccionable para editarla.
+	layer.mostrar_dual_en_editor = Engine.is_editor_hint()
 	layer.z_as_relative = false
 	# Orden visual explícito para los dos atlas de suelo que se solapan:
 	# Pradera contiene píxeles opacos fuera de algunos cuadrantes de su máscara,
