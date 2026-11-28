@@ -1371,7 +1371,7 @@ func _construir_cuartel_armas() -> void:
 	var detalle := layout["detail_content"] as VBoxContainer
 	lista.columns = 2
 	var grupo := ButtonGroup.new()
-	var armas := [
+	var armas: Array[Dictionary] = [
 		{"id": ITEM_ESPADA_MADERA, "nombre": "Espada de Madera", "precio": PRECIO_ESPADA_MADERA},
 		{"id": ITEM_ESPADA_PIEDRA, "nombre": "Espada de Piedra", "precio": PRECIO_ESPADA_PIEDRA}
 	]
