@@ -473,7 +473,7 @@ func _crear_cesped_tilemap_dual() -> void:
 	var celdas_totales := 0
 	for zona in [0, 1, 8]:
 		var nombre := "TerrainDual_Zone_%02d" % zona
-		var capa := find_child(nombre, true, false) as TileMapDual
+		var capa := get_node_or_null("Tilemaps/Tierra/" + nombre) as TileMapDual
 		if not is_instance_valid(capa):
 			push_error("ReinoTorres: falta la capa editable %s." % nombre)
 			return
