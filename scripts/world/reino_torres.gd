@@ -318,49 +318,49 @@ func _process(_delta: float) -> void:
 
 func _obtener_grupo_entrada(entrada: Dictionary) -> Node2D:
 	var grupos := {
-		"casa_bruna": "Grupo_casa_bruna",
-		"casa_elian": "Grupo_casa_elian",
-		"casa_darven": "Grupo_casa_darven",
-		"casa_saira": "Grupo_casa_saira",
-		"casa_vacia_01": "Grupo_casa_vacia_01",
-		"casa_vacia_02": "Grupo_casa_vacia_02",
-		"casa_vacia_03": "Grupo_casa_vacia_03",
-		"casa_vacia_04": "Grupo_casa_vacia_04",
-		"casa_vacia_05": "Grupo_casa_vacia_05",
-		"casa_vacia_06": "Grupo_casa_vacia_06",
-		"casa_vacia_07": "Grupo_casa_vacia_07",
-		"casa_vacia_08": "Grupo_casa_vacia_08",
-		"casa_narel": "Grupo_casa_narel",
-		"casa_vacia_10": "Grupo_casa_vacia_10",
-		"casa_vacia_11": "Grupo_casa_vacia_11",
-		"casa_granjeros": "Grupo_casa_granjeros",
-		"castillo": "Grupo_edificio_castillo",
-		"panaderia": "Grupo_edificio_panaderia",
-		"posada": "Grupo_edificio_posada",
-		"herbolario": "Grupo_edificio_herbolario",
-		"vivero": "Grupo_edificio_vivero",
-		"forja": "Grupo_edificio_forja",
-		"archivo_real": "Grupo_edificio_archivo_real",
-		"sala_consejo": "Grupo_edificio_sala_consejo",
-		"casa_estudio": "Grupo_edificio_casa_estudio",
-		"biblioteca": "Grupo_edificio_biblioteca",
-		"centro_expediciones": "Grupo_edificio_centro_expediciones",
-		"taberna": "Grupo_edificio_taberna",
-		"escuela": "Grupo_edificio_escuela",
-		"clinica": "Grupo_edificio_clinica",
-		"casa_comercio": "Grupo_edificio_casa_comercio",
-		"cuartel": "Grupo_edificio_cuartel",
-		"registro": "Grupo_edificio_registro",
-		"reparaciones": "Grupo_edificio_reparaciones",
-		"carpinteria": "Grupo_edificio_carpinteria",
-		"granero": "Grupo_edificio_granero",
-		"molino": "Grupo_edificio_molino",
-		"corrales": "Grupo_edificio_corrales",
+		"casa_bruna": "Casas/Casas Oeste/Grupo_casa_bruna",
+		"casa_elian": "Casas/Casas Este/Grupo_casa_elian",
+		"casa_darven": "Casas/Casas Este/Grupo_casa_darven",
+		"casa_saira": "Casas/Casas Este/Grupo_casa_saira",
+		"casa_vacia_01": "Casas/Casas Oeste/Grupo_casa_vacia_01",
+		"casa_vacia_02": "Casas/Casas Oeste/Grupo_casa_vacia_02",
+		"casa_vacia_03": "Casas/Casas Oeste/Grupo_casa_vacia_03",
+		"casa_vacia_04": "Casas/Casas Oeste/Grupo_casa_vacia_04",
+		"casa_vacia_05": "Casas/Casas Oeste/Grupo_casa_vacia_05",
+		"casa_vacia_06": "Casas/Casas Oeste/Grupo_casa_vacia_06",
+		"casa_vacia_07": "Casas/Casas Este/Grupo_casa_vacia_07",
+		"casa_vacia_08": "Casas/Casas Este/Grupo_casa_vacia_08",
+		"casa_narel": "Casas/Casas Oeste/Grupo_casa_narel",
+		"casa_vacia_10": "Casas/Casas Este/Grupo_casa_vacia_10",
+		"casa_vacia_11": "Casas/Casas Este/Grupo_casa_vacia_11",
+		"casa_granjeros": "Casas/Casas Este/Grupo_casa_granjeros",
+		"castillo": "Edificios/Grupo_edificio_castillo",
+		"panaderia": "Edificios/Grupo_edificio_panaderia",
+		"posada": "Edificios/Grupo_edificio_posada",
+		"herbolario": "Edificios/Grupo_edificio_herbolario",
+		"vivero": "Edificios/Grupo_edificio_vivero",
+		"forja": "Edificios/Grupo_edificio_forja",
+		"archivo_real": "Edificios/Grupo_edificio_archivo_real",
+		"sala_consejo": "Edificios/Grupo_edificio_sala_consejo",
+		"casa_estudio": "Edificios/Grupo_edificio_casa_estudio",
+		"biblioteca": "Edificios/Grupo_edificio_biblioteca",
+		"centro_expediciones": "Edificios/Grupo_edificio_centro_expediciones",
+		"taberna": "Edificios/Grupo_edificio_taberna",
+		"escuela": "Edificios/Grupo_edificio_escuela",
+		"clinica": "Edificios/Grupo_edificio_clinica",
+		"casa_comercio": "Edificios/Grupo_edificio_casa_comercio",
+		"cuartel": "Edificios/Grupo_edificio_cuartel",
+		"registro": "Edificios/Grupo_edificio_registro",
+		"reparaciones": "Edificios/Grupo_edificio_reparaciones",
+		"carpinteria": "Edificios/Grupo_edificio_carpinteria",
+		"granero": "Edificios/Grupo_edificio_granero",
+		"molino": "Edificios/Grupo_edificio_molino",
+		"corrales": "Edificios/Grupo_edificio_corrales",
 	}
 	var grupo_nombre := str(grupos.get(str(entrada.get("id", "")), ""))
 	if grupo_nombre.is_empty():
 		return null
-	return get_node_or_null(grupo_nombre) as Node2D
+	return get_node_or_null(NodePath(grupo_nombre)) as Node2D
 
 
 func _validar_edificios_en_escena() -> void:
@@ -473,7 +473,7 @@ func _crear_cesped_tilemap_dual() -> void:
 	var celdas_totales := 0
 	for zona in [0, 1, 8]:
 		var nombre := "TerrainDual_Zone_%02d" % zona
-		var capa := get_node_or_null(nombre) as TileMapDual
+		var capa := find_child(nombre, true, false) as TileMapDual
 		if not is_instance_valid(capa):
 			push_error("ReinoTorres: falta la capa editable %s." % nombre)
 			return
@@ -573,7 +573,7 @@ func _crear_cesped_tilemap_dual() -> void:
 func _crear_muralla_montana() -> void:
 	# Si la muralla fue generada y guardada desde el editor, reutilizarla.
 	# Sólo crearla aquí como respaldo para escenas antiguas aún no guardadas.
-	if get_node_or_null("TerrenoMurallaMontana") != null:
+	if find_child("TerrenoMurallaMontana", true, false) != null:
 		return
 	# Reutiliza el mismo compositor procedural y el mismo atlas de Montaña
 	# que utiliza Mundo Abierto. El offset coincide con el límite del mapa.
@@ -1114,7 +1114,7 @@ func _crear_luces_faroles() -> void:
 	]
 
 	for farol_datos: Dictionary in faroles:
-		var farol := get_node_or_null(NodePath(str(farol_datos["nodo"]))) as Sprite2D
+		var farol := find_child(str(farol_datos["nodo"]), true, false) as Sprite2D
 		if not is_instance_valid(farol):
 			push_warning("ReinoTorres: falta el poste editable en la escena: " + str(farol_datos["nodo"]))
 			continue
@@ -1233,7 +1233,7 @@ func _cargar_puestos_pixelart() -> void:
 			MERCADO_PUESTO, indice % 2 == 1
 		)
 	# El pozo ya tiene sprite propio en la escena.
-	if get_node_or_null("Sprite_pozo") != null:
+	if find_child("Sprite_pozo", true, false) != null:
 		_ocultar_placeholder(["WellShadow", "WellOuter", "WellWater", "WellLipTop"])
 	_ocultar_placeholder(["LampWestPost", "LampEastPost"])
 	_agrupar_poligonos_pixelart(["LampWestGlow"], "lampara", 0)
