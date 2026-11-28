@@ -2884,7 +2884,7 @@ script = ExtResource("torres_wall_editor")
 position = Vector2(-1664, -1088)
 script = ExtResource("28_81qoj")
 
-[node name="TerrainDual_Zone_00" type="TileMapLayer" parent="Tilemaps" unique_id=830524654]
+[node name="TerrainDual_Zone_00" type="TileMapLayer" parent="Tilemaps/Muralla y Montaña/TerrenoMurallaMontana" unique_id=830524654]
 z_index = -4094
 z_as_relative = false
 material = ExtResource("2_kixsf")
@@ -2893,7 +2893,7 @@ script = ExtResource("4_7dy5d")
 godot_4_3_compatibility = false
 display_material = SubResource("ShaderMaterial_6yw5m")
 
-[node name="TerrainDual_Zone_01" type="TileMapLayer" parent="Tilemaps" unique_id=314582584]
+[node name="TerrainDual_Zone_01" type="TileMapLayer" parent="Tilemaps/Muralla y Montaña/TerrenoMurallaMontana" unique_id=314582584]
 z_index = -4095
 z_as_relative = false
 material = ExtResource("2_kixsf")
@@ -2954,7 +2954,7 @@ tile_set = SubResource("TileSet_d878a")
 script = ExtResource("4_7dy5d")
 godot_4_3_compatibility = false
 
-[node name="TerrainDual_Zone_08" type="TileMapLayer" parent="Tilemaps" unique_id=1762841373]
+[node name="TerrainDual_Zone_08" type="TileMapLayer" parent="Tilemaps/Muralla y Montaña/TerrenoMurallaMontana" unique_id=1762841373]
 z_index = -4087
 z_as_relative = false
 material = ExtResource("2_kixsf")
