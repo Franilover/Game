@@ -2902,7 +2902,7 @@ script = ExtResource("4_7dy5d")
 godot_4_3_compatibility = false
 display_material = SubResource("ShaderMaterial_mb0uo")
 
-[node name="TerrainDual_Zone_02" type="TileMapLayer" parent="TerrenoMurallaMontana" unique_id=820468575]
+[node name="TerrainDual_Zone_02" type="TileMapLayer" parent="Tilemaps/Muralla y Montaña/TerrenoMurallaMontana" unique_id=820468575]
 z_index = -4093
 z_as_relative = false
 material = ExtResource("2_kixsf")
@@ -2911,7 +2911,7 @@ tile_set = SubResource("TileSet_yehh8")
 script = ExtResource("4_7dy5d")
 godot_4_3_compatibility = false
 
-[node name="TerrainDual_Zone_03" type="TileMapLayer" parent="TerrenoMurallaMontana" unique_id=533667267]
+[node name="TerrainDual_Zone_03" type="TileMapLayer" parent="Tilemaps/Muralla y Montaña/TerrenoMurallaMontana" unique_id=533667267]
 z_index = -4092
 z_as_relative = false
 material = ExtResource("2_kixsf")
@@ -2919,7 +2919,7 @@ tile_set = SubResource("TileSet_odv8v")
 script = ExtResource("4_7dy5d")
 godot_4_3_compatibility = false
 
-[node name="TerrainDual_Zone_04" type="TileMapLayer" parent="TerrenoMurallaMontana" unique_id=369899209]
+[node name="TerrainDual_Zone_04" type="TileMapLayer" parent="Tilemaps/Muralla y Montaña/TerrenoMurallaMontana" unique_id=369899209]
 z_index = -4091
 z_as_relative = false
 material = ExtResource("2_kixsf")
@@ -2928,7 +2928,7 @@ script = ExtResource("4_7dy5d")
 godot_4_3_compatibility = false
 display_material = SubResource("ShaderMaterial_p2j7o")
 
-[node name="TerrainDual_Zone_05" type="TileMapLayer" parent="TerrenoMurallaMontana" unique_id=1086979107]
+[node name="TerrainDual_Zone_05" type="TileMapLayer" parent="Tilemaps/Muralla y Montaña/TerrenoMurallaMontana" unique_id=1086979107]
 z_index = -4090
 z_as_relative = false
 material = ExtResource("2_kixsf")
@@ -2937,7 +2937,7 @@ script = ExtResource("4_7dy5d")
 godot_4_3_compatibility = false
 display_material = SubResource("ShaderMaterial_d2c1e")
 
-[node name="TerrainDual_Zone_06" type="TileMapLayer" parent="TerrenoMurallaMontana" unique_id=681421384]
+[node name="TerrainDual_Zone_06" type="TileMapLayer" parent="Tilemaps/Muralla y Montaña/TerrenoMurallaMontana" unique_id=681421384]
 z_index = -4089
 z_as_relative = false
 material = ExtResource("2_kixsf")
@@ -2946,7 +2946,7 @@ script = ExtResource("4_7dy5d")
 godot_4_3_compatibility = false
 display_material = SubResource("ShaderMaterial_4pbqp")
 
-[node name="TerrainDual_Zone_07" type="TileMapLayer" parent="TerrenoMurallaMontana" unique_id=1300948057]
+[node name="TerrainDual_Zone_07" type="TileMapLayer" parent="Tilemaps/Muralla y Montaña/TerrenoMurallaMontana" unique_id=1300948057]
 z_index = -4088
 z_as_relative = false
 material = ExtResource("2_kixsf")
@@ -2963,7 +2963,7 @@ script = ExtResource("4_7dy5d")
 godot_4_3_compatibility = false
 display_material = SubResource("ShaderMaterial_sdwjw")
 
-[node name="TerrainDual_Zone_09" type="TileMapLayer" parent="TerrenoMurallaMontana" unique_id=830777455]
+[node name="TerrainDual_Zone_09" type="TileMapLayer" parent="Tilemaps/Muralla y Montaña/TerrenoMurallaMontana" unique_id=830777455]
 z_index = -4086
 z_as_relative = false
 material = ExtResource("2_kixsf")
