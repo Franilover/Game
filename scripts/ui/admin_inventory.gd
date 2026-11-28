@@ -299,7 +299,7 @@ func _cargar_edificios() -> void:
 		{"id":"panaderia","nombre":"Panadería","sprite":"Panaderia.png","acciones":[]},
 		{"id":"posada","nombre":"Posada","sprite":"Posada.png","acciones":[{"nombre":"Recepción y estancia","servicio":"posada"}]},
 		{"id":"forja","nombre":"Forja","sprite":"Forja.png","acciones":[{"nombre":"Yunque · Reparar herramientas","servicio":"forja"},{"nombre":"Mesa de análisis","servicio":"laboratorio_forja"}]},
-		{"id":"casa_estudio","nombre":"Estudio Oris","sprite":"Casa_de_Estudio_Oris.png","acciones":[{"nombre":"Mesa de estudio · Analizar muestras","servicio":"laboratorio_oris"}]},
+		{"id":"casa_estudio","nombre":"Estudio Oris","sprite":"Casa_de_Estudio_Oris.png","acciones":[]},
 		{"id":"carpinteria","nombre":"Carpintería","sprite":"Carpinteria.png","acciones":[{"nombre":"Banco de carpintería · Encargar muebles","servicio":"carpinteria"}]},
 		{"id":"herbolario","nombre":"Herbolario","sprite":"Herbolario.png","acciones":[{"nombre":"Mesa de elaboración · Infusiones y remedios","servicio":"herbolario_elaboracion"},{"nombre":"Mesa de procesamiento · Secar y triturar","servicio":"herbolario_procesamiento"}]},
 		{"id":"vivero","nombre":"Vivero","sprite":"Vivero.png","acciones":[{"nombre":"Bancales · Cultivos y riego","servicio":"vivero"}]},
