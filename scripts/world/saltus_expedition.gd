@@ -61,6 +61,9 @@ func _ready() -> void:
 	if not is_instance_valid(raiz_escena):
 		push_error("Saltus: no se encontró la raíz de la escena.")
 		return
+	# Saltus es un escenario fijo: nunca debe heredar vegetación aleatoria
+	# generada por los sistemas de props del mundo abierto o del Bosque.
+	_limpiar_vegetacion_aleatoria(raiz_escena)
 	_player = raiz_escena.get_node_or_null("Player") as SaltusPlayer
 	if not is_instance_valid(_player):
 		push_error("Saltus: no se encontró el nodo Player.")
@@ -89,6 +92,27 @@ func _ready() -> void:
 	_configurar_camara()
 	print("Saltus: escena editable cargada | jugador=", _player.global_position)
 
+
+
+func _limpiar_vegetacion_aleatoria(raiz_escena: Node) -> void:
+	var nodos_a_eliminar: Array[Node] = []
+	var prefijos_generados := ["Arbol_", "ArbolInterior_", "Flor_", "Arbusto_"]
+	var pendientes: Array[Node] = [raiz_escena]
+	while not pendientes.is_empty():
+		var actual := pendientes.pop_back()
+		for hijo: Node in actual.get_children():
+			pendientes.append(hijo)
+			var generado_por_bioma := false
+			for prefijo in prefijos_generados:
+				if hijo.name.begins_with(prefijo):
+					generado_por_bioma = true
+					break
+			if generado_por_bioma or hijo.is_in_group("world_props"):
+				nodos_a_eliminar.append(hijo)
+
+	for nodo in nodos_a_eliminar:
+		if is_instance_valid(nodo) and raiz_escena.is_ancestor_of(nodo):
+			nodo.queue_free()
 
 
 ## La escena editable es la fuente real del terreno en runtime. Aseguramos
