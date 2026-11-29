@@ -339,6 +339,7 @@ func _run() -> void:
 		await get_tree().process_frame
 	if manager.obtener_tipo_actual() != "reino_torres":
 		_fail("Froslia no pudo viajar a Torres.")
+		return
 
 	GameState.world_state.flags = flags_originales
 	print("ExpeditionTravelContract: PASS")
