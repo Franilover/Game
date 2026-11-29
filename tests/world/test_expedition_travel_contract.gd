@@ -48,6 +48,10 @@ func _run() -> void:
 	if destinos_fijos == null or destinos_fijos.get_node_or_null("Destino_torres") == null or destinos_fijos.get_node_or_null("Destino_froslia") == null or destinos_fijos.get_node_or_null("Destino_mundo_abierto") == null:
 		_fail("El selector no muestra Torres, Froslia y Mundo Abierto.")
 		return
+	var destinos_biomas := selector.get_node_or_null("Contenido/BiomeDestinations")
+	if destinos_biomas == null or destinos_biomas.get_node_or_null("Destino_bioma_bosque") == null:
+		_fail("El selector no muestra Bosque dentro de la sección Biomas.")
+		return
 
 	# La opción Froslia debe usar el mismo contrato de viaje que el selector visual.
 	zona_torres.emit_signal("destino_viaje_solicitado", "froslia")
@@ -157,6 +161,29 @@ func _run() -> void:
 	manager.registrar_coleccionable_recogido_expedicion("cofre_bosque_01")
 	if not manager._primera_expedicion_finalizada():
 		_fail("La primera expedición no se archivó tras completar ruta y recolección.")
+		return
+
+	# El bioma sigue siendo accesible desde su propia sección después de archivar
+	# la primera expedición, sin cambiar el ID usado por sus coleccionables.
+	zona_torres = manager.obtener_zona_actual()
+	zona_torres.emit_signal("destino_viaje_solicitado", "bioma_bosque")
+	for _frame in range(120):
+		if manager.obtener_tipo_actual() == "expedicion:bosque":
+			break
+		await get_tree().process_frame
+	if manager.obtener_tipo_actual() != "expedicion:bosque" or not manager.esta_en_expedicion():
+		_fail("La sección Biomas no permite volver a entrar al Bosque.")
+		return
+	if str(manager.obtener_estado_expedicion().get("id", "")) != "primera_expedicion":
+		_fail("El acceso desde Biomas alteró el contrato de coleccionables de la expedición.")
+		return
+	manager.entrar_reino("torres")
+	for _frame in range(120):
+		if manager.obtener_tipo_actual() == "reino_torres":
+			break
+		await get_tree().process_frame
+	if manager.obtener_tipo_actual() != "reino_torres":
+		_fail("No se pudo regresar a Torres desde el acceso del bioma.")
 		return
 
 	# Desde Mundo Abierto, seleccionar Torres debe cargar la escena fija local.
