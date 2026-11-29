@@ -2515,22 +2515,22 @@ func _construir_pasillo_posada(cuarto: Node2D) -> void:
 		puerta.add_child(visual_puerta)
 		cuarto.add_child(puerta)
 		if centro_x == 380.0:
-			var area_compra := _crear_area_click_posada(
+			_agregar_objetivo_habitacion_posada(
 				cuarto,
-				"ClickFrenteHabitacion",
+				"ObjetivoAlquilarHabitacion",
 				Vector2(380.0, -5.0),
-				Vector2(132.0, 44.0),
-				Callable(self, "_al_hacer_click_frente_habitacion_posada")
+				"Alquilar habitación",
+				Callable(self, "_puede_alquilar_habitacion_posada"),
+				Callable(self, "_interactuar_alquilar_habitacion_posada")
 			)
-			area_compra.z_index = 2
-			var area_puerta := _crear_area_click_posada(
+			_agregar_objetivo_habitacion_posada(
 				cuarto,
-				"ClickPuertaHabitacion",
+				"ObjetivoAbrirPuertaHabitacion",
 				Vector2(380.0, -65.0),
-				Vector2(76.0, 54.0),
-				Callable(self, "_al_hacer_click_puerta_habitacion_posada")
+				"Abrir puerta",
+				Callable(self, "_puede_abrir_puerta_habitacion_posada"),
+				Callable(self, "_interactuar_abrir_puerta_habitacion_posada")
 			)
-			area_puerta.z_index = 3
 	# Las tres habitaciones aprovechan el fondo con camas grandes y mobiliario lateral.
 	_agregar_sprite_mueble(cuarto, "CamaHuespedOeste", MUEBLE_CAMA, Vector2(75.0, -315.0), Vector2(1.6, 1.6), 1)
 	_agregar_sprite_mueble(cuarto, "ArmarioHuespedOeste", MUEBLE_ARMARIO, Vector2(185.0, -320.0), Vector2(1.05, 1.05), 1)
@@ -2551,60 +2551,38 @@ func _construir_pasillo_posada(cuarto: Node2D) -> void:
 
 
 
-func _crear_area_click_posada(
+func _agregar_objetivo_habitacion_posada(
 	padre: Node,
 	nombre: String,
 	posicion: Vector2,
-	dimensiones: Vector2,
-	accion: Callable
-) -> Area2D:
-	var area := Area2D.new()
-	area.name = nombre
-	area.position = posicion
-	area.collision_layer = 1
-	area.collision_mask = 0
-	area.input_pickable = true
-	var forma := CollisionShape2D.new()
-	var rectangulo := RectangleShape2D.new()
-	rectangulo.size = dimensiones
-	forma.shape = rectangulo
-	area.add_child(forma)
-	area.input_event.connect(
-		Callable(self, "_procesar_click_area_posada").bind(accion)
-	)
-	padre.add_child(area)
-	return area
-
-
-func _procesar_click_area_posada(
-	_viewport: Node,
-	event: InputEvent,
-	_shape_idx: int,
+	texto: String,
+	condicion: Callable,
 	accion: Callable
 ) -> void:
-	if not event is InputEventMouseButton:
+	var objetivo: Node2D = CONTEXTUAL_ACTION_TARGET_SCRIPT.new() as Node2D
+	if not is_instance_valid(objetivo):
 		return
-	var click := event as InputEventMouseButton
-	if click.button_index != MOUSE_BUTTON_LEFT or not click.pressed:
-		return
-	if not _interior_activo or _entrada_interior_id != "posada":
-		return
-	if not is_instance_valid(_jugador):
-		return
-	if _jugador.global_position.distance_to(get_global_mouse_position()) > 150.0:
-		return
-	if accion.is_valid():
-		accion.call()
+	objetivo.name = nombre
+	objetivo.position = posicion
+	objetivo.call("configurar", texto, 58.0, condicion, accion)
+	padre.add_child(objetivo)
 
 
-func _al_hacer_click_frente_habitacion_posada() -> void:
-	if _posada_habitacion_comprada():
-		return
-	_comprar_habitacion_posada()
+func _puede_alquilar_habitacion_posada(_jugador_objetivo: Node) -> bool:
+	return _interior_activo and _entrada_interior_id == "posada" and not _posada_habitacion_comprada()
 
 
-func _al_hacer_click_puerta_habitacion_posada() -> void:
-	if not _posada_habitacion_comprada():
+func _interactuar_alquilar_habitacion_posada(jugador_objetivo: Node) -> void:
+	if _puede_alquilar_habitacion_posada(jugador_objetivo):
+		_comprar_habitacion_posada()
+
+
+func _puede_abrir_puerta_habitacion_posada(_jugador_objetivo: Node) -> bool:
+	return _interior_activo and _entrada_interior_id == "posada" and _posada_habitacion_comprada()
+
+
+func _interactuar_abrir_puerta_habitacion_posada(jugador_objetivo: Node) -> void:
+	if not _puede_abrir_puerta_habitacion_posada(jugador_objetivo):
 		return
 	var cuarto := _capa_interior.get_node_or_null("Habitacion_posada")
 	if not is_instance_valid(cuarto):
@@ -2619,9 +2597,9 @@ func _al_hacer_click_puerta_habitacion_posada() -> void:
 	if is_instance_valid(visual):
 		visual.rotation_degrees = 90.0
 		visual.position = Vector2(22.0, 0.0)
-	var area := cuarto.get_node_or_null("ClickPuertaHabitacion") as Area2D
-	if is_instance_valid(area):
-		area.input_pickable = false
+	var objetivo := cuarto.get_node_or_null("ObjetivoAbrirPuertaHabitacion")
+	if is_instance_valid(objetivo):
+		objetivo.queue_free()
 	Events.notification_pushed.emit("La puerta de tu habitación está abierta.")
 
 
