@@ -24,6 +24,32 @@ func _run() -> void:
 		_fail("No se creó el renderer estático.")
 		return
 
+	for _frame in range(30):
+		if bosque.get_node_or_null("Vegetacion") != null:
+			break
+		await get_tree().process_frame
+	var vegetacion := bosque.get_node_or_null("Vegetacion") as Node2D
+	if vegetacion == null:
+		_fail("No se creó la capa de vegetación decorativa.")
+		return
+	var arboles := 0
+	var flores := 0
+	var arbustos := 0
+	for decoracion in vegetacion.get_children():
+		if not decoracion is Sprite2D or (decoracion as Sprite2D).texture == null:
+			_fail("La vegetación contiene un sprite sin textura.")
+			return
+		var nombre := str(decoracion.name)
+		if nombre.begins_with("Arbol_"):
+			arboles += 1
+		elif nombre.begins_with("Flor_"):
+			flores += 1
+		elif nombre.begins_with("Arbusto_"):
+			arbustos += 1
+	if arboles < 25 or flores < 40 or arbustos < 8:
+		_fail("La distribución aleatoria quedó incompleta: árboles=%d, flores=%d, arbustos=%d." % [arboles, flores, arbustos])
+		return
+
 	var pradera := renderer.get_node_or_null("TerrainDual_Zone_00") as TileMapDual
 	var tierra := renderer.get_node_or_null("TerrainDual_Zone_01") as TileMapDual
 	var bosque_layer := renderer.get_node_or_null("TerrainDual_Zone_08") as TileMapDual
