@@ -49,7 +49,7 @@ func _run() -> void:
 	if destinos_fijos == null or destinos_fijos.get_node_or_null("Destino_torres") == null or destinos_fijos.get_node_or_null("Destino_froslia") == null or destinos_fijos.get_node_or_null("Destino_mundo_abierto") == null:
 		_fail("El selector no muestra Torres, Froslia y Mundo Abierto.")
 		return
- 	if selector.get_node_or_null("Contenido/BiomeDestinations") != null:
+	if selector.get_node_or_null("Contenido/BiomeDestinations") != null:
 		_fail("Biomas se añadió por error al selector de viajes de Torres.")
 		return
 
