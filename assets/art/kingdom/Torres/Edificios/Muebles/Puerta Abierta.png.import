@@ -2,7 +2,8 @@
 
 importer="texture"
 type="CompressedTexture2D"
-path="res://.godot/imported/Puerta Abierta.png-6f3a91d2c8b74e50a1d9f2c4b8e73061.ctex"
+uid="uid://d1sdwrmtwwtog"
+path="res://.godot/imported/Puerta Abierta.png-de03a88f2d0892fa3eb81b237f9dbb30.ctex"
 metadata={
 "vram_texture": false
 }
@@ -10,7 +11,7 @@ metadata={
 [deps]
 
 source_file="res://assets/art/kingdom/Torres/Edificios/Muebles/Puerta Abierta.png"
-dest_files=["res://.godot/imported/Puerta Abierta.png-6f3a91d2c8b74e50a1d9f2c4b8e73061.ctex"]
+dest_files=["res://.godot/imported/Puerta Abierta.png-de03a88f2d0892fa3eb81b237f9dbb30.ctex"]
 
 [params]
 
