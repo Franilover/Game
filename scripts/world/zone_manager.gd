@@ -757,10 +757,17 @@ func obtener_world_generator() -> WorldGenerator:
 func _limpiar_vegetacion_global_bosque() -> void:
 	# Los WorldProp del Bosque se registran bajo Main/Entities para ser
 	# interactivos. Su ciclo de vida debe terminar al salir de esa expedición.
-	for prop in get_tree().get_nodes_in_group("bioma_bosque_vegetacion_interactiva"):
+	# También se reconocen los nombres de instancias creadas antes de añadir
+	# la etiqueta de zona, para limpiar restos de sesiones anteriores.
+	for prop in get_tree().get_nodes_in_group("world_props"):
 		if not is_instance_valid(prop):
 			continue
-		if str(prop.get_meta("zona_vegetacion_origen", "")) != TIPO_EXPEDICION_BOSQUE:
+		var nombre := str(prop.name)
+		var es_vegetacion_bosque := prop.is_in_group("bioma_bosque_vegetacion_interactiva")
+		var es_instancia_antigua := nombre.begins_with("Arbol_") or nombre.begins_with("ArbolInterior_") or nombre.begins_with("Flor_")
+		if not es_vegetacion_bosque and not es_instancia_antigua:
+			continue
+		if es_vegetacion_bosque and str(prop.get_meta("zona_vegetacion_origen", "")) != TIPO_EXPEDICION_BOSQUE:
 			continue
 		prop.queue_free()
 
