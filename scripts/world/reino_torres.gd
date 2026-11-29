@@ -16,6 +16,8 @@ const MUEBLE_ASIENTO: Texture2D = preload("res://assets/art/kingdom/Torres/Edifi
 const MUEBLE_YUNQUE: Texture2D = preload("res://assets/art/kingdom/Torres/Edificios/Muebles/Yunque.png")
 const MUEBLE_ESTANTERIA_PAN: Texture2D = preload("res://assets/art/kingdom/Torres/Edificios/Muebles/estanteria con pan.png")
 const MUEBLE_ARMARIO: Texture2D = preload("res://assets/art/kingdom/Torres/Edificios/Muebles/armario.png")
+const MUEBLE_PUERTA: Texture2D = preload("res://assets/art/kingdom/Torres/Edificios/Muebles/Puerta.png")
+const MUEBLE_PUERTA_ABIERTA: Texture2D = preload("res://assets/art/kingdom/Torres/Edificios/Muebles/Puerta Abierta.png")
 const MUEBLE_MESA_DOCUMENTOS: Texture2D = preload("res://assets/art/kingdom/Torres/Edificios/Muebles/mesa documentos.png")
 const MUEBLE_MESA_PLATOS: Texture2D = preload("res://assets/art/kingdom/Torres/Edificios/Muebles/mesa platos.png")
 const MERCADO_PUESTO: Texture2D = preload("res://assets/art/kingdom/Torres/Edificios/Mercado Puesto.png")
@@ -2501,34 +2503,35 @@ func _construir_pasillo_posada(cuarto: Node2D) -> void:
 		rect_puerta.size = Vector2(110.0, 20.0)
 		forma_puerta.shape = rect_puerta
 		puerta.add_child(forma_puerta)
-		if textura_pared != null:
-			var visual_puerta := Sprite2D.new()
-			visual_puerta.name = "PuertaVisual"
-			visual_puerta.texture = textura_pared
-			visual_puerta.centered = true
-			visual_puerta.region_enabled = true
-			visual_puerta.region_rect = Rect2(Vector2.ZERO, Vector2(110.0, 20.0))
-			visual_puerta.texture_repeat = CanvasItem.TEXTURE_REPEAT_ENABLED
-			visual_puerta.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-			visual_puerta.z_index = -7
-			puerta.add_child(visual_puerta)
-		cuarto.add_child(puerta)
 		if centro_x == 380.0:
 			puerta.name = "PuertaHabitacionPropia"
-			if _posada_habitacion_comprada():
-				puerta.queue_free()
-			else:
-				var objetivo: Node2D = CONTEXTUAL_ACTION_TARGET_SCRIPT.new() as Node2D
-				objetivo.name = "ComprarHabitacionPosada"
-				objetivo.position = Vector2(380.0, -28.0)
-				objetivo.call(
-					"configurar",
-					"Alquilar habitación · primer mes gratis",
-					64.0,
-					Callable(self, "_puede_comprar_habitacion_posada"),
-					Callable(self, "_interactuar_compra_habitacion_posada")
-				)
-				cuarto.add_child(objetivo)
+		else:
+			puerta.name = "PuertaHabitacion_%d" % int(centro_x)
+		var visual_puerta := Sprite2D.new()
+		visual_puerta.name = "PuertaVisual"
+		visual_puerta.texture = MUEBLE_PUERTA
+		visual_puerta.centered = true
+		visual_puerta.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		visual_puerta.z_index = -7
+		puerta.add_child(visual_puerta)
+		cuarto.add_child(puerta)
+		if centro_x == 380.0:
+			var area_compra := _crear_area_click_posada(
+				cuarto,
+				"ClickFrenteHabitacion",
+				Vector2(380.0, -25.0),
+				Vector2(132.0, 72.0),
+				Callable(self, "_al_hacer_click_frente_habitacion_posada")
+			)
+			area_compra.z_index = 2
+			var area_puerta := _crear_area_click_posada(
+				cuarto,
+				"ClickPuertaHabitacion",
+				Vector2(380.0, -65.0),
+				Vector2(76.0, 54.0),
+				Callable(self, "_al_hacer_click_puerta_habitacion_posada")
+			)
+			area_puerta.z_index = 3
 	# Las tres habitaciones aprovechan el fondo con camas grandes y mobiliario lateral.
 	_agregar_sprite_mueble(cuarto, "CamaHuespedOeste", MUEBLE_CAMA, Vector2(75.0, -315.0), Vector2(1.6, 1.6), 1)
 	_agregar_sprite_mueble(cuarto, "ArmarioHuespedOeste", MUEBLE_ARMARIO, Vector2(185.0, -320.0), Vector2(1.05, 1.05), 1)
@@ -2549,27 +2552,77 @@ func _construir_pasillo_posada(cuarto: Node2D) -> void:
 
 
 
-func _puede_comprar_habitacion_posada(_jugador_objetivo: Node) -> bool:
-	return _interior_activo and _entrada_interior_id == "posada" and not _posada_habitacion_comprada()
+func _crear_area_click_posada(
+	padre: Node,
+	nombre: String,
+	posicion: Vector2,
+	dimensiones: Vector2,
+	accion: Callable
+) -> Area2D:
+	var area := Area2D.new()
+	area.name = nombre
+	area.position = posicion
+	area.collision_layer = 1
+	area.collision_mask = 0
+	area.input_pickable = true
+	var forma := CollisionShape2D.new()
+	var rectangulo := RectangleShape2D.new()
+	rectangulo.size = dimensiones
+	forma.shape = rectangulo
+	area.add_child(forma)
+	area.input_event.connect(
+		Callable(self, "_procesar_click_area_posada").bind(accion)
+	)
+	padre.add_child(area)
+	return area
 
 
-func _interactuar_compra_habitacion_posada(_jugador_objetivo: Node) -> void:
-	if not _puede_comprar_habitacion_posada(_jugador_objetivo):
+func _procesar_click_area_posada(
+	_viewport: Node,
+	event: InputEvent,
+	_shape_idx: int,
+	accion: Callable
+) -> void:
+	if not event is InputEventMouseButton:
 		return
-	var dialogo := ConfirmationDialog.new()
-	dialogo.name = "ConfirmarAlquilerHabitacionPosada"
-	dialogo.title = "Alquiler de habitación"
-	dialogo.dialog_text = "El primer mes es gratuito. Después, el alquiler cuesta 100 monedas cada 30 días del calendario del mundo. Si no tienes fondos, el cobro quedará pendiente hasta que puedas pagarlo.\n\n¿Deseas alquilarla?"
-	dialogo.ok_button_text = "Alquilar"
-	dialogo.cancel_button_text = "Cancelar"
-	dialogo.confirmed.connect(_comprar_habitacion_posada)
-	dialogo.confirmed.connect(dialogo.queue_free)
-	dialogo.canceled.connect(dialogo.queue_free)
-	get_tree().root.add_child(dialogo)
-	PIXEL_UI_THEME.apply(dialogo, false)
-	PIXEL_UI_THEME.apply(dialogo.get_ok_button(), false)
-	PIXEL_UI_THEME.apply(dialogo.get_cancel_button(), false)
-	dialogo.popup_centered()
+	var click := event as InputEventMouseButton
+	if click.button_index != MOUSE_BUTTON_LEFT or not click.pressed:
+		return
+	if not _interior_activo or _entrada_interior_id != "posada":
+		return
+	if not is_instance_valid(_jugador):
+		return
+	if _jugador.global_position.distance_to(get_global_mouse_position()) > 150.0:
+		return
+	if accion.is_valid():
+		accion.call()
+
+
+func _al_hacer_click_frente_habitacion_posada() -> void:
+	if _posada_habitacion_comprada():
+		return
+	_comprar_habitacion_posada()
+
+
+func _al_hacer_click_puerta_habitacion_posada() -> void:
+	if not _posada_habitacion_comprada():
+		return
+	var cuarto := _capa_interior.get_node_or_null("Habitacion_posada")
+	if not is_instance_valid(cuarto):
+		return
+	var puerta := cuarto.get_node_or_null("PuertaHabitacionPropia") as StaticBody2D
+	if not is_instance_valid(puerta):
+		return
+	var colision := puerta.get_node_or_null("CollisionShape2D") as CollisionShape2D
+	if is_instance_valid(colision):
+		colision.set_deferred("disabled", true)
+	var visual := puerta.get_node_or_null("PuertaVisual") as Sprite2D
+	if is_instance_valid(visual):
+		visual.texture = MUEBLE_PUERTA_ABIERTA
+	var area := cuarto.get_node_or_null("ClickPuertaHabitacion") as Area2D
+	if is_instance_valid(area):
+		area.input_pickable = false
+	Events.notification_pushed.emit("La puerta de tu habitación está abierta.")
 
 
 func _comprar_habitacion_posada() -> void:
@@ -2585,10 +2638,7 @@ func _comprar_habitacion_posada() -> void:
 	estado["proximo_cobro_dia"] = dia_actual + 30
 	estado["alquiler_deuda"] = 0
 	_guardar_estado_posada(estado)
-	var puerta := _capa_interior.find_child("PuertaHabitacionPropia", true, false) if is_instance_valid(_capa_interior) else null
-	if is_instance_valid(puerta):
-		puerta.queue_free()
-	Events.notification_pushed.emit("Habitación alquilada. Tienes el primer mes gratis; después pagarás 100 monedas al mes.")
+	Events.notification_pushed.emit("Habitación alquilada. Tienes el primer mes gratis; después pagarás 100 monedas al mes. Haz clic en la puerta para abrirla.")
 
 
 func _agregar_estacion_posada(padre: Node, posicion: Vector2) -> void:
