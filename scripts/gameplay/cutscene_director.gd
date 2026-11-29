@@ -193,9 +193,10 @@ func ejecutar(clave: String, pasos: Array, tipo: String = "planeada") -> bool:
 		_congelar_npcs_del_mundo()
 	cinematica_iniciada.emit(_clave_actual)
 
-	for paso_variant in pasos:
+	for indice_paso in range(pasos.size()):
 		if generacion_actual != _generacion:
 			return false
+		var paso_variant: Variant = pasos[indice_paso]
 		if not paso_variant is Dictionary:
 			continue
 		var paso := paso_variant as Dictionary
@@ -230,7 +231,17 @@ func ejecutar(clave: String, pasos: Array, tipo: String = "planeada") -> bool:
 					if generacion_actual != _generacion:
 						return false
 			"camara":
-				await _ejecutar_movimiento_camara(paso)
+				# Si el siguiente paso abre un diálogo, iniciar el movimiento en
+				# paralelo para que el texto aparezca durante el encuadre.
+				var siguiente_es_dialogo := false
+				if indice_paso + 1 < pasos.size():
+					var siguiente_variant: Variant = pasos[indice_paso + 1]
+					if siguiente_variant is Dictionary:
+						siguiente_es_dialogo = str((siguiente_variant as Dictionary).get("tipo", "")).strip_edges().to_lower() == "dialogo"
+				if siguiente_es_dialogo and not bool(paso.get("esperar", false)):
+					_ejecutar_movimiento_camara(paso)
+				else:
+					await _ejecutar_movimiento_camara(paso)
 				if generacion_actual != _generacion:
 					return false
 			"gesto_npc":
