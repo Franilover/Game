@@ -239,6 +239,70 @@ func _run() -> void:
 				_fail("El bioma forzado varió entre coordenadas.")
 				return
 
+	# Froslia debe poder usar el mismo catálogo de destinos y abrir el Bosque.
+	manager.entrar_reino("froslia")
+	for _frame in range(120):
+		if manager.obtener_tipo_actual() == "reino:froslia":
+			break
+		await get_tree().process_frame
+	if manager.obtener_tipo_actual() != "reino:froslia":
+		_fail("No se pudo preparar Froslia para probar sus expediciones.")
+		return
+
+	jugador.global_position = Vector2(120.0, 160.0)
+	await manager.solicitar_destino_viaje("bioma_bosque")
+	for _frame in range(120):
+		if manager.obtener_tipo_actual() == "expedicion:bosque":
+			break
+		await get_tree().process_frame
+	if manager.obtener_tipo_actual() != "expedicion:bosque":
+		_fail("El Centro de Expediciones de Froslia no pudo iniciar el Bosque.")
+		return
+	if str(manager.obtener_estado_expedicion().get("origen_tipo", "")) != "reino:froslia":
+		_fail("El Bosque no guardó Froslia como reino de origen.")
+
+	# Simular un prop interactivo global generado por el Bosque. Debe retirarse
+	# al salir, sin afectar props de otros biomas ni árboles estáticos de Torres.
+	var prop_bosque := Node2D.new()
+	prop_bosque.name = "PropBosqueContrato"
+	prop_bosque.add_to_group("bioma_bosque_vegetacion_interactiva")
+	prop_bosque.set_meta("zona_vegetacion_origen", "expedicion:bosque")
+	entidades.add_child(prop_bosque)
+	var salida_bosque: bool = await manager.salir_expedicion()
+	if not salida_bosque:
+		_fail("No se pudo regresar a Froslia desde el Bosque.")
+		return
+	for _frame in range(3):
+		await get_tree().process_frame
+	if manager.obtener_tipo_actual() != "reino:froslia":
+		_fail("La expedición iniciada en Froslia no regresó a ese mismo reino.")
+		return
+	if not get_tree().get_nodes_in_group("bioma_bosque_vegetacion_interactiva").is_empty():
+		_fail("Quedaron props interactivos del Bosque después de abandonar la zona.")
+		return
+	var retorno_froslia: Dictionary = manager.consumir_retorno_expedicion()
+	if not bool(retorno_froslia.get("valido", false)):
+		_fail("No se pudo consumir el retorno a Froslia.")
+		return
+	if Vector2(retorno_froslia.get("posicion", Vector2.ZERO)).distance_to(Vector2(120.0, 160.0)) > 0.01:
+		_fail("El retorno desde el Bosque no conservó la posición de Froslia.")
+
+	await manager.solicitar_destino_viaje("mundo_abierto")
+	for _frame in range(120):
+		if manager.obtener_tipo_actual() == "mundo_abierto":
+			break
+		await get_tree().process_frame
+	if manager.obtener_tipo_actual() != "mundo_abierto":
+		_fail("Froslia no pudo viajar a Mundo Abierto.")
+		return
+	await manager.solicitar_destino_viaje("torres")
+	for _frame in range(120):
+		if manager.obtener_tipo_actual() == "reino_torres":
+			break
+		await get_tree().process_frame
+	if manager.obtener_tipo_actual() != "reino_torres":
+		_fail("Froslia no pudo viajar a Torres.")
+
 	GameState.world_state.flags = flags_originales
 	print("ExpeditionTravelContract: PASS")
 	get_tree().quit(0)
