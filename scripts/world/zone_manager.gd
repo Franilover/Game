@@ -802,6 +802,11 @@ func _cambiar_zona(path: String, tipo: String) -> void:
 		return
 
 	if is_instance_valid(zona_actual):
+		# La vegetación manual del Bosque vive en Main/Entities, fuera de la escena
+		# que la genera. Retirarla antes del snapshot evita que pase a otros reinos
+		# y que sus instancias temporales se guarden como props del mundo.
+		if tipo != TIPO_EXPEDICION_BOSQUE:
+			_limpiar_vegetacion_global_bosque()
 		# Las partidas locales conservan los cambios de criaturas y props por
 		# zona antes de destruir el WorldEntityManager. Los servidores dedicados
 		# usan GlobalWorldStore y los clientes reciben el estado del servidor.
@@ -812,8 +817,6 @@ func _cambiar_zona(path: String, tipo: String) -> void:
 		# El WorldEntityManager pertenece a la escena de zona y se destruye con
 		# ella. Capturar el runtime antes de queue_free conserva sus cambios
 		# aunque la transición no venga del menú de viaje multijugador.
-		if tipo_actual == TIPO_EXPEDICION_BOSQUE and tipo != TIPO_EXPEDICION_BOSQUE:
-			_limpiar_vegetacion_global_bosque()
 		if GarliaMultiplayer.es_servidor_dedicado():
 			if not GlobalWorldStore.guardar_desde_runtime():
 				push_warning("ZoneManager: se canceló la transición porque no se pudo confirmar el estado global.")
