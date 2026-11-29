@@ -1836,7 +1836,7 @@ func _obtener_dimensiones_interior(tipo: String) -> Vector2:
 		"castillo":
 			return Vector2(704.0, 416.0)
 		"posada":
-			return Vector2(1024.0, 640.0)
+			return Vector2(1536.0, 896.0)
 		"biblioteca", "archivo", "centro_expediciones", "taberna", "escuela", "comercio", "consejo", "cuartel":
 			return Vector2(640.0, 384.0)
 		"vivero", "granero", "molino", "corrales", "clinica", "carpinteria", "taller":
@@ -2405,26 +2405,25 @@ func _agregar_muro_pasillo_posada(padre: Node, nombre: String, posicion: Vector2
 
 
 func _construir_pasillo_posada(cuarto: Node2D) -> void:
-	# El vestíbulo se prolonga en un corredor horizontal hacia la derecha.
-	# Se deja una abertura amplia a la izquierda para entrar desde la recepción.
-	# Tres puertas dan a habitaciones; sólo la central se puede adquirir.
+	# Tres habitaciones amplias se abren al corredor que recorre el ala derecha.
+	# La recepción permanece a la izquierda y el paso central queda despejado.
 	var textura_pared := load("res://assets/tilesets/Muro Madera Oscuro.png") as Texture2D
-	_agregar_muro_pasillo_posada(cuarto, "PasilloMuroSur", Vector2(320.0, 16.0), Vector2(340.0, 20.0))
-	_agregar_muro_pasillo_posada(cuarto, "PasilloMuroEste", Vector2(490.0, -47.0), Vector2(20.0, 146.0))
-	# Tres habitaciones contiguas en el lado norte del pasillo.
-	for centro_x: float in [145.0, 285.0, 425.0]:
-		_agregar_muro_pasillo_posada(cuarto, "HabitacionMuroFondo_%d" % int(centro_x), Vector2(centro_x, -250.0), Vector2(130.0, 20.0))
-		_agregar_muro_pasillo_posada(cuarto, "HabitacionMuroLateralO_%d" % int(centro_x), Vector2(centro_x - 65.0, -180.0), Vector2(20.0, 140.0))
-		_agregar_muro_pasillo_posada(cuarto, "HabitacionMuroLateralE_%d" % int(centro_x), Vector2(centro_x + 65.0, -180.0), Vector2(20.0, 140.0))
-		# Tramos inferiores dejan un vano de puerta de 48 px.
-		_agregar_muro_pasillo_posada(cuarto, "HabitacionMuroInferiorO_%d" % int(centro_x), Vector2(centro_x - 44.5, -110.0), Vector2(41.0, 20.0))
-		_agregar_muro_pasillo_posada(cuarto, "HabitacionMuroInferiorE_%d" % int(centro_x), Vector2(centro_x + 44.5, -110.0), Vector2(41.0, 20.0))
+	_agregar_muro_pasillo_posada(cuarto, "PasilloMuroSur", Vector2(400.0, 72.0), Vector2(680.0, 20.0))
+	_agregar_muro_pasillo_posada(cuarto, "PasilloMuroEste", Vector2(750.0, -28.0), Vector2(20.0, 200.0))
+	for centro_x: float in [180.0, 400.0, 620.0]:
+		# Cada cuarto mide aproximadamente 190 x 220 y tiene paredes completas,
+		# salvo el vano de entrada desde el pasillo.
+		_agregar_muro_pasillo_posada(cuarto, "HabitacionMuroFondo_%d" % int(centro_x), Vector2(centro_x, -350.0), Vector2(190.0, 20.0))
+		_agregar_muro_pasillo_posada(cuarto, "HabitacionMuroLateralO_%d" % int(centro_x), Vector2(centro_x - 95.0, -240.0), Vector2(20.0, 220.0))
+		_agregar_muro_pasillo_posada(cuarto, "HabitacionMuroLateralE_%d" % int(centro_x), Vector2(centro_x + 95.0, -240.0), Vector2(20.0, 220.0))
+		_agregar_muro_pasillo_posada(cuarto, "HabitacionMuroInferiorO_%d" % int(centro_x), Vector2(centro_x - 68.0, -130.0), Vector2(54.0, 20.0))
+		_agregar_muro_pasillo_posada(cuarto, "HabitacionMuroInferiorE_%d" % int(centro_x), Vector2(centro_x + 68.0, -130.0), Vector2(54.0, 20.0))
 		var puerta := StaticBody2D.new()
 		puerta.name = "PuertaHabitacion_%d" % int(centro_x)
-		puerta.position = Vector2(centro_x, -110.0)
+		puerta.position = Vector2(centro_x, -130.0)
 		var forma_puerta := CollisionShape2D.new()
 		var rect_puerta := RectangleShape2D.new()
-		rect_puerta.size = Vector2(48.0, 20.0)
+		rect_puerta.size = Vector2(82.0, 20.0)
 		forma_puerta.shape = rect_puerta
 		puerta.add_child(forma_puerta)
 		if textura_pared != null:
@@ -2433,32 +2432,39 @@ func _construir_pasillo_posada(cuarto: Node2D) -> void:
 			visual_puerta.texture = textura_pared
 			visual_puerta.centered = true
 			visual_puerta.region_enabled = true
-			visual_puerta.region_rect = Rect2(Vector2.ZERO, Vector2(48.0, 20.0))
+			visual_puerta.region_rect = Rect2(Vector2.ZERO, Vector2(82.0, 20.0))
 			visual_puerta.texture_repeat = CanvasItem.TEXTURE_REPEAT_ENABLED
 			visual_puerta.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 			visual_puerta.z_index = -7
 			puerta.add_child(visual_puerta)
 		cuarto.add_child(puerta)
-		if centro_x == 285.0:
+		if centro_x == 400.0:
 			puerta.name = "PuertaHabitacionPropia"
 			if _posada_habitacion_comprada():
 				puerta.queue_free()
 			else:
 				var objetivo: Node2D = CONTEXTUAL_ACTION_TARGET_SCRIPT.new() as Node2D
 				objetivo.name = "ComprarHabitacionPosada"
-				objetivo.position = Vector2(285.0, -75.0)
+				objetivo.position = Vector2(400.0, -92.0)
 				objetivo.call(
 					"configurar",
 					"Comprar habitación · 500 monedas",
-					58.0,
+					64.0,
 					Callable(self, "_puede_comprar_habitacion_posada"),
 					Callable(self, "_interactuar_compra_habitacion_posada")
 				)
 				cuarto.add_child(objetivo)
-	# Mobiliario visible dentro de la habitación central, listo para convertirse en hogar.
-	_agregar_sprite_mueble(cuarto, "CamaHabitacionPropia", MUEBLE_CAMA, Vector2(285.0, -215.0), Vector2(1.15, 1.15), 1)
-	_agregar_sprite_mueble(cuarto, "ArmarioHabitacionPropia", MUEBLE_ARMARIO, Vector2(330.0, -220.0), Vector2(0.75, 0.75), 1)
-	_agregar_sprite_mueble(cuarto, "CofreHabitacionPropia", MUEBLE_COFRE, Vector2(245.0, -220.0), Vector2(0.75, 0.75), 1)
+	# Las habitaciones de huéspedes tienen cama, mesa auxiliar y almacenamiento.
+	_agregar_sprite_mueble(cuarto, "CamaHuespedOeste", MUEBLE_CAMA, Vector2(155.0, -280.0), Vector2(1.35, 1.35), 1)
+	_agregar_sprite_mueble(cuarto, "MesaHuespedOeste", MUEBLE_MESA, Vector2(235.0, -280.0), Vector2(0.85, 0.85), 1)
+	_agregar_sprite_mueble(cuarto, "CofreHuespedOeste", MUEBLE_COFRE, Vector2(230.0, -190.0), Vector2(0.9, 0.9), 1)
+	_agregar_sprite_mueble(cuarto, "CamaHabitacionPropia", MUEBLE_CAMA, Vector2(400.0, -280.0), Vector2(1.45, 1.45), 1)
+	_agregar_sprite_mueble(cuarto, "ArmarioHabitacionPropia", MUEBLE_ARMARIO, Vector2(480.0, -285.0), Vector2(0.95, 0.95), 1)
+	_agregar_sprite_mueble(cuarto, "CofreHabitacionPropia", MUEBLE_COFRE, Vector2(325.0, -285.0), Vector2(0.9, 0.9), 1)
+	_agregar_sprite_mueble(cuarto, "MesaNocheHabitacionPropia", MUEBLE_MESA, Vector2(335.0, -205.0), Vector2(0.75, 0.75), 1)
+	_agregar_sprite_mueble(cuarto, "CamaHuespedEste", MUEBLE_CAMA, Vector2(595.0, -280.0), Vector2(1.35, 1.35), 1)
+	_agregar_sprite_mueble(cuarto, "MesaHuespedEste", MUEBLE_MESA, Vector2(675.0, -280.0), Vector2(0.85, 0.85), 1)
+	_agregar_sprite_mueble(cuarto, "CofreHuespedEste", MUEBLE_COFRE, Vector2(675.0, -190.0), Vector2(0.9, 0.9), 1)
 
 
 func _puede_comprar_habitacion_posada(_jugador_objetivo: Node) -> bool:
