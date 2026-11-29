@@ -633,6 +633,10 @@ func _al_solicitar_destino_viaje(destino_id: String) -> void:
 				var iniciada := await iniciar_expedicion("primera_expedicion")
 				if not iniciada:
 					push_warning("ZoneManager: no se pudo iniciar la primera expedición.")
+		"bioma_bosque":
+			var iniciado := await iniciar_expedicion("bioma_bosque")
+			if not iniciado:
+				push_warning("ZoneManager: no se pudo acceder al bioma Bosque.")
 		_:
 			push_warning("ZoneManager: destino dinámico desconocido '%s'." % destino_id)
 
