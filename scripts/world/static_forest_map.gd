@@ -180,7 +180,7 @@ func _generar_arboles_interiores(rng: RandomNumberGenerator, cantidad: int, dato
 		if _demasiado_cerca_de_otras(posicion, posiciones, 185.0):
 			continue
 		posiciones.append(posicion)
-		_crear_prop_interactivo("ArbolInterior_%02d" % posiciones.size(), datos_arbol, TREE_TEXTURE, posicion, rng.randf_range(1.8, 2.2), factory, manager)
+		_crear_prop_interactivo("ArbolInterior_%02d" % posiciones.size(), datos_arbol, TREE_TEXTURE, posicion, rng.randf_range(0.9, 1.1), factory, manager)
 
 
 func _generar_arbustos(rng: RandomNumberGenerator, cantidad: int) -> void:
@@ -285,6 +285,7 @@ func _crear_prop_interactivo(
 		push_warning("StaticForestMap: no se pudo registrar el prop interactivo " + nombre_instancia)
 		return
 	prop.global_position = posicion
+	prop.call("_actualizar_profundidad")
 
 
 func _ruta_textura_prop(textura: Texture2D) -> String:
