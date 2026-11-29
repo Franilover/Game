@@ -74,7 +74,7 @@ func _crear_huella(posicion: Vector2, direccion: Vector2) -> void:
 	marca.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	marca.centered = true
 	var lateral := Vector2(-direccion.y, direccion.x)
-	var posicion_marca := posicion + lateral * (2.0 if _pie_izquierdo else -2.0)
+	var posicion_marca := posicion + lateral * (3.5 if _pie_izquierdo else -3.5)
 	marca.rotation = direccion.angle() + PI * 0.5
 	marca.flip_h = not _pie_izquierdo
 	marca.modulate = Color(1.0, 1.0, 1.0, 0.78)
@@ -103,17 +103,17 @@ func _emitir_nieve_desplazada(posicion: Vector2, lateral: Vector2, profundidad: 
 		particulas.name = "NieveDesplazada"
 		particulas.texture = _textura_nieve
 		particulas.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-		particulas.amount = 3
+		particulas.amount = 2
 		particulas.lifetime = 0.28
 		particulas.one_shot = true
 		particulas.explosiveness = 1.0
 		particulas.direction = direccion_lateral
-		particulas.spread = 32.0
-		particulas.initial_velocity_min = 9.0
-		particulas.initial_velocity_max = 19.0
+		particulas.spread = 24.0
+		particulas.initial_velocity_min = 6.0
+		particulas.initial_velocity_max = 11.0
 		particulas.gravity = Vector2(0.0, 24.0)
-		particulas.scale_amount_min = 0.55
-		particulas.scale_amount_max = 0.9
+		particulas.scale_amount_min = 0.3
+		particulas.scale_amount_max = 0.5
 		particulas.color = Color(0.91, 0.96, 1.0, 0.9)
 		particulas.local_coords = true
 		particulas.z_as_relative = false
@@ -128,28 +128,31 @@ func _emitir_nieve_desplazada(posicion: Vector2, lateral: Vector2, profundidad: 
 
 
 func _crear_textura_huella() -> Texture2D:
-	var imagen := Image.create(16, 22, false, Image.FORMAT_RGBA8)
+	var imagen := Image.create(6, 8, false, Image.FORMAT_RGBA8)
 	imagen.fill(Color(0.0, 0.0, 0.0, 0.0))
-	for y in range(2, 20):
-		var progreso := float(y - 2) / 17.0
-		var ancho := 2.3 + 3.0 * sin(progreso * PI * 0.88)
-		for x in range(16):
-			var distancia := absf(float(x) - 7.5)
-			if distancia > ancho:
-				continue
-			if distancia >= ancho - 1.0:
-				imagen.set_pixel(x, y, Color(0.86, 0.94, 1.0, 0.62))
-			else:
-				imagen.set_pixel(x, y, Color(0.48, 0.64, 0.77, 0.48))
-	# Talón: una pequeña depresión que hace reconocible la forma de la pisada.
-	for x in range(6, 10):
-		imagen.set_pixel(x, 19, Color(0.57, 0.71, 0.83, 0.42))
+	# Silueta pixelada compacta: punta ancha, empeine y talón escalonado.
+	var filas: Array[String] = [
+		".####.",
+		"######",
+		"######",
+		".####.",
+		".####.",
+		".####.",
+		"..##..",
+		"..##..",
+	]
+	for y in range(filas.size()):
+		for x in range(filas[y].length()):
+			if filas[y][x] == "#":
+				var borde := x == 0 or x == 5 or y == 0 or y == 7
+				var tono := Color(0.86, 0.94, 1.0, 0.66) if borde else Color(0.48, 0.64, 0.77, 0.52)
+				imagen.set_pixel(x, y, tono)
 	return ImageTexture.create_from_image(imagen)
 
 
 func _crear_textura_nieve() -> Texture2D:
-	var imagen := Image.create(4, 4, false, Image.FORMAT_RGBA8)
+	var imagen := Image.create(2, 2, false, Image.FORMAT_RGBA8)
 	imagen.fill(Color(0.0, 0.0, 0.0, 0.0))
-	for punto: Vector2i in [Vector2i(1, 0), Vector2i(2, 1), Vector2i(0, 2), Vector2i(1, 2), Vector2i(3, 2), Vector2i(2, 3)]:
-		imagen.set_pixel(punto.x, punto.y, Color.WHITE)
+	imagen.set_pixel(0, 0, Color.WHITE)
+	imagen.set_pixel(1, 1, Color.WHITE)
 	return ImageTexture.create_from_image(imagen)
