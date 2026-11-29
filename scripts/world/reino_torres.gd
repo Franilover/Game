@@ -2487,7 +2487,7 @@ func _construir_pasillo_posada(cuarto: Node2D) -> void:
 	_agregar_muro_pasillo_posada(cuarto, "PasilloMuroSur", Vector2(400.0, 250.0), Vector2(760.0, 20.0))
 	_agregar_muro_pasillo_posada(cuarto, "PasilloMuroEste", Vector2(780.0, 90.0), Vector2(20.0, 340.0))
 	for centro_x: float in [115.0, 380.0, 645.0]:
-		# Cada cuarto ocupa 230 x 340 px, con un vano amplio hacia el pasillo.
+		# Cada cuarto ocupa 250 x 340 px, con un vano amplio hacia el pasillo.
 		_agregar_muro_pasillo_posada(cuarto, "HabitacionMuroFondo_%d" % int(centro_x), Vector2(centro_x, -405.0), Vector2(250.0, 20.0))
 		_agregar_muro_pasillo_posada(cuarto, "HabitacionMuroLateralO_%d" % int(centro_x), Vector2(centro_x - 125.0, -235.0), Vector2(20.0, 340.0))
 		_agregar_muro_pasillo_posada(cuarto, "HabitacionMuroLateralE_%d" % int(centro_x), Vector2(centro_x + 125.0, -235.0), Vector2(20.0, 340.0))
