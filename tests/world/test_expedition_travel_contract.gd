@@ -274,6 +274,10 @@ func _run() -> void:
 	prop_antiguo.name = "Arbol_ContratoLegacy"
 	prop_antiguo.add_to_group("world_props")
 	entidades.add_child(prop_antiguo)
+	var prop_otro_bioma := Node2D.new()
+	prop_otro_bioma.name = "PropOtroBioma"
+	prop_otro_bioma.add_to_group("world_props")
+	entidades.add_child(prop_otro_bioma)
 	var salida_bosque: bool = await manager.salir_expedicion()
 	if not salida_bosque:
 		_fail("No se pudo regresar a Froslia desde el Bosque.")
@@ -289,6 +293,10 @@ func _run() -> void:
 	if is_instance_valid(prop_antiguo) and not prop_antiguo.is_queued_for_deletion():
 		_fail("No se limpió la vegetación heredada de sesiones anteriores.")
 		return
+	if not is_instance_valid(prop_otro_bioma) or prop_otro_bioma.is_queued_for_deletion():
+		_fail("La limpieza del Bosque eliminó un prop ajeno a ese bioma.")
+		return
+	prop_otro_bioma.queue_free()
 	var retorno_froslia: Dictionary = manager.consumir_retorno_expedicion()
 	if not bool(retorno_froslia.get("valido", false)):
 		_fail("No se pudo consumir el retorno a Froslia.")
