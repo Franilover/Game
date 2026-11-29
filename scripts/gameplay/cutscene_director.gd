@@ -240,9 +240,7 @@ func ejecutar(clave: String, pasos: Array, tipo: String = "planeada") -> bool:
 					return false
 			"gesto_npc":
 				if _hay_dialogo_pendiente(pasos, indice_paso + 1):
-					var tween_gesto := _crear_tween_gesto_npc(paso)
-					if tween_gesto != null:
-						_tweens_actores.append(tween_gesto)
+					_crear_tween_gesto_npc(paso)
 				else:
 					await _ejecutar_gesto_npc(paso)
 				if generacion_actual != _generacion:
@@ -647,9 +645,7 @@ func _iniciar_acciones_simultaneas(paso: Dictionary) -> void:
 		var accion := accion_variant as Dictionary
 		match str(accion.get("tipo", "")).strip_edges().to_lower():
 			"gesto_npc":
-				var tween := _crear_tween_gesto_npc(accion)
-				if tween != null:
-					_tweens_actores.append(tween)
+				_crear_tween_gesto_npc(accion)
 			"mirar_npc":
 				_ejecutar_mirar_npc(accion)
 
@@ -664,8 +660,8 @@ func _iniciar_gesto_grupo(paso: Dictionary) -> void:
 			"gesto": str(paso.get("gesto", "asentir")),
 			"duracion": float(paso.get("duracion", 0.5))
 		})
-		if tween != null:
-			_tweens_actores.append(tween)
+		if tween == null:
+			continue
 
 
 func _iniciar_interrupcion(paso: Dictionary) -> void:
@@ -688,9 +684,7 @@ func _iniciar_interrupcion(paso: Dictionary) -> void:
 		{"npc": interrumpe, "gesto": str(paso.get("gesto_interrumpe", "saludar")), "duracion": float(paso.get("duracion", 0.5))},
 		{"npc": interrumpido, "gesto": str(paso.get("gesto_interrumpido", "sorpresa")), "duracion": float(paso.get("duracion_reaccion", 0.42))}
 	]:
-		var tween := _crear_tween_gesto_npc(accion)
-		if tween != null:
-			_tweens_actores.append(tween)
+		_crear_tween_gesto_npc(accion)
 
 
 func _ejecutar_gesto_npc(paso: Dictionary) -> void:
