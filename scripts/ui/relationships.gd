@@ -186,6 +186,8 @@ func _actualizar() -> void:
 	claves_reinos.sort_custom(func(a: Variant, b: Variant) -> bool:
 		var clave_a := str(a)
 		var clave_b := str(b)
+		if clave_a == clave_b:
+			return false
 		if clave_a == reino_prioritario:
 			return true
 		if clave_b == reino_prioritario:
