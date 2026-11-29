@@ -40,12 +40,18 @@ func _run() -> void:
 			_fail("La vegetación contiene un sprite sin textura.")
 			return
 		var nombre := str(decoracion.name)
+		var distancia_sendero := 100.0
 		if nombre.begins_with("Arbol_"):
 			arboles += 1
+			distancia_sendero = 145.0
 		elif nombre.begins_with("Flor_"):
 			flores += 1
 		elif nombre.begins_with("Arbusto_"):
 			arbustos += 1
+			distancia_sendero = 115.0
+		if bool(bosque.call("_cerca_de_senderos", (decoracion as Node2D).position, distancia_sendero)):
+			_fail("La vegetación invadió el espacio reservado para los senderos.")
+			return
 	if arboles < 25 or flores < 40 or arbustos < 8:
 		_fail("La distribución aleatoria quedó incompleta: árboles=%d, flores=%d, arbustos=%d." % [arboles, flores, arbustos])
 		return
