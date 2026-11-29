@@ -94,7 +94,6 @@ var _menu_posada_estado: Label = null
 var _menu_posada_vista := "principal"
 var _posada_mueble_seleccionado := "mesa"
 const POSADA_COSTE_HABITACION := 500
-const POSADA_DURACION_MES_DIAS := 30
 const POSADA_FLAG := "posada_estado"
 # Precios iniciales de la tienda; se mantienen centralizados para poder ajustar la economía.
 const POSADA_CATALOGO_MUEBLES: Array[Dictionary] = [
@@ -1667,14 +1666,6 @@ func _devolver_npcs_del_interior_al_exterior(npcs: Array) -> void:
 		_devolver_npc_al_exterior(npc)
 
 
-func _volver_al_lobby_posada() -> void:
-	if not _interior_activo or _entrada_interior_id != "posada_habitacion" or not is_instance_valid(_jugador):
-		return
-	_entrada_interior_id = "posada"
-	_construir_habitacion({"id": "posada", "nombre": "Posada", "tipo": "posada"})
-	_jugador.global_position = to_global(Vector2(0, 70))
-
-
 func _salir_del_interior() -> void:
 	if not _interior_activo or not is_instance_valid(_jugador):
 		return
@@ -2152,13 +2143,6 @@ func _agregar_sprite_decorativo(padre: Node, nombre: String, textura: Texture2D,
 
 # La estancia usa el calendario jugable: un mes equivale a 30 días del mundo.
 # El vencimiento se guarda como día absoluto y nunca depende del reloj del dispositivo.
-func _obtener_dia_absoluto_mundo() -> int:
-	var atmosfera := GameState._world_atmosphere as WorldAtmosphere
-	if not is_instance_valid(atmosfera) or not bool(atmosfera.obtener_tiempo().get("calendario_cargado", false)):
-		return -1
-	return atmosfera.anio * maxi(atmosfera.dias_por_anio, 1) + atmosfera.dia_del_anio
-
-
 func _obtener_estado_posada() -> Dictionary:
 	var estado_variant: Variant = GameState.world_state.flags.get(POSADA_FLAG, {})
 	if estado_variant is Dictionary:
@@ -2173,14 +2157,6 @@ func _posada_habitacion_comprada() -> bool:
 func _guardar_estado_posada(estado: Dictionary) -> void:
 	GameState.world_state.flags[POSADA_FLAG] = estado.duplicate(true)
 	GameState.call_deferred("_ejecutar_guardado_rapido")
-
-
-func _posada_tiene_acceso() -> bool:
-	var estado := _obtener_estado_posada()
-	if not bool(estado.get("primer_mes_gratis_usado", false)):
-		return false
-	var hoy := _obtener_dia_absoluto_mundo()
-	return hoy >= 0 and int(estado.get("vence_dia_absoluto", -1)) > hoy
 
 
 func _crear_interfaz_posada() -> void:
@@ -2430,10 +2406,7 @@ func _agregar_muro_pasillo_posada(padre: Node, nombre: String, posicion: Vector2
 func _construir_pasillo_posada(cuarto: Node2D) -> void:
 	# El vestíbulo se prolonga en un corredor horizontal hacia la derecha.
 	# Tres puertas dan a habitaciones; sólo la central se puede adquirir.
-	var textura_pared := load("res://assets/tilesets/Muro Madera Oscuro.png") as Texture2D
-	var mitad_pared := 10.0
 	_agregar_muro_pasillo_posada(cuarto, "PasilloMuroSur", Vector2(290.0, 16.0), Vector2(400.0, 20.0))
-	_agregar_muro_pasillo_posada(cuarto, "PasilloMuroFondo", Vector2(290.0, -110.0), Vector2(400.0, 20.0))
 	_agregar_muro_pasillo_posada(cuarto, "PasilloMuroEste", Vector2(490.0, -47.0), Vector2(20.0, 146.0))
 	# Tres habitaciones contiguas en el lado norte del pasillo.
 	for centro_x: float in [145.0, 285.0, 425.0]:
@@ -2441,11 +2414,11 @@ func _construir_pasillo_posada(cuarto: Node2D) -> void:
 		_agregar_muro_pasillo_posada(cuarto, "HabitacionMuroLateralO_%d" % int(centro_x), Vector2(centro_x - 65.0, -180.0), Vector2(20.0, 140.0))
 		_agregar_muro_pasillo_posada(cuarto, "HabitacionMuroLateralE_%d" % int(centro_x), Vector2(centro_x + 65.0, -180.0), Vector2(20.0, 140.0))
 		# Tramos inferiores dejan un vano de puerta de 48 px.
-		_agregar_muro_pasillo_posada(cuarto, "HabitacionMuroInferiorO_%d" % int(centro_x), Vector2(centro_x - 37.0, -180.0), Vector2(56.0, 20.0))
-		_agregar_muro_pasillo_posada(cuarto, "HabitacionMuroInferiorE_%d" % int(centro_x), Vector2(centro_x + 37.0, -180.0), Vector2(56.0, 20.0))
+		_agregar_muro_pasillo_posada(cuarto, "HabitacionMuroInferiorO_%d" % int(centro_x), Vector2(centro_x - 44.5, -110.0), Vector2(41.0, 20.0))
+		_agregar_muro_pasillo_posada(cuarto, "HabitacionMuroInferiorE_%d" % int(centro_x), Vector2(centro_x + 44.5, -110.0), Vector2(41.0, 20.0))
 		var puerta := StaticBody2D.new()
 		puerta.name = "PuertaHabitacion_%d" % int(centro_x)
-		puerta.position = Vector2(centro_x, -180.0)
+		puerta.position = Vector2(centro_x, -110.0)
 		var forma_puerta := CollisionShape2D.new()
 		var rect_puerta := RectangleShape2D.new()
 		rect_puerta.size = Vector2(48.0, 20.0)
@@ -2459,8 +2432,8 @@ func _construir_pasillo_posada(cuarto: Node2D) -> void:
 			else:
 				var objetivo: Node2D = CONTEXTUAL_ACTION_TARGET_SCRIPT.new() as Node2D
 				objetivo.name = "ComprarHabitacionPosada"
-				objetivo.position = Vector2(285.0, -145.0)
-			objetivo.call(
+				objetivo.position = Vector2(285.0, -75.0)
+				objetivo.call(
 					"configurar",
 					"Comprar habitación · 500 monedas",
 					58.0,
