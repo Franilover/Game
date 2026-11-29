@@ -63,6 +63,7 @@ var _intervalo_caracter: float = 0.006
 var _temporizador_lectura_transito: float = 0.0
 const INTERVALO_CARACTER_NORMAL: float = 0.003
 const INTERVALO_CARACTER_CAMINANDO: float = 0.009
+const INTERVALO_CARACTER_CINEMATICA: float = 0.0015
 const TIEMPO_LECTURA_TRANSITO: float = 2.5
 var _ultimo_toque_dialogo_msec: int = -1000
 var _recuerdo_pendiente_mostrar: Dictionary = {}
@@ -724,7 +725,7 @@ func _mostrar_linea_actual() -> void:
 	_indice_caracter = 0
 	_temporizador_texto = 0.0
 	_temporizador_lectura_transito = 0.0
-	_intervalo_caracter = 0.0015 if _estilo_cinematica_activo else (INTERVALO_CARACTER_CAMINANDO if _dialogo_requiere_lectura_lenta() else INTERVALO_CARACTER_NORMAL)
+	_intervalo_caracter = INTERVALO_CARACTER_CINEMATICA if _estilo_cinematica_activo else (INTERVALO_CARACTER_CAMINANDO if _dialogo_requiere_lectura_lenta() else INTERVALO_CARACTER_NORMAL)
 	text_label.text = ""
 	_actualizar_boton_accion()
 
