@@ -253,15 +253,12 @@ func _restaurar_scroll_lista(valor: int) -> void:
 
 
 func _clave_reino_personaje(personaje: Dictionary) -> String:
-	for campo in ["reino_clave", "reino", "reino_id", "reino_nombre"]:
-		var valor := str(personaje.get(campo, "")).strip_edges()
-		if not valor.is_empty():
-			return valor.to_lower().replace(" ", "_")
-	var nacionalidad := str(personaje.get("nacionalidad", "")).strip_edges().to_lower()
-	if nacionalidad.contains("frosl"):
-		return "froslia"
-	if nacionalidad.contains("torres"):
-		return "torres"
+	for campo in ["reino_clave", "reino", "reino_nombre", "nacionalidad"]:
+		var valor := str(personaje.get(campo, "")).strip_edges().to_lower()
+		if valor.contains("frosl"):
+			return "froslia"
+		if valor.contains("torres"):
+			return "torres"
 	return "sin_reino"
 
 
