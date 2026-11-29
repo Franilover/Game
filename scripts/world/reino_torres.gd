@@ -17,7 +17,6 @@ const MUEBLE_YUNQUE: Texture2D = preload("res://assets/art/kingdom/Torres/Edific
 const MUEBLE_ESTANTERIA_PAN: Texture2D = preload("res://assets/art/kingdom/Torres/Edificios/Muebles/estanteria con pan.png")
 const MUEBLE_ARMARIO: Texture2D = preload("res://assets/art/kingdom/Torres/Edificios/Muebles/armario.png")
 const MUEBLE_PUERTA: Texture2D = preload("res://assets/art/kingdom/Torres/Edificios/Muebles/Puerta.png")
-const MUEBLE_PUERTA_ABIERTA: Texture2D = preload("res://assets/art/kingdom/Torres/Edificios/Muebles/Puerta Abierta.png")
 const MUEBLE_MESA_DOCUMENTOS: Texture2D = preload("res://assets/art/kingdom/Torres/Edificios/Muebles/mesa documentos.png")
 const MUEBLE_MESA_PLATOS: Texture2D = preload("res://assets/art/kingdom/Torres/Edificios/Muebles/mesa platos.png")
 const MERCADO_PUESTO: Texture2D = preload("res://assets/art/kingdom/Torres/Edificios/Mercado Puesto.png")
@@ -2618,7 +2617,8 @@ func _al_hacer_click_puerta_habitacion_posada() -> void:
 		colision.set_deferred("disabled", true)
 	var visual := puerta.get_node_or_null("PuertaVisual") as Sprite2D
 	if is_instance_valid(visual):
-		visual.texture = MUEBLE_PUERTA_ABIERTA
+		visual.rotation_degrees = 90.0
+		visual.position = Vector2(22.0, 0.0)
 	var area := cuarto.get_node_or_null("ClickPuertaHabitacion") as Area2D
 	if is_instance_valid(area):
 		area.input_pickable = false
