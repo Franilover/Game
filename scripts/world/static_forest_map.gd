@@ -108,13 +108,38 @@ func _crear_vegetacion_aleatoria() -> void:
 
 	var rng := RandomNumberGenerator.new()
 	rng.randomize()
-	_generar_arboles(rng, 38)
-	_generar_arboles_interiores(rng, 14)
+	var generador := get_parent().get_node_or_null("WorldGenerator") as WorldGenerator
+	if generador == null:
+		push_error("StaticForestMap: falta WorldGenerator para crear vegetación interactiva.")
+		return
+	if not generador.is_world_ready():
+		await generador.mundo_inicializado
+
+	var world_data := generador.get("_world_data") as WorldDataService
+	var entity_factory := generador.entity_factory
+	var entity_manager := generador.entity_manager
+	if world_data == null or entity_factory == null or entity_manager == null:
+		push_error("StaticForestMap: los servicios de entidades del bosque no están listos.")
+		return
+
+	var catalogo := world_data.obtener_props_game()
+	var arbol := _buscar_prop_canonico(catalogo, "arbol_bosque_humedo")
+	var flores: Array[Dictionary] = [
+		_buscar_prop_canonico(catalogo, "flor_azul_bosque_humedo"),
+		_buscar_prop_canonico(catalogo, "flor_morada_bosque_humedo"),
+		_buscar_prop_canonico(catalogo, "flor_verde_bosque_humedo")
+	]
+	if arbol.is_empty() or flores.any(func(flor: Dictionary) -> bool: return flor.is_empty()):
+		push_error("StaticForestMap: faltan props canónicos de árboles o flores del Bosque húmedo en Supabase.")
+		return
+
+	_generar_arboles(rng, 38, arbol, entity_factory, entity_manager)
+	_generar_arboles_interiores(rng, 14, arbol, entity_factory, entity_manager)
 	_generar_arbustos(rng, 16)
-	_generar_flores(rng, 58)
+	_generar_flores(rng, 58, flores, entity_factory, entity_manager)
 
 
-func _generar_arboles(rng: RandomNumberGenerator, cantidad: int) -> void:
+func _generar_arboles(rng: RandomNumberGenerator, cantidad: int, datos_arbol: Dictionary, factory: WorldEntityFactory, manager: WorldEntityManager) -> void:
 	var posiciones: Array[Vector2] = []
 	var intentos := 0
 	while posiciones.size() < cantidad and intentos < cantidad * 40:
@@ -135,10 +160,10 @@ func _generar_arboles(rng: RandomNumberGenerator, cantidad: int) -> void:
 		if _demasiado_cerca_de_otras(posicion, posiciones, 105.0):
 			continue
 		posiciones.append(posicion)
-		_agregar_sprite_decorativo("Arbol_%02d" % posiciones.size(), TREE_TEXTURE, posicion, rng.randf_range(0.82, 1.08))
+		_crear_prop_interactivo("Arbol_%02d" % posiciones.size(), datos_arbol, TREE_TEXTURE, posicion, rng.randf_range(1.8, 2.2), factory, manager)
 
 
-func _generar_arboles_interiores(rng: RandomNumberGenerator, cantidad: int) -> void:
+func _generar_arboles_interiores(rng: RandomNumberGenerator, cantidad: int, datos_arbol: Dictionary, factory: WorldEntityFactory, manager: WorldEntityManager) -> void:
 	var posiciones: Array[Vector2] = []
 	var intentos := 0
 	while posiciones.size() < cantidad and intentos < cantidad * 45:
@@ -149,7 +174,7 @@ func _generar_arboles_interiores(rng: RandomNumberGenerator, cantidad: int) -> v
 		if _demasiado_cerca_de_otras(posicion, posiciones, 185.0):
 			continue
 		posiciones.append(posicion)
-		_agregar_sprite_decorativo("ArbolInterior_%02d" % posiciones.size(), TREE_TEXTURE, posicion, rng.randf_range(0.72, 0.96))
+		_crear_prop_interactivo("ArbolInterior_%02d" % posiciones.size(), datos_arbol, TREE_TEXTURE, posicion, rng.randf_range(1.8, 2.2), factory, manager)
 
 
 func _generar_arbustos(rng: RandomNumberGenerator, cantidad: int) -> void:
@@ -165,7 +190,7 @@ func _generar_arbustos(rng: RandomNumberGenerator, cantidad: int) -> void:
 		_agregar_sprite_decorativo("Arbusto_%02d" % posiciones.size(), textura, posicion, rng.randf_range(0.72, 0.94))
 
 
-func _generar_flores(rng: RandomNumberGenerator, cantidad: int) -> void:
+func _generar_flores(rng: RandomNumberGenerator, cantidad: int, datos_flores: Array[Dictionary], factory: WorldEntityFactory, manager: WorldEntityManager) -> void:
 	var posiciones: Array[Vector2] = []
 	var intentos := 0
 	while posiciones.size() < cantidad and intentos < cantidad * 35:
@@ -174,8 +199,52 @@ func _generar_flores(rng: RandomNumberGenerator, cantidad: int) -> void:
 		if _cerca_de_senderos(posicion, 100.0) or _demasiado_cerca_de_otras(posicion, posiciones, 66.0):
 			continue
 		posiciones.append(posicion)
-		var textura: Texture2D = FLOWER_TEXTURES[rng.randi_range(0, FLOWER_TEXTURES.size() - 1)]
-		_agregar_sprite_decorativo("Flor_%02d" % posiciones.size(), textura, posicion, rng.randf_range(0.72, 0.9))
+		var indice_flor := rng.randi_range(0, datos_flores.size() - 1)
+		var textura: Texture2D = FLOWER_TEXTURES[indice_flor]
+		_crear_prop_interactivo("Flor_%02d" % posiciones.size(), datos_flores[indice_flor], textura, posicion, rng.randf_range(0.9, 1.1), factory, manager)
+
+
+func _buscar_prop_canonico(catalogo: Array[Dictionary], clave: String) -> Dictionary:
+	for prop in catalogo:
+		if str(prop.get("clave", "")).strip_edges() == clave and bool(prop.get("activo", true)):
+			return prop.duplicate(true)
+	return {}
+
+
+func _crear_prop_interactivo(
+	nombre_instancia: String,
+	datos_canonicos: Dictionary,
+	textura: Texture2D,
+	posicion: Vector2,
+	escala_visual: float,
+	factory: WorldEntityFactory,
+	manager: WorldEntityManager
+) -> void:
+	var datos := datos_canonicos.duplicate(true)
+	datos["asset_path"] = _ruta_textura_prop(textura)
+	# La escala base procede de props_game; el factor sólo introduce una
+	# variación visual pequeña sin alterar el registro canónico.
+	datos["escala"] = float(datos.get("escala", 1.0)) * escala_visual
+	var prop := factory.crear_prop(datos)
+	if prop == null:
+		push_warning("StaticForestMap: no se pudo crear el prop interactivo " + nombre_instancia)
+		return
+	prop.name = nombre_instancia
+	if not manager.registrar_global(prop):
+		factory.reciclar_prop(prop)
+		push_warning("StaticForestMap: no se pudo registrar el prop interactivo " + nombre_instancia)
+		return
+	prop.global_position = posicion
+
+
+func _ruta_textura_prop(textura: Texture2D) -> String:
+	if textura == TREE_TEXTURE:
+		return "res://assets/art/props/Árbol.png"
+	if textura == FLOWER_TEXTURES[0]:
+		return "res://assets/art/props/Flor Azul.png"
+	if textura == FLOWER_TEXTURES[1]:
+		return "res://assets/art/props/Flor Morada.png"
+	return "res://assets/art/props/Flor Verdel.png"
 
 
 func _cerca_de_senderos(posicion: Vector2, distancia_minima: float) -> bool:
