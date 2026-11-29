@@ -231,24 +231,27 @@ func ejecutar(clave: String, pasos: Array, tipo: String = "planeada") -> bool:
 					if generacion_actual != _generacion:
 						return false
 			"camara":
-				# Si el siguiente paso abre un diálogo, iniciar el movimiento en
-				# paralelo para que el texto aparezca durante el encuadre.
-				var siguiente_es_dialogo := false
-				if indice_paso + 1 < pasos.size():
-					var siguiente_variant: Variant = pasos[indice_paso + 1]
-					if siguiente_variant is Dictionary:
-						siguiente_es_dialogo = str((siguiente_variant as Dictionary).get("tipo", "")).strip_edges().to_lower() == "dialogo"
+				# El encuadre puede seguir avanzando mientras se prepara el diálogo.
+				var dialogo_pendiente := _hay_dialogo_pendiente(pasos, indice_paso + 1)
 				var tween_camara: Tween = _ejecutar_movimiento_camara(paso)
-				if (not siguiente_es_dialogo or bool(paso.get("esperar", false))) and is_instance_valid(tween_camara):
+				if (not dialogo_pendiente or bool(paso.get("esperar", false))) and is_instance_valid(tween_camara):
 					await tween_camara.finished
 				if generacion_actual != _generacion:
 					return false
 			"gesto_npc":
-				await _ejecutar_gesto_npc(paso)
+				if _hay_dialogo_pendiente(pasos, indice_paso + 1):
+					var tween_gesto := _crear_tween_gesto_npc(paso)
+					if tween_gesto != null:
+						_tweens_actores.append(tween_gesto)
+				else:
+					await _ejecutar_gesto_npc(paso)
 				if generacion_actual != _generacion:
 					return false
 			"acciones_simultaneas":
-				await _ejecutar_acciones_simultaneas(paso)
+				if _hay_dialogo_pendiente(pasos, indice_paso + 1):
+					_iniciar_acciones_simultaneas(paso)
+				else:
+					await _ejecutar_acciones_simultaneas(paso)
 				if generacion_actual != _generacion:
 					return false
 			"mirar_npc":
@@ -256,11 +259,17 @@ func ejecutar(clave: String, pasos: Array, tipo: String = "planeada") -> bool:
 			"orientar_grupo":
 				_ejecutar_orientar_grupo(paso)
 			"gesto_grupo":
-				await _ejecutar_gesto_grupo(paso)
+				if _hay_dialogo_pendiente(pasos, indice_paso + 1):
+					_iniciar_gesto_grupo(paso)
+				else:
+					await _ejecutar_gesto_grupo(paso)
 				if generacion_actual != _generacion:
 					return false
 			"interrupcion":
-				await _ejecutar_interrupcion(paso)
+				if _hay_dialogo_pendiente(pasos, indice_paso + 1):
+					_iniciar_interrupcion(paso)
+				else:
+					await _ejecutar_interrupcion(paso)
 				if generacion_actual != _generacion:
 					return false
 			"incorporar_npc":
@@ -611,6 +620,77 @@ func _crear_tween_gesto_npc(paso: Dictionary) -> Tween:
 			tween.tween_property(sprite, "position:y", posicion_base.y - 2.0, duracion * 0.5)
 			tween.tween_property(sprite, "position:y", posicion_base.y, duracion * 0.5)
 	return tween
+
+
+func _hay_dialogo_pendiente(pasos: Array, desde: int) -> bool:
+	# Los movimientos visuales no deben retrasar el cuadro de diálogo.
+	# Sólo una espera explícita o una acción narrativa de transición lo bloquea.
+	for indice in range(desde, pasos.size()):
+		var paso_variant: Variant = pasos[indice]
+		if not paso_variant is Dictionary:
+			continue
+		var tipo_paso := str((paso_variant as Dictionary).get("tipo", "")).strip_edges().to_lower()
+		if tipo_paso == "dialogo":
+			return true
+		if tipo_paso in ["esperar", "fundido", "ruta_npc", "mover_npc", "mover_jugador", "retirar_npc", "incorporar_npc"]:
+			return false
+	return false
+
+
+func _iniciar_acciones_simultaneas(paso: Dictionary) -> void:
+	var acciones_variant: Variant = paso.get("acciones", [])
+	if not acciones_variant is Array:
+		return
+	for accion_variant in acciones_variant:
+		if not accion_variant is Dictionary:
+			continue
+		var accion := accion_variant as Dictionary
+		match str(accion.get("tipo", "")).strip_edges().to_lower():
+			"gesto_npc":
+				var tween := _crear_tween_gesto_npc(accion)
+				if tween != null:
+					_tweens_actores.append(tween)
+			"mirar_npc":
+				_ejecutar_mirar_npc(accion)
+
+
+func _iniciar_gesto_grupo(paso: Dictionary) -> void:
+	var participantes_variant: Variant = paso.get("npcs", [])
+	if not participantes_variant is Array:
+		return
+	for nombre_variant in participantes_variant:
+		var tween := _crear_tween_gesto_npc({
+			"npc": str(nombre_variant),
+			"gesto": str(paso.get("gesto", "asentir")),
+			"duracion": float(paso.get("duracion", 0.5))
+		})
+		if tween != null:
+			_tweens_actores.append(tween)
+
+
+func _iniciar_interrupcion(paso: Dictionary) -> void:
+	var interrumpe := str(paso.get("interrumpe", "")).strip_edges()
+	var interrumpido := str(paso.get("interrumpido", "")).strip_edges()
+	var npc_que_interrumpe := _buscar_npc(interrumpe)
+	var npc_interrumpido := _buscar_npc(interrumpido)
+	if not is_instance_valid(npc_que_interrumpe) or not is_instance_valid(npc_interrumpido) or npc_que_interrumpe == npc_interrumpido:
+		return
+	var oyentes_variant: Variant = paso.get("oyentes", [])
+	if oyentes_variant is Array:
+		for nombre_variant in oyentes_variant:
+			var oyente := _buscar_npc(str(nombre_variant))
+			if is_instance_valid(oyente) and oyente != npc_que_interrumpe:
+				var sprite_oyente := oyente.get_node_or_null("Sprite2D") as Sprite2D
+				if is_instance_valid(sprite_oyente):
+					_guardar_estado_sprite_cinematica(sprite_oyente)
+					sprite_oyente.flip_h = npc_que_interrumpe.global_position.x < oyente.global_position.x
+	for accion in [
+		{"npc": interrumpe, "gesto": str(paso.get("gesto_interrumpe", "saludar")), "duracion": float(paso.get("duracion", 0.5))},
+		{"npc": interrumpido, "gesto": str(paso.get("gesto_interrumpido", "sorpresa")), "duracion": float(paso.get("duracion_reaccion", 0.42))}
+	]:
+		var tween := _crear_tween_gesto_npc(accion)
+		if tween != null:
+			_tweens_actores.append(tween)
 
 
 func _ejecutar_gesto_npc(paso: Dictionary) -> void:
