@@ -292,8 +292,8 @@ func _run() -> void:
 	if not get_tree().get_nodes_in_group("bioma_bosque_vegetacion_interactiva").is_empty():
 		_fail("Quedaron props interactivos del Bosque después de abandonar la zona.")
 		return
-	if is_instance_valid(prop_antiguo) and not prop_antiguo.is_queued_for_deletion():
-		_fail("No se limpió la vegetación heredada de sesiones anteriores.")
+	if is_instance_valid(prop_antiguo):
+		_fail("No se liberó inmediatamente la vegetación heredada antes del snapshot.")
 		return
 	if not is_instance_valid(prop_otro_bioma) or prop_otro_bioma.is_queued_for_deletion():
 		_fail("La limpieza del Bosque eliminó un prop ajeno a ese bioma.")
