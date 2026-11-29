@@ -264,10 +264,29 @@ func _abrir_menu_servicio_edificio(_jugador: Node, tipo: String) -> void:
 	interfaz.add_to_group("building_service_ui")
 	if interfaz.has_signal("solicitar_selector_expediciones"):
 		interfaz.connect("solicitar_selector_expediciones", Callable(self, "_abrir_selector_viajes_desde_servicio"))
+	if interfaz.has_signal("solicitar_destino_viaje"):
+		interfaz.connect("solicitar_destino_viaje", Callable(self, "_solicitar_destino_viaje"))
 	if interfaz.has_signal("solicitar_expedicion_saltus"):
 		interfaz.connect("solicitar_expedicion_saltus", Callable(self, "_iniciar_expedicion_saltus"))
+	if interfaz.has_signal("solicitar_exploracion_3d"):
+		interfaz.connect("solicitar_exploracion_3d", Callable(self, "_iniciar_exploracion_3d"))
 	get_tree().root.add_child(interfaz)
 	interfaz.call("configurar", tipo, inventario, world_items, get_tree().get_first_node_in_group("player"))
+
+
+func _solicitar_destino_viaje(destino_id: String) -> void:
+	var gestor := get_tree().get_first_node_in_group("zone_manager")
+	if is_instance_valid(gestor) and gestor.has_method("solicitar_destino_viaje"):
+		gestor.call("solicitar_destino_viaje", destino_id)
+	else:
+		Events.notification_pushed.emit("No se pudo procesar el destino de viaje.")
+
+
+func _iniciar_exploracion_3d() -> void:
+	var escena_principal := get_tree().root.find_child("Main", true, false)
+	var sesion := escena_principal.get_node_or_null("FirstPersonExplorationSession") if is_instance_valid(escena_principal) else null
+	if not is_instance_valid(sesion) or not sesion.has_method("iniciar") or not bool(sesion.call("iniciar")):
+		Events.notification_pushed.emit("No se pudo iniciar la exploración 3D.")
 
 
 func _abrir_selector_viajes_desde_servicio() -> void:
