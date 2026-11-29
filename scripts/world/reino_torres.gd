@@ -2940,6 +2940,18 @@ func _crear_selector_viajes() -> void:
 	lista_dinamica.add_theme_constant_override("separation", 6)
 	contenido.add_child(lista_dinamica)
 
+	var biomas := Label.new()
+	biomas.name = "BiomesHeading"
+	biomas.text = "Biomas"
+	biomas.add_theme_font_size_override("font_size", 12)
+	contenido.add_child(biomas)
+
+	var lista_biomas := VBoxContainer.new()
+	lista_biomas.name = "BiomeDestinations"
+	lista_biomas.add_theme_constant_override("separation", 6)
+	contenido.add_child(lista_biomas)
+	_agregar_boton_destino(lista_biomas, "Bosque", "bioma_bosque")
+
 	var barra_superior := HBoxContainer.new()
 	barra_superior.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	barra_superior.alignment = BoxContainer.ALIGNMENT_END
