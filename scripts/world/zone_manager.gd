@@ -318,7 +318,7 @@ func _restaurar_jugador_principal_saltus(posicion: Vector2) -> void:
 ## Primera expedición: estado local y retorno a Torres.
 ## El primer prototipo reutiliza MundoAbierto; P1 añadirá la zona de bosque dedicada.
 func iniciar_expedicion(id_expedicion: String = "primera_expedicion") -> bool:
-	if _transicionando or not _es_zona_torres():
+	if _transicionando or tipo_actual not in [TIPO_REINO_TORRES, "reino:froslia"]:
 		push_warning("ZoneManager: se rechazó iniciar la expedición. tipo_actual='%s', zona='%s'." % [tipo_actual, str(zona_actual.name) if is_instance_valid(zona_actual) else "sin zona"])
 		return false
 	if not _id_expedicion_valido(id_expedicion):
@@ -339,17 +339,20 @@ func iniciar_expedicion(id_expedicion: String = "primera_expedicion") -> bool:
 		push_warning("ZoneManager: ya existe una expedición activa.")
 		return false
 
+	var origen_tipo := tipo_actual
+	var posicion_retorno := _obtener_posicion_retorno_segura(jugador)
 	flags["expedicion_estado"] = {
 		"id": id_expedicion,
 		"activa": true,
-		"origen_tipo": TIPO_REINO_TORRES,
+		"origen_tipo": origen_tipo,
 		"origen_posicion": {
-			"x": _obtener_posicion_retorno_segura(jugador).x,
-			"y": _obtener_posicion_retorno_segura(jugador).y
+			"x": posicion_retorno.x,
+			"y": posicion_retorno.y
 		},
 		"retorno_pendiente": false
 	}
-	GameState.marcar_reino_torres_visitado()
+	if origen_tipo == TIPO_REINO_TORRES:
+		GameState.marcar_reino_torres_visitado()
 	_salida_reino_pendiente = true
 	await _cambiar_zona(EXPEDICION_BOSQUE_PATH, TIPO_EXPEDICION_BOSQUE)
 	if tipo_actual != TIPO_EXPEDICION_BOSQUE:
@@ -383,18 +386,17 @@ func salir_expedicion() -> bool:
 	var estado := (estado_variant as Dictionary).duplicate(true)
 	if not bool(estado.get("activa", false)):
 		return false
-	if str(estado.get("origen_tipo", "")) != TIPO_REINO_TORRES:
-		push_warning("ZoneManager: el destino de retorno de esta expedición no es compatible.")
-		return false
-	if not ResourceLoader.exists(REINO_TORRES_ESCENA_PATH):
-		push_error("ZoneManager: no existe la escena local de Torres para regresar.")
+	var origen_tipo := str(estado.get("origen_tipo", ""))
+	var escena_origen := REINO_TORRES_ESCENA_PATH if origen_tipo == TIPO_REINO_TORRES else REINO_FROSLIA_ESCENA_PATH if origen_tipo == "reino:froslia" else ""
+	if escena_origen.is_empty() or not ResourceLoader.exists(escena_origen):
+		push_warning("ZoneManager: el destino de retorno de esta expedición no es compatible: %s." % origen_tipo)
 		return false
 
 	estado["activa"] = false
 	estado["retorno_pendiente"] = true
 	flags["expedicion_estado"] = estado
-	await _cambiar_zona(REINO_TORRES_ESCENA_PATH, TIPO_REINO_TORRES)
-	if tipo_actual != TIPO_REINO_TORRES:
+	await _cambiar_zona(escena_origen, origen_tipo)
+	if tipo_actual != origen_tipo:
 		estado["activa"] = true
 		estado["retorno_pendiente"] = false
 		flags["expedicion_estado"] = estado
@@ -618,6 +620,10 @@ func salir_de_reino_actual() -> void:
 	entrar_mundo_abierto()
 
 
+func solicitar_destino_viaje(destino_id: String) -> void:
+	await _al_solicitar_destino_viaje(destino_id)
+
+
 func _al_solicitar_destino_viaje(destino_id: String) -> void:
 	match destino_id:
 		"torres":
@@ -748,6 +754,17 @@ func obtener_world_generator() -> WorldGenerator:
 	return zona_actual.get_node_or_null("WorldGenerator") as WorldGenerator
 
 
+func _limpiar_vegetacion_global_bosque() -> void:
+	# Los WorldProp del Bosque se registran bajo Main/Entities para ser
+	# interactivos. Su ciclo de vida debe terminar al salir de esa expedición.
+	for prop in get_tree().get_nodes_in_group("bioma_bosque_vegetacion_interactiva"):
+		if not is_instance_valid(prop):
+			continue
+		if str(prop.get_meta("zona_vegetacion_origen", "")) != TIPO_EXPEDICION_BOSQUE:
+			continue
+		prop.queue_free()
+
+
 func _cambiar_zona(path: String, tipo: String) -> void:
 	if _transicionando:
 		return
@@ -788,6 +805,8 @@ func _cambiar_zona(path: String, tipo: String) -> void:
 		# El WorldEntityManager pertenece a la escena de zona y se destruye con
 		# ella. Capturar el runtime antes de queue_free conserva sus cambios
 		# aunque la transición no venga del menú de viaje multijugador.
+		if tipo_actual == TIPO_EXPEDICION_BOSQUE and tipo != TIPO_EXPEDICION_BOSQUE:
+			_limpiar_vegetacion_global_bosque()
 		if GarliaMultiplayer.es_servidor_dedicado():
 			if not GlobalWorldStore.guardar_desde_runtime():
 				push_warning("ZoneManager: se canceló la transición porque no se pudo confirmar el estado global.")
