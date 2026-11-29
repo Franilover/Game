@@ -238,10 +238,9 @@ func ejecutar(clave: String, pasos: Array, tipo: String = "planeada") -> bool:
 					var siguiente_variant: Variant = pasos[indice_paso + 1]
 					if siguiente_variant is Dictionary:
 						siguiente_es_dialogo = str((siguiente_variant as Dictionary).get("tipo", "")).strip_edges().to_lower() == "dialogo"
-				if siguiente_es_dialogo and not bool(paso.get("esperar", false)):
-					_ejecutar_movimiento_camara(paso)
-				else:
-					await _ejecutar_movimiento_camara(paso)
+				var tween_camara: Tween = _ejecutar_movimiento_camara(paso)
+				if (not siguiente_es_dialogo or bool(paso.get("esperar", false))) and is_instance_valid(tween_camara):
+					await tween_camara.finished
 				if generacion_actual != _generacion:
 					return false
 			"gesto_npc":
@@ -957,9 +956,9 @@ func _restaurar_estado_temporal() -> void:
 	_estado_ui_cinematica.clear()
 
 
-func _ejecutar_movimiento_camara(paso: Dictionary) -> void:
+func _ejecutar_movimiento_camara(paso: Dictionary) -> Tween:
 	if not is_instance_valid(_camera):
-		return
+		return null
 	var destino := Vector2(
 		float(paso.get("x", _camera.global_position.x)),
 		float(paso.get("y", _camera.global_position.y))
@@ -997,7 +996,7 @@ func _ejecutar_movimiento_camara(paso: Dictionary) -> void:
 		float(paso.get("offset_y", _offset_original.y))
 	)
 	_tween_camara.tween_property(_camera, "offset", offset_objetivo, duracion)
-	await _tween_camara.finished
+	return _tween_camara
 
 
 func _restaurar_camara() -> void:
