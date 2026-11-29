@@ -764,7 +764,17 @@ func _limpiar_vegetacion_global_bosque() -> void:
 			continue
 		var nombre := str(prop.name)
 		var es_vegetacion_bosque := prop.is_in_group("bioma_bosque_vegetacion_interactiva")
-		var es_instancia_antigua := nombre.begins_with("Arbol_") or nombre.begins_with("ArbolInterior_") or nombre.begins_with("Flor_")
+		var datos_prop: Dictionary = {}
+		if prop is WorldProp:
+			datos_prop = (prop as WorldProp).obtener_datos()
+		var clave_prop := str(datos_prop.get("clave", datos_prop.get("prop_id", ""))).strip_edges()
+		var nombre_de_vegetacion := nombre.begins_with("Arbol_") or nombre.begins_with("ArbolInterior_") or nombre.begins_with("Flor_")
+		var es_instancia_antigua := nombre_de_vegetacion and clave_prop in [
+			"arbol_bosque_humedo",
+			"flor_azul_bosque_humedo",
+			"flor_morada_bosque_humedo",
+			"flor_verde_bosque_humedo"
+		]
 		if not es_vegetacion_bosque and not es_instancia_antigua:
 			continue
 		if es_vegetacion_bosque and str(prop.get_meta("zona_vegetacion_origen", "")) != TIPO_EXPEDICION_BOSQUE:
