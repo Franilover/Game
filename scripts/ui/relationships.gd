@@ -161,6 +161,7 @@ func _ajustar_columnas_retratos() -> void:
 
 
 func _actualizar() -> void:
+	var scroll_guardado := _lista_scroll.scroll_vertical if is_instance_valid(_lista_scroll) else 0
 	_limpiar()
 
 	# La lista visual depende del catálogo de personajes, no de que el
@@ -178,9 +179,18 @@ func _actualizar() -> void:
 			grupos[clave_reino] = []
 		(grupos[clave_reino] as Array).append(personaje)
 
+	var reino_prioritario := "torres"
+	if get_tree().get_first_node_in_group("froslia_reino") != null:
+		reino_prioritario = "froslia"
 	var claves_reinos: Array = grupos.keys()
 	claves_reinos.sort_custom(func(a: Variant, b: Variant) -> bool:
-		return _nombre_reino(str(a)) < _nombre_reino(str(b))
+		var clave_a := str(a)
+		var clave_b := str(b)
+		if clave_a == reino_prioritario:
+			return true
+		if clave_b == reino_prioritario:
+			return false
+		return _nombre_reino(clave_a) < _nombre_reino(clave_b)
 	)
 	for clave_reino_variant in claves_reinos:
 		var clave_reino := str(clave_reino_variant)
@@ -221,6 +231,7 @@ func _actualizar() -> void:
 				_crear_tarjeta_personaje(personaje_variant as Dictionary, rejilla)
 
 	call_deferred("_ajustar_columnas_retratos")
+	call_deferred("_restaurar_scroll_lista", scroll_guardado)
 
 	estado.text = ""
 	if not _personaje_seleccionado_id.is_empty():
@@ -232,6 +243,11 @@ func _actualizar() -> void:
 			)
 		else:
 			_personaje_seleccionado_id = ""
+
+
+func _restaurar_scroll_lista(valor: int) -> void:
+	if is_instance_valid(_lista_scroll):
+		_lista_scroll.scroll_vertical = valor
 
 
 func _clave_reino_personaje(personaje: Dictionary) -> String:
@@ -284,6 +300,7 @@ func _crear_tarjeta_personaje(personaje: Dictionary, rejilla: GridContainer) -> 
 	boton.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	boton.size_flags_vertical = Control.SIZE_FILL
 	boton.toggle_mode = true
+	boton.focus_mode = Control.FOCUS_NONE
 	boton.clip_contents = true
 	boton.text = ""
 	boton.set_meta("personaje_id", personaje_id)
@@ -294,10 +311,8 @@ func _crear_tarjeta_personaje(personaje: Dictionary, rejilla: GridContainer) -> 
 
 	var textura_cara := _cargar_textura_ruta(str(visual.get("portrait_path", "")))
 	if textura_cara == null:
-		textura_cara = _cargar_textura_ruta(str(visual.get("sprite_path", "")))
-	if textura_cara == null:
 		textura_cara = _cargar_retrato_cara(asset_key, nombre)
-	var textura := textura_cara if textura_cara != null else _cargar_retrato(asset_key, nombre)
+	var textura := textura_cara
 	if textura != null:
 		var retrato := TextureRect.new()
 		retrato.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -405,8 +420,10 @@ func _cargar_retrato_cara(asset_key: String, nombre: String) -> Texture2D:
 		claves.append(asset_key)
 	if not nombre.is_empty() and nombre not in claves:
 		claves.append(nombre)
+	var es_froslia := get_tree().get_first_node_in_group("froslia_reino") != null
+	var directorio := "Froslia/Personajes/Heads/" if es_froslia else "Torres/Personajes/heads/"
 	for clave in claves:
-		var ruta := "res://assets/art/kingdom/Torres/Personajes/heads/" + clave + ".png"
+		var ruta := "res://assets/art/kingdom/" + directorio + clave + ".png"
 		if ResourceLoader.exists(ruta):
 			var recurso: Resource = load(ruta)
 			if recurso is Texture2D:
@@ -436,10 +453,8 @@ func _seleccionar(personaje_id: String, nombre: String) -> void:
 	var portrait_path := str(datos_personaje.get("portrait_path", "")).strip_edges()
 	var textura_cara := _cargar_textura_ruta(portrait_path)
 	if textura_cara == null:
-		textura_cara = _cargar_textura_ruta(sprite_path)
-	if textura_cara == null:
 		textura_cara = _cargar_retrato_cara(asset_key, nombre)
-	var textura_retrato := textura_cara if textura_cara != null else _cargar_retrato(asset_key, nombre)
+	var textura_retrato := textura_cara
 	var textura_mapa := _cargar_textura_ruta(sprite_path)
 	if textura_mapa == null:
 		textura_mapa = _cargar_sprite_mapa(sprite_key, nombre, not personaje_id.is_empty())
