@@ -44,9 +44,15 @@ func _run() -> void:
 		if nombre.begins_with("ArbolInterior_"):
 			arboles += 1
 			distancia_sendero = 190.0
+			if (decoracion as Sprite2D).scale.x < 1.8:
+				_fail("Los árboles interiores siguen teniendo una escala demasiado pequeña.")
+				return
 		elif nombre.begins_with("Arbol_"):
 			arboles += 1
 			distancia_sendero = 145.0
+			if (decoracion as Sprite2D).scale.x < 1.8:
+				_fail("Los árboles del perímetro siguen teniendo una escala demasiado pequeña.")
+				return
 		elif nombre.begins_with("Flor_"):
 			flores += 1
 		elif nombre.begins_with("Arbusto_"):
@@ -57,6 +63,39 @@ func _run() -> void:
 			return
 	if arboles < 25 or flores < 40 or arbustos < 8:
 		_fail("La distribución aleatoria quedó incompleta: árboles=%d, flores=%d, arbustos=%d." % [arboles, flores, arbustos])
+		return
+
+	# Contrato de interacción: las flores se recogen directamente y los
+	# árboles requieren hacha para iniciar la tala.
+	var flor := preload("res://scenes/world/world_prop.tscn").instantiate() as WorldProp
+	add_child(flor)
+	flor.configurar_desde_game_data({
+		"tipo": "flor",
+		"item_id": "item-flor-prueba",
+		"propiedades": {"recolectable": true},
+		"asset_path": "res://assets/art/props/Flor Azul.png"
+	})
+	if not flor.interactuable or flor.get_interaction_text() != "Recolectar":
+		_fail("Las flores no quedaron configuradas como recursos recolectables.")
+		return
+
+	var arbol := preload("res://scenes/world/world_prop.tscn").instantiate() as WorldProp
+	add_child(arbol)
+	arbol.configurar_desde_game_data({
+		"tipo": "arbol",
+		"item_id": "item-madera-prueba",
+		"propiedades": {
+			"recolectable": true,
+			"herramienta_recoleccion": {"tipo": "hacha", "nivel": 1}
+		},
+		"asset_path": "res://assets/art/props/Árbol.png",
+		"escala": 2.0
+	})
+	if not arbol.interactuable or arbol.get_interaction_text() != "Cortar":
+		_fail("Los árboles no quedaron configurados como objetivos de tala con hacha.")
+		return
+	if (arbol.get_node("Sprite") as Sprite2D).scale.x < 1.8:
+		_fail("La escala canónica del árbol no se está aplicando.")
 		return
 
 	var pradera := renderer.get_node_or_null("TerrainDual_Zone_00") as TileMapDual
