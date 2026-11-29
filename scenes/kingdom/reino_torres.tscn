@@ -50,7 +50,7 @@ size = Vector2(190, 100)
 size = Vector2(70, 44)
 
 [sub_resource type="RectangleShape2D" id="Shape_posada"]
-size = Vector2(76, 50)
+size = Vector2(104, 68)
 
 [sub_resource type="RectangleShape2D" id="Shape_forja"]
 size = Vector2(72, 38)
@@ -992,7 +992,7 @@ texture_filter = 1
 scale = Vector2(2.125, 2.125)
 texture = ExtResource("official_21")
 script = ExtResource("editor_sprite_fit")
-target_size = Vector2(104, 102)
+target_size = Vector2(148, 145)
 
 [node name="Grupo_edificio_forja" type="Node2D" parent="Edificios" unique_id=1779614619]
 position = Vector2(-500, 180)
