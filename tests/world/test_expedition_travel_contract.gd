@@ -270,12 +270,14 @@ func _run() -> void:
 	prop_bosque.add_to_group("bioma_bosque_vegetacion_interactiva")
 	prop_bosque.set_meta("zona_vegetacion_origen", "expedicion:bosque")
 	entidades.add_child(prop_bosque)
-	var prop_antiguo := Node2D.new()
+	var prop_antiguo := WorldProp.new()
 	prop_antiguo.name = "Arbol_ContratoLegacy"
+	prop_antiguo.datos = {"clave": "arbol_bosque_humedo"}
 	prop_antiguo.add_to_group("world_props")
 	entidades.add_child(prop_antiguo)
-	var prop_otro_bioma := Node2D.new()
+	var prop_otro_bioma := WorldProp.new()
 	prop_otro_bioma.name = "PropOtroBioma"
+	prop_otro_bioma.datos = {"clave": "arbol_otro_bioma"}
 	prop_otro_bioma.add_to_group("world_props")
 	entidades.add_child(prop_otro_bioma)
 	var salida_bosque: bool = await manager.salir_expedicion()
