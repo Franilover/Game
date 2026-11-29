@@ -109,6 +109,7 @@ func _crear_vegetacion_aleatoria() -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.randomize()
 	_generar_arboles(rng, 38)
+	_generar_arboles_interiores(rng, 14)
 	_generar_arbustos(rng, 16)
 	_generar_flores(rng, 58)
 
@@ -135,6 +136,20 @@ func _generar_arboles(rng: RandomNumberGenerator, cantidad: int) -> void:
 			continue
 		posiciones.append(posicion)
 		_agregar_sprite_decorativo("Arbol_%02d" % posiciones.size(), TREE_TEXTURE, posicion, rng.randf_range(0.82, 1.08))
+
+
+func _generar_arboles_interiores(rng: RandomNumberGenerator, cantidad: int) -> void:
+	var posiciones: Array[Vector2] = []
+	var intentos := 0
+	while posiciones.size() < cantidad and intentos < cantidad * 45:
+		intentos += 1
+		var posicion := Vector2(rng.randf_range(320.0, 4800.0), rng.randf_range(-790.0, 790.0))
+		if _cerca_de_senderos(posicion, 190.0):
+			continue
+		if _demasiado_cerca_de_otras(posicion, posiciones, 185.0):
+			continue
+		posiciones.append(posicion)
+		_agregar_sprite_decorativo("ArbolInterior_%02d" % posiciones.size(), TREE_TEXTURE, posicion, rng.randf_range(0.72, 0.96))
 
 
 func _generar_arbustos(rng: RandomNumberGenerator, cantidad: int) -> void:
