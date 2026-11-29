@@ -2519,8 +2519,8 @@ func _construir_pasillo_posada(cuarto: Node2D) -> void:
 			var area_compra := _crear_area_click_posada(
 				cuarto,
 				"ClickFrenteHabitacion",
-				Vector2(380.0, -25.0),
-				Vector2(132.0, 72.0),
+				Vector2(380.0, -5.0),
+				Vector2(132.0, 44.0),
 				Callable(self, "_al_hacer_click_frente_habitacion_posada")
 			)
 			area_compra.z_index = 2
