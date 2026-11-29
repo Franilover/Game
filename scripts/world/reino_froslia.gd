@@ -23,6 +23,7 @@ const NEIGHBORS: Array[TileSet.CellNeighbor] = [
 ]
 const BUILDINGS: Array[Dictionary] = [
 	{"id":"centro_expediciones","name": "Centro de Expediciones", "path": "res://assets/art/kingdom/Froslia/Edificios/Centro de Expediciones.png", "position": Vector2(-320.0, -240.0), "target_size": Vector2(136.0, 120.0)},
+	{"id":"escuela","name": "Escuela", "path": "res://assets/art/kingdom/Froslia/Edificios/Escuela.png", "position": Vector2(0.0, -400.0), "target_size": Vector2(132.0, 112.0)},
 	{"id":"cuartel","name": "Cuartel de la Guardia", "path": "res://assets/art/kingdom/Froslia/Edificios/Cuartel_de_la_Guardia.png", "position": Vector2(320.0, -240.0), "target_size": Vector2(132.0, 112.0)},
 ]
 
@@ -216,7 +217,8 @@ func _crear_edificios() -> void:
 
 
 func _crear_interaccion_centro_expediciones() -> void:
-	# Los tres edificios usan el mismo servicio que sus equivalentes en Torres.
+	# La Escuela conserva su edificio, pero no ofrece ningún menú ni servicio.
+	_crear_objetivo_edificio("escuela", "Escuela", Vector2(0.0, -304.0))
 	_crear_objetivo_edificio("centro_expediciones", "Centro de Expediciones", Vector2(-320.0, -144.0))
 	_crear_objetivo_edificio("cuartel", "Cuartel de la Guardia", Vector2(320.0, -144.0))
 
@@ -243,6 +245,8 @@ func _puede_interactuar_edificio(jugador: Node) -> bool:
 
 
 func _abrir_menu_servicio_edificio(_jugador: Node, tipo: String) -> void:
+	if tipo == "escuela":
+		return
 	if get_tree().get_first_node_in_group("building_service_ui") != null:
 		return
 	var sistema := get_tree().get_first_node_in_group("interaction_system")
