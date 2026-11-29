@@ -779,7 +779,9 @@ func _limpiar_vegetacion_global_bosque() -> void:
 			continue
 		if es_vegetacion_bosque and str(prop.get_meta("zona_vegetacion_origen", "")) != TIPO_EXPEDICION_BOSQUE:
 			continue
-		prop.queue_free()
+		# Liberación inmediata: el snapshot del WorldEntityManager se toma
+		# justo después y no debe incluir los props que pertenecen al Bosque.
+		prop.free()
 
 
 func _cambiar_zona(path: String, tipo: String) -> void:
@@ -815,7 +817,7 @@ func _cambiar_zona(path: String, tipo: String) -> void:
 		# La vegetación manual del Bosque vive en Main/Entities, fuera de la escena
 		# que la genera. Retirarla antes del snapshot evita que pase a otros reinos
 		# y que sus instancias temporales se guarden como props del mundo.
-		if tipo != TIPO_EXPEDICION_BOSQUE:
+		if tipo_actual == TIPO_EXPEDICION_BOSQUE and tipo != TIPO_EXPEDICION_BOSQUE:
 			_limpiar_vegetacion_global_bosque()
 		# Las partidas locales conservan los cambios de criaturas y props por
 		# zona antes de destruir el WorldEntityManager. Los servidores dedicados
