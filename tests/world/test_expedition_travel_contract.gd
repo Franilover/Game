@@ -265,9 +265,14 @@ func _run() -> void:
 	# al salir, sin afectar props de otros biomas ni árboles estáticos de Torres.
 	var prop_bosque := Node2D.new()
 	prop_bosque.name = "PropBosqueContrato"
+	prop_bosque.add_to_group("world_props")
 	prop_bosque.add_to_group("bioma_bosque_vegetacion_interactiva")
 	prop_bosque.set_meta("zona_vegetacion_origen", "expedicion:bosque")
 	entidades.add_child(prop_bosque)
+	var prop_antiguo := Node2D.new()
+	prop_antiguo.name = "Arbol_ContratoLegacy"
+	prop_antiguo.add_to_group("world_props")
+	entidades.add_child(prop_antiguo)
 	var salida_bosque: bool = await manager.salir_expedicion()
 	if not salida_bosque:
 		_fail("No se pudo regresar a Froslia desde el Bosque.")
@@ -279,6 +284,9 @@ func _run() -> void:
 		return
 	if not get_tree().get_nodes_in_group("bioma_bosque_vegetacion_interactiva").is_empty():
 		_fail("Quedaron props interactivos del Bosque después de abandonar la zona.")
+		return
+	if is_instance_valid(prop_antiguo) and not prop_antiguo.is_queued_for_deletion():
+		_fail("No se limpió la vegetación heredada de sesiones anteriores.")
 		return
 	var retorno_froslia: Dictionary = manager.consumir_retorno_expedicion()
 	if not bool(retorno_froslia.get("valido", false)):
