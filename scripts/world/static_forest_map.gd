@@ -288,6 +288,7 @@ func _crear_prop_interactivo(
 	# por zona para retirarlos al abandonar el bioma y evitar que contaminen otros reinos.
 	prop.add_to_group("bioma_bosque_vegetacion_interactiva")
 	prop.set_meta("zona_vegetacion_origen", "expedicion:bosque")
+	prop.set_meta("runtime_instance_key", "bosque_estatico:" + nombre_instancia)
 	prop.global_position = posicion
 	prop.call("_actualizar_profundidad")
 
