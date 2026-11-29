@@ -1111,6 +1111,15 @@ func _construir_centro_expediciones() -> void:
 	_agregar_boton_detalle(columna_expediciones, "Saltus", _emitir_solicitud_expedicion_saltus)
 	_agregar_boton_detalle(columna_expediciones, "Desconocido (3D)", _emitir_solicitud_exploracion_3d)
 
+	var columna_biomas := VBoxContainer.new()
+	columna_biomas.name = "BiomeDestinations"
+	columna_biomas.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	columna_biomas.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	columna_biomas.add_theme_constant_override("separation", 10)
+	columnas.add_child(columna_biomas)
+	_agregar_titulo_detalle(columna_biomas, "Biomas")
+	_agregar_boton_detalle(columna_biomas, "Bosque", _emitir_solicitud_destino_viaje.bind("bioma_bosque"))
+
 
 func _emitir_solicitud_destino_viaje(destino_id: String) -> void:
 	cerrar_interfaz()
