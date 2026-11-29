@@ -2488,11 +2488,11 @@ func _construir_pasillo_posada(cuarto: Node2D) -> void:
 	_agregar_muro_pasillo_posada(cuarto, "PasilloMuroEste", Vector2(780.0, 90.0), Vector2(20.0, 340.0))
 	for centro_x: float in [115.0, 380.0, 645.0]:
 		# Cada cuarto ocupa 230 x 340 px, con un vano amplio hacia el pasillo.
-		_agregar_muro_pasillo_posada(cuarto, "HabitacionMuroFondo_%d" % int(centro_x), Vector2(centro_x, -405.0), Vector2(230.0, 20.0))
-		_agregar_muro_pasillo_posada(cuarto, "HabitacionMuroLateralO_%d" % int(centro_x), Vector2(centro_x - 115.0, -235.0), Vector2(20.0, 340.0))
-		_agregar_muro_pasillo_posada(cuarto, "HabitacionMuroLateralE_%d" % int(centro_x), Vector2(centro_x + 115.0, -235.0), Vector2(20.0, 340.0))
-		_agregar_muro_pasillo_posada(cuarto, "HabitacionMuroInferiorO_%d" % int(centro_x), Vector2(centro_x - 85.0, -65.0), Vector2(60.0, 20.0))
-		_agregar_muro_pasillo_posada(cuarto, "HabitacionMuroInferiorE_%d" % int(centro_x), Vector2(centro_x + 85.0, -65.0), Vector2(60.0, 20.0))
+		_agregar_muro_pasillo_posada(cuarto, "HabitacionMuroFondo_%d" % int(centro_x), Vector2(centro_x, -405.0), Vector2(250.0, 20.0))
+		_agregar_muro_pasillo_posada(cuarto, "HabitacionMuroLateralO_%d" % int(centro_x), Vector2(centro_x - 125.0, -235.0), Vector2(20.0, 340.0))
+		_agregar_muro_pasillo_posada(cuarto, "HabitacionMuroLateralE_%d" % int(centro_x), Vector2(centro_x + 125.0, -235.0), Vector2(20.0, 340.0))
+		_agregar_muro_pasillo_posada(cuarto, "HabitacionMuroInferiorO_%d" % int(centro_x), Vector2(centro_x - 90.0, -65.0), Vector2(70.0, 20.0))
+		_agregar_muro_pasillo_posada(cuarto, "HabitacionMuroInferiorE_%d" % int(centro_x), Vector2(centro_x + 90.0, -65.0), Vector2(70.0, 20.0))
 		var puerta := StaticBody2D.new()
 		puerta.name = "PuertaHabitacion_%d" % int(centro_x)
 		puerta.position = Vector2(centro_x, -65.0)
@@ -2557,10 +2557,10 @@ func _interactuar_compra_habitacion_posada(_jugador_objetivo: Node) -> void:
 	if not _puede_comprar_habitacion_posada(_jugador_objetivo):
 		return
 	var dialogo := ConfirmationDialog.new()
-	dialogo.name = "ConfirmarCompraHabitacionPosada"
-	dialogo.title = "Habitación propia"
+	dialogo.name = "ConfirmarAlquilerHabitacionPosada"
+	dialogo.title = "Alquiler de habitación"
 	dialogo.dialog_text = "El primer mes es gratuito. Después, el alquiler cuesta 100 monedas cada 30 días del calendario del mundo. Si no tienes fondos, el cobro quedará pendiente hasta que puedas pagarlo.\n\n¿Deseas alquilarla?"
-	dialogo.ok_button_text = "Comprar"
+	dialogo.ok_button_text = "Alquilar"
 	dialogo.cancel_button_text = "Cancelar"
 	dialogo.confirmed.connect(_comprar_habitacion_posada)
 	dialogo.confirmed.connect(dialogo.queue_free)
