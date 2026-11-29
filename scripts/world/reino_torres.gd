@@ -93,7 +93,8 @@ var _menu_posada_contenido: VBoxContainer = null
 var _menu_posada_estado: Label = null
 var _menu_posada_vista := "principal"
 var _posada_mueble_seleccionado := "mesa"
-const POSADA_COSTE_HABITACION := 500
+var _atmosfera_posada: WorldAtmosphere = null
+const POSADA_COSTE_HABITACION := 100
 const POSADA_FLAG := "posada_estado"
 # Precios iniciales de la tienda; se mantienen centralizados para poder ajustar la economía.
 const POSADA_CATALOGO_MUEBLES: Array[Dictionary] = [
@@ -240,6 +241,7 @@ func _ready() -> void:
 		_expedition_entrance.collision_mask = 0
 	_crear_selector_viajes()
 	_jugador = get_tree().get_first_node_in_group("player") as Node2D
+	call_deferred("_conectar_calendario_posada")
 	_capa_interior = Node2D.new()
 	_capa_interior.name = "InteriorActivo"
 	_capa_interior.visible = false
@@ -2152,7 +2154,72 @@ func _obtener_estado_posada() -> Dictionary:
 
 
 func _posada_habitacion_comprada() -> bool:
-	return bool(_obtener_estado_posada().get("habitacion_propia", false))
+	var estado := _obtener_estado_posada()
+	# Las partidas que ya compraron conservan su propiedad permanente.
+	return bool(estado.get("habitacion_propia", false)) or bool(estado.get("habitacion_alquilada", false))
+
+
+func _conectar_calendario_posada() -> void:
+	var main := get_tree().root.find_child("Main", true, false)
+	if not is_instance_valid(main):
+		return
+	_atmosfera_posada = main.get_node_or_null("Systems/WorldAtmosphere") as WorldAtmosphere
+	if not is_instance_valid(_atmosfera_posada):
+		return
+	if not _atmosfera_posada.dia_cambiado.is_connected(_al_cambiar_dia_posada):
+		_atmosfera_posada.dia_cambiado.connect(_al_cambiar_dia_posada)
+	_procesar_cobro_posada()
+
+
+func _obtener_dia_mundo_absoluto() -> int:
+	if not is_instance_valid(_atmosfera_posada):
+		return -1
+	var tiempo: Dictionary = _atmosfera_posada.obtener_tiempo()
+	var dias_por_anio := int(_atmosfera_posada.dias_por_anio)
+	if not bool(tiempo.get("calendario_cargado", false)) or dias_por_anio <= 0:
+		return -1
+	return int(_atmosfera_posada.anio) * dias_por_anio + int(_atmosfera_posada.dia_del_anio)
+
+
+func _al_cambiar_dia_posada(_dia_del_anio: int, _anio: int) -> void:
+	_procesar_cobro_posada()
+
+
+func _procesar_cobro_posada() -> void:
+	var estado := _obtener_estado_posada()
+	if not bool(estado.get("habitacion_alquilada", false)):
+		return
+	var dia_actual := _obtener_dia_mundo_absoluto()
+	if dia_actual < 0:
+		return
+
+	var proximo_cobro := int(estado.get("proximo_cobro_dia", dia_actual + 30))
+	var deuda := maxi(0, int(estado.get("alquiler_deuda", 0)))
+	var nuevo_cobro := false
+	while proximo_cobro <= dia_actual:
+		deuda += POSADA_COSTE_HABITACION
+		proximo_cobro += 30
+		nuevo_cobro = true
+
+	if nuevo_cobro:
+		estado["proximo_cobro_dia"] = proximo_cobro
+		estado["alquiler_deuda"] = deuda
+
+	var pago_realizado := false
+	if deuda > 0 and GameState.obtener_dinero() >= deuda:
+		if GameState.modificar_dinero(-deuda):
+			Events.notification_pushed.emit("Alquiler de la Posada pagado: %d monedas." % deuda)
+			deuda = 0
+			pago_realizado = true
+			estado["alquiler_deuda"] = 0
+	elif nuevo_cobro:
+		Events.notification_pushed.emit(
+			"El alquiler de %d monedas quedó pendiente. Se cobrará cuando tengas fondos."
+			% deuda
+		)
+
+	if nuevo_cobro or pago_realizado:
+		_guardar_estado_posada(estado)
 
 
 func _guardar_estado_posada(estado: Dictionary) -> void:
@@ -2233,20 +2300,29 @@ func _mostrar_menu_posada(vista: String = "principal") -> void:
 	panel_estado.add_child(_menu_posada_estado)
 
 	var estado := _obtener_estado_posada()
-	var es_propietario := bool(estado.get("habitacion_propia", false))
+	var es_propietario_permanente := bool(estado.get("habitacion_propia", false))
+	var tiene_habitacion := es_propietario_permanente or bool(estado.get("habitacion_alquilada", false))
 
 	match vista:
 		"principal":
-			if es_propietario:
+			if es_propietario_permanente:
 				_menu_posada_estado.text = "Tu habitación es propia y permanente. Está al final del pasillo, a la derecha."
 				_crear_boton_posada("Tienda de muebles", Callable(self, "_mostrar_menu_posada").bind("muebles"))
+			elif tiene_habitacion:
+				var dia_actual := _obtener_dia_mundo_absoluto()
+				var dias_restantes := maxi(0, int(estado.get("proximo_cobro_dia", dia_actual + 30)) - dia_actual) if dia_actual >= 0 else 30
+				var deuda := maxi(0, int(estado.get("alquiler_deuda", 0)))
+				_menu_posada_estado.text = "Habitación alquilada. El primer mes fue gratuito; después cuesta 100 monedas cada 30 días. Próximo cobro en %d días." % dias_restantes
+				if deuda > 0:
+					_menu_posada_estado.text += "\nAlquiler pendiente: %d monedas." % deuda
+				_crear_boton_posada("Tienda de muebles", Callable(self, "_mostrar_menu_posada").bind("muebles"))
 			else:
-				_menu_posada_estado.text = "Recorre el pasillo de la derecha. La habitación central está disponible para compra por 500 monedas."
+				_menu_posada_estado.text = "La habitación central está disponible. El primer mes es gratis; después el alquiler cuesta 100 monedas cada 30 días."
 		"comprar":
-			_menu_posada_estado.text = "Las habitaciones se recorren a pie. La habitación disponible se compra desde su puerta."
+			_menu_posada_estado.text = "Recorre el pasillo de la derecha y alquila la habitación central. El primer mes es gratuito."
 		"muebles":
-			if not es_propietario:
-				_menu_posada_estado.text = "Primero debes comprar tu habitación en el pasillo."
+			if not tiene_habitacion:
+				_menu_posada_estado.text = "Primero debes alquilar tu habitación en el pasillo."
 			else:
 				_menu_posada_estado.text = "Muebles para tu habitación."
 				_menu_posada_panel.custom_minimum_size = Vector2(660, 0)
@@ -2405,25 +2481,24 @@ func _agregar_muro_pasillo_posada(padre: Node, nombre: String, posicion: Vector2
 
 
 func _construir_pasillo_posada(cuarto: Node2D) -> void:
-	# Tres habitaciones amplias se abren al corredor que recorre el ala derecha.
-	# La recepción permanece a la izquierda y el paso central queda despejado.
+	# Tres habitaciones amplias ocupan el ala norte; el corredor recorre su frente.
+	# El vestíbulo y la salida permanecen despejados a la izquierda.
 	var textura_pared := load("res://assets/tilesets/Muro Madera Oscuro.png") as Texture2D
-	_agregar_muro_pasillo_posada(cuarto, "PasilloMuroSur", Vector2(400.0, 72.0), Vector2(680.0, 20.0))
-	_agregar_muro_pasillo_posada(cuarto, "PasilloMuroEste", Vector2(750.0, -28.0), Vector2(20.0, 200.0))
-	for centro_x: float in [180.0, 400.0, 620.0]:
-		# Cada cuarto mide aproximadamente 190 x 220 y tiene paredes completas,
-		# salvo el vano de entrada desde el pasillo.
-		_agregar_muro_pasillo_posada(cuarto, "HabitacionMuroFondo_%d" % int(centro_x), Vector2(centro_x, -350.0), Vector2(190.0, 20.0))
-		_agregar_muro_pasillo_posada(cuarto, "HabitacionMuroLateralO_%d" % int(centro_x), Vector2(centro_x - 95.0, -240.0), Vector2(20.0, 220.0))
-		_agregar_muro_pasillo_posada(cuarto, "HabitacionMuroLateralE_%d" % int(centro_x), Vector2(centro_x + 95.0, -240.0), Vector2(20.0, 220.0))
-		_agregar_muro_pasillo_posada(cuarto, "HabitacionMuroInferiorO_%d" % int(centro_x), Vector2(centro_x - 68.0, -130.0), Vector2(54.0, 20.0))
-		_agregar_muro_pasillo_posada(cuarto, "HabitacionMuroInferiorE_%d" % int(centro_x), Vector2(centro_x + 68.0, -130.0), Vector2(54.0, 20.0))
+	_agregar_muro_pasillo_posada(cuarto, "PasilloMuroSur", Vector2(400.0, 250.0), Vector2(760.0, 20.0))
+	_agregar_muro_pasillo_posada(cuarto, "PasilloMuroEste", Vector2(780.0, 90.0), Vector2(20.0, 340.0))
+	for centro_x: float in [115.0, 380.0, 645.0]:
+		# Cada cuarto ocupa 230 x 340 px, con un vano amplio hacia el pasillo.
+		_agregar_muro_pasillo_posada(cuarto, "HabitacionMuroFondo_%d" % int(centro_x), Vector2(centro_x, -405.0), Vector2(230.0, 20.0))
+		_agregar_muro_pasillo_posada(cuarto, "HabitacionMuroLateralO_%d" % int(centro_x), Vector2(centro_x - 115.0, -235.0), Vector2(20.0, 340.0))
+		_agregar_muro_pasillo_posada(cuarto, "HabitacionMuroLateralE_%d" % int(centro_x), Vector2(centro_x + 115.0, -235.0), Vector2(20.0, 340.0))
+		_agregar_muro_pasillo_posada(cuarto, "HabitacionMuroInferiorO_%d" % int(centro_x), Vector2(centro_x - 85.0, -65.0), Vector2(60.0, 20.0))
+		_agregar_muro_pasillo_posada(cuarto, "HabitacionMuroInferiorE_%d" % int(centro_x), Vector2(centro_x + 85.0, -65.0), Vector2(60.0, 20.0))
 		var puerta := StaticBody2D.new()
 		puerta.name = "PuertaHabitacion_%d" % int(centro_x)
-		puerta.position = Vector2(centro_x, -130.0)
+		puerta.position = Vector2(centro_x, -65.0)
 		var forma_puerta := CollisionShape2D.new()
 		var rect_puerta := RectangleShape2D.new()
-		rect_puerta.size = Vector2(82.0, 20.0)
+		rect_puerta.size = Vector2(110.0, 20.0)
 		forma_puerta.shape = rect_puerta
 		puerta.add_child(forma_puerta)
 		if textura_pared != null:
@@ -2432,39 +2507,46 @@ func _construir_pasillo_posada(cuarto: Node2D) -> void:
 			visual_puerta.texture = textura_pared
 			visual_puerta.centered = true
 			visual_puerta.region_enabled = true
-			visual_puerta.region_rect = Rect2(Vector2.ZERO, Vector2(82.0, 20.0))
+			visual_puerta.region_rect = Rect2(Vector2.ZERO, Vector2(110.0, 20.0))
 			visual_puerta.texture_repeat = CanvasItem.TEXTURE_REPEAT_ENABLED
 			visual_puerta.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 			visual_puerta.z_index = -7
 			puerta.add_child(visual_puerta)
 		cuarto.add_child(puerta)
-		if centro_x == 400.0:
+		if centro_x == 380.0:
 			puerta.name = "PuertaHabitacionPropia"
 			if _posada_habitacion_comprada():
 				puerta.queue_free()
 			else:
 				var objetivo: Node2D = CONTEXTUAL_ACTION_TARGET_SCRIPT.new() as Node2D
 				objetivo.name = "ComprarHabitacionPosada"
-				objetivo.position = Vector2(400.0, -92.0)
+				objetivo.position = Vector2(380.0, -28.0)
 				objetivo.call(
 					"configurar",
-					"Comprar habitación · 500 monedas",
+					"Alquilar habitación · primer mes gratis",
 					64.0,
 					Callable(self, "_puede_comprar_habitacion_posada"),
 					Callable(self, "_interactuar_compra_habitacion_posada")
 				)
 				cuarto.add_child(objetivo)
-	# Las habitaciones de huéspedes tienen cama, mesa auxiliar y almacenamiento.
-	_agregar_sprite_mueble(cuarto, "CamaHuespedOeste", MUEBLE_CAMA, Vector2(155.0, -280.0), Vector2(1.35, 1.35), 1)
-	_agregar_sprite_mueble(cuarto, "MesaHuespedOeste", MUEBLE_MESA, Vector2(235.0, -280.0), Vector2(0.85, 0.85), 1)
-	_agregar_sprite_mueble(cuarto, "CofreHuespedOeste", MUEBLE_COFRE, Vector2(230.0, -190.0), Vector2(0.9, 0.9), 1)
-	_agregar_sprite_mueble(cuarto, "CamaHabitacionPropia", MUEBLE_CAMA, Vector2(400.0, -280.0), Vector2(1.45, 1.45), 1)
-	_agregar_sprite_mueble(cuarto, "ArmarioHabitacionPropia", MUEBLE_ARMARIO, Vector2(480.0, -285.0), Vector2(0.95, 0.95), 1)
-	_agregar_sprite_mueble(cuarto, "CofreHabitacionPropia", MUEBLE_COFRE, Vector2(325.0, -285.0), Vector2(0.9, 0.9), 1)
-	_agregar_sprite_mueble(cuarto, "MesaNocheHabitacionPropia", MUEBLE_MESA, Vector2(335.0, -205.0), Vector2(0.75, 0.75), 1)
-	_agregar_sprite_mueble(cuarto, "CamaHuespedEste", MUEBLE_CAMA, Vector2(595.0, -280.0), Vector2(1.35, 1.35), 1)
-	_agregar_sprite_mueble(cuarto, "MesaHuespedEste", MUEBLE_MESA, Vector2(675.0, -280.0), Vector2(0.85, 0.85), 1)
-	_agregar_sprite_mueble(cuarto, "CofreHuespedEste", MUEBLE_COFRE, Vector2(675.0, -190.0), Vector2(0.9, 0.9), 1)
+	# Las tres habitaciones aprovechan el fondo con camas grandes y mobiliario lateral.
+	_agregar_sprite_mueble(cuarto, "CamaHuespedOeste", MUEBLE_CAMA, Vector2(75.0, -315.0), Vector2(1.6, 1.6), 1)
+	_agregar_sprite_mueble(cuarto, "ArmarioHuespedOeste", MUEBLE_ARMARIO, Vector2(185.0, -320.0), Vector2(1.05, 1.05), 1)
+	_agregar_sprite_mueble(cuarto, "CofreHuespedOeste", MUEBLE_COFRE, Vector2(70.0, -185.0), Vector2(1.0, 1.0), 1)
+	_agregar_sprite_mueble(cuarto, "MesaHuespedOeste", MUEBLE_MESA, Vector2(180.0, -185.0), Vector2(0.95, 0.95), 1)
+	_agregar_sprite_mueble(cuarto, "SillaHuespedOeste", MUEBLE_SILLA_FRENTE, Vector2(180.0, -130.0), Vector2(0.9, 0.9), 1)
+	_agregar_sprite_mueble(cuarto, "CamaHabitacionPropia", MUEBLE_CAMA, Vector2(340.0, -315.0), Vector2(1.75, 1.75), 1)
+	_agregar_sprite_mueble(cuarto, "ArmarioHabitacionPropia", MUEBLE_ARMARIO, Vector2(455.0, -320.0), Vector2(1.15, 1.15), 1)
+	_agregar_sprite_mueble(cuarto, "CofreHabitacionPropia", MUEBLE_COFRE, Vector2(330.0, -185.0), Vector2(1.05, 1.05), 1)
+	_agregar_sprite_mueble(cuarto, "MesaNocheHabitacionPropia", MUEBLE_MESA, Vector2(445.0, -190.0), Vector2(0.95, 0.95), 1)
+	_agregar_sprite_mueble(cuarto, "SillaHabitacionPropia", MUEBLE_SILLA_FRENTE, Vector2(445.0, -135.0), Vector2(0.9, 0.9), 1)
+	_agregar_sprite_mueble(cuarto, "CamaHuespedEste", MUEBLE_CAMA, Vector2(605.0, -315.0), Vector2(1.6, 1.6), 1)
+	_agregar_sprite_mueble(cuarto, "ArmarioHuespedEste", MUEBLE_ARMARIO, Vector2(715.0, -320.0), Vector2(1.05, 1.05), 1)
+	_agregar_sprite_mueble(cuarto, "CofreHuespedEste", MUEBLE_COFRE, Vector2(600.0, -185.0), Vector2(1.0, 1.0), 1)
+	_agregar_sprite_mueble(cuarto, "MesaHuespedEste", MUEBLE_MESA, Vector2(710.0, -185.0), Vector2(0.95, 0.95), 1)
+	_agregar_sprite_mueble(cuarto, "SillaHuespedEste", MUEBLE_SILLA_FRENTE, Vector2(710.0, -130.0), Vector2(0.9, 0.9), 1)
+
+
 
 
 func _puede_comprar_habitacion_posada(_jugador_objetivo: Node) -> bool:
@@ -2477,7 +2559,7 @@ func _interactuar_compra_habitacion_posada(_jugador_objetivo: Node) -> void:
 	var dialogo := ConfirmationDialog.new()
 	dialogo.name = "ConfirmarCompraHabitacionPosada"
 	dialogo.title = "Habitación propia"
-	dialogo.dialog_text = "Comprar esta habitación cuesta 500 monedas. Será tuya permanentemente y podrás entrar caminando desde el pasillo.\n\n¿Deseas comprarla?"
+	dialogo.dialog_text = "El primer mes es gratuito. Después, el alquiler cuesta 100 monedas cada 30 días del calendario del mundo. Si no tienes fondos, el cobro quedará pendiente hasta que puedas pagarlo.\n\n¿Deseas alquilarla?"
 	dialogo.ok_button_text = "Comprar"
 	dialogo.cancel_button_text = "Cancelar"
 	dialogo.confirmed.connect(_comprar_habitacion_posada)
@@ -2493,16 +2575,20 @@ func _interactuar_compra_habitacion_posada(_jugador_objetivo: Node) -> void:
 func _comprar_habitacion_posada() -> void:
 	if _posada_habitacion_comprada():
 		return
-	if not GameState.modificar_dinero(-POSADA_COSTE_HABITACION):
-		Events.notification_pushed.emit("No tienes suficientes monedas. Necesitas 500.")
+	var dia_actual := _obtener_dia_mundo_absoluto()
+	if dia_actual < 0:
+		Events.notification_pushed.emit("El calendario todavía no está listo. Inténtalo de nuevo en un momento.")
 		return
 	var estado := _obtener_estado_posada()
-	estado["habitacion_propia"] = true
+	estado["habitacion_alquilada"] = true
+	estado["inicio_alquiler_dia"] = dia_actual
+	estado["proximo_cobro_dia"] = dia_actual + 30
+	estado["alquiler_deuda"] = 0
 	_guardar_estado_posada(estado)
 	var puerta := _capa_interior.find_child("PuertaHabitacionPropia", true, false) if is_instance_valid(_capa_interior) else null
 	if is_instance_valid(puerta):
 		puerta.queue_free()
-	Events.notification_pushed.emit("La habitación es tuya. Ya puedes entrar caminando desde el pasillo.")
+	Events.notification_pushed.emit("Habitación alquilada. Tienes el primer mes gratis; después pagarás 100 monedas al mes.")
 
 
 func _agregar_estacion_posada(padre: Node, posicion: Vector2) -> void:
