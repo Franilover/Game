@@ -108,7 +108,7 @@ static func html_a_color(valor: Variant, predeterminado: Color = Color.WHITE) ->
 static func aplicar_capas(visual: Node2D, apariencia: Dictionary) -> void:
 	if visual == null or not is_instance_valid(visual):
 		return
-	var apariencia_anterior: Variant = visual.get_meta("character_appearance", null)
+	var apariencia_anterior: Variant = visual.get_meta("character_appearance") if visual.has_meta("character_appearance") else null
 	if apariencia_anterior is Dictionary and apariencia_anterior == apariencia:
 		return
 	for hijo in visual.get_children():
@@ -163,7 +163,7 @@ static func sincronizar_capas(visual: Node2D) -> void:
 		sprite_base.flip_h, sprite_base.flip_v, sprite_base.scale,
 		sprite_base.texture_filter, sprite_base.z_index
 	]
-	if visual.get_meta("appearance_transform", []) == estado:
+	if visual.has_meta("appearance_transform") and visual.get_meta("appearance_transform") == estado:
 		return
 	for hijo in visual.get_children():
 		if not hijo is Sprite2D or not hijo.is_in_group("character_customization_layer"):
@@ -176,7 +176,7 @@ static func sincronizar_capas(visual: Node2D) -> void:
 		capa.flip_v = sprite_base.flip_v
 		capa.scale = sprite_base.scale
 		capa.texture_filter = sprite_base.texture_filter
-		capa.z_index = sprite_base.z_index + int(capa.get_meta("appearance_slot_order", 0))
+		capa.z_index = sprite_base.z_index + int(capa.get_meta("appearance_slot_order") if capa.has_meta("appearance_slot_order") else 0)
 	visual.set_meta("appearance_transform", estado)
 
 
@@ -196,14 +196,14 @@ static func actualizar_cabello_direccion(visual: Node2D, facing: Vector2) -> voi
 		var capa := visual.get_node_or_null("Appearance_" + slot) as Sprite2D
 		if capa == null:
 			continue
-		var ruta_base := str(capa.get_meta("appearance_base_path", "")).strip_edges()
+		var ruta_base := str(capa.get_meta("appearance_base_path") if capa.has_meta("appearance_base_path") else "").strip_edges()
 		if ruta_base.is_empty():
 			continue
 		var nombre_base := ruta_base.get_file().get_basename()
 		var numero_o_nombre := nombre_base.get_slice(" ", 0)
 		var ruta_direccional := ruta_base.get_base_dir() + "/" + numero_o_nombre + " " + direccion + ".png"
 		var clave_direccion := direccion + (":flip" if invertir else "")
-		if str(capa.get_meta("appearance_direction", "")) == clave_direccion:
+		if str(capa.get_meta("appearance_direction") if capa.has_meta("appearance_direction") else "") == clave_direccion:
 			continue
 		var textura: Texture2D = SHARED_ASSET_LIBRARY.textura(ruta_direccional)
 		if textura == null:
