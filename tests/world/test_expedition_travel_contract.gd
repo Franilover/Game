@@ -260,6 +260,7 @@ func _run() -> void:
 		return
 	if str(manager.obtener_estado_expedicion().get("origen_tipo", "")) != "reino:froslia":
 		_fail("El Bosque no guardó Froslia como reino de origen.")
+		return
 
 	# Simular un prop interactivo global generado por el Bosque. Debe retirarse
 	# al salir, sin afectar props de otros biomas ni árboles estáticos de Torres.
@@ -295,6 +296,24 @@ func _run() -> void:
 	var posicion_retorno_froslia: Variant = retorno_froslia.get("posicion", Vector2.ZERO)
 	if not posicion_retorno_froslia is Vector2 or (posicion_retorno_froslia as Vector2).distance_to(Vector2(120.0, 160.0)) > 0.01:
 		_fail("El retorno desde el Bosque no conservó la posición de Froslia.")
+		return
+
+	# Verificar también el viaje directo Froslia → Torres y el regreso a Froslia.
+	await manager.solicitar_destino_viaje("torres")
+	for _frame in range(120):
+		if manager.obtener_tipo_actual() == "reino_torres":
+			break
+		await get_tree().process_frame
+	if manager.obtener_tipo_actual() != "reino_torres":
+		_fail("Froslia no pudo viajar directamente a Torres.")
+		return
+	await manager.solicitar_destino_viaje("froslia")
+	for _frame in range(120):
+		if manager.obtener_tipo_actual() == "reino:froslia":
+			break
+		await get_tree().process_frame
+	if manager.obtener_tipo_actual() != "reino:froslia":
+		_fail("No se pudo regresar a Froslia desde Torres.")
 		return
 
 	await manager.solicitar_destino_viaje("mundo_abierto")
