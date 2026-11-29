@@ -5,6 +5,7 @@ signal centro_expediciones_interactuado
 
 const CONTEXTUAL_ACTION_TARGET_SCRIPT: Script = preload("res://scripts/gameplay/interaction/contextual_action_target.gd")
 const BUILDING_SERVICE_UI_SCRIPT: Script = preload("res://scripts/ui/building_service_ui.gd")
+const SNOW_FOOTPRINTS_SCRIPT: Script = preload("res://scripts/world/froslia_snow_footprints.gd")
 
 const TILE_SIZE := 32
 const TILE_MAP_DUAL_SCRIPT: Script = preload("res://addons/TileMapDual/tile_map_dual.gd")
@@ -28,11 +29,13 @@ const BUILDINGS: Array[Dictionary] = [
 ]
 
 var _terrain_layers: Array[TileMapDual] = []
+var _snow_layer: TileMapDual
 
 
 func _ready() -> void:
 	add_to_group("froslia_reino")
 	_crear_terreno()
+	_crear_sistema_pisadas_nieve()
 	_crear_edificios()
 	_crear_interaccion_centro_expediciones()
 	_crear_limites()
@@ -85,8 +88,17 @@ func _crear_terreno() -> void:
 
 	var capa_tierra := _crear_capa_dual("TerrenoTierraNevada", "res://assets/tilesets/Tierra Nevada.png", -4095)
 	var capa_nieve := _crear_capa_dual("TerrenoNieve", "res://assets/tilesets/Nieve.png", -4094)
+	_snow_layer = capa_nieve
 	await _preparar_capa_dual(capa_tierra, tierra_cells)
 	await _preparar_capa_dual(capa_nieve, nieve_cells)
+
+
+
+func _crear_sistema_pisadas_nieve() -> void:
+	var sistema := SNOW_FOOTPRINTS_SCRIPT.new() as Node2D
+	sistema.name = "PisadasNieve"
+	add_child(sistema)
+	sistema.call("configurar", _snow_layer)
 
 
 func _agregar_celda_unica(celdas: Array[Vector2i], lookup: Dictionary, celda: Vector2i) -> void:
