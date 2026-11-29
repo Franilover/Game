@@ -259,6 +259,15 @@ func _clave_reino_personaje(personaje: Dictionary) -> String:
 			return "froslia"
 		if valor.contains("torres"):
 			return "torres"
+	var reino_id := str(personaje.get("reino_id", "")).strip_edges()
+	if not reino_id.is_empty():
+		for reino in WorldData.obtener_reinos_game():
+			if str(reino.get("id", "")).strip_edges() == reino_id:
+				var clave := str(reino.get("clave", reino.get("nombre", ""))).to_lower()
+				if clave.contains("frosl"):
+					return "froslia"
+				if clave.contains("torres"):
+					return "torres"
 	return "sin_reino"
 
 
