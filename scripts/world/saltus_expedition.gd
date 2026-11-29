@@ -104,7 +104,7 @@ func _limpiar_vegetacion_aleatoria(raiz_escena: Node) -> void:
 			pendientes.append(hijo)
 			var generado_por_bioma := false
 			for prefijo in prefijos_generados:
-				if hijo.name.begins_with(prefijo):
+				if str(hijo.name).begins_with(prefijo):
 					generado_por_bioma = true
 					break
 			if generado_por_bioma or hijo.is_in_group("world_props"):
