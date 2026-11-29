@@ -1,6 +1,7 @@
 extends Node
 
 const ZONE_MANAGER_SCRIPT = preload("res://scripts/world/zone_manager.gd")
+const BUILDING_SERVICE_UI_SCRIPT = preload("res://scripts/ui/building_service_ui.gd")
 
 func _ready() -> void:
 	call_deferred("_run")
@@ -48,10 +49,24 @@ func _run() -> void:
 	if destinos_fijos == null or destinos_fijos.get_node_or_null("Destino_torres") == null or destinos_fijos.get_node_or_null("Destino_froslia") == null or destinos_fijos.get_node_or_null("Destino_mundo_abierto") == null:
 		_fail("El selector no muestra Torres, Froslia y Mundo Abierto.")
 		return
-	var destinos_biomas := selector.get_node_or_null("Contenido/BiomeDestinations")
-	if destinos_biomas == null or destinos_biomas.get_node_or_null("Destino_bioma_bosque") == null:
-		_fail("El selector no muestra Bosque dentro de la sección Biomas.")
+ 	if selector.get_node_or_null("Contenido/BiomeDestinations") != null:
+		_fail("Biomas se añadió por error al selector de viajes de Torres.")
 		return
+
+	var interfaz_expediciones := BUILDING_SERVICE_UI_SCRIPT.new() as CanvasLayer
+	if not is_instance_valid(interfaz_expediciones):
+		_fail("No se pudo crear el menú del Centro de Expediciones.")
+		return
+	add_child(interfaz_expediciones)
+	interfaz_expediciones.call("configurar", "centro_expediciones", null, null)
+	for _frame in range(3):
+		await get_tree().process_frame
+	var contenido_expediciones: Node = interfaz_expediciones.get("_contenido")
+	var destinos_biomas := contenido_expediciones.get_node_or_null("BiomeDestinations") if is_instance_valid(contenido_expediciones) else null
+	if destinos_biomas == null or destinos_biomas.get_child_count() < 2:
+		_fail("El menú propio del Centro de Expediciones no muestra la sección Biomas y Bosque.")
+		return
+	interfaz_expediciones.queue_free()
 
 	# La opción Froslia debe usar el mismo contrato de viaje que el selector visual.
 	zona_torres.emit_signal("destino_viaje_solicitado", "froslia")
