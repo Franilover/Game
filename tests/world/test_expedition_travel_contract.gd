@@ -284,8 +284,10 @@ func _run() -> void:
 	if not bool(retorno_froslia.get("valido", false)):
 		_fail("No se pudo consumir el retorno a Froslia.")
 		return
-	if Vector2(retorno_froslia.get("posicion", Vector2.ZERO)).distance_to(Vector2(120.0, 160.0)) > 0.01:
+	var posicion_retorno_froslia: Variant = retorno_froslia.get("posicion", Vector2.ZERO)
+	if not posicion_retorno_froslia is Vector2 or (posicion_retorno_froslia as Vector2).distance_to(Vector2(120.0, 160.0)) > 0.01:
 		_fail("El retorno desde el Bosque no conservó la posición de Froslia.")
+		return
 
 	await manager.solicitar_destino_viaje("mundo_abierto")
 	for _frame in range(120):
