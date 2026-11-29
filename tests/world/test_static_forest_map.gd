@@ -41,7 +41,10 @@ func _run() -> void:
 			return
 		var nombre := str(decoracion.name)
 		var distancia_sendero := 100.0
-		if nombre.begins_with("Arbol_"):
+		if nombre.begins_with("ArbolInterior_"):
+			arboles += 1
+			distancia_sendero = 190.0
+		elif nombre.begins_with("Arbol_"):
 			arboles += 1
 			distancia_sendero = 145.0
 		elif nombre.begins_with("Flor_"):
