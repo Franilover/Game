@@ -1912,11 +1912,12 @@ func _construir_habitacion(entrada: Dictionary) -> void:
 			_agregar_sprite_mueble(cuarto, "MostradorRecepcion", MUEBLE_MESA, Vector2(-220, -150), Vector2(1.8, 1), 1)
 			_agregar_sprite_mueble(cuarto, "ArmarioPosada", MUEBLE_ARMARIO, Vector2(-340, -145), Vector2(0.9, 0.9), 1)
 			_agregar_estacion_posada(cuarto, Vector2(-220, -105))
-			for i in range(2):
-				var x := -330.0 + float(i) * 150.0
-				_agregar_sprite_mueble(cuarto, "Mesa%d" % i, MUEBLE_MESA_PLATOS, Vector2(x, 25), Vector2(0.95, 0.9), 1)
-				_agregar_sprite_mueble(cuarto, "SillaMesa%d" % i, MUEBLE_SILLA_FRENTE, Vector2(x, 62), Vector2.ONE, 1)
-			_agregar_sprite_mueble(cuarto, "SillaExtra%d" % i, MUEBLE_SILLA_FRENTE, Vector2(x, 102), Vector2.ONE, 1)
+			_agregar_sprite_mueble(cuarto, "Mesa0", MUEBLE_MESA_PLATOS, Vector2(-330, 25), Vector2(0.95, 0.9), 1)
+			_agregar_sprite_mueble(cuarto, "SillaMesa0", MUEBLE_SILLA_FRENTE, Vector2(-330, 62), Vector2.ONE, 1)
+			_agregar_sprite_mueble(cuarto, "SillaExtra0", MUEBLE_SILLA_FRENTE, Vector2(-330, 102), Vector2.ONE, 1)
+			_agregar_sprite_mueble(cuarto, "Mesa1", MUEBLE_MESA_PLATOS, Vector2(-180, 25), Vector2(0.95, 0.9), 1)
+			_agregar_sprite_mueble(cuarto, "SillaMesa1", MUEBLE_SILLA_FRENTE, Vector2(-180, 62), Vector2.ONE, 1)
+			_agregar_sprite_mueble(cuarto, "SillaExtra1", MUEBLE_SILLA_FRENTE, Vector2(-180, 102), Vector2.ONE, 1)
 			_construir_pasillo_posada(cuarto)
 		"vivero":
 			var tilemap_tierra: TileMapDual = TORRES_VIVERO_BUILDER.crear_tilemap_tierra(cuarto)
