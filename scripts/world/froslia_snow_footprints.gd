@@ -79,7 +79,7 @@ func _crear_huella(posicion: Vector2, direccion: Vector2) -> void:
 	marca.flip_h = not _pie_izquierdo
 	marca.modulate = Color(1.0, 1.0, 1.0, 0.78)
 	marca.z_as_relative = false
-	marca.z_index = 1000 + int(posicion.y + 2.0) - 1
+	marca.z_index = 1000 + int(posicion.y - 8.0 + 2.0) - 1
 	add_child(marca)
 	marca.global_position = posicion_marca
 	_huellas.append(marca)
