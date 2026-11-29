@@ -72,6 +72,7 @@ var _personaje_variante_pendiente: String = ""
 var _ciclo_variante_pendiente: String = ""
 var _contexto_rutina_conversacion: Dictionary = {}
 var _estilo_panel_dialogo_normal: StyleBox = null
+var _estilo_cinematica_activo: bool = false
 
 
 ## Las escenas usan la misma tipografía y color de texto del diálogo habitual,
@@ -85,6 +86,7 @@ func _aplicar_superficie_button(panel: PanelContainer) -> void:
 
 
 func configurar_estilo_cinematica(activar: bool) -> void:
+	_estilo_cinematica_activo = activar
 	if not is_instance_valid(dialogue_panel):
 		_crear_interfaz()
 	if not is_instance_valid(dialogue_panel):
@@ -722,7 +724,7 @@ func _mostrar_linea_actual() -> void:
 	_indice_caracter = 0
 	_temporizador_texto = 0.0
 	_temporizador_lectura_transito = 0.0
-	_intervalo_caracter = INTERVALO_CARACTER_CAMINANDO if _dialogo_requiere_lectura_lenta() else INTERVALO_CARACTER_NORMAL
+	_intervalo_caracter = 0.0015 if _estilo_cinematica_activo else (INTERVALO_CARACTER_CAMINANDO if _dialogo_requiere_lectura_lenta() else INTERVALO_CARACTER_NORMAL)
 	text_label.text = ""
 	_actualizar_boton_accion()
 
