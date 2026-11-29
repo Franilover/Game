@@ -35,7 +35,7 @@ static func es_conversacion_historia(conversacion: Dictionary) -> bool:
 	var tipo := str(conversacion.get("tipo_contenido", "")).strip_edges().to_lower()
 	if not tipo.is_empty():
 		return tipo == "historia"
-	return conversacion.has("efectos_etapa") and not bool(conversacion.get("_sin_progreso_etapa", false))
+	return conversacion.has("efectos_etapa") and not conversacion.get("_sin_progreso_etapa", false)
 
 
 static func es_conversacion_opcional(conversacion: Dictionary) -> bool:
@@ -398,7 +398,7 @@ func actualizar(
 	if not is_instance_valid(_world_atmosphere):
 		return
 	var tiempo_actual := _world_atmosphere.obtener_tiempo()
-	if bool(tiempo_actual.get("calendario_cargado", false)):
+	if tiempo_actual.get("calendario_cargado", false):
 		_restaurar_objeto_evento_diario(tiempo_actual)
 
 	if not _conversacion_activa.is_empty():
@@ -456,7 +456,7 @@ func intentar_observar_conversacion(npc_interactuado: Creature, jugador: Node2D,
 			return true
 		return false
 
-	if not bool(_world_atmosphere.obtener_tiempo().get("calendario_cargado", false)):
+	if not _world_atmosphere.obtener_tiempo().get("calendario_cargado", false):
 		return false
 	_obtener_npcs_torres()
 	for conversacion in CONVERSACIONES:
@@ -614,7 +614,7 @@ func _al_mision_aceptada(mision: Dictionary) -> void:
 	if personaje_id.is_empty() or mision_id.is_empty() or not is_instance_valid(_world_atmosphere):
 		return
 	var tiempo := _world_atmosphere.obtener_tiempo()
-	if not bool(tiempo.get("calendario_cargado", false)):
+	if not tiempo.get("calendario_cargado", false):
 		return
 	var hora := float(tiempo.get("hora_del_dia", 12.0))
 	var dias_espera := maxi(0, int(mision.get("seguimiento_dias", mision.get("duracion_dias", 0))))
@@ -665,7 +665,7 @@ func _actualizar_iniciativas(
 	if dialogo.esta_abierto():
 		return false
 	var tiempo := _world_atmosphere.obtener_tiempo()
-	if not bool(tiempo.get("calendario_cargado", false)):
+	if not tiempo.get("calendario_cargado", false):
 		return false
 	_obtener_npcs_torres()
 	var iniciativas := _obtener_iniciativas()
@@ -680,7 +680,7 @@ func _actualizar_iniciativas(
 		if not registro_variant is Dictionary:
 			continue
 		var registro := registro_variant as Dictionary
-		if bool(registro.get("seguimiento_realizado", false)):
+		if registro.get("seguimiento_realizado", false):
 			continue
 		if not _seguimiento_mision_vencido(registro, tiempo):
 			continue
@@ -735,9 +735,9 @@ func _actualizar_iniciativas(
 func _npc_puede_acercarse(npc: Creature) -> bool:
 	if not is_instance_valid(npc) or not npc.is_inside_tree() or not npc.is_visible_in_tree() or not npc.is_alive:
 		return false
-	if bool(npc.get_meta("rutina_en_edificio", false)) or bool(npc.get_meta("rutina_en_transito", false)):
+	if npc.get_meta("rutina_en_edificio", false) or npc.get_meta("rutina_en_transito", false):
 		return false
-	if bool(npc.get_meta("acercamiento_social_activo", false)) or npc.velocity.length() > 5.0:
+	if npc.get_meta("acercamiento_social_activo", false) or npc.velocity.length() > 5.0:
 		return false
 	return true
 
@@ -784,7 +784,7 @@ func _actualizar_acercamiento(delta: float, jugador: Node2D, dialogo: Variant) -
 	if not is_instance_valid(npc):
 		_cancelar_acercamiento()
 		return
-	if bool(_acercamiento_activo.get("dialogo_iniciado", false)):
+	if _acercamiento_activo.get("dialogo_iniciado", false):
 		if is_instance_valid(dialogo) and dialogo.esta_abierto():
 			return
 		_finalizar_acercamiento()
@@ -798,7 +798,7 @@ func _actualizar_acercamiento(delta: float, jugador: Node2D, dialogo: Variant) -
 	if not npc.is_alive or not npc.is_visible_in_tree():
 		_cancelar_acercamiento()
 		return
-	if bool(npc.get_meta("rutina_en_edificio", false)) or bool(npc.get_meta("rutina_en_transito", false)):
+	if npc.get_meta("rutina_en_edificio", false) or npc.get_meta("rutina_en_transito", false):
 		_cancelar_acercamiento()
 		return
 	if jugador is CharacterBody2D and (jugador as CharacterBody2D).velocity.length() > 8.0:
@@ -866,7 +866,7 @@ func _cancelar_acercamiento() -> void:
 		return
 	var npc := _acercamiento_activo.get("npc") as Creature
 	var personaje_id := str(_acercamiento_activo.get("personaje_id", ""))
-	if not bool(_acercamiento_activo.get("dialogo_iniciado", false)) and not personaje_id.is_empty():
+	if not _acercamiento_activo.get("dialogo_iniciado", false) and not personaje_id.is_empty():
 		_intentos_acercamiento_hasta[personaje_id] = _tiempo_sistema + 20.0
 	if is_instance_valid(npc):
 		var sistema_rutinas := get_tree().get_first_node_in_group("npc_schedule_system") as NPCScheduleSystem
@@ -1142,7 +1142,7 @@ func _mision_carreta_completada(gestor_misiones: Node) -> bool:
 	if mision.is_empty():
 		return false
 	var mision_id := str(mision.get("id", "")).strip_edges()
-	return not mision_id.is_empty() and bool(gestor_misiones.call("esta_completada", mision_id))
+	return not mision_id.is_empty() and gestor_misiones.call("esta_completada", mision_id)
 
 
 func _esta_en_reunion_castillo() -> bool:
@@ -1151,7 +1151,7 @@ func _esta_en_reunion_castillo() -> bool:
 	var zona: Node = _zone_manager.obtener_zona_actual()
 	return (
 		is_instance_valid(zona)
-		and bool(zona.get("_interior_activo"))
+		and zona.get("_interior_activo")
 		and str(zona.get("_entrada_interior_id")) == "castillo"
 	)
 
@@ -1160,13 +1160,13 @@ func _npc_puede_participar_reunion(npc: Creature) -> bool:
 	if not is_instance_valid(npc) or not npc.is_inside_tree() or not npc.is_visible_in_tree() or not npc.is_alive:
 		return false
 	if (
-		not bool(npc.get_meta("rutina_en_edificio", false))
+		not npc.get_meta("rutina_en_edificio", false)
 		or str(npc.get_meta("rutina_edificio_id", "")) != "castillo"
 		or str(npc.get_meta("rutina_actual", "")) != "reunion_nocturna_castillo"
 	):
 		return false
 	for meta_clave in ["conversacion_npc_bloqueada", "cinematica_npc_activa", "acercamiento_social_activo", "actividad_social_activa"]:
-		if bool(npc.get_meta(meta_clave, false)):
+		if npc.get_meta(meta_clave, false):
 			return false
 	return npc.velocity.length() <= 5.0
 
@@ -1177,7 +1177,7 @@ func _buscar_conversacion_reunion_nocturna(jugador: Node2D, tiempo: Dictionary) 
 		return false
 	if not is_instance_valid(jugador) or not jugador.is_inside_tree():
 		return false
-	if is_instance_valid(_world_atmosphere) and not bool(tiempo.get("calendario_cargado", false)):
+	if is_instance_valid(_world_atmosphere) and not tiempo.get("calendario_cargado", false):
 		return false
 	if _tiempo_sistema - _ultima_conversacion_reunion < ENFRIAMIENTO_CONVERSACION_REUNION:
 		return false
@@ -1373,7 +1373,7 @@ func _registrar_conversacion_reunion_castillo(
 	_progreso_parejas["_reuniones_nocturnas"] = diario
 	if is_instance_valid(_game_state) and _game_state.has_method("guardar_conversaciones_npc"):
 		_game_state.call("guardar_conversaciones_npc", _progreso_parejas)
-	if bool(evento.get("cinematica", false)):
+	if evento.get("cinematica", false):
 		var centro := (npc_a.global_position + npc_b.global_position) * 0.5
 		cinematica_reunion_nocturna_solicitada.emit(
 			clave,
@@ -1589,7 +1589,7 @@ func _npc_puede_reaccionar_evento(npc: Creature) -> bool:
 		"saludo_espontaneo_activo",
 		"reaccion_evento_activa"
 	]:
-		if bool(npc.get_meta(meta_clave, false)):
+		if npc.get_meta(meta_clave, false):
 			return false
 	return true
 
@@ -1711,7 +1711,7 @@ func _npc_puede_saludar_espontaneamente(npc: Creature) -> bool:
 		"_conversacion_ambiental_activa",
 		"saludo_espontaneo_activo"
 	]:
-		if bool(npc.get_meta(meta_clave, false)):
+		if npc.get_meta(meta_clave, false):
 			return false
 	return is_instance_valid(npc.get_node_or_null("Sprite2D"))
 
@@ -1748,7 +1748,7 @@ func _finalizar_gesto_saludo(npc: Creature, sprite: Sprite2D, escala_base: Vecto
 
 func _buscar_conversacion(jugador: Node2D) -> void:
 	var tiempo := _world_atmosphere.obtener_tiempo()
-	if not bool(tiempo.get("calendario_cargado", false)):
+	if not tiempo.get("calendario_cargado", false):
 		return
 	var clave_dia := "%d:%d" % [int(tiempo.get("anio", 0)), int(tiempo.get("dia", 1))]
 	if _vistas_por_dia.get("dia", "") != clave_dia:
@@ -1770,7 +1770,7 @@ func _buscar_conversacion(jugador: Node2D) -> void:
 		var clave_local := str(conversacion_local.get("clave", ""))
 		var progreso_local_variant: Variant = _progreso_parejas.get(clave_local, {})
 		var progreso_local: Dictionary = progreso_local_variant if progreso_local_variant is Dictionary else {}
-		if int(progreso_local.get("etapa", 0)) >= 3 or bool(_vistas_por_dia.get(clave_local, false)):
+		if int(progreso_local.get("etapa", 0)) >= 3 or _vistas_por_dia.get(clave_local, false):
 			continue
 		var requisito_variant: Variant = conversacion_local.get("requiere_progreso", "")
 		if requisito_variant is Dictionary:
@@ -1827,7 +1827,7 @@ func _buscar_conversacion(jugador: Node2D) -> void:
 			var progreso: Dictionary = progreso_variant if progreso_variant is Dictionary else {}
 			if int(progreso.get("etapa", 0)) >= 3:
 				continue
-			if bool(_vistas_por_dia.get(clave, false)):
+			if _vistas_por_dia.get(clave, false):
 				continue
 			var npc_a := _npc_por_nombre.get(str(conversacion.get("npc_a", ""))) as Creature
 			var npc_b := _npc_por_nombre.get(str(conversacion.get("npc_b", ""))) as Creature
@@ -1853,7 +1853,7 @@ func _buscar_acontecimiento_diario(
 	var diario: Dictionary = diario_variant.duplicate(true) if diario_variant is Dictionary else {}
 	if str(diario.get("ultimo_dia", "")) == clave_dia:
 		return
-	if bool(_vistas_por_dia.get("acontecimiento_diario", false)):
+	if _vistas_por_dia.get("acontecimiento_diario", false):
 		return
 
 	var historial_variant: Variant = diario.get("historial", [])
@@ -2134,13 +2134,13 @@ func _distancia_historia_valida(npc_a: Creature, npc_b: Creature) -> bool:
 	if npc_a.global_position.distance_to(npc_b.global_position) <= DISTANCIA_ENTRE_NPC:
 		return true
 	var zona: Node = _zone_manager.obtener_zona_actual() as Node if is_instance_valid(_zone_manager) else null
-	if not is_instance_valid(zona) or not bool(zona.get("_interior_activo")):
+	if not is_instance_valid(zona) or not zona.get("_interior_activo"):
 		return false
 	var edificio_actual := str(zona.get("_entrada_interior_id")).strip_edges()
 	if edificio_actual.is_empty():
 		return false
 	for npc in [npc_a, npc_b]:
-		if not bool(npc.get_meta("rutina_en_edificio", false)) or str(npc.get_meta("rutina_edificio_id", "")) != edificio_actual:
+		if not npc.get_meta("rutina_en_edificio", false) or str(npc.get_meta("rutina_edificio_id", "")) != edificio_actual:
 			return false
 	return npc_a.global_position.distance_to(npc_b.global_position) <= 360.0
 
@@ -2149,7 +2149,7 @@ func _npc_puede_participar_historia(npc_a: Creature, npc_b: Creature) -> bool:
 	if _npc_puede_conversar(npc_a) and _npc_puede_conversar(npc_b):
 		return true
 	var zona: Node = _zone_manager.obtener_zona_actual() as Node if is_instance_valid(_zone_manager) else null
-	if not is_instance_valid(zona) or not bool(zona.get("_interior_activo")):
+	if not is_instance_valid(zona) or not zona.get("_interior_activo"):
 		return false
 	var edificio_actual := str(zona.get("_entrada_interior_id")).strip_edges()
 	if edificio_actual.is_empty():
@@ -2157,10 +2157,10 @@ func _npc_puede_participar_historia(npc_a: Creature, npc_b: Creature) -> bool:
 	for npc in [npc_a, npc_b]:
 		if not is_instance_valid(npc) or not npc.is_inside_tree() or not npc.is_visible_in_tree() or not npc.is_alive:
 			return false
-		if not bool(npc.get_meta("rutina_en_edificio", false)) or str(npc.get_meta("rutina_edificio_id", "")) != edificio_actual:
+		if not npc.get_meta("rutina_en_edificio", false) or str(npc.get_meta("rutina_edificio_id", "")) != edificio_actual:
 			return false
 		for meta_clave in ["rutina_en_transito", "actividad_social_activa", "acercamiento_social_activo", "conversacion_npc_bloqueada", "cinematica_npc_activa"]:
-			if bool(npc.get_meta(meta_clave, false)):
+			if npc.get_meta(meta_clave, false):
 				return false
 		if npc.velocity.length() > 5.0:
 			return false
@@ -2168,7 +2168,7 @@ func _npc_puede_participar_historia(npc_a: Creature, npc_b: Creature) -> bool:
 
 
 func _npc_puede_conversar(npc: Creature) -> bool:
-	if bool(_conversacion_activa.get("_reunion_castillo", false)):
+	if _conversacion_activa.get("_reunion_castillo", false):
 		return _esta_en_reunion_castillo() and _npc_puede_participar_reunion(npc)
 	if not is_instance_valid(npc) or not npc.is_inside_tree() or not npc.is_visible_in_tree() or not npc.is_alive:
 		return false
@@ -2182,7 +2182,7 @@ func _npc_puede_conversar(npc: Creature) -> bool:
 		"conversacion_npc_bloqueada",
 		"cinematica_npc_activa"
 	]:
-		if bool(npc.get_meta(meta_clave, false)):
+		if npc.get_meta(meta_clave, false):
 			return false
 	if npc.velocity.length() > 5.0:
 		return false
@@ -2451,7 +2451,7 @@ func finalizar_cinematica_historia(clave: String, completada: bool = true) -> vo
 
 
 func _actualizar_conversacion(delta: float, jugador: Node2D, dialogo: Variant) -> void:
-	if bool(_conversacion_activa.get("_social_autonoma", false)):
+	if _conversacion_activa.get("_social_autonoma", false):
 		_actualizar_conversacion_social_autonoma(delta, jugador, dialogo)
 		return
 	if is_instance_valid(dialogo) and dialogo.esta_abierto():
@@ -2716,10 +2716,10 @@ func _iniciar_actividad_del_acontecimiento() -> void:
 	var destino: Vector2 = actividad.get("destino", Vector2.ZERO)
 	var duracion := float(actividad.get("duracion", 5.0))
 	var desplazamiento := Vector2(24.0, 0.0)
-	var inicio_a: bool = bool(sistema.call("iniciar_actividad_social", npc_a, destino + desplazamiento, duracion))
+	var inicio_a: bool = sistema.call("iniciar_actividad_social", npc_a, destino + desplazamiento, duracion)
 	if not inicio_a:
 		return
-	var inicio_b: bool = bool(sistema.call("iniciar_actividad_social", npc_b, destino - desplazamiento, duracion))
+	var inicio_b: bool = sistema.call("iniciar_actividad_social", npc_b, destino - desplazamiento, duracion)
 	if not inicio_b:
 		if sistema.has_method("_finalizar_actividad_social"):
 			sistema.call("_finalizar_actividad_social", npc_a)
@@ -2733,7 +2733,7 @@ func _iniciar_actividad_del_acontecimiento() -> void:
 	while espera < 24.0:
 		if not is_instance_valid(npc_a) or not is_instance_valid(npc_b):
 			return
-		if not bool(npc_a.get_meta("actividad_social_activa", false)) or not bool(npc_b.get_meta("actividad_social_activa", false)):
+		if not npc_a.get_meta("actividad_social_activa", false) or not npc_b.get_meta("actividad_social_activa", false):
 			return
 		var llego_a := is_instance_valid(movimiento_a) and movimiento_a.rutina_terminada()
 		var llego_b := is_instance_valid(movimiento_b) and movimiento_b.rutina_terminada()
@@ -3040,7 +3040,7 @@ func _registrar_dinamica_social_conversacion() -> void:
 func _registrar_memoria_conversacional_npc() -> void:
 	if not is_instance_valid(_relationship_system):
 		return
-	if bool(_conversacion_activa.get("_sin_memoria_conversacional", false)):
+	if _conversacion_activa.get("_sin_memoria_conversacional", false):
 		return
 
 	# Todas las conversaciones entre habitantes usan el mismo registro:
@@ -3087,13 +3087,13 @@ func _registrar_memoria_conversacional_npc() -> void:
 func _finalizar_conversacion(completada: bool = false) -> void:
 	if completada:
 		_registrar_memoria_conversacional_npc()
-	if completada and not _conversacion_activa.is_empty() and not bool(_conversacion_activa.get("_sin_dinamica_social", false)):
+	if completada and not _conversacion_activa.is_empty() and not _conversacion_activa.get("_sin_dinamica_social", false):
 		_registrar_dinamica_social_conversacion()
 		_registrar_rutina_compartida()
-	if completada and bool(_conversacion_activa.get("_acontecimiento_diario", false)):
+	if completada and _conversacion_activa.get("_acontecimiento_diario", false):
 		_guardar_objeto_del_acontecimiento()
 		_iniciar_actividad_del_acontecimiento()
-	if completada and bool(_conversacion_activa.get("_cinematica_trio", false)):
+	if completada and _conversacion_activa.get("_cinematica_trio", false):
 		var npc_a_trio := _npc_por_nombre.get(str(_conversacion_activa.get("npc_a", ""))) as Creature
 		var npc_b_trio := _npc_por_nombre.get(str(_conversacion_activa.get("npc_b", ""))) as Creature
 		if is_instance_valid(npc_a_trio) and is_instance_valid(npc_b_trio):
@@ -3105,7 +3105,7 @@ func _finalizar_conversacion(completada: bool = false) -> void:
 				centro_trio,
 				1
 			)
-	if completada and not bool(_conversacion_activa.get("_reunion_castillo", false)) and not bool(_conversacion_activa.get("_sin_progreso_etapa", false)) and not _conversacion_activa.is_empty():
+	if completada and not _conversacion_activa.get("_reunion_castillo", false) and not _conversacion_activa.get("_sin_progreso_etapa", false) and not _conversacion_activa.is_empty():
 		var clave := str(_conversacion_activa.get("clave", ""))
 		var etapa := int(_conversacion_activa.get("_etapa_progreso", 0))
 		if not clave.is_empty():
