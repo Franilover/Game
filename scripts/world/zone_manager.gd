@@ -371,7 +371,7 @@ func _obtener_posicion_retorno_segura(jugador: Node2D) -> Vector2:
 	var posicion := jugador.global_position
 	# La entrada queda en el extremo este de Torres. Al regresar, aparecer
 	# dentro del Area2D volvería a activar la expedición inmediatamente.
-	if posicion.x >= 1000.0 and absf(posicion.y) <= 100.0:
+	if tipo_actual == TIPO_REINO_TORRES and posicion.x >= 1000.0 and absf(posicion.y) <= 100.0:
 		posicion.x = 900.0
 	return posicion
 
