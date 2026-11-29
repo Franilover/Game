@@ -2405,8 +2405,10 @@ func _agregar_muro_pasillo_posada(padre: Node, nombre: String, posicion: Vector2
 
 func _construir_pasillo_posada(cuarto: Node2D) -> void:
 	# El vestíbulo se prolonga en un corredor horizontal hacia la derecha.
+	# Se deja una abertura amplia a la izquierda para entrar desde la recepción.
 	# Tres puertas dan a habitaciones; sólo la central se puede adquirir.
-	_agregar_muro_pasillo_posada(cuarto, "PasilloMuroSur", Vector2(290.0, 16.0), Vector2(400.0, 20.0))
+	var textura_pared := load("res://assets/tilesets/Muro Madera Oscuro.png") as Texture2D
+	_agregar_muro_pasillo_posada(cuarto, "PasilloMuroSur", Vector2(320.0, 16.0), Vector2(340.0, 20.0))
 	_agregar_muro_pasillo_posada(cuarto, "PasilloMuroEste", Vector2(490.0, -47.0), Vector2(20.0, 146.0))
 	# Tres habitaciones contiguas en el lado norte del pasillo.
 	for centro_x: float in [145.0, 285.0, 425.0]:
@@ -2424,6 +2426,17 @@ func _construir_pasillo_posada(cuarto: Node2D) -> void:
 		rect_puerta.size = Vector2(48.0, 20.0)
 		forma_puerta.shape = rect_puerta
 		puerta.add_child(forma_puerta)
+		if textura_pared != null:
+			var visual_puerta := Sprite2D.new()
+			visual_puerta.name = "PuertaVisual"
+			visual_puerta.texture = textura_pared
+			visual_puerta.centered = true
+			visual_puerta.region_enabled = true
+			visual_puerta.region_rect = Rect2(Vector2.ZERO, Vector2(48.0, 20.0))
+			visual_puerta.texture_repeat = CanvasItem.TEXTURE_REPEAT_ENABLED
+			visual_puerta.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+			visual_puerta.z_index = -7
+			puerta.add_child(visual_puerta)
 		cuarto.add_child(puerta)
 		if centro_x == 285.0:
 			puerta.name = "PuertaHabitacionPropia"
