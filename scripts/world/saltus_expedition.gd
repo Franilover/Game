@@ -99,7 +99,7 @@ func _limpiar_vegetacion_aleatoria(raiz_escena: Node) -> void:
 	var prefijos_generados := ["Arbol_", "ArbolInterior_", "Flor_", "Arbusto_"]
 	var pendientes: Array[Node] = [raiz_escena]
 	while not pendientes.is_empty():
-		var actual := pendientes.pop_back()
+		var actual: Node = pendientes.pop_back() as Node
 		for hijo: Node in actual.get_children():
 			pendientes.append(hijo)
 			var generado_por_bioma := false
