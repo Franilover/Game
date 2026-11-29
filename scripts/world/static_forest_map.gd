@@ -280,14 +280,14 @@ func _crear_prop_interactivo(
 		push_warning("StaticForestMap: no se pudo crear el prop interactivo " + nombre_instancia)
 		return
 	prop.name = nombre_instancia
-	# Estos props viven bajo Main/Entities para ser interactivos; se etiquetan
-	# por zona para retirarlos al abandonar el bioma y evitar que contaminen otros reinos.
-	prop.add_to_group("bioma_bosque_vegetacion_interactiva")
-	prop.set_meta("zona_vegetacion_origen", "expedicion:bosque")
 	if not manager.registrar_global(prop):
 		factory.reciclar_prop(prop)
 		push_warning("StaticForestMap: no se pudo registrar el prop interactivo " + nombre_instancia)
 		return
+	# Estos props viven bajo Main/Entities para ser interactivos; se etiquetan
+	# por zona para retirarlos al abandonar el bioma y evitar que contaminen otros reinos.
+	prop.add_to_group("bioma_bosque_vegetacion_interactiva")
+	prop.set_meta("zona_vegetacion_origen", "expedicion:bosque")
 	prop.global_position = posicion
 	prop.call("_actualizar_profundidad")
 
