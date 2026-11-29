@@ -293,7 +293,8 @@ func _crear_tarjeta_personaje(personaje: Dictionary, rejilla: GridContainer) -> 
 		"asset_key": asset_key,
 		"sprite_key": str(personaje.get("sprite_key", "")).strip_edges(),
 		"sprite_path": str(visual.get("sprite_path", "")).strip_edges(),
-		"portrait_path": str(visual.get("portrait_path", "")).strip_edges()
+		"portrait_path": str(visual.get("portrait_path", "")).strip_edges(),
+		"reino": _clave_reino_personaje(personaje)
 	}
 
 	var boton := Button.new()
@@ -313,7 +314,7 @@ func _crear_tarjeta_personaje(personaje: Dictionary, rejilla: GridContainer) -> 
 
 	var textura_cara := _cargar_textura_ruta(str(visual.get("portrait_path", "")))
 	if textura_cara == null:
-		textura_cara = _cargar_retrato_cara(asset_key, nombre)
+		textura_cara = _cargar_retrato_cara(asset_key, nombre, _clave_reino_personaje(personaje))
 	var textura := textura_cara
 	if textura != null:
 		var retrato := TextureRect.new()
@@ -416,14 +417,16 @@ func _cargar_sprite_mapa(sprite_key: String, nombre: String, tiene_personaje: bo
 	return null
 
 
-func _cargar_retrato_cara(asset_key: String, nombre: String) -> Texture2D:
+func _cargar_retrato_cara(asset_key: String, nombre: String, reino: String = "") -> Texture2D:
 	var claves: Array[String] = []
 	if not asset_key.is_empty():
 		claves.append(asset_key)
 	if not nombre.is_empty() and nombre not in claves:
 		claves.append(nombre)
-	var es_froslia := get_tree().get_first_node_in_group("froslia_reino") != null
-	var directorio := "Froslia/Personajes/Heads/" if es_froslia else "Torres/Personajes/heads/"
+	var reino_personaje := reino.to_lower()
+	if reino_personaje.is_empty():
+		reino_personaje = "froslia" if get_tree().get_first_node_in_group("froslia_reino") != null else "torres"
+	var directorio := "Froslia/Personajes/Heads/" if reino_personaje == "froslia" else "Torres/Personajes/heads/"
 	for clave in claves:
 		var ruta := "res://assets/art/kingdom/" + directorio + clave + ".png"
 		if ResourceLoader.exists(ruta):
@@ -455,7 +458,7 @@ func _seleccionar(personaje_id: String, nombre: String) -> void:
 	var portrait_path := str(datos_personaje.get("portrait_path", "")).strip_edges()
 	var textura_cara := _cargar_textura_ruta(portrait_path)
 	if textura_cara == null:
-		textura_cara = _cargar_retrato_cara(asset_key, nombre)
+		textura_cara = _cargar_retrato_cara(asset_key, nombre, str(datos_personaje.get("reino", "")))
 	var textura_retrato := textura_cara
 	var textura_mapa := _cargar_textura_ruta(sprite_path)
 	if textura_mapa == null:
