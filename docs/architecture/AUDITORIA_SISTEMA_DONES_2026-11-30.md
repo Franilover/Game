@@ -171,3 +171,39 @@ Sin aprobar todavía tablas ni código:
 ## 12. Alcance de esta auditoría
 
 Esta auditoría fue de solo lectura. No se ejecutaron escrituras SQL, migraciones, cambios de archivos de juego, cambios de UI ni despliegues.
+
+
+## 13. Funciones y contratos de Eterium revisados
+
+Se inspeccionaron las definiciones de:
+- `is_admin()`
+- `get_eterium_runtime_v1()`
+- `preparar_orden_eterium_v1(uuid)`
+- `aplicar_consumo_eterium_orden_v1(uuid)`
+
+Observaciones:
+- `is_admin()` consulta `perfiles.rol` mediante `auth.uid()` y devuelve verdadero cuando el rol es `admin`. Está declarada `SECURITY DEFINER` y fija `search_path` a `public, pg_temp`.
+- `get_eterium_runtime_v1()` también está declarada `SECURITY DEFINER`, fija `search_path` y devuelve reglas globales y organismos de Eterium. No se debe asumir que es una API adecuada para datos privados de personajes o dones.
+- Las funciones de preparar y consumir órdenes existentes no están declaradas `SECURITY DEFINER` en las definiciones consultadas. Su flujo se centra en órdenes de Eterium, conciencia, Oris, preparación IUM y procesos.
+- `aplicar_consumo_eterium_orden_v1` vuelve a validar disponibilidad y saldo bajo bloqueo de la fila de concentración antes de registrar consumo. Es una referencia útil para estudiar consistencia transaccional, pero no equivale al contrato de reserva por pulso que requieren los dones.
+- Antes de reutilizar cualquier función `SECURITY DEFINER`, revisar ACL/EXECUTE, exposición por Data API, comprobación de identidad y autorización. No añadir funciones privilegiadas en `public` sin un diseño de seguridad específico.
+
+## 14. Identidad del personaje jugable
+
+Se observó:
+- `perfiles.id` referencia `auth.users.id`.
+- `personajes_game` tiene `id`, `criatura_id` y `personaje_id`.
+- `personajes_game.personaje_id` referencia `personajes.id`.
+- `personajes` contiene el catálogo de personajes y parámetros asociados, pero no una relación directa visible con el perfil propietario en las columnas inspeccionadas.
+
+La identidad del personaje jugable y su propiedad no queda resuelta por estas tablas. Antes de diseñar políticas RLS para aprendizaje y asignaciones hay que rastrear el flujo actual de creación/selección del personaje del jugador en Godot y cualquier tabla de vínculo adicional.
+
+## 15. Consecuencia para el diseño de dones
+
+El sistema nuevo debe separar:
+- Definición global del don.
+- Relación de aprendizaje por personaje.
+- Asignación a los tres espacios por categoría.
+- Estado temporal de ejecución en Godot.
+
+No se debe reutilizar `personaje_conjuraciones` sin una revisión de semántica y seguridad. Tampoco se debe usar `ordenes_eterium` como catálogo de dones: representa órdenes operativas de Eterium y tiene dependencias propias de Oris/IUM/procesos.
