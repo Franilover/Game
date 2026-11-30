@@ -295,3 +295,54 @@ No se modificó el historial remoto ni se renombraron archivos. La reconciliaci�
 6. Validar la reconstrucción en una base de desarrollo antes de aplicar cualquier cambio a producción.
 
 **No ejecutar `db push`, `migration repair`, `migration up`, `apply_migration` ni `reset` para “arreglar” este desfase.**
+
+## 18. Contrato propuesto de identidad para personajes creados por el jugador
+
+### Flujo local comprobado
+
+Se rastreó el flujo desde `scripts/ui/character_creation.gd` hasta `GameState` y el repositorio de partidas.
+
+- El formulario de creación emite una configuración con nombre, género, especie, personalización y reino inicial. No incluye un UUID de personaje.
+- `GameState.crear_partida()` genera `active_save_id` con el formato `save_<unix_timestamp>_<random_1000_9999>`. Este identificador sirve para localizar el archivo; no es un UUID y pertenece al slot/archivo de guardado.
+- `_estado_base_partida()` guarda la configuración del personaje en `estado.flags.personaje`.
+- `iniciar_partida()` recupera el mismo `active_save_id` al abrir el archivo.
+- Renombrar el mundo no cambia el identificador del archivo.
+- `actualizar_personaje_partida()` modifica nombre, género y skin, conservando el resto de las claves del objeto de personaje.
+- `_migrar_datos_partida()` normaliza actualmente versión, semilla y versión del generador; todavía no migra identidad de personaje.
+- `Player.get_jugador_id()` devuelve la identidad de la cuenta autenticada, no la identidad del personaje de esa partida.
+
+Por lo tanto, ya existe una identidad estable del archivo/slot, pero no una identidad separada del personaje. No conviene reutilizar `active_save_id` como UUID de personaje ni usar `auth.uid()` como personaje.
+
+### Confirmación del esquema remoto
+
+La consulta de columnas y claves foráneas confirma:
+
+- No se encontró una tabla de partidas/slots del jugador en Supabase.
+- `personajes` es el catálogo de personajes de canon.
+- `personajes_game` representa instancias del juego vinculadas a `personajes`, criaturas y, opcionalmente, reinos de juego. No representa al avatar local creado desde el formulario.
+- `personaje_conjuraciones.personaje_id` referencia `personajes.id`, por lo que tampoco es una relación adecuada para el avatar local.
+- No se encontró una relación directa entre el personaje local y el perfil propietario.
+
+No reutilizar esas tablas para registrar avatares del jugador.
+
+### Contrato técnico propuesto — pendiente de aprobación
+
+1. Cada personaje creado recibe un `personaje_instancia_id` UUID v4, distinto de `active_save_id` y de `auth.uid()`.
+2. El UUID se guarda dentro de `estado.flags.personaje`, junto con la configuración ya existente. Así viaja con el personaje cuando se carga, se renombra el mundo o se actualiza su apariencia.
+3. El UUID se genera una sola vez al crear el personaje. No se regenera al cargar, guardar, cambiar de nombre o editar la apariencia.
+4. Los saves antiguos sin este campo reciben un UUID una sola vez mediante una migración local idempotente. La migración no cambia la identidad de la cuenta ni los datos del personaje.
+5. Supabase tendrá un registro separado para personajes creados por jugadores, con propietario asociado al perfil autenticado. El nombre concreto de la tabla y sus columnas finales quedan pendientes del diseño SQL.
+6. La propiedad se determina en el servidor a partir de `auth.uid()`; el cliente no puede elegir el perfil propietario ni cambiarlo. Las operaciones de aprendizaje y asignación referenciarán el UUID del personaje y verificarán su propiedad.
+7. La creación/sincronización remota será idempotente por UUID. Si no hay conexión, el save local seguirá siendo válido y la sincronización podrá reintentarse; no se bloqueará la carga del mundo por una petición remota.
+8. Los dones aprendidos y sus asignaciones serán datos remotos por personaje, no se copiarán al catálogo canónico `personajes`. La caché local, si se incorpora, será solo una copia de lectura/runtime y no una segunda fuente de verdad.
+9. Al borrar un save local no se borrará automáticamente el registro remoto ni el progreso de dones. La eliminación remota necesitará una acción explícita y una política de retención definida.
+
+### Compatibilidad y pruebas requeridas antes de implementar
+
+- Definir qué significa duplicar/copiar un archivo de guardado: conservar el mismo personaje o clonar su identidad. No asumirlo hasta revisar si existe esa función.
+- Añadir pruebas para creación nueva, carga repetida, renombrado, edición de apariencia, migración de save antiguo y dos saves distintos del mismo usuario.
+- Verificar que una cuenta con varias partidas no mezcla dones ni loadouts entre personajes.
+- Verificar que un usuario no puede consultar ni modificar dones de un personaje ajeno cambiando el UUID en una petición.
+- Si se añade un campo obligatorio al contrato del save, evaluar el incremento de `SAVE_VERSION` y la migración correspondiente antes de tocar el guardado.
+
+**Estado:** propuesta técnica documentada; no aprobada como canon/contrato definitivo. No se modificó Godot, Supabase, RLS ni el historial de migraciones.
