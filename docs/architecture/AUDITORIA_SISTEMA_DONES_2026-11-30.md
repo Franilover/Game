@@ -224,3 +224,74 @@ Hechos observados:
 Conclusión: actualmente no hay un identificador estable demostrado para el personaje jugable creado localmente. No usar `auth.uid()` como `personaje_id`, porque eso mezcla identidad de cuenta con identidad de cada partida/personaje.
 
 Antes de crear aprendizaje y loadouts en Supabase, se debe definir una identidad estable por personaje creado/partida y su relación con el usuario autenticado. Una alternativa técnica para evaluar es generar un UUID al crear el personaje, persistirlo en el save local y registrar en Supabase una fila propiedad del perfil. Esta alternativa es propuesta, no decisión aprobada.
+
+
+## 17. Reconciliación del historial de migraciones (segunda pasada)
+
+Se compararon los 19 archivos de `supabase/migrations/` de la rama con el historial remoto y con la tabla interna `supabase_migrations.schema_migrations`.
+
+### Resultado cuantitativo
+
+- Historial remoto: **3.095 entradas**.
+- Archivos SQL locales: **19**.
+- Versiones locales únicas: **18**.
+- Nombres locales encontrados en el historial remoto: **13 de 19**.
+- Coincidencias exactas de versión y nombre: **3**.
+- Mismo nombre, versión remota diferente: **10**.
+- Nombres locales sin coincidencia remota: **6**.
+- La rama no contiene `supabase/config.toml`.
+
+### Coincidencias por nombre y versión
+
+| Archivo local | Versión local | Versión remota | Resultado |
+|---|---:|---:|---|
+| create_game_crafting_recipes | 20261003221139 | 20261003221139 | Versión coincidente |
+| add_craftable_wood_and_stone_swords | 20261003233000 | 20261003222528 | Versión distinta |
+| add_large_stone_prop_requires_stone_pickaxe | 20261003234500 | 20261003223155 | Versión distinta |
+| add_tree_world_prop | 20261003240000 | — | Sin nombre coincidente |
+| add_seasonal_environment_profiles | 20261111200000 | 20261111233727 | Versión distinta |
+| seed_seasonal_environment_profiles | 20261111214500 | 20261111234752 | Versión distinta |
+| seed_seasonal_climate_weights | 20261112001000 | 20261112000209 | Versión distinta |
+| seed_torres_npcs_and_routines_v1 | 20261113190000 | 20261113185026 | Versión distinta |
+| add_elian_social_mission_v1 | 20261113200000 | 20261113192323 | Versión distinta |
+| fix_elian_mission_objective_text | 20261113203000 | 20261113194453 | Versión distinta |
+| refine_elian_social_mission_v2 | 20261113203000 | 20261113192658 | Versión distinta |
+| add_torres_npc_gift_preferences | 20261114060452 | 20261114060452 | Versión coincidente |
+| expand_torres_personal_story_chains | 20261114110000 | — | Sin nombre coincidente |
+| connect_torres_personal_stories | 20261114120000 | — | Sin nombre coincidente |
+| add_small_food_healing_effects | 20261115211500 | — | Sin nombre coincidente |
+| update_item_descriptions_natural_tone | 20261116024901 | 20261116024901 | Versión coincidente |
+| add_green_flower_item_and_world_props | 20261118150000 | — | Sin nombre coincidente |
+| add_vivero_herbolario_seeds_and_recipes | 20261118193000 | — | Sin nombre coincidente |
+| create_item_instances_and_links_v1 | 20261119030000 | 20261119030357 | Versión distinta |
+
+### Hallazgo crítico: timestamp duplicado
+
+Dos archivos locales diferentes comparten la versión `20261113203000`:
+- `fix_elian_mission_objective_text`
+- `refine_elian_social_mission_v2`
+
+El historial remoto los registra como dos migraciones distintas, con versiones `20261113194453` y `20261113192658`. La carpeta local no puede reconstruir correctamente el orden remoto usando sus nombres actuales.
+
+### Diferencia de cabeza
+
+- Última migración remota: `20261129214525_add_partes_libro_sistema`.
+- Último archivo local: `20261119030000_create_item_instances_and_links_v1.sql`.
+
+La rama no representa el historial remoto completo ni su versión más reciente.
+
+### Fuente adicional disponible
+
+La tabla interna `supabase_migrations.schema_migrations` contiene `version`, `statements`, `name`, `created_by`, `idempotency_key` y `rollback`. Por tanto, el SQL registrado remotamente puede compararse con los archivos locales; el nombre o la versión por sí solos no demuestran que el contenido sea idéntico.
+
+### Decisión técnica
+
+No se modificó el historial remoto ni se renombraron archivos. La reconciliación debe:
+1. Comparar el SQL local normalizado con `statements` remoto para cada nombre coincidente.
+2. Revisar los seis archivos sin nombre coincidente y determinar si su contenido se aplicó bajo otro nombre, fue reemplazado o nunca se ejecutó.
+3. Recuperar el orden real de las dos migraciones con timestamp duplicado.
+4. Incorporar a la fuente de migraciones del repositorio los cambios remotos que no estén representados, sin recrear operaciones ya aplicadas.
+5. Añadir configuración reproducible de Supabase CLI solo después de decidir cuál será la fuente de migraciones mantenida.
+6. Validar la reconstrucción en una base de desarrollo antes de aplicar cualquier cambio a producción.
+
+**No ejecutar `db push`, `migration repair`, `migration up`, `apply_migration` ni `reset` para “arreglar” este desfase.**
