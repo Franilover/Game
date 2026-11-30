@@ -207,3 +207,20 @@ El sistema nuevo debe separar:
 - Estado temporal de ejecución en Godot.
 
 No se debe reutilizar `personaje_conjuraciones` sin una revisión de semántica y seguridad. Tampoco se debe usar `ordenes_eterium` como catálogo de dones: representa órdenes operativas de Eterium y tiene dependencias propias de Oris/IUM/procesos.
+
+
+## 16. Identidad de la partida/personaje creado por el jugador
+
+Se inspeccionaron `scripts/characters/player.gd`, `scripts/state/player_state.gd`, `scripts/ui/character_creation.gd` y los accesores de personaje en `scripts/core/game_state.gd`.
+
+Hechos observados:
+- `Player.get_jugador_id()` devuelve el ID de usuario autenticado de `GarliaAuth`; no devuelve un ID de personaje.
+- La creación de personaje construye una configuración local con nombre, género, especie, personalización y reino inicial. En el payload inspeccionado no se genera un identificador UUID estable del personaje.
+- `GameState.obtener_configuracion_personaje()` lee `world_state.flags["personaje"]`.
+- `GameState.establecer_configuracion_personaje()` normaliza reino/nacionalidad y guarda la configuración en flags; no genera un ID de personaje.
+- `PlayerState` guarda vida, Eterium, stamina y posición; no contiene identidad de personaje.
+- `personajes_game.personaje_id` apunta al catálogo de `personajes`; no demuestra ser el personaje creado por el jugador.
+
+Conclusión: actualmente no hay un identificador estable demostrado para el personaje jugable creado localmente. No usar `auth.uid()` como `personaje_id`, porque eso mezcla identidad de cuenta con identidad de cada partida/personaje.
+
+Antes de crear aprendizaje y loadouts en Supabase, se debe definir una identidad estable por personaje creado/partida y su relación con el usuario autenticado. Una alternativa técnica para evaluar es generar un UUID al crear el personaje, persistirlo en el save local y registrar en Supabase una fila propiedad del perfil. Esta alternativa es propuesta, no decisión aprobada.
