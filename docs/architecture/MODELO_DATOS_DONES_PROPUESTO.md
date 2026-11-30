@@ -236,3 +236,62 @@ Estos datos pertenecen al runtime. El cierre de partida cancela acciones y limpi
 ## 11. Estado
 
 Este documento es una propuesta conceptual para revisión. No contiene DDL ejecutable, no crea tablas y no autoriza una migración.
+
+
+## 12. Identidad estable del personaje creado por el jugador — propuesta refinada
+
+### Estado actual observado
+
+- El ID del archivo de partida se genera como una cadena `save_<timestamp>_<aleatorio>`; no es UUID.
+- La configuración del personaje creado se almacena dentro de `estado.flags.personaje`.
+- Esa configuración no contiene un identificador estable de personaje.
+- `Player.get_jugador_id()` devuelve el ID de la cuenta autenticada, no un ID de personaje.
+- `SAVE_VERSION` actual es 3. La migración de partidas ya normaliza los datos en `_migrar_datos_partida()` y persiste el resultado al abrir la partida cuando cambió.
+- No se encontraron tablas públicas para partidas/slots/guardados ni para personajes creados por jugadores.
+- `personajes` y `personajes_game` representan el catálogo de personajes del mundo/NPC, y no deben usarse como identidad del avatar creado por el jugador.
+- `simulador_eterium_jugador` se relaciona con `perfil_id`; es por cuenta, no por personaje/partida.
+
+### Propuesta de identidad
+
+Añadir un campo `personaje_uuid` a `estado.flags.personaje`:
+1. En una partida nueva, generar el UUID una sola vez al construir el estado inicial del personaje.
+2. En una partida antigua, si el campo falta o no es válido, generarlo durante `_migrar_datos_partida()`.
+3. La migración de save debe conservar ese UUID y escribirlo en el archivo existente mediante el flujo normal de normalización.
+4. Los guardados siguientes conservan el valor. Nunca regenerarlo al abrir inventario, cambiar reino, cambiar skin o volver a entrar al mundo.
+5. Mantener separado el ID local del archivo de partida y el UUID del personaje.
+6. No usar `auth.uid()` como UUID de personaje.
+
+### Registro remoto propuesto
+
+Evaluar una entidad nueva de Supabase, conceptualmente `personajes_jugador`, con:
+- `id`: UUID del personaje creado por el jugador.
+- `perfil_id`: propietario, vinculado a `perfiles.id` / `auth.uid()`.
+- `save_id`: identificador local del slot, como referencia auxiliar y no como credencial.
+- metadatos mínimos necesarios para validar y mostrar el personaje.
+- timestamps.
+
+El registro remoto se crea o sincroniza de forma idempotente cuando hay sesión y conectividad. Si la partida se crea offline, conserva el UUID local y lo sincroniza después. La política de conflicto debe rechazar que un UUID ya registrado por otro perfil se reasigne al usuario actual.
+
+Las tablas de aprendizaje y asignación referenciarán el UUID del personaje registrado. Las políticas RLS comprobarán la propiedad mediante `perfil_id = auth.uid()`; las acciones administrativas usarán `is_admin()` en el servidor y seguirán limitadas al personaje jugable seleccionado según el contrato del juego.
+
+### Por qué no reutilizar tablas existentes
+
+- `perfiles.id` identifica la cuenta.
+- `personajes.id` identifica personajes del mundo.
+- `personajes_game.id` identifica registros de personajes/NPC de juego, enlazados a `personajes`, `criaturas` y `reinos_game`.
+- `simulador_eterium_jugador.perfil_id` identifica el saldo por cuenta.
+
+Ninguno identifica una partida/avatar creado por el jugador. La entidad propuesta evita mezclar esos dominios.
+
+### RLS que no deben copiarse
+
+Las políticas observadas en `personaje_social_v1` y `personaje_regalos_v1` permiten `ALL` a cualquier usuario autenticado con `USING (true)` y `WITH CHECK (true)`. Son demasiado permisivas para aprendizaje y loadouts. El nuevo modelo requiere propiedad por personaje, comprobación de Admin y pruebas de acceso cruzado entre cuentas.
+
+### Alcance de implementación
+
+La primera modificación de código, una vez aprobada, debe ser pequeña y aislada:
+- UUID en la configuración del personaje.
+- migración de saves legacy sin pérdida de datos.
+- pruebas de creación, apertura repetida, estabilidad y roundtrip.
+- sin tocar el guardado asíncrono, el snapshot de mundo ni el repositorio de archivos.
+- sin modificar Supabase hasta aprobar el DDL y RLS del registro de personajes.
