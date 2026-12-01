@@ -100,6 +100,10 @@ func _probar_efectos_temporales(errores: Array[String]) -> void:
 		errores.append("No se pudo registrar un escudo temporal.")
 	if DonesSystem.modificar_danio_recibido(jugador, 10) != 5:
 		errores.append("El escudo temporal no redujo el daño recibido.")
+	var salud_antes := jugador.health
+	var danio_real := jugador.take_damage(10, "prueba_escudo_temporal")
+	if danio_real != 5 or salud_antes - jugador.health != 5:
+		errores.append("El escudo temporal no se aplicó al daño real del personaje.")
 	var apilar := {"politica": "apilar", "max_instancias": 3, "alcance": "objetivo"}
 	if not DonesSystem._registrar_efecto_temporal(jugador, don, 0.2, 60.0, apilar):
 		errores.append("No se pudo apilar una segunda instancia.")
@@ -117,6 +121,21 @@ func _probar_efectos_temporales(errores: Array[String]) -> void:
 	DonesSystem.limpiar_efectos_temporales()
 	if DonesSystem.modificar_danio_recibido(jugador, 10) != 10:
 		errores.append("Los efectos temporales no se limpiaron correctamente.")
+
+	var otro_jugador := PlayerScene.instantiate() as Player
+	get_tree().root.add_child(otro_jugador)
+	await get_tree().process_frame
+	var global := {"politica": "reemplazar", "max_instancias": 1, "alcance": "global"}
+	if not DonesSystem._registrar_efecto_temporal(jugador, don, 0.25, 60.0, global):
+		errores.append("No se pudo registrar un escudo de alcance global.")
+	if DonesSystem.modificar_danio_recibido(otro_jugador, 8) != 6:
+		errores.append("El escudo global no afectó a otra entidad.")
+	var otra_salud_antes := otro_jugador.health
+	var otro_danio_real := otro_jugador.take_damage(8, "prueba_escudo_global")
+	if otro_danio_real != 6 or otra_salud_antes - otro_jugador.health != 6:
+		errores.append("El escudo global no redujo el daño real de otra entidad.")
+	DonesSystem.limpiar_efectos_temporales()
+	otro_jugador.queue_free()
 	jugador.queue_free()
 	await get_tree().process_frame
 
