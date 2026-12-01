@@ -12,7 +12,7 @@ signal error_repositorio(mensaje: String)
 const TABLAS_CATALOGO := {
 	"tipos": "dones_tipos",
 	"categorias": "dones_categorias",
-	"dones": "dones_catalogo",
+	"dones": "dones_catalogo_visible",
 	"efectos": "dones_efectos_registro",
 	"composicion": "dones_composicion",
 	"especiales": "dones_comportamientos_especiales"
@@ -26,7 +26,8 @@ var _catalogo: Dictionary = {
 	"categorias": [],
 	"dones": [],
 	"efectos": [],
-	"composicion": []
+	"composicion": [],
+	"especiales": []
 }
 var _catalogo_pendiente: int = 0
 var _estado_pendiente: Dictionary = {}
