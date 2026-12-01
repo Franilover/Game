@@ -40,6 +40,9 @@ static func aplicar_y_obtener_danio(
 	var dano := maxi(cantidad, 0)
 	if modificador.is_valid():
 		dano = maxi(int(modificador.call(dano)), 0)
+	var dones_system := objetivo.get_tree().root.get_node_or_null("DonesSystem")
+	if is_instance_valid(dones_system):
+		dano = maxi(int(dones_system.call("modificar_danio_recibido", objetivo, dano)), 0)
 
 	if dano <= 0:
 		return 0
