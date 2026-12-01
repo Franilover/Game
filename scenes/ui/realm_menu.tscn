@@ -32,7 +32,7 @@ grow_vertical = 2
 mouse_filter = 1
 
 [node name="PanelReinos" type="PanelContainer" parent="Centro"]
-custom_minimum_size = Vector2(320, 150)
+custom_minimum_size = Vector2(360, 320)
 layout_mode = 2
 focus_mode = 2
 
@@ -61,6 +61,15 @@ text = "Viajar"
 layout_mode = 2
 theme_override_colors/separator = Color(0.48, 0.35, 0.20, 1)
 
-[node name="Destinos" type="VBoxContainer" parent="Centro/PanelReinos/Margen/Contenido"]
+[node name="DestinosScroll" type="ScrollContainer" parent="Centro/PanelReinos/Margen/Contenido"]
+custom_minimum_size = Vector2(0, 220)
 layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+horizontal_scroll_mode = 0
+vertical_scroll_mode = 1
+
+[node name="Destinos" type="VBoxContainer" parent="Centro/PanelReinos/Margen/Contenido/DestinosScroll"]
+layout_mode = 2
+size_flags_horizontal = 3
 theme_override_constants/separation = 7
