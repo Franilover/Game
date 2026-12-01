@@ -2,6 +2,7 @@ extends Control
 class_name PauseMenu
 
 const PIXEL_UI_THEME = preload("res://scripts/ui/pixel_ui_theme.gd")
+const MENU_LAYOUT = preload("res://scripts/ui/menu_layout.gd")
 const START_MENU_PATH := "res://scenes/ui/start_menu.tscn"
 const SETTINGS_SCENE = preload("res://scenes/ui/settings_panel.tscn")
 
@@ -42,6 +43,7 @@ func _ready() -> void:
 	mundo_button.visible = false
 	configuracion_button.disabled = false
 	PIXEL_UI_THEME.apply(self)
+	MENU_LAYOUT.vigilar_panel_centrado($Panel, 16.0)
 
 
 func _unhandled_input(event: InputEvent) -> void:
