@@ -561,3 +561,47 @@ Crear, después de confirmar el flujo con el usuario, una configuración CLI exp
 5. nunca aplique automáticamente los seis archivos sin correspondencia remota.
 
 Esta recomendación no es una instrucción para crear ahora `config.toml`, reparar versiones ni ejecutar migraciones.
+
+
+---
+
+## 25. Implementación inicial aplicada (2026-12-01)
+
+El usuario autorizó explícitamente crear y aplicar el sistema de Dones. Se implementó una primera versión funcional sobre el modelo auditado, sin insertar Dones de contenido ni alterar canon de lore.
+
+### Supabase aplicado
+- Catálogo de tipos y categorías; 67 categorías Elementales y 10 Oris derivadas de sus catálogos canónicos.
+- Registro de cuatro efectos genéricos: `danio_directo`, `curacion_directa`, `restaurar_eterium`, `escudo_temporal`.
+- Registro vacío de comportamientos especiales; el runtime exige que un handler esté tanto en la allowlist Supabase como registrado en código.
+- Tabla de auditoría de catálogo para crear, editar, validar, publicar, deshabilitar, archivar y cambiar composición.
+- RPC Admin para guardar definiciones y composición; la composición se reemplaza atómicamente.
+- Vista `dones_catalogo_visible` que filtra estados/visibilidad y redacta requisitos privados.
+- Revocación de escrituras directas del cliente sobre tipos, catálogo, efectos y composición. El cliente usa RPCs auditadas.
+- Categorías propias siguen pudiéndose crear desde el panel Admin con política RLS de Admin.
+- Las migraciones nuevas quedaron en `supabase/migrations/` con timestamps remotos exactos; no se usó Supabase CLI ni se reparó el historial histórico.
+
+### Godot aplicado
+- Autoloads `DonesRepository` y `DonesSystem`, con el transporte compartido `SupabaseClient`.
+- El transporte añade el JWT cuando hay access token, también durante la carga inicial del perfil.
+- UUID v4 estable para cada avatar en el guardado local y migración idempotente de saves antiguos.
+- Registro del avatar en Supabase vinculado a `auth.uid()`.
+- Selector de tipos/categorías, edición de espacios y barra rápida 1–2–3.
+- Activación instantánea, dirigida, direccional, de área, preparada y canalizada; objetivo automático o manual.
+- Costes total, por pulso e híbrido, con reserva, consumo y devolución.
+- Interrupciones configurables; cooldown por Don guardado como timestamp local y válido aunque el juego esté cerrado.
+- Snapshot de definición al comenzar la activación.
+- Efectos temporales con políticas reemplazar, apilar, refrescar duración y coexistir; límites por objetivo o globales; limpieza al cerrar/suspender.
+- Daño directo, curación, restauración de Eterium y escudo temporal conectados al runtime.
+- Los objetivos de combate excluyen expresamente a Garumis.
+- Pestaña Admin > Dones dentro del Inventario, con editor, composición, publicación, concesión/retiro y auditoría.
+
+### Pruebas y estado
+- Añadido `tests/dones/test_dones_runtime.gd` y su escena para probar identidad, cooldowns, costes, allowlist, políticas de efectos y presencia de UI.
+- El workflow `Garlia Godot 4.7 Regression Tests` detectó errores de inferencia de tipos en dependencias y un identificador de catálogo sin declarar. Se corrigieron esos errores y se está verificando el nuevo resultado de CI.
+- La prueba específica de Dones aún no se considera aprobada hasta que la fase de importación/compilación y el test dedicado terminen correctamente.
+
+### Limitaciones conocidas de esta primera versión
+- No hay Dones de contenido precargados. El Admin debe crear los primeros y publicarlos antes de que aparezcan para el personaje.
+- No se han añadido handlers especiales concretos; el registro especial está vacío.
+- La política de migración de versiones incompatibles de Dones publicados queda pendiente.
+- El editor usa un constructor simple para parámetros comunes y JSON para condiciones, activación, persistencia y requisitos; todavía no es un editor visual avanzado de nodos.
