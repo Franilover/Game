@@ -73,8 +73,8 @@ func _ajustar_panel() -> void:
 		return
 	var viewport_size := get_viewport_rect().size
 	_panel.custom_minimum_size = Vector2(
-		maxf(280.0, minf(380.0, viewport_size.x - 24.0)),
-		maxf(220.0, minf(340.0, viewport_size.y - 24.0))
+		maxf(220.0, minf(380.0, viewport_size.x - 24.0)),
+		maxf(180.0, minf(340.0, viewport_size.y - 24.0))
 	)
 
 
