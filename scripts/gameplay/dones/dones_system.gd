@@ -159,15 +159,15 @@ func _input(event: InputEvent) -> void:
 	# La misma tecla mantenida también permite completar Dones canalizados.
 	match tecla.keycode:
 		KEY_1:
-			ejecutar_espacio(1)
+			_manejar_tecla_espacio(1)
 			get_viewport().set_input_as_handled()
 			return
 		KEY_2:
-			ejecutar_espacio(2)
+			_manejar_tecla_espacio(2)
 			get_viewport().set_input_as_handled()
 			return
 		KEY_3:
-			ejecutar_espacio(3)
+			_manejar_tecla_espacio(3)
 			get_viewport().set_input_as_handled()
 			return
 
@@ -179,6 +179,15 @@ func _input(event: InputEvent) -> void:
 	elif tecla.keycode in [KEY_ENTER, KEY_KP_ENTER] and not _preparacion.is_empty():
 		_confirmar_preparacion()
 		get_viewport().set_input_as_handled()
+
+
+func _manejar_tecla_espacio(espacio: int) -> void:
+	if not puede_recibir_entrada():
+		return
+	if obtener_don_en_espacio(espacio).is_empty():
+		abrir_selector_espacio(espacio)
+	else:
+		ejecutar_espacio(espacio)
 
 
 func _procesar_objetivo_pendiente(delta: float) -> void:
