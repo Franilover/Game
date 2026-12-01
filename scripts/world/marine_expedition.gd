@@ -29,6 +29,7 @@ func _construir_mapa() -> void:
 	await get_tree().process_frame
 	_terrain_renderer.call("finalizar_preparacion_renderer")
 	_terrain_renderer.call("comenzar_lote")
+	var celdas_en_lote := 0
 	for y in range(MAP_TOP, MAP_BOTTOM):
 		for x in range(MAP_LEFT, MAP_RIGHT):
 			_terrain_renderer.call(
@@ -38,6 +39,10 @@ func _construir_mapa() -> void:
 				4,
 				"Marino"
 			)
+			celdas_en_lote += 1
+			if celdas_en_lote >= FLUSH_BATCH:
+				celdas_en_lote = 0
+				await get_tree().process_frame
 	_terrain_renderer.call("terminar_lote")
 	while bool(_terrain_renderer.call("tiene_flush_pendiente")):
 		_terrain_renderer.call("procesar_flush", FLUSH_BATCH)
