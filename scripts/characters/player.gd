@@ -152,6 +152,9 @@ func configurar_dependencias(
 	_configurar_eterium_desde_supabase()
 	_configurar_especie_eterium_game_desde_supabase()
 	_actualizar_disponibilidad_restauracion_eterium()
+	var dones_system := get_node_or_null("/root/DonesSystem")
+	if is_instance_valid(dones_system):
+		dones_system.call_deferred("configurar_jugador", self)
 
 
 func get_jugador_id() -> String:
@@ -1021,6 +1024,10 @@ func take_damage(cantidad: int, origen: String = "desconocido") -> int:
 	else:
 		danio_real = super.take_damage(dano_recibido, origen)
 
+	if danio_real > 0:
+		var dones_system := get_node_or_null("/root/DonesSystem")
+		if is_instance_valid(dones_system):
+			dones_system.call("interrumpir", "danio")
 	if not is_alive:
 		_morir_jugador()
 	elif danio_real > 0:
