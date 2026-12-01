@@ -201,8 +201,10 @@ func seleccionar_objetivo_manual() -> bool:
 		feedback.emit("No hay un objetivo válido en ese punto.")
 		return false
 	var don: Dictionary = _objetivo_pendiente.get("don", {}).duplicate(true)
+	var espacio := int(_objetivo_pendiente.get("espacio", 1))
+	var efectos := _copiar_array_diccionarios(_objetivo_pendiente.get("efectos", []))
 	_objetivo_pendiente.clear()
-	_ejecutar_don_resuelto(don, mejor)
+	_ejecutar_don_resuelto(don, mejor, espacio, efectos, true)
 	return true
 
 
@@ -224,8 +226,13 @@ func _confirmar_preparacion() -> void:
 	_ejecutar_accion_inmediata(don, objetivo, efectos, true)
 
 
-func _preparar_don(don: Dictionary, objetivo: Node) -> bool:
-	var efectos := _obtener_composicion(str(don.get("id", "")))
+func _preparar_don(
+	don: Dictionary,
+	objetivo: Node,
+	efectos_override: Array[Dictionary] = [],
+	usar_override: bool = false
+) -> bool:
+	var efectos := efectos_override if usar_override else _obtener_composicion(str(don.get("id", "")))
 	if not _validar_efectos(efectos, don, objetivo):
 		feedback.emit("La configuración del Don contiene un efecto no disponible.")
 		return false
@@ -271,7 +278,7 @@ func _cancelar_objetivo_pendiente(motivo: String) -> void:
 
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_WM_CLOSE_REQUEST or what == NOTIFICATION_APPLICATION_PAUSED:
-		_cancelar_canalizacion("cierre_partida")
+		cancelar_canalizacion()
 
 
 func _registrar_efectos_base() -> void:
@@ -455,9 +462,12 @@ func ejecutar_espacio(espacio: int, objetivo: Node = null) -> bool:
 		return false
 	var objetivos_variant: Variant = don.get("objetivos", {})
 	var objetivos: Dictionary = objetivos_variant as Dictionary if objetivos_variant is Dictionary else {}
+	var efectos_snapshot := _obtener_composicion(str(don.get("id", "")))
 	if not is_instance_valid(objetivo) and str(objetivos.get("seleccion", "automatica")) in ["manual", "manual_confirmada"]:
 		_objetivo_pendiente = {
+			"espacio": espacio,
 			"don": don.duplicate(true),
+			"efectos": efectos_snapshot,
 			"interrupciones": (don.get("interrupciones", {}) as Dictionary).duplicate(true),
 			"tiempo": 0.0
 		}
@@ -466,20 +476,26 @@ func ejecutar_espacio(espacio: int, objetivo: Node = null) -> bool:
 		return true
 	if not is_instance_valid(objetivo):
 		objetivo = _resolver_objetivo(don)
-	return _ejecutar_don_resuelto(don, objetivo)
+	return _ejecutar_don_resuelto(don, objetivo, espacio, efectos_snapshot, true)
 
 
-func _ejecutar_don_resuelto(don: Dictionary, objetivo: Node) -> bool:
+func _ejecutar_don_resuelto(
+	don: Dictionary,
+	objetivo: Node,
+	espacio: int = 1,
+	efectos_override: Array[Dictionary] = [],
+	usar_override: bool = false
+) -> bool:
 	var restante := obtener_cooldown_restante(str(don.get("id", "")))
 	if restante > 0.0:
 		feedback.emit("Don en recuperación: %.1f s." % restante)
 		return false
 	var modalidad := str(don.get("modalidad", "instantanea"))
 	if modalidad == "canalizada":
-		return _iniciar_canalizacion(1, don, objetivo)
+		return _iniciar_canalizacion(espacio, don, objetivo, efectos_override, usar_override)
 	if modalidad == "preparada":
-		return _preparar_don(don, objetivo)
-	return _ejecutar_accion_inmediata(don, objetivo)
+		return _preparar_don(don, objetivo, efectos_override, usar_override)
+	return _ejecutar_accion_inmediata(don, objetivo, efectos_override, usar_override)
 
 
 func _ejecutar_accion_inmediata(
@@ -522,8 +538,14 @@ func _ejecutar_accion_inmediata(
 	return true
 
 
-func _iniciar_canalizacion(espacio: int, don: Dictionary, objetivo: Node) -> bool:
-	var efectos := _obtener_composicion(str(don.get("id", "")))
+func _iniciar_canalizacion(
+	espacio: int,
+	don: Dictionary,
+	objetivo: Node,
+	efectos_override: Array[Dictionary] = [],
+	usar_override: bool = false
+) -> bool:
+	var efectos := efectos_override if usar_override else _obtener_composicion(str(don.get("id", "")))
 	if not _validar_efectos(efectos, don, objetivo):
 		feedback.emit("La configuración del Don contiene un efecto no disponible.")
 		return false
