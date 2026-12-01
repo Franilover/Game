@@ -153,8 +153,8 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          output="$(timeout 45s godot --headless --path . res://tests/dones/test_dones_runtime.tscn 2>&1)" || { printf '%s\\n' "$output"; exit 1; }
-          printf '%s\\n' "$output"
+          output="$(timeout 45s godot --headless --path . res://tests/dones/test_dones_runtime.tscn 2>&1)" || { printf '%s\n' "$output"; exit 1; }
+          printf '%s\n' "$output"
           if grep -E '(^| )ERROR:|SCRIPT ERROR:|DonesRuntimeContract: FAIL:' <<<"$output"; then
             echo "Dones runtime contract test reported errors."
             exit 1
@@ -168,8 +168,8 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          output="$(timeout 30s godot --headless --path . res://tests/world/test_playable_species_cache.tscn 2>&1)" || { printf '%s\\n' "$output"; exit 1; }
-          printf '%s\\n' "$output"
+          output="$(timeout 30s godot --headless --path . res://tests/world/test_playable_species_cache.tscn 2>&1)" || { printf '%s\n' "$output"; exit 1; }
+          printf '%s\n' "$output"
           if grep -E '(^| )ERROR:|SCRIPT ERROR:|PlayableSpeciesCache: FAIL:' <<<"$output"; then
             echo "Playable species cache contract reported errors."
             exit 1
@@ -183,8 +183,8 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          output="$(timeout 30s godot --headless --path . res://tests/world/test_species_catalog_retry.tscn 2>&1)" || { printf '%s\\n' "$output"; exit 1; }
-          printf '%s\\n' "$output"
+          output="$(timeout 30s godot --headless --path . res://tests/world/test_species_catalog_retry.tscn 2>&1)" || { printf '%s\n' "$output"; exit 1; }
+          printf '%s\n' "$output"
           if grep -E '(^| )ERROR:|SCRIPT ERROR:|SpeciesCatalogRetry: FAIL:' <<<"$output"; then
             echo "Supabase species catalog retry regression test reported errors."
             exit 1
@@ -194,8 +194,8 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          output="$(timeout 30s godot --headless --path . res://tests/world/test_torres_vivero_builder.tscn 2>&1)" || { printf '%s\\n' "$output"; exit 1; }
-          printf '%s\\n' "$output"
+          output="$(timeout 30s godot --headless --path . res://tests/world/test_torres_vivero_builder.tscn 2>&1)" || { printf '%s\n' "$output"; exit 1; }
+          printf '%s\n' "$output"
           if grep -E '(^| )ERROR:|SCRIPT ERROR:|TorresViveroBuilder: FAIL:' <<<"$output"; then
             echo "Torres nursery builder regression test reported errors."
             exit 1
@@ -205,8 +205,8 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          output="$(timeout 30s godot --headless --path . res://tests/world/test_nursery_growth.tscn 2>&1)" || { printf '%s\\n' "$output"; exit 1; }
-          printf '%s\\n' "$output"
+          output="$(timeout 30s godot --headless --path . res://tests/world/test_nursery_growth.tscn 2>&1)" || { printf '%s\n' "$output"; exit 1; }
+          printf '%s\n' "$output"
           if grep -E '(^| )ERROR:|SCRIPT ERROR:|NurseryGrowthTest: FAIL:' <<<"$output"; then
             echo "Nursery crop growth regression test reported errors."
             exit 1
@@ -221,8 +221,8 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          output="$(timeout 30s godot --headless --path . res://tests/world/test_npc_schedule_rules.tscn 2>&1)" || { printf '%s\\n' "$output"; exit 1; }
-          printf '%s\\n' "$output"
+          output="$(timeout 30s godot --headless --path . res://tests/world/test_npc_schedule_rules.tscn 2>&1)" || { printf '%s\n' "$output"; exit 1; }
+          printf '%s\n' "$output"
           if grep -E '(^| )ERROR:|SCRIPT ERROR:|NPCScheduleRules: FAIL:' <<<"$output"; then
             echo "NPC schedule rules test reported errors."
             exit 1
@@ -232,8 +232,8 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          output="$(timeout 30s godot --headless --path . res://tests/world/test_world_map_npc_portraits.tscn 2>&1)" || { printf '%s\\n' "$output"; exit 1; }
-          printf '%s\\n' "$output"
+          output="$(timeout 30s godot --headless --path . res://tests/world/test_world_map_npc_portraits.tscn 2>&1)" || { printf '%s\n' "$output"; exit 1; }
+          printf '%s\n' "$output"
           if grep -E '(^| )ERROR:|SCRIPT ERROR:|WorldMapNPCPortraits: FAIL:' <<<"$output"; then
             echo "World map NPC portrait regression reported errors."
             exit 1
@@ -247,8 +247,8 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          output="$(timeout 30s godot --headless --path . res://tests/world/test_npc_schedule_context.tscn 2>&1)" || { printf '%s\\n' "$output"; exit 1; }
-          printf '%s\\n' "$output"
+          output="$(timeout 30s godot --headless --path . res://tests/world/test_npc_schedule_context.tscn 2>&1)" || { printf '%s\n' "$output"; exit 1; }
+          printf '%s\n' "$output"
           if grep -E '(^| )ERROR:|SCRIPT ERROR:|NPCScheduleContext: FAIL:' <<<"$output"; then
             echo "NPC schedule context integration test reported errors."
             exit 1
@@ -258,8 +258,8 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          output="$(timeout 30s godot --headless --path . res://tests/world/test_local_npc_catalog.tscn 2>&1)" || { printf '%s\\n' "$output"; exit 1; }
-          printf '%s\\n' "$output"
+          output="$(timeout 30s godot --headless --path . res://tests/world/test_local_npc_catalog.tscn 2>&1)" || { printf '%s\n' "$output"; exit 1; }
+          printf '%s\n' "$output"
           if grep -E '(^| )ERROR:|SCRIPT ERROR:|LocalNPCatalog: FAIL:' <<<"$output"; then
             echo "Local NPC catalog contract test reported errors."
             exit 1
@@ -269,8 +269,8 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          output="$(timeout 30s godot --headless --path . res://tests/world/test_npc_building_entry_collision.tscn 2>&1)" || { printf '%s\\n' "$output"; exit 1; }
-          printf '%s\\n' "$output"
+          output="$(timeout 30s godot --headless --path . res://tests/world/test_npc_building_entry_collision.tscn 2>&1)" || { printf '%s\n' "$output"; exit 1; }
+          printf '%s\n' "$output"
           if grep -E '(^| )ERROR:|SCRIPT ERROR:|NPCBuildingEntryCollision: FAIL:' <<<"$output"; then
             echo "NPC building doorway collision regression test reported errors."
             exit 1
@@ -280,8 +280,8 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          output="$(timeout 30s godot --headless --path . res://tests/world/test_npc_schedule_torres_navigation_bounds.tscn 2>&1)" || { printf '%s\\n' "$output"; exit 1; }
-          printf '%s\\n' "$output"
+          output="$(timeout 30s godot --headless --path . res://tests/world/test_npc_schedule_torres_navigation_bounds.tscn 2>&1)" || { printf '%s\n' "$output"; exit 1; }
+          printf '%s\n' "$output"
           if grep -E '(^| )ERROR:|SCRIPT ERROR:|NPCScheduleTorresNavigationBounds: FAIL:' <<<"$output"; then
             echo "Torres NPC navigation bounds regression test reported errors."
             exit 1
@@ -291,8 +291,8 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          output="$(timeout 45s godot --headless --path . res://tests/world/test_npc_navigation_system.tscn 2>&1)" || { printf '%s\\n' "$output"; exit 1; }
-          printf '%s\\n' "$output"
+          output="$(timeout 45s godot --headless --path . res://tests/world/test_npc_navigation_system.tscn 2>&1)" || { printf '%s\n' "$output"; exit 1; }
+          printf '%s\n' "$output"
           if grep -E '(^| )ERROR:|SCRIPT ERROR:|NPCNavigationSystemIntegration: FAIL:' <<<"$output"; then
             echo "NPC navigation service integration test reported errors."
             exit 1
@@ -302,8 +302,8 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          output="$(timeout 45s godot --headless --path . res://tests/world/test_world_climate_system.tscn 2>&1)" || { printf '%s\\n' "$output"; exit 1; }
-          printf '%s\\n' "$output"
+          output="$(timeout 45s godot --headless --path . res://tests/world/test_world_climate_system.tscn 2>&1)" || { printf '%s\n' "$output"; exit 1; }
+          printf '%s\n' "$output"
           if grep -E '(^| )ERROR:|SCRIPT ERROR:|World climate regression:' <<<"$output"; then
             echo "World climate regression test reported script or assertion errors."
             exit 1
@@ -313,8 +313,8 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          output="$(timeout 30s godot --headless --path . res://tests/ui/test_admin_inventory_scroll.tscn 2>&1)" || { printf '%s\\n' "$output"; exit 1; }
-          printf '%s\\n' "$output"
+          output="$(timeout 30s godot --headless --path . res://tests/ui/test_admin_inventory_scroll.tscn 2>&1)" || { printf '%s\n' "$output"; exit 1; }
+          printf '%s\n' "$output"
           if grep -E '(^| )ERROR:|SCRIPT ERROR:|AdminInventoryScrollContract: FAIL:' <<<"$output"; then
             echo "Admin inventory scroll contract test reported errors."
             exit 1
@@ -346,8 +346,8 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          output="$(timeout 30s godot --headless --path . res://tests/combat/test_combat_creature_damage_reentrancy.tscn 2>&1)" || { printf '%s\\n' "$output"; exit 1; }
-          printf '%s\\n' "$output"
+          output="$(timeout 30s godot --headless --path . res://tests/combat/test_combat_creature_damage_reentrancy.tscn 2>&1)" || { printf '%s\n' "$output"; exit 1; }
+          printf '%s\n' "$output"
           if grep -E '(^| )ERROR:|SCRIPT ERROR:|CreatureDamageReentrancy: FAIL:' <<<"$output"; then
             echo "Creature damage reentrancy contract test reported errors."
             exit 1
@@ -357,8 +357,8 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          output="$(timeout 30s godot --headless --path . res://tests/creatures/test_creature_movement_npc_safety.tscn 2>&1)" || { printf '%s\\n' "$output"; exit 1; }
-          printf '%s\\n' "$output"
+          output="$(timeout 30s godot --headless --path . res://tests/creatures/test_creature_movement_npc_safety.tscn 2>&1)" || { printf '%s\n' "$output"; exit 1; }
+          printf '%s\n' "$output"
           if grep -E '(^| )ERROR:|SCRIPT ERROR:|CreatureMovementNPCSafety: FAIL:' <<<"$output"; then
             echo "Creature movement NPC safety test reported errors."
             exit 1
@@ -368,8 +368,8 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          output="$(timeout 30s godot --headless --path . res://tests/creatures/test_creature_movement_authority.tscn 2>&1)" || { printf '%s\\n' "$output"; exit 1; }
-          printf '%s\\n' "$output"
+          output="$(timeout 30s godot --headless --path . res://tests/creatures/test_creature_movement_authority.tscn 2>&1)" || { printf '%s\n' "$output"; exit 1; }
+          printf '%s\n' "$output"
           if grep -E '(^| )ERROR:|SCRIPT ERROR:|CreatureMovementAuthority: FAIL:' <<<"$output"; then
             echo "Creature movement authority contract test reported errors."
             exit 1
@@ -390,8 +390,8 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          output="$(timeout 30s godot --headless --path . res://tests/world/test_static_forest_map.tscn 2>&1)" || { printf '%s\\n' "$output"; exit 1; }
-          printf '%s\\n' "$output"
+          output="$(timeout 30s godot --headless --path . res://tests/world/test_static_forest_map.tscn 2>&1)" || { printf '%s\n' "$output"; exit 1; }
+          printf '%s\n' "$output"
           if grep -E '(^| )ERROR:|SCRIPT ERROR:|StaticForestMapContract: FAIL:' <<<"$output"; then
             echo "Static forest map contract test reported errors."
             exit 1
@@ -401,8 +401,8 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          output="$(timeout 30s godot --headless --path . res://tests/world/test_expedition_route_contract.tscn 2>&1)" || { printf '%s\\n' "$output"; exit 1; }
-          printf '%s\\n' "$output"
+          output="$(timeout 30s godot --headless --path . res://tests/world/test_expedition_route_contract.tscn 2>&1)" || { printf '%s\n' "$output"; exit 1; }
+          printf '%s\n' "$output"
           if grep -E '(^| )ERROR:|SCRIPT ERROR:|ExpeditionRouteContract: FAIL:' <<<"$output"; then
             echo "Expedition route progression test reported errors."
             exit 1
@@ -413,8 +413,8 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          output="$(timeout 30s godot --headless --path . res://tests/world/test_zone_spawn_resume_contract.tscn 2>&1)" || { printf '%s\\n' "$output"; exit 1; }
-          printf '%s\\n' "$output"
+          output="$(timeout 30s godot --headless --path . res://tests/world/test_zone_spawn_resume_contract.tscn 2>&1)" || { printf '%s\n' "$output"; exit 1; }
+          printf '%s\n' "$output"
           if grep -E '(^| )ERROR:|SCRIPT ERROR:|ZoneSpawnResumeContract: FAIL:' <<<"$output"; then
             echo "Zone spawn resume contract test reported errors."
             exit 1
@@ -424,8 +424,8 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          output="$(timeout 30s godot --headless --path . res://tests/world/test_world_streamer_prefetch.tscn 2>&1)" || { printf '%s\\n' "$output"; exit 1; }
-          printf '%s\\n' "$output"
+          output="$(timeout 30s godot --headless --path . res://tests/world/test_world_streamer_prefetch.tscn 2>&1)" || { printf '%s\n' "$output"; exit 1; }
+          printf '%s\n' "$output"
           if grep -E '(^| )ERROR:|SCRIPT ERROR:|WorldStreamerPrefetch: FAIL:' <<<"$output"; then
             echo "World streamer prefetch regression reported errors."
             exit 1
@@ -439,8 +439,8 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          output="$(timeout 30s godot --headless --path . --script res://tests/world/test_render_budget_backpressure.gd 2>&1)" || { printf '%s\\n' "$output"; exit 1; }
-          printf '%s\\n' "$output"
+          output="$(timeout 30s godot --headless --path . --script res://tests/world/test_render_budget_backpressure.gd 2>&1)" || { printf '%s\n' "$output"; exit 1; }
+          printf '%s\n' "$output"
           if grep -E '(^| )ERROR:|SCRIPT ERROR:|RenderBudgetBackpressure: FAIL:' <<<"$output"; then
             echo "Render budget backpressure regression reported errors."
             exit 1
@@ -457,8 +457,8 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          output="$(timeout 30s godot --headless --path . res://tests/entities/test_world_entity_pool.tscn 2>&1)" || { printf '%s\\n' "$output"; exit 1; }
-          printf '%s\\n' "$output"
+          output="$(timeout 30s godot --headless --path . res://tests/entities/test_world_entity_pool.tscn 2>&1)" || { printf '%s\n' "$output"; exit 1; }
+          printf '%s\n' "$output"
           if grep -E '(^| )ERROR:|SCRIPT ERROR:|WorldEntityPool: FAIL:' <<<"$output"; then
             echo "World entity pool regression reported errors."
             exit 1
@@ -483,8 +483,8 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          output="$(timeout 30s godot --headless --path . res://tests/entities/test_world_entity_manager_reset.tscn 2>&1)" || { printf '%s\\n' "$output"; exit 1; }
-          printf '%s\\n' "$output"
+          output="$(timeout 30s godot --headless --path . res://tests/entities/test_world_entity_manager_reset.tscn 2>&1)" || { printf '%s\n' "$output"; exit 1; }
+          printf '%s\n' "$output"
           if grep -E '(^| )ERROR:|SCRIPT ERROR:|WorldEntityManagerReset: FAIL:' <<<"$output"; then
             echo "World entity manager reset test reported errors."
             exit 1
@@ -494,8 +494,8 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          output="$(timeout 30s godot --headless --path . res://tests/entities/test_world_prop_persistence.tscn 2>&1)" || { printf '%s\\n' "$output"; exit 1; }
-          printf '%s\\n' "$output"
+          output="$(timeout 30s godot --headless --path . res://tests/entities/test_world_prop_persistence.tscn 2>&1)" || { printf '%s\n' "$output"; exit 1; }
+          printf '%s\n' "$output"
           if grep -E '(^| )ERROR:|SCRIPT ERROR:|WorldPropPersistence: FAIL:' <<<"$output"; then
             echo "World prop persistence test reported errors."
             exit 1
@@ -505,8 +505,8 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          output="$(timeout 30s godot --headless --path . res://tests/entities/test_world_entity_runtime_key.tscn 2>&1)" || { printf '%s\\n' "$output"; exit 1; }
-          printf '%s\\n' "$output"
+          output="$(timeout 30s godot --headless --path . res://tests/entities/test_world_entity_runtime_key.tscn 2>&1)" || { printf '%s\n' "$output"; exit 1; }
+          printf '%s\n' "$output"
           if grep -E '(^| )ERROR:|SCRIPT ERROR:|WorldEntityRuntimeKey: FAIL:' <<<"$output"; then
             echo "World entity runtime key test reported errors."
             exit 1
@@ -516,8 +516,8 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          output="$(timeout 30s godot --headless --path . res://tests/entities/test_world_entity_replica_registry.tscn 2>&1)" || { printf '%s\\n' "$output"; exit 1; }
-          printf '%s\\n' "$output"
+          output="$(timeout 30s godot --headless --path . res://tests/entities/test_world_entity_replica_registry.tscn 2>&1)" || { printf '%s\n' "$output"; exit 1; }
+          printf '%s\n' "$output"
           if grep -E '(^| )ERROR:|SCRIPT ERROR:|WorldEntityReplicaRegistry: FAIL:' <<<"$output"; then
             echo "World entity replica registry test reported errors."
             exit 1
@@ -538,8 +538,8 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          output="$(timeout 30s godot --headless --path . res://tests/state/test_player_state_vital_persistence_contract.tscn 2>&1)" || { printf '%s\\n' "$output"; exit 1; }
-          printf '%s\\n' "$output"
+          output="$(timeout 30s godot --headless --path . res://tests/state/test_player_state_vital_persistence_contract.tscn 2>&1)" || { printf '%s\n' "$output"; exit 1; }
+          printf '%s\n' "$output"
           if grep -E '(^| )ERROR:|SCRIPT ERROR:|PlayerStateVitalPersistenceContract: FAIL:' <<<"$output"; then
             echo "Player vital save normalization contract test reported errors."
             exit 1
@@ -549,8 +549,8 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          output="$(timeout 45s godot --headless --path . res://tests/player/test_player_vital_state_contract.tscn 2>&1)" || { printf '%s\\n' "$output"; exit 1; }
-          printf '%s\\n' "$output"
+          output="$(timeout 45s godot --headless --path . res://tests/player/test_player_vital_state_contract.tscn 2>&1)" || { printf '%s\n' "$output"; exit 1; }
+          printf '%s\n' "$output"
           if grep -E '(^| )ERROR:|SCRIPT ERROR:|PlayerVitalStateContract: FAIL:' <<<"$output"; then
             echo "Player vital state contract test reported errors."
             exit 1
@@ -593,8 +593,8 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          output="$(timeout 30s godot --headless --path . res://tests/combat/test_combat_projectile_contract.tscn 2>&1)" || { printf '%s\\n' "$output"; exit 1; }
-          printf '%s\\n' "$output"
+          output="$(timeout 30s godot --headless --path . res://tests/combat/test_combat_projectile_contract.tscn 2>&1)" || { printf '%s\n' "$output"; exit 1; }
+          printf '%s\n' "$output"
           if grep -E '(^| )ERROR:|SCRIPT ERROR:|CombatProjectileContract: FAIL:' <<<"$output"; then
             echo "Combat projectile contract test reported errors."
             exit 1
@@ -649,8 +649,8 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          output="$(timeout 30s godot --headless --path . res://tests/player/test_player_eterium_restore_readiness.tscn 2>&1)" || { printf '%s\\n' "$output"; exit 1; }
-          printf '%s\\n' "$output"
+          output="$(timeout 30s godot --headless --path . res://tests/player/test_player_eterium_restore_readiness.tscn 2>&1)" || { printf '%s\n' "$output"; exit 1; }
+          printf '%s\n' "$output"
           if grep -E '(^| )ERROR:|SCRIPT ERROR:|PlayerEteriumRestoreReadiness: FAIL:' <<<"$output"; then
             echo "Player Eterium restore readiness contract test reported errors."
             exit 1
@@ -660,8 +660,8 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          output="$(timeout 30s godot --headless --path . res://tests/persistence/test_game_state_save_payload_contract.tscn 2>&1)" || { printf '%s\\n' "$output"; exit 1; }
-          printf '%s\\n' "$output"
+          output="$(timeout 30s godot --headless --path . res://tests/persistence/test_game_state_save_payload_contract.tscn 2>&1)" || { printf '%s\n' "$output"; exit 1; }
+          printf '%s\n' "$output"
           if grep -E '(^| )ERROR:|SCRIPT ERROR:|GameStateSavePayloadContract: FAIL:' <<<"$output"; then
             echo "GameState save payload contract test reported errors."
             exit 1
@@ -682,8 +682,8 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          output="$(timeout 30s godot --headless --path . res://tests/inventory/test_inventory_use_transaction.tscn 2>&1)" || { printf '%s\\n' "$output"; exit 1; }
-          printf '%s\\n' "$output"
+          output="$(timeout 30s godot --headless --path . res://tests/inventory/test_inventory_use_transaction.tscn 2>&1)" || { printf '%s\n' "$output"; exit 1; }
+          printf '%s\n' "$output"
           if grep -E '(^| )ERROR:|SCRIPT ERROR:|InventoryUseTransaction: FAIL:' <<<"$output"; then
             echo "Inventory item-use transaction test reported errors."
             exit 1
@@ -693,8 +693,8 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          output="$(timeout 30s godot --headless --path . res://tests/inventory/test_inventory_crafting_transaction.tscn 2>&1)" || { printf '%s\\n' "$output"; exit 1; }
-          printf '%s\\n' "$output"
+          output="$(timeout 30s godot --headless --path . res://tests/inventory/test_inventory_crafting_transaction.tscn 2>&1)" || { printf '%s\n' "$output"; exit 1; }
+          printf '%s\n' "$output"
           if grep -E '(^| )ERROR:|SCRIPT ERROR:|InventoryCraftingTransaction: FAIL:' <<<"$output"; then
             echo "Inventory crafting transaction test reported errors."
             exit 1
@@ -704,8 +704,8 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          output="$(timeout 30s godot --headless --path . res://tests/inventory/test_inventory_equipment_transaction.tscn 2>&1)" || { printf '%s\\n' "$output"; exit 1; }
-          printf '%s\\n' "$output"
+          output="$(timeout 30s godot --headless --path . res://tests/inventory/test_inventory_equipment_transaction.tscn 2>&1)" || { printf '%s\n' "$output"; exit 1; }
+          printf '%s\n' "$output"
           if grep -E '(^| )ERROR:|SCRIPT ERROR:|InventoryEquipmentTransaction: FAIL:' <<<"$output"; then
             echo "Inventory equipment transaction test reported errors."
             exit 1
@@ -715,8 +715,8 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          output="$(timeout 45s godot --headless --path . res://tests/inventory/test_inventory_overflow_ui.tscn 2>&1)" || { printf '%s\\n' "$output"; exit 1; }
-          printf '%s\\n' "$output"
+          output="$(timeout 45s godot --headless --path . res://tests/inventory/test_inventory_overflow_ui.tscn 2>&1)" || { printf '%s\n' "$output"; exit 1; }
+          printf '%s\n' "$output"
           if grep -E '(^| )ERROR:|SCRIPT ERROR:|InventoryOverflowUI: FAIL:' <<<"$output"; then
             echo "Inventory overflow UI test reported errors."
             exit 1
@@ -726,8 +726,8 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          output="$(timeout 45s godot --headless --path . res://tests/ui/test_hotbar_selection_sync.tscn 2>&1)" || { printf '%s\\n' "$output"; exit 1; }
-          printf '%s\\n' "$output"
+          output="$(timeout 45s godot --headless --path . res://tests/ui/test_hotbar_selection_sync.tscn 2>&1)" || { printf '%s\n' "$output"; exit 1; }
+          printf '%s\n' "$output"
           if grep -E '(^| )ERROR:|SCRIPT ERROR:|HotbarSelectionSync: FAIL:' <<<"$output"; then
             echo "Hotbar runtime selection synchronization test reported errors."
             exit 1
@@ -748,8 +748,8 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          output="$(timeout 30s godot --headless --path . res://tests/persistence/test_global_world_store_contract.tscn 2>&1)" || { printf '%s\\n' "$output"; exit 1; }
-          printf '%s\\n' "$output"
+          output="$(timeout 30s godot --headless --path . res://tests/persistence/test_global_world_store_contract.tscn 2>&1)" || { printf '%s\n' "$output"; exit 1; }
+          printf '%s\n' "$output"
           if grep -E 'SCRIPT ERROR:|GlobalWorldStoreContract: FAIL:' <<<"$output"; then
             echo "Global world save transaction test reported errors."
             exit 1
@@ -759,8 +759,8 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          output="$(timeout 30s godot --headless --path . res://tests/persistence/test_zone_manager_home_position.tscn 2>&1)" || { printf '%s\\n' "$output"; exit 1; }
-          printf '%s\\n' "$output"
+          output="$(timeout 30s godot --headless --path . res://tests/persistence/test_zone_manager_home_position.tscn 2>&1)" || { printf '%s\n' "$output"; exit 1; }
+          printf '%s\n' "$output"
           if grep -E '(^| )ERROR:|SCRIPT ERROR:|ZoneManagerHomePosition: FAIL:' <<<"$output"; then
             echo "ZoneManager home position restoration test reported errors."
             exit 1
@@ -772,8 +772,8 @@ jobs:
 
       - name: Run home exterior and interior persistence contract
         run: |
-          output="$(timeout 60s godot --headless --path . res://tests/persistence/test_home_interior_persistence.tscn 2>&1)" || { printf '%s\\n' "$output"; exit 1; }
-          printf '%s\\n' "$output"
+          output="$(timeout 60s godot --headless --path . res://tests/persistence/test_home_interior_persistence.tscn 2>&1)" || { printf '%s\n' "$output"; exit 1; }
+          printf '%s\n' "$output"
           if grep -E 'SCRIPT ERROR:|HomeInteriorPersistence: FAIL:' <<<"$output"; then
             echo "Home interior persistence contract reported errors."
             exit 1
@@ -784,8 +784,8 @@ jobs:
           fi
       - name: Run full GameState save restart through menu and Main
         run: |
-          output="$(timeout 120s godot --headless --path . res://tests/persistence/test_full_save_restart.tscn 2>&1)" || { printf '%s\\n' "$output"; exit 1; }
-          printf '%s\\n' "$output"
+          output="$(timeout 120s godot --headless --path . res://tests/persistence/test_full_save_restart.tscn 2>&1)" || { printf '%s\n' "$output"; exit 1; }
+          printf '%s\n' "$output"
           if ! grep -q 'FullSaveRestart: PASS' <<<"$output"; then
             echo "Full GameState restart test did not report PASS."
             exit 1
@@ -794,8 +794,8 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          output="$(timeout 90s godot --headless --path . res://tests/persistence/test_procedural_world_entity_materialization.tscn 2>&1)" || { printf '%s\\n' "$output"; exit 1; }
-          printf '%s\\n' "$output"
+          output="$(timeout 90s godot --headless --path . res://tests/persistence/test_procedural_world_entity_materialization.tscn 2>&1)" || { printf '%s\n' "$output"; exit 1; }
+          printf '%s\n' "$output"
           if grep -E '(^| )ERROR:|SCRIPT ERROR:|ProceduralWorldEntityMaterialization: FAIL:' <<<"$output"; then
             echo "Real procedural world entity materialization reported errors."
             exit 1
@@ -808,8 +808,8 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          output="$(timeout 180s godot --headless --path . res://tests/persistence/test_natural_entity_process_restart.tscn 2>&1)" || { printf '%s\\n' "$output"; exit 1; }
-          printf '%s\\n' "$output"
+          output="$(timeout 180s godot --headless --path . res://tests/persistence/test_natural_entity_process_restart.tscn 2>&1)" || { printf '%s\n' "$output"; exit 1; }
+          printf '%s\n' "$output"
           if grep -E '(^| )ERROR:|SCRIPT ERROR:|NaturalEntityRestart: FAIL:' <<<"$output"; then
             echo "Natural creature process restart reported errors."
             exit 1
@@ -822,8 +822,8 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          output="$(timeout 60s godot --headless --path . res://tests/persistence/test_local_world_entity_process_restart.tscn 2>&1)" || { printf '%s\\n' "$output"; exit 1; }
-          printf '%s\\n' "$output"
+          output="$(timeout 60s godot --headless --path . res://tests/persistence/test_local_world_entity_process_restart.tscn 2>&1)" || { printf '%s\n' "$output"; exit 1; }
+          printf '%s\n' "$output"
           if grep -E '(^| )ERROR:|SCRIPT ERROR:|LocalWorldEntityRestart: FAIL:' <<<"$output"; then
             echo "Local world entity process restart reported errors."
             exit 1
@@ -836,8 +836,8 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          output="$(timeout 30s godot --headless --path . res://tests/persistence/test_local_world_entity_state.tscn 2>&1)" || { printf '%s\\n' "$output"; exit 1; }
-          printf '%s\\n' "$output"
+          output="$(timeout 30s godot --headless --path . res://tests/persistence/test_local_world_entity_state.tscn 2>&1)" || { printf '%s\n' "$output"; exit 1; }
+          printf '%s\n' "$output"
           if grep -E '(^| )ERROR:|SCRIPT ERROR:|LocalWorldEntityPersistence: FAIL:' <<<"$output"; then
             echo "Local world entity persistence contract reported errors."
             exit 1
@@ -850,8 +850,8 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          output="$(timeout 180s godot --headless --path . res://tests/persistence/test_home_process_restart.tscn 2>&1)" || { printf '%s\\n' "$output"; exit 1; }
-          printf '%s\\n' "$output"
+          output="$(timeout 180s godot --headless --path . res://tests/persistence/test_home_process_restart.tscn 2>&1)" || { printf '%s\n' "$output"; exit 1; }
+          printf '%s\n' "$output"
           if grep -E '(^| )ERROR:|SCRIPT ERROR:|HomeProcessRestart: FAIL:' <<<"$output"; then
             echo "Hogar process restart integration reported errors."
             exit 1
@@ -862,8 +862,8 @@ jobs:
           fi
       - name: Run independent process save restart contract test
         run: |
-          output="$(timeout 45s godot --headless --path . --script res://tests/persistence/test_save_process_restart.gd 2>&1)" || { printf '%s\\n' "$output"; exit 1; }
-          printf '%s\\n' "$output"
+          output="$(timeout 45s godot --headless --path . --script res://tests/persistence/test_save_process_restart.gd 2>&1)" || { printf '%s\n' "$output"; exit 1; }
+          printf '%s\n' "$output"
           if ! grep -q 'SaveProcessRestart: PASS' <<<"$output"; then
             echo "Independent process save restart test did not report PASS."
             exit 1
@@ -872,8 +872,8 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          output="$(timeout 30s godot --headless --path . res://tests/persistence/test_game_state_roundtrip.tscn 2>&1)" || { printf '%s\\n' "$output"; exit 1; }
-          printf '%s\\n' "$output"
+          output="$(timeout 30s godot --headless --path . res://tests/persistence/test_game_state_roundtrip.tscn 2>&1)" || { printf '%s\n' "$output"; exit 1; }
+          printf '%s\n' "$output"
           if grep -E '(^| )ERROR:|SCRIPT ERROR:|GameStateRoundtrip: FAIL:' <<<"$output"; then
             echo "Game state roundtrip regression test reported errors."
             exit 1
@@ -883,8 +883,8 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          output="$(timeout 45s godot --headless --path . res://tests/persistence/test_game_state_scene_restore.tscn 2>&1)" || { printf '%s\\n' "$output"; exit 1; }
-          printf '%s\\n' "$output"
+          output="$(timeout 45s godot --headless --path . res://tests/persistence/test_game_state_scene_restore.tscn 2>&1)" || { printf '%s\n' "$output"; exit 1; }
+          printf '%s\n' "$output"
           if grep -E '(^| )ERROR:|SCRIPT ERROR:|GameStateSceneRestore: FAIL:' <<<"$output"; then
             echo "GameState live Player restoration test reported errors."
             exit 1
@@ -894,8 +894,8 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          output="$(timeout 45s godot --headless --path . res://tests/persistence/test_main_session_resume.tscn 2>&1)" || { printf '%s\\n' "$output"; exit 1; }
-          printf '%s\\n' "$output"
+          output="$(timeout 45s godot --headless --path . res://tests/persistence/test_main_session_resume.tscn 2>&1)" || { printf '%s\n' "$output"; exit 1; }
+          printf '%s\n' "$output"
           if grep -E '(^| )ERROR:|SCRIPT ERROR:|MainSessionResume: FAIL:' <<<"$output"; then
             echo "Main session resume integration test reported errors."
             exit 1
@@ -905,8 +905,8 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          output="$(timeout 60s godot --headless --verbose --path . res://tests/persistence/test_main_scene_resume.tscn 2>&1)" || { printf '%s\\n' "$output"; exit 1; }
-          printf '%s\\n' "$output"
+          output="$(timeout 60s godot --headless --verbose --path . res://tests/persistence/test_main_scene_resume.tscn 2>&1)" || { printf '%s\n' "$output"; exit 1; }
+          printf '%s\n' "$output"
           if grep -E '(^| )ERROR:|SCRIPT ERROR:|MainSceneResume: FAIL:' <<<"$output"; then
             echo "Main scene save resume integration test reported errors."
             exit 1
@@ -916,8 +916,8 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          output="$(timeout 30s godot --headless --path . res://tests/persistence/test_npc_mind_core.tscn 2>&1)" || { printf '%s\\n' "$output"; exit 1; }
-          printf '%s\\n' "$output"
+          output="$(timeout 30s godot --headless --path . res://tests/persistence/test_npc_mind_core.tscn 2>&1)" || { printf '%s\n' "$output"; exit 1; }
+          printf '%s\n' "$output"
           if grep -E '(^| )ERROR:|SCRIPT ERROR:|NPCMindCore: FAIL:' <<<"$output"; then
             echo "NPC mind core regression test reported errors."
             exit 1
@@ -938,8 +938,8 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          output="$(timeout 45s godot --headless --path . res://tests/missions/test_mission_reward_delivery.tscn 2>&1)" || { printf '%s\\n' "$output"; exit 1; }
-          printf '%s\\n' "$output"
+          output="$(timeout 45s godot --headless --path . res://tests/missions/test_mission_reward_delivery.tscn 2>&1)" || { printf '%s\n' "$output"; exit 1; }
+          printf '%s\n' "$output"
           if grep -E '(^| )ERROR:|SCRIPT ERROR:|MissionRewardDelivery: FAIL:' <<<"$output"; then
             echo "Mission reward delivery regression test reported errors."
             exit 1
@@ -949,8 +949,8 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          output="$(timeout 30s godot --headless --path . res://tests/world/test_offline_world_snapshot.tscn 2>&1)" || { printf '%s\\n' "$output"; exit 1; }
-          printf '%s\\n' "$output"
+          output="$(timeout 30s godot --headless --path . res://tests/world/test_offline_world_snapshot.tscn 2>&1)" || { printf '%s\n' "$output"; exit 1; }
+          printf '%s\n' "$output"
           if grep -E '(^| )ERROR:|SCRIPT ERROR:|OfflineWorldSnapshot: FAIL:' <<<"$output"; then
             echo "Offline bundled world snapshot contract reported errors."
             exit 1
@@ -964,8 +964,8 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          output="$(timeout 60s godot --headless --path . res://tests/world/test_offline_torres_entry.tscn 2>&1)" || { printf '%s\\n' "$output"; exit 1; }
-          printf '%s\\n' "$output"
+          output="$(timeout 60s godot --headless --path . res://tests/world/test_offline_torres_entry.tscn 2>&1)" || { printf '%s\n' "$output"; exit 1; }
+          printf '%s\n' "$output"
           if grep -E '(^| )ERROR:|SCRIPT ERROR:|OfflineTorresEntry: FAIL:' <<<"$output"; then
             echo "Offline Torres entry reported errors."
             exit 1
@@ -979,8 +979,8 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          output="$(timeout 60s godot --headless --path . res://tests/world/test_offline_menu_start.tscn 2>&1)" || { printf '%s\\n' "$output"; exit 1; }
-          printf '%s\\n' "$output"
+          output="$(timeout 60s godot --headless --path . res://tests/world/test_offline_menu_start.tscn 2>&1)" || { printf '%s\n' "$output"; exit 1; }
+          printf '%s\n' "$output"
           if grep -E '(^| )ERROR:|SCRIPT ERROR:|OfflineMenuStart: FAIL:' <<<"$output"; then
             echo "Offline main menu reported errors."
             exit 1
@@ -1005,8 +1005,8 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          output="$(timeout 30s godot --headless --path . res://tests/world/test_auth_offline_restore.tscn 2>&1)" || { printf '%s\\n' "$output"; exit 1; }
-          printf '%s\\n' "$output"
+          output="$(timeout 30s godot --headless --path . res://tests/world/test_auth_offline_restore.tscn 2>&1)" || { printf '%s\n' "$output"; exit 1; }
+          printf '%s\n' "$output"
           if grep -E '(^| )ERROR:|SCRIPT ERROR:|AuthOfflineRestore: FAIL:' <<<"$output"; then
             echo "Offline-safe auth restoration regression reported errors."
             exit 1
@@ -1020,8 +1020,8 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          output="$(timeout 30s godot --headless --path . res://tests/world/test_authenticated_catalog_reload.tscn 2>&1)" || { printf '%s\\n' "$output"; exit 1; }
-          printf '%s\\n' "$output"
+          output="$(timeout 30s godot --headless --path . res://tests/world/test_authenticated_catalog_reload.tscn 2>&1)" || { printf '%s\n' "$output"; exit 1; }
+          printf '%s\n' "$output"
           if grep -E '(^| )ERROR:|SCRIPT ERROR:|AuthenticatedCatalogReload: FAIL:' <<<"$output"; then
             echo "Authenticated catalog reload regression test reported errors."
             exit 1
@@ -1046,8 +1046,8 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          output="$(timeout 30s godot --headless --path . res://tests/dialogue/test_dialogue_social_menu.tscn 2>&1)" || { printf '%s\\n' "$output"; exit 1; }
-          printf '%s\\n' "$output"
+          output="$(timeout 30s godot --headless --path . res://tests/dialogue/test_dialogue_social_menu.tscn 2>&1)" || { printf '%s\n' "$output"; exit 1; }
+          printf '%s\n' "$output"
           if grep -E '(^| )ERROR:|SCRIPT ERROR:|DialogueSocialMenu: FAIL:' <<<"$output"; then
             echo "Dialogue social menu regression test reported errors."
             exit 1
@@ -1057,8 +1057,8 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          output="$(timeout 30s godot --headless --path . res://tests/ui/test_dialogue_mobile_layout.tscn 2>&1)" || { printf '%s\\n' "$output"; exit 1; }
-          printf '%s\\n' "$output"
+          output="$(timeout 30s godot --headless --path . res://tests/ui/test_dialogue_mobile_layout.tscn 2>&1)" || { printf '%s\n' "$output"; exit 1; }
+          printf '%s\n' "$output"
           if grep -E '(^| )ERROR:|SCRIPT ERROR:|DialogueMobileLayout: FAIL:' <<<"$output"; then
             echo "Responsive dialogue layout regression test reported errors."
             exit 1
@@ -1068,8 +1068,8 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          output="$(timeout 30s godot --headless --path . res://tests/ui/test_mobile_controls_dialogue_touch.tscn 2>&1)" || { printf '%s\\n' "$output"; exit 1; }
-          printf '%s\\n' "$output"
+          output="$(timeout 30s godot --headless --path . res://tests/ui/test_mobile_controls_dialogue_touch.tscn 2>&1)" || { printf '%s\n' "$output"; exit 1; }
+          printf '%s\n' "$output"
           if grep -E '(^| )ERROR:|SCRIPT ERROR:|MobileControlsDialogueTouch: FAIL:' <<<"$output"; then
             echo "Mobile dialogue touch regression test reported errors."
             exit 1
@@ -1079,8 +1079,8 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          output="$(timeout 30s godot --headless --path . res://tests/world/test_garumi_brain.tscn 2>&1)" || { printf '%s\\n' "$output"; exit 1; }
-          printf '%s\\n' "$output"
+          output="$(timeout 30s godot --headless --path . res://tests/world/test_garumi_brain.tscn 2>&1)" || { printf '%s\n' "$output"; exit 1; }
+          printf '%s\n' "$output"
           if grep -E '(^| )ERROR:|SCRIPT ERROR:|test_garumi_brain: FAIL:' <<<"$output"; then
             echo "Garumi brain behavior regression test reported errors."
             exit 1
@@ -1090,8 +1090,8 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          output="$(timeout 30s godot --headless --path . res://tests/creatures/test_garumi_noncombat_contract.tscn 2>&1)" || { printf '%s\\n' "$output"; exit 1; }
-          printf '%s\\n' "$output"
+          output="$(timeout 30s godot --headless --path . res://tests/creatures/test_garumi_noncombat_contract.tscn 2>&1)" || { printf '%s\n' "$output"; exit 1; }
+          printf '%s\n' "$output"
           if grep -E '(^| )ERROR:|SCRIPT ERROR:|GarumiNonCombatContract: FAIL:' <<<"$output"; then
             echo "Garumi non-combat contract test reported errors."
             exit 1
