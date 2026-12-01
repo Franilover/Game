@@ -163,7 +163,6 @@ func _refrescar() -> void:
 	contenido_grupos.add_theme_constant_override("separation", 4)
 	scroll_dones.add_child(contenido_grupos)
 
-	var disponibles_total := 0
 	for categoria in categorias:
 		var categoria_id := str(categoria.get("id", ""))
 		var dones_grupo: Array[Dictionary] = []
@@ -188,7 +187,6 @@ func _refrescar() -> void:
 		rejilla_dones.columns = COLUMNAS
 		contenido_grupos.add_child(rejilla_dones)
 		for don in dones_grupo:
-			disponibles_total += 1
 			var don_id := str(don.get("id", ""))
 			var nombre_don := str(don.get("nombre", don_id))
 			var boton_don := _crear_boton_con_icono(
