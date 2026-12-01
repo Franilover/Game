@@ -555,10 +555,10 @@ func _ejecutar_accion_inmediata(
 		feedback.emit(motivo)
 		return false
 	var coste := _coste_accion_inmediata(don.get("coste", {}))
-	if coste < 0:
-		feedback.emit("El coste del Don no es válido.")
+	if coste <= 0:
+		feedback.emit("Este Don necesita un coste de Eterium mayor que cero.")
 		return false
-	if coste > 0 and not _player.eterium.gastar(coste):
+	if not _player.eterium.gastar(coste):
 		feedback.emit("No tienes suficiente Eterium.")
 		return false
 	var aplicados := _aplicar_efectos(efectos, don, objetivo)
@@ -599,6 +599,10 @@ func _iniciar_canalizacion(
 	var total := maxi(int(coste.get("total", coste.get("eterium", 0))), 0)
 	var inicial := maxi(int(coste.get("inicial", 0)), 0)
 	var por_pulso := maxi(int(coste.get("por_pulso", 0)), 0)
+	var coste_total_estimado := total if modelo == "total" else (por_pulso * max_pulsos if modelo == "por_pulso" else inicial + por_pulso * max_pulsos)
+	if coste_total_estimado <= 0:
+		feedback.emit("Este Don necesita un coste de Eterium mayor que cero.")
+		return false
 	var reservado := 0
 	if modelo == "total":
 		reservado = total
