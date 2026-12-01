@@ -574,6 +574,9 @@ func _guardar_definicion() -> void:
 		if _don_id.is_empty() or composicion_disponible.is_empty():
 			_estado.text = "Añade y guarda al menos un efecto funcional antes de publicar el Don."
 			return
+		if not _system.validar_composicion_publicable(composicion_disponible, payload):
+			_estado.text = "La composición contiene efectos sin comportamiento implementado en Godot."
+			return
 	_repository.admin_guardar_don(_don_id, payload)
 	_estado.text = "Guardando definición en Supabase..."
 
