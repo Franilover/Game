@@ -98,6 +98,7 @@ func configurar_jugador(jugador: Player) -> void:
 
 
 func _process(delta: float) -> void:
+	_procesar_hotkeys()
 	_mantenimiento_temporal += delta
 	if _mantenimiento_temporal >= 0.25:
 		_mantenimiento_temporal = 0.0
@@ -157,20 +158,6 @@ func _input(event: InputEvent) -> void:
 
 	# Los tres espacios se ejecutan con 1, 2 y 3, además de los botones HUD.
 	# La misma tecla mantenida también permite completar Dones canalizados.
-	var codigo_fisico := tecla.physical_keycode
-	if codigo_fisico == KEY_1 or tecla.is_action_pressed("slot_1"):
-		_manejar_tecla_espacio(1)
-		get_viewport().set_input_as_handled()
-		return
-	if codigo_fisico == KEY_2 or tecla.is_action_pressed("slot_2"):
-		_manejar_tecla_espacio(2)
-		get_viewport().set_input_as_handled()
-		return
-	if codigo_fisico == KEY_3 or tecla.is_action_pressed("slot_3"):
-		_manejar_tecla_espacio(3)
-		get_viewport().set_input_as_handled()
-		return
-
 	if _preparacion.is_empty() and _objetivo_pendiente.is_empty():
 		return
 	if tecla.keycode == KEY_ESCAPE:
@@ -188,6 +175,16 @@ func _manejar_tecla_espacio(espacio: int) -> void:
 		abrir_selector_espacio(espacio)
 	else:
 		ejecutar_espacio(espacio)
+
+
+func _procesar_hotkeys() -> void:
+	if not get_tree().get_nodes_in_group("modal_ui").is_empty():
+		return
+	for espacio in range(1, 4):
+		var accion := "slot_%d" % espacio
+		if InputMap.has_action(accion) and Input.is_action_just_pressed(accion):
+			_manejar_tecla_espacio(espacio)
+			return
 
 
 func _procesar_objetivo_pendiente(delta: float) -> void:
