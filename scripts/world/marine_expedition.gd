@@ -18,6 +18,7 @@ var _mapa_listo: bool = false
 
 func _ready() -> void:
 	add_to_group("marine_expedition")
+	call_deferred("_configurar_barco")
 	call_deferred("_construir_mapa")
 
 
