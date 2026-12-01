@@ -3,7 +3,7 @@ class_name DonesSelectorView
 
 const PIXEL_UI_THEME: Script = preload("res://scripts/ui/pixel_ui_theme.gd")
 
-var _system: Node = null
+var _system: DonesSystemService = null
 var _overlay: ColorRect
 var _panel: PanelContainer
 var _contenido: VBoxContainer
@@ -17,7 +17,7 @@ func _ready() -> void:
 	_crear_estructura()
 
 
-func configurar(system: Node) -> void:
+func configurar(system: DonesSystemService) -> void:
 	_system = system
 	if not is_instance_valid(_system):
 		return
