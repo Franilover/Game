@@ -78,6 +78,9 @@ var _selector_afinidad_dones: OptionButton = null
 var _botones_dones_inventario: Array[Button] = []
 var _iconos_dones_inventario: Array[TextureRect] = []
 var _ids_tipos_dones: Array[String] = []
+var _menu_dones_slot: PopupMenu
+var _popup_dones_por_id: Dictionary = {}
+var _siguiente_popup_don_id: int = 1
 
 
 @onready var grid: GridContainer = $Window/Margin/Column/Tabs/Inventario/InventoryContent/LeftPanel/InventoryScroll/Grid
@@ -437,8 +440,78 @@ func _al_seleccionar_afinidad_dones(indice: int) -> void:
 
 
 func _al_pulsar_slot_don_inventario(espacio: int) -> void:
-	if is_instance_valid(_dones_system):
-		_dones_system.abrir_selector_espacio(espacio)
+	if not is_instance_valid(_dones_system) or espacio < 1 or espacio > 3:
+		return
+	_mostrar_menu_dones_slot(espacio)
+
+
+func _mostrar_menu_dones_slot(espacio: int) -> void:
+	if is_instance_valid(_menu_dones_slot):
+		_menu_dones_slot.queue_free()
+	_menu_dones_slot = PopupMenu.new()
+	_menu_dones_slot.name = "MenuDonesSlot"
+	_menu_dones_slot.add_theme_font_size_override("font_size", 10)
+	_menu_dones_slot.id_pressed.connect(_al_seleccionar_accion_menu_dones.bind(espacio))
+	add_child(_menu_dones_slot)
+	_popup_dones_por_id.clear()
+	_siguiente_popup_don_id = 1
+
+	_menu_dones_slot.add_item("Vaciar espacio", 0)
+	_menu_dones_slot.add_separator()
+
+	var tipo_id := _dones_system.obtener_tipo_activo()
+	var categorias := _dones_system.obtener_categorias(tipo_id)
+	for categoria in categorias:
+		var submenu := PopupMenu.new()
+		var nombre_grupo := str(categoria.get("nombre", "Grupo"))
+		submenu.name = "GrupoDon%d" % _menu_dones_slot.get_child_count()
+		submenu.add_theme_font_size_override("font_size", 10)
+		submenu.id_pressed.connect(_al_seleccionar_don_menu.bind(espacio))
+		_menu_dones_slot.add_child(submenu)
+		var cantidad := 0
+		for don in _dones_system.obtener_dones(str(categoria.get("id", ""))):
+			var don_id := str(don.get("id", ""))
+			if don_id.is_empty() or not _dones_system.esta_aprendido(don_id):
+				continue
+			if str(don.get("estado", "")) != "publicado":
+				continue
+			var item_id := _siguiente_popup_don_id
+			_siguiente_popup_don_id += 1
+			submenu.add_item(str(don.get("nombre", don_id)), item_id)
+			submenu.set_item_metadata(submenu.get_item_index(item_id), don_id)
+			cantidad += 1
+		if cantidad == 0:
+			submenu.add_item("Sin Dones aprendidos")
+			submenu.set_item_disabled(0, true)
+		_menu_dones_slot.add_submenu_item(nombre_grupo, submenu.name)
+
+	var boton := _botones_dones_inventario[espacio - 1]
+	var rect := boton.get_global_rect()
+	_menu_dones_slot.position = Vector2i(roundi(rect.position.x), roundi(rect.position.y + rect.size.y))
+	_menu_dones_slot.popup()
+
+
+func _al_seleccionar_accion_menu_dones(id: int, espacio: int) -> void:
+	if id == 0 and is_instance_valid(_dones_system):
+		_dones_system.asignar_espacio(espacio, "")
+		_actualizar_selector_dones_inventario()
+
+
+func _al_seleccionar_don_menu(id: int, espacio: int) -> void:
+	if not is_instance_valid(_menu_dones_slot) or not is_instance_valid(_dones_system):
+		return
+	for submenu_variant in _menu_dones_slot.get_children():
+		if not submenu_variant is PopupMenu:
+			continue
+		var submenu := submenu_variant as PopupMenu
+		var indice := submenu.get_item_index(id)
+		if indice < 0:
+			continue
+		var don_id := str(submenu.get_item_metadata(indice))
+		if not don_id.is_empty():
+			_dones_system.asignar_espacio(espacio, don_id)
+			_actualizar_selector_dones_inventario()
+		return
 
 
 func _actualizar_selector_dones_inventario() -> void:
