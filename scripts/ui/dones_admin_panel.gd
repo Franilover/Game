@@ -40,6 +40,11 @@ func abrir(jugador: Player = null) -> void:
 	if not GarliaAuth.es_admin():
 		_estado.text = "Se requiere una cuenta Admin."
 		return
+	# El panel puede abrirse después de la carga inicial de autoloads o tras
+	# recuperar sesión. Forzamos una lectura fresca del catálogo canónico.
+	if is_instance_valid(_repository):
+		_repository.cargar_catalogo()
+	_estado.text = "Actualizando catálogo de Dones desde Supabase..."
 	_refrescar_lista()
 	_refrescar_detalle()
 
