@@ -832,8 +832,15 @@ func _obtener_composicion(don_id: String) -> Array[Dictionary]:
 	return resultado
 
 
+func _obtener_comportamiento_especial(don: Dictionary) -> String:
+	var valor: Variant = don.get("comportamiento_especial", null)
+	if valor == null:
+		return ""
+	return str(valor).strip_edges()
+
+
 func validar_composicion_publicable(efectos: Array[Dictionary], don: Dictionary) -> bool:
-	if efectos.is_empty() and str(don.get("comportamiento_especial", "")).strip_edges().is_empty():
+	if efectos.is_empty() and _obtener_comportamiento_especial(don).is_empty():
 		return false
 	for efecto in efectos:
 		var clave := str(efecto.get("efecto_clave", "")).strip_edges()
@@ -847,7 +854,7 @@ func _validar_efectos(efectos: Array[Dictionary], don: Dictionary, _objetivo: No
 	# Reponer handlers base antes de validar: la disponibilidad de efectos no
 	# debe depender del orden de inicialización de otros autoloads.
 	_asegurar_efectos_base()
-	if efectos.is_empty() and str(don.get("comportamiento_especial", "")).is_empty():
+	if efectos.is_empty() and _obtener_comportamiento_especial(don).is_empty():
 		feedback.emit("Este Don no tiene una composición de efectos cargada desde Supabase.")
 		return false
 	for efecto in efectos:
