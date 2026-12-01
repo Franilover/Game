@@ -437,10 +437,10 @@ func cambiar_categoria(categoria_id: String) -> bool:
 
 
 func obtener_don_en_espacio(espacio: int) -> Dictionary:
-	if espacio < 1 or espacio > 3 or _categoria_activa_id.is_empty():
+	if espacio < 1 or espacio > 3:
 		return {}
 	for asignacion in _asignaciones:
-		if str(asignacion.get("categoria_id", "")) == _categoria_activa_id and int(asignacion.get("espacio", 0)) == espacio:
+		if str(asignacion.get("tipo_id", "")) == _tipo_activo_id and int(asignacion.get("espacio", 0)) == espacio:
 			var don_id := str(asignacion.get("don_id", ""))
 			return _buscar_don(don_id)
 	return {}
@@ -454,10 +454,10 @@ func esta_aprendido(don_id: String) -> bool:
 
 
 func asignar_espacio(espacio: int, don_id: String = "") -> void:
-	if _repository == null or _personaje_instancia_id.is_empty() or _categoria_activa_id.is_empty():
+	if _repository == null or _personaje_instancia_id.is_empty() or _tipo_activo_id.is_empty() or espacio < 1 or espacio > 3:
 		feedback.emit("No se pudo guardar la asignación.")
 		return
-	_repository.guardar_asignacion(_categoria_activa_id, espacio, don_id)
+	_repository.guardar_asignacion(_tipo_activo_id, espacio, don_id)
 
 
 func aprender(don_id: String) -> void:
