@@ -336,20 +336,27 @@ func _refrescar_detalle() -> void:
 func _crear_acciones_admin_personaje() -> void:
 	_detalle.add_child(_crear_etiqueta("GESTIÓN DEL PERSONAJE ACTUAL"))
 	var personaje_activo := _system.tiene_personaje_activo()
+	var aprendido := _system.esta_aprendido(_don_id)
 	_detalle.add_child(_crear_etiqueta(
 		"Personaje activo: listo para recibir Dones." if personaje_activo
 		else "No hay un personaje activo. Inicia una partida para conceder Dones."
 	))
+	_detalle.add_child(_crear_etiqueta(
+		"Estado en esta partida: ya concedido." if aprendido
+		else "Estado en esta partida: todavía no concedido."
+	))
 	var acciones := HBoxContainer.new()
 	acciones.add_theme_constant_override("separation", 6)
 	var conceder := _crear_boton("CONCEDER", func() -> void:
+		_estado.text = "Concediendo Don al personaje en Supabase..."
 		_system.admin_conceder(_don_id, "Concedido desde el panel Admin de Dones")
 	)
 	var retirar := _crear_boton("RETIRAR", func() -> void:
+		_estado.text = "Retirando Don del personaje en Supabase..."
 		_system.admin_retirar(_don_id, "Retirado desde el panel Admin de Dones")
 	)
-	conceder.disabled = not personaje_activo
-	retirar.disabled = not personaje_activo
+	conceder.disabled = not personaje_activo or aprendido
+	retirar.disabled = not personaje_activo or not aprendido
 	acciones.add_child(conceder)
 	acciones.add_child(retirar)
 	_detalle.add_child(acciones)
@@ -558,6 +565,10 @@ func _al_operacion_completada(operacion: String, exito: bool, detalle: String) -
 	elif operacion == "guardar_composicion":
 		_composicion_modificada = false
 		_refrescar_detalle()
+	elif operacion in ["conceder", "retirar", "aprender"]:
+		# El repositorio recarga el aprendizaje desde Supabase tras el RPC;
+		# el estado actualizado vuelve a pintar los botones disponibles.
+		_estado.text = detalle + " Actualizando estado del personaje..."
 	elif operacion == "crear_categoria":
 		_refrescar_lista()
 
@@ -584,9 +595,9 @@ func _al_catalogo_actualizado() -> void:
 
 
 func _al_estado_actualizado() -> void:
-	if visible and not _don_id.is_empty():
+	if visible:
 		_refrescar_lista()
-		if not _es_admin:
+		if not _don_id.is_empty():
 			_refrescar_detalle()
 
 
