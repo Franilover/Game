@@ -10,6 +10,7 @@ signal zona_cambiada(tipo: String, zona: Node)
 const MUNDO_ABIERTO_PATH := "res://scenes/world/mundo_abierto.tscn"
 const EXPEDICION_BOSQUE_PATH := "res://scenes/world/expedicion_bosque.tscn"
 const EXPEDICION_SALTUS_PATH := "res://scenes/world/expedicion_saltus.tscn"
+const EXPEDICION_MAR_PATH := "res://scenes/world/expedicion_mar.tscn"
 const RESERVA_CARMESI_PATH := "res://scenes/world/reserva_carmesi.tscn"
 const HOGAR_PATH := "res://scenes/world/hogar.tscn"
 const REINO_TORRES_ESCENA_PATH := "res://scenes/kingdom/reino_torres.tscn"
@@ -19,6 +20,7 @@ const TIPO_REINO_TORRES := "reino_torres"
 const TIPO_MUNDO_ABIERTO := "mundo_abierto"
 const TIPO_EXPEDICION_BOSQUE := "expedicion:bosque"
 const TIPO_EXPEDICION_SALTUS := "expedicion:saltus"
+const TIPO_EXPEDICION_MAR := "expedicion:mar"
 const TIPO_RESERVA_CARMESI := "historia:reserva_carmesi"
 const TIPO_HOGAR := "hogar"
 
@@ -116,6 +118,8 @@ func iniciar() -> void:
 		entrar_reino(str(GameState.world_state.flags.get("reino_inicial", "torres")))
 	elif zona_guardada == TIPO_EXPEDICION_SALTUS:
 		await _reanudar_expedicion_saltus()
+	elif zona_guardada == TIPO_EXPEDICION_MAR:
+		await _reanudar_expedicion_mar()
 	elif zona_guardada == TIPO_MUNDO_ABIERTO:
 		entrar_mundo_abierto()
 	elif zona_guardada == TIPO_EXPEDICION_BOSQUE:
@@ -377,6 +381,8 @@ func _obtener_posicion_retorno_segura(jugador: Node2D) -> Vector2:
 
 
 func salir_expedicion() -> bool:
+	if tipo_actual == TIPO_EXPEDICION_MAR:
+		return await salir_expedicion_mar()
 	if _transicionando or tipo_actual != TIPO_EXPEDICION_BOSQUE:
 		return false
 	var flags: Dictionary = GameState.world_state.flags
@@ -436,6 +442,9 @@ func obtener_estado_expedicion() -> Dictionary:
 
 
 func esta_en_expedicion() -> bool:
+	if tipo_actual == TIPO_EXPEDICION_MAR:
+		var estado_mar: Variant = GameState.world_state.flags.get("expedicion_mar_estado", {})
+		return estado_mar is Dictionary and bool((estado_mar as Dictionary).get("activa", false))
 	var estado := obtener_estado_expedicion()
 	return bool(estado.get("activa", false)) and tipo_actual == TIPO_EXPEDICION_BOSQUE
 
@@ -643,6 +652,10 @@ func _al_solicitar_destino_viaje(destino_id: String) -> void:
 			var iniciado := await iniciar_expedicion("primera_expedicion")
 			if not iniciado:
 				push_warning("ZoneManager: no se pudo acceder al bioma Bosque.")
+		"bioma_mar":
+			var iniciado_mar := await iniciar_expedicion_mar()
+			if not iniciado_mar:
+				push_warning("ZoneManager: no se pudo acceder al bioma Marino.")
 		_:
 			push_warning("ZoneManager: destino dinámico desconocido '%s'." % destino_id)
 
@@ -740,6 +753,86 @@ func obtener_zona_actual() -> Node:
 
 func entrar_expedicion_bosque() -> void:
 	_cambiar_zona(EXPEDICION_BOSQUE_PATH, TIPO_EXPEDICION_BOSQUE)
+
+
+func entrar_expedicion_mar() -> void:
+	if not ResourceLoader.exists(EXPEDICION_MAR_PATH):
+		push_error("ZoneManager: no existe la escena del bioma Marino.")
+		return
+	await _cambiar_zona(EXPEDICION_MAR_PATH, TIPO_EXPEDICION_MAR)
+
+
+func _reanudar_expedicion_mar() -> void:
+	var estado: Variant = GameState.world_state.flags.get("expedicion_mar_estado", {})
+	if not estado is Dictionary or not bool((estado as Dictionary).get("activa", false)):
+		entrar_reino("torres")
+		return
+	await entrar_expedicion_mar()
+
+
+func iniciar_expedicion_mar() -> bool:
+	if _transicionando or tipo_actual not in [TIPO_REINO_TORRES, "reino:froslia"]:
+		return false
+	if not ResourceLoader.exists(EXPEDICION_MAR_PATH):
+		push_error("ZoneManager: no existe la escena del bioma Marino.")
+		return false
+	var jugador := _obtener_jugador_principal()
+	if not is_instance_valid(jugador):
+		return false
+	var estado_previo: Variant = GameState.world_state.flags.get("expedicion_mar_estado", {})
+	if estado_previo is Dictionary and bool((estado_previo as Dictionary).get("activa", false)):
+		return false
+	var origen_tipo := tipo_actual
+	var origen_posicion := jugador.global_position
+	GameState.world_state.flags["expedicion_mar_estado"] = {
+		"activa": true,
+		"origen_tipo": origen_tipo,
+		"origen_posicion": {"x": origen_posicion.x, "y": origen_posicion.y}
+	}
+	await _cambiar_zona(EXPEDICION_MAR_PATH, TIPO_EXPEDICION_MAR)
+	if tipo_actual != TIPO_EXPEDICION_MAR:
+		GameState.world_state.flags.erase("expedicion_mar_estado")
+		return false
+	jugador.global_position = Vector2.ZERO
+	if jugador is CharacterBody2D:
+		(jugador as CharacterBody2D).velocity = Vector2.ZERO
+	_guardar_partida_si_disponible()
+	return true
+
+
+func salir_expedicion_mar() -> bool:
+	if _transicionando or tipo_actual != TIPO_EXPEDICION_MAR:
+		return false
+	var estado_variant: Variant = GameState.world_state.flags.get("expedicion_mar_estado", {})
+	if not estado_variant is Dictionary:
+		return false
+	var estado := (estado_variant as Dictionary).duplicate(true)
+	if not bool(estado.get("activa", false)):
+		return false
+	var origen_tipo := str(estado.get("origen_tipo", ""))
+	var escena_origen := REINO_TORRES_ESCENA_PATH if origen_tipo == TIPO_REINO_TORRES else REINO_FROSLIA_ESCENA_PATH if origen_tipo == "reino:froslia" else ""
+	if escena_origen.is_empty() or not ResourceLoader.exists(escena_origen):
+		push_warning("ZoneManager: el reino de origen del viaje marítimo no es válido.")
+		return false
+	var origen_variant: Variant = estado.get("origen_posicion", {})
+	if not origen_variant is Dictionary:
+		return false
+	var origen := origen_variant as Dictionary
+	var posicion := Vector2(float(origen.get("x", 0.0)), float(origen.get("y", 0.0)))
+	estado["activa"] = false
+	GameState.world_state.flags["expedicion_mar_estado"] = estado
+	await _cambiar_zona(escena_origen, origen_tipo)
+	if tipo_actual != origen_tipo:
+		estado["activa"] = true
+		GameState.world_state.flags["expedicion_mar_estado"] = estado
+		return false
+	var jugador := _obtener_jugador_principal()
+	if is_instance_valid(jugador):
+		jugador.global_position = posicion
+		if jugador is CharacterBody2D:
+			(jugador as CharacterBody2D).velocity = Vector2.ZERO
+	_guardar_partida_si_disponible()
+	return true
 
 
 func entrar_reserva_carmesi() -> void:
