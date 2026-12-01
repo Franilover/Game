@@ -125,8 +125,8 @@ func _probar_efectos_temporales(errores: Array[String]) -> void:
 	var otro_jugador := PlayerScene.instantiate() as Player
 	get_tree().root.add_child(otro_jugador)
 	await get_tree().process_frame
-	var global := {"politica": "reemplazar", "max_instancias": 1, "alcance": "global"}
-	if not DonesSystem._registrar_efecto_temporal(jugador, don, 0.25, 60.0, global):
+	var configuracion_global := {"politica": "reemplazar", "max_instancias": 1, "alcance": "global"}
+	if not DonesSystem._registrar_efecto_temporal(jugador, don, 0.25, 60.0, configuracion_global):
 		errores.append("No se pudo registrar un escudo de alcance global.")
 	if DonesSystem.modificar_danio_recibido(otro_jugador, 8) != 6:
 		errores.append("El escudo global no afectó a otra entidad.")
