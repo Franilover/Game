@@ -3,6 +3,7 @@ extends Node2D
 class_name WorldTerrainVisual
 
 const WATER_SHADER := preload("res://assets/shaders/agua_marina.gdshader")
+const WATER_NAVIGATION_SHADER := preload("res://assets/shaders/agua_marina_navegacion.gdshader")
 const GRASS_SHADER := preload("res://assets/shaders/pradera_superficie.gdshader")
 const FOREST_SHADER := preload("res://assets/shaders/bosque_superficie.gdshader")
 const DIRT_SHADER := preload("res://assets/shaders/tierra_superficie.gdshader")
@@ -91,6 +92,7 @@ const CARDINAL_NEIGHBORS: Array[Vector2i] = [
 ]
 
 var tile_size: int = 32
+var _agua_navegacion_activa: bool = false
 
 # Compatibilidad con código que pueda inspeccionar la capa principal.
 var tilemap_dual: TileMapDual
@@ -391,8 +393,9 @@ func _marcar_frontera_por_celda_nueva(cell: Vector2i) -> void:
 		_marcar_variaciones_dirty(vecino, str(_cell_bioma.get(vecino, "")))
 
 
-func configurar(nuevo_tile_size: int, zonas_requeridas: Array[int] = []) -> void:
+func configurar(nuevo_tile_size: int, zonas_requeridas: Array[int] = [], animar_agua_marina: bool = false) -> void:
 	tile_size = nuevo_tile_size
+	_agua_navegacion_activa = animar_agua_marina
 	add_to_group("world_terrain_visual")
 
 	# Cada mapa declara sólo los tipos de terreno que realmente utiliza.
@@ -528,7 +531,7 @@ func _crear_capa_terreno(zone: int) -> TileMapDual:
 		layer.material = forest_material
 	elif zone >= 4 and zone <= 6:
 		var water_material := ShaderMaterial.new()
-		water_material.shader = WATER_SHADER
+		water_material.shader = WATER_NAVIGATION_SHADER if _agua_navegacion_activa else WATER_SHADER
 		# TileMapDual._ready() copia el material directo a display_material
 		# antes de reemplazarlo por su ghost material invisible. Asignar
 		# display_material aquí sería prematuro: _ready() lo sobrescribiría.
