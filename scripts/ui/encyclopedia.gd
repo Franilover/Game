@@ -1166,7 +1166,7 @@ func _nombre_nivel(nivel: String) -> String:
 
 
 func _obtener_derrotas(id: String) -> int:
-	var registros := GameState.obtener_criaturas_descubiertas()
+	var registros: Dictionary = GameState.obtener_criaturas_descubiertas()
 	return int(registros.get(id, 0))
 
 
