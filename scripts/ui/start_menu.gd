@@ -1,6 +1,7 @@
 extends Control
 
 const PIXEL_UI_THEME = preload("res://scripts/ui/pixel_ui_theme.gd")
+const MENU_LAYOUT = preload("res://scripts/ui/menu_layout.gd")
 const SETTINGS_SCENE = preload("res://scenes/ui/settings_panel.tscn")
 const COMMUNITY_SERVER_MANAGER_SCENE = preload("res://scenes/ui/community_server_manager.tscn")
 const SAVE_SELECTOR_SCENE: PackedScene = preload("res://scenes/ui/save_selector.tscn")
@@ -130,6 +131,7 @@ func _ready() -> void:
 	)
 	get_viewport().size_changed.connect(_ajustar_panel_login_a_pantalla)
 	call_deferred("_ajustar_panel_login_a_pantalla")
+	call_deferred("_ajustar_menus_al_viewport")
 
 	settings_button.pressed.connect(_abrir_configuracion)
 
@@ -317,6 +319,15 @@ func _entrar_capitulo_desde_argumento(clave_capitulo: String) -> void:
 	if error != OK:
 		push_error("StartMenu: no se pudo abrir el capítulo. Error: " + str(error))
 		get_tree().quit(1)
+
+
+func _ajustar_menus_al_viewport() -> void:
+	# Menú principal, acceso de cuenta y multijugador comparten el mismo
+	# centrado y se escalan juntos cuando la ventana pierde espacio.
+	for ruta in ["Paper", "Center", "LoginOverlay/LoginCenter/LoginPanel", "MultiplayerOverlay/MultiplayerPanel"]:
+		var panel := get_node_or_null(ruta) as Control
+		if is_instance_valid(panel):
+			MENU_LAYOUT.vigilar_panel_centrado(panel, 16.0)
 
 
 func _debug_ventana_inicio() -> void:
