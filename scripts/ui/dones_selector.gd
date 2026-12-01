@@ -15,6 +15,8 @@ var _rejilla_categorias: GridContainer
 var _rejilla_dones: GridContainer
 var _rejilla_espacios: GridContainer
 var _espacio_objetivo: int = 1
+var _tipo_seleccionado: Dictionary = {}
+var _categoria_seleccionada: Dictionary = {}
 var _actualizando: bool = false
 
 
@@ -104,6 +106,8 @@ func _abrir_espacio(espacio: int) -> void:
 func _mostrar() -> void:
 	if not is_instance_valid(_system):
 		return
+	_tipo_seleccionado = {}
+	_categoria_seleccionada = {}
 	visible = true
 	add_to_group("modal_ui")
 	_refrescar()
@@ -135,27 +139,69 @@ func _refrescar() -> void:
 	for hijo in _contenido.get_children():
 		hijo.queue_free()
 
-	# Fila 1: únicamente los tres tipos disponibles, sin Vacío.
-	_rejilla_tipos = _crear_rejilla()
-	_rejilla_tipos.columns = 3
-	_contenido.add_child(_rejilla_tipos)
-	var grupo_tipos := ButtonGroup.new()
-	for tipo in _obtener_tipos_visibles():
-		var id_tipo := str(tipo.get("id", ""))
-		var boton_tipo := _crear_boton_con_icono(
-			str(tipo.get("nombre", id_tipo)),
-			_obtener_icono_tipo(tipo),
+	# Primera fila dinámica: tipos, categorías o el nombre de la categoría elegida.
+	if _categoria_seleccionada.is_empty():
+		if _tipo_seleccionado.is_empty():
+			var rejilla_tipos := _crear_rejilla()
+			rejilla_tipos.columns = 3
+			_contenido.add_child(rejilla_tipos)
+			var grupo_tipos := ButtonGroup.new()
+			for tipo in _obtener_tipos_visibles():
+				var id_tipo := str(tipo.get("id", ""))
+				var boton_tipo := _crear_boton_con_icono(
+					str(tipo.get("nombre", id_tipo)),
+					_obtener_icono_tipo(tipo),
+					func() -> void:
+						_system.cambiar_tipo(id_tipo)
+						_tipo_seleccionado = tipo
+						_categoria_seleccionada = {}
+						_refrescar()
+				)
+				boton_tipo.custom_minimum_size = Vector2(88.0, 48.0)
+				boton_tipo.toggle_mode = true
+				boton_tipo.button_group = grupo_tipos
+				boton_tipo.button_pressed = id_tipo == _system.obtener_tipo_activo()
+				rejilla_tipos.add_child(boton_tipo)
+		else:
+			var titulo_tipo := _crear_boton(
+				str(_tipo_seleccionado.get("nombre", "Volver")),
+				func() -> void:
+					_tipo_seleccionado = {}
+					_categoria_seleccionada = {}
+					_refrescar()
+			)
+		titulo_tipo.custom_minimum_size = Vector2(0.0, 30.0)
+		_contenido.add_child(titulo_tipo)
+
+			var rejilla_categorias := _crear_rejilla()
+			rejilla_categorias.columns = COLUMNAS
+			_contenido.add_child(rejilla_categorias)
+			var categorias := _system.obtener_categorias(str(_tipo_seleccionado.get("id", _system.obtener_tipo_activo())))
+			for categoria in categorias:
+				var id_categoria := str(categoria.get("id", ""))
+				var boton_categoria := _crear_boton_con_icono(
+					str(categoria.get("nombre", id_categoria)),
+					_obtener_icono_categoria(categoria),
+					func() -> void:
+						_system.cambiar_categoria(id_categoria)
+						_categoria_seleccionada = categoria
+						_refrescar()
+				)
+				rejilla_categorias.add_child(boton_categoria)
+			if categorias.is_empty():
+				rejilla_categorias.add_child(_crear_etiqueta("No hay afinidades disponibles."))
+	else:
+		var titulo_categoria := _crear_boton(
+			str(_categoria_seleccionada.get("nombre", "Volver")),
 			func() -> void:
-				_system.cambiar_tipo(id_tipo)
+				_tipo_seleccionado = {}
+				_categoria_seleccionada = {}
 				_refrescar()
 		)
-		boton_tipo.toggle_mode = true
-		boton_tipo.button_group = grupo_tipos
-		boton_tipo.button_pressed = id_tipo == _system.obtener_tipo_activo()
-		boton_tipo.custom_minimum_size = Vector2(88.0, 48.0)
-		_rejilla_tipos.add_child(boton_tipo)
+		titulo_categoria.custom_minimum_size = Vector2(0.0, 30.0)
+		_contenido.add_child(titulo_categoria)
 
-	# Fila 2: selector del espacio de destino.
+	# Segunda fila: los tres espacios de asignación.
 	var barra_espacios := HBoxContainer.new()
 	barra_espacios.add_theme_constant_override("separation", 5)
 	_contenido.add_child(barra_espacios)
@@ -172,27 +218,27 @@ func _refrescar() -> void:
 		boton_espacio.button_pressed = _espacio_objetivo == espacio
 		barra_espacios.add_child(boton_espacio)
 
-	# Fila 3: cuadrícula única con todos los Dones aprendidos del tipo elegido.
-	var scroll_dones := ScrollContainer.new()
-	scroll_dones.name = "DonesDesplazables"
-	scroll_dones.custom_minimum_size = Vector2(0.0, 160.0)
-	scroll_dones.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	scroll_dones.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	_contenido.add_child(scroll_dones)
+	# Tercera fila: los Dones de la afinidad seleccionada.
+	if not _categoria_seleccionada.is_empty():
+		var scroll_dones := ScrollContainer.new()
+		scroll_dones.name = "DonesDesplazables"
+		scroll_dones.custom_minimum_size = Vector2(0.0, 160.0)
+		scroll_dones.size_flags_vertical = Control.SIZE_EXPAND_FILL
+		scroll_dones.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+		_contenido.add_child(scroll_dones)
 
-	_rejilla_dones = _crear_rejilla()
-	_rejilla_dones.columns = COLUMNAS
-	_rejilla_dones.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	scroll_dones.add_child(_rejilla_dones)
+		var rejilla_dones := _crear_rejilla()
+		rejilla_dones.columns = COLUMNAS
+		rejilla_dones.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		scroll_dones.add_child(rejilla_dones)
 
-	var dones_vistos: Dictionary = {}
-	for categoria in _system.obtener_categorias(_system.obtener_tipo_activo()):
-		var categoria_id := str(categoria.get("id", ""))
+		var disponibles := 0
+		var categoria_id := str(_categoria_seleccionada.get("id", ""))
 		for don in _system.obtener_dones(categoria_id):
 			var don_id := str(don.get("id", ""))
-			if don_id.is_empty() or dones_vistos.has(don_id) or not _system.esta_aprendido(don_id):
+			if don_id.is_empty() or not _system.esta_aprendido(don_id):
 				continue
-			dones_vistos[don_id] = true
+			disponibles += 1
 			var nombre_don := str(don.get("nombre", don_id))
 			var boton_don := _crear_boton_con_icono(
 				nombre_don,
@@ -202,10 +248,9 @@ func _refrescar() -> void:
 					_cerrar()
 			)
 			boton_don.tooltip_text = nombre_don
-			_rejilla_dones.add_child(boton_don)
-
-	if dones_vistos.is_empty():
-		_rejilla_dones.add_child(_crear_etiqueta("Sin Dones aprendidos en este tipo."))
+			rejilla_dones.add_child(boton_don)
+		if disponibles == 0:
+			rejilla_dones.add_child(_crear_etiqueta("Sin Dones aprendidos en esta afinidad."))
 
 	_actualizando = false
 	call_deferred("_ajustar_panel")
