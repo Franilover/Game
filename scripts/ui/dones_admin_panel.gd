@@ -14,6 +14,7 @@ var _campos: Dictionary = {}
 var _composicion: Array[Dictionary] = []
 var _composicion_modificada: bool = false
 var _estado: Label
+var _auditoria: Array[Dictionary] = []
 
 
 func _ready() -> void:
@@ -26,8 +27,11 @@ func _ready() -> void:
 			_system.catalogo_actualizado.connect(_al_catalogo_actualizado)
 		if not _system.estado_actualizado.is_connected(_al_estado_actualizado):
 			_system.estado_actualizado.connect(_al_estado_actualizado)
-	if is_instance_valid(_repository) and not _repository.operacion_completada.is_connected(_al_operacion_completada):
-		_repository.operacion_completada.connect(_al_operacion_completada)
+	if is_instance_valid(_repository):
+		if not _repository.operacion_completada.is_connected(_al_operacion_completada):
+			_repository.operacion_completada.connect(_al_operacion_completada)
+		if not _repository.auditoria_cargada.is_connected(_al_auditoria_cargada):
+			_repository.auditoria_cargada.connect(_al_auditoria_cargada)
 
 
 func abrir(jugador: Player = null) -> void:
@@ -120,6 +124,8 @@ func _refrescar_lista() -> void:
 func _seleccionar_don(don_id: String) -> void:
 	_don_id = don_id
 	_composicion_modificada = false
+	_auditoria.clear()
+	_repository.cargar_auditoria_don(don_id)
 	_refrescar_detalle()
 
 
@@ -249,6 +255,15 @@ func _crear_formulario(don: Dictionary) -> void:
 		_detalle.add_child(_crear_boton("Retirar del personaje actual", func() -> void:
 			_system.admin_retirar(_don_id, "Retirado desde el panel Admin de Dones")
 		))
+		_detalle.add_child(_crear_etiqueta("Historial administrativo"))
+		if _auditoria.is_empty():
+			_detalle.add_child(_crear_etiqueta("Cargando historial o sin cambios registrados."))
+		else:
+			for entrada in _auditoria:
+				var marca := str(entrada.get("creado_en", ""))
+				var accion := str(entrada.get("accion", ""))
+				var version := int(entrada.get("version_definicion", 0))
+				_detalle.add_child(_crear_etiqueta("%s · v%d · %s" % [accion, version, marca]))
 
 
 func _crear_editor_composicion(don: Dictionary) -> void:
@@ -350,6 +365,17 @@ func _al_operacion_completada(operacion: String, exito: bool, detalle: String) -
 		_refrescar_detalle()
 	elif operacion == "crear_categoria":
 		_refrescar_lista()
+
+
+func _al_auditoria_cargada(don_id: String, entradas: Array) -> void:
+	if don_id != _don_id:
+		return
+	_auditoria.clear()
+	for entrada in entradas:
+		if entrada is Dictionary:
+			_auditoria.append((entrada as Dictionary).duplicate(true))
+	if visible:
+		_refrescar_detalle()
 
 
 func _al_catalogo_actualizado() -> void:
