@@ -31,6 +31,8 @@ var _categoria_activa_id: String = ""
 var _cooldowns_fin: Dictionary = {}
 var _comportamientos: Dictionary = {}
 var _canalizacion: Dictionary = {}
+var _preparacion: Dictionary = {}
+var _objetivo_pendiente: Dictionary = {}
 var _ultima_posicion_jugador: Vector2 = Vector2.ZERO
 
 
@@ -83,6 +85,12 @@ func configurar_jugador(jugador: Player) -> void:
 
 
 func _process(delta: float) -> void:
+	if not _objetivo_pendiente.is_empty():
+		_procesar_objetivo_pendiente(delta)
+		return
+	if not _preparacion.is_empty():
+		_procesar_preparacion(delta)
+		return
 	if _canalizacion.is_empty():
 		return
 	if not is_instance_valid(_player) or not _player.is_alive:
@@ -113,6 +121,152 @@ func _process(delta: float) -> void:
 			return
 		siguiente += intervalo
 		_canalizacion["siguiente_pulso_s"] = siguiente
+
+
+func _input(event: InputEvent) -> void:
+	if _preparacion.is_empty() and _objetivo_pendiente.is_empty():
+		return
+	if not event is InputEventKey:
+		return
+	var tecla := event as InputEventKey
+	if not tecla.pressed or tecla.echo:
+		return
+	if tecla.keycode == KEY_ESCAPE:
+		interrumpir("cancelacion_manual")
+		get_viewport().set_input_as_handled()
+	elif tecla.keycode in [KEY_ENTER, KEY_KP_ENTER] and not _preparacion.is_empty():
+		_confirmar_preparacion()
+		get_viewport().set_input_as_handled()
+
+
+func _procesar_objetivo_pendiente(delta: float) -> void:
+	if not is_instance_valid(_player) or not _player.is_alive:
+		_cancelar_objetivo_pendiente("jugador_no_disponible")
+		return
+	var interrupciones: Dictionary = _objetivo_pendiente.get("interrupciones", {})
+	if bool(interrupciones.get("movimiento", false)) and _player.global_position.distance_squared_to(_ultima_posicion_jugador) > 1.0:
+		_cancelar_objetivo_pendiente("movimiento")
+		return
+	_ultima_posicion_jugador = _player.global_position
+	var transcurrido := float(_objetivo_pendiente.get("tiempo", 0.0)) + maxf(delta, 0.0)
+	_objetivo_pendiente["tiempo"] = transcurrido
+	if transcurrido >= 15.0:
+		_cancelar_objetivo_pendiente("tiempo_agotado")
+
+
+func _procesar_preparacion(delta: float) -> void:
+	if not is_instance_valid(_player) or not _player.is_alive:
+		_cancelar_preparacion("jugador_no_disponible")
+		return
+	var interrupciones: Dictionary = _preparacion.get("interrupciones", {})
+	if bool(interrupciones.get("movimiento", false)) and _player.global_position.distance_squared_to(_ultima_posicion_jugador) > 1.0:
+		_cancelar_preparacion("movimiento")
+		return
+	_ultima_posicion_jugador = _player.global_position
+	var objetivo := _obtener_objetivo_preparado()
+	if bool(_preparacion.get("requiere_objetivo", false)) and not is_instance_valid(objetivo):
+		if bool(interrupciones.get("objetivo_perdido", true)):
+			_cancelar_preparacion("objetivo_perdido")
+			return
+	var motivo := _evaluar_condiciones(_preparacion.get("don", {}).get("condiciones", {}), objetivo)
+	if not motivo.is_empty() and bool(interrupciones.get("condiciones_perdidas", true)):
+		_cancelar_preparacion("condiciones_perdidas")
+		feedback.emit(motivo)
+		return
+	var transcurrido := float(_preparacion.get("tiempo", 0.0)) + maxf(delta, 0.0)
+	_preparacion["tiempo"] = transcurrido
+	var activacion: Dictionary = _preparacion.get("don", {}).get("activacion", {})
+	if transcurrido >= maxf(float(activacion.get("confirmacion_timeout_s", 15.0)), 1.0):
+		_cancelar_preparacion("tiempo_agotado")
+
+
+func seleccionar_objetivo_manual() -> bool:
+	if _objetivo_pendiente.is_empty() or not is_instance_valid(_player):
+		return false
+	var camera := get_viewport().get_camera_2d()
+	var posicion := camera.get_global_mouse_position() if camera != null else get_viewport().get_mouse_position()
+	var mejor: Entity = null
+	var distancia_mejor := 30.0
+	for candidato in get_tree().get_nodes_in_group("damageable"):
+		if not candidato is Entity or candidato is Player or candidato is Garumi:
+			continue
+		var entidad := candidato as Entity
+		if not is_instance_valid(entidad) or not entidad.is_alive:
+			continue
+		var distancia := posicion.distance_to(entidad.global_position)
+		if distancia <= distancia_mejor:
+			mejor = entidad
+			distancia_mejor = distancia
+	if mejor == null:
+		feedback.emit("No hay un objetivo válido en ese punto.")
+		return false
+	var don: Dictionary = _objetivo_pendiente.get("don", {}).duplicate(true)
+	_objetivo_pendiente.clear()
+	_ejecutar_don_resuelto(don, mejor)
+	return true
+
+
+func tiene_objetivo_pendiente() -> bool:
+	return not _objetivo_pendiente.is_empty()
+
+
+func _confirmar_preparacion() -> void:
+	if _preparacion.is_empty():
+		return
+	var don: Dictionary = _preparacion.get("don", {}).duplicate(true)
+	var efectos: Array[Dictionary] = _copiar_array_diccionarios(_preparacion.get("efectos", []))
+	var objetivo := _obtener_objetivo_preparado()
+	if bool(_preparacion.get("requiere_objetivo", false)) and not is_instance_valid(objetivo):
+		feedback.emit("El objetivo preparado ya no está disponible.")
+		_cancelar_preparacion("objetivo_perdido")
+		return
+	_preparacion.clear()
+	_ejecutar_accion_inmediata(don, objetivo, efectos, true)
+
+
+func _preparar_don(don: Dictionary, objetivo: Node) -> bool:
+	var efectos := _obtener_composicion(str(don.get("id", "")))
+	if not _validar_efectos(efectos, don, objetivo):
+		feedback.emit("La configuración del Don contiene un efecto no disponible.")
+		return false
+	var motivo := _evaluar_condiciones(don.get("condiciones", {}), objetivo)
+	if not motivo.is_empty():
+		feedback.emit(motivo)
+		return false
+	_preparacion = {
+		"don": don.duplicate(true),
+		"efectos": efectos,
+		"objetivo_ref": weakref(objetivo) if is_instance_valid(objetivo) else null,
+		"requiere_objetivo": _requiere_objetivo(efectos),
+		"interrupciones": (don.get("interrupciones", {}) as Dictionary).duplicate(true),
+		"tiempo": 0.0
+	}
+	_ultima_posicion_jugador = _player.global_position
+	feedback.emit("Don preparado. Pulsa Enter para confirmar o Esc para cancelar.")
+	return true
+
+
+func _obtener_objetivo_preparado() -> Node:
+	var referencia: Variant = _preparacion.get("objetivo_ref")
+	if referencia is WeakRef:
+		return (referencia as WeakRef).get_ref() as Node
+	return null
+
+
+func _cancelar_preparacion(motivo: String) -> void:
+	if _preparacion.is_empty():
+		return
+	var don: Dictionary = _preparacion.get("don", {})
+	don_interrumpido.emit(str(don.get("id", "")), motivo)
+	_preparacion.clear()
+
+
+func _cancelar_objetivo_pendiente(motivo: String) -> void:
+	if _objetivo_pendiente.is_empty():
+		return
+	var don: Dictionary = _objetivo_pendiente.get("don", {})
+	don_interrumpido.emit(str(don.get("id", "")), motivo)
+	_objetivo_pendiente.clear()
 
 
 func _notification(what: int) -> void:
@@ -283,7 +437,7 @@ func obtener_cooldown_restante(don_id: String) -> float:
 
 
 func ejecutar_espacio(espacio: int, objetivo: Node = null) -> bool:
-	if not _canalizacion.is_empty():
+	if not _canalizacion.is_empty() or not _preparacion.is_empty() or not _objetivo_pendiente.is_empty():
 		return false
 	var don := obtener_don_en_espacio(espacio)
 	if don.is_empty():
@@ -295,22 +449,48 @@ func ejecutar_espacio(espacio: int, objetivo: Node = null) -> bool:
 	if str(don.get("estado", "")) != "publicado":
 		feedback.emit("Este Don no está disponible.")
 		return false
+	var restante := obtener_cooldown_restante(str(don.get("id", "")))
+	if restante > 0.0:
+		feedback.emit("Don en recuperación: %.1f s." % restante)
+		return false
+	var objetivos_variant: Variant = don.get("objetivos", {})
+	var objetivos: Dictionary = objetivos_variant as Dictionary if objetivos_variant is Dictionary else {}
+	if not is_instance_valid(objetivo) and str(objetivos.get("seleccion", "automatica")) in ["manual", "manual_confirmada"]:
+		_objetivo_pendiente = {
+			"don": don.duplicate(true),
+			"interrupciones": (don.get("interrupciones", {}) as Dictionary).duplicate(true),
+			"tiempo": 0.0
+		}
+		_ultima_posicion_jugador = _player.global_position
+		feedback.emit("Selecciona un objetivo.")
+		return true
 	if not is_instance_valid(objetivo):
 		objetivo = _resolver_objetivo(don)
+	return _ejecutar_don_resuelto(don, objetivo)
+
+
+func _ejecutar_don_resuelto(don: Dictionary, objetivo: Node) -> bool:
 	var restante := obtener_cooldown_restante(str(don.get("id", "")))
 	if restante > 0.0:
 		feedback.emit("Don en recuperación: %.1f s." % restante)
 		return false
 	var modalidad := str(don.get("modalidad", "instantanea"))
 	if modalidad == "canalizada":
-		return _iniciar_canalizacion(espacio, don, objetivo)
+		return _iniciar_canalizacion(1, don, objetivo)
+	if modalidad == "preparada":
+		return _preparar_don(don, objetivo)
 	return _ejecutar_accion_inmediata(don, objetivo)
 
 
-func _ejecutar_accion_inmediata(don: Dictionary, objetivo: Node) -> bool:
+func _ejecutar_accion_inmediata(
+	don: Dictionary,
+	objetivo: Node,
+	efectos_override: Array[Dictionary] = [],
+	usar_override: bool = false
+) -> bool:
 	if not is_instance_valid(_player) or not _player.is_alive:
 		return false
-	var efectos := _obtener_composicion(str(don.get("id", "")))
+	var efectos := efectos_override if usar_override else _obtener_composicion(str(don.get("id", "")))
 	if not _validar_efectos(efectos, don, objetivo):
 		feedback.emit("La configuración del Don contiene un efecto no disponible.")
 		return false
@@ -436,15 +616,24 @@ func _ejecutar_pulso_canalizado(objetivo: Node) -> bool:
 
 
 func interrumpir(motivo: String) -> void:
-	if _canalizacion.is_empty():
-		return
-	var interrupciones: Dictionary = _canalizacion.get("interrupciones", {})
-	if bool(interrupciones.get(motivo, false)):
-		_cancelar_canalizacion(motivo)
+	if not _canalizacion.is_empty():
+		var interrupciones_canal: Dictionary = _canalizacion.get("interrupciones", {})
+		if bool(interrupciones_canal.get(motivo, false)):
+			_cancelar_canalizacion(motivo)
+	if not _preparacion.is_empty():
+		var interrupciones_preparacion: Dictionary = _preparacion.get("interrupciones", {})
+		if bool(interrupciones_preparacion.get(motivo, false)):
+			_cancelar_preparacion(motivo)
+	if not _objetivo_pendiente.is_empty():
+		var interrupciones_objetivo: Dictionary = _objetivo_pendiente.get("interrupciones", {})
+		if bool(interrupciones_objetivo.get(motivo, false)):
+			_cancelar_objetivo_pendiente(motivo)
 
 
 func cancelar_canalizacion() -> void:
 	_cancelar_canalizacion("cancelacion_manual")
+	_cancelar_preparacion("cancelacion_manual")
+	_cancelar_objetivo_pendiente("cancelacion_manual")
 
 
 func _cancelar_canalizacion(motivo: String) -> void:
