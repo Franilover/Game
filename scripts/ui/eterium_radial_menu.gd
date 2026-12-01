@@ -89,62 +89,24 @@ func _input(event: InputEvent) -> void:
 	if event is not InputEventKey:
 		return
 	var tecla := event as InputEventKey
-	var es_espacio := tecla.keycode == KEY_SPACE or tecla.physical_keycode == KEY_SPACE
+	var es_h := tecla.keycode == KEY_H or tecla.physical_keycode == KEY_H
 
-	# En Saltus, ESPACIO queda libre para saltar. H concentra Eterium y
-	# CTRL+H activa el minijuego de curación por pulsaciones.
-	if _esta_en_saltus():
-		if es_espacio:
-			return
-		var es_h := tecla.keycode == KEY_H or tecla.physical_keycode == KEY_H
-		if not es_h:
-			return
-		if tecla.pressed:
-			if tecla.ctrl_pressed:
-				if _estado_minijuego != "curacion":
-					_iniciar_minijuego_curacion()
-				if _estado_minijuego == "curacion":
-					_registrar_toque_curacion()
-			elif not tecla.echo:
-				_al_presionar_espacio()
-		else:
-			_al_soltar_espacio()
-		get_viewport().set_input_as_handled()
+	# ESPACIO pertenece exclusivamente al salto del jugador.
+	# H concentra Eterium y CTRL+H inicia la curación; así este menú
+	# nunca captura ni consume la tecla de salto.
+	if not es_h:
 		return
-	if es_espacio:
-		if tecla.pressed and not tecla.echo:
+	if tecla.pressed:
+		if tecla.ctrl_pressed:
+			if _estado_minijuego != "curacion":
+				_iniciar_minijuego_curacion()
 			if _estado_minijuego == "curacion":
 				_registrar_toque_curacion()
-			elif tecla.ctrl_pressed:
-				_iniciar_minijuego_curacion()
-				if _estado_minijuego == "curacion":
-					_registrar_toque_curacion()
-			else:
-				_al_presionar_espacio()
-		elif not tecla.pressed:
-			_al_soltar_espacio()
-		get_viewport().set_input_as_handled()
-		return
-	if not tecla.pressed or tecla.echo:
-		return
-	if _estado_minijuego == "concentracion":
-		if tecla.keycode == KEY_ESCAPE:
-			_al_soltar_espacio()
-		get_viewport().set_input_as_handled()
-		return
-	if _admin_abierto() or _otra_interfaz_abierta():
-		if visible_menu:
-			_cerrar()
-		return
-	if visible_menu:
-		if tecla.keycode >= KEY_1 and tecla.keycode <= KEY_3:
-			_seleccionar(tecla.keycode - KEY_1)
-			get_viewport().set_input_as_handled()
-			return
-		if tecla.keycode == KEY_ESCAPE:
-			_cerrar()
-			get_viewport().set_input_as_handled()
-
+		elif not tecla.echo:
+			_al_presionar_espacio()
+	else:
+		_al_soltar_espacio()
+	get_viewport().set_input_as_handled()
 
 func _esta_en_saltus() -> bool:
 	var gestor := get_tree().get_first_node_in_group("zone_manager")
@@ -167,7 +129,7 @@ func _process(delta: float) -> void:
 	if _estado_minijuego == "concentracion" and _espacio_pulsado:
 		_tiempo_sostenido += delta
 		_minijuego_barra.value = minf(100.0, _tiempo_sostenido / TIEMPO_CONCENTRACION * 100.0)
-		_actualizar_panel_minijuego("CONCENTRANDO", "Mantén %s para recuperar Eterium." % ("H" if _esta_en_saltus() else "ESPACIO"))
+		_actualizar_panel_minijuego("CONCENTRANDO", "Mantén %s para recuperar Eterium." % ("H" if _esta_en_saltus() else "H"))
 		if _tiempo_sostenido >= TIEMPO_CONCENTRACION:
 			_completar_meditacion()
 	_actualizar_indicador_tiempo()
@@ -190,7 +152,7 @@ func _al_presionar_espacio() -> void:
 	_espacio_pulsado = true
 	_tiempo_sostenido = 0.0
 	_mostrar_minijuego()
-	_actualizar_panel_minijuego("CONCENTRANDO", "Mantén ESPACIO para recuperar Eterium.")
+	_actualizar_panel_minijuego("CONCENTRANDO", "Mantén H para recuperar Eterium.")
 	_minijuego_barra.value = 0.0
 	_minijuego_tiempo.visible = false
 
@@ -235,7 +197,7 @@ func _iniciar_minijuego_curacion() -> void:
 	_tiempo_minijuego = DURACION_CURACION
 	_toques_curacion = 0
 	_mostrar_minijuego()
-	_actualizar_panel_minijuego("Curación · 0/%d" % TOQUES_CURACION_NECESARIOS, "Pulsa %s tantas veces como puedas durante 5 segundos." % ("H" if _esta_en_saltus() else "ESPACIO"))
+	_actualizar_panel_minijuego("Curación · 0/%d" % TOQUES_CURACION_NECESARIOS, "Pulsa %s tantas veces como puedas durante 5 segundos." % ("H" if _esta_en_saltus() else "H"))
 	_minijuego_barra.value = 0.0
 	_minijuego_tiempo.visible = true
 	_minijuego_tiempo.value = 100.0
@@ -248,7 +210,7 @@ func _registrar_toque_curacion() -> void:
 	_minijuego_barra.value = float(_toques_curacion) / float(TOQUES_CURACION_NECESARIOS) * 100.0
 	_actualizar_panel_minijuego(
 		"Curación · %d/%d" % [_toques_curacion, TOQUES_CURACION_NECESARIOS],
-		"Pulsa %s hasta completar la barra." % ("H" if _esta_en_saltus() else "ESPACIO")
+		"Pulsa %s hasta completar la barra." % ("H" if _esta_en_saltus() else "H")
 	)
 	if _toques_curacion >= TOQUES_CURACION_NECESARIOS:
 		_completar_curacion()
@@ -273,7 +235,7 @@ func _iniciar_meditacion_desde_menu() -> void:
 	_espacio_pulsado = false
 	_minijuego_tiempo.visible = false
 	_mostrar_minijuego()
-	_actualizar_panel_minijuego("MEDITAR", "Mantén ESPACIO durante 4 segundos para recuperar Eterium.")
+	_actualizar_panel_minijuego("MEDITAR", "Mantén H durante 4 segundos para recuperar Eterium.")
 
 
 func _completar_curacion() -> void:
