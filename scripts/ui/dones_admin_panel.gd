@@ -23,6 +23,7 @@ var _columna_lista: VBoxContainer
 var _columna_detalle: VBoxContainer
 var _scroll_lista: ScrollContainer
 var _scroll_detalle: ScrollContainer
+var _separador_columnas: VSeparator
 
 
 func _ready() -> void:
@@ -59,12 +60,15 @@ func abrir(jugador: Player = null) -> void:
 
 func _crear_interfaz() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	add_theme_constant_override("separation", 6)
+	var layout := VBoxContainer.new()
+	layout.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	layout.add_theme_constant_override("separation", 6)
+	add_child(layout)
 
 	# Barra superior: título y acciones de autoría, separadas del catálogo.
 	var encabezado := HBoxContainer.new()
 	encabezado.add_theme_constant_override("separation", 6)
-	add_child(encabezado)
+	layout.add_child(encabezado)
 
 	var titulo := _crear_etiqueta("DONES")
 	titulo.add_theme_color_override("font_color", Color("#D8C39D"))
@@ -80,14 +84,14 @@ func _crear_interfaz() -> void:
 	encabezado.add_child(_boton_categoria)
 
 	var divisor := HSeparator.new()
-	add_child(divisor)
+	layout.add_child(divisor)
 
 	_columnas = BoxContainer.new()
 	_columnas.vertical = false
 	_columnas.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_columnas.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_columnas.add_theme_constant_override("separation", 8)
-	add_child(_columnas)
+	layout.add_child(_columnas)
 
 	_columna_lista = VBoxContainer.new()
 	_columna_lista.custom_minimum_size = Vector2(150, 0)
@@ -115,8 +119,8 @@ func _crear_interfaz() -> void:
 	_lista.add_theme_constant_override("separation", 3)
 	_scroll_lista.add_child(_lista)
 
-	var separador := VSeparator.new()
-	_columnas.add_child(separador)
+	_separador_columnas = VSeparator.new()
+	_columnas.add_child(_separador_columnas)
 
 	_columna_detalle = VBoxContainer.new()
 	_columna_detalle.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -162,6 +166,7 @@ func _ajustar_distribucion() -> void:
 		return
 	var compacto := size.x < 540.0
 	_columnas.vertical = compacto
+	_separador_columnas.visible = not compacto
 	if compacto:
 		_columna_lista.custom_minimum_size = Vector2(0, 118)
 		_columna_lista.size_flags_stretch_ratio = 0.32
