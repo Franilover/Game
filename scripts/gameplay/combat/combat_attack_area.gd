@@ -72,7 +72,8 @@ func _obtener_centro_sprite_local(actor: Node) -> Vector2:
 		sprite = actor.get_node_or_null("Sprite2D") as Sprite2D
 	if sprite == null:
 		return Vector2.ZERO
-	return to_local(sprite.global_position)
+	var actor_2d := actor as Node2D
+	return actor_2d.to_local(sprite.global_position)
 
 
 func _physics_process(_delta: float) -> void:
