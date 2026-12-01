@@ -9,7 +9,7 @@ func _initialize() -> void:
 
 
 func _run() -> void:
-	var visual := VISUAL_SCRIPT.new() as WorldTerrainVisual
+	var visual: WorldTerrainVisual = VISUAL_SCRIPT.new() as WorldTerrainVisual
 	root.add_child(visual)
 	visual.configurar(32)
 
