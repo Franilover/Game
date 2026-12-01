@@ -4,6 +4,7 @@ class_name SettingsPanel
 signal closed
 
 const PIXEL_UI_THEME = preload("res://scripts/ui/pixel_ui_theme.gd")
+const MENU_LAYOUT = preload("res://scripts/ui/menu_layout.gd")
 const CONTROLES := [
 	{"label": "Moverse", "keys": "W · A · S · D / FLECHAS"},
 	{"label": "Correr", "keys": "CTRL"},
@@ -36,6 +37,7 @@ func _ready() -> void:
 	_aplicar_fondos_button()
 	get_viewport().size_changed.connect(_ajustar_panel_a_pantalla)
 	_ajustar_panel_a_pantalla()
+	MENU_LAYOUT.vigilar_panel_centrado(_panel, 16.0)
 
 
 func _construir_interfaz() -> void:
