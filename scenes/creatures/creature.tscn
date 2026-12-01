@@ -4,7 +4,7 @@
 [ext_resource type="Script" uid="uid://bwgq314aiqc4" path="res://scripts/creatures/creature_movement.gd" id="2_movement"]
 [ext_resource type="Script" uid="uid://ccnmq5tlsefij" path="res://scripts/creatures/creature_ai.gd" id="3_ai"]
 [sub_resource type="CircleShape2D" id="CircleShape2D_creature"]
-radius = 15.0
+radius = 12.0
 
 [node name="Creature" type="CharacterBody2D" unique_id=1852558503]
 collision_layer = 2
@@ -15,7 +15,7 @@ script = ExtResource("1_creature")
 position = Vector2(0, -16)
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=262902508]
-position = Vector2(0, -12)
+position = Vector2(0, -14)
 shape = SubResource("CircleShape2D_creature")
 
 [node name="CreatureMovement" type="Node" parent="." unique_id=1803865840]
