@@ -367,7 +367,7 @@ func _crear_selector_dones_inventario() -> void:
 		return
 
 	var affinity_label := Label.new()
-	affinity_label.text = "Afinidad"
+	affinity_label.text = "Tipo de Don"
 	affinity_label.add_theme_font_size_override("font_size", 10)
 	affinity_label.add_theme_color_override("font_color", Color(0.9, 0.79, 0.58, 1.0))
 	right_panel.add_child(affinity_label)
