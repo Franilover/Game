@@ -549,6 +549,31 @@ func _guardar_definicion() -> void:
 	if payload["clave"].is_empty() or payload["nombre"].is_empty():
 		_estado.text = "La clave y el nombre son obligatorios."
 		return
+	if str(payload.get("estado", "")) == "publicado":
+		var coste: Dictionary = payload.get("coste", {})
+		var modelo := str(coste.get("modelo", "total"))
+		var max_pulsos := maxi(int((payload.get("activacion", {}) as Dictionary).get("max_pulsos", 1)), 1)
+		var coste_total := 0
+		match modelo:
+			"total":
+				coste_total = maxi(int(coste.get("total", coste.get("eterium", 0))), 0)
+			"por_pulso":
+				coste_total = maxi(int(coste.get("por_pulso", 0)), 0) * max_pulsos
+			"hibrido":
+				coste_total = maxi(int(coste.get("inicial", 0)), 0) + maxi(int(coste.get("por_pulso", 0)), 0) * max_pulsos
+			_:
+				_estado.text = "El modelo de coste no es válido."
+				return
+		if coste_total <= 0:
+			_estado.text = "Un Don publicado debe consumir Eterium."
+			return
+		var composicion_disponible: Array[Dictionary] = []
+		for efecto in _system.obtener_catalogo().get("composicion", []):
+			if efecto is Dictionary and str((efecto as Dictionary).get("don_id", "")) == _don_id:
+				composicion_disponible.append(efecto)
+		if _don_id.is_empty() or composicion_disponible.is_empty():
+			_estado.text = "Añade y guarda al menos un efecto funcional antes de publicar el Don."
+			return
 	_repository.admin_guardar_don(_don_id, payload)
 	_estado.text = "Guardando definición en Supabase..."
 
