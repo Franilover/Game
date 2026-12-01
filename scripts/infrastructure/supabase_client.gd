@@ -170,8 +170,10 @@ func _crear_headers() -> PackedStringArray:
 	if _auth == null:
 		return PackedStringArray()
 
+	var token := _auth.access_token if _auth.esta_autenticado() else _auth.SUPABASE_PUBLISHABLE_KEY
 	return PackedStringArray([
 		"apikey: " + _auth.SUPABASE_PUBLISHABLE_KEY,
+		"Authorization: Bearer " + token,
 		"Content-Type: application/json",
 		"Accept: application/json"
 	])
