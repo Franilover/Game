@@ -156,6 +156,11 @@ func _input(event: InputEvent) -> void:
 	if not tecla.pressed or tecla.echo:
 		return
 
+	# El selector Q/E tiene prioridad: 1–6 deben elegir objetos, nunca Dones.
+	for hud in get_tree().get_nodes_in_group("hud"):
+		if is_instance_valid(hud) and hud.has_method("esta_selector_mano_abierto") and bool(hud.call("esta_selector_mano_abierto")):
+			return
+
 	# Las teclas de los espacios se resuelven directamente desde el evento
 	# físico. No dependemos de Input.is_action_just_pressed(), cuyo estado
 	# puede perderse si otro controlador procesa el frame antes del autoload.
