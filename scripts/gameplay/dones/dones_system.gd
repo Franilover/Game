@@ -781,6 +781,17 @@ func _obtener_composicion(don_id: String) -> Array[Dictionary]:
 	return resultado
 
 
+func validar_composicion_publicable(efectos: Array[Dictionary], don: Dictionary) -> bool:
+	if efectos.is_empty() and str(don.get("comportamiento_especial", "")).strip_edges().is_empty():
+		return false
+	for efecto in efectos:
+		var clave := str(efecto.get("efecto_clave", "")).strip_edges()
+		if clave.is_empty() or not _comportamientos.has(clave):
+			return false
+	var especial := str(don.get("comportamiento_especial", "")).strip_edges()
+	return especial.is_empty() or _comportamientos.has("especial:" + especial)
+
+
 func _validar_efectos(efectos: Array[Dictionary], don: Dictionary, objetivo: Node) -> bool:
 	if efectos.is_empty() and str(don.get("comportamiento_especial", "")).is_empty():
 		return false
