@@ -1,15 +1,20 @@
 extends CanvasLayer
 class_name DonesSelectorView
+## Selector único y compacto: tipo, afinidad y Dones en una sola ventana.
 
 const PIXEL_UI_THEME: Script = preload("res://scripts/ui/pixel_ui_theme.gd")
+const TAM_ICONO := Vector2(30.0, 30.0)
+const COLUMNAS := 4
 
 var _system: DonesSystemService = null
-var _overlay: ColorRect
 var _panel: PanelContainer
-var _centrado: CenterContainer
 var _contenido: VBoxContainer
-var _modo: String = ""
-var _espacio_objetivo: int = 0
+var _rejilla_tipos: GridContainer
+var _rejilla_categorias: GridContainer
+var _rejilla_dones: GridContainer
+var _rejilla_espacios: GridContainer
+var _espacio_objetivo: int = 1
+var _actualizando: bool = false
 
 
 func _ready() -> void:
@@ -24,10 +29,12 @@ func configurar(system: DonesSystemService) -> void:
 	_system = system
 	if not is_instance_valid(_system):
 		return
-	if not _system.selector_tipos_solicitado.is_connected(_abrir_tipos):
-		_system.selector_tipos_solicitado.connect(_abrir_tipos)
-	if not _system.selector_general_solicitado.is_connected(_abrir_general):
-		_system.selector_general_solicitado.connect(_abrir_general)
+	for senal in [
+		"selector_tipos_solicitado",
+		"selector_general_solicitado"
+	]:
+		if not _system.is_connected(senal, _abrir):
+			_system.connect(senal, _abrir)
 	if not _system.selector_espacio_solicitado.is_connected(_abrir_espacio):
 		_system.selector_espacio_solicitado.connect(_abrir_espacio)
 	if not _system.estado_actualizado.is_connected(_al_estado_actualizado):
@@ -35,36 +42,21 @@ func configurar(system: DonesSystemService) -> void:
 
 
 func _crear_estructura() -> void:
-	_overlay = ColorRect.new()
-	_overlay.name = "Sombra"
-	_overlay.color = Color(0.02, 0.02, 0.02, 0.62)
-	_overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	_overlay.mouse_filter = Control.MOUSE_FILTER_STOP
-	add_child(_overlay)
-
-	_centrado = CenterContainer.new()
-	_centrado.name = "Centrado"
-	_centrado.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	_centrado.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_overlay.add_child(_centrado)
-
 	_panel = PanelContainer.new()
-	_panel.name = "SelectorDones"
-	_panel.custom_minimum_size = Vector2(380.0, 300.0)
+	_panel.name = "SelectorDonesCompacto"
+	_panel.custom_minimum_size = Vector2(320.0, 0.0)
 	_panel.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	_panel.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	_panel.add_theme_stylebox_override("panel", PIXEL_UI_THEME.button_surface_style())
-	_centrado.add_child(_panel)
+	add_child(_panel)
 
 	var margen := MarginContainer.new()
-	margen.add_theme_constant_override("margin_left", 10)
-	margen.add_theme_constant_override("margin_top", 8)
-	margen.add_theme_constant_override("margin_right", 10)
-	margen.add_theme_constant_override("margin_bottom", 8)
+	for lado in ["left", "top", "right", "bottom"]:
+		margen.add_theme_constant_override("margin_" + lado, 7 if lado in ["left", "right"] else 6)
 	_panel.add_child(margen)
 
 	_contenido = VBoxContainer.new()
-	_contenido.add_theme_constant_override("separation", 6)
+	_contenido.add_theme_constant_override("separation", 5)
 	margen.add_child(_contenido)
 
 
@@ -73,26 +65,19 @@ func _ajustar_panel() -> void:
 		return
 	var viewport_size: Vector2 = get_viewport().get_visible_rect().size
 	_panel.custom_minimum_size = Vector2(
-		maxf(220.0, minf(380.0, viewport_size.x - 24.0)),
-		maxf(180.0, minf(340.0, viewport_size.y - 24.0))
+		clampf(viewport_size.x - 24.0, 280.0, 420.0),
+		0.0
 	)
+	_panel.position = (viewport_size - _panel.size) * 0.5
 
 
-func _abrir_tipos() -> void:
-	_modo = "tipos"
-	_espacio_objetivo = 0
-	_mostrar()
-
-
-func _abrir_general() -> void:
-	_modo = "general"
-	_espacio_objetivo = 0
+func _abrir() -> void:
+	_espacio_objetivo = clampi(_espacio_objetivo, 1, 3)
 	_mostrar()
 
 
 func _abrir_espacio(espacio: int) -> void:
-	_modo = "espacio"
-	_espacio_objetivo = espacio
+	_espacio_objetivo = clampi(espacio, 1, 3)
 	_mostrar()
 
 
@@ -107,8 +92,6 @@ func _mostrar() -> void:
 func _cerrar() -> void:
 	visible = false
 	remove_from_group("modal_ui")
-	_modo = ""
-	_espacio_objetivo = 0
 
 
 func _input(event: InputEvent) -> void:
@@ -126,135 +109,167 @@ func _al_estado_actualizado() -> void:
 
 
 func _refrescar() -> void:
+	if _actualizando or not is_instance_valid(_contenido):
+		return
+	_actualizando = true
 	for hijo in _contenido.get_children():
 		hijo.queue_free()
-	var encabezado := HBoxContainer.new()
-	_contenido.add_child(encabezado)
-	var titulo := Label.new()
-	titulo.text = "DONES"
-	titulo.add_theme_font_size_override("font_size", 13)
-	titulo.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	encabezado.add_child(titulo)
-	var cerrar := _crear_boton("Cerrar", _cerrar)
-	cerrar.custom_minimum_size = Vector2(62, 24)
-	encabezado.add_child(cerrar)
 
-	if _modo == "tipos":
-		_crear_lista_tipos()
-		return
-	_crear_lista_tipos_compacta()
-	_crear_lista_categorias()
-	if _modo == "general":
-		_crear_espacios()
-		return
-	_crear_lista_dones()
-
-
-func _crear_lista_tipos() -> void:
-	var etiqueta := _crear_etiqueta("Selecciona el tipo de magia")
-	_contenido.add_child(etiqueta)
-	for tipo in _system.obtener_tipos():
-		var id := str(tipo.get("id", ""))
-		var boton := _crear_boton(str(tipo.get("nombre", id)), func() -> void:
-			_system.cambiar_tipo(id)
-			_modo = "general"
+	var barra := HBoxContainer.new()
+	barra.add_theme_constant_override("separation", 4)
+	_contenido.add_child(barra)
+	var espacios_label := _crear_etiqueta("ESPACIO")
+	barra.add_child(espacios_label)
+	for espacio in range(1, 4):
+		var don_actual := _system.obtener_don_en_espacio(espacio)
+		var nombre := str(don_actual.get("nombre", "—"))
+		var boton_espacio := _crear_boton(str(espacio), func() -> void:
+			_espacio_objetivo = espacio
 			_refrescar()
 		)
-		_contenido.add_child(boton)
+		boton_espacio.custom_minimum_size = Vector2(30, 25)
+		boton_espacio.toggle_mode = true
+		boton_espacio.button_pressed = _espacio_objetivo == espacio
+		boton_espacio.tooltip_text = nombre
+		barra.add_child(boton_espacio)
+	barra.add_child(_crear_boton("×", _cerrar))
 
-
-func _crear_lista_tipos_compacta() -> void:
-	var fila := HBoxContainer.new()
-	fila.add_theme_constant_override("separation", 4)
-	_contenido.add_child(fila)
+	_contenido.add_child(_crear_etiqueta("TIPO"))
+	_rejilla_tipos = _crear_rejilla()
+	_contenido.add_child(_rejilla_tipos)
 	for tipo in _system.obtener_tipos():
 		var id := str(tipo.get("id", ""))
 		var boton := _crear_boton(str(tipo.get("nombre", id)), func() -> void:
 			_system.cambiar_tipo(id)
 			_refrescar()
 		)
-		boton.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		fila.add_child(boton)
+		boton.button_pressed = id == _system.obtener_tipo_activo()
+		boton.toggle_mode = true
+		_rejilla_tipos.add_child(boton)
 
-
-func _crear_lista_categorias() -> void:
-	var lista := GridContainer.new()
-	lista.columns = 3
-	lista.add_theme_constant_override("h_separation", 4)
-	lista.add_theme_constant_override("v_separation", 4)
-	_contenido.add_child(lista)
+	_contenido.add_child(_crear_etiqueta("ORIS / ELEMENTOS"))
+	_rejilla_categorias = _crear_rejilla()
+	_contenido.add_child(_rejilla_categorias)
 	for categoria in _system.obtener_categorias(_system.obtener_tipo_activo()):
 		var id := str(categoria.get("id", ""))
-		var boton := _crear_boton(str(categoria.get("nombre", id)), func() -> void:
-			_system.cambiar_categoria(id)
-			_refrescar()
+		var boton := _crear_boton_con_icono(
+			str(categoria.get("nombre", id)),
+			_obtener_icono_categoria(categoria),
+			func() -> void:
+				_system.cambiar_categoria(id)
+				_refrescar()
 		)
-		boton.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		lista.add_child(boton)
+		boton.button_pressed = id == _system.obtener_categoria_activa()
+		boton.toggle_mode = true
+		_rejilla_categorias.add_child(boton)
 
-
-func _crear_espacios() -> void:
-	_contenido.add_child(_crear_etiqueta("Espacios de la categoría"))
-	var fila := HBoxContainer.new()
-	fila.add_theme_constant_override("separation", 4)
-	_contenido.add_child(fila)
-	for espacio in range(1, 4):
-		var don: Dictionary = _system.obtener_don_en_espacio(espacio)
-		var nombre := str(don.get("nombre", "Vacío"))
-		var boton := _crear_boton(str(espacio) + " · " + nombre, func() -> void:
-			_espacio_objetivo = espacio
-			_modo = "espacio"
-			_refrescar()
-		)
-		boton.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		fila.add_child(boton)
-	_contenido.add_child(_crear_etiqueta("Selecciona un espacio para cambiar su Don."))
-
-
-func _crear_lista_dones() -> void:
-	var titulo := "Selecciona el Don para el espacio %d" % _espacio_objetivo
-	_contenido.add_child(_crear_etiqueta(titulo))
+	_contenido.add_child(_crear_etiqueta("DONES"))
 	var scroll := ScrollContainer.new()
+	scroll.custom_minimum_size = Vector2(0, 92)
 	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	_contenido.add_child(scroll)
-	var lista := VBoxContainer.new()
-	lista.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	scroll.add_child(lista)
-	var cantidad := 0
+	_rejilla_dones = _crear_rejilla()
+	_rejilla_dones.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	scroll.add_child(_rejilla_dones)
+
+	var disponibles := 0
 	for don in _system.obtener_dones(_system.obtener_categoria_activa()):
 		var don_id := str(don.get("id", ""))
 		if not _system.esta_aprendido(don_id):
 			continue
-		cantidad += 1
-		var boton := _crear_boton(str(don.get("nombre", don_id)), func() -> void:
-			_system.asignar_espacio(_espacio_objetivo, don_id)
-			_cerrar()
+		disponibles += 1
+		var boton := _crear_boton_con_icono(
+			str(don.get("nombre", don_id)),
+			_obtener_icono_don(don),
+			func() -> void:
+				_system.asignar_espacio(_espacio_objetivo, don_id)
+				_cerrar()
 		)
-		lista.add_child(boton)
-	if cantidad == 0:
-		lista.add_child(_crear_etiqueta("No hay Dones aprendidos en esta categoría."))
-	var vaciar := _crear_boton("Vaciar espacio", func() -> void:
-		_system.asignar_espacio(_espacio_objetivo, "")
-		_cerrar()
-	)
-	_contenido.add_child(vaciar)
+		_rejilla_dones.add_child(boton)
+	if disponibles == 0:
+		_rejilla_dones.add_child(_crear_etiqueta("Sin Dones aprendidos en esta afinidad."))
+
+	_actualizando = false
+	call_deferred("_ajustar_panel")
+
+
+func _crear_rejilla() -> GridContainer:
+	var rejilla := GridContainer.new()
+	rejilla.columns = COLUMNAS
+	rejilla.add_theme_constant_override("h_separation", 4)
+	rejilla.add_theme_constant_override("v_separation", 4)
+	rejilla.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	return rejilla
 
 
 func _crear_etiqueta(texto: String) -> Label:
 	var etiqueta := Label.new()
 	etiqueta.text = texto
-	etiqueta.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	etiqueta.add_theme_font_size_override("font_size", 10)
+	etiqueta.add_theme_font_size_override("font_size", 9)
+	etiqueta.add_theme_color_override("font_color", Color("#D8C39D"))
 	return etiqueta
 
 
 func _crear_boton(texto: String, callback: Callable) -> Button:
 	var boton := Button.new()
 	boton.text = texto
-	boton.custom_minimum_size = Vector2(0, 26)
+	boton.custom_minimum_size = Vector2(0, 25)
 	boton.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	boton.add_theme_font_size_override("font_size", 10)
+	boton.add_theme_font_size_override("font_size", 9)
 	boton.pressed.connect(callback)
 	PIXEL_UI_THEME.apply(boton, false)
 	return boton
+
+
+func _crear_boton_con_icono(texto: String, ruta_icono: String, callback: Callable) -> Button:
+	var boton := _crear_boton(texto, callback)
+	boton.custom_minimum_size = Vector2(68, 54)
+	boton.clip_text = true
+	if not ruta_icono.is_empty() and ResourceLoader.exists(ruta_icono):
+		var textura := load(ruta_icono) as Texture2D
+		if textura != null:
+			var columna := VBoxContainer.new()
+			columna.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			columna.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+			columna.alignment = BoxContainer.ALIGNMENT_CENTER
+			columna.add_theme_constant_override("separation", 1)
+			var icono := TextureRect.new()
+			icono.texture = textura
+			icono.custom_minimum_size = TAM_ICONO
+			icono.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+			icono.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+			icono.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+			columna.add_child(icono)
+			var nombre := Label.new()
+			nombre.text = texto
+			nombre.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+			nombre.add_theme_font_size_override("font_size", 8)
+			nombre.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+			columna.add_child(nombre)
+			boton.add_child(columna)
+			boton.text = ""
+	return boton
+
+
+func _obtener_icono_categoria(categoria: Dictionary) -> String:
+	var icono := str(categoria.get("icono", "")).strip_edges()
+	if icono.begins_with("res://") and ResourceLoader.exists(icono):
+		return icono
+	var nombres := [
+		str(categoria.get("nombre", "")),
+		str(categoria.get("clave", "")),
+		str(categoria.get("referencia_id", ""))
+	]
+	for nombre in nombres:
+		var limpio := nombre.strip_edges().replace(" ", "").replace("á", "a").replace("é", "e").replace("í", "i").replace("ó", "o").replace("ú", "u").replace("ñ", "n")
+		for carpeta in ["Elementos", "Oris", "Tipos"]:
+			var ruta := "res://assets/art/UI/" + carpeta + "/" + limpio + ".png"
+			if ResourceLoader.exists(ruta):
+				return ruta
+	return ""
+
+
+func _obtener_icono_don(don: Dictionary) -> String:
+	var ruta := str(don.get("icono", "")).strip_edges()
+	return ruta if ruta.begins_with("res://") and ResourceLoader.exists(ruta) else ""
