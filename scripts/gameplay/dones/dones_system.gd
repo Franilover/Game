@@ -10,6 +10,9 @@ signal categoria_cambiada(categoria_id: String)
 signal don_activado(don_id: String)
 signal don_interrumpido(don_id: String, motivo: String)
 signal feedback(mensaje: String)
+signal selector_tipos_solicitado
+signal selector_general_solicitado
+signal selector_espacio_solicitado(espacio: int)
 
 const EFECTO_DANIO := "danio_directo"
 const EFECTO_CURACION := "curacion_directa"
@@ -144,6 +147,37 @@ func obtener_dones(categoria_id: String = "") -> Array[Dictionary]:
 		if categoria_id.is_empty() or str(don.get("categoria_id", "")) == categoria_id:
 			resultado.append(don)
 	return resultado
+
+
+func puede_recibir_entrada() -> bool:
+	return is_instance_valid(_player) and not _catalogo.is_empty()
+
+
+func abrir_selector_tipos() -> void:
+	selector_tipos_solicitado.emit()
+
+
+func abrir_selector_general() -> void:
+	selector_general_solicitado.emit()
+
+
+func abrir_selector_espacio(espacio: int) -> void:
+	if espacio < 1 or espacio > 3:
+		return
+	selector_espacio_solicitado.emit(espacio)
+
+
+func cambiar_siguiente_categoria() -> bool:
+	var categorias := obtener_categorias(_tipo_activo_id)
+	if categorias.is_empty():
+		return false
+	var indice_actual := 0
+	for indice in range(categorias.size()):
+		if str(categorias[indice].get("id", "")) == _categoria_activa_id:
+			indice_actual = indice
+			break
+	var siguiente := (indice_actual + 1) % categorias.size()
+	return cambiar_categoria(str(categorias[siguiente].get("id", "")))
 
 
 func obtener_tipo_activo() -> String:
