@@ -18,6 +18,11 @@ var _auditoria: Array[Dictionary] = []
 var _es_admin: bool = false
 var _boton_nuevo: Button
 var _boton_categoria: Button
+var _columnas: BoxContainer
+var _columna_lista: VBoxContainer
+var _columna_detalle: VBoxContainer
+var _scroll_lista: ScrollContainer
+var _scroll_detalle: ScrollContainer
 
 
 func _ready() -> void:
@@ -54,51 +59,119 @@ func abrir(jugador: Player = null) -> void:
 
 func _crear_interfaz() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	var columnas := HBoxContainer.new()
-	columnas.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	columnas.add_theme_constant_override("separation", 8)
-	add_child(columnas)
+	add_theme_constant_override("separation", 6)
 
-	var columna_lista := VBoxContainer.new()
-	columna_lista.custom_minimum_size = Vector2(175, 0)
-	columna_lista.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	columna_lista.size_flags_stretch_ratio = 0.36
-	columnas.add_child(columna_lista)
+	# Barra superior: título y acciones de autoría, separadas del catálogo.
+	var encabezado := HBoxContainer.new()
+	encabezado.add_theme_constant_override("separation", 6)
+	add_child(encabezado)
 
-	_boton_nuevo = _crear_boton("Nuevo Don", _nuevo_don)
-	columna_lista.add_child(_boton_nuevo)
-	_boton_categoria = _crear_boton("Nueva categoría", _nueva_categoria)
-	columna_lista.add_child(_boton_categoria)
+	var titulo := _crear_etiqueta("DONES")
+	titulo.add_theme_color_override("font_color", Color("#D8C39D"))
+	titulo.add_theme_font_size_override("font_size", 13)
+	titulo.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	encabezado.add_child(titulo)
 
-	var scroll_lista := ScrollContainer.new()
-	scroll_lista.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	scroll_lista.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	columna_lista.add_child(scroll_lista)
+	_boton_nuevo = _crear_boton("+ NUEVO DON", _nuevo_don)
+	_boton_nuevo.custom_minimum_size = Vector2(104, 28)
+	encabezado.add_child(_boton_nuevo)
+	_boton_categoria = _crear_boton("+ CATEGORÍA", _nueva_categoria)
+	_boton_categoria.custom_minimum_size = Vector2(104, 28)
+	encabezado.add_child(_boton_categoria)
+
+	var divisor := HSeparator.new()
+	add_child(divisor)
+
+	_columnas = BoxContainer.new()
+	_columnas.vertical = false
+	_columnas.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_columnas.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_columnas.add_theme_constant_override("separation", 8)
+	add_child(_columnas)
+
+	_columna_lista = VBoxContainer.new()
+	_columna_lista.custom_minimum_size = Vector2(150, 0)
+	_columna_lista.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_columna_lista.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_columna_lista.size_flags_stretch_ratio = 0.34
+	_columna_lista.add_theme_constant_override("separation", 4)
+	_columnas.add_child(_columna_lista)
+
+	var titulo_lista := _crear_etiqueta("CATÁLOGO")
+	titulo_lista.add_theme_color_override("font_color", Color("#D8C39D"))
+	_columna_lista.add_child(titulo_lista)
+
+	_scroll_lista = ScrollContainer.new()
+	_scroll_lista.name = "DonesCatalogScroll"
+	_scroll_lista.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_scroll_lista.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_scroll_lista.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	_scroll_lista.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
+	_scroll_lista.follow_focus = false
+	_columna_lista.add_child(_scroll_lista)
+
 	_lista = VBoxContainer.new()
 	_lista.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	scroll_lista.add_child(_lista)
+	_lista.add_theme_constant_override("separation", 3)
+	_scroll_lista.add_child(_lista)
 
 	var separador := VSeparator.new()
-	columnas.add_child(separador)
+	_columnas.add_child(separador)
 
-	var columna_detalle := VBoxContainer.new()
-	columna_detalle.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	columna_detalle.size_flags_stretch_ratio = 0.64
-	columnas.add_child(columna_detalle)
+	_columna_detalle = VBoxContainer.new()
+	_columna_detalle.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_columna_detalle.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_columna_detalle.size_flags_stretch_ratio = 0.66
+	_columna_detalle.add_theme_constant_override("separation", 4)
+	_columnas.add_child(_columna_detalle)
 
-	var scroll_detalle := ScrollContainer.new()
-	scroll_detalle.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	scroll_detalle.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	columna_detalle.add_child(scroll_detalle)
+	var titulo_detalle := _crear_etiqueta("DETALLE")
+	titulo_detalle.add_theme_color_override("font_color", Color("#D8C39D"))
+	_columna_detalle.add_child(titulo_detalle)
+
+	_scroll_detalle = ScrollContainer.new()
+	_scroll_detalle.name = "DonesDetailScroll"
+	_scroll_detalle.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_scroll_detalle.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_scroll_detalle.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	_scroll_detalle.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
+	_scroll_detalle.follow_focus = false
+	_columna_detalle.add_child(_scroll_detalle)
+
 	_detalle = VBoxContainer.new()
 	_detalle.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_detalle.add_theme_constant_override("separation", 5)
-	scroll_detalle.add_child(_detalle)
+	_detalle.add_theme_constant_override("separation", 6)
+	_scroll_detalle.add_child(_detalle)
 
 	_estado = Label.new()
+	_estado.name = "DonesStatus"
 	_estado.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_estado.custom_minimum_size = Vector2(0, 22)
 	_estado.add_theme_font_size_override("font_size", 10)
-	columna_detalle.add_child(_estado)
+	_columna_detalle.add_child(_estado)
+
+	call_deferred("_ajustar_distribucion")
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_RESIZED and is_node_ready():
+		_ajustar_distribucion()
+
+
+func _ajustar_distribucion() -> void:
+	if not is_instance_valid(_columnas):
+		return
+	var compacto := size.x < 540.0
+	_columnas.vertical = compacto
+	if compacto:
+		_columna_lista.custom_minimum_size = Vector2(0, 118)
+		_columna_lista.size_flags_stretch_ratio = 0.32
+		_columna_detalle.size_flags_stretch_ratio = 0.68
+	else:
+		_columna_lista.custom_minimum_size = Vector2(150, 0)
+		_columna_lista.size_flags_stretch_ratio = 0.34
+		_columna_detalle.size_flags_stretch_ratio = 0.66
+	_scroll_lista.custom_minimum_size = Vector2(0, 0)
+	_scroll_detalle.custom_minimum_size = Vector2(0, 0)
 
 
 func _refrescar_lista() -> void:
@@ -526,9 +599,10 @@ func _crear_line_edit(placeholder: String, valor: String) -> LineEdit:
 func _crear_boton(texto: String, callback: Callable) -> Button:
 	var boton := Button.new()
 	boton.text = texto
-	boton.custom_minimum_size = Vector2(0, 26)
+	boton.custom_minimum_size = Vector2(0, 27)
 	boton.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	boton.add_theme_font_size_override("font_size", 10)
+	boton.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	boton.pressed.connect(callback)
 	PIXEL_UI_THEME.apply(boton, false)
 	return boton
@@ -538,6 +612,7 @@ func _crear_etiqueta(texto: String) -> Label:
 	var etiqueta := Label.new()
 	etiqueta.text = texto
 	etiqueta.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	etiqueta.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	etiqueta.add_theme_font_size_override("font_size", 10)
 	return etiqueta
 
