@@ -40,7 +40,7 @@ func _crear_interfaz() -> void:
 	if is_instance_valid(_contenedor):
 		return
 	_contenedor = HBoxContainer.new()
-	_contenedor.name = "DonEquipadoHUD"
+	_contenedor.name = "DonesQuickbar"
 	_contenedor.set_anchors_preset(Control.PRESET_TOP_LEFT)
 	_contenedor.position = Vector2(16.0, 16.0)
 	_contenedor.add_theme_constant_override("separation", 0)
