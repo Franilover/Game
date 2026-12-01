@@ -636,7 +636,6 @@ func _iniciar_canalizacion(
 ) -> bool:
 	var efectos := efectos_override if usar_override else _obtener_composicion(str(don.get("id", "")))
 	if not _validar_efectos(efectos, don, objetivo):
-		feedback.emit("La configuración del Don contiene un efecto no disponible.")
 		return false
 	if not _validar_objetivo_efectos(efectos, objetivo):
 		return false
