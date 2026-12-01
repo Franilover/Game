@@ -192,7 +192,7 @@ static func actualizar_cabello_direccion(visual: Node2D, facing: Vector2) -> voi
 	else:
 		direccion = "Lateral"
 		invertir = facing.x > 0.0
-	for slot in ["hair", "eyes", "shirt", "pants", "shoes"]:
+	for slot in ["body", "hair", "eyes", "shirt", "pants", "shoes"]:
 		var capa := visual.get_node_or_null("Appearance_" + slot) as Sprite2D
 		if capa == null:
 			continue
