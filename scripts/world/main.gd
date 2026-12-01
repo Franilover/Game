@@ -631,6 +631,12 @@ func _actualizar_limites_camara_zona(tipo: String) -> void:
 		_camera.limit_top = -1024
 		_camera.limit_bottom = 1024
 		_camera.limit_enabled = true
+	elif tipo == "expedicion:mar":
+		_camera.limit_left = -2048
+		_camera.limit_right = 2048
+		_camera.limit_top = -1024
+		_camera.limit_bottom = 1024
+		_camera.limit_enabled = true
 	elif tipo == "historia:reserva_carmesi":
 		_camera.limit_left = -640
 		_camera.limit_right = 6400
