@@ -2,6 +2,7 @@ extends CanvasLayer
 class_name GarliaShopUI
 
 const PIXEL_UI_THEME = preload("res://scripts/ui/pixel_ui_theme.gd")
+const MENU_LAYOUT = preload("res://scripts/ui/menu_layout.gd")
 const ITEM_ICON_RESOLVER = preload("res://scripts/ui/item_icon_resolver.gd")
 
 const TIENDAS: Dictionary = {
@@ -96,11 +97,17 @@ func _ready() -> void:
 	add_to_group("modal_ui")
 	_bloquear_jugador()
 	_construir_interfaz()
+	call_deferred("_ajustar_menu_al_viewport")
 	if is_instance_valid(_world_items) and not _world_items.catalogo_cargado.is_connected(_al_catalogo_cargado):
 		_world_items.catalogo_cargado.connect(_al_catalogo_cargado)
 	if not GameState.dinero_cambiado.is_connected(_al_cambiar_dinero):
 		GameState.dinero_cambiado.connect(_al_cambiar_dinero)
 	call_deferred("_actualizar_catalogo")
+
+
+func _ajustar_menu_al_viewport() -> void:
+	if is_instance_valid(_panel) and _panel.is_inside_tree():
+		MENU_LAYOUT.vigilar_panel_centrado(_panel, 16.0)
 
 
 func _bloquear_jugador() -> void:
