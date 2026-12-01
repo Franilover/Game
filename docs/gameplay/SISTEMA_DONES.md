@@ -423,4 +423,6 @@ No se insertaron Dones de contenido en el catálogo. El Admin puede crear y publ
 - El alcance global de los efectos temporales se conserva aunque desaparezca el objetivo original.
 - Las canalizaciones respetan `activacion.duracion_maxima_s`; al agotarse, finalizan con cooldown si hubo pulsos y cancelan sin cooldown si no hubo ninguno.
 - La prueba de runtime ahora incluye daño real reducido y un escudo global aplicado a otra entidad.
-- La suite aún requiere ejecución en Godot; no se marca como aprobada hasta obtener el resultado de importación, compilación y prueba.
+- La prueba dedicada `DonesRuntimeContract` pasó en Godot 4.7 headless, con importación y compilación correctas; incluye daño real mitigado y alcance global entre entidades.
+- La suite general terminó fallando en `test_expedition_travel_contract` por nodos de escena ausentes (`ExpeditionEntrance` y `casa_vacia_05` en Torres). Los pasos posteriores, incluidos otros tests de combate, quedaron omitidos. Este fallo no ocurrió en la prueba de Dones.
+- Falta la validación manual dentro del editor/juego y las pruebas RLS con cuentas Admin y normal.
