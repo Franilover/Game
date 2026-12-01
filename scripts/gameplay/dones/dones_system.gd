@@ -178,8 +178,11 @@ func _manejar_tecla_espacio(espacio: int) -> void:
 
 
 func _procesar_hotkeys() -> void:
-	if not get_tree().get_nodes_in_group("modal_ui").is_empty():
-		return
+	# Ignorar únicamente modales realmente visibles; algunos paneles permanecen
+	# en el árbol ocultos y no deben bloquear las teclas de los Dones.
+	for modal in get_tree().get_nodes_in_group("modal_ui"):
+		if is_instance_valid(modal) and modal is CanvasItem and (modal as CanvasItem).is_visible_in_tree():
+			return
 	for espacio in range(1, 4):
 		var accion := "slot_%d" % espacio
 		if InputMap.has_action(accion) and Input.is_action_just_pressed(accion):
