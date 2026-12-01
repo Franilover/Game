@@ -1012,9 +1012,9 @@ func take_damage(cantidad: int, origen: String = "desconocido") -> int:
 
 	var danio_real := 0
 	if _eterium_vida_compartida():
-		var dones_system := get_node_or_null("/root/DonesSystem")
-		if is_instance_valid(dones_system) and dones_system.has_method("modificar_danio_recibido"):
-			dano_recibido = int(dones_system.call("modificar_danio_recibido", self, dano_recibido))
+		var dones_escudo := get_node_or_null("/root/DonesSystem")
+		if is_instance_valid(dones_escudo) and dones_escudo.has_method("modificar_danio_recibido"):
+			dano_recibido = int(dones_escudo.call("modificar_danio_recibido", self, dano_recibido))
 		var eterium_antes := eterium.mana()
 		if dano_recibido > 0:
 			eterium.establecer_mana(
