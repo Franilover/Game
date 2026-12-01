@@ -98,7 +98,6 @@ func configurar_jugador(jugador: Player) -> void:
 
 
 func _process(delta: float) -> void:
-	_procesar_hotkeys()
 	_mantenimiento_temporal += delta
 	if _mantenimiento_temporal >= 0.25:
 		_mantenimiento_temporal = 0.0
@@ -153,12 +152,21 @@ func _input(event: InputEvent) -> void:
 	var tecla := event as InputEventKey
 	if not tecla.pressed or tecla.echo:
 		return
-	if not get_tree().get_nodes_in_group("modal_ui").is_empty():
-		return
 
-	# Los tres espacios se ejecutan con 1, 2 y 3, además de los botones HUD.
-	# La misma tecla mantenida también permite completar Dones canalizados.
-	if _preparacion.is_empty() and _objetivo_pendiente.is_empty():
+	# Las teclas de los espacios se resuelven directamente desde el evento
+	# físico. No dependemos de Input.is_action_just_pressed(), cuyo estado
+	# puede perderse si otro controlador procesa el frame antes del autoload.
+	for espacio in range(1, 4):
+		var accion := "slot_%d" % espacio
+		var tecla_fisica := 48 + espacio
+		if tecla.physical_keycode == tecla_fisica or tecla.is_action_pressed(accion, false, true):
+			if _hay_modal_visible():
+				return
+		_manejar_tecla_espacio(espacio)
+			get_viewport().set_input_as_handled()
+			return
+
+	if _hay_modal_visible():
 		return
 	if tecla.keycode == KEY_ESCAPE:
 		interrumpir("cancelacion_manual")
@@ -168,26 +176,33 @@ func _input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 
 
+func _hay_modal_visible() -> bool:
+	for modal in get_tree().get_nodes_in_group("modal_ui"):
+		if not is_instance_valid(modal) or modal.is_queued_for_deletion():
+			continue
+		if modal is CanvasItem and (modal as CanvasItem).is_visible_in_tree():
+			return true
+		if modal is CanvasLayer and (modal as CanvasLayer).visible:
+			return true
+	return false
+
 func _manejar_tecla_espacio(espacio: int) -> void:
-	if not puede_recibir_entrada():
+	if espacio < 1 or espacio > 3:
 		return
+	# Un espacio vacío siempre abre el selector, incluso mientras Supabase
+	# termina de cargar el catálogo. Así la tecla nunca falla en silencio.
 	if obtener_don_en_espacio(espacio).is_empty():
 		abrir_selector_espacio(espacio)
-	else:
-		ejecutar_espacio(espacio)
+		return
+	if not is_instance_valid(_player):
+		feedback.emit("No hay un personaje activo para ejecutar Dones.")
+		return
+	if not _catalogo_cargado:
+		feedback.emit("El catálogo de Dones todavía se está cargando.")
+		return
+	ejecutar_espacio(espacio)
 
 
-func _procesar_hotkeys() -> void:
-	# Ignorar únicamente modales realmente visibles; algunos paneles permanecen
-	# en el árbol ocultos y no deben bloquear las teclas de los Dones.
-	for modal in get_tree().get_nodes_in_group("modal_ui"):
-		if is_instance_valid(modal) and modal is CanvasItem and (modal as CanvasItem).is_visible_in_tree():
-			return
-	for espacio in range(1, 4):
-		var accion := "slot_%d" % espacio
-		if InputMap.has_action(accion) and Input.is_action_just_pressed(accion):
-			_manejar_tecla_espacio(espacio)
-			return
 
 
 func _procesar_objetivo_pendiente(delta: float) -> void:
