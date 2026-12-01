@@ -16,7 +16,6 @@ signal don_interrumpido(don_id: String, motivo: String)
 signal feedback(mensaje: String)
 signal selector_tipos_solicitado
 signal selector_general_solicitado
-signal selector_don_solicitado
 
 const EFECTO_DANIO := "danio_directo"
 const EFECTO_CURACION := "curacion_directa"
@@ -155,14 +154,13 @@ func _input(event: InputEvent) -> void:
 	if not tecla.pressed or tecla.echo:
 		return
 
-	# El selector Q/E tiene prioridad: 1–6 deben elegir objetos, nunca Dones.
+	# El selector de manos tiene prioridad sobre la tecla de activación del Don.
 	for hud in get_tree().get_nodes_in_group("hud"):
 		if is_instance_valid(hud) and hud.has_method("esta_selector_mano_abierto") and bool(hud.call("esta_selector_mano_abierto")):
 			return
 
-	# Las teclas de los espacios se resuelven directamente desde el evento
-	# físico. No dependemos de Input.is_action_just_pressed(), cuyo estado
-	# puede perderse si otro controlador procesa el frame antes del autoload.
+	# La tecla 1 activa el único Don equipado. Se lee el evento físico para
+	# evitar que otro controlador consuma la acción antes que este autoload.
 	if tecla.physical_keycode == KEY_1 or tecla.keycode == KEY_1:
 		if _hay_modal_visible():
 			return
