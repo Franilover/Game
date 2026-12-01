@@ -11,7 +11,6 @@ var _panel: PanelContainer
 var _scroll_principal: ScrollContainer
 var _contenido: VBoxContainer
 var _espacio_objetivo: int = 1
-var _tipo_seleccionado: Dictionary = {}
 var _actualizando: bool = false
 
 
@@ -102,26 +101,9 @@ func _mostrar() -> void:
 	if not is_instance_valid(_system):
 		return
 	# Reabrir siempre en el modo y la afinidad que ya están activos.
-	_tipo_seleccionado = _buscar_tipo_por_id(_system.obtener_tipo_activo())
 	visible = true
 	add_to_group("modal_ui")
 	_refrescar()
-
-
-func _buscar_tipo_por_id(tipo_id: String) -> Dictionary:
-	for tipo in _obtener_tipos_visibles():
-		if str(tipo.get("id", "")) == tipo_id:
-			return tipo
-	return {}
-
-
-func _buscar_categoria_por_id(categoria_id: String) -> Dictionary:
-	if categoria_id.is_empty():
-		return {}
-	for categoria in _system.obtener_categorias(_system.obtener_tipo_activo()):
-		if str(categoria.get("id", "")) == categoria_id:
-			return categoria
-	return {}
 
 
 func _cerrar() -> void:
@@ -192,12 +174,15 @@ func _refrescar() -> void:
 			if str(don.get("estado", "")) != "publicado":
 				continue
 			dones_grupo.append(don)
-		if dones_grupo.is_empty():
-			continue
-
 		var encabezado := _crear_etiqueta(str(categoria.get("nombre", "Grupo")))
 		encabezado.add_theme_font_size_override("font_size", 10)
 		contenido_grupos.add_child(encabezado)
+
+		if dones_grupo.is_empty():
+			var sin_dones := _crear_etiqueta("Sin Dones aprendidos")
+			sin_dones.add_theme_color_override("font_color", Color("#8F887A"))
+			contenido_grupos.add_child(sin_dones)
+			continue
 
 		var rejilla_dones := _crear_rejilla()
 		rejilla_dones.columns = COLUMNAS
@@ -221,24 +206,6 @@ func _refrescar() -> void:
 
 	_actualizando = false
 	call_deferred("_ajustar_panel")
-
-
-func _obtener_tipos_visibles() -> Array:
-	var orden := ["elementales", "oris", "pactos"]
-	var encontrados: Dictionary = {}
-	for tipo in _system.obtener_tipos():
-		var nombre := str(tipo.get("nombre", "")).strip_edges().to_lower()
-		var id := str(tipo.get("id", "")).strip_edges().to_lower()
-		var clave := nombre if orden.has(nombre) else id
-		if clave == "vacío" or clave == "vacio" or clave == "void":
-			continue
-		if orden.has(clave):
-			encontrados[clave] = tipo
-	var resultado: Array = []
-	for clave in orden:
-		if encontrados.has(clave):
-			resultado.append(encontrados[clave])
-	return resultado
 
 
 func _crear_rejilla() -> GridContainer:
@@ -296,14 +263,6 @@ func _crear_boton_con_icono(texto: String, ruta_icono: String, callback: Callabl
 			boton.add_child(columna)
 			boton.text = ""
 	return boton
-
-
-func _obtener_icono_tipo(tipo: Dictionary) -> String:
-	return _buscar_icono_en_assets([
-		str(tipo.get("icono", "")),
-		str(tipo.get("nombre", "")),
-		str(tipo.get("id", ""))
-	], ["Tipos", "Elementos", "Oris"])
 
 
 func _obtener_icono_categoria(categoria: Dictionary) -> String:
