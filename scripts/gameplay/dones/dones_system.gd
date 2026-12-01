@@ -134,6 +134,8 @@ func _process(delta: float) -> void:
 
 
 func _input(event: InputEvent) -> void:
+	if not get_tree().get_nodes_in_group("modal_ui").is_empty():
+		return
 	if _preparacion.is_empty() and _objetivo_pendiente.is_empty():
 		return
 	if not event is InputEventKey:
@@ -222,6 +224,10 @@ func tiene_objetivo_pendiente() -> bool:
 	return not _objetivo_pendiente.is_empty()
 
 
+func tiene_personaje_activo() -> bool:
+	return is_instance_valid(_player) and not _personaje_instancia_id.is_empty()
+
+
 func _confirmar_preparacion() -> void:
 	if _preparacion.is_empty():
 		return
@@ -287,7 +293,7 @@ func _cancelar_objetivo_pendiente(motivo: String) -> void:
 
 
 func _notification(what: int) -> void:
-	if what == NOTIFICATION_WM_CLOSE_REQUEST or what == NOTIFICATION_APPLICATION_PAUSED:
+	if what == NOTIFICATION_WM_CLOSE_REQUEST or what == NOTIFICATION_WM_GO_BACK_REQUEST or what == NOTIFICATION_APPLICATION_PAUSED:
 		cancelar_canalizacion()
 		limpiar_efectos_temporales()
 
@@ -343,7 +349,7 @@ func obtener_dones(categoria_id: String = "") -> Array[Dictionary]:
 
 
 func puede_recibir_entrada() -> bool:
-	return is_instance_valid(_player) and not _catalogo.is_empty()
+	return is_instance_valid(_player) and _catalogo_cargado
 
 
 func abrir_selector_tipos() -> void:
@@ -1118,6 +1124,7 @@ func _tecla_espacio(espacio: int) -> Key:
 
 func _al_catalogo_cargado(catalogo: Dictionary) -> void:
 	_catalogo = catalogo.duplicate(true)
+	_catalogo_cargado = true
 	if _categoria_activa_id.is_empty():
 		var categorias := obtener_categorias(_tipo_activo_id)
 		if not categorias.is_empty():
