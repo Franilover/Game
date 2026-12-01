@@ -6,6 +6,7 @@ const PIXEL_UI_THEME: Script = preload("res://scripts/ui/pixel_ui_theme.gd")
 var _system: DonesSystemService
 var _contenedor: HBoxContainer
 var _botones: Array[Button] = []
+var _iconos: Array[TextureRect] = []
 var _acumulado: float = 0.0
 
 
@@ -39,6 +40,7 @@ func _crear_interfaz() -> void:
 	if is_instance_valid(_contenedor) and _botones.size() == 3:
 		return
 	_botones.clear()
+	_iconos.clear()
 	if is_instance_valid(_contenedor):
 		_contenedor.queue_free()
 	_contenedor = HBoxContainer.new()
@@ -58,7 +60,6 @@ func _crear_interfaz() -> void:
 		boton.focus_mode = Control.FOCUS_NONE
 		boton.alignment = HORIZONTAL_ALIGNMENT_CENTER
 		boton.add_theme_font_size_override("font_size", 20)
-		boton.icon_max_width = 28
 		boton.pressed.connect(_presionar_espacio.bind(espacio))
 		PIXEL_UI_THEME.apply(boton, false)
 
@@ -76,8 +77,21 @@ func _crear_interfaz() -> void:
 		numero.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		boton.add_child(numero)
 
+		var icono := TextureRect.new()
+		icono.name = "DonIcon"
+		icono.custom_minimum_size = Vector2(28.0, 28.0)
+		icono.set_anchors_preset(Control.PRESET_CENTER)
+		icono.position = Vector2(-14.0, -14.0)
+		icono.size = Vector2(28.0, 28.0)
+		icono.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		icono.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		icono.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		icono.visible = false
+		boton.add_child(icono)
+
 		_contenedor.add_child(boton)
 		_botones.append(boton)
+		_iconos.append(icono)
 
 
 func _process(delta: float) -> void:
@@ -106,7 +120,9 @@ func _actualizar() -> void:
 		var espacio := indice + 1
 		var boton := _botones[indice]
 		var don: Dictionary = _system.obtener_don_en_espacio(espacio)
-		boton.icon = null
+		var icono: TextureRect = _iconos[indice]
+		icono.texture = null
+		icono.visible = false
 		boton.text = "✦"
 		boton.add_theme_font_size_override("font_size", 20)
 		if don.is_empty():
@@ -117,7 +133,8 @@ func _actualizar() -> void:
 		if not ruta_icono.is_empty() and ResourceLoader.exists(ruta_icono):
 			var textura := load(ruta_icono) as Texture2D
 			if textura != null:
-				boton.icon = textura
+				icono.texture = textura
+				icono.visible = true
 				boton.text = ""
 		var restante := _system.obtener_cooldown_restante(str(don.get("id", "")))
 		boton.disabled = restante > 0.0
