@@ -1,5 +1,5 @@
 extends Node
-class_name DonesRepository
+class_name DonesRepositoryService
 ## Acceso de datos del sistema de Dones.
 ## Supabase conserva catálogo, aprendizaje y asignaciones; este nodo solo transporta y valida respuestas.
 
