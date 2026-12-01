@@ -92,7 +92,7 @@ func _construir_interfaz() -> void:
 	controles_panel.add_child(controles_titulo)
 
 	var scroll := ScrollContainer.new()
-	scroll.custom_minimum_size = Vector2(0, 120)
+	scroll.custom_minimum_size = Vector2(0, 90 if get_viewport_rect().size.y < 560.0 else 120)
 	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	controles_panel.add_child(scroll)
 
@@ -142,10 +142,18 @@ func _ajustar_panel_a_pantalla() -> void:
 	if not is_instance_valid(_panel):
 		return
 	var area := get_viewport_rect().size
-	var ancho := minf(620.0, maxf(280.0, area.x - 32.0))
-	var alto := minf(490.0, maxf(300.0, area.y - 32.0))
+	var margen_seguro := 16.0
+	var ancho := minf(620.0, maxf(240.0, area.x - margen_seguro * 2.0))
+	var alto := minf(490.0, maxf(260.0, area.y - margen_seguro * 2.0))
 	_panel.custom_minimum_size = Vector2(ancho, alto)
 	_panel.size = Vector2(ancho, alto)
+	var compacto := area.x < 560.0
+	for control in find_children("*", "Label", true, false):
+		if control.name == "":
+			continue
+	var controles := find_child("SettingsControlsPanel", true, false) as Control
+	if is_instance_valid(controles):
+		controles.size_flags_vertical = Control.SIZE_EXPAND_FILL
 
 
 func _cerrar() -> void:
@@ -165,8 +173,9 @@ func _agregar_control_volumen(contenedor: VBoxContainer, titulo: String, bus: St
 
 	var etiqueta := Label.new()
 	etiqueta.text = titulo
-	etiqueta.custom_minimum_size.x = 150
+	etiqueta.custom_minimum_size.x = 150.0 if get_viewport_rect().size.x >= 560.0 else 96.0
 	etiqueta.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	etiqueta.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	fila.add_child(etiqueta)
 
 	var deslizador := HSlider.new()
@@ -174,13 +183,13 @@ func _agregar_control_volumen(contenedor: VBoxContainer, titulo: String, bus: St
 	deslizador.max_value = 100.0
 	deslizador.step = 1.0
 	deslizador.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	deslizador.custom_minimum_size.x = 160
+	deslizador.custom_minimum_size.x = 160.0 if get_viewport_rect().size.x >= 560.0 else 70.0
 	var audio_settings := _obtener_audio_settings()
 	deslizador.value = float(audio_settings.call("obtener_volumen", bus)) * 100.0 if audio_settings != null else 100.0
 	fila.add_child(deslizador)
 
 	var porcentaje := Label.new()
-	porcentaje.custom_minimum_size.x = 42
+	porcentaje.custom_minimum_size.x = 36 if get_viewport_rect().size.x < 560.0 else 42
 	porcentaje.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	porcentaje.text = str(roundi(deslizador.value)) + "%"
 	fila.add_child(porcentaje)
