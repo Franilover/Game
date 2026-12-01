@@ -395,10 +395,10 @@ Se volvió a consultar `supabase_migrations.schema_migrations` y el árbol compl
 
 ### Comparación de nombres y versiones
 
-- **14 de los 19** nombres locales aparecen en el historial remoto.
-- De esos 14, solo **3** tienen la misma versión local y remota.
-- **11** tienen el mismo nombre, pero distinto timestamp remoto/local.
-- **5** nombres locales no aparecen en el historial remoto:
+- **13 de los 19** nombres locales aparecen en el historial remoto.
+- De esos 13, solo **3** tienen la misma versión local y remota.
+- **10** tienen el mismo nombre, pero distinto timestamp remoto/local.
+- **6** nombres locales no aparecen en el historial remoto:
   - `add_tree_world_prop`
   - `expand_torres_personal_story_chains`
   - `connect_torres_personal_stories`
@@ -406,7 +406,7 @@ Se volvió a consultar `supabase_migrations.schema_migrations` y el árbol compl
   - `add_green_flower_item_and_world_props`
   - `add_vivero_herbolario_seeds_and_recipes`
 
-Corrección del conteo anterior: la lista anterior contiene **6** nombres ausentes, no 5. La cifra correcta es 6 ausentes y 13 presentes por nombre. De los 13 presentes, 3 coinciden también en versión y 10 tienen versión diferente.
+La cifra conciliada es 6 ausentes y 13 presentes por nombre. De los 13 presentes, 3 coinciden también en versión y 10 tienen versión diferente.
 
 ### Interpretación y riesgo
 
