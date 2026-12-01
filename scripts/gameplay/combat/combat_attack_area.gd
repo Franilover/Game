@@ -45,10 +45,6 @@ func configurar(
 	)
 
 	shape.shape = rectangle
-	shape.position = Vector2(
-		8.0 + alcance * 0.5,
-		0.0
-	)
 
 	_area.add_child(shape)
 	add_child(_area)
