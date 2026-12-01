@@ -130,8 +130,19 @@ func registrar_comportamiento_especial(clave: String, callback: Callable) -> boo
 	var id := clave.strip_edges()
 	if id.is_empty() or not callback.is_valid():
 		return false
+	var permitido := false
+	for entrada in obtener_comportamientos_especiales():
+		if str(entrada.get("id", "")) == id:
+			permitido = true
+			break
+	if not permitido:
+		return false
 	_comportamientos["especial:" + id] = callback
 	return true
+
+
+func obtener_comportamientos_especiales() -> Array[Dictionary]:
+	return _copiar_array_diccionarios(_catalogo.get("especiales", []))
 
 
 func obtener_catalogo() -> Dictionary:
