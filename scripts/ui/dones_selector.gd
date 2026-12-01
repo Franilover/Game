@@ -8,6 +8,7 @@ const COLUMNAS := 3
 
 var _system: DonesSystemService = null
 var _panel: PanelContainer
+var _scroll_principal: ScrollContainer
 var _contenido: VBoxContainer
 var _rejilla_tipos: GridContainer
 var _rejilla_categorias: GridContainer
@@ -55,15 +56,29 @@ func _crear_estructura() -> void:
 		margen.add_theme_constant_override("margin_" + lado, 7 if lado in ["left", "right"] else 6)
 	_panel.add_child(margen)
 
+	_scroll_principal = ScrollContainer.new()
+	_scroll_principal.name = "ContenidoDesplazable"
+	_scroll_principal.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	_scroll_principal.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
+	_scroll_principal.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_scroll_principal.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	margen.add_child(_scroll_principal)
+
 	_contenido = VBoxContainer.new()
 	_contenido.add_theme_constant_override("separation", 5)
-	margen.add_child(_contenido)
+	_contenido.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_scroll_principal.add_child(_contenido)
 
 
 func _ajustar_panel() -> void:
 	if not is_instance_valid(_panel):
 		return
 	var viewport_size: Vector2 = get_viewport().get_visible_rect().size
+	var alto_disponible := maxf(150.0, viewport_size.y - 40.0)
+	_scroll_principal.custom_minimum_size = Vector2(
+		0.0,
+		minf(420.0, alto_disponible - 24.0)
+	)
 	_panel.custom_minimum_size = Vector2(
 		clampf(viewport_size.x - 24.0, 220.0, 420.0),
 		0.0
@@ -71,7 +86,7 @@ func _ajustar_panel() -> void:
 	var minimo := _panel.get_combined_minimum_size()
 	_panel.size = Vector2(
 		minf(minimo.x, viewport_size.x - 24.0),
-		minf(minimo.y, viewport_size.y - 24.0)
+		minf(minimo.y, alto_disponible)
 	)
 	_panel.position = (viewport_size - _panel.size) * 0.5
 
