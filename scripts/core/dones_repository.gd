@@ -188,6 +188,45 @@ func admin_retirar(don_id: String, motivo: String = "") -> void:
 	)
 
 
+func admin_crear_categoria(tipo_id: String, clave: String, nombre: String, orden: int = 0) -> void:
+	var tipo := tipo_id.strip_edges()
+	var id := clave.strip_edges().to_lower()
+	var etiqueta := nombre.strip_edges()
+	if tipo.is_empty() or id.is_empty() or etiqueta.is_empty():
+		operacion_completada.emit("crear_categoria", false, "Faltan tipo, clave o nombre.")
+		return
+	_solicitar_mutacion(
+			"crear_categoria",
+			"POST",
+			"dones_categorias",
+			"",
+			{
+				"tipo_id": tipo,
+				"clave": "propia:" + id,
+				"nombre": etiqueta,
+				"referencia_tipo": "propia",
+				"orden": orden,
+				"activo": true
+			}
+	)
+
+
+func admin_guardar_don(don_id: String, payload: Dictionary) -> void:
+	_solicitar_rpc(
+		"guardar_don",
+		"admin_guardar_don_v1",
+		{"p_don_id": don_id if not don_id.is_empty() else null, "p_payload": payload.duplicate(true)}
+	)
+
+
+func admin_guardar_composicion(don_id: String, efectos: Array[Dictionary]) -> void:
+	_solicitar_rpc(
+		"guardar_composicion",
+		"admin_guardar_composicion_don_v1",
+		{"p_don_id": don_id, "p_efectos": efectos.duplicate(true)}
+	)
+
+
 func _solicitar_rest(clave: String, tabla: String, query: String) -> void:
 	if _client == null:
 		error_repositorio.emit("DonesRepository: SupabaseClient no configurado.")
@@ -214,6 +253,24 @@ func _solicitar_rpc(clave: String, nombre: String, payload: Dictionary, contexto
 	}
 
 
+func _solicitar_mutacion(clave: String, metodo: String, tabla: String, query: String, payload: Dictionary) -> void:
+	if _client == null:
+		error_repositorio.emit("DonesRepository: SupabaseClient no configurado.")
+		return
+	var request_id := -1
+	match metodo:
+		"POST":
+			request_id = _client.post_rest(tabla, payload, query)
+		"PATCH":
+			request_id = _client.patch_rest(tabla, query, payload)
+		"DELETE":
+			request_id = _client.delete_rest(tabla, query)
+	if request_id < 0:
+		_error_solicitud(clave, "No se pudo iniciar la modificación.")
+		return
+	_requests[request_id] = {"clave": clave, "tipo": "mutacion"}
+
+
 func _al_request_completed(
 	request_id: int,
 	resultado: int,
@@ -235,10 +292,14 @@ func _al_request_completed(
 	if str(pendiente.get("tipo", "")) == "rpc":
 		_al_rpc_completado(clave, pendiente, datos)
 		return
+	if str(pendiente.get("tipo", "")) == "mutacion":
+		operacion_completada.emit(clave, true, "Cambios guardados.")
+		cargar_catalogo()
+		return
 	_al_rest_completado(clave, datos)
 
 
-func _al_rpc_completado(clave: String, pendiente: Dictionary, _datos: Variant) -> void:
+func _al_rpc_completado(clave: String, pendiente: Dictionary, datos: Variant) -> void:
 	var contexto: Dictionary = pendiente.get("contexto", {})
 	match clave:
 		"registrar_personaje":
@@ -254,6 +315,13 @@ func _al_rpc_completado(clave: String, pendiente: Dictionary, _datos: Variant) -
 		"retirar":
 			operacion_completada.emit("retirar", true, "Don retirado.")
 			cargar_estado_personaje(str(contexto.get("personaje_instancia_id", "")))
+		"guardar_don":
+			var don_id := str(datos) if datos is String else ""
+			operacion_completada.emit("guardar_don", true, don_id)
+			cargar_catalogo()
+		"guardar_composicion":
+			operacion_completada.emit("guardar_composicion", true, "Composición guardada.")
+			cargar_catalogo()
 
 
 func _al_rest_completado(clave: String, datos: Variant) -> void:
