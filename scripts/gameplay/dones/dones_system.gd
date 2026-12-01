@@ -1,0 +1,673 @@
+extends Node
+class_name DonesSystemService
+## Orquestador del runtime de Dones.
+## El catálogo y el progreso proceden de Supabase; el estado temporal vive en el save local.
+
+signal catalogo_actualizado
+signal estado_actualizado
+signal tipo_cambiado(tipo_id: String)
+signal categoria_cambiada(categoria_id: String)
+signal don_activado(don_id: String)
+signal don_interrumpido(don_id: String, motivo: String)
+signal feedback(mensaje: String)
+
+const EFECTO_DANIO := "danio_directo"
+const EFECTO_CURACION := "curacion_directa"
+const EFECTO_RESTAURAR := "restaurar_eterium"
+
+var _repository: DonesRepositoryService = null
+var _player: Player = null
+var _personaje_instancia_id: String = ""
+var _catalogo: Dictionary = {}
+var _aprendizaje: Array[Dictionary] = []
+var _asignaciones: Array[Dictionary] = []
+var _tipo_activo_id: String = "elementales"
+var _categoria_activa_id: String = ""
+var _cooldowns_fin: Dictionary = {}
+var _comportamientos: Dictionary = {}
+var _canalizacion: Dictionary = {}
+var _ultima_posicion_jugador: Vector2 = Vector2.ZERO
+
+
+func _ready() -> void:
+	_repository = get_node_or_null("/root/DonesRepository") as DonesRepositoryService
+	if _repository == null:
+		push_error("DonesSystem: DonesRepository no está disponible.")
+		return
+	if not _repository.catalogo_cargado.is_connected(_al_catalogo_cargado):
+		_repository.catalogo_cargado.connect(_al_catalogo_cargado)
+	if not _repository.estado_personaje_cargado.is_connected(_al_estado_personaje_cargado):
+		_repository.estado_personaje_cargado.connect(_al_estado_personaje_cargado)
+	if not _repository.error_repositorio.is_connected(_al_error_repositorio):
+		_repository.error_repositorio.connect(_al_error_repositorio)
+	_registrar_efectos_base()
+	_cargar_cooldowns_locales()
+
+
+func configurar_jugador(jugador: Player) -> void:
+	if jugador == null or not is_instance_valid(jugador):
+		return
+	if _player == jugador and _personaje_instancia_id == GameState.obtener_personaje_instancia_id():
+		return
+	_cancelar_canalizacion("cambio_personaje")
+	_player = jugador
+	_ultima_posicion_jugador = jugador.global_position
+	_personaje_instancia_id = GameState.obtener_personaje_instancia_id()
+	if _personaje_instancia_id.is_empty():
+		feedback.emit("No se pudo identificar al personaje para cargar sus Dones.")
+		return
+	if _repository == null:
+		_repository = get_node_or_null("/root/DonesRepository") as DonesRepositoryService
+	if _repository == null:
+		return
+	var personaje := GameState.obtener_configuracion_personaje()
+	var especie_variant: Variant = personaje.get("especie", {})
+	var especie_id := ""
+	if especie_variant is Dictionary:
+		especie_id = str((especie_variant as Dictionary).get("id", (especie_variant as Dictionary).get("clave", "")))
+	_repository.registrar_personaje(
+		_personaje_instancia_id,
+		str(personaje.get("nombre", jugador.personaje_nombre)),
+		especie_id
+	)
+
+
+func _process(delta: float) -> void:
+	if _canalizacion.is_empty():
+		return
+	if not is_instance_valid(_player) or not _player.is_alive:
+		_cancelar_canalizacion("jugador_no_disponible")
+		return
+	var slot := int(_canalizacion.get("espacio", 0))
+	if not Input.is_key_pressed(_tecla_espacio(slot)):
+		_cancelar_canalizacion("cancelacion_manual")
+		return
+	var interrupciones: Dictionary = _canalizacion.get("interrupciones", {})
+	if bool(interrupciones.get("movimiento", false)):
+		if _player.global_position.distance_squared_to(_ultima_posicion_jugador) > 1.0:
+			_cancelar_canalizacion("movimiento")
+			return
+	_ultima_posicion_jugador = _player.global_position
+	var objetivo: Node = _obtener_objetivo_canalizacion()
+	if bool(interrupciones.get("objetivo_perdido", false)) and bool(_canalizacion.get("requiere_objetivo", false)) and not is_instance_valid(objetivo):
+		_cancelar_canalizacion("objetivo_perdido")
+		return
+	var elapsed := float(_canalizacion.get("tiempo_acumulado", 0.0)) + maxf(delta, 0.0)
+	_canalizacion["tiempo_acumulado"] = elapsed
+	var intervalo := maxf(float(_canalizacion.get("intervalo_s", 0.5)), 0.05)
+	var siguiente := float(_canalizacion.get("siguiente_pulso_s", intervalo))
+	while elapsed >= siguiente and not _canalizacion.is_empty():
+		if not _ejecutar_pulso_canalizado(objetivo):
+			return
+		siguiente += intervalo
+		_canalizacion["siguiente_pulso_s"] = siguiente
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_WM_CLOSE_REQUEST or what == NOTIFICATION_APPLICATION_PAUSED:
+		_cancelar_canalizacion("cierre_partida")
+
+
+func _registrar_efectos_base() -> void:
+	_comportamientos[EFECTO_DANIO] = Callable(self, "_efecto_danio_directo")
+	_comportamientos[EFECTO_CURACION] = Callable(self, "_efecto_curacion_directa")
+	_comportamientos[EFECTO_RESTAURAR] = Callable(self, "_efecto_restaurar_eterium")
+
+
+func registrar_comportamiento_especial(clave: String, callback: Callable) -> bool:
+	var id := clave.strip_edges()
+	if id.is_empty() or not callback.is_valid():
+		return false
+	_comportamientos["especial:" + id] = callback
+	return true
+
+
+func obtener_catalogo() -> Dictionary:
+	return _catalogo.duplicate(true)
+
+
+func obtener_tipos() -> Array[Dictionary]:
+	return _copiar_array_diccionarios(_catalogo.get("tipos", []))
+
+
+func obtener_categorias(tipo_id: String = "") -> Array[Dictionary]:
+	var resultado: Array[Dictionary] = []
+	for categoria in _copiar_array_diccionarios(_catalogo.get("categorias", [])):
+		if tipo_id.is_empty() or str(categoria.get("tipo_id", "")) == tipo_id:
+			resultado.append(categoria)
+	return resultado
+
+
+func obtener_dones(categoria_id: String = "") -> Array[Dictionary]:
+	var resultado: Array[Dictionary] = []
+	for don in _copiar_array_diccionarios(_catalogo.get("dones", [])):
+		if categoria_id.is_empty() or str(don.get("categoria_id", "")) == categoria_id:
+			resultado.append(don)
+	return resultado
+
+
+func obtener_tipo_activo() -> String:
+	return _tipo_activo_id
+
+
+func obtener_categoria_activa() -> String:
+	return _categoria_activa_id
+
+
+func cambiar_tipo(tipo_id: String) -> bool:
+	var encontrado := false
+	for tipo in obtener_tipos():
+		if str(tipo.get("id", "")) == tipo_id:
+			encontrado = true
+			break
+	if not encontrado:
+		return false
+	_cancelar_canalizacion("cambio_tipo")
+	_tipo_activo_id = tipo_id
+	_categoria_activa_id = ""
+	var categorias := obtener_categorias(tipo_id)
+	if not categorias.is_empty():
+		_categoria_activa_id = str(categorias[0].get("id", ""))
+	tipo_cambiado.emit(_tipo_activo_id)
+	categoria_cambiada.emit(_categoria_activa_id)
+	estado_actualizado.emit()
+	return true
+
+
+func cambiar_categoria(categoria_id: String) -> bool:
+	var pertenece := false
+	for categoria in obtener_categorias(_tipo_activo_id):
+		if str(categoria.get("id", "")) == categoria_id:
+			pertenece = true
+			break
+	if not pertenece:
+		return false
+	_cancelar_canalizacion("cambio_categoria")
+	_categoria_activa_id = categoria_id
+	categoria_cambiada.emit(categoria_id)
+	estado_actualizado.emit()
+	return true
+
+
+func obtener_don_en_espacio(espacio: int) -> Dictionary:
+	if espacio < 1 or espacio > 3 or _categoria_activa_id.is_empty():
+		return {}
+	for asignacion in _asignaciones:
+		if str(asignacion.get("categoria_id", "")) == _categoria_activa_id and int(asignacion.get("espacio", 0)) == espacio:
+			var don_id := str(asignacion.get("don_id", ""))
+			return _buscar_don(don_id)
+	return {}
+
+
+func esta_aprendido(don_id: String) -> bool:
+	for entrada in _aprendizaje:
+		if str(entrada.get("don_id", "")) == don_id and str(entrada.get("estado", "")) == "aprendido":
+			return true
+	return false
+
+
+func asignar_espacio(espacio: int, don_id: String = "") -> void:
+	if _repository == null or _personaje_instancia_id.is_empty() or _categoria_activa_id.is_empty():
+		feedback.emit("No se pudo guardar la asignación.")
+		return
+	_repository.guardar_asignacion(_categoria_activa_id, espacio, don_id)
+
+
+func admin_conceder(don_id: String, motivo: String = "") -> void:
+	if _repository != null:
+		_repository.admin_conceder(don_id, motivo)
+
+
+func admin_retirar(don_id: String, motivo: String = "") -> void:
+	if _repository != null:
+		_repository.admin_retirar(don_id, motivo)
+
+
+func obtener_cooldown_restante(don_id: String) -> float:
+	var fin := float(_cooldowns_fin.get(don_id, 0.0))
+	return maxf(fin - Time.get_unix_time_from_system(), 0.0)
+
+
+func ejecutar_espacio(espacio: int, objetivo: Node = null) -> bool:
+	if not _canalizacion.is_empty():
+		return false
+	var don := obtener_don_en_espacio(espacio)
+	if don.is_empty():
+		feedback.emit("Ese espacio está vacío.")
+		return false
+	if not esta_aprendido(str(don.get("id", ""))):
+		feedback.emit("Este Don no está aprendido por el personaje.")
+		return false
+	if str(don.get("estado", "")) != "publicado":
+		feedback.emit("Este Don no está disponible.")
+		return false
+	var restante := obtener_cooldown_restante(str(don.get("id", "")))
+	if restante > 0.0:
+		feedback.emit("Don en recuperación: %.1f s." % restante)
+		return false
+	var modalidad := str(don.get("modalidad", "instantanea"))
+	if modalidad == "canalizada":
+		return _iniciar_canalizacion(espacio, don, objetivo)
+	return _ejecutar_accion_inmediata(don, objetivo)
+
+
+func _ejecutar_accion_inmediata(don: Dictionary, objetivo: Node) -> bool:
+	var efectos := _obtener_composicion(str(don.get("id", "")))
+	if not _validar_efectos(efectos, don, objetivo):
+		feedback.emit("La configuración del Don contiene un efecto no disponible.")
+		return false
+	var condiciones: Dictionary = don.get("condiciones", {})
+	var motivo := _evaluar_condiciones(condiciones, objetivo)
+	if not motivo.is_empty():
+		feedback.emit(motivo)
+		return false
+	var coste := _coste_accion_inmediata(don.get("coste", {}))
+	if coste < 0:
+		feedback.emit("El coste del Don no es válido.")
+		return false
+	if coste > 0 and not _player.eterium.gastar(coste):
+		feedback.emit("No tienes suficiente Eterium.")
+		return false
+	var aplicados := 0
+	for efecto in efectos:
+		if _aplicar_efecto(efecto, don, objetivo):
+			aplicados += 1
+		else:
+			if aplicados == 0 and coste > 0:
+				_player.eterium.restaurar(coste)
+			elif aplicados > 0:
+				_iniciar_cooldown(don)
+			feedback.emit("La ejecución del Don se interrumpió.")
+			return false
+	if aplicados <= 0:
+		if coste > 0:
+			_player.eterium.restaurar(coste)
+		feedback.emit("El Don no produjo ningún efecto.")
+		return false
+	_iniciar_cooldown(don)
+	don_activado.emit(str(don.get("id", "")))
+	return true
+
+
+func _iniciar_canalizacion(espacio: int, don: Dictionary, objetivo: Node) -> bool:
+	var efectos := _obtener_composicion(str(don.get("id", "")))
+	if not _validar_efectos(efectos, don, objetivo):
+		feedback.emit("La configuración del Don contiene un efecto no disponible.")
+		return false
+	var activacion: Dictionary = don.get("activacion", {})
+	var max_pulsos := maxi(int(activacion.get("max_pulsos", 1)), 1)
+	var intervalo := maxf(float(activacion.get("intervalo_s", 0.5)), 0.05)
+	var coste: Dictionary = don.get("coste", {})
+	var modelo := str(coste.get("modelo", "total"))
+	var total := maxi(int(coste.get("total", coste.get("eterium", 0))), 0)
+	var inicial := maxi(int(coste.get("inicial", 0)), 0)
+	var por_pulso := maxi(int(coste.get("por_pulso", 0)), 0)
+	var reservado := total if modelo == "total" else inicial if modelo == "hibrido" else 0
+	if reservado > 0 and not _player.eterium.gastar(reservado):
+		feedback.emit("No tienes suficiente Eterium para iniciar el Don.")
+		return false
+	_canalizacion = {
+		"espacio": espacio,
+		"don": don.duplicate(true),
+		"objetivo_ref": weakref(objetivo) if is_instance_valid(objetivo) else null,
+		"requiere_objetivo": _requiere_objetivo(efectos),
+		"efectos": efectos,
+		"interrupciones": (don.get("interrupciones", {}) as Dictionary).duplicate(true),
+		"modelo_coste": modelo,
+		"total": total,
+		"inicial": inicial,
+		"por_pulso": por_pulso,
+		"reserva_pendiente": reservado,
+		"max_pulsos": max_pulsos,
+		"pulsos_completados": 0,
+		"intervalo_s": intervalo,
+		"tiempo_acumulado": 0.0,
+		"siguiente_pulso_s": intervalo,
+		"primer_pulso_inmediato": bool(activacion.get("primer_pulso_inmediato", true))
+	}
+	_ultima_posicion_jugador = _player.global_position
+	if bool(_canalizacion.get("primer_pulso_inmediato", true)):
+		return _ejecutar_pulso_canalizado(objetivo)
+	return true
+
+
+func _ejecutar_pulso_canalizado(objetivo: Node) -> bool:
+	if _canalizacion.is_empty():
+		return false
+	var don: Dictionary = _canalizacion.get("don", {})
+	var motivo := _evaluar_condiciones(don.get("condiciones", {}), objetivo)
+	if not motivo.is_empty():
+		_cancelar_canalizacion("condiciones_perdidas")
+		feedback.emit(motivo)
+		return false
+	var modelo := str(_canalizacion.get("modelo_coste", "total"))
+	var coste_pulso := 0
+	if modelo == "total":
+		var total := int(_canalizacion.get("total", 0))
+		var max_pulsos := int(_canalizacion.get("max_pulsos", 1))
+		var indice := int(_canalizacion.get("pulsos_completados", 0))
+		var base := floori(float(total) / float(max_pulsos))
+		var resto := total - base * max_pulsos
+		coste_pulso = base + (1 if indice < resto else 0)
+	elif modelo == "por_pulso":
+		coste_pulso = int(_canalizacion.get("por_pulso", 0))
+	elif modelo == "hibrido":
+		coste_pulso = int(_canalizacion.get("por_pulso", 0))
+	if modelo != "total" and coste_pulso > 0 and not _player.eterium.gastar(coste_pulso):
+		_cancelar_canalizacion("eterium_insuficiente")
+		feedback.emit("La canalización terminó por falta de Eterium.")
+		return false
+	var aplicados := 0
+	for efecto in _canalizacion.get("efectos", []):
+		if _aplicar_efecto(efecto, don, objetivo):
+			aplicados += 1
+		else:
+			_cancelar_canalizacion("efecto_fallido")
+			feedback.emit("La canalización fue interrumpida.")
+			return false
+	if aplicados <= 0:
+		_cancelar_canalizacion("sin_efectos")
+		return false
+	if modelo == "total":
+		_canalizacion["reserva_pendiente"] = maxi(int(_canalizacion.get("reserva_pendiente", 0)) - coste_pulso, 0)
+	_canalizacion["pulsos_completados"] = int(_canalizacion.get("pulsos_completados", 0)) + 1
+	if int(_canalizacion["pulsos_completados"]) >= int(_canalizacion.get("max_pulsos", 1)):
+		_finalizar_canalizacion()
+	return true
+
+
+func interrumpir(motivo: String) -> void:
+	if _canalizacion.is_empty():
+		return
+	var interrupciones: Dictionary = _canalizacion.get("interrupciones", {})
+	if bool(interrupciones.get(motivo, false)):
+		_cancelar_canalizacion(motivo)
+
+
+func cancelar_canalizacion() -> void:
+	_cancelar_canalizacion("cancelacion_manual")
+
+
+func _cancelar_canalizacion(motivo: String) -> void:
+	if _canalizacion.is_empty():
+		return
+	var don: Dictionary = _canalizacion.get("don", {})
+	var reserva := maxi(int(_canalizacion.get("reserva_pendiente", 0)), 0)
+	var pulsos := int(_canalizacion.get("pulsos_completados", 0))
+	if reserva > 0 and is_instance_valid(_player):
+		_player.eterium.restaurar(reserva)
+	if pulsos > 0:
+		_iniciar_cooldown(don)
+	don_interrumpido.emit(str(don.get("id", "")), motivo)
+	_canalizacion.clear()
+
+
+func _finalizar_canalizacion() -> void:
+	if _canalizacion.is_empty():
+		return
+	var don: Dictionary = _canalizacion.get("don", {})
+	var reserva := maxi(int(_canalizacion.get("reserva_pendiente", 0)), 0)
+	if reserva > 0 and is_instance_valid(_player):
+		_player.eterium.restaurar(reserva)
+	_iniciar_cooldown(don)
+	don_activado.emit(str(don.get("id", "")))
+	_canalizacion.clear()
+
+
+func _obtener_objetivo_canalizacion() -> Node:
+	var referencia: Variant = _canalizacion.get("objetivo_ref")
+	if referencia is WeakRef:
+		return (referencia as WeakRef).get_ref() as Node
+	return null
+
+
+func _obtener_composicion(don_id: String) -> Array[Dictionary]:
+	var resultado: Array[Dictionary] = []
+	for efecto in _copiar_array_diccionarios(_catalogo.get("composicion", [])):
+		if str(efecto.get("don_id", "")) == don_id:
+			resultado.append(efecto)
+	resultado.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+		return int(a.get("orden", 0)) < int(b.get("orden", 0))
+	)
+	return resultado
+
+
+func _validar_efectos(efectos: Array[Dictionary], don: Dictionary, objetivo: Node) -> bool:
+	if efectos.is_empty() and str(don.get("comportamiento_especial", "")).is_empty():
+		return false
+	for efecto in efectos:
+		if not _comportamientos.has(str(efecto.get("efecto_clave", ""))):
+			return false
+		if _requiere_objetivo_efecto(efecto) and not is_instance_valid(objetivo):
+			return false
+	var especial := str(don.get("comportamiento_especial", "")).strip_edges()
+	if not especial.is_empty() and not _comportamientos.has("especial:" + especial):
+		return false
+	return true
+
+
+func _aplicar_efecto(efecto: Dictionary, don: Dictionary, objetivo: Node) -> bool:
+	var clave := str(efecto.get("efecto_clave", ""))
+	var callback: Callable = _comportamientos.get(clave, Callable())
+	if not callback.is_valid():
+		return false
+	var parametros_variant: Variant = efecto.get("parametros", {})
+	var parametros: Dictionary = parametros_variant as Dictionary if parametros_variant is Dictionary else {}
+	var objetivo_efecto := objetivo
+	var destino_variant: Variant = efecto.get("objetivo", {})
+	if destino_variant is Dictionary and str((destino_variant as Dictionary).get("tipo", "")) == "jugador":
+		objetivo_efecto = _player
+	var resultado: Variant = callback.call(_player, objetivo_efecto, parametros, don)
+	return bool(resultado)
+
+
+func _efecto_danio_directo(jugador: Player, objetivo: Node, parametros: Dictionary, don: Dictionary) -> bool:
+	if not objetivo is Entity or not is_instance_valid(objetivo):
+		return false
+	var cantidad := maxi(int(parametros.get("cantidad", 0)), 0)
+	if cantidad <= 0:
+		return false
+	var dano_real := CombatDamage.aplicar_y_obtener_danio(
+		objetivo as Entity,
+		cantidad,
+		"don:" + str(don.get("clave", don.get("id", "desconocido"))),
+		Callable(),
+		jugador
+	)
+	return dano_real > 0
+
+
+func _efecto_curacion_directa(_jugador: Player, objetivo: Node, parametros: Dictionary, _don: Dictionary) -> bool:
+	if not is_instance_valid(objetivo) or not objetivo is Entity:
+		return false
+	var cantidad := maxi(int(parametros.get("cantidad", 0)), 0)
+	if cantidad <= 0 or not (objetivo as Entity).is_alive:
+		return false
+	var antes := int((objetivo as Entity).health)
+	(objetivo as Entity).heal(cantidad)
+	return int((objetivo as Entity).health) > antes
+
+
+func _efecto_restaurar_eterium(jugador: Player, _objetivo: Node, parametros: Dictionary, _don: Dictionary) -> bool:
+	var cantidad := maxi(int(parametros.get("cantidad", 0)), 0)
+	return cantidad > 0 and jugador.eterium.restaurar(cantidad)
+
+
+func _requiere_objetivo(efectos: Array[Dictionary]) -> bool:
+	for efecto in efectos:
+		if _requiere_objetivo_efecto(efecto):
+			return true
+	return false
+
+
+func _requiere_objetivo_efecto(efecto: Dictionary) -> bool:
+	var clave := str(efecto.get("efecto_clave", ""))
+	var destino_variant: Variant = efecto.get("objetivo", {})
+	if destino_variant is Dictionary and str((destino_variant as Dictionary).get("tipo", "")) == "jugador":
+		return false
+	return clave == EFECTO_DANIO
+
+
+func _evaluar_condiciones(condiciones_variant: Variant, objetivo: Node) -> String:
+	if not condiciones_variant is Dictionary or (condiciones_variant as Dictionary).is_empty():
+		return ""
+	var condiciones := condiciones_variant as Dictionary
+	var todos_variant: Variant = condiciones.get("todos", [])
+	if todos_variant is Array:
+		for condicion_variant in todos_variant as Array:
+			if not _evaluar_condicion(condicion_variant, objetivo):
+				return _motivo_condicion(condicion_variant)
+	var alguno_variant: Variant = condiciones.get("alguno", [])
+	if alguno_variant is Array and not (alguno_variant as Array).is_empty():
+		var cumple := false
+		for condicion_variant in alguno_variant as Array:
+			if _evaluar_condicion(condicion_variant, objetivo):
+				cumple = true
+				break
+		if not cumple:
+			return "No se cumple ninguna de las condiciones alternativas."
+	return ""
+
+
+func _evaluar_condicion(condicion_variant: Variant, objetivo: Node) -> bool:
+	if not condicion_variant is Dictionary:
+		return false
+	var condicion := condicion_variant as Dictionary
+	var tipo := str(condicion.get("tipo", ""))
+	var valor := float(condicion.get("valor", 0.0))
+	match tipo:
+		"eterium_minimo":
+			return is_instance_valid(_player) and _player.eterium.mana() >= int(valor)
+		"vida_minima":
+			return is_instance_valid(_player) and _player.health >= int(valor)
+		"objetivo_requerido":
+			return is_instance_valid(objetivo)
+		"distancia_maxima":
+			return is_instance_valid(objetivo) and objetivo is Node2D and _player.global_position.distance_to((objetivo as Node2D).global_position) <= valor
+		"jugador_vivo":
+			return is_instance_valid(_player) and _player.is_alive
+		_:
+			return false
+
+
+func _motivo_condicion(condicion_variant: Variant) -> String:
+	if not condicion_variant is Dictionary:
+		return "La configuración de condiciones no es válida."
+	var tipo := str((condicion_variant as Dictionary).get("tipo", ""))
+	match tipo:
+		"eterium_minimo":
+			return "Necesitas más Eterium."
+		"vida_minima":
+			return "Tu estado vital no cumple el requisito."
+		"objetivo_requerido":
+			return "Selecciona un objetivo válido."
+		"distancia_maxima":
+			return "El objetivo está demasiado lejos."
+		"jugador_vivo":
+			return "El personaje no puede ejecutar este Don ahora."
+		_:
+			return "Una condición del Don no se cumple o no está implementada."
+
+
+func _coste_accion_inmediata(coste_variant: Variant) -> int:
+	if not coste_variant is Dictionary:
+		return -1
+	var coste := coste_variant as Dictionary
+	var modelo := str(coste.get("modelo", "total"))
+	match modelo:
+		"total":
+			return maxi(int(coste.get("total", coste.get("eterium", 0))), 0)
+		"por_pulso":
+			return maxi(int(coste.get("por_pulso", 0)), 0)
+		"hibrido":
+			return maxi(int(coste.get("inicial", 0)), 0) + maxi(int(coste.get("por_pulso", 0)), 0)
+		_:
+			return -1
+
+
+func _iniciar_cooldown(don: Dictionary) -> void:
+	var activacion_variant: Variant = don.get("activacion", {})
+	var activacion: Dictionary = activacion_variant as Dictionary if activacion_variant is Dictionary else {}
+	var duracion := maxf(float(activacion.get("cooldown_s", 0.0)), 0.0)
+	if duracion <= 0.0:
+		return
+	var don_id := str(don.get("id", ""))
+	if don_id.is_empty():
+		return
+	_cooldowns_fin[don_id] = Time.get_unix_time_from_system() + duracion
+	_persistir_cooldowns_locales()
+
+
+func _cargar_cooldowns_locales() -> void:
+	if not is_instance_valid(GameState):
+		return
+	var runtime_variant: Variant = GameState.world_state.flags.get("dones_runtime", {})
+	if not runtime_variant is Dictionary:
+		return
+	var cooldowns_variant: Variant = (runtime_variant as Dictionary).get("cooldowns", {})
+	if cooldowns_variant is Dictionary:
+		_cooldowns_fin = (cooldowns_variant as Dictionary).duplicate(true)
+
+
+func _persistir_cooldowns_locales() -> void:
+	if not is_instance_valid(GameState):
+		return
+	GameState.world_state.flags["dones_runtime"] = {"cooldowns": _cooldowns_fin.duplicate(true)}
+	GameState.solicitar_guardado_rapido_dominio()
+
+
+func _buscar_don(don_id: String) -> Dictionary:
+	for don in obtener_dones():
+		if str(don.get("id", "")) == don_id:
+			return don
+	return {}
+
+
+func _copiar_array_diccionarios(valor: Variant) -> Array[Dictionary]:
+	var resultado: Array[Dictionary] = []
+	if not valor is Array:
+		return resultado
+	for entrada in valor as Array:
+		if entrada is Dictionary:
+			resultado.append((entrada as Dictionary).duplicate(true))
+	return resultado
+
+
+func _tecla_espacio(espacio: int) -> Key:
+	match espacio:
+		1: return KEY_1
+		2: return KEY_2
+		3: return KEY_3
+		_: return KEY_NONE
+
+
+func _al_catalogo_cargado(catalogo: Dictionary) -> void:
+	_catalogo = catalogo.duplicate(true)
+	if _categoria_activa_id.is_empty():
+		var categorias := obtener_categorias(_tipo_activo_id)
+		if not categorias.is_empty():
+			_categoria_activa_id = str(categorias[0].get("id", ""))
+	catalogo_actualizado.emit()
+	estado_actualizado.emit()
+
+
+func _al_estado_personaje_cargado(
+	identidad: String,
+	aprendizaje: Array,
+	asignaciones: Array
+) -> void:
+	if identidad != _personaje_instancia_id:
+		return
+	_aprendizaje.clear()
+	_asignaciones.clear()
+	for entrada in aprendizaje:
+		if entrada is Dictionary:
+			_aprendizaje.append((entrada as Dictionary).duplicate(true))
+	for entrada in asignaciones:
+		if entrada is Dictionary:
+			_asignaciones.append((entrada as Dictionary).duplicate(true))
+	estado_actualizado.emit()
+
+
+func _al_error_repositorio(mensaje: String) -> void:
+	feedback.emit(mensaje)
