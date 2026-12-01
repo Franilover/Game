@@ -87,10 +87,10 @@ func _process(delta: float) -> void:
 		_cancelar_canalizacion("jugador_no_disponible")
 		return
 	var slot := int(_canalizacion.get("espacio", 0))
-	if not Input.is_key_pressed(_tecla_espacio(slot)):
+	var interrupciones: Dictionary = _canalizacion.get("interrupciones", {})
+	if not Input.is_key_pressed(_tecla_espacio(slot)) and bool(interrupciones.get("cancelacion_manual", true)):
 		_cancelar_canalizacion("cancelacion_manual")
 		return
-	var interrupciones: Dictionary = _canalizacion.get("interrupciones", {})
 	if bool(interrupciones.get("movimiento", false)):
 		if _player.global_position.distance_squared_to(_ultima_posicion_jugador) > 1.0:
 			_cancelar_canalizacion("movimiento")
@@ -201,7 +201,7 @@ func cambiar_tipo(tipo_id: String) -> bool:
 			break
 	if not encontrado:
 		return false
-	_cancelar_canalizacion("cambio_tipo")
+	interrumpir("cambio_tipo")
 	_tipo_activo_id = tipo_id
 	_categoria_activa_id = ""
 	var categorias := obtener_categorias(tipo_id)
@@ -221,7 +221,7 @@ func cambiar_categoria(categoria_id: String) -> bool:
 			break
 	if not pertenece:
 		return false
-	_cancelar_canalizacion("cambio_categoria")
+	interrumpir("cambio_categoria")
 	_categoria_activa_id = categoria_id
 	categoria_cambiada.emit(categoria_id)
 	estado_actualizado.emit()
@@ -307,17 +307,12 @@ func _ejecutar_accion_inmediata(don: Dictionary, objetivo: Node) -> bool:
 	if coste > 0 and not _player.eterium.gastar(coste):
 		feedback.emit("No tienes suficiente Eterium.")
 		return false
-	var aplicados := 0
-	for efecto in efectos:
-		if _aplicar_efecto(efecto, don, objetivo):
-			aplicados += 1
-		else:
-			if aplicados == 0 and coste > 0:
-				_player.eterium.restaurar(coste)
-			elif aplicados > 0:
-				_iniciar_cooldown(don)
-			feedback.emit("La ejecución del Don se interrumpió.")
-			return false
+	var aplicados := _aplicar_efectos(efectos, don, objetivo)
+	if aplicados < 0:
+		if coste > 0:
+			_player.eterium.restaurar(coste)
+		feedback.emit("La ejecución del Don se interrumpió.")
+		return false
 	if aplicados <= 0:
 		if coste > 0:
 			_player.eterium.restaurar(coste)
@@ -376,9 +371,11 @@ func _ejecutar_pulso_canalizado(objetivo: Node) -> bool:
 	var don: Dictionary = _canalizacion.get("don", {})
 	var motivo := _evaluar_condiciones(don.get("condiciones", {}), objetivo)
 	if not motivo.is_empty():
-		_cancelar_canalizacion("condiciones_perdidas")
-		feedback.emit(motivo)
-		return false
+		if bool((_canalizacion.get("interrupciones", {}) as Dictionary).get("condiciones_perdidas", true)):
+			_cancelar_canalizacion("condiciones_perdidas")
+			feedback.emit(motivo)
+			return false
+		return true
 	var modelo := str(_canalizacion.get("modelo_coste", "total"))
 	var coste_pulso := 0
 	if modelo == "total":
@@ -396,19 +393,15 @@ func _ejecutar_pulso_canalizado(objetivo: Node) -> bool:
 		_cancelar_canalizacion("eterium_insuficiente")
 		feedback.emit("La canalización terminó por falta de Eterium.")
 		return false
-	var aplicados := 0
-	for efecto in _canalizacion.get("efectos", []):
-		if _aplicar_efecto(efecto, don, objetivo):
-			aplicados += 1
-		else:
-			_cancelar_canalizacion("efecto_fallido")
-			feedback.emit("La canalización fue interrumpida.")
-			return false
+	var aplicados := _aplicar_efectos(_canalizacion.get("efectos", []), don, objetivo)
 	if aplicados <= 0:
-		_cancelar_canalizacion("sin_efectos")
+		_cancelar_canalizacion("efecto_fallido")
+		feedback.emit("La canalización fue interrumpida.")
 		return false
 	if modelo == "total":
 		_canalizacion["reserva_pendiente"] = maxi(int(_canalizacion.get("reserva_pendiente", 0)) - coste_pulso, 0)
+	elif modelo == "hibrido":
+		_canalizacion["reserva_pendiente"] = 0
 	_canalizacion["pulsos_completados"] = int(_canalizacion.get("pulsos_completados", 0)) + 1
 	if int(_canalizacion["pulsos_completados"]) >= int(_canalizacion.get("max_pulsos", 1)):
 		_finalizar_canalizacion()
@@ -483,6 +476,25 @@ func _validar_efectos(efectos: Array[Dictionary], don: Dictionary, objetivo: Nod
 	if not especial.is_empty() and not _comportamientos.has("especial:" + especial):
 		return false
 	return true
+
+
+func _aplicar_efectos(efectos: Array[Dictionary], don: Dictionary, objetivo: Node) -> int:
+	var aplicados := 0
+	for efecto in efectos:
+		if not _aplicar_efecto(efecto, don, objetivo):
+			return -1 if aplicados == 0 else aplicados
+		aplicados += 1
+	var especial := str(don.get("comportamiento_especial", "")).strip_edges()
+	if not especial.is_empty():
+		var callback: Callable = _comportamientos.get("especial:" + especial, Callable())
+		if not callback.is_valid():
+			return -1 if aplicados == 0 else aplicados
+		var parametros_variant: Variant = don.get("activacion", {})
+		var parametros: Dictionary = parametros_variant as Dictionary if parametros_variant is Dictionary else {}
+		if not bool(callback.call(_player, objetivo, parametros, don)):
+			return -1 if aplicados == 0 else aplicados
+		aplicados += 1
+	return aplicados
 
 
 func _aplicar_efecto(efecto: Dictionary, don: Dictionary, objetivo: Node) -> bool:
