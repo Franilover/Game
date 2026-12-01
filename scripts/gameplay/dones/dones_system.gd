@@ -578,7 +578,11 @@ func _iniciar_canalizacion(
 	var total := maxi(int(coste.get("total", coste.get("eterium", 0))), 0)
 	var inicial := maxi(int(coste.get("inicial", 0)), 0)
 	var por_pulso := maxi(int(coste.get("por_pulso", 0)), 0)
-	var reservado := total if modelo == "total" else inicial if modelo == "hibrido" else 0
+	var reservado := 0
+	if modelo == "total":
+		reservado = total
+	elif modelo == "hibrido":
+		reservado = inicial
 	if reservado > 0 and not _player.eterium.gastar(reservado):
 		feedback.emit("No tienes suficiente Eterium para iniciar el Don.")
 		return false
@@ -872,7 +876,7 @@ func _efecto_restaurar_eterium(jugador: Player, _objetivo: Node, parametros: Dic
 
 
 func _efecto_escudo_temporal(_jugador: Player, objetivo: Node, parametros: Dictionary, don: Dictionary) -> bool:
-	if not is_instance_valid(objetivo) or not objetivo is Entity:
+	if not is_instance_valid(objetivo) or not objetivo is Entity or not (objetivo as Entity).is_alive:
 		return false
 	var duracion := maxf(float(parametros.get("duracion_segundos", 0.0)), 0.0)
 	var reduccion := clampf(float(parametros.get("reduccion_porcentaje", 0.0)) / 100.0, 0.0, 0.9)
