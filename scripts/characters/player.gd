@@ -112,6 +112,7 @@ const WATER_ZONES: Array[int] = [4, 5, 6]
 var _action_direction: Vector2 = Vector2.DOWN
 var _movement_input_direction: Vector2 = Vector2.ZERO
 var _base_visual_position: Vector2 = Vector2.ZERO
+var _base_visual_scale: Vector2 = Vector2.ONE
 var personaje_nombre: String = ""
 var personaje_genero: String = ""
 var personaje_especie: Dictionary = {}
@@ -182,6 +183,7 @@ func _ready() -> void:
 	stamina_controller.establecer_regeneracion(stamina_regeneration, stamina_regeneration_delay)
 
 	_base_visual_position = visual.position
+	_base_visual_scale = visual.scale
 	visual_controller.configurar(visual, facing_marker, anim)
 	_crear_visual_escudo()
 
@@ -786,11 +788,19 @@ func _procesar_jump(delta: float) -> void:
 	var velocidad := locomotion.obtener_velocidad_accion(duracion, jump_distance)
 	physics_movement_controller.establecer_velocidad(self, _action_direction * velocidad * _terrain_speed_multiplier)
 	physics_movement_controller.aplicar_desplazamiento(self)
-	var altura := sin(progreso * PI) * 16.0
+	var curva_salto := sin(progreso * PI)
+	var altura := curva_salto * 16.0
 	visual.position = _base_visual_position + Vector2(0.0, -altura)
+	# El proyecto no depende de clips jump_* vacíos en AnimationPlayer:
+	# la elevación y el estiramiento se dibujan directamente en el sprite.
+	visual.scale = _base_visual_scale * Vector2(
+		1.0 - curva_salto * 0.07,
+		1.0 + curva_salto * 0.10
+	)
 	if not locomotion.procesando_salto():
 		velocity = Vector2.ZERO
 		visual.position = _base_visual_position
+		visual.scale = _base_visual_scale
 		state = State.IDLE
 		_update_visual()
 
