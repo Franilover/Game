@@ -24,6 +24,7 @@ var _columna_detalle: VBoxContainer
 var _scroll_lista: ScrollContainer
 var _scroll_detalle: ScrollContainer
 var _separador_columnas: VSeparator
+var _encabezado: BoxContainer
 
 
 func _ready() -> void:
@@ -66,22 +67,23 @@ func _crear_interfaz() -> void:
 	add_child(layout)
 
 	# Barra superior: título y acciones de autoría, separadas del catálogo.
-	var encabezado := HBoxContainer.new()
-	encabezado.add_theme_constant_override("separation", 6)
-	layout.add_child(encabezado)
+	_encabezado = BoxContainer.new()
+	_encabezado.vertical = false
+	_encabezado.add_theme_constant_override("separation", 6)
+	layout.add_child(_encabezado)
 
 	var titulo := _crear_etiqueta("DONES")
 	titulo.add_theme_color_override("font_color", Color("#D8C39D"))
 	titulo.add_theme_font_size_override("font_size", 13)
 	titulo.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	encabezado.add_child(titulo)
+	_encabezado.add_child(titulo)
 
 	_boton_nuevo = _crear_boton("+ NUEVO DON", _nuevo_don)
 	_boton_nuevo.custom_minimum_size = Vector2(104, 28)
-	encabezado.add_child(_boton_nuevo)
+	_encabezado.add_child(_boton_nuevo)
 	_boton_categoria = _crear_boton("+ CATEGORÍA", _nueva_categoria)
 	_boton_categoria.custom_minimum_size = Vector2(104, 28)
-	encabezado.add_child(_boton_categoria)
+	_encabezado.add_child(_boton_categoria)
 
 	var divisor := HSeparator.new()
 	layout.add_child(divisor)
@@ -166,6 +168,7 @@ func _ajustar_distribucion() -> void:
 		return
 	var compacto := size.x < 540.0
 	_columnas.vertical = compacto
+	_encabezado.vertical = compacto
 	_separador_columnas.visible = not compacto
 	if compacto:
 		_columna_lista.custom_minimum_size = Vector2(0, 118)
@@ -207,6 +210,9 @@ func _refrescar_lista() -> void:
 					_seleccionar_don(don_id)
 				)
 				boton.alignment = HORIZONTAL_ALIGNMENT_LEFT
+				boton.toggle_mode = true
+				boton.button_pressed = don_id == _don_id
+				boton.custom_minimum_size = Vector2(0, 25)
 				_lista.add_child(boton)
 
 
