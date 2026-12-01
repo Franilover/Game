@@ -3,6 +3,7 @@ class_name DonesSystemService
 
 const SELECTOR_SCRIPT: Script = preload("res://scripts/ui/dones_selector.gd")
 const QUICKBAR_SCRIPT: Script = preload("res://scripts/ui/dones_quickbar.gd")
+const DON_VISUAL_SCRIPT: Script = preload("res://scripts/gameplay/dones/don_visual_effect.gd")
 ## Orquestador del runtime de Dones.
 ## El catálogo y el progreso proceden de Supabase; el estado temporal vive en el save local.
 
@@ -973,6 +974,8 @@ func _efecto_danio_directo(jugador: Player, objetivo: Node, parametros: Dictiona
 		Callable(),
 		jugador
 	)
+	if dano_real > 0 and str(don.get("clave", "")) == "elemental_brasa":
+		_mostrar_visual_don(objetivo as Entity, "brasa", 1.35)
 	return dano_real > 0
 
 
@@ -984,7 +987,10 @@ func _efecto_curacion_directa(_jugador: Player, objetivo: Node, parametros: Dict
 		return false
 	var antes := int((objetivo as Entity).health)
 	(objetivo as Entity).heal(cantidad)
-	return int((objetivo as Entity).health) > antes
+	var curacion_real := int((objetivo as Entity).health) > antes
+	if curacion_real and str(_don.get("clave", "")) == "elemental_manantial":
+		_mostrar_visual_don(objetivo as Entity, "manantial", 1.15)
+	return curacion_real
 
 
 func _efecto_restaurar_eterium(jugador: Player, _objetivo: Node, parametros: Dictionary, _don: Dictionary) -> bool:
@@ -1041,6 +1047,8 @@ func _registrar_efecto_temporal(
 		_efectos_temporales[indice_existente]["objetivo_id"] = objetivo_id
 		_efectos_temporales[indice_existente]["objetivo_ref"] = referencia_objetivo
 		_efectos_temporales[indice_existente]["alcance"] = alcance
+		if str(don.get("clave", "")) == "elemental_velo":
+			_mostrar_visual_don(objetivo, "velo", duracion)
 		return true
 	elif politica in ["apilar", "coexistir"] and coincidencias.size() >= max_instancias:
 		return false
@@ -1053,7 +1061,26 @@ func _registrar_efecto_temporal(
 		"politica": politica,
 		"alcance": alcance
 	})
+	if str(don.get("clave", "")) == "elemental_velo":
+		_mostrar_visual_don(objetivo, "velo", duracion)
 	return true
+
+
+func _mostrar_visual_don(objetivo: Entity, tipo: String, duracion: float) -> void:
+	if not is_instance_valid(objetivo) or not objetivo.is_inside_tree():
+		return
+	var nombre := "DonVisual_" + tipo
+	var existente := objetivo.get_node_or_null(nombre) as Node2D
+	if existente != null and existente.has_method("reiniciar"):
+		existente.call("reiniciar", duracion)
+		return
+	var visual := DON_VISUAL_SCRIPT.new() as Node2D
+	if visual == null:
+		return
+	visual.name = nombre
+	objetivo.add_child(visual)
+	visual.position = Vector2.ZERO
+	visual.call("configurar", tipo, duracion)
 
 
 func modificar_danio_recibido(objetivo: Entity, cantidad: int) -> int:
