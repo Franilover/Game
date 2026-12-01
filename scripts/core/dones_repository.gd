@@ -315,8 +315,7 @@ func _al_rpc_completado(clave: String, pendiente: Dictionary, datos: Variant) ->
 			operacion_completada.emit("guardar_composicion", true, "Composición guardada.")
 			cargar_catalogo()
 		"crear_categoria":
-			var categoria_id := str(datos) if datos is String else ""
-			operacion_completada.emit("crear_categoria", true, categoria_id)
+			operacion_completada.emit("crear_categoria", true, "Categoría creada.")
 			cargar_catalogo()
 
 
