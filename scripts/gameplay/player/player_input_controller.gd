@@ -7,6 +7,7 @@ class_name PlayerInputController
 
 func capturar() -> Dictionary:
 	return {
+		"jump_just_pressed": Input.is_action_just_pressed("jump"),
 		"dash_just_pressed": Input.is_action_just_pressed("dash"),
 		"run_pressed": Input.is_action_pressed("run"),
 		"direction": Input.get_vector(
