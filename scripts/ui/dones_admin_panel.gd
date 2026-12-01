@@ -249,12 +249,16 @@ func _crear_formulario(don: Dictionary) -> void:
 	_detalle.add_child(_crear_boton("Guardar definición", _guardar_definicion))
 	if not _don_id.is_empty():
 		_crear_editor_composicion(don)
-		_detalle.add_child(_crear_boton("Conceder al personaje actual", func() -> void:
+		var boton_conceder := _crear_boton("Conceder al personaje actual", func() -> void:
 			_system.admin_conceder(_don_id, "Concedido desde el panel Admin de Dones")
-		))
-		_detalle.add_child(_crear_boton("Retirar del personaje actual", func() -> void:
+		)
+		var boton_retirar := _crear_boton("Retirar del personaje actual", func() -> void:
 			_system.admin_retirar(_don_id, "Retirado desde el panel Admin de Dones")
-		))
+		)
+		boton_conceder.disabled = not _system.tiene_personaje_activo()
+		boton_retirar.disabled = not _system.tiene_personaje_activo()
+		_detalle.add_child(boton_conceder)
+		_detalle.add_child(boton_retirar)
 		_detalle.add_child(_crear_etiqueta("Historial administrativo"))
 		if _auditoria.is_empty():
 			_detalle.add_child(_crear_etiqueta("Cargando historial o sin cambios registrados."))
