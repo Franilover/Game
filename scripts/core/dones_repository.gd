@@ -139,24 +139,19 @@ func cargar_estado_personaje(personaje_instancia_id: String) -> void:
 	_solicitar_rest(
 		"estado:asignaciones:" + identidad,
 		"dones_asignaciones",
-		"select=id,personaje_instancia_id,tipo_id,espacio,don_id,actualizado_en&personaje_instancia_id=eq." + identidad + "&order=tipo_id.asc,espacio.asc"
+		"select=id,personaje_instancia_id,tipo_id,espacio,don_id,actualizado_en&personaje_instancia_id=eq." + identidad + "&order=actualizado_en.desc"
 	)
 
 
-func guardar_asignacion(tipo_id: String, espacio: int, don_id: String = "") -> void:
+func guardar_don_equipado(don_id: String = "") -> void:
 	if _personaje_actual_id.is_empty():
-		operacion_completada.emit("asignar", false, "No hay personaje activo.")
-		return
-	if espacio < 1 or espacio > 3:
-		operacion_completada.emit("asignar", false, "El espacio debe estar entre 1 y 3.")
+		operacion_completada.emit("equipar", false, "No hay personaje activo.")
 		return
 	_solicitar_rpc(
-		"asignar",
-		"asignar_don_v1",
+		"equipar",
+		"equipar_don_v1",
 		{
 			"p_personaje_instancia_id": _personaje_actual_id,
-			"p_tipo_id": tipo_id,
-			"p_espacio": espacio,
 			"p_don_id": don_id if not don_id.is_empty() else null
 		},
 		{"personaje_instancia_id": _personaje_actual_id}
@@ -316,8 +311,8 @@ func _al_rpc_completado(clave: String, pendiente: Dictionary, datos: Variant) ->
 			var identidad := str(contexto.get("personaje_instancia_id", ""))
 			operacion_completada.emit("registrar_personaje", true, identidad)
 			cargar_estado_personaje(identidad)
-		"asignar":
-			operacion_completada.emit("asignar", true, "Asignación guardada.")
+		"equipar":
+			operacion_completada.emit("equipar", true, "Don equipado actualizado.")
 			cargar_estado_personaje(str(contexto.get("personaje_instancia_id", "")))
 		"aprender":
 			operacion_completada.emit("aprender", true, "Don añadido a tu partida.")
@@ -395,6 +390,6 @@ func _error_solicitud(clave: String, mensaje: String) -> void:
 		var partes := clave.split(":", false)
 		if partes.size() == 3 and _estado_pendiente.has(partes[2]):
 			_estado_pendiente.erase(partes[2])
-	if clave in ["asignar", "aprender", "conceder", "retirar", "guardar_don", "guardar_composicion", "crear_categoria"]:
+	if clave in ["equipar", "aprender", "conceder", "retirar", "guardar_don", "guardar_composicion", "crear_categoria"]:
 		operacion_completada.emit(clave, false, mensaje)
 	error_repositorio.emit("DonesRepository · " + clave + ": " + mensaje)
