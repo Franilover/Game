@@ -30,6 +30,8 @@ var _asignaciones: Array[Dictionary] = []
 var _tipo_activo_id: String = "elementales"
 var _categoria_activa_id: String = ""
 var _cooldowns_fin: Dictionary = {}
+var _efectos_temporales: Array[Dictionary] = []
+var _mantenimiento_temporal: float = 0.0
 var _comportamientos: Dictionary = {}
 var _canalizacion: Dictionary = {}
 var _preparacion: Dictionary = {}
@@ -89,6 +91,10 @@ func configurar_jugador(jugador: Player) -> void:
 
 
 func _process(delta: float) -> void:
+	_mantenimiento_temporal += delta
+	if _mantenimiento_temporal >= 0.25:
+		_mantenimiento_temporal = 0.0
+		_limpiar_efectos_temporales()
 	if not _objetivo_pendiente.is_empty():
 		_procesar_objetivo_pendiente(delta)
 		return
@@ -283,12 +289,14 @@ func _cancelar_objetivo_pendiente(motivo: String) -> void:
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_WM_CLOSE_REQUEST or what == NOTIFICATION_APPLICATION_PAUSED:
 		cancelar_canalizacion()
+		limpiar_efectos_temporales()
 
 
 func _registrar_efectos_base() -> void:
 	_comportamientos[EFECTO_DANIO] = Callable(self, "_efecto_danio_directo")
 	_comportamientos[EFECTO_CURACION] = Callable(self, "_efecto_curacion_directa")
 	_comportamientos[EFECTO_RESTAURAR] = Callable(self, "_efecto_restaurar_eterium")
+	_comportamientos["escudo_temporal"] = Callable(self, "_efecto_escudo_temporal")
 
 
 func registrar_comportamiento_especial(clave: String, callback: Callable) -> bool:
@@ -777,6 +785,15 @@ func _aplicar_efecto(efecto: Dictionary, don: Dictionary, objetivo: Node) -> boo
 		return false
 	var parametros_variant: Variant = efecto.get("parametros", {})
 	var parametros: Dictionary = parametros_variant as Dictionary if parametros_variant is Dictionary else {}
+	var duracion_variant: Variant = efecto.get("duracion", {})
+	if duracion_variant is Dictionary:
+		parametros["duracion_segundos"] = float((duracion_variant as Dictionary).get("segundos", 0.0))
+	var persistencia_variant: Variant = don.get("persistencia", {})
+	if persistencia_variant is Dictionary:
+		var persistencia: Dictionary = persistencia_variant as Dictionary
+		parametros["politica"] = str(persistencia.get("politica", "reemplazar"))
+		parametros["max_instancias"] = int(persistencia.get("max_instancias", 1))
+		parametros["alcance"] = str(persistencia.get("alcance", "objetivo"))
 	var objetivo_efecto := objetivo
 	var destino_variant: Variant = efecto.get("objetivo", {})
 	var destino: Dictionary = destino_variant as Dictionary if destino_variant is Dictionary else {}
@@ -846,6 +863,93 @@ func _efecto_curacion_directa(_jugador: Player, objetivo: Node, parametros: Dict
 func _efecto_restaurar_eterium(jugador: Player, _objetivo: Node, parametros: Dictionary, _don: Dictionary) -> bool:
 	var cantidad := maxi(int(parametros.get("cantidad", 0)), 0)
 	return cantidad > 0 and jugador.eterium.restaurar(cantidad)
+
+
+func _efecto_escudo_temporal(_jugador: Player, objetivo: Node, parametros: Dictionary, don: Dictionary) -> bool:
+	if not is_instance_valid(objetivo) or not objetivo is Entity:
+		return false
+	var duracion := maxf(float(parametros.get("duracion_segundos", 0.0)), 0.0)
+	var reduccion := clampf(float(parametros.get("reduccion_porcentaje", 0.0)) / 100.0, 0.0, 0.9)
+	if duracion <= 0.0 or reduccion <= 0.0:
+		return false
+	return _registrar_efecto_temporal(objetivo as Entity, don, reduccion, duracion, parametros)
+
+
+func _registrar_efecto_temporal(
+	objetivo: Entity,
+	don: Dictionary,
+	valor: float,
+	duracion: float,
+	parametros: Dictionary
+) -> bool:
+	var don_id := str(don.get("id", ""))
+	var politica := str(parametros.get("politica", "reemplazar"))
+	if politica == "stack":
+		politica = "apilar"
+	if politica not in ["reemplazar", "apilar", "refrescar_duracion", "coexistir"]:
+		return false
+	var alcance := str(parametros.get("alcance", "objetivo"))
+	var max_instancias := clampi(int(parametros.get("max_instancias", 1)), 1, 20)
+	var objetivo_id := objetivo.get_instance_id()
+	var coincidencias: Array[int] = []
+	for indice in range(_efectos_temporales.size()):
+		var instancia: Dictionary = _efectos_temporales[indice]
+		if str(instancia.get("don_id", "")) != don_id:
+			continue
+		var ref_variant: Variant = instancia.get("objetivo_ref")
+		var existente: Object = (ref_variant as WeakRef).get_ref() if ref_variant is WeakRef else null
+		if alcance == "global" or existente == objetivo:
+			coincidencias.append(indice)
+	if politica == "reemplazar":
+		for indice in range(coincidencias.size() - 1, -1, -1):
+			_efectos_temporales.remove_at(coincidencias[indice])
+	elif politica == "refrescar_duracion" and not coincidencias.is_empty():
+		var indice_existente := coincidencias[0]
+		_efectos_temporales[indice_existente]["fin"] = Time.get_unix_time_from_system() + duracion
+		_efectos_temporales[indice_existente]["valor"] = valor
+		return true
+	elif politica in ["apilar", "coexistir"] and coincidencias.size() >= max_instancias:
+		return false
+	_efectos_temporales.append({
+		"don_id": don_id,
+		"objetivo_id": objetivo_id,
+		"objetivo_ref": weakref(objetivo),
+		"valor": valor,
+		"fin": Time.get_unix_time_from_system() + duracion,
+		"politica": politica,
+		"alcance": alcance
+	})
+	return true
+
+
+func modificar_danio_recibido(objetivo: Entity, cantidad: int) -> int:
+	if not is_instance_valid(objetivo) or cantidad <= 0 or _efectos_temporales.is_empty():
+		return maxi(cantidad, 0)
+	_limpiar_efectos_temporales()
+	var reduccion_total := 0.0
+	for instancia in _efectos_temporales:
+		var ref_variant: Variant = instancia.get("objetivo_ref")
+		var afectado: Object = (ref_variant as WeakRef).get_ref() if ref_variant is WeakRef else null
+		if afectado == objetivo:
+			reduccion_total += float(instancia.get("valor", 0.0))
+	if reduccion_total <= 0.0:
+		return cantidad
+	var multiplicador := 1.0 - clampf(reduccion_total, 0.0, 0.9)
+	return maxi(roundi(float(cantidad) * multiplicador), 0)
+
+
+func _limpiar_efectos_temporales() -> void:
+	var ahora := Time.get_unix_time_from_system()
+	for indice in range(_efectos_temporales.size() - 1, -1, -1):
+		var instancia: Dictionary = _efectos_temporales[indice]
+		var ref_variant: Variant = instancia.get("objetivo_ref")
+		var objetivo: Object = (ref_variant as WeakRef).get_ref() if ref_variant is WeakRef else null
+		if objetivo == null or not is_instance_valid(objetivo) or float(instancia.get("fin", 0.0)) <= ahora:
+			_efectos_temporales.remove_at(indice)
+
+
+func limpiar_efectos_temporales() -> void:
+	_efectos_temporales.clear()
 
 
 func _requiere_objetivo(efectos: Array[Dictionary]) -> bool:
