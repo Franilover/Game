@@ -139,11 +139,11 @@ func cargar_estado_personaje(personaje_instancia_id: String) -> void:
 	_solicitar_rest(
 		"estado:asignaciones:" + identidad,
 		"dones_asignaciones",
-		"select=id,personaje_instancia_id,categoria_id,espacio,don_id,actualizado_en&personaje_instancia_id=eq." + identidad + "&order=categoria_id.asc,espacio.asc"
+		"select=id,personaje_instancia_id,tipo_id,espacio,don_id,actualizado_en&personaje_instancia_id=eq." + identidad + "&order=tipo_id.asc,espacio.asc"
 	)
 
 
-func guardar_asignacion(categoria_id: String, espacio: int, don_id: String = "") -> void:
+func guardar_asignacion(tipo_id: String, espacio: int, don_id: String = "") -> void:
 	if _personaje_actual_id.is_empty():
 		operacion_completada.emit("asignar", false, "No hay personaje activo.")
 		return
@@ -155,7 +155,7 @@ func guardar_asignacion(categoria_id: String, espacio: int, don_id: String = "")
 		"asignar_don_v1",
 		{
 			"p_personaje_instancia_id": _personaje_actual_id,
-			"p_categoria_id": categoria_id,
+			"p_tipo_id": tipo_id,
 			"p_espacio": espacio,
 			"p_don_id": don_id if not don_id.is_empty() else null
 		},
