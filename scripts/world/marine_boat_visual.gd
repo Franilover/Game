@@ -5,6 +5,7 @@ class_name MarineBoatVisual
 var _tiempo: float = 0.0
 var _velocidad: Vector2 = Vector2.ZERO
 var _intensidad_movimiento: float = 0.0
+var _rumbo: float = 0.0
 
 
 func _ready() -> void:
@@ -23,8 +24,11 @@ func _process(delta: float) -> void:
 	else:
 		_velocidad = Vector2.ZERO
 	_intensidad_movimiento = clampf(_velocidad.length() / 100.0, 0.0, 1.0)
-	var inclinacion := clampf(_velocidad.x / 180.0, -1.0, 1.0) * 0.045
-	rotation = lerpf(rotation, inclinacion + sin(_tiempo * 1.15) * 0.012, 1.0 - exp(-delta * 4.0))
+	if _velocidad.length_squared() > 36.0:
+		_rumbo = _velocidad.angle() + PI * 0.5
+	var balanceo := sin(_tiempo * 1.15) * 0.012
+	var inclinacion := clampf(_velocidad.x / 180.0, -1.0, 1.0) * 0.035
+	rotation = lerp_angle(rotation, _rumbo + balanceo + inclinacion, 1.0 - exp(-delta * 4.0))
 	position.y = sin(_tiempo * 2.1) * 1.6 + sin(_tiempo * 3.7) * 0.55
 	queue_redraw()
 
