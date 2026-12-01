@@ -1159,10 +1159,15 @@ func _tecla_espacio(espacio: int) -> Key:
 func _al_catalogo_cargado(catalogo: Dictionary) -> void:
 	_catalogo = catalogo.duplicate(true)
 	_catalogo_cargado = true
-	if _categoria_activa_id.is_empty():
-		var categorias := obtener_categorias(_tipo_activo_id)
-		if not categorias.is_empty():
-			_categoria_activa_id = str(categorias[0].get("id", ""))
+	var categorias := obtener_categorias(_tipo_activo_id)
+	var categoria_activa_valida := false
+	for categoria in categorias:
+		if str(categoria.get("id", "")) == _categoria_activa_id:
+			categoria_activa_valida = true
+			break
+	if not categoria_activa_valida:
+		_categoria_activa_id = str(categorias[0].get("id", "")) if not categorias.is_empty() else ""
+		categoria_cambiada.emit(_categoria_activa_id)
 	if is_instance_valid(_player) and not _personaje_instancia_id.is_empty() and _repository != null:
 		var personaje := GameState.obtener_configuracion_personaje()
 		var especie_variant: Variant = personaje.get("especie", {})
