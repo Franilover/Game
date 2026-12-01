@@ -37,7 +37,7 @@ func configurar(system: DonesSystemService) -> void:
 
 func _crear_estructura() -> void:
 	_panel = PanelContainer.new()
-	_panel.name = "SelectorDonUnico"
+	_panel.name = "SelectorDonesCompacto"
 	_panel.custom_minimum_size = Vector2(320.0, 0.0)
 	_panel.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	_panel.size_flags_vertical = Control.SIZE_SHRINK_CENTER
