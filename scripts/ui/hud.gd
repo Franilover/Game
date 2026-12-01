@@ -1405,6 +1405,10 @@ func _confirmar_selector_mano(posicion: Vector2) -> void:
 			return
 
 
+func esta_selector_mano_abierto() -> bool:
+	return not _hand_selector_activo.is_empty() and is_instance_valid(_hand_selector) and _hand_selector.visible
+
+
 func _al_pulsar_selector_mano(indice: int) -> void:
 	if _hand_selector_activo.is_empty() or _inventory_ref == null:
 		return
@@ -1468,8 +1472,9 @@ func _input(event: InputEvent) -> void:
 				get_viewport().set_input_as_handled()
 				return
 		# Mientras el selector de mano está abierto, 1–6 elige un objeto.
-		if hand_key.pressed and not hand_key.echo and not _hand_selector_activo.is_empty() and hand_key.keycode >= KEY_1 and hand_key.keycode <= KEY_6:
-			var indice_mano := hand_key.keycode - KEY_1
+		var codigo_numerico := hand_key.physical_keycode if hand_key.physical_keycode != KEY_NONE else hand_key.keycode
+		if hand_key.pressed and not hand_key.echo and not _hand_selector_activo.is_empty() and codigo_numerico >= KEY_1 and codigo_numerico <= KEY_6:
+			var indice_mano := codigo_numerico - KEY_1
 			if is_instance_valid(_inventory_ref):
 				_inventory_ref.seleccionar_slot_mano(_hand_selector_activo, indice_mano)
 			_hand_selector_activo = ""
