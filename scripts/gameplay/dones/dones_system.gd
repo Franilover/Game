@@ -16,7 +16,7 @@ signal don_interrumpido(don_id: String, motivo: String)
 signal feedback(mensaje: String)
 signal selector_tipos_solicitado
 signal selector_general_solicitado
-signal selector_espacio_solicitado(espacio: int)
+signal selector_don_solicitado
 
 const EFECTO_DANIO := "danio_directo"
 const EFECTO_CURACION := "curacion_directa"
@@ -116,9 +116,8 @@ func _process(delta: float) -> void:
 	if not is_instance_valid(_player) or not _player.is_alive:
 		_cancelar_canalizacion("jugador_no_disponible")
 		return
-	var slot := int(_canalizacion.get("espacio", 0))
 	var interrupciones: Dictionary = _canalizacion.get("interrupciones", {})
-	if not Input.is_physical_key_pressed(_tecla_espacio(slot)) and bool(interrupciones.get("cancelacion_manual", true)):
+	if not Input.is_physical_key_pressed(KEY_1) and bool(interrupciones.get("cancelacion_manual", true)):
 		_cancelar_canalizacion("cancelacion_manual")
 		return
 	if bool(interrupciones.get("movimiento", false)):
@@ -164,15 +163,12 @@ func _input(event: InputEvent) -> void:
 	# Las teclas de los espacios se resuelven directamente desde el evento
 	# físico. No dependemos de Input.is_action_just_pressed(), cuyo estado
 	# puede perderse si otro controlador procesa el frame antes del autoload.
-	for espacio in range(1, 4):
-		var accion := "slot_%d" % espacio
-		var tecla_fisica := 48 + espacio
-		if tecla.physical_keycode == tecla_fisica or tecla.is_action_pressed(accion, false, true):
-			if _hay_modal_visible():
-				return
-			_manejar_tecla_espacio(espacio)
-			get_viewport().set_input_as_handled()
+	if tecla.physical_keycode == KEY_1 or tecla.keycode == KEY_1:
+		if _hay_modal_visible():
 			return
+		_manejar_tecla_don()
+		get_viewport().set_input_as_handled()
+		return
 
 	if _hay_modal_visible():
 		return
@@ -199,13 +195,9 @@ func _hay_modal_visible() -> bool:
 					return true
 	return false
 
-func _manejar_tecla_espacio(espacio: int) -> void:
-	if espacio < 1 or espacio > 3:
-		return
-	# Un espacio vacío siempre abre el selector, incluso mientras Supabase
-	# termina de cargar el catálogo. Así la tecla nunca falla en silencio.
-	if obtener_don_en_espacio(espacio).is_empty():
-		abrir_selector_espacio(espacio)
+func _manejar_tecla_don() -> void:
+	if obtener_don_equipado().is_empty():
+		abrir_selector_general()
 		return
 	if not is_instance_valid(_player):
 		feedback.emit("No hay un personaje activo para ejecutar Dones.")
@@ -213,7 +205,7 @@ func _manejar_tecla_espacio(espacio: int) -> void:
 	if not _catalogo_cargado:
 		feedback.emit("El catálogo de Dones todavía se está cargando.")
 		return
-	ejecutar_espacio(espacio)
+	ejecutar_don_equipado()
 
 
 
@@ -429,10 +421,8 @@ func abrir_selector_general() -> void:
 	selector_general_solicitado.emit()
 
 
-func abrir_selector_espacio(espacio: int) -> void:
-	if espacio < 1 or espacio > 3:
-		return
-	selector_espacio_solicitado.emit(espacio)
+func abrir_selector_espacio(_espacio: int = 1) -> void:
+	abrir_selector_general()
 
 
 func cambiar_siguiente_categoria() -> bool:
@@ -491,14 +481,16 @@ func cambiar_categoria(categoria_id: String) -> bool:
 	return true
 
 
-func obtener_don_en_espacio(espacio: int) -> Dictionary:
-	if espacio < 1 or espacio > 3:
-		return {}
+func obtener_don_equipado() -> Dictionary:
 	for asignacion in _asignaciones:
-		if str(asignacion.get("tipo_id", "")) == _tipo_activo_id and int(asignacion.get("espacio", 0)) == espacio:
-			var don_id := str(asignacion.get("don_id", ""))
+		var don_id := str(asignacion.get("don_id", ""))
+		if not don_id.is_empty():
 			return _buscar_don(don_id)
 	return {}
+
+
+func obtener_don_en_espacio(espacio: int) -> Dictionary:
+	return obtener_don_equipado() if espacio == 1 else {}
 
 
 func esta_aprendido(don_id: String) -> bool:
@@ -508,11 +500,27 @@ func esta_aprendido(don_id: String) -> bool:
 	return false
 
 
-func asignar_espacio(espacio: int, don_id: String = "") -> void:
-	if _repository == null or _personaje_instancia_id.is_empty() or _tipo_activo_id.is_empty() or espacio < 1 or espacio > 3:
-		feedback.emit("No se pudo guardar la asignación.")
+func asignar_don(don_id: String = "") -> void:
+	if _repository == null or _personaje_instancia_id.is_empty():
+		feedback.emit("No se pudo guardar el Don equipado.")
 		return
-	_repository.guardar_asignacion(_tipo_activo_id, espacio, don_id)
+	if not don_id.is_empty():
+		if not esta_aprendido(don_id):
+			feedback.emit("Solo puedes equipar Dones aprendidos.")
+			return
+		var don := _buscar_don(don_id)
+		if don.is_empty() or str(don.get("estado", "")) != "publicado":
+			feedback.emit("Este Don no está disponible para equipar.")
+			return
+	_repository.guardar_don_equipado(don_id)
+
+
+func des_equipar_don() -> void:
+	asignar_don("")
+
+
+func asignar_espacio(_espacio: int, don_id: String = "") -> void:
+	asignar_don(don_id)
 
 
 func aprender(don_id: String) -> void:
@@ -537,12 +545,12 @@ func obtener_cooldown_restante(don_id: String) -> float:
 	return maxf(fin - Time.get_unix_time_from_system(), 0.0)
 
 
-func ejecutar_espacio(espacio: int, objetivo: Node = null) -> bool:
+func ejecutar_don_equipado(objetivo: Node = null) -> bool:
 	if not _canalizacion.is_empty() or not _preparacion.is_empty() or not _objetivo_pendiente.is_empty():
 		return false
-	var don := obtener_don_en_espacio(espacio)
+	var don := obtener_don_equipado()
 	if don.is_empty():
-		feedback.emit("Ese espacio está vacío.")
+		feedback.emit("No tienes ningún Don equipado.")
 		return false
 	if not esta_aprendido(str(don.get("id", ""))):
 		feedback.emit("Este Don no está aprendido por el personaje.")
@@ -559,7 +567,7 @@ func ejecutar_espacio(espacio: int, objetivo: Node = null) -> bool:
 	var efectos_snapshot := _obtener_composicion(str(don.get("id", "")))
 	if not is_instance_valid(objetivo) and str(objetivos.get("seleccion", "automatica")) in ["manual", "manual_confirmada"]:
 		_objetivo_pendiente = {
-			"espacio": espacio,
+			"espacio": 1,
 			"don": don.duplicate(true),
 			"efectos": efectos_snapshot,
 			"interrupciones": (don.get("interrupciones", {}) as Dictionary).duplicate(true),
@@ -570,7 +578,11 @@ func ejecutar_espacio(espacio: int, objetivo: Node = null) -> bool:
 		return true
 	if not is_instance_valid(objetivo):
 		objetivo = _resolver_objetivo(don)
-	return _ejecutar_don_resuelto(don, objetivo, espacio, efectos_snapshot, true)
+	return _ejecutar_don_resuelto(don, objetivo, 1, efectos_snapshot, true)
+
+
+func ejecutar_espacio(espacio: int, objetivo: Node = null) -> bool:
+	return ejecutar_don_equipado(objetivo) if espacio == 1 else false
 
 
 func _ejecutar_don_resuelto(
@@ -1273,14 +1285,6 @@ func _copiar_array_diccionarios(valor: Variant) -> Array[Dictionary]:
 		if entrada is Dictionary:
 			resultado.append((entrada as Dictionary).duplicate(true))
 	return resultado
-
-
-func _tecla_espacio(espacio: int) -> Key:
-	match espacio:
-		1: return KEY_1
-		2: return KEY_2
-		3: return KEY_3
-		_: return KEY_NONE
 
 
 func _al_catalogo_cargado(catalogo: Dictionary) -> void:
