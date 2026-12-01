@@ -398,15 +398,17 @@ func _physics_process(delta: float) -> void:
 	var controlador_entrada = _obtener_input_controller()
 	var entrada: Dictionary = controlador_entrada.capturar()
 
-	# Espacio ejecuta el salto; la recuperación de Eterium es pasiva.
-	if bool(entrada.get("jump_just_pressed", false)) and _puede_hacer_jump():
+	# Sobre el barco la locomoción es de navegación: no se puede saltar
+	# ni hacer dash fuera de la cubierta.
+	var navegando_marino := _esta_en_bioma_marino()
+	if not navegando_marino and bool(entrada.get("jump_just_pressed", false)) and _puede_hacer_jump():
 		_iniciar_jump()
 		if state == State.JUMP:
 			_procesar_jump(delta)
 			return
 
-	# Shift ejecuta el dash directamente; ya no comparte combinación con viaje.
-	if bool(entrada.get("dash_just_pressed", false)) and _puede_hacer_dash():
+	# Shift conserva el dash en tierra; en el mar el barco responde al rumbo.
+	if not navegando_marino and bool(entrada.get("dash_just_pressed", false)) and _puede_hacer_dash():
 		_iniciar_dash()
 		return
 
@@ -427,6 +429,10 @@ func _physics_process(delta: float) -> void:
 ## Resuelve la misma intención de movimiento para jugador local y remoto.
 ## La adquisición de input y las reglas de exploración siguen siendo responsabilidad
 ## de cada ruta; velocidad, sprint y ejecución normal comparten una sola política.
+func _esta_en_bioma_marino() -> bool:
+	return get_tree().get_first_node_in_group("marine_expedition") != null
+
+
 func _procesar_movimiento_normal_con_intencion(
 	direccion: Vector2,
 	correr_solicitado: bool,
