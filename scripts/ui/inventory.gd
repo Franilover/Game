@@ -473,8 +473,8 @@ func _actualizar_selector_dones_inventario() -> void:
 		var don := _dones_system.obtener_don_en_espacio(indice + 1)
 		icono.texture = null
 		icono.visible = false
-		boton.text = "✦" if don.is_empty() else str(don.get("nombre", ""))
-		boton.add_theme_font_size_override("font_size", 9 if not don.is_empty() else 18)
+		boton.text = "" if don.is_empty() else str(don.get("nombre", ""))
+		boton.add_theme_font_size_override("font_size", 9)
 		if don.is_empty():
 			boton.disabled = false
 			continue
@@ -643,6 +643,11 @@ func toggle_mapa() -> void:
 
 
 func abrir() -> void:
+	# El inventario tiene prioridad modal: cerrar el selector R antes de
+	# mostrarlo para evitar que ambos paneles se superpongan o capturen entrada.
+	for selector in get_tree().get_nodes_in_group("dones_selector"):
+		if is_instance_valid(selector) and selector.has_method("cerrar"):
+			selector.call("cerrar")
 	_cerrar_dialogos_activos()
 	_abierto = true
 	visible = true
