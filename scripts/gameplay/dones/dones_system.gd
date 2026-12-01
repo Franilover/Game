@@ -491,6 +491,17 @@ func obtener_don_en_espacio(espacio: int) -> Dictionary:
 	return obtener_don_equipado() if espacio == 1 else {}
 
 
+func don_equipado_pertenece_al_tipo_activo() -> bool:
+	var don := obtener_don_equipado()
+	if don.is_empty():
+		return false
+	var categoria_id := str(don.get("categoria_id", ""))
+	for categoria in obtener_categorias(_tipo_activo_id):
+		if str(categoria.get("id", "")) == categoria_id:
+			return true
+	return false
+
+
 func esta_aprendido(don_id: String) -> bool:
 	for entrada in _aprendizaje:
 		if str(entrada.get("don_id", "")) == don_id and str(entrada.get("estado", "")) == "aprendido":
@@ -552,6 +563,9 @@ func ejecutar_don_equipado(objetivo: Node = null) -> bool:
 		return false
 	if not esta_aprendido(str(don.get("id", ""))):
 		feedback.emit("Este Don no está aprendido por el personaje.")
+		return false
+	if not don_equipado_pertenece_al_tipo_activo():
+		feedback.emit("Activa el tipo correspondiente para usar este Don.")
 		return false
 	if str(don.get("estado", "")) != "publicado":
 		feedback.emit("Este Don no está disponible.")
