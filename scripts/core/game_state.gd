@@ -1282,6 +1282,9 @@ func _estado_base_partida(
 	var nacionalidad := "Frosliano" if reino_inicial == "froslia" else "Torresiano"
 	var personaje_guardado := personaje.duplicate(true)
 	if not personaje_guardado.is_empty():
+		var identidad := str(personaje_guardado.get("personaje_instancia_id", "")).strip_edges()
+		if not _es_uuid_personaje_valido(identidad):
+			personaje_guardado["personaje_instancia_id"] = _generar_uuid_personaje()
 		personaje_guardado["reino_inicial"] = reino_inicial
 		personaje_guardado["nacionalidad"] = nacionalidad
 		flags_iniciales["personaje"] = personaje_guardado
@@ -1556,6 +1559,53 @@ func obtener_configuracion_personaje() -> Dictionary:
 	if personaje_variant is Dictionary:
 		return (personaje_variant as Dictionary).duplicate(true)
 	return {}
+
+
+## UUID estable del personaje jugable. No es auth.uid() ni active_save_id.
+## Las partidas antiguas reciben uno durante _migrar_datos_partida().
+func obtener_personaje_instancia_id() -> String:
+	var personaje := obtener_configuracion_personaje()
+	if personaje.is_empty():
+		return ""
+	var identidad := str(personaje.get("personaje_instancia_id", "")).strip_edges()
+	if _es_uuid_personaje_valido(identidad):
+		return identidad
+	identidad = _generar_uuid_personaje()
+	personaje["personaje_instancia_id"] = identidad
+	establecer_configuracion_personaje(personaje)
+	return identidad
+
+
+func _es_uuid_personaje_valido(valor: String) -> bool:
+	var compacto := valor.to_lower().replace("-", "")
+	if compacto.length() != 32:
+		return false
+	for indice in range(compacto.length()):
+		if compacto.substr(indice, 1) not in "0123456789abcdef":
+			return false
+	return true
+
+
+func _generar_uuid_personaje() -> String:
+	var bytes := Crypto.new().generate_random_bytes(16)
+	if bytes.size() != 16:
+		push_error("GameState: no se pudo generar UUID para el personaje.")
+		return ""
+	bytes[6] = (bytes[6] & 0x0f) | 0x40
+	bytes[8] = (bytes[8] & 0x3f) | 0x80
+	var hex := bytes.hex_encode()
+	return "%s-%s-%s-%s-%s" % [
+		hex.substr(0, 8),
+		hex.substr(8, 4),
+		hex.substr(12, 4),
+		hex.substr(16, 4),
+		hex.substr(20, 12)
+	]
+
+
+func solicitar_guardado_rapido_dominio() -> void:
+	# Usa el debounce y el worker de guardado ya existentes.
+	_al_cambio_guardable()
 
 
 func obtener_configuracion_personaje_admin() -> Dictionary:
@@ -2098,6 +2148,23 @@ func _migrar_datos_partida(id: String, datos: Dictionary) -> Dictionary:
 		mundo["generador_version"] = 1
 	migrados["mundo"] = mundo
 	migrados["version"] = SAVE_VERSION
+
+	# Identidad estable del personaje jugable: independiente del ID del archivo
+	# de guardado. La migración es idempotente para partidas antiguas.
+	var estado_variant: Variant = migrados.get("estado", {})
+	if estado_variant is Dictionary:
+		var estado := (estado_variant as Dictionary).duplicate(true)
+		var flags_variant: Variant = estado.get("flags", {})
+		var flags: Dictionary = (flags_variant as Dictionary).duplicate(true) if flags_variant is Dictionary else {}
+		var personaje_variant: Variant = flags.get("personaje", {})
+		if personaje_variant is Dictionary and not (personaje_variant as Dictionary).is_empty():
+			var personaje := (personaje_variant as Dictionary).duplicate(true)
+			var identidad := str(personaje.get("personaje_instancia_id", "")).strip_edges()
+			if not _es_uuid_personaje_valido(identidad):
+				personaje["personaje_instancia_id"] = _generar_uuid_personaje()
+				flags["personaje"] = personaje
+				estado["flags"] = flags
+				migrados["estado"] = estado
 	return migrados
 
 
