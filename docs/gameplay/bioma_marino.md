@@ -24,7 +24,7 @@ No se crea una segunda definición del bioma en Supabase: se reutiliza la fila c
 
 - El jugador principal permanece como actor de gameplay y conserva inventario, apariencia y cámara.
 - Un barco pixel-art se dibuja bajo el personaje y sigue su posición.
-- El casco gira hacia el rumbo del desplazamiento, se balancea suavemente y deja estelas laterales y ondas de proa/pop a medida que aumenta la velocidad.
+- El casco gira hacia el rumbo del desplazamiento, se balancea suavemente y deja estelas laterales y ondas de proa y popa a medida que aumenta la velocidad.
 - El bioma usa el multiplicador de velocidad de terreno acuático ya existente.
 - Salto y dash quedan desactivados mientras se navega para evitar que el personaje abandone visualmente la cubierta.
 - El retorno se realiza desde el selector de reinos; `ZoneManager.salir_expedicion()` reconoce el viaje marítimo y restaura el reino y las coordenadas de origen.
