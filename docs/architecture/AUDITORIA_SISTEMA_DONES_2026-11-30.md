@@ -450,3 +450,39 @@ Se compararon los seis archivos locales que no aparecen por nombre en `schema_mi
 - Las consultas fueron de solo lectura; no se insertaron, actualizaron ni eliminaron datos.
 
 **Estado:** comprobación de datos completada para los seis archivos; atribución histórica pendiente.
+
+## 22. Manifiesto inicial de los 19 archivos SQL locales
+
+El estado siguiente combina nombre/versión remota y la inspección de datos disponible. **No certifica equivalencia del SQL** cuando el timestamp difiere.
+
+| Archivo local | Registro remoto | Estado de conciliación |
+|---|---|---|
+| `20261003221139_create_game_crafting_recipes.sql` | `20261003221139` | Nombre y versión coinciden; comparación integral del SQL pendiente. |
+| `20261003233000_add_craftable_wood_and_stone_swords.sql` | `20261003222528` | Nombre coincide; versión diferente; comparar sentencias antes de conciliar. |
+| `20261003234500_add_large_stone_prop_requires_stone_pickaxe.sql` | `20261003223155` | Nombre coincide; versión diferente; comparar sentencias antes de conciliar. |
+| `20261003240000_add_tree_world_prop.sql` | Sin nombre coincidente | Prop `arbol` presente; origen exacto indeterminado. |
+| `20261111200000_add_seasonal_environment_profiles.sql` | `20261111233727` | Nombre coincide; versión diferente; comparar sentencias. |
+| `20261111214500_seed_seasonal_environment_profiles.sql` | `20261111234752` | Nombre coincide; versión diferente; comparar sentencias. |
+| `20261112001000_seed_seasonal_climate_weights.sql` | `20261112000209` | Nombre coincide; versión diferente; comparar sentencias. |
+| `20261113190000_seed_torres_npcs_and_routines_v1.sql` | `20261113185026` | Nombre coincide; versión diferente; comparar sentencias. |
+| `20261113200000_add_elian_social_mission_v1.sql` | `20261113192323` | Nombre coincide; versión diferente; comparar sentencias. |
+| `20261113203000_fix_elian_mission_objective_text.sql` | `20261113194453` | Nombre coincide; versión diferente; comparar sentencias. |
+| `20261113203000_refine_elian_social_mission_v2.sql` | `20261113192658` | Nombre coincide; versión diferente; colisión de timestamp local con el archivo anterior. |
+| `20261114060452_add_torres_npc_gift_preferences.sql` | `20261114060452` | Nombre y versión coinciden; comparación integral del SQL pendiente. |
+| `20261114110000_expand_torres_personal_story_chains.sql` | Sin nombre coincidente | Claves de diálogo esperadas no encontradas; contenido no aplicado o sustituido, por determinar. |
+| `20261114120000_connect_torres_personal_stories.sql` | Sin nombre coincidente | Claves de diálogo esperadas no encontradas; contenido no aplicado o sustituido, por determinar. |
+| `20261115211500_add_small_food_healing_effects.sql` | Sin nombre coincidente | Efectos Manzana 4 / Pan 6 presentes; origen exacto indeterminado. |
+| `20261116024901_update_item_descriptions_natural_tone.sql` | `20261116024901` | Nombre y versión coinciden; comparación integral del SQL pendiente. |
+| `20261118150000_add_green_flower_item_and_world_props.sql` | Sin nombre coincidente | Item y tres props presentes; origen exacto indeterminado. |
+| `20261118193000_add_vivero_herbolario_seeds_and_recipes.sql` | Sin nombre coincidente | Cinco items y cuatro recetas presentes; origen exacto indeterminado. |
+| `20261119030000_create_item_instances_and_links_v1.sql` | `20261119030357` | Nombre coincide; versión diferente; comparar sentencias y estado de tablas/policies. |
+
+### Próximas verificaciones técnicas
+
+1. Comparar el SQL remoto de las diez migraciones cuyo nombre coincide pero cuya versión difiere.
+2. Comparar integralmente las tres migraciones con nombre y versión coincidentes.
+3. Revisar las dependencias y el contenido de `dialogos_game` para decidir si los dos archivos de historias siguen siendo contenido vigente.
+4. Investigar el origen de los cuatro cambios presentes sin migración con nombre coincidente.
+5. Resolver la colisión local de timestamp y decidir si el directorio debe reconstruirse desde el historial remoto o mantenerse como un conjunto de migraciones pendientes documentadas.
+
+Hasta completar estas verificaciones, el directorio local no se considera una fuente segura para ejecutar `db push`.
