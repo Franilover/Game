@@ -182,8 +182,13 @@ func _hay_modal_visible() -> bool:
 			continue
 		if modal is CanvasItem and (modal as CanvasItem).is_visible_in_tree():
 			return true
-		if modal is CanvasLayer and (modal as CanvasLayer).visible:
-			return true
+		# CanvasLayer no hereda CanvasItem y algunos sistemas mantienen su capa
+		# visible aunque el panel interior esté oculto. Comprobar controles reales.
+		if modal is CanvasLayer:
+			var controles := (modal as CanvasLayer).find_children("*", "Control", true, false)
+			for control in controles:
+				if control is Control and (control as Control).is_visible_in_tree():
+					return true
 	return false
 
 func _manejar_tecla_espacio(espacio: int) -> void:
