@@ -1,0 +1,446 @@
+extends Control
+class_name DonesAdminPanel
+
+const PIXEL_UI_THEME: Script = preload("res://scripts/ui/pixel_ui_theme.gd")
+
+var _system: DonesSystemService
+var _repository: DonesRepositoryService
+var _jugador: Player
+var _lista: VBoxContainer
+var _detalle: VBoxContainer
+var _don_id: String = ""
+var _don_id_pendiente: String = ""
+var _campos: Dictionary = {}
+var _composicion: Array[Dictionary] = []
+var _estado: Label
+
+
+func _ready() -> void:
+	_system = get_node_or_null("/root/DonesSystem") as DonesSystemService
+	_repository = get_node_or_null("/root/DonesRepository") as DonesRepositoryService
+	_crear_interfaz()
+	visible = false
+	if is_instance_valid(_system):
+		if not _system.catalogo_actualizado.is_connected(_al_catalogo_actualizado):
+			_system.catalogo_actualizado.connect(_al_catalogo_actualizado)
+		if not _system.estado_actualizado.is_connected(_al_estado_actualizado):
+			_system.estado_actualizado.connect(_al_estado_actualizado)
+	if is_instance_valid(_repository) and not _repository.operacion_completada.is_connected(_al_operacion_completada):
+		_repository.operacion_completada.connect(_al_operacion_completada)
+
+
+func abrir(jugador: Player = null) -> void:
+	_jugador = jugador
+	visible = true
+	if not GarliaAuth.es_admin():
+		_estado.text = "Se requiere una cuenta Admin."
+		return
+	_refrescar_lista()
+	_refrescar_detalle()
+
+
+func _crear_interfaz() -> void:
+	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	var columnas := HBoxContainer.new()
+	columnas.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	columnas.add_theme_constant_override("separation", 8)
+	add_child(columnas)
+
+	var columna_lista := VBoxContainer.new()
+	columna_lista.custom_minimum_size = Vector2(175, 0)
+	columna_lista.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	columna_lista.size_flags_stretch_ratio = 0.36
+	columnas.add_child(columna_lista)
+
+	var nuevo := _crear_boton("Nuevo Don", _nuevo_don)
+	columna_lista.add_child(nuevo)
+	var nueva_categoria := _crear_boton("Nueva categoría", _nueva_categoria)
+	columna_lista.add_child(nueva_categoria)
+
+	var scroll_lista := ScrollContainer.new()
+	scroll_lista.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	scroll_lista.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	columna_lista.add_child(scroll_lista)
+	_lista = VBoxContainer.new()
+	_lista.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	scroll_lista.add_child(_lista)
+
+	var separador := VSeparator.new()
+	columnas.add_child(separador)
+
+	var columna_detalle := VBoxContainer.new()
+	columna_detalle.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	columna_detalle.size_flags_stretch_ratio = 0.64
+	columnas.add_child(columna_detalle)
+
+	var scroll_detalle := ScrollContainer.new()
+	scroll_detalle.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	scroll_detalle.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	columna_detalle.add_child(scroll_detalle)
+	_detalle = VBoxContainer.new()
+	_detalle.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_detalle.add_theme_constant_override("separation", 5)
+	scroll_detalle.add_child(_detalle)
+
+	_estado = Label.new()
+	_estado.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_estado.add_theme_font_size_override("font_size", 10)
+	columna_detalle.add_child(_estado)
+
+
+func _refrescar_lista() -> void:
+	if not is_instance_valid(_system):
+		return
+	for hijo in _lista.get_children():
+		hijo.queue_free()
+	var catalogo := _system.obtener_catalogo()
+	if catalogo.is_empty():
+		_lista.add_child(_crear_etiqueta("Esperando catálogo de Supabase..."))
+		return
+	for tipo in _system.obtener_tipos():
+		var tipo_id := str(tipo.get("id", ""))
+		_lista.add_child(_crear_etiqueta(str(tipo.get("nombre", tipo_id)).to_upper()))
+		for categoria in _system.obtener_categorias(tipo_id):
+			var categoria_id := str(categoria.get("id", ""))
+			var encabezado := _crear_etiqueta("  " + str(categoria.get("nombre", categoria_id)))
+			encabezado.add_theme_color_override("font_color", Color("#D8C39D"))
+			_lista.add_child(encabezado)
+			var dones := _system.obtener_dones(categoria_id)
+			for don in dones:
+				var don_id := str(don.get("id", ""))
+				var estado := str(don.get("estado", "borrador"))
+				var boton := _crear_boton(str(don.get("nombre", don_id)) + " · " + estado, func() -> void:
+					_seleccionar_don(don_id)
+				)
+				boton.alignment = HORIZONTAL_ALIGNMENT_LEFT
+				_lista.add_child(boton)
+
+
+func _seleccionar_don(don_id: String) -> void:
+	_don_id = don_id
+	_refrescar_detalle()
+
+
+func _nuevo_don() -> void:
+	_don_id = ""
+	_composicion.clear()
+	_refrescar_detalle()
+
+
+func _nueva_categoria() -> void:
+	_don_id = ""
+	_composicion.clear()
+	_limpiar_detalle()
+	_detalle.add_child(_crear_etiqueta("Crear categoría"))
+	var tipo_selector := OptionButton.new()
+	for tipo in _system.obtener_tipos():
+		tipo_selector.add_item(str(tipo.get("nombre", "")))
+		tipo_selector.set_item_metadata(tipo_selector.item_count - 1, str(tipo.get("id", "")))
+	_detalle.add_child(tipo_selector)
+	var clave := _crear_line_edit("clave", "")
+	var nombre := _crear_line_edit("Nombre de categoría", "")
+	var orden := SpinBox.new()
+	orden.min_value = 0
+	orden.max_value = 999
+	orden.value = 0
+	_detalle.add_child(clave)
+	_detalle.add_child(nombre)
+	_detalle.add_child(orden)
+	_detalle.add_child(_crear_boton("Crear categoría", func() -> void:
+		if tipo_selector.item_count == 0:
+			_estado.text = "No hay tipos de Dones."
+			return
+		_repository.admin_crear_categoria(
+			str(tipo_selector.get_item_metadata(tipo_selector.selected)),
+			clave.text,
+			nombre.text,
+			int(orden.value)
+		)
+	))
+
+
+func _refrescar_detalle() -> void:
+	if not is_instance_valid(_detalle) or not is_instance_valid(_system):
+		return
+	_limpiar_detalle()
+	_campos.clear()
+	if not GarliaAuth.es_admin():
+		_detalle.add_child(_crear_etiqueta("Se requiere una cuenta Admin."))
+		return
+	var don := _obtener_don_actual()
+	if not _don_id.is_empty() and don.is_empty():
+		_detalle.add_child(_crear_etiqueta("El Don seleccionado ya no está disponible."))
+		return
+	if don.is_empty():
+		_detalle.add_child(_crear_etiqueta("Nuevo Don"))
+	else:
+		_detalle.add_child(_crear_etiqueta("Editar Don · " + str(don.get("estado", ""))))
+	_crear_formulario(don)
+
+
+func _crear_formulario(don: Dictionary) -> void:
+	_campos["clave"] = _agregar_linea("Clave", str(don.get("clave", "")))
+	_campos["nombre"] = _agregar_linea("Nombre", str(don.get("nombre", "")))
+	_campos["descripcion"] = _agregar_texto("Descripción", str(don.get("descripcion", "")), 3)
+
+	var categoria := OptionButton.new()
+	for entrada in _system.obtener_categorias():
+		categoria.add_item(str(entrada.get("nombre", "")))
+		categoria.set_item_metadata(categoria.item_count - 1, str(entrada.get("id", "")))
+	_campos["categoria_id"] = categoria
+	_agregar_control("Categoría", categoria)
+	_seleccionar_metadata(categoria, str(don.get("categoria_id", "")))
+
+	var modalidad := _crear_selector([
+		["Instantánea", "instantanea"], ["Dirigida", "dirigida"],
+		["Direccional", "direccional"], ["Área", "area"],
+		["Canalizada", "canalizada"], ["Preparada", "preparada"]
+	], str(don.get("modalidad", "instantanea")))
+	_campos["modalidad"] = modalidad
+	_agregar_control("Modalidad", modalidad)
+
+	var estado := _crear_selector([
+		["Borrador", "borrador"], ["Validado", "validado"],
+		["Publicado", "publicado"], ["Deshabilitado", "deshabilitado"],
+		["Archivado", "archivado"]
+	], str(don.get("estado", "borrador")))
+	_campos["estado"] = estado
+	_agregar_control("Estado", estado)
+
+	var visibilidad := _crear_selector([
+		["Pública", "publica"], ["Descubrible", "descubrible"], ["Oculta", "oculta"]
+	], str(don.get("visibilidad", "publica")))
+	_campos["visibilidad"] = visibilidad
+	_agregar_control("Visibilidad", visibilidad)
+
+	var vis_requisitos := _crear_selector([
+		["Públicos", "publicos"], ["Parciales", "parciales"], ["Privados", "privados"]
+	], str(don.get("visibilidad_requisitos", "publicos")))
+	_campos["visibilidad_requisitos"] = vis_requisitos
+	_agregar_control("Visibilidad de requisitos", vis_requisitos)
+
+	_campos["activacion"] = _agregar_texto("Activación · JSON", _json_texto(don.get("activacion", {"cooldown_s": 0.0})), 3)
+	_campos["coste"] = _agregar_texto("Coste de Eterium · JSON", _json_texto(don.get("coste", {"modelo": "total", "total": 0})), 3)
+	_campos["condiciones"] = _agregar_texto("Condiciones · JSON", _json_texto(don.get("condiciones", {})), 3)
+	_campos["objetivos"] = _agregar_texto("Objetivos · JSON", _json_texto(don.get("objetivos", {})), 2)
+	_campos["interrupciones"] = _agregar_texto("Interrupciones · JSON", _json_texto(don.get("interrupciones", {
+		"danio": true, "movimiento": true, "cambio_tipo": true,
+		"cambio_categoria": true, "objetivo_perdido": true,
+		"condiciones_perdidas": true, "cancelacion_manual": true
+	})), 3)
+	_campos["persistencia"] = _agregar_texto("Persistencia · JSON", _json_texto(don.get("persistencia", {})), 2)
+	_campos["requisitos_aprendizaje"] = _agregar_texto("Requisitos de aprendizaje · JSON", _json_texto(don.get("requisitos_aprendizaje", {})), 2)
+	_campos["comportamiento_especial"] = _agregar_linea("Comportamiento especial (ID Godot)", str(don.get("comportamiento_especial", "")))
+
+	_detalle.add_child(_crear_boton("Guardar definición", _guardar_definicion))
+	if not _don_id.is_empty():
+		_crear_editor_composicion(don)
+		_detalle.add_child(_crear_boton("Conceder al personaje actual", func() -> void:
+			_system.admin_conceder(_don_id, "Concedido desde el panel Admin de Dones")
+		))
+		_detalle.add_child(_crear_boton("Retirar del personaje actual", func() -> void:
+			_system.admin_retirar(_don_id, "Retirado desde el panel Admin de Dones")
+		))
+
+
+func _crear_editor_composicion(don: Dictionary) -> void:
+	_detalle.add_child(_crear_etiqueta("Composición de efectos"))
+	_composicion.clear()
+	for entrada in _system.obtener_catalogo().get("composicion", []):
+		if entrada is Dictionary and str((entrada as Dictionary).get("don_id", "")) == _don_id:
+			_composicion.append((entrada as Dictionary).duplicate(true))
+	for indice in range(_composicion.size()):
+		var entrada: Dictionary = _composicion[indice]
+		var texto := str(entrada.get("efecto_clave", "")) + " · " + _json_texto(entrada.get("parametros", {}))
+		var fila := HBoxContainer.new()
+		fila.add_child(_crear_etiqueta(texto))
+		var quitar := _crear_boton("×", func() -> void:
+			_composicion.remove_at(indice)
+			_refrescar_detalle()
+		)
+		quitar.custom_minimum_size = Vector2(28, 24)
+		fila.add_child(quitar)
+		_detalle.add_child(fila)
+
+	var efectos_selector := OptionButton.new()
+	var efectos: Variant = _system.obtener_catalogo().get("efectos", [])
+	if efectos is Array:
+		for efecto in efectos as Array:
+			if efecto is Dictionary:
+				efectos_selector.add_item(str((efecto as Dictionary).get("nombre", "")))
+				efectos_selector.set_item_metadata(efectos_selector.item_count - 1, str((efecto as Dictionary).get("clave", "")))
+	var cantidad := SpinBox.new()
+	cantidad.min_value = 1
+	cantidad.max_value = 999
+	cantidad.value = 10
+	_detalle.add_child(efectos_selector)
+	_detalle.add_child(cantidad)
+	_detalle.add_child(_crear_boton("Añadir efecto", func() -> void:
+		if efectos_selector.item_count == 0:
+			_estado.text = "No hay efectos registrados."
+			return
+		var clave := str(efectos_selector.get_item_metadata(efectos_selector.selected))
+		var destino := "objetivo" if clave == "danio_directo" else "jugador"
+		_composicion.append({
+			"efecto_clave": clave,
+			"orden": _composicion.size(),
+			"parametros": {"cantidad": int(cantidad.value)},
+			"objetivo": {"tipo": destino},
+			"duracion": {}
+		})
+		_refrescar_detalle()
+	))
+	_detalle.add_child(_crear_boton("Guardar composición", func() -> void:
+		_repository.admin_guardar_composicion(_don_id, _composicion)
+	))
+
+
+func _guardar_definicion() -> void:
+	var categoria := _campos.get("categoria_id") as OptionButton
+	if categoria == null or categoria.item_count == 0:
+		_estado.text = "Crea o selecciona una categoría antes de guardar."
+		return
+	var payload: Dictionary = {
+		"clave": str((_campos.get("clave") as LineEdit).text).strip_edges(),
+		"nombre": str((_campos.get("nombre") as LineEdit).text).strip_edges(),
+		"descripcion": (_campos.get("descripcion") as TextEdit).text,
+		"categoria_id": str(categoria.get_item_metadata(categoria.selected)),
+		"modalidad": _metadata_seleccionada(_campos.get("modalidad")),
+		"estado": _metadata_seleccionada(_campos.get("estado")),
+		"visibilidad": _metadata_seleccionada(_campos.get("visibilidad")),
+		"visibilidad_requisitos": _metadata_seleccionada(_campos.get("visibilidad_requisitos")),
+		"comportamiento_especial": str((_campos.get("comportamiento_especial") as LineEdit).text).strip_edges()
+	}
+	for clave in ["activacion", "coste", "condiciones", "objetivos", "interrupciones", "persistencia", "requisitos_aprendizaje"]:
+		var campo := _campos.get(clave) as TextEdit
+		var valor: Variant = JSON.parse_string(campo.text)
+		if not valor is Dictionary:
+			_estado.text = "El campo " + clave + " debe contener un objeto JSON válido."
+			return
+		payload[clave] = valor
+	if payload["clave"].is_empty() or payload["nombre"].is_empty():
+		_estado.text = "La clave y el nombre son obligatorios."
+		return
+	_repository.admin_guardar_don(_don_id, payload)
+	_estado.text = "Guardando definición en Supabase..."
+
+
+func _al_operacion_completada(operacion: String, exito: bool, detalle: String) -> void:
+	if not visible:
+		return
+	if not exito:
+		_estado.text = "Error · " + detalle
+		return
+	_estado.text = detalle
+	if operacion == "guardar_don":
+		_don_id_pendiente = detalle
+	elif operacion == "guardar_composicion":
+		_refrescar_detalle()
+	elif operacion == "crear_categoria":
+		_refrescar_lista()
+
+
+func _al_catalogo_actualizado() -> void:
+	if not visible:
+		return
+	if not _don_id_pendiente.is_empty():
+		_don_id = _don_id_pendiente
+		_don_id_pendiente = ""
+	_refrescar_lista()
+	_refrescar_detalle()
+
+
+func _al_estado_actualizado() -> void:
+	if visible and not _don_id.is_empty():
+		_refrescar_lista()
+
+
+func _obtener_don_actual() -> Dictionary:
+	for don in _system.obtener_dones():
+		if str(don.get("id", "")) == _don_id:
+			return don
+	return {}
+
+
+func _crear_selector(opciones: Array, seleccionado: String) -> OptionButton:
+	var selector := OptionButton.new()
+	for opcion in opciones:
+		selector.add_item(str(opcion[0]))
+		selector.set_item_metadata(selector.item_count - 1, str(opcion[1]))
+	_seleccionar_metadata(selector, seleccionado)
+	return selector
+
+
+func _seleccionar_metadata(selector: OptionButton, valor: String) -> void:
+	for indice in range(selector.item_count):
+		if str(selector.get_item_metadata(indice)) == valor:
+			selector.select(indice)
+			return
+	if selector.item_count > 0:
+		selector.select(0)
+
+
+func _metadata_seleccionada(control: Variant) -> String:
+	if not control is OptionButton:
+		return ""
+	var selector := control as OptionButton
+	if selector.item_count == 0:
+		return ""
+	return str(selector.get_item_metadata(selector.selected))
+
+
+func _agregar_linea(titulo: String, valor: String) -> LineEdit:
+	var campo := _crear_line_edit(titulo, valor)
+	_agregar_control(titulo, campo)
+	return campo
+
+
+func _agregar_texto(titulo: String, valor: String, filas: int) -> TextEdit:
+	var campo := TextEdit.new()
+	campo.text = valor
+	campo.custom_minimum_size = Vector2(0, float(filas * 28))
+	campo.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_agregar_control(titulo, campo)
+	return campo
+
+
+func _agregar_control(titulo: String, control: Control) -> void:
+	_detalle.add_child(_crear_etiqueta(titulo))
+	control.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_detalle.add_child(control)
+
+
+func _crear_line_edit(placeholder: String, valor: String) -> LineEdit:
+	var campo := LineEdit.new()
+	campo.placeholder_text = placeholder
+	campo.text = valor
+	campo.custom_minimum_size = Vector2(0, 26)
+	return campo
+
+
+func _crear_boton(texto: String, callback: Callable) -> Button:
+	var boton := Button.new()
+	boton.text = texto
+	boton.custom_minimum_size = Vector2(0, 26)
+	boton.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	boton.add_theme_font_size_override("font_size", 10)
+	boton.pressed.connect(callback)
+	PIXEL_UI_THEME.apply(boton, false)
+	return boton
+
+
+func _crear_etiqueta(texto: String) -> Label:
+	var etiqueta := Label.new()
+	etiqueta.text = texto
+	etiqueta.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	etiqueta.add_theme_font_size_override("font_size", 10)
+	return etiqueta
+
+
+func _json_texto(valor: Variant) -> String:
+	return JSON.stringify(valor, "\t")
+	
+
+func _limpiar_detalle() -> void:
+	for hijo in _detalle.get_children():
+		hijo.queue_free()
