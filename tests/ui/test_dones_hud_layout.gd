@@ -31,12 +31,12 @@ func _run() -> void:
 	add_child(selector)
 	await get_tree().process_frame
 	await get_tree().process_frame
-	var centrado := selector.get_node_or_null("Sombra/Centrado") as CenterContainer
-	var panel := selector.get_node_or_null("Sombra/Centrado/SelectorDones") as PanelContainer
-	_expect(centrado != null, "El selector debe usar un contenedor centrado en pantalla.")
-	_expect(panel != null, "El panel del selector debe estar dentro del contenedor centrado.")
+	var panel := selector.get_node_or_null("SelectorDonesCompacto") as PanelContainer
+	_expect(panel != null, "El selector unificado debe crear un único panel compacto.")
+	_expect(selector.get_node_or_null("Sombra") == null, "El selector no debe cubrir la pantalla con una capa oscura.")
 	if panel != null:
-		_expect(panel.size.x > 0.0 and panel.size.y > 0.0, "El panel centrado debe calcular su tamaño.")
+		_expect(panel.custom_minimum_size.x <= 420.0, "El selector debe conservar un ancho reducido.")
+		_expect(panel.custom_minimum_size.y == 0.0, "La altura debe ajustarse al contenido y no ocupar la pantalla.")
 
 	quickbar.queue_free()
 	selector.queue_free()
