@@ -1,0 +1,293 @@
+extends Node
+class_name DonesRepository
+## Acceso de datos del sistema de Dones.
+## Supabase conserva catálogo, aprendizaje y asignaciones; este nodo solo transporta y valida respuestas.
+
+signal catalogo_cargado(catalogo: Dictionary)
+signal estado_personaje_cargado(personaje_instancia_id: String, aprendizaje: Array, asignaciones: Array)
+signal operacion_completada(operacion: String, exito: bool, detalle: String)
+signal error_repositorio(mensaje: String)
+
+const TABLAS_CATALOGO := {
+	"tipos": "dones_tipos",
+	"categorias": "dones_categorias",
+	"dones": "dones_catalogo",
+	"efectos": "dones_efectos_registro",
+	"composicion": "dones_composicion"
+}
+
+var _client: GarliaSupabaseClient = null
+var _requests: Dictionary = {}
+var _catalogo: Dictionary = {
+	"tipos": [],
+	"categorias": [],
+	"dones": [],
+	"efectos": [],
+	"composicion": []
+}
+var _catalogo_pendiente: int = 0
+var _estado_pendiente: Dictionary = {}
+var _personaje_actual_id: String = ""
+
+
+func _ready() -> void:
+	call_deferred("_configurar_cliente")
+
+
+func _configurar_cliente() -> void:
+	_client = get_node_or_null("/root/SupabaseClient") as GarliaSupabaseClient
+	if _client == null:
+		error_repositorio.emit("DonesRepository: SupabaseClient no está disponible.")
+		return
+	if not _client.request_completed.is_connected(_al_request_completed):
+		_client.request_completed.connect(_al_request_completed)
+
+
+func obtener_catalogo() -> Dictionary:
+	return _catalogo.duplicate(true)
+
+
+func obtener_personaje_actual_id() -> String:
+	return _personaje_actual_id
+
+
+func cargar_catalogo() -> void:
+	if _client == null:
+		_configurar_cliente()
+	if _client == null:
+		return
+	_catalogo_pendiente = TABLAS_CATALOGO.size()
+	for clave_variant in TABLAS_CATALOGO:
+		var clave := str(clave_variant)
+		var tabla := str(TABLAS_CATALOGO[clave_variant])
+		var query := "select=*&order=1.asc"
+		match clave:
+			"tipos":
+				query = "select=id,nombre,orden,activo&activo=eq.true&order=orden.asc"
+			"categorias":
+				query = "select=id,tipo_id,clave,nombre,referencia_tipo,referencia_id,orden,activo&activo=eq.true&order=tipo_id.asc,orden.asc"
+			"dones":
+				query = "select=id,clave,categoria_id,nombre,descripcion,icono,estado,visibilidad,visibilidad_requisitos,version_definicion,modalidad,activacion,coste,condiciones,objetivos,interrupciones,persistencia,requisitos_aprendizaje,comportamiento_especial&order=nombre.asc"
+			"efectos":
+				query = "select=clave,familia,nombre,descripcion,esquema_parametros,version_contrato,activo&activo=eq.true&order=familia.asc,clave.asc"
+			"composicion":
+				query = "select=id,don_id,efecto_clave,orden,parametros,objetivo,duracion&order=orden.asc"
+		_solicitar_rest("catalogo:" + clave, tabla, query)
+
+
+func registrar_personaje(
+	personaje_instancia_id: String,
+	nombre: String,
+	especie_id: String = ""
+) -> void:
+	var identidad := personaje_instancia_id.strip_edges()
+	if identidad.is_empty():
+		error_repositorio.emit("DonesRepository: falta la identidad estable del personaje.")
+		return
+	_personaje_actual_id = identidad
+	_solicitar_rpc(
+		"registrar_personaje",
+		"registrar_personaje_instancia_dones_v1",
+		{
+			"p_id": identidad,
+			"p_nombre": nombre.strip_edges(),
+			"p_especie_id": especie_id.strip_edges()
+		},
+		{"personaje_instancia_id": identidad}
+	)
+
+
+func cargar_estado_personaje(personaje_instancia_id: String) -> void:
+	var identidad := personaje_instancia_id.strip_edges()
+	if identidad.is_empty():
+		error_repositorio.emit("DonesRepository: no se puede cargar progreso sin identidad de personaje.")
+		return
+	_personaje_actual_id = identidad
+	_estado_pendiente[identidad] = {
+		"aprendizaje": [],
+		"asignaciones": [],
+		"restantes": 2
+	}
+	_solicitar_rest(
+		"estado:aprendizaje:" + identidad,
+		"dones_aprendidos",
+		"select=id,personaje_instancia_id,don_id,estado,descubierto_en,aprendido_en,retirado_en,origen,motivo&personaje_instancia_id=eq." + identidad
+	)
+	_solicitar_rest(
+		"estado:asignaciones:" + identidad,
+		"dones_asignaciones",
+		"select=id,personaje_instancia_id,categoria_id,espacio,don_id,actualizado_en&personaje_instancia_id=eq." + identidad + "&order=categoria_id.asc,espacio.asc"
+	)
+
+
+func guardar_asignacion(categoria_id: String, espacio: int, don_id: String = "") -> void:
+	if _personaje_actual_id.is_empty():
+		operacion_completada.emit("asignar", false, "No hay personaje activo.")
+		return
+	if espacio < 1 or espacio > 3:
+		operacion_completada.emit("asignar", false, "El espacio debe estar entre 1 y 3.")
+		return
+	_solicitar_rpc(
+		"asignar",
+		"asignar_don_v1",
+		{
+			"p_personaje_instancia_id": _personaje_actual_id,
+			"p_categoria_id": categoria_id,
+			"p_espacio": espacio,
+			"p_don_id": don_id if not don_id.is_empty() else null
+		},
+		{"personaje_instancia_id": _personaje_actual_id}
+	)
+
+
+func admin_conceder(don_id: String, motivo: String = "") -> void:
+	if _personaje_actual_id.is_empty():
+		operacion_completada.emit("conceder", false, "No hay personaje activo.")
+		return
+	_solicitar_rpc(
+		"conceder",
+		"admin_conceder_don_v1",
+		{
+			"p_personaje_instancia_id": _personaje_actual_id,
+			"p_don_id": don_id,
+			"p_motivo": motivo
+		},
+		{"personaje_instancia_id": _personaje_actual_id}
+	)
+
+
+func admin_retirar(don_id: String, motivo: String = "") -> void:
+	if _personaje_actual_id.is_empty():
+		operacion_completada.emit("retirar", false, "No hay personaje activo.")
+		return
+	_solicitar_rpc(
+		"retirar",
+		"admin_retirar_don_v1",
+		{
+			"p_personaje_instancia_id": _personaje_actual_id,
+			"p_don_id": don_id,
+			"p_motivo": motivo
+		},
+		{"personaje_instancia_id": _personaje_actual_id}
+	)
+
+
+func _solicitar_rest(clave: String, tabla: String, query: String) -> void:
+	if _client == null:
+		error_repositorio.emit("DonesRepository: SupabaseClient no configurado.")
+		return
+	var request_id := _client.get_rest(tabla, query)
+	if request_id < 0:
+		_error_solicitud(clave, "No se pudo iniciar la consulta.")
+		return
+	_requests[request_id] = {"clave": clave, "tipo": "rest"}
+
+
+func _solicitar_rpc(clave: String, nombre: String, payload: Dictionary, contexto: Dictionary = {}) -> void:
+	if _client == null:
+		error_repositorio.emit("DonesRepository: SupabaseClient no configurado.")
+		return
+	var request_id := _client.solicitar_rpc(nombre, payload)
+	if request_id < 0:
+		_error_solicitud(clave, "No se pudo iniciar la operación.")
+		return
+	_requests[request_id] = {
+		"clave": clave,
+		"tipo": "rpc",
+		"contexto": contexto.duplicate(true)
+	}
+
+
+func _al_request_completed(
+	request_id: int,
+	resultado: int,
+	codigo_http: int,
+	_cabeceras: PackedStringArray,
+	cuerpo: PackedByteArray
+) -> void:
+	if not _requests.has(request_id):
+		return
+	var pendiente: Dictionary = _requests[request_id]
+	_requests.erase(request_id)
+	var clave := str(pendiente.get("clave", ""))
+	if resultado != HTTPRequest.RESULT_SUCCESS or codigo_http < 200 or codigo_http >= 300:
+		_error_solicitud(clave, "HTTP %d · %s" % [codigo_http, cuerpo.get_string_from_utf8().left(240)])
+		return
+
+	var texto := cuerpo.get_string_from_utf8()
+	var datos: Variant = JSON.parse_string(texto) if not texto.is_empty() else null
+	if str(pendiente.get("tipo", "")) == "rpc":
+		_al_rpc_completado(clave, pendiente, datos)
+		return
+	_al_rest_completado(clave, datos)
+
+
+func _al_rpc_completado(clave: String, pendiente: Dictionary, _datos: Variant) -> void:
+	var contexto: Dictionary = pendiente.get("contexto", {})
+	match clave:
+		"registrar_personaje":
+			var identidad := str(contexto.get("personaje_instancia_id", ""))
+			operacion_completada.emit("registrar_personaje", true, identidad)
+			cargar_estado_personaje(identidad)
+		"asignar":
+			operacion_completada.emit("asignar", true, "Asignación guardada.")
+			cargar_estado_personaje(str(contexto.get("personaje_instancia_id", "")))
+		"conceder":
+			operacion_completada.emit("conceder", true, "Don concedido.")
+			cargar_estado_personaje(str(contexto.get("personaje_instancia_id", "")))
+		"retirar":
+			operacion_completada.emit("retirar", true, "Don retirado.")
+			cargar_estado_personaje(str(contexto.get("personaje_instancia_id", "")))
+
+
+func _al_rest_completado(clave: String, datos: Variant) -> void:
+	if not datos is Array:
+		_error_solicitud(clave, "La respuesta no es una lista JSON.")
+		return
+	var filas: Array = []
+	for fila_variant in datos as Array:
+		if fila_variant is Dictionary:
+			filas.append((fila_variant as Dictionary).duplicate(true))
+
+	if clave.begins_with("catalogo:"):
+		var seccion := clave.trim_prefix("catalogo:")
+		_catalogo[seccion] = filas
+		_catalogo_pendiente = maxi(_catalogo_pendiente - 1, 0)
+		if _catalogo_pendiente == 0:
+			catalogo_cargado.emit(_catalogo.duplicate(true))
+		return
+
+	if clave.begins_with("estado:"):
+		var partes := clave.split(":", false)
+		if partes.size() != 3:
+			return
+		var tipo := partes[1]
+		var identidad := partes[2]
+		if not _estado_pendiente.has(identidad):
+			return
+		var estado: Dictionary = _estado_pendiente[identidad]
+		if tipo == "aprendizaje":
+			estado["aprendizaje"] = filas
+		elif tipo == "asignaciones":
+			estado["asignaciones"] = filas
+		estado["restantes"] = maxi(int(estado.get("restantes", 1)) - 1, 0)
+		if int(estado["restantes"]) == 0:
+			_estado_pendiente.erase(identidad)
+			estado_personaje_cargado.emit(
+				identidad,
+				(estado.get("aprendizaje", []) as Array).duplicate(true),
+				(estado.get("asignaciones", []) as Array).duplicate(true)
+			)
+
+
+func _error_solicitud(clave: String, mensaje: String) -> void:
+	if clave.begins_with("catalogo:"):
+		_catalogo_pendiente = maxi(_catalogo_pendiente - 1, 0)
+		if _catalogo_pendiente == 0:
+			error_repositorio.emit("No se pudo completar la carga del catálogo de Dones: " + mensaje)
+			return
+	if clave.begins_with("estado:"):
+		var partes := clave.split(":", false)
+		if partes.size() == 3 and _estado_pendiente.has(partes[2]):
+			_estado_pendiente.erase(partes[2])
+	error_repositorio.emit("DonesRepository · " + clave + ": " + mensaje)
