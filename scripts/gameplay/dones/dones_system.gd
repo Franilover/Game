@@ -889,7 +889,7 @@ func _registrar_efecto_temporal(
 	if politica not in ["reemplazar", "apilar", "refrescar_duracion", "coexistir"]:
 		return false
 	var alcance := str(parametros.get("alcance", "objetivo"))
-	var max_instancias := clampi(int(parametros.get("max_instancias", 1)), 1, 20)
+	var max_instancias := clampi(int(parametros.get("max_instancias", 3 if politica in ["apilar", "coexistir"] else 1)), 1, 20)
 	var objetivo_id := objetivo.get_instance_id()
 	var coincidencias: Array[int] = []
 	for indice in range(_efectos_temporales.size()):
@@ -907,6 +907,8 @@ func _registrar_efecto_temporal(
 		var indice_existente := coincidencias[0]
 		_efectos_temporales[indice_existente]["fin"] = Time.get_unix_time_from_system() + duracion
 		_efectos_temporales[indice_existente]["valor"] = valor
+		_efectos_temporales[indice_existente]["objetivo_id"] = objetivo_id
+		_efectos_temporales[indice_existente]["objetivo_ref"] = weakref(objetivo)
 		return true
 	elif politica in ["apilar", "coexistir"] and coincidencias.size() >= max_instancias:
 		return false
