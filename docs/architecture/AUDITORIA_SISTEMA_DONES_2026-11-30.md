@@ -625,5 +625,7 @@ El usuario autorizó explícitamente crear y aplicar el sistema de Dones. Se imp
 
 ### Validación
 - Se amplió `tests/dones/test_dones_runtime.gd` para comprobar daño real mitigado y alcance global entre entidades.
-- La prueba aún debe ejecutarse en Godot 4.7.2 y pasar importación/compilación antes de habilitar pruebas manuales.
+- `DonesRuntimeContract` pasó en Godot 4.7 headless y la importación/compilación del proyecto fue correcta.
+- La suite general falló después en `test_expedition_travel_contract` por nodos de escena ausentes (`ExpeditionEntrance` y `casa_vacia_05` en Torres); los tests posteriores quedaron omitidos. El fallo no corresponde a la prueba dedicada de Dones.
+- Falta validación manual en Godot y pruebas RLS con cuentas Admin y normal.
 - El catálogo sigue sin Dones de contenido; no se añadieron nombres, efectos narrativos ni reglas de lore.
