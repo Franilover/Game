@@ -17,6 +17,7 @@ var _actualizando: bool = false
 
 
 func _ready() -> void:
+	add_to_group("dones_selector")
 	layer = 45
 	visible = false
 	_crear_estructura()
@@ -106,6 +107,10 @@ func _mostrar() -> void:
 	visible = true
 	add_to_group("modal_ui")
 	_refrescar()
+
+
+func cerrar() -> void:
+	_cerrar()
 
 
 func _cerrar() -> void:
