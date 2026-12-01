@@ -530,3 +530,34 @@ Los temas de las dos migraciones narrativas no aparecen en los arreglos `temas_c
 - **2 archivos de historias:** contenido esperado ausente del estado actual y sin registro remoto identificable.
 - **1 colisión de timestamp local:** debe resolverse antes de usar Supabase CLI.
 - **0 operaciones de escritura en Supabase:** todas las comprobaciones fueron de lectura.
+
+## 24. Procedimiento de despliegue: no localizado en el branch
+
+Se revisó el árbol completo del branch y los archivos de arquitectura/automatización relacionados:
+
+- No existe `supabase/config.toml` en el repositorio.
+- No hay workflow de GitHub Actions que instale Supabase CLI, valide migraciones o ejecute `db push` / `migration up`.
+- El workflow `.github/workflows/release.yml` construye y publica exportaciones de Godot; no despliega Supabase.
+- `docs/architecture/SUPABASE_BOUNDARY.md` define correctamente Supabase como fuente canónica y exige que Godot consuma los datos mediante repositorios/adaptadores, pero no documenta cómo se versionan, validan y aplican las migraciones SQL.
+- No se encontró en el árbol revisado un script de despliegue de migraciones.
+
+### Conclusión
+
+El repositorio no contiene evidencia suficiente para reconstruir el procedimiento operativo que generó las 3.095 entradas remotas. Por eso no se puede determinar todavía si:
+- se utilizó otro repositorio/directorio de migraciones;
+- se aplicaron migraciones manualmente desde SQL Editor o API;
+- hubo un flujo anterior que fue retirado del branch;
+- el directorio actual de 19 archivos representa sólo una selección/snapshot de cambios recientes.
+
+No se debe inicializar un proyecto CLI vacío contra la base existente ni ejecutar `db push` desde este directorio. Primero hay que identificar el flujo real de despliegue y preservar una copia verificable del historial remoto.
+
+### Recomendación operativa
+
+Crear, después de confirmar el flujo con el usuario, una configuración CLI explícita y un proceso de conciliación/revisión que:
+1. mantenga el historial remoto como evidencia de migraciones ya aplicadas;
+2. use timestamps únicos y nombres estables;
+3. valide diferencias antes de ejecutar DDL;
+4. exija revisión humana para migraciones destructivas o cambios de canon;
+5. nunca aplique automáticamente los seis archivos sin correspondencia remota.
+
+Esta recomendación no es una instrucción para crear ahora `config.toml`, reparar versiones ni ejecutar migraciones.
