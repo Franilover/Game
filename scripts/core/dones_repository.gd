@@ -213,19 +213,15 @@ func admin_crear_categoria(tipo_id: String, clave: String, nombre: String, orden
 	if tipo.is_empty() or id.is_empty() or etiqueta.is_empty():
 		operacion_completada.emit("crear_categoria", false, "Faltan tipo, clave o nombre.")
 		return
-	_solicitar_mutacion(
-			"crear_categoria",
-			"POST",
-			"dones_categorias",
-			"",
-			{
-				"tipo_id": tipo,
-				"clave": "propia:" + id,
-				"nombre": etiqueta,
-				"referencia_tipo": "propia",
-				"orden": orden,
-				"activo": true
-			}
+	_solicitar_rpc(
+		"crear_categoria",
+		"admin_crear_categoria_don_v1",
+		{
+			"p_tipo_id": tipo,
+			"p_clave": id,
+			"p_nombre": etiqueta,
+			"p_orden": orden
+		}
 	)
 
 
@@ -271,24 +267,6 @@ func _solicitar_rpc(clave: String, nombre: String, payload: Dictionary, contexto
 	}
 
 
-func _solicitar_mutacion(clave: String, metodo: String, tabla: String, query: String, payload: Dictionary) -> void:
-	if _client == null:
-		error_repositorio.emit("DonesRepository: SupabaseClient no configurado.")
-		return
-	var request_id := -1
-	match metodo:
-		"POST":
-			request_id = _client.post_rest(tabla, payload, query)
-		"PATCH":
-			request_id = _client.patch_rest(tabla, query, payload)
-		"DELETE":
-			request_id = _client.delete_rest(tabla, query)
-	if request_id < 0:
-		_error_solicitud(clave, "No se pudo iniciar la modificación.")
-		return
-	_requests[request_id] = {"clave": clave, "tipo": "mutacion"}
-
-
 func _al_request_completed(
 	request_id: int,
 	resultado: int,
@@ -309,10 +287,6 @@ func _al_request_completed(
 	var datos: Variant = JSON.parse_string(texto) if not texto.is_empty() else null
 	if str(pendiente.get("tipo", "")) == "rpc":
 		_al_rpc_completado(clave, pendiente, datos)
-		return
-	if str(pendiente.get("tipo", "")) == "mutacion":
-		operacion_completada.emit(clave, true, "Cambios guardados.")
-		cargar_catalogo()
 		return
 	_al_rest_completado(clave, datos)
 
@@ -339,6 +313,10 @@ func _al_rpc_completado(clave: String, pendiente: Dictionary, datos: Variant) ->
 			cargar_catalogo()
 		"guardar_composicion":
 			operacion_completada.emit("guardar_composicion", true, "Composición guardada.")
+			cargar_catalogo()
+		"crear_categoria":
+			var categoria_id := str(datos) if datos is String else ""
+			operacion_completada.emit("crear_categoria", true, categoria_id)
 			cargar_catalogo()
 
 
