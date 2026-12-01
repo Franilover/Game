@@ -166,6 +166,7 @@ func _nueva_categoria() -> void:
 			nombre.text,
 			int(orden.value)
 		)
+		_estado.text = "Creando categoría en Supabase..."
 	))
 
 
@@ -192,6 +193,7 @@ func _crear_formulario(don: Dictionary) -> void:
 	_campos["clave"] = _agregar_linea("Clave", str(don.get("clave", "")))
 	_campos["nombre"] = _agregar_linea("Nombre", str(don.get("nombre", "")))
 	_campos["descripcion"] = _agregar_texto("Descripción", str(don.get("descripcion", "")), 3)
+	_campos["icono"] = _agregar_linea("Icono", str(don.get("icono", "")))
 
 	var categoria := OptionButton.new()
 	for entrada in _system.obtener_categorias():
@@ -345,6 +347,7 @@ func _guardar_definicion() -> void:
 		"clave": str((_campos.get("clave") as LineEdit).text).strip_edges(),
 		"nombre": str((_campos.get("nombre") as LineEdit).text).strip_edges(),
 		"descripcion": (_campos.get("descripcion") as TextEdit).text,
+		"icono": str((_campos.get("icono") as LineEdit).text).strip_edges(),
 		"categoria_id": str(categoria.get_item_metadata(categoria.selected)),
 		"modalidad": _metadata_seleccionada(_campos.get("modalidad")),
 		"estado": _metadata_seleccionada(_campos.get("estado")),
