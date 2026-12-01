@@ -71,7 +71,7 @@ func _crear_estructura() -> void:
 func _ajustar_panel() -> void:
 	if not is_instance_valid(_panel):
 		return
-	var viewport_size := get_viewport_rect().size
+	var viewport_size: Vector2 = get_viewport().get_visible_rect().size
 	_panel.custom_minimum_size = Vector2(
 		maxf(220.0, minf(380.0, viewport_size.x - 24.0)),
 		maxf(180.0, minf(340.0, viewport_size.y - 24.0))
