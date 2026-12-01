@@ -846,7 +846,7 @@ func validar_composicion_publicable(efectos: Array[Dictionary], don: Dictionary)
 		var clave := str(efecto.get("efecto_clave", "")).strip_edges()
 		if clave.is_empty() or not _comportamientos.has(clave):
 			return false
-	var especial := str(don.get("comportamiento_especial", "")).strip_edges()
+	var especial := _obtener_comportamiento_especial(don)
 	return especial.is_empty() or _comportamientos.has("especial:" + especial)
 
 
@@ -863,7 +863,7 @@ func _validar_efectos(efectos: Array[Dictionary], don: Dictionary, _objetivo: No
 		if clave.is_empty() or not callback.is_valid():
 			feedback.emit("El efecto '%s' todavía no tiene un comportamiento disponible en Godot." % (clave if not clave.is_empty() else "sin_clave"))
 			return false
-	var especial := str(don.get("comportamiento_especial", "")).strip_edges()
+	var especial := _obtener_comportamiento_especial(don)
 	if not especial.is_empty():
 		var callback_especial: Callable = _comportamientos.get("especial:" + especial, Callable())
 		if not callback_especial.is_valid():
@@ -892,7 +892,7 @@ func _aplicar_efectos(efectos: Array[Dictionary], don: Dictionary, objetivo: Nod
 		if not _aplicar_efecto(efecto, don, objetivo):
 			return -1 if aplicados == 0 else aplicados
 		aplicados += 1
-	var especial := str(don.get("comportamiento_especial", "")).strip_edges()
+	var especial := _obtener_comportamiento_especial(don)
 	if not especial.is_empty():
 		var callback: Callable = _comportamientos.get("especial:" + especial, Callable())
 		if not callback.is_valid():
