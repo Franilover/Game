@@ -211,17 +211,16 @@ func _procesar_entrada_dones(event: InputEventKey) -> bool:
 		return false
 	var tecla := event.physical_keycode
 	var control := event.ctrl_pressed
-	if control and tecla == KEY_R:
-		dones.call("abrir_selector_tipos")
+	if tecla == KEY_R:
+		if not control:
+			dones.call("abrir_selector_general")
+		# CTRL+R deja de tener una acción asignada.
 		return true
 	if control and tecla == KEY_X:
 		dones.call("abrir_selector_general")
 		return true
 	if control and tecla in [KEY_1, KEY_2, KEY_3]:
 		dones.call("abrir_selector_espacio", tecla - KEY_0)
-		return true
-	if not control and tecla == KEY_R:
-		dones.call("cambiar_siguiente_categoria")
 		return true
 	if not control and tecla in [KEY_1, KEY_2, KEY_3]:
 		dones.call("ejecutar_espacio", tecla - KEY_0)
