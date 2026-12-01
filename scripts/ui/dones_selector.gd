@@ -6,6 +6,7 @@ const PIXEL_UI_THEME: Script = preload("res://scripts/ui/pixel_ui_theme.gd")
 var _system: DonesSystemService = null
 var _overlay: ColorRect
 var _panel: PanelContainer
+var _centrado: CenterContainer
 var _contenido: VBoxContainer
 var _modo: String = ""
 var _espacio_objetivo: int = 0
@@ -15,6 +16,8 @@ func _ready() -> void:
 	layer = 45
 	visible = false
 	_crear_estructura()
+	get_viewport().size_changed.connect(_ajustar_panel)
+	call_deferred("_ajustar_panel")
 
 
 func configurar(system: DonesSystemService) -> void:
@@ -39,15 +42,19 @@ func _crear_estructura() -> void:
 	_overlay.mouse_filter = Control.MOUSE_FILTER_STOP
 	add_child(_overlay)
 
+	_centrado = CenterContainer.new()
+	_centrado.name = "Centrado"
+	_centrado.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_centrado.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_overlay.add_child(_centrado)
+
 	_panel = PanelContainer.new()
 	_panel.name = "SelectorDones"
-	_panel.set_anchors_preset(Control.PRESET_CENTER)
-	_panel.offset_left = -190.0
-	_panel.offset_right = 190.0
-	_panel.offset_top = -145.0
-	_panel.offset_bottom = 145.0
+	_panel.custom_minimum_size = Vector2(380.0, 300.0)
+	_panel.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	_panel.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	_panel.add_theme_stylebox_override("panel", PIXEL_UI_THEME.button_surface_style())
-	_overlay.add_child(_panel)
+	_centrado.add_child(_panel)
 
 	var margen := MarginContainer.new()
 	margen.add_theme_constant_override("margin_left", 10)
@@ -59,6 +66,16 @@ func _crear_estructura() -> void:
 	_contenido = VBoxContainer.new()
 	_contenido.add_theme_constant_override("separation", 6)
 	margen.add_child(_contenido)
+
+
+func _ajustar_panel() -> void:
+	if not is_instance_valid(_panel):
+		return
+	var viewport_size := get_viewport_rect().size
+	_panel.custom_minimum_size = Vector2(
+		maxf(280.0, minf(380.0, viewport_size.x - 24.0)),
+		maxf(220.0, minf(340.0, viewport_size.y - 24.0))
+	)
 
 
 func _abrir_tipos() -> void:
@@ -161,9 +178,11 @@ func _crear_lista_tipos_compacta() -> void:
 
 
 func _crear_lista_categorias() -> void:
-	var fila := HBoxContainer.new()
-	fila.add_theme_constant_override("separation", 4)
-	_contenido.add_child(fila)
+	var lista := GridContainer.new()
+	lista.columns = 3
+	lista.add_theme_constant_override("h_separation", 4)
+	lista.add_theme_constant_override("v_separation", 4)
+	_contenido.add_child(lista)
 	for categoria in _system.obtener_categorias(_system.obtener_tipo_activo()):
 		var id := str(categoria.get("id", ""))
 		var boton := _crear_boton(str(categoria.get("nombre", id)), func() -> void:
@@ -171,7 +190,7 @@ func _crear_lista_categorias() -> void:
 			_refrescar()
 		)
 		boton.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		fila.add_child(boton)
+		lista.add_child(boton)
 
 
 func _crear_espacios() -> void:
