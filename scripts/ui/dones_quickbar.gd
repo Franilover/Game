@@ -50,6 +50,7 @@ func _crear_interfaz() -> void:
 		boton.focus_mode = Control.FOCUS_NONE
 		boton.alignment = HORIZONTAL_ALIGNMENT_CENTER
 		boton.add_theme_font_size_override("font_size", 20)
+		boton.icon_max_width = 28
 		boton.pressed.connect(_presionar_espacio.bind(espacio))
 		PIXEL_UI_THEME.apply(boton, false)
 
