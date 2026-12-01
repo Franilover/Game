@@ -172,23 +172,6 @@ func _completar_curacion() -> void:
 	_limpiar_minijuego()
 
 
-func _completar_meditacion() -> void:
-	_estado_minijuego = ""
-	var eterium_actual: Variant = jugador.get("eterium") if is_instance_valid(jugador) else null
-	if eterium_actual == null or not eterium_actual.has_method("restaurar"):
-		_fallar_minijuego("No se pudo recuperar Eterium.")
-		return
-	if bool(eterium_actual.call("restaurar", RECUPERACION_MEDITACION)):
-		if jugador.has_method("_sync_desde_vital"):
-			jugador.call("_sync_desde_vital")
-		if jugador.has_signal("mana_changed"):
-			jugador.mana_changed.emit(int(jugador.get("mana")), int(jugador.get("max_mana")))
-		_notificar("Meditación completada: recuperaste Eterium.")
-	else:
-		_notificar("No se pudo recuperar más Eterium.")
-	_limpiar_minijuego()
-
-
 func _fallar_minijuego(mensaje: String) -> void:
 	_estado_minijuego = ""
 	if is_instance_valid(jugador):
@@ -207,7 +190,6 @@ func _fallar_minijuego(mensaje: String) -> void:
 
 func _limpiar_minijuego() -> void:
 	_estado_minijuego = ""
-	_fase_meditacion = ""
 	if is_in_group("modal_ui"):
 		remove_from_group("modal_ui")
 	if is_instance_valid(_minijuego_layer) and _minijuego_layer.is_in_group("modal_ui"):
@@ -248,7 +230,7 @@ func _actualizar_panel_minijuego(titulo: String, instruccion: String) -> void:
 func _al_cambio_vida_minijuego(vida: int, _maxima: int) -> void:
 	if _ultima_vida >= 0 and vida < _ultima_vida:
 		if _estado_minijuego == "curacion":
-			_fallar_minijuego("Recibiste daño durante la concentración.")
+			_fallar_minijuego("Recibiste daño durante la curación.")
 	_ultima_vida = vida
 
 
@@ -276,9 +258,8 @@ func _cerrar() -> void:
 
 func _actualizar_resumen() -> void:
 	var eterium: Variant = jugador.get("eterium") if jugador != null and is_instance_valid(jugador) else null
-	if _botones.size() >= 2:
+	if not _botones.is_empty():
 		_botones[0].disabled = jugador == null or int(jugador.get("health")) >= int(jugador.get("max_health"))
-		_botones[1].disabled = eterium == null or not eterium.has_method("mana") or not eterium.has_method("max_mana") or int(eterium.call("mana")) >= int(eterium.call("max_mana"))
 
 func _seleccionar(indice: int) -> void:
 	cuadrante = indice
