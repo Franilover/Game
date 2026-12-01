@@ -284,6 +284,8 @@ func ejecutar_espacio(espacio: int, objetivo: Node = null) -> bool:
 	if str(don.get("estado", "")) != "publicado":
 		feedback.emit("Este Don no está disponible.")
 		return false
+	if not is_instance_valid(objetivo):
+		objetivo = _resolver_objetivo(don)
 	var restante := obtener_cooldown_restante(str(don.get("id", "")))
 	if restante > 0.0:
 		feedback.emit("Don en recuperación: %.1f s." % restante)
@@ -460,6 +462,39 @@ func _obtener_objetivo_canalizacion() -> Node:
 	if referencia is WeakRef:
 		return (referencia as WeakRef).get_ref() as Node
 	return null
+
+
+func _resolver_objetivo(don: Dictionary) -> Node:
+	if not is_instance_valid(_player):
+		return null
+	var objetivos_variant: Variant = don.get("objetivos", {})
+	var objetivos: Dictionary = objetivos_variant as Dictionary if objetivos_variant is Dictionary else {}
+	var seleccion := str(objetivos.get("seleccion", "automatica"))
+	if seleccion in ["manual", "manual_confirmada"]:
+		return null
+	if str(objetivos.get("tipo", "")) == "jugador":
+		return _player
+	var alcance := maxf(float(objetivos.get("alcance", 160.0)), 0.0)
+	var modalidad := str(don.get("modalidad", "instantanea"))
+	var mejor: Node = null
+	var mejor_distancia := alcance
+	for candidato in get_tree().get_nodes_in_group("damageable"):
+		if not candidato is Entity or candidato == _player:
+			continue
+		var entidad := candidato as Entity
+		if not is_instance_valid(entidad) or not entidad.is_alive or not entidad.is_inside_tree():
+			continue
+		var distancia := _player.global_position.distance_to(entidad.global_position)
+		if distancia > mejor_distancia:
+			continue
+		if modalidad == "direccional":
+			var direccion := (_player.facing as Vector2).normalized()
+			var hacia := (entidad.global_position - _player.global_position).normalized()
+			if direccion.dot(hacia) < float(objetivos.get("cono_minimo", 0.5)):
+				continue
+		mejor = entidad
+		mejor_distancia = distancia
+	return mejor
 
 
 func _obtener_composicion(don_id: String) -> Array[Dictionary]:
