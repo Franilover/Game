@@ -89,6 +89,7 @@ func _crear_interfaz() -> void:
 	layout.add_child(divisor)
 
 	_columnas = BoxContainer.new()
+	_columnas.name = "DonesColumns"
 	_columnas.vertical = false
 	_columnas.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_columnas.size_flags_vertical = Control.SIZE_EXPAND_FILL
