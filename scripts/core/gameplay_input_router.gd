@@ -166,6 +166,10 @@ func configurar_bloqueos(
 	_debug_console = debug_console
 
 func _input(event: InputEvent) -> void:
+	if event is InputEventKey:
+		if _procesar_entrada_dones(event as InputEventKey):
+			get_viewport().set_input_as_handled()
+		return
 	# Capturar el ratón antes de que otro nodo consuma el evento.
 	if not event is InputEventMouseButton:
 		return
@@ -191,6 +195,32 @@ func _intentar_iniciar_consumo(mano: String, accion: String, boton: int = MOUSE_
 		return false
 	_iniciar_consumo(mano, accion, boton)
 	return true
+
+
+func _procesar_entrada_dones(event: InputEventKey) -> bool:
+	if not event.pressed or event.echo or esta_bloqueado():
+		return false
+	var dones := get_node_or_null("/root/DonesSystem")
+	if not is_instance_valid(dones) or not dones.call("puede_recibir_entrada"):
+		return false
+	var tecla := event.physical_keycode
+	var control := event.ctrl_pressed or Input.is_key_pressed(KEY_CTRL)
+	if control and tecla == KEY_R:
+		dones.call("abrir_selector_tipos")
+		return true
+	if control and tecla == KEY_X:
+		dones.call("abrir_selector_general")
+		return true
+	if control and tecla in [KEY_1, KEY_2, KEY_3]:
+		dones.call("abrir_selector_espacio", tecla - KEY_0)
+		return true
+	if not control and tecla == KEY_R:
+		dones.call("cambiar_siguiente_categoria")
+		return true
+	if not control and tecla in [KEY_1, KEY_2, KEY_3]:
+		dones.call("ejecutar_espacio", tecla - KEY_0)
+		return true
+	return false
 
 
 func _unhandled_input(event: InputEvent) -> void:
