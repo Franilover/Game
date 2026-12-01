@@ -53,6 +53,12 @@ func _ready() -> void:
 		_repository.error_repositorio.connect(_al_error_repositorio)
 	_registrar_efectos_base()
 	_cargar_cooldowns_locales()
+	call_deferred("_montar_interfaz_runtime")
+
+
+func _montar_interfaz_runtime() -> void:
+	if not is_inside_tree():
+		return
 	var selector := SELECTOR_SCRIPT.new() as DonesSelectorView
 	get_tree().root.add_child(selector)
 	selector.configurar(self)
