@@ -1,12 +1,12 @@
 # Garlia — Sistema de dones
 
-**Estado:** especificación funcional en consolidación  
-**Fecha:** 2026-11-30  
+**Estado:** especificación aprobada e implementación inicial aplicada; pruebas integradas en curso  
+**Fecha:** 2026-12-01  
 **Fuente canónica:** Supabase  
 **Ejecución:** Godot 4.7.2  
 **Alcance:** tipos de magia, catálogo, aprendizaje, asignación, activación, costes, objetivos, canalización, efectos y administración.
 
-> Este documento registra decisiones acordadas y separa las propuestas técnicas pendientes. No introduce dones, elementos, Oris, Pactos ni contenido de lore nuevo. No autoriza cambios en Supabase ni en Godot por sí solo.
+> Este documento registra las reglas aprobadas y el estado real de implementación. No introduce Dones, elementos, Oris, Pactos ni contenido de lore nuevo.
 
 ## 1. Principios
 
@@ -49,7 +49,7 @@ Reglas acordadas:
 - Deshabilitar un don impide ejecutarlo, pero no borra su aprendizaje ni su configuración.
 - El cooldown pertenece al don, no al espacio ni a la categoría.
 
-## 4. Controles propuestos
+## 4. Controles implementados
 
 | Entrada | Acción |
 |---|---|
@@ -59,7 +59,7 @@ Reglas acordadas:
 | 1 / 2 / 3 | Ejecutar el don asignado |
 | CTRL + X | Abrir el selector general de los tres espacios |
 
-Antes de implementarlos se comprobarán los conflictos con el mapa de controles actual. No se deben registrar acciones duplicadas ni interceptar entradas cuando una interfaz de texto esté activa.
+Los controles se procesan desde `GameplayInputRouter`. El router bloquea la entrada cuando el inventario o una interfaz modal está abierta; el clic izquierdo selecciona el objetivo manual pendiente.
 
 ## 5. Estructura funcional de un don
 
@@ -98,7 +98,7 @@ Una definición puede incluir los siguientes bloques. Los campos se vuelven obli
 ### Persistencia
 - Duración de los efectos.
 - Política de repetición.
-- Instancias máximas (alcance exacto del límite aún pendiente).
+- Instancias máximas configurables: por objetivo por defecto o globales.
 - Compatibilidades e incompatibilidades.
 - Condiciones de finalización.
 
@@ -154,7 +154,7 @@ El modelo de coste es configurable por don:
 - **Por pulso:** cada aplicación reserva y consume su propio coste.
 - **Híbrido:** combina coste inicial y coste por pulso.
 
-La distribución exacta de un coste total entre pulsos debe definirse en el contrato técnico antes de implementarse.
+El coste total se distribuye exactamente entre pulsos mediante cociente y resto; los pulsos iniciales reciben las unidades sobrantes.
 
 Si falta Eterium para continuar una canalización:
 1. Se cancela inmediatamente.
@@ -163,7 +163,7 @@ Si falta Eterium para continuar una canalización:
 4. No se ejecutan más pulsos.
 5. No se aplica el pulso que no pudo pagarse.
 
-El cooldown comienza cuando el don completa correctamente su acción. Una acción interrumpida o cancelada antes de completarse no debe iniciar cooldown.
+El cooldown comienza al completar correctamente una acción. Una canalización interrumpida tras uno o más pulsos completados aplica el cooldown completo; si no alcanzó a completar ningún pulso, no aplica cooldown.
 
 ## 9. Canalización y pulsos
 
@@ -245,7 +245,7 @@ Políticas de repetición previstas:
 
 Cada instancia mantiene su propio identificador, origen, objetivo cuando corresponda, parámetros y temporizador.
 
-La política de límite de instancias y su alcance (global por don o por objetivo) sigue pendiente de cierre. No se debe asumir un límite global rígido.
+El límite está cerrado: por objetivo por defecto, con alcance global configurable; el máximo se configura por Don.
 
 ## 14. Cooldown
 
@@ -255,7 +255,7 @@ El cooldown pertenece al don:
 - No se puede eludir moviendo la asignación.
 - Comienza al completar correctamente la acción.
 
-La persistencia de cooldowns al cerrar y volver a abrir una partida aún debe definirse.
+Los cooldowns persisten como timestamps Unix de finalización en el guardado local y siguen transcurriendo mientras el juego está cerrado.
 
 ## 15. Aprendizaje y descubrimiento
 
@@ -276,39 +276,29 @@ La visibilidad se configura individualmente por don:
 
 Retirar un don libera su espacio, pero no elimina su definición. Deshabilitar no equivale a desaprender. Un cambio de requisitos no retira automáticamente dones ya aprendidos.
 
-El historial administrativo (personaje, don, acción, fecha, administrador y motivo) es una propuesta pendiente de aprobación.
+El historial administrativo es obligatorio: el catálogo y sus composiciones se registran en `dones_catalogo_auditoria`; las concesiones y retiradas se registran en `dones_auditoria`.
 
 ## 16. Editor de Admin
 
 La administración de dones se integrará como subpestaña dentro de Admin en el inventario, reutilizando la estructura visual existente.
 
-Organización propuesta:
-- Catálogo.
-- Aprendizaje del personaje actual.
-- Editor de definiciones.
+La primera versión se integra en Inventario > Admin > Dones y navega tipo → categoría → Dones.
 
-El catálogo se navega jerárquicamente: tipo → categoría → dones.
+Acciones disponibles:
+- Crear y editar categorías.
+- Crear y editar definiciones.
+- Configurar composición, activación, coste, condiciones, objetivos, interrupciones, persistencia y requisitos.
+- Validar, publicar, deshabilitar y archivar.
+- Conceder o retirar el Don al personaje actual.
+- Consultar el historial de cambios del Don.
 
-Acciones propuestas:
-- Crear, editar y duplicar.
-- Validar y publicar.
-- Habilitar y deshabilitar.
-- Archivar.
-- Conceder, retirar y marcar como descubierto.
-- Consultar vista previa y errores.
-
-Estados administrativos propuestos:
-- Borrador.
-- Validado.
-- Publicado.
-
-Validar no publica. Publicar no significa que el personaje haya aprendido el don. Archivar es preferible a borrar definiciones referenciadas por partidas.
+Estados disponibles: borrador, validado, publicado, deshabilitado y archivado. Validar no publica; publicar no significa que el personaje haya aprendido el Don.
 
 ## 17. Publicación y versiones
 
 Las modificaciones publicadas afectan globalmente a todas las partidas.
 
-Recomendación técnica: una acción ya iniciada conserva una instantánea de la definición con la que comenzó; las nuevas activaciones usan la última definición publicada. Esta regla debe confirmarse durante el contrato de runtime.
+Regla implementada: una acción ya iniciada conserva una instantánea de la definición con la que comenzó; las nuevas activaciones usan la última definición publicada.
 
 Se necesita versionar las definiciones y planificar migraciones para cambios incompatibles. No se conservará una copia independiente del catálogo por personaje.
 
@@ -320,7 +310,7 @@ Al cerrar la partida:
 - Se eliminan los efectos temporales activos.
 - No se restauran esos efectos al cargar nuevamente.
 
-La política de cooldowns al cerrar aún está pendiente.
+Los cooldowns permanecen en el guardado local y siguen contando mientras la aplicación está cerrada.
 
 ## 19. Seguridad y sincronización
 
@@ -392,7 +382,7 @@ La interfaz no decide por sí sola si un don puede ejecutarse. La validación pe
 - Versionado y migración de cambios incompatibles en definiciones publicadas.
 - Incorporar comportamientos especiales concretos a la allowlist cuando se implementen en Godot.
 - Añadir nuevos efectos reutilizables al registro mediante migraciones revisadas.
-- Completar pruebas integradas de runtime, guardado y RLS con una cuenta Admin y una cuenta normal.
+- Ejecutar y aprobar la suite de Dones en Godot 4.7.2 y completar pruebas RLS con una cuenta Admin y una cuenta normal.
 
 
 ## 25. Implementación técnica inicial
@@ -424,3 +414,13 @@ La interfaz no decide por sí sola si un don puede ejecutarse. La validación pe
 - `escudo_temporal`: reduce daño recibido durante un intervalo y aplica las políticas de instancias.
 
 No se insertaron Dones de contenido en el catálogo. El Admin puede crear y publicar los primeros desde el panel; el runtime solo ejecuta definiciones publicadas y efectos registrados.
+
+
+## 26. Correcciones de integración — 2026-12-01
+
+- La creación de categorías usa `admin_crear_categoria_don_v1`, con validación Admin, registro de auditoría y sin permisos de escritura directa del cliente sobre `dones_categorias`.
+- El efecto `escudo_temporal` modifica el daño real recibido por entidades y por jugadores con vida/Eterium compartidos.
+- El alcance global de los efectos temporales se conserva aunque desaparezca el objetivo original.
+- Las canalizaciones respetan `activacion.duracion_maxima_s`; al agotarse, finalizan con cooldown si hubo pulsos y cancelan sin cooldown si no hubo ninguno.
+- La prueba de runtime ahora incluye daño real reducido y un escudo global aplicado a otra entidad.
+- La suite aún requiere ejecución en Godot; no se marca como aprobada hasta obtener el resultado de importación, compilación y prueba.
