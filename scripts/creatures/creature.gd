@@ -300,7 +300,13 @@ func _actualizar_hitbox_desde_sprite() -> void:
 	)
 	if limites.size.x <= 0.0 or limites.size.y <= 0.0:
 		return
-	if _es_humano():
+	var es_personaje := (
+		_es_humano()
+		or not get_personaje_game_id().is_empty()
+		or not str(datos.get("sprite_path", "")).strip_edges().is_empty()
+		or not str(datos.get("sprite_key", "")).strip_edges().is_empty()
+	)
+	if es_personaje:
 		var caja := RectangleShape2D.new()
 		var ancho := maxf(limites.size.x * 0.52, 8.0)
 		var alto := maxf(limites.size.y * 0.20, 6.0)
