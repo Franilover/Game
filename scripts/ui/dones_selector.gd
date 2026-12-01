@@ -116,6 +116,7 @@ func _refrescar() -> void:
 		hijo.queue_free()
 
 	var barra := HBoxContainer.new()
+	var grupo_espacios := ButtonGroup.new()
 	barra.add_theme_constant_override("separation", 4)
 	_contenido.add_child(barra)
 	var espacios_label := _crear_etiqueta("ESPACIO")
@@ -129,6 +130,7 @@ func _refrescar() -> void:
 		)
 		boton_espacio.custom_minimum_size = Vector2(30, 25)
 		boton_espacio.toggle_mode = true
+		boton_espacio.button_group = grupo_espacios
 		boton_espacio.button_pressed = _espacio_objetivo == espacio
 		boton_espacio.tooltip_text = nombre
 		barra.add_child(boton_espacio)
@@ -136,6 +138,7 @@ func _refrescar() -> void:
 
 	_contenido.add_child(_crear_etiqueta("TIPO"))
 	_rejilla_tipos = _crear_rejilla()
+	var grupo_tipos := ButtonGroup.new()
 	_contenido.add_child(_rejilla_tipos)
 	for tipo in _system.obtener_tipos():
 		var id := str(tipo.get("id", ""))
@@ -147,11 +150,13 @@ func _refrescar() -> void:
 				_refrescar()
 		)
 		boton.toggle_mode = true
+		boton.button_group = grupo_tipos
 		boton.button_pressed = id == _system.obtener_tipo_activo()
 		_rejilla_tipos.add_child(boton)
 
 	_contenido.add_child(_crear_etiqueta("ORIS / ELEMENTOS"))
 	_rejilla_categorias = _crear_rejilla()
+	var grupo_categorias := ButtonGroup.new()
 	_contenido.add_child(_rejilla_categorias)
 	for categoria in _system.obtener_categorias(_system.obtener_tipo_activo()):
 		var id := str(categoria.get("id", ""))
@@ -163,6 +168,7 @@ func _refrescar() -> void:
 				_refrescar()
 		)
 		boton.toggle_mode = true
+		boton.button_group = grupo_categorias
 		boton.button_pressed = id == _system.obtener_categoria_activa()
 		_rejilla_categorias.add_child(boton)
 
@@ -267,6 +273,9 @@ func _obtener_icono_categoria(categoria: Dictionary) -> String:
 	if icono.begins_with("res://") and ResourceLoader.exists(icono):
 		return icono
 	var clave := str(categoria.get("clave", "")).to_lower()
+	var partes_clave := clave.split(":")
+	if not partes_clave.is_empty():
+		clave = str(partes_clave[partes_clave.size() - 1])
 	var alias := {"terabs": "Terarb", "terava": "Terarb", "nayrel": "Nayrel", "auvra": "Auvra"}
 	var nombre_clave := str(alias.get(clave, ""))
 	return _buscar_icono_en_assets([
