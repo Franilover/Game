@@ -204,7 +204,7 @@ func _procesar_entrada_dones(event: InputEventKey) -> bool:
 	if not is_instance_valid(dones) or not dones.call("puede_recibir_entrada"):
 		return false
 	var tecla := event.physical_keycode
-	var control := event.ctrl_pressed or Input.is_key_pressed(KEY_CTRL)
+	var control := event.ctrl_pressed
 	if control and tecla == KEY_R:
 		dones.call("abrir_selector_tipos")
 		return true
