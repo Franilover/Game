@@ -132,7 +132,8 @@ func _refrescar() -> void:
 		return
 	_actualizando = true
 	for hijo in _contenido.get_children():
-		hijo.queue_free()
+		if hijo != _selector_afinidad:
+			hijo.queue_free()
 
 	# El selector de afinidad comparte el mismo catálogo y orden que Inventario.
 	if not is_instance_valid(_selector_afinidad):
