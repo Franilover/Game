@@ -147,10 +147,6 @@ func _ajustar_panel_a_pantalla() -> void:
 	var alto := minf(490.0, maxf(260.0, area.y - margen_seguro * 2.0))
 	_panel.custom_minimum_size = Vector2(ancho, alto)
 	_panel.size = Vector2(ancho, alto)
-	var compacto := area.x < 560.0
-	for control in find_children("*", "Label", true, false):
-		if control.name == "":
-			continue
 	var controles := find_child("SettingsControlsPanel", true, false) as Control
 	if is_instance_valid(controles):
 		controles.size_flags_vertical = Control.SIZE_EXPAND_FILL
