@@ -106,11 +106,32 @@ func _abrir_espacio(espacio: int) -> void:
 func _mostrar() -> void:
 	if not is_instance_valid(_system):
 		return
-	_tipo_seleccionado = {}
-	_categoria_seleccionada = {}
+	# Reabrir siempre en el modo y la afinidad que ya están activos.
+	_tipo_seleccionado = _buscar_tipo_por_id(_system.obtener_tipo_activo())
+	_categoria_seleccionada = _buscar_categoria_por_id(_system.obtener_categoria_activa())
+	if _tipo_seleccionado.is_empty():
+		var tipos_visibles := _obtener_tipos_visibles()
+		if not tipos_visibles.is_empty():
+			_tipo_seleccionado = tipos_visibles[0]
 	visible = true
 	add_to_group("modal_ui")
 	_refrescar()
+
+
+func _buscar_tipo_por_id(tipo_id: String) -> Dictionary:
+	for tipo in _obtener_tipos_visibles():
+		if str(tipo.get("id", "")) == tipo_id:
+			return tipo
+	return {}
+
+
+func _buscar_categoria_por_id(categoria_id: String) -> Dictionary:
+	if categoria_id.is_empty():
+		return {}
+	for categoria in _system.obtener_categorias(_system.obtener_tipo_activo()):
+		if str(categoria.get("id", "")) == categoria_id:
+			return categoria
+	return {}
 
 
 func _cerrar() -> void:
@@ -152,10 +173,11 @@ func _refrescar() -> void:
 					str(tipo.get("nombre", id_tipo)),
 					_obtener_icono_tipo(tipo),
 					func() -> void:
-						_system.cambiar_tipo(id_tipo)
 						_tipo_seleccionado = tipo
 						_categoria_seleccionada = {}
-						_refrescar()
+						if not _system.cambiar_tipo(id_tipo):
+							_tipo_seleccionado = {}
+							_refrescar()
 				)
 				boton_tipo.custom_minimum_size = Vector2(88.0, 48.0)
 				boton_tipo.toggle_mode = true
@@ -183,9 +205,10 @@ func _refrescar() -> void:
 					str(categoria.get("nombre", id_categoria)),
 					_obtener_icono_categoria(categoria),
 					func() -> void:
-						_system.cambiar_categoria(id_categoria)
 						_categoria_seleccionada = categoria
-						_refrescar()
+						if not _system.cambiar_categoria(id_categoria):
+							_categoria_seleccionada = {}
+							_refrescar()
 				)
 				rejilla_categorias.add_child(boton_categoria)
 			if categorias.is_empty():
