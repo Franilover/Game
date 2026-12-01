@@ -162,7 +162,7 @@ func _input(event: InputEvent) -> void:
 		if tecla.physical_keycode == tecla_fisica or tecla.is_action_pressed(accion, false, true):
 			if _hay_modal_visible():
 				return
-		_manejar_tecla_espacio(espacio)
+			_manejar_tecla_espacio(espacio)
 			get_viewport().set_input_as_handled()
 			return
 
