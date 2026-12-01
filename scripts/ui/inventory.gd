@@ -441,7 +441,6 @@ func _actualizar_admin_tab() -> void:
 	var admin_tab := get_node_or_null("Window/Margin/Column/Tabs/Admin") as AdminInventory
 	var jugador := _player
 	var cuenta_autenticada := GarliaAuth.esta_autenticado()
-	var es_admin := GarliaAuth.es_admin()
 	var mostrar := cuenta_autenticada and not _modo_historia
 	boton_admin.visible = mostrar
 	if not is_instance_valid(admin_tab):
