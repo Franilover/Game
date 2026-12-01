@@ -12,6 +12,7 @@ var _don_id: String = ""
 var _don_id_pendiente: String = ""
 var _campos: Dictionary = {}
 var _composicion: Array[Dictionary] = []
+var _composicion_modificada: bool = false
 var _estado: Label
 
 
@@ -118,18 +119,21 @@ func _refrescar_lista() -> void:
 
 func _seleccionar_don(don_id: String) -> void:
 	_don_id = don_id
+	_composicion_modificada = false
 	_refrescar_detalle()
 
 
 func _nuevo_don() -> void:
 	_don_id = ""
 	_composicion.clear()
+	_composicion_modificada = false
 	_refrescar_detalle()
 
 
 func _nueva_categoria() -> void:
 	_don_id = ""
 	_composicion.clear()
+	_composicion_modificada = false
 	_limpiar_detalle()
 	_detalle.add_child(_crear_etiqueta("Crear categoría"))
 	var tipo_selector := OptionButton.new()
@@ -245,19 +249,17 @@ func _crear_formulario(don: Dictionary) -> void:
 
 func _crear_editor_composicion(don: Dictionary) -> void:
 	_detalle.add_child(_crear_etiqueta("Composición de efectos"))
-	_composicion.clear()
-	for entrada in _system.obtener_catalogo().get("composicion", []):
-		if entrada is Dictionary and str((entrada as Dictionary).get("don_id", "")) == _don_id:
-			_composicion.append((entrada as Dictionary).duplicate(true))
+	if not _composicion_modificada:
+		_composicion.clear()
+		for entrada in _system.obtener_catalogo().get("composicion", []):
+			if entrada is Dictionary and str((entrada as Dictionary).get("don_id", "")) == _don_id:
+				_composicion.append((entrada as Dictionary).duplicate(true))
 	for indice in range(_composicion.size()):
 		var entrada: Dictionary = _composicion[indice]
 		var texto := str(entrada.get("efecto_clave", "")) + " · " + _json_texto(entrada.get("parametros", {}))
 		var fila := HBoxContainer.new()
 		fila.add_child(_crear_etiqueta(texto))
-		var quitar := _crear_boton("×", func() -> void:
-			_composicion.remove_at(indice)
-			_refrescar_detalle()
-		)
+		var quitar := _crear_boton("×", _quitar_efecto.bind(indice))
 		quitar.custom_minimum_size = Vector2(28, 24)
 		fila.add_child(quitar)
 		_detalle.add_child(fila)
@@ -288,10 +290,12 @@ func _crear_editor_composicion(don: Dictionary) -> void:
 			"objetivo": {"tipo": destino},
 			"duracion": {}
 		})
+		_composicion_modificada = true
 		_refrescar_detalle()
 	))
 	_detalle.add_child(_crear_boton("Guardar composición", func() -> void:
 		_repository.admin_guardar_composicion(_don_id, _composicion)
+		_estado.text = "Guardando composición en Supabase..."
 	))
 
 
@@ -335,6 +339,7 @@ func _al_operacion_completada(operacion: String, exito: bool, detalle: String) -
 	if operacion == "guardar_don":
 		_don_id_pendiente = detalle
 	elif operacion == "guardar_composicion":
+		_composicion_modificada = false
 		_refrescar_detalle()
 	elif operacion == "crear_categoria":
 		_refrescar_lista()
@@ -353,6 +358,14 @@ func _al_catalogo_actualizado() -> void:
 func _al_estado_actualizado() -> void:
 	if visible and not _don_id.is_empty():
 		_refrescar_lista()
+
+
+func _quitar_efecto(indice: int) -> void:
+	if indice < 0 or indice >= _composicion.size():
+		return
+	_composicion.remove_at(indice)
+	_composicion_modificada = true
+	_refrescar_detalle()
 
 
 func _obtener_don_actual() -> Dictionary:
