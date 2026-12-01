@@ -170,8 +170,8 @@ func _refrescar() -> void:
 					_categoria_seleccionada = {}
 					_refrescar()
 			)
-		titulo_tipo.custom_minimum_size = Vector2(0.0, 30.0)
-		_contenido.add_child(titulo_tipo)
+			titulo_tipo.custom_minimum_size = Vector2(0.0, 30.0)
+			_contenido.add_child(titulo_tipo)
 
 			var rejilla_categorias := _crear_rejilla()
 			rejilla_categorias.columns = COLUMNAS
