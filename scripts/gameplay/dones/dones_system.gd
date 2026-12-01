@@ -460,6 +460,13 @@ func asignar_espacio(espacio: int, don_id: String = "") -> void:
 	_repository.guardar_asignacion(_categoria_activa_id, espacio, don_id)
 
 
+func aprender(don_id: String) -> void:
+	if _repository != null and not _personaje_instancia_id.is_empty():
+		_repository.aprender_don(don_id)
+	else:
+		feedback.emit("No hay un personaje activo para aprender este Don.")
+
+
 func admin_conceder(don_id: String, motivo: String = "") -> void:
 	if _repository != null:
 		_repository.admin_conceder(don_id, motivo)
