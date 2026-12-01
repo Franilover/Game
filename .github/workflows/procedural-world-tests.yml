@@ -56,6 +56,10 @@ on:
       - "scripts/core/game_state.gd"
       - "scripts/ui/start_menu.gd"
       - "tests/combat/**"
+      - "tests/dones/**"
+      - "scripts/gameplay/dones/**"
+      - "scripts/core/dones_repository.gd"
+      - "supabase/migrations/**"
       - "tests/creatures/**"
       - "tests/dialogue/**"
       - "tests/ui/**"
@@ -97,6 +101,10 @@ on:
       - "scripts/infrastructure/garlia_auth.gd"
       - "scripts/state/world_snapshot_validator.gd"
       - "tests/combat/**"
+      - "tests/dones/**"
+      - "scripts/gameplay/dones/**"
+      - "scripts/core/dones_repository.gd"
+      - "supabase/migrations/**"
       - "tests/creatures/**"
       - "tests/dialogue/**"
       - "tests/ui/**"
@@ -138,6 +146,21 @@ jobs:
           printf '%s\n' "$output"
           if grep -E 'SCRIPT ERROR: Parse Error|SCRIPT ERROR: Compile Error|Failed to load script' <<<"$output"; then
             echo "Godot reported script compilation errors during import."
+            exit 1
+          fi
+
+      - name: Run Dones runtime contract test
+        shell: bash
+        run: |
+          set -euo pipefail
+          output="$(timeout 45s godot --headless --path . res://tests/dones/test_dones_runtime.tscn 2>&1)" || { printf '%s\\n' "$output"; exit 1; }
+          printf '%s\\n' "$output"
+          if grep -E '(^| )ERROR:|SCRIPT ERROR:|DonesRuntimeContract: FAIL:' <<<"$output"; then
+            echo "Dones runtime contract test reported errors."
+            exit 1
+          fi
+          if ! grep -q 'DonesRuntimeContract: PASS' <<<"$output"; then
+            echo "Dones runtime contract test did not report PASS."
             exit 1
           fi
 
