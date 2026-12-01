@@ -2,6 +2,7 @@ extends Control
 class_name GarliaInventory
 
 const PIXEL_UI_THEME = preload("res://scripts/ui/pixel_ui_theme.gd")
+const MENU_LAYOUT = preload("res://scripts/ui/menu_layout.gd")
 
 const ICONOS_DATOS_VISUALES: Dictionary = {
 	"slot_life": preload("res://assets/art/UI/Menus/slot_life.png"),
@@ -342,6 +343,9 @@ func _ready() -> void:
 	_limpiar_informacion()
 	PIXEL_UI_THEME.apply(self, false)
 	_aplicar_fondos_inventario()
+	# La ventana conserva su escala de diseño, pero se reduce al cambiar la
+	# resolución para no quedar recortada por los bordes del viewport.
+	MENU_LAYOUT.vigilar_panel_centrado($Window, 14.0)
 
 
 func _al_cambio_mano_desde_controlador(
