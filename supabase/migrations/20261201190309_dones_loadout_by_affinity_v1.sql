@@ -26,6 +26,9 @@ alter table public.dones_asignaciones
   alter column tipo_id set not null,
   alter column categoria_id drop not null;
 
+-- La categoría/grupo deja de formar parte de la asignación; solo queda la afinidad.
+update public.dones_asignaciones set categoria_id = null where categoria_id is not null;
+
 alter table public.dones_asignaciones
   drop constraint if exists dones_asignaciones_personaje_instancia_id_categoria_id_don__key,
   drop constraint if exists dones_asignaciones_personaje_instancia_id_categoria_id_espa_key;
