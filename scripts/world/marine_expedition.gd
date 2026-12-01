@@ -3,6 +3,7 @@ class_name MarineExpedition
 
 const TERRAIN_VISUAL_SCRIPT: Script = preload("res://scripts/world/world_terrain_visual.gd")
 const BOAT_VISUAL_SCRIPT: Script = preload("res://scripts/world/marine_boat_visual.gd")
+const BIOMA_CANONICO_ID := "4c7ac11b-98d2-4ef8-862c-6739f5b3ccec"
 const TILE_SIZE := 32
 const MAP_LEFT := -64
 const MAP_RIGHT := 64
@@ -65,7 +66,8 @@ func obtener_diagnostico() -> Dictionary:
 		"mapa_listo": _mapa_listo,
 		"jugador_montado": is_instance_valid(_player) and _player.get_node_or_null("MarineBoatVisual") != null,
 		"celdas": (MAP_RIGHT - MAP_LEFT) * (MAP_BOTTOM - MAP_TOP),
-		"bioma": "Marino"
+		"bioma": "Marino",
+		"bioma_id": BIOMA_CANONICO_ID
 	}
 
 
