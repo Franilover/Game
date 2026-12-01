@@ -33,6 +33,9 @@ func configurar(system: DonesSystemService) -> void:
 
 
 func _crear_interfaz() -> void:
+	# configurar() puede ejecutarse antes de _ready(); evitar crear la barra dos veces.
+	if is_instance_valid(_contenedor) and _botones.size() == 3:
+		return
 	_contenedor = HBoxContainer.new()
 	_contenedor.name = "DonesQuickbar"
 	_contenedor.set_anchors_preset(Control.PRESET_TOP_LEFT)
@@ -83,6 +86,12 @@ func _process(delta: float) -> void:
 
 func _actualizar() -> void:
 	if not is_instance_valid(_system):
+		return
+	# La configuración del sistema puede emitir una actualización antes de _ready().
+	# Garantizar los tres botones antes de indexar el arreglo.
+	if _botones.size() != 3:
+		_crear_interfaz()
+	if _botones.size() != 3:
 		return
 	visible = _system.puede_recibir_entrada()
 	if not visible:
