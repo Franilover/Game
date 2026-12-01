@@ -59,6 +59,8 @@ func configurar_jugador(jugador: Player) -> void:
 		return
 	_cancelar_canalizacion("cambio_personaje")
 	_player = jugador
+	_cooldowns_fin.clear()
+	_cargar_cooldowns_locales()
 	_ultima_posicion_jugador = jugador.global_position
 	_personaje_instancia_id = GameState.obtener_personaje_instancia_id()
 	if _personaje_instancia_id.is_empty():
@@ -106,6 +108,8 @@ func _process(delta: float) -> void:
 	var siguiente := float(_canalizacion.get("siguiente_pulso_s", intervalo))
 	while elapsed >= siguiente and not _canalizacion.is_empty():
 		if not _ejecutar_pulso_canalizado(objetivo):
+			return
+		if _canalizacion.is_empty():
 			return
 		siguiente += intervalo
 		_canalizacion["siguiente_pulso_s"] = siguiente
@@ -291,6 +295,8 @@ func ejecutar_espacio(espacio: int, objetivo: Node = null) -> bool:
 
 
 func _ejecutar_accion_inmediata(don: Dictionary, objetivo: Node) -> bool:
+	if not is_instance_valid(_player) or not _player.is_alive:
+		return false
 	var efectos := _obtener_composicion(str(don.get("id", "")))
 	if not _validar_efectos(efectos, don, objetivo):
 		feedback.emit("La configuración del Don contiene un efecto no disponible.")
@@ -333,6 +339,9 @@ func _iniciar_canalizacion(espacio: int, don: Dictionary, objetivo: Node) -> boo
 	var intervalo := maxf(float(activacion.get("intervalo_s", 0.5)), 0.05)
 	var coste: Dictionary = don.get("coste", {})
 	var modelo := str(coste.get("modelo", "total"))
+	if modelo not in ["total", "por_pulso", "hibrido"]:
+		feedback.emit("El modelo de coste de la canalización no es válido.")
+		return false
 	var total := maxi(int(coste.get("total", coste.get("eterium", 0))), 0)
 	var inicial := maxi(int(coste.get("inicial", 0)), 0)
 	var por_pulso := maxi(int(coste.get("por_pulso", 0)), 0)
@@ -507,6 +516,8 @@ func _aplicar_efecto(efecto: Dictionary, don: Dictionary, objetivo: Node) -> boo
 	var objetivo_efecto := objetivo
 	var destino_variant: Variant = efecto.get("objetivo", {})
 	if destino_variant is Dictionary and str((destino_variant as Dictionary).get("tipo", "")) == "jugador":
+		objetivo_efecto = _player
+	elif not is_instance_valid(objetivo_efecto) and clave == EFECTO_CURACION:
 		objetivo_efecto = _player
 	var resultado: Variant = callback.call(_player, objetivo_efecto, parametros, don)
 	return bool(resultado)
