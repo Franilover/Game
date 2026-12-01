@@ -5,6 +5,7 @@ class_name DonesRepositoryService
 
 signal catalogo_cargado(catalogo: Dictionary)
 signal estado_personaje_cargado(personaje_instancia_id: String, aprendizaje: Array, asignaciones: Array)
+signal auditoria_cargada(don_id: String, entradas: Array)
 signal operacion_completada(operacion: String, exito: bool, detalle: String)
 signal error_repositorio(mensaje: String)
 
@@ -193,6 +194,17 @@ func admin_retirar(don_id: String, motivo: String = "") -> void:
 	)
 
 
+func cargar_auditoria_don(don_id: String) -> void:
+	var identidad := don_id.strip_edges()
+	if identidad.is_empty() or _auth == null or not _auth.esta_autenticado() or not _auth.es_admin():
+		return
+	_solicitar_rest(
+		"auditoria:" + identidad,
+		"dones_catalogo_auditoria",
+		"select=id,accion,version_definicion,cambios,creado_en,administrador_id&don_id=eq." + identidad + "&order=creado_en.desc&limit=12"
+	)
+
+
 func admin_crear_categoria(tipo_id: String, clave: String, nombre: String, orden: int = 0) -> void:
 	var tipo := tipo_id.strip_edges()
 	var id := clave.strip_edges().to_lower()
@@ -344,6 +356,11 @@ func _al_rest_completado(clave: String, datos: Variant) -> void:
 		_catalogo_pendiente = maxi(_catalogo_pendiente - 1, 0)
 		if _catalogo_pendiente == 0:
 			catalogo_cargado.emit(_catalogo.duplicate(true))
+		return
+
+	if clave.begins_with("auditoria:"):
+		var don_id := clave.trim_prefix("auditoria:")
+		auditoria_cargada.emit(don_id, filas)
 		return
 
 	if clave.begins_with("estado:"):
