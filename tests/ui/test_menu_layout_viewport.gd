@@ -1,0 +1,64 @@
+extends Node
+
+const MENU_LAYOUT: Script = preload("res://scripts/ui/menu_layout.gd")
+
+var _failed := false
+
+
+func _ready() -> void:
+	call_deferred("_run")
+
+
+func _run() -> void:
+	var viewport := SubViewport.new()
+	viewport.size = Vector2i(360, 640)
+	viewport.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	add_child(viewport)
+
+	var panel := PanelContainer.new()
+	panel.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
+	panel.offset_left = -310.0
+	panel.offset_top = -170.0
+	panel.offset_right = 310.0
+	panel.offset_bottom = 170.0
+	panel.scale = Vector2(1.5, 1.5)
+	viewport.add_child(panel)
+	await get_tree().process_frame
+
+	MENU_LAYOUT.vigilar_panel_centrado(panel, 14.0)
+	await get_tree().process_frame
+	_verificar_ajuste(panel, viewport, "360x640")
+
+	viewport.size = Vector2i(960, 540)
+	await get_tree().process_frame
+	_verificar_ajuste(panel, viewport, "960x540")
+
+	viewport.size = Vector2i(1366, 768)
+	await get_tree().process_frame
+	if not panel.scale.is_equal_approx(Vector2(1.5, 1.5)):
+		_fallar("El panel no recuperó su escala de diseño en 1366x768.")
+
+	viewport.queue_free()
+	if _failed:
+		get_tree().quit(1)
+		return
+	print("MenuLayoutViewportContract: PASS")
+	get_tree().quit(0)
+
+
+func _verificar_ajuste(panel: Control, viewport: SubViewport, resolucion: String) -> void:
+	var ancho_renderizado := panel.size.x * panel.scale.x
+	var alto_renderizado := panel.size.y * panel.scale.y
+	_expect(ancho_renderizado <= float(viewport.size.x) - 27.0, "El panel desborda horizontalmente en " + resolucion + ".")
+	_expect(alto_renderizado <= float(viewport.size.y) - 27.0, "El panel desborda verticalmente en " + resolucion + ".")
+
+
+func _expect(condicion: bool, mensaje: String) -> void:
+	if condicion:
+		return
+	_fallar(mensaje)
+
+
+func _fallar(mensaje: String) -> void:
+	_failed = true
+	push_error("MenuLayoutViewportContract: FAIL: " + mensaje)
