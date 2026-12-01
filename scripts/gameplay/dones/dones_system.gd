@@ -24,6 +24,7 @@ const EFECTO_RESTAURAR := "restaurar_eterium"
 var _repository: DonesRepositoryService = null
 var _player: Player = null
 var _personaje_instancia_id: String = ""
+var _catalogo_cargado: bool = false
 var _catalogo: Dictionary = {}
 var _aprendizaje: Array[Dictionary] = []
 var _asignaciones: Array[Dictionary] = []
@@ -78,7 +79,7 @@ func configurar_jugador(jugador: Player) -> void:
 		_repository = get_node_or_null("/root/DonesRepository") as DonesRepositoryService
 	if _repository == null:
 		return
-	var personaje := GameState.obtener_configuracion_personaje()
+	var personaje: Dictionary = GameState.obtener_configuracion_personaje()
 	var especie_variant: Variant = personaje.get("especie", {})
 	var especie_id := ""
 	if especie_variant is Dictionary:
