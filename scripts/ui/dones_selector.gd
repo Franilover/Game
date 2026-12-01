@@ -4,7 +4,7 @@ class_name DonesSelectorView
 
 const PIXEL_UI_THEME: Script = preload("res://scripts/ui/pixel_ui_theme.gd")
 const TAM_ICONO := Vector2(30.0, 30.0)
-const COLUMNAS := 4
+const COLUMNAS := 3
 
 var _system: DonesSystemService = null
 var _panel: PanelContainer
@@ -139,12 +139,15 @@ func _refrescar() -> void:
 	_contenido.add_child(_rejilla_tipos)
 	for tipo in _system.obtener_tipos():
 		var id := str(tipo.get("id", ""))
-		var boton := _crear_boton(str(tipo.get("nombre", id)), func() -> void:
-			_system.cambiar_tipo(id)
-			_refrescar()
+		var boton := _crear_boton_con_icono(
+			str(tipo.get("nombre", id)),
+			_obtener_icono_tipo(tipo),
+			func() -> void:
+				_system.cambiar_tipo(id)
+				_refrescar()
 		)
-		boton.button_pressed = id == _system.obtener_tipo_activo()
 		boton.toggle_mode = true
+		boton.button_pressed = id == _system.obtener_tipo_activo()
 		_rejilla_tipos.add_child(boton)
 
 	_contenido.add_child(_crear_etiqueta("ORIS / ELEMENTOS"))
@@ -159,8 +162,8 @@ func _refrescar() -> void:
 				_system.cambiar_categoria(id)
 				_refrescar()
 		)
-		boton.button_pressed = id == _system.obtener_categoria_activa()
 		boton.toggle_mode = true
+		boton.button_pressed = id == _system.obtener_categoria_activa()
 		_rejilla_categorias.add_child(boton)
 
 	_contenido.add_child(_crear_etiqueta("DONES"))
@@ -225,7 +228,6 @@ func _crear_boton(texto: String, callback: Callable) -> Button:
 func _crear_boton_con_icono(texto: String, ruta_icono: String, callback: Callable) -> Button:
 	var boton := _crear_boton(texto, callback)
 	boton.custom_minimum_size = Vector2(68, 54)
-	boton.clip_text = true
 	if not ruta_icono.is_empty() and ResourceLoader.exists(ruta_icono):
 		var textura := load(ruta_icono) as Texture2D
 		if textura != null:
@@ -252,19 +254,36 @@ func _crear_boton_con_icono(texto: String, ruta_icono: String, callback: Callabl
 	return boton
 
 
+func _obtener_icono_tipo(tipo: Dictionary) -> String:
+	return _buscar_icono_en_assets([
+		str(tipo.get("icono", "")),
+		str(tipo.get("nombre", "")),
+		str(tipo.get("id", ""))
+	], ["Tipos", "Elementos", "Oris"])
+
+
 func _obtener_icono_categoria(categoria: Dictionary) -> String:
 	var icono := str(categoria.get("icono", "")).strip_edges()
 	if icono.begins_with("res://") and ResourceLoader.exists(icono):
 		return icono
-	var nombres := [
+	var clave := str(categoria.get("clave", "")).to_lower()
+	var alias := {"terabs": "Terarb", "terava": "Terarb", "nayrel": "Nayrel", "auvra": "Auvra"}
+	var nombre_clave := str(alias.get(clave, ""))
+	return _buscar_icono_en_assets([
+		nombre_clave,
 		str(categoria.get("nombre", "")),
-		str(categoria.get("clave", "")),
-		str(categoria.get("referencia_id", ""))
-	]
-	for nombre in nombres:
-		var limpio := nombre.strip_edges().replace(" ", "").replace("á", "a").replace("é", "e").replace("í", "i").replace("ó", "o").replace("ú", "u").replace("ñ", "n")
-		for carpeta in ["Elementos", "Oris", "Tipos"]:
-			var ruta := "res://assets/art/UI/" + carpeta + "/" + limpio + ".png"
+		str(categoria.get("clave", ""))
+	], ["Elementos", "Oris", "Tipos"])
+
+
+func _buscar_icono_en_assets(nombres: Array, carpetas: Array) -> String:
+	for nombre_variant in nombres:
+		var nombre := str(nombre_variant).strip_edges()
+		if nombre.is_empty():
+			continue
+		var limpio := nombre.replace(" ", "").replace("á", "a").replace("é", "e").replace("í", "i").replace("ó", "o").replace("ú", "u").replace("ñ", "n")
+		for carpeta_variant in carpetas:
+			var ruta := "res://assets/art/UI/" + str(carpeta_variant) + "/" + limpio + ".png"
 			if ResourceLoader.exists(ruta):
 				return ruta
 	return ""
