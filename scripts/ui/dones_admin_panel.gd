@@ -15,6 +15,9 @@ var _composicion: Array[Dictionary] = []
 var _composicion_modificada: bool = false
 var _estado: Label
 var _auditoria: Array[Dictionary] = []
+var _es_admin: bool = false
+var _boton_nuevo: Button
+var _boton_categoria: Button
 
 
 func _ready() -> void:
@@ -37,11 +40,11 @@ func _ready() -> void:
 func abrir(jugador: Player = null) -> void:
 	_jugador = jugador
 	visible = true
-	if not GarliaAuth.es_admin():
-		_estado.text = "Se requiere una cuenta Admin."
-		return
-	# El panel puede abrirse después de la carga inicial de autoloads o tras
-	# recuperar sesión. Forzamos una lectura fresca del catálogo canónico.
+	_es_admin = GarliaAuth.es_admin()
+	_boton_nuevo.visible = _es_admin
+	_boton_categoria.visible = _es_admin
+	# Todos los usuarios autenticados consultan el catálogo publicado; solo
+	# las cuentas Admin reciben controles de edición y publicación.
 	if is_instance_valid(_repository):
 		_repository.cargar_catalogo()
 	_estado.text = "Actualizando catálogo de Dones desde Supabase..."
@@ -62,10 +65,10 @@ func _crear_interfaz() -> void:
 	columna_lista.size_flags_stretch_ratio = 0.36
 	columnas.add_child(columna_lista)
 
-	var nuevo := _crear_boton("Nuevo Don", _nuevo_don)
-	columna_lista.add_child(nuevo)
-	var nueva_categoria := _crear_boton("Nueva categoría", _nueva_categoria)
-	columna_lista.add_child(nueva_categoria)
+	_boton_nuevo = _crear_boton("Nuevo Don", _nuevo_don)
+	columna_lista.add_child(_boton_nuevo)
+	_boton_categoria = _crear_boton("Nueva categoría", _nueva_categoria)
+	columna_lista.add_child(_boton_categoria)
 
 	var scroll_lista := ScrollContainer.new()
 	scroll_lista.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -119,7 +122,10 @@ func _refrescar_lista() -> void:
 			for don in dones:
 				var don_id := str(don.get("id", ""))
 				var estado := str(don.get("estado", "borrador"))
-				var boton := _crear_boton(str(don.get("nombre", don_id)) + " · " + estado, func() -> void:
+				var texto_don := str(don.get("nombre", don_id))
+				if _es_admin:
+					texto_don += " · " + estado
+				var boton := _crear_boton(texto_don, func() -> void:
 					_seleccionar_don(don_id)
 				)
 				boton.alignment = HORIZONTAL_ALIGNMENT_LEFT
@@ -135,6 +141,8 @@ func _seleccionar_don(don_id: String) -> void:
 
 
 func _nuevo_don() -> void:
+	if not _es_admin:
+		return
 	_don_id = ""
 	_composicion.clear()
 	_composicion_modificada = false
@@ -142,6 +150,8 @@ func _nuevo_don() -> void:
 
 
 func _nueva_categoria() -> void:
+	if not _es_admin:
+		return
 	_don_id = ""
 	_composicion.clear()
 	_composicion_modificada = false
@@ -180,18 +190,42 @@ func _refrescar_detalle() -> void:
 		return
 	_limpiar_detalle()
 	_campos.clear()
-	if not GarliaAuth.es_admin():
-		_detalle.add_child(_crear_etiqueta("Se requiere una cuenta Admin."))
-		return
 	var don := _obtener_don_actual()
 	if not _don_id.is_empty() and don.is_empty():
 		_detalle.add_child(_crear_etiqueta("El Don seleccionado ya no está disponible."))
+		return
+	if not _es_admin:
+		if don.is_empty():
+			_detalle.add_child(_crear_etiqueta("Selecciona un Don del catálogo."))
+		else:
+			_crear_detalle_jugador(don)
 		return
 	if don.is_empty():
 		_detalle.add_child(_crear_etiqueta("Nuevo Don"))
 	else:
 		_detalle.add_child(_crear_etiqueta("Editar Don · " + str(don.get("estado", ""))))
 	_crear_formulario(don)
+
+
+func _crear_detalle_jugador(don: Dictionary) -> void:
+	_detalle.add_child(_crear_etiqueta(str(don.get("nombre", "Don"))))
+	var descripcion := str(don.get("descripcion", "")).strip_edges()
+	if not descripcion.is_empty():
+		_detalle.add_child(_crear_etiqueta(descripcion))
+	var estado := str(don.get("estado", ""))
+	if estado != "publicado":
+		_detalle.add_child(_crear_etiqueta("Este Don todavía no está disponible para aprender."))
+		return
+	if _system.esta_aprendido(_don_id):
+		_detalle.add_child(_crear_etiqueta("Ya forma parte de tu partida."))
+		return
+	var boton := _crear_boton("Añadir a mi partida", func() -> void:
+		_system.aprender(_don_id)
+	)
+	boton.disabled = not _system.tiene_personaje_activo()
+	_detalle.add_child(boton)
+	if not _system.tiene_personaje_activo():
+		_detalle.add_child(_crear_etiqueta("Inicia una partida para añadir este Don al personaje."))
 
 
 func _crear_formulario(don: Dictionary) -> void:
@@ -414,6 +448,8 @@ func _al_catalogo_actualizado() -> void:
 func _al_estado_actualizado() -> void:
 	if visible and not _don_id.is_empty():
 		_refrescar_lista()
+		if not _es_admin:
+			_refrescar_detalle()
 
 
 func _quitar_efecto(indice: int) -> void:
