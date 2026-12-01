@@ -13,7 +13,8 @@ const TABLAS_CATALOGO := {
 	"categorias": "dones_categorias",
 	"dones": "dones_catalogo",
 	"efectos": "dones_efectos_registro",
-	"composicion": "dones_composicion"
+	"composicion": "dones_composicion",
+	"especiales": "dones_comportamientos_especiales"
 }
 
 var _client: GarliaSupabaseClient = null
@@ -88,6 +89,8 @@ func cargar_catalogo() -> void:
 				query = "select=clave,familia,nombre,descripcion,esquema_parametros,version_contrato,activo&activo=eq.true&order=familia.asc,clave.asc"
 			"composicion":
 				query = "select=id,don_id,efecto_clave,orden,parametros,objetivo,duracion&order=orden.asc"
+			"especiales":
+				query = "select=id,nombre,descripcion,version_contrato,activo&activo=eq.true&order=id.asc"
 		_solicitar_rest("catalogo:" + clave, tabla, query)
 
 
@@ -99,6 +102,8 @@ func registrar_personaje(
 	var identidad := personaje_instancia_id.strip_edges()
 	if identidad.is_empty():
 		error_repositorio.emit("DonesRepository: falta la identidad estable del personaje.")
+		return
+	if _auth == null or not _auth.esta_autenticado():
 		return
 	_personaje_actual_id = identidad
 	_solicitar_rpc(
