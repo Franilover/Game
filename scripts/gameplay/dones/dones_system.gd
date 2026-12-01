@@ -380,6 +380,11 @@ func _ejecutar_pulso_canalizado(objetivo: Node) -> bool:
 	if _canalizacion.is_empty():
 		return false
 	var don: Dictionary = _canalizacion.get("don", {})
+	if bool(_canalizacion.get("requiere_objetivo", false)) and not is_instance_valid(objetivo):
+		if bool((_canalizacion.get("interrupciones", {}) as Dictionary).get("objetivo_perdido", true)):
+			_cancelar_canalizacion("objetivo_perdido")
+			return false
+		return true
 	var motivo := _evaluar_condiciones(don.get("condiciones", {}), objetivo)
 	if not motivo.is_empty():
 		if bool((_canalizacion.get("interrupciones", {}) as Dictionary).get("condiciones_perdidas", true)):
@@ -479,7 +484,7 @@ func _resolver_objetivo(don: Dictionary) -> Node:
 	var mejor: Node = null
 	var mejor_distancia := alcance
 	for candidato in get_tree().get_nodes_in_group("damageable"):
-		if not candidato is Entity or candidato == _player:
+		if not candidato is Entity or candidato == _player or candidato is Player or candidato is Garumi:
 			continue
 		var entidad := candidato as Entity
 		if not is_instance_valid(entidad) or not entidad.is_alive or not entidad.is_inside_tree():
@@ -488,7 +493,7 @@ func _resolver_objetivo(don: Dictionary) -> Node:
 		if distancia > mejor_distancia:
 			continue
 		if modalidad == "direccional":
-			var direccion := (_player.facing as Vector2).normalized()
+			var direccion: Vector2 = _player.facing.normalized()
 			var hacia := (entidad.global_position - _player.global_position).normalized()
 			if direccion.dot(hacia) < float(objetivos.get("cono_minimo", 0.5)):
 				continue
