@@ -723,7 +723,7 @@ func _al_mundo_actualizado_dialogos() -> void:
 	var personaje_id := str(_seleccion.get("id", "")).strip_edges()
 	_cargar_lista()
 	if not personaje_id.is_empty():
-		var personaje := WorldData.obtener_personaje_game_por_id(personaje_id)
+		var personaje: Dictionary = WorldData.obtener_personaje_game_por_id(personaje_id)
 		if not personaje.is_empty():
 			_seleccionar_personaje_dialogos(personaje)
 			return
@@ -741,7 +741,7 @@ func _cargar_dialogos() -> void:
 		_lista.add_child(aviso)
 		return
 
-	var personajes := WorldData.obtener_personajes_game()
+	var personajes: Array[Dictionary] = WorldData.obtener_personajes_game()
 	personajes.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
 		return str(a.get("nombre", "")).to_lower() < str(b.get("nombre", "")).to_lower()
 	)
@@ -767,7 +767,7 @@ func _cargar_dialogos() -> void:
 		var personaje_id := str(personaje.get("id", "")).strip_edges()
 		if personaje_id.is_empty():
 			continue
-		var registros := WorldData.obtener_dialogos_game_de_personaje(personaje_id)
+		var registros: Array[Dictionary] = WorldData.obtener_dialogos_game_de_personaje(personaje_id)
 		var resumen := _resumen_contenido_dialogos(registros)
 		var nombre := str(personaje.get("nombre", "Personaje"))
 		var boton := Button.new()
@@ -839,7 +839,7 @@ func _seleccionar_personaje_dialogos(personaje: Dictionary) -> void:
 func _obtener_sprite_aldeano(personaje: Dictionary) -> Texture2D:
 	var personaje_id := str(personaje.get("id", "")).strip_edges()
 	if not personaje_id.is_empty():
-		var visual := WorldData.obtener_configuracion_visual_personaje_game(personaje_id)
+		var visual: Dictionary = WorldData.obtener_configuracion_visual_personaje_game(personaje_id)
 		for campo in ["sprite_path", "portrait_path"]:
 			var ruta := str(visual.get(campo, "")).strip_edges()
 			if not ruta.is_empty():
