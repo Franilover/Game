@@ -350,9 +350,14 @@ La interfaz no decide por sí sola si un don puede ejecutarse. La validación pe
 
 ## 21. Guardado
 
-El sistema se integrará con el guardado local existente. No se creará un guardado paralelo.
-
-Las asignaciones y el aprendizaje deben persistir por personaje según el modelo que se defina. Las preparaciones y efectos temporales se cancelan al cerrar. El estado de cooldowns queda pendiente.
+- Cada personaje creado tiene un UUID v4 estable en `flags.personaje.personaje_instancia_id`.
+- Las partidas antiguas reciben el UUID mediante una migración local idempotente.
+- El UUID es independiente de `auth.uid()` y `active_save_id`.
+- Supabase registra el personaje y vincula su propietario a `auth.uid()`.
+- Aprendizaje y asignaciones se guardan en Supabase por UUID de personaje.
+- Los cooldowns se guardan en el guardado local como fecha/hora Unix de finalización. Siguen transcurriendo mientras el juego está cerrado.
+- Las preparaciones y canalizaciones se cancelan al cerrar. Las reservas de Eterium pendientes se devuelven antes del guardado final.
+- Los efectos temporales se eliminan al cerrar o suspender la aplicación; no se restauran al cargar.
 
 ## 22. Criterios de aceptación
 
@@ -371,13 +376,51 @@ Las asignaciones y el aprendizaje deben persistir por personaje según el modelo
 13. Los permisos administrativos se comprueban en Supabase.
 14. El sistema no degrada el rendimiento ni rompe la recuperación de partidas.
 
-## 23. Pendientes técnicos explícitos
+## 23. Decisiones cerradas
 
-- Límite de instancias por don y alcance del límite.
-- Distribución del coste total entre pulsos.
-- Política de cooldown al cerrar la partida.
-- Instantánea de configuración para acciones en curso cuando se publica una modificación.
-- Migración de cambios incompatibles de definición.
-- Historial administrativo obligatorio u opcional.
-- Política de una canalización que completa algunos pulsos y después se cancela: cuándo se considera que la acción terminó correctamente a efectos de cooldown.
-- Modelo definitivo de persistencia de aprendizaje y asignaciones por personaje.
+- Límite por defecto: 1 instancia para reemplazar/refrescar; 3 para apilar/coexistir, configurable hasta 20.
+- Alcance del límite: por objetivo por defecto; también admite alcance global.
+- El coste total se distribuye exactamente entre pulsos por cociente y resto. Los pulsos iniciales reciben las unidades sobrantes.
+- El cooldown persiste mientras el juego está cerrado.
+- La definición y composición del Don se copian al comenzar la activación. Los cambios publicados afectan a futuras activaciones.
+- El historial administrativo es obligatorio para creación, edición, validación, publicación, deshabilitación, archivo y composición.
+- Si una canalización se interrumpe después de completar uno o más pulsos, comienza el cooldown completo. Si no completó ningún pulso, no hay cooldown.
+- Aprendizaje y loadout son remotos por personaje; los cooldowns permanecen en el guardado local.
+
+## 24. Pendientes técnicos restantes
+
+- Versionado y migración de cambios incompatibles en definiciones publicadas.
+- Incorporar comportamientos especiales concretos a la allowlist cuando se implementen en Godot.
+- Añadir nuevos efectos reutilizables al registro mediante migraciones revisadas.
+- Completar pruebas integradas de runtime, guardado y RLS con una cuenta Admin y una cuenta normal.
+
+
+## 25. Implementación técnica inicial
+
+### Supabase
+- Catálogo canónico de cuatro tipos: Elementales, Oris, Vacío y Pactos.
+- Categorías derivadas del catálogo canónico: 67 elementos y 10 Oris existentes.
+- Registro de efectos con cuatro contratos iniciales: daño directo, curación directa, restauración de Eterium y escudo temporal.
+- Catálogo visible mediante `dones_catalogo_visible`; los requisitos privados se redactan para jugadores y las definiciones ocultas solo aparecen a personajes que ya las aprendieron.
+- Las escrituras del catálogo y su composición pasan por RPCs Admin auditadas. El cliente no puede escribir directamente esas tablas.
+- Aprendizaje, retirada y asignaciones están protegidos por RLS y funciones que verifican propiedad del personaje.
+- La allowlist de comportamientos especiales está creada y permanece vacía hasta que exista un handler real en Godot.
+
+### Godot
+- Autoloads `DonesRepository` y `DonesSystem`.
+- Selector de tipos/categorías y editor de tres espacios.
+- Barra rápida de tres espacios con nombre y cooldown.
+- Activación instantánea, dirigida, direccional, de área, preparada y canalizada.
+- Selección automática o manual de objetivo; los Garumis quedan excluidos de los objetivos de combate.
+- Costes total, por pulso e híbrido; reserva y devolución de Eterium ante cancelaciones.
+- Condiciones, interrupciones configurables, cooldown por Don y snapshot de definición al activar.
+- Efectos temporales con reemplazar, apilar, refrescar duración y coexistir; se limpian al suspender/cerrar.
+- Panel Admin en Inventario > Dones para categorías, definiciones, composición, publicación, concesión/retiro e historial.
+
+### Efectos iniciales
+- `danio_directo`: usa el resolvedor de combate existente.
+- `curacion_directa`: restaura salud de un objetivo o del jugador.
+- `restaurar_eterium`: utiliza el coordinador vital del jugador.
+- `escudo_temporal`: reduce daño recibido durante un intervalo y aplica las políticas de instancias.
+
+No se insertaron Dones de contenido en el catálogo. El Admin puede crear y publicar los primeros desde el panel; el runtime solo ejecuta definiciones publicadas y efectos registrados.
