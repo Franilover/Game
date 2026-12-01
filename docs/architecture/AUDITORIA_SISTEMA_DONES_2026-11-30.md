@@ -369,3 +369,61 @@ Se recuperaron directamente de `supabase_migrations.schema_migrations` las sente
 La sentencia de eliminación histórica confirma que no se debe asumir que existan filas antiguas recuperables en `dones` o `personaje_dones`. No se ejecutó recuperación, recreación ni modificación de datos.
 
 **Estado:** auditoría histórica de solo lectura. Ninguna tabla, política o migración fue modificada.
+
+## 20. Conciliación de historial de migraciones — inventario de solo lectura
+
+Se volvió a consultar `supabase_migrations.schema_migrations` y el árbol completo del branch `work/design-and-architecture`.
+
+### Inventario remoto
+
+- El historial remoto contiene **3.095 versiones** únicas.
+- Rango temporal: `20260318082349` a `20261129214525`.
+- Hay **3.093 nombres distintos**: dos nombres aparecen dos veces, cada uno con versiones distintas:
+  - `cerrar_geometria_contacto_termico_v1`: `20260829213521` y `20260901211816`.
+  - `v238_alias_unidades_geometricas`: `20260831151600` y `20260831151611`.
+- Distribución por mes: marzo 14, abril 12, mayo 1, junio 19, julio 69, agosto 855, septiembre 1.411, octubre 682 y noviembre 32.
+- La cantidad es alta, pero las versiones son únicas y están concentradas en un periodo continuo de desarrollo. No se debe concluir que sean duplicados solo por su volumen.
+
+### Inventario local del branch
+
+- Hay **19 archivos SQL** en `supabase/migrations/`.
+- El repositorio no contiene `supabase/config.toml` en el branch auditado.
+- Dos archivos locales comparten la misma versión `20261113203000`:
+  - `20261113203000_fix_elian_mission_objective_text.sql`
+  - `20261113203000_refine_elian_social_mission_v2.sql`
+- Esa colisión impide tratar el conjunto como una secuencia local inequívoca de migraciones hasta corregirla de forma controlada.
+
+### Comparación de nombres y versiones
+
+- **14 de los 19** nombres locales aparecen en el historial remoto.
+- De esos 14, solo **3** tienen la misma versión local y remota.
+- **11** tienen el mismo nombre, pero distinto timestamp remoto/local.
+- **5** nombres locales no aparecen en el historial remoto:
+  - `add_tree_world_prop`
+  - `expand_torres_personal_story_chains`
+  - `connect_torres_personal_stories`
+  - `add_small_food_healing_effects`
+  - `add_green_flower_item_and_world_props`
+  - `add_vivero_herbolario_seeds_and_recipes`
+
+Corrección del conteo anterior: la lista anterior contiene **6** nombres ausentes, no 5. La cifra correcta es 6 ausentes y 13 presentes por nombre. De los 13 presentes, 3 coinciden también en versión y 10 tienen versión diferente.
+
+### Interpretación y riesgo
+
+1. El historial remoto es la referencia de lo que Supabase registra como ejecutado; los 19 archivos locales no son una réplica completa del historial.
+2. Los nombres coincidentes con timestamps diferentes sugieren que se recrearon/renombraron archivos o se registraron versiones con otra hora. El nombre por sí solo no demuestra igualdad del SQL.
+3. Los archivos locales ausentes del historial podrían no haberse aplicado, haberse aplicado bajo otro nombre, o corresponder a trabajo local pendiente. No se debe inferir cuál opción es correcta sin comparar SQL y estado de datos.
+4. La colisión `20261113203000` debe resolverse en el repositorio antes de usar Supabase CLI con ese directorio.
+5. La ausencia de `supabase/config.toml` indica que el directorio no está configurado como un proyecto Supabase CLI completo en este branch.
+6. No se ejecutó `db pull`, `db push`, `migration repair`, `apply_migration` ni ninguna operación DDL.
+
+### Procedimiento seguro recomendado
+
+1. Conservar intactos los 19 archivos originales.
+2. Obtener una copia de referencia de las sentencias remotas por versión y nombre.
+3. Comparar cada SQL local con las sentencias registradas, distinguiendo igualdad exacta, igualdad semántica y divergencia.
+4. Para los archivos locales sin entrada remota, inspeccionar las tablas/filas/funciones/policies que debían crear o modificar y buscar evidencia de ejecución.
+5. Crear un manifiesto de conciliación con estado por archivo: aplicado idéntico, aplicado con versión distinta, divergente, no aplicado o indeterminado.
+6. Solo después de revisar ese manifiesto, decidir cómo reconstruir un directorio de migraciones limpio. No marcar versiones como aplicadas ni ejecutar archivos pendientes automáticamente.
+
+**Estado:** inventario y consultas de solo lectura; no se alteró el historial remoto ni el directorio de migraciones.
