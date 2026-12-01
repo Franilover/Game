@@ -90,7 +90,7 @@ func _actualizar_sprite_direccional(estado: int, direccion: Vector2) -> void:
 		return
 	sprite.texture = sprite_idle
 	sprite.flip_h = false
-	if estado == 1 or estado == 2:
+	if estado == 1 or estado == 2 or estado == 3:
 		var orientacion := _obtener_direccion(direccion)
 		match orientacion:
 			"side":
@@ -102,7 +102,7 @@ func _actualizar_sprite_direccional(estado: int, direccion: Vector2) -> void:
 					sprite.texture = sprite_walk_back
 	# La pose que realmente se dibuja manda sobre la última dirección pulsada.
 	# Al quedar quieto el sprite base vuelve al frente aunque facing siga lateral.
-	var direccion_render := direccion if estado == 1 or estado == 2 else Vector2.DOWN
+	var direccion_render := direccion if estado == 1 or estado == 2 or estado == 3 else Vector2.DOWN
 	CHARACTER_APPEARANCE_SCRIPT.actualizar_cabello_direccion(visual, direccion_render)
 	CHARACTER_APPEARANCE_SCRIPT.sincronizar_capas(visual)
 	_actualizar_orientacion_armadura()
