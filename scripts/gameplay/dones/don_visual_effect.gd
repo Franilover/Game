@@ -23,6 +23,7 @@ func reiniciar(duracion_efecto: float) -> void:
 
 
 func _ready() -> void:
+	z_index = 30
 	set_process(true)
 	queue_redraw()
 
