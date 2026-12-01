@@ -34,6 +34,9 @@ var _hud_status_elapsed: float = 0.0
 var _saltus_hud_mode: bool = false
 
 var mostrar_contexto_mundo: bool = false
+var _boton_hitboxes_debug: Button = null
+var _collision_debug_overlay: Node2D = null
+const COLLISION_DEBUG_OVERLAY_SCRIPT: Script = preload("res://scripts/dev/collision_debug_overlay.gd")
 
 var _tiempo_contexto: float = 0.0
 var _ultima_tile_contexto: Vector2i = Vector2i(2147483647, 2147483647)
@@ -501,6 +504,40 @@ func _preparar_location() -> void:
 	location_panel.z_index = 0
 	location_panel.mouse_filter = Control.MOUSE_FILTER_STOP
 	PIXEL_UI_THEME.apply(location_panel, false)
+	var scroll_contexto := location_panel.get_node_or_null("Scroll") as ScrollContainer
+	if is_instance_valid(scroll_contexto):
+		scroll_contexto.offset_top = 42.0
+	_boton_hitboxes_debug = Button.new()
+	_boton_hitboxes_debug.name = "ToggleAllHitboxes"
+	_boton_hitboxes_debug.text = "Mostrar todas las hitboxes: NO"
+	_boton_hitboxes_debug.position = Vector2(12.0, 7.0)
+	_boton_hitboxes_debug.size = Vector2(260.0, 28.0)
+	_boton_hitboxes_debug.focus_mode = Control.FOCUS_NONE
+	_boton_hitboxes_debug.tooltip_text = ""
+	PIXEL_UI_THEME.apply(_boton_hitboxes_debug)
+	_boton_hitboxes_debug.pressed.connect(_alternar_hitboxes_debug)
+	location_panel.add_child(_boton_hitboxes_debug)
+
+
+func _alternar_hitboxes_debug() -> void:
+	var activar := not is_instance_valid(_collision_debug_overlay) or not _collision_debug_overlay.visible
+	if activar:
+		if not is_instance_valid(_collision_debug_overlay):
+			_collision_debug_overlay = COLLISION_DEBUG_OVERLAY_SCRIPT.new() as Node2D
+			_collision_debug_overlay.name = "CollisionDebugOverlay"
+			var raiz := get_tree().current_scene
+			if not is_instance_valid(raiz):
+				raiz = get_tree().root
+			raiz.add_child(_collision_debug_overlay)
+			_collision_debug_overlay.set_as_top_level(true)
+			_collision_debug_overlay.global_position = Vector2.ZERO
+			_collision_debug_overlay.z_as_relative = false
+			_collision_debug_overlay.z_index = 4096
+		_collision_debug_overlay.call("establecer_activo", true)
+	else:
+		_collision_debug_overlay.call("establecer_activo", false)
+	if is_instance_valid(_boton_hitboxes_debug):
+		_boton_hitboxes_debug.text = "Mostrar todas las hitboxes: " + ("SÍ" if activar else "NO")
 
 func _buscar_primer_label(nodo: Node) -> Label:
 	for child in nodo.get_children():
