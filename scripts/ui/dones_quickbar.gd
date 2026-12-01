@@ -13,6 +13,8 @@ func _ready() -> void:
 	layer = 35
 	visible = false
 	_crear_interfaz()
+	# Si configurar() llegó antes de _ready(), restaurar aquí el estado visible.
+	_actualizar()
 
 
 func configurar(system: DonesSystemService) -> void:
@@ -36,6 +38,9 @@ func _crear_interfaz() -> void:
 	# configurar() puede ejecutarse antes de _ready(); evitar crear la barra dos veces.
 	if is_instance_valid(_contenedor) and _botones.size() == 3:
 		return
+	_botones.clear()
+	if is_instance_valid(_contenedor):
+		_contenedor.queue_free()
 	_contenedor = HBoxContainer.new()
 	_contenedor.name = "DonesQuickbar"
 	_contenedor.set_anchors_preset(Control.PRESET_TOP_LEFT)
