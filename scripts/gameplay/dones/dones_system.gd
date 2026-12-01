@@ -615,9 +615,7 @@ func _ejecutar_pulso_canalizado(objetivo: Node) -> bool:
 		var total := int(_canalizacion.get("total", 0))
 		var max_pulsos := int(_canalizacion.get("max_pulsos", 1))
 		var indice := int(_canalizacion.get("pulsos_completados", 0))
-		var base := floori(float(total) / float(max_pulsos))
-		var resto := total - base * max_pulsos
-		coste_pulso = base + (1 if indice < resto else 0)
+		coste_pulso = _calcular_coste_pulso_total(total, max_pulsos, indice)
 	elif modelo == "por_pulso":
 		coste_pulso = int(_canalizacion.get("por_pulso", 0))
 	elif modelo == "hibrido":
@@ -929,6 +927,14 @@ func _motivo_condicion(condicion_variant: Variant) -> String:
 			return "El personaje no puede ejecutar este Don ahora."
 		_:
 			return "Una condición del Don no se cumple o no está implementada."
+
+
+func _calcular_coste_pulso_total(total: int, max_pulsos: int, indice: int) -> int:
+	if total <= 0 or max_pulsos <= 0 or indice < 0 or indice >= max_pulsos:
+		return 0
+	var base := floori(float(total) / float(max_pulsos))
+	var resto := total - base * max_pulsos
+	return base + (1 if indice < resto else 0)
 
 
 func _coste_accion_inmediata(coste_variant: Variant) -> int:
