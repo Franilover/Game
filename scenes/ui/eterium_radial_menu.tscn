@@ -26,11 +26,11 @@ anchor_right = 0.5
 anchor_bottom = 0.5
 grow_horizontal = 2
 grow_vertical = 2
-custom_minimum_size = Vector2(230, 126)
+custom_minimum_size = Vector2(230, 66)
 offset_left = -115.0
-offset_top = -63.0
+offset_top = -33.0
 offset_right = 115.0
-offset_bottom = 63.0
+offset_bottom = 33.0
 
 [node name="Options" type="VBoxContainer" parent="Fondo/MenuPanel"]
 theme_override_constants/separation = 5
@@ -43,13 +43,6 @@ theme_override_colors/font_hover_color = Color(1, 0.94, 0.82, 1)
 theme_override_font_sizes/font_size = 12
 text = "Curarse"
 
-[node name="AccionEterium2" type="Button" parent="Fondo/MenuPanel/Options"]
-custom_minimum_size = Vector2(210, 28)
-size_flags_horizontal = 3
-theme_override_colors/font_color = Color(0.91, 0.83, 0.70, 1)
-theme_override_colors/font_hover_color = Color(1, 0.94, 0.82, 1)
-theme_override_font_sizes/font_size = 12
-text = "Meditar"
 
 [node name="MinijuegoEterium" type="Control" parent="."]
 visible = false
