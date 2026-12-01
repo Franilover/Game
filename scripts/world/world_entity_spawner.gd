@@ -1491,7 +1491,7 @@ func _spawn_characters_in_chunk(
 	rng: RandomNumberGenerator,
 	token: RefCounted
 ) -> void:
-	var personajes := _world_data.obtener_personajes_game()
+	var personajes: Array[Dictionary] = _world_data.obtener_personajes_game()
 	if personajes.is_empty():
 		return
 
