@@ -10,6 +10,8 @@ var _system: DonesSystemService = null
 var _panel: PanelContainer
 var _scroll_principal: ScrollContainer
 var _contenido: VBoxContainer
+var _selector_afinidad: OptionButton
+var _ids_tipos: Array[String] = []
 var _espacio_objetivo: int = 1
 var _actualizando: bool = false
 
@@ -132,6 +134,17 @@ func _refrescar() -> void:
 	for hijo in _contenido.get_children():
 		hijo.queue_free()
 
+	# El selector de afinidad comparte el mismo catálogo y orden que Inventario.
+	if not is_instance_valid(_selector_afinidad):
+		_selector_afinidad = OptionButton.new()
+		_selector_afinidad.name = "SelectorAfinidad"
+		_selector_afinidad.custom_minimum_size = Vector2(0.0, 26.0)
+		_selector_afinidad.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		_selector_afinidad.add_theme_font_size_override("font_size", 10)
+		_selector_afinidad.item_selected.connect(_al_seleccionar_afinidad)
+		_contenido.add_child(_selector_afinidad)
+	_actualizar_selector_afinidad()
+
 	# Los tres espacios pertenecen al tipo principal activo.
 	var barra_espacios := HBoxContainer.new()
 	barra_espacios.add_theme_constant_override("separation", 5)
@@ -204,6 +217,43 @@ func _refrescar() -> void:
 
 	_actualizando = false
 	call_deferred("_ajustar_panel")
+
+
+func _actualizar_selector_afinidad() -> void:
+	if not is_instance_valid(_system) or not is_instance_valid(_selector_afinidad):
+		return
+	var tipo_activo := _system.obtener_tipo_activo()
+	var tipos := _system.obtener_tipos()
+	var opciones: Array[Dictionary] = []
+	var orden := ["elementales", "oris", "pactos"]
+	for clave in orden:
+		for tipo in tipos:
+			var id := str(tipo.get("id", "")).strip_edges()
+			var nombre := str(tipo.get("nombre", id)).strip_edges().to_lower()
+			if id.to_lower() == clave or nombre == clave:
+				opciones.append(tipo)
+				break
+
+	_selector_afinidad.clear()
+	_ids_tipos.clear()
+	for tipo in opciones:
+		var id := str(tipo.get("id", ""))
+		var clave := str(tipo.get("nombre", id)).strip_edges().to_lower()
+		var etiqueta := "Elemental" if clave == "elementales" or id.to_lower() == "elementales" else ("Orística" if clave == "oris" or id.to_lower() == "oris" else "Vínculos")
+		_selector_afinidad.add_item(etiqueta)
+		_ids_tipos.append(id)
+		var indice := _ids_tipos.size() - 1
+		if id == tipo_activo:
+			_selector_afinidad.select(indice)
+
+
+func _al_seleccionar_afinidad(indice: int) -> void:
+	if not is_instance_valid(_system) or indice < 0 or indice >= _ids_tipos.size():
+		return
+	var tipo_id := _ids_tipos[indice]
+	if tipo_id != _system.obtener_tipo_activo():
+		_system.cambiar_tipo(tipo_id)
+	_refrescar()
 
 
 func _crear_rejilla() -> GridContainer:
