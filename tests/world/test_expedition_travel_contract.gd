@@ -371,6 +371,12 @@ func _run() -> void:
 	if not bool(diagnostico_mar.get("jugador_montado", false)):
 		_fail("El jugador no quedó montado sobre el barco.")
 		return
+	if not bool(diagnostico_mar.get("limites_activos", false)):
+		_fail("La navegación no tiene límites físicos para mantener el barco sobre el mar.")
+		return
+	if not bool(diagnostico_mar.get("agua_animada", false)):
+		_fail("La expedición no activó el shader animado del agua.")
+		return
 	if int(diagnostico_mar.get("celdas", 0)) <= 0 or str(diagnostico_mar.get("bioma", "")) != "Marino":
 		_fail("La expedición no expone un terreno Marino válido.")
 		return
