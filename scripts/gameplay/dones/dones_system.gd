@@ -115,7 +115,7 @@ func _process(delta: float) -> void:
 		return
 	var slot := int(_canalizacion.get("espacio", 0))
 	var interrupciones: Dictionary = _canalizacion.get("interrupciones", {})
-	if not Input.is_key_pressed(_tecla_espacio(slot)) and bool(interrupciones.get("cancelacion_manual", true)):
+	if not Input.is_physical_key_pressed(_tecla_espacio(slot)) and bool(interrupciones.get("cancelacion_manual", true)):
 		_cancelar_canalizacion("cancelacion_manual")
 		return
 	if bool(interrupciones.get("movimiento", false)):
@@ -157,19 +157,19 @@ func _input(event: InputEvent) -> void:
 
 	# Los tres espacios se ejecutan con 1, 2 y 3, además de los botones HUD.
 	# La misma tecla mantenida también permite completar Dones canalizados.
-	match tecla.keycode:
-		KEY_1:
-			_manejar_tecla_espacio(1)
-			get_viewport().set_input_as_handled()
-			return
-		KEY_2:
-			_manejar_tecla_espacio(2)
-			get_viewport().set_input_as_handled()
-			return
-		KEY_3:
-			_manejar_tecla_espacio(3)
-			get_viewport().set_input_as_handled()
-			return
+	var codigo_fisico := tecla.physical_keycode
+	if codigo_fisico == KEY_1 or tecla.is_action_pressed("slot_1"):
+		_manejar_tecla_espacio(1)
+		get_viewport().set_input_as_handled()
+		return
+	if codigo_fisico == KEY_2 or tecla.is_action_pressed("slot_2"):
+		_manejar_tecla_espacio(2)
+		get_viewport().set_input_as_handled()
+		return
+	if codigo_fisico == KEY_3 or tecla.is_action_pressed("slot_3"):
+		_manejar_tecla_espacio(3)
+		get_viewport().set_input_as_handled()
+		return
 
 	if _preparacion.is_empty() and _objetivo_pendiente.is_empty():
 		return
