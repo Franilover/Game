@@ -59,6 +59,7 @@ var _filtro_menu_selector: OptionButton = null
 var _filtro_reino_selector: OptionButton = null
 var _filtro_menu_edificios: String = "todos"
 var _filtro_reino_edificios: String = "Torres"
+var _panel_dones_admin: Control = null
 
 
 func _ready() -> void:
@@ -151,7 +152,7 @@ func _crear_ui() -> void:
 	encabezado.add_theme_constant_override("separation", 3)
 	titulo_columna.add_child(encabezado)
 
-	for entrada in [["criaturas", "Criaturas"], ["objetos", "Objetos"], ["aldeanos", "Aldeanos"], ["dialogos", "Diálogos"], ["edificios", "Edificios"], ["tiempo", "Tiempo"]]:
+	for entrada in [["criaturas", "Criaturas"], ["objetos", "Objetos"], ["aldeanos", "Aldeanos"], ["dialogos", "Diálogos"], ["dones", "Dones"], ["edificios", "Edificios"], ["tiempo", "Tiempo"]]:
 		var boton := Button.new()
 		boton.text = str(entrada[1])
 		boton.toggle_mode = true
@@ -273,6 +274,15 @@ func _crear_ui() -> void:
 	_detalle.add_child(_cantidad)
 
 	_crear_panel_tiempo(titulo_columna)
+
+	var dones_panel_script: Script = preload("res://scripts/ui/dones_admin_panel.gd")
+	_panel_dones_admin = dones_panel_script.new() as Control
+	_panel_dones_admin.name = "DonesAdminPanel"
+	_panel_dones_admin.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_panel_dones_admin.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_panel_dones_admin.visible = false
+	_contenido_catalogo.add_child(_panel_dones_admin)
+
 	_cambiar_modo("criaturas")
 
 
@@ -298,10 +308,18 @@ func _cambiar_modo(modo: String) -> void:
 		_actualizar_panel_tiempo()
 		return
 
+	var es_dones := _modo == "dones"
 	if is_instance_valid(_columna_lista_admin):
+		_columna_lista_admin.visible = not es_dones
 		_columna_lista_admin.size_flags_stretch_ratio = 0.5 if _modo == "edificios" else 0.22
 	if is_instance_valid(_panel_detalle_admin):
+		_panel_detalle_admin.visible = not es_dones
 		_panel_detalle_admin.size_flags_stretch_ratio = 0.5 if _modo == "edificios" else 0.78
+	if is_instance_valid(_panel_dones_admin):
+		_panel_dones_admin.visible = es_dones
+	if es_dones:
+		_panel_dones_admin.call("abrir", _jugador)
+		return
 
 	_seleccion.clear()
 	_cargar_lista()
@@ -973,7 +991,7 @@ func _limpiar_detalle() -> void:
 
 
 func _mostrar_detalle() -> void:
-	if _detalle == null:
+	if _detalle == null or _modo == "dones":
 		return
 
 	if _modo == "dialogos":
