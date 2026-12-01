@@ -385,14 +385,14 @@ func _crear_selector_dones_inventario() -> void:
 	slots.add_theme_constant_override("separation", 4)
 	right_panel.add_child(slots)
 
-	for indice in range(3):
+	for indice in range(1):
 		var boton := Button.new()
-		boton.name = "DonSlot%d" % (indice + 1)
-		boton.custom_minimum_size = Vector2(42, 42)
+		boton.name = "DonEquipado"
+		boton.custom_minimum_size = Vector2(50, 50)
 		boton.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		boton.focus_mode = Control.FOCUS_NONE
 		boton.text = ""
-		boton.pressed.connect(_al_pulsar_slot_don_inventario.bind(indice + 1))
+		boton.pressed.connect(_al_pulsar_slot_don_inventario)
 		PIXEL_UI_THEME.apply(boton, false)
 
 		var icono := TextureRect.new()
@@ -406,17 +406,6 @@ func _crear_selector_dones_inventario() -> void:
 		icono.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		icono.visible = false
 		boton.add_child(icono)
-
-		var numero := Label.new()
-		numero.text = str(indice + 1)
-		numero.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
-		numero.offset_left = -11
-		numero.offset_top = -12
-		numero.offset_right = -2
-		numero.offset_bottom = -2
-		numero.add_theme_font_size_override("font_size", 8)
-		numero.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		boton.add_child(numero)
 
 		slots.add_child(boton)
 		_botones_dones_inventario.append(boton)
@@ -438,44 +427,38 @@ func _al_seleccionar_afinidad_dones(indice: int) -> void:
 	_actualizar_selector_dones_inventario()
 
 
-func _al_pulsar_slot_don_inventario(espacio: int) -> void:
-	if not is_instance_valid(_dones_system) or espacio < 1 or espacio > 3:
+func _al_pulsar_slot_don_inventario() -> void:
+	if not is_instance_valid(_dones_system):
 		return
-	_mostrar_menu_dones_slot(espacio)
+	_mostrar_menu_don_equipado()
 
 
-func _mostrar_menu_dones_slot(espacio: int) -> void:
+func _mostrar_menu_don_equipado() -> void:
 	if is_instance_valid(_menu_dones_slot):
 		_menu_dones_slot.queue_free()
 	_menu_dones_slot = PopupMenu.new()
-	_menu_dones_slot.name = "MenuDonesSlot"
+	_menu_dones_slot.name = "MenuDonEquipado"
 	_menu_dones_slot.add_theme_font_size_override("font_size", 10)
-	_menu_dones_slot.id_pressed.connect(_al_seleccionar_accion_menu_dones.bind(espacio))
+	_menu_dones_slot.id_pressed.connect(_al_seleccionar_accion_menu_dones)
 	add_child(_menu_dones_slot)
 	_siguiente_popup_don_id = 1
 
-	_menu_dones_slot.add_item("Vaciar espacio", 0)
+	_menu_dones_slot.add_item("Quitar Don equipado", 0)
 	_menu_dones_slot.add_separator()
-
 	var tipo_id := _dones_system.obtener_tipo_activo()
-	var categorias := _dones_system.obtener_categorias(tipo_id)
-	for categoria in categorias:
+	for categoria in _dones_system.obtener_categorias(tipo_id):
 		var dones_grupo: Array[Dictionary] = []
 		for don in _dones_system.obtener_dones(str(categoria.get("id", ""))):
 			var don_id := str(don.get("id", ""))
-			if don_id.is_empty() or not _dones_system.esta_aprendido(don_id):
-				continue
-			if str(don.get("estado", "")) != "publicado":
+			if don_id.is_empty() or not _dones_system.esta_aprendido(don_id) or str(don.get("estado", "")) != "publicado":
 				continue
 			dones_grupo.append(don)
 		if dones_grupo.is_empty():
 			continue
-
 		var submenu := PopupMenu.new()
-		var nombre_grupo := str(categoria.get("nombre", "Grupo"))
 		submenu.name = "GrupoDon%d" % _menu_dones_slot.get_child_count()
 		submenu.add_theme_font_size_override("font_size", 10)
-		submenu.id_pressed.connect(_al_seleccionar_don_menu.bind(espacio))
+		submenu.id_pressed.connect(_al_seleccionar_don_menu)
 		_menu_dones_slot.add_child(submenu)
 		for don in dones_grupo:
 			var don_id := str(don.get("id", ""))
@@ -483,21 +466,21 @@ func _mostrar_menu_dones_slot(espacio: int) -> void:
 			_siguiente_popup_don_id += 1
 			submenu.add_item(str(don.get("nombre", don_id)), item_id)
 			submenu.set_item_metadata(submenu.get_item_index(item_id), don_id)
-		_menu_dones_slot.add_submenu_item(nombre_grupo, submenu.name)
+		_menu_dones_slot.add_submenu_item(str(categoria.get("nombre", "Grupo")), submenu.name)
 
-	var boton := _botones_dones_inventario[espacio - 1]
+	var boton := _botones_dones_inventario[0]
 	var rect := boton.get_global_rect()
 	_menu_dones_slot.position = Vector2i(roundi(rect.position.x), roundi(rect.position.y + rect.size.y))
 	_menu_dones_slot.popup()
 
 
-func _al_seleccionar_accion_menu_dones(id: int, espacio: int) -> void:
+func _al_seleccionar_accion_menu_dones(id: int) -> void:
 	if id == 0 and is_instance_valid(_dones_system):
-		_dones_system.asignar_espacio(espacio, "")
+		_dones_system.des_equipar_don()
 		_actualizar_selector_dones_inventario()
 
 
-func _al_seleccionar_don_menu(id: int, espacio: int) -> void:
+func _al_seleccionar_don_menu(id: int) -> void:
 	if not is_instance_valid(_menu_dones_slot) or not is_instance_valid(_dones_system):
 		return
 	for submenu_variant in _menu_dones_slot.get_children():
@@ -509,7 +492,7 @@ func _al_seleccionar_don_menu(id: int, espacio: int) -> void:
 			continue
 		var don_id := str(submenu.get_item_metadata(indice))
 		if not don_id.is_empty():
-			_dones_system.asignar_espacio(espacio, don_id)
+			_dones_system.asignar_don(don_id)
 			_actualizar_selector_dones_inventario()
 		return
 
@@ -540,10 +523,10 @@ func _actualizar_selector_dones_inventario() -> void:
 		if id == _dones_system.obtener_tipo_activo():
 			_selector_afinidad_dones.select(indice)
 
-	for indice in range(3):
+	for indice in range(1):
 		var boton := _botones_dones_inventario[indice]
 		var icono := _iconos_dones_inventario[indice]
-		var don := _dones_system.obtener_don_en_espacio(indice + 1)
+		var don := _dones_system.obtener_don_equipado()
 		icono.texture = null
 		icono.visible = false
 		boton.text = "" if don.is_empty() else str(don.get("nombre", ""))
