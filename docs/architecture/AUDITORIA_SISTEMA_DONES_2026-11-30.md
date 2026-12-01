@@ -346,3 +346,26 @@ No reutilizar esas tablas para registrar avatares del jugador.
 - Si se añade un campo obligatorio al contrato del save, evaluar el incremento de `SAVE_VERSION` y la migración correspondiente antes de tocar el guardado.
 
 **Estado:** propuesta técnica documentada; no aprobada como canon/contrato definitivo. No se modificó Godot, Supabase, RLS ni el historial de migraciones.
+
+## 19. Antecedentes históricos del dominio de dones en Supabase
+
+Se recuperaron directamente de `supabase_migrations.schema_migrations` las sentencias registradas de cuatro migraciones relevantes:
+
+| Versión remota | Migración | Resultado |
+|---|---|---|
+| `20260426004604` | `rls_hechizos_dones` | Añadió políticas de lectura pública y escritura Admin a `hechizos`, `dones`, `personaje_hechizos` y `personaje_dones`. |
+| `20260426004842` | `hechizos_dones_quien_as_fk_criatura` | Añadió `criatura_id` a hechizos/dones, migró coincidencias desde `quien` y eliminó esa columna de texto. |
+| `20261010185500` | `drop_hechizos_legacy` | Eliminó con `CASCADE` `hechizo_criaturas`, `personaje_hechizos`, `don_criaturas`, `personaje_dones`, `dones` y `hechizos`. |
+| `20261026033214` | `create_garumi_dones_habilidades` | Creó catálogo y asignaciones de capacidades vinculadas explícitamente a `garumis`. |
+
+### Conclusión
+
+- Las tablas antiguas de dones/hechizos no son una base vigente para el sistema de dones del personaje: la migración remota `drop_hechizos_legacy` las eliminó deliberadamente.
+- Las políticas antiguas no son reutilizables. Además de ser de otro modelo, incluían lectura pública y patrones de autorización anteriores.
+- El catálogo `garumi_dones_habilidades_catalogo` y su tabla de asignaciones pertenecen al dominio Garumi. No se reutilizan para el personaje jugable, de acuerdo con la separación funcional ya acordada.
+- `conjuraciones` pertenece al flujo Oris/IUM/Eterium y tampoco sustituye al catálogo general de dones.
+- El modelo nuevo debe ser independiente y mantener separados: catálogo global de dones, aprendizaje por personaje jugable, asignaciones de slots y runtime temporal.
+
+La sentencia de eliminación histórica confirma que no se debe asumir que existan filas antiguas recuperables en `dones` o `personaje_dones`. No se ejecutó recuperación, recreación ni modificación de datos.
+
+**Estado:** auditoría histórica de solo lectura. Ninguna tabla, política o migración fue modificada.
