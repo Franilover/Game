@@ -358,12 +358,13 @@ func _run() -> void:
 	if not is_instance_valid(zona_mar) or zona_mar.get_node_or_null("MarineTerrain") == null:
 		_fail("La expedición Marina no creó su renderer de TileMaps.")
 		return
+	var diagnostico_mar: Dictionary = {}
 	for _frame in range(360):
-		var diagnostico_mar: Dictionary = zona_mar.call("obtener_diagnostico")
+		diagnostico_mar = zona_mar.call("obtener_diagnostico")
 		if bool(diagnostico_mar.get("mapa_listo", false)) and bool(diagnostico_mar.get("jugador_montado", false)):
 			break
 		await get_tree().process_frame
-	var diagnostico_mar: Dictionary = zona_mar.call("obtener_diagnostico")
+	diagnostico_mar = zona_mar.call("obtener_diagnostico")
 	if not bool(diagnostico_mar.get("mapa_listo", false)):
 		_fail("El mapa de agua no terminó de prepararse.")
 		return
