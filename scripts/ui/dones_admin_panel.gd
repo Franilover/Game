@@ -236,10 +236,6 @@ func _refrescar_lista() -> void:
 				_agregar_don_a_lista(don)
 	if cantidad_dones == 0:
 		_lista.add_child(_crear_etiqueta("No hay Dones registrados en el catálogo."))
-	elif solo_existentes:
-		var contador := _crear_etiqueta("%d Dones registrados" % cantidad_dones)
-		contador.add_theme_color_override("font_color", Color("#D8C39D"))
-		_lista.add_child(contador)
 
 
 func _agregar_don_a_lista(don: Dictionary) -> void:
