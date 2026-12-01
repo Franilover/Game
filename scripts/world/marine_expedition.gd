@@ -100,6 +100,8 @@ func obtener_diagnostico() -> Dictionary:
 		"mapa_listo": _mapa_listo,
 		"jugador_montado": is_instance_valid(_player) and _player.get_node_or_null("MarineBoatVisual") != null,
 		"celdas": (MAP_RIGHT - MAP_LEFT) * (MAP_BOTTOM - MAP_TOP),
+		"limites_activos": get_node_or_null("LimitesMar") != null,
+		"agua_animada": is_instance_valid(_terrain_renderer) and bool(_terrain_renderer.get("_agua_navegacion_activa")),
 		"bioma": "Marino",
 		"bioma_id": BIOMA_CANONICO_ID
 	}
