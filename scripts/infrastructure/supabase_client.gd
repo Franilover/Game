@@ -198,6 +198,27 @@ func get_rest(recurso: String, query: String = "") -> int:
 		path += "?" + query
 	return _request_compartido(path, HTTPClient.METHOD_GET, "")
 
+## Operaciones REST para repositorios de dominio. Conservan el transporte y los headers compartidos.
+func post_rest(recurso: String, body: Dictionary, query: String = "") -> int:
+	var path := "/rest/v1/" + recurso
+	if not query.is_empty():
+		path += "?" + query
+	return _request_compartido(path, HTTPClient.METHOD_POST, JSON.stringify(body))
+
+
+func patch_rest(recurso: String, query: String, body: Dictionary) -> int:
+	var path := "/rest/v1/" + recurso
+	if not query.is_empty():
+		path += "?" + query
+	return _request_compartido(path, HTTPClient.METHOD_PATCH, JSON.stringify(body))
+
+
+func delete_rest(recurso: String, query: String) -> int:
+	var path := "/rest/v1/" + recurso
+	if not query.is_empty():
+		path += "?" + query
+	return _request_compartido(path, HTTPClient.METHOD_DELETE, "")
+
 func _request_compartido(path: String, method: int, body: String) -> int:
 	if not _esta_configurado():
 		push_error("SupabaseClient: no se puede realizar la solicitud sin GarliaAuth.")
