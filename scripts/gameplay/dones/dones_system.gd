@@ -777,12 +777,41 @@ func _aplicar_efecto(efecto: Dictionary, don: Dictionary, objetivo: Node) -> boo
 	var parametros: Dictionary = parametros_variant as Dictionary if parametros_variant is Dictionary else {}
 	var objetivo_efecto := objetivo
 	var destino_variant: Variant = efecto.get("objetivo", {})
-	if destino_variant is Dictionary and str((destino_variant as Dictionary).get("tipo", "")) == "jugador":
+	var destino: Dictionary = destino_variant as Dictionary if destino_variant is Dictionary else {}
+	var tipo_destino := str(destino.get("tipo", "objetivo"))
+	if tipo_destino == "jugador":
 		objetivo_efecto = _player
+	elif tipo_destino == "area":
+		var centro := _player.global_position
+		if str(destino.get("centro", "jugador")) == "objetivo":
+			if not is_instance_valid(objetivo) or not objetivo is Node2D:
+				return false
+			centro = (objetivo as Node2D).global_position
+		var objetivos_variant: Variant = don.get("objetivos", {})
+		var objetivos_don: Dictionary = objetivos_variant as Dictionary if objetivos_variant is Dictionary else {}
+		var radio := maxf(float(destino.get("radio", objetivos_don.get("radio", 96.0))), 0.0)
+		var impactos := 0
+		for entidad in _obtener_objetivos_area(centro, radio):
+			if bool(callback.call(_player, entidad, parametros, don)):
+				impactos += 1
+		return impactos > 0
 	elif not is_instance_valid(objetivo_efecto) and clave == EFECTO_CURACION:
 		objetivo_efecto = _player
 	var resultado: Variant = callback.call(_player, objetivo_efecto, parametros, don)
 	return bool(resultado)
+
+
+func _obtener_objetivos_area(centro: Vector2, radio: float) -> Array[Entity]:
+	var resultado: Array[Entity] = []
+	for candidato in get_tree().get_nodes_in_group("damageable"):
+		if not candidato is Entity or candidato is Player or candidato is Garumi:
+			continue
+		var entidad := candidato as Entity
+		if not is_instance_valid(entidad) or not entidad.is_alive or not entidad.is_inside_tree():
+			continue
+		if entidad.global_position.distance_to(centro) <= radio:
+			resultado.append(entidad)
+	return resultado
 
 
 func _efecto_danio_directo(jugador: Player, objetivo: Node, parametros: Dictionary, don: Dictionary) -> bool:
@@ -827,8 +856,13 @@ func _requiere_objetivo(efectos: Array[Dictionary]) -> bool:
 func _requiere_objetivo_efecto(efecto: Dictionary) -> bool:
 	var clave := str(efecto.get("efecto_clave", ""))
 	var destino_variant: Variant = efecto.get("objetivo", {})
-	if destino_variant is Dictionary and str((destino_variant as Dictionary).get("tipo", "")) == "jugador":
-		return false
+	if destino_variant is Dictionary:
+		var destino: Dictionary = destino_variant as Dictionary
+		var tipo := str(destino.get("tipo", "objetivo"))
+		if tipo == "jugador":
+			return false
+		if tipo == "area":
+			return str(destino.get("centro", "jugador")) == "objetivo"
 	return clave == EFECTO_DANIO
 
 
