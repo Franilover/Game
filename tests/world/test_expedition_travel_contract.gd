@@ -14,6 +14,7 @@ func _run() -> void:
 	add_child(entidades)
 	var jugador := Node2D.new()
 	jugador.name = "Player"
+	jugador.add_to_group("player")
 	jugador.global_position = Vector2(1080.0, 0.0)
 	entidades.add_child(jugador)
 
@@ -63,8 +64,8 @@ func _run() -> void:
 		await get_tree().process_frame
 	var contenido_expediciones: Node = interfaz_expediciones.get("_contenido")
 	var destinos_biomas := contenido_expediciones.get_node_or_null("BiomeDestinations") if is_instance_valid(contenido_expediciones) else null
-	if destinos_biomas == null or destinos_biomas.get_child_count() < 2:
-		_fail("El menú propio del Centro de Expediciones no muestra la sección Biomas y Bosque.")
+	if destinos_biomas == null or destinos_biomas.get_child_count() < 3:
+		_fail("El menú propio del Centro de Expediciones no muestra Bosque y Mar en la sección Biomas.")
 		return
 	interfaz_expediciones.queue_free()
 
@@ -342,6 +343,45 @@ func _run() -> void:
 	if manager.obtener_tipo_actual() != "reino_torres":
 		_fail("Froslia no pudo viajar a Torres.")
 		return
+
+	# El nuevo bioma Marino se inicia desde el mismo catálogo de destinos de la mesa.
+	jugador.global_position = Vector2(240.0, 180.0)
+	await manager.solicitar_destino_viaje("bioma_mar")
+	for _frame in range(120):
+		if manager.obtener_tipo_actual() == "expedicion:mar":
+			break
+		await get_tree().process_frame
+	if manager.obtener_tipo_actual() != "expedicion:mar" or not manager.esta_en_expedicion():
+		_fail("La mesa no pudo iniciar el bioma Marino o no registró la expedición activa.")
+		return
+	var zona_mar := manager.obtener_zona_actual()
+	if not is_instance_valid(zona_mar) or zona_mar.get_node_or_null("MarineTerrain") == null:
+		_fail("La expedición Marina no creó su renderer de TileMaps.")
+		return
+	for _frame in range(360):
+		var diagnostico_mar: Dictionary = zona_mar.call("obtener_diagnostico")
+		if bool(diagnostico_mar.get("mapa_listo", false)) and bool(diagnostico_mar.get("jugador_montado", false)):
+			break
+		await get_tree().process_frame
+	var diagnostico_mar: Dictionary = zona_mar.call("obtener_diagnostico")
+	if not bool(diagnostico_mar.get("mapa_listo", false)):
+		_fail("El mapa de agua no terminó de prepararse.")
+		return
+	if not bool(diagnostico_mar.get("jugador_montado", false)):
+		_fail("El jugador no quedó montado sobre el barco.")
+		return
+	if int(diagnostico_mar.get("celdas", 0)) <= 0 or str(diagnostico_mar.get("bioma", "")) != "Marino":
+		_fail("La expedición no expone un terreno Marino válido.")
+		return
+	var salida_mar: bool = await manager.salir_expedicion()
+	if not salida_mar or manager.obtener_tipo_actual() != "reino_torres":
+		_fail("No se pudo regresar a Torres desde la expedición Marina.")
+		return
+	if manager.esta_en_expedicion():
+		_fail("El estado del viaje marítimo siguió activo después del retorno.")
+		return
+	if jugador.global_position.distance_to(Vector2(240.0, 180.0)) > 0.01:
+		_fail("El viaje marítimo no restauró la posición de salida.")
 
 	GameState.world_state.flags = flags_originales
 	print("ExpeditionTravelContract: PASS")
