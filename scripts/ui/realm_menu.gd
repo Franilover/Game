@@ -4,6 +4,7 @@ extends Control
 signal destino_solicitado(clave: String)
 
 const PIXEL_UI_THEME = preload("res://scripts/ui/pixel_ui_theme.gd")
+const MENU_LAYOUT = preload("res://scripts/ui/menu_layout.gd")
 const COLOR_TEXTO := Color(0.91, 0.86, 0.75, 1.0)
 const COLOR_SECUNDARIO := Color(0.68, 0.61, 0.51, 1.0)
 
@@ -19,6 +20,7 @@ func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	PIXEL_UI_THEME.apply(self)
+	MENU_LAYOUT.vigilar_panel_centrado(_panel, 16.0)
 
 
 func esta_abierto() -> bool:
