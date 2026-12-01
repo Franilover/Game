@@ -172,17 +172,17 @@ Personaje
 - `subsistemas_magia`: subsistemas configurables JSONB, no se ha demostrado que modele los cuatro tipos y sus categorías.
 - `garumi_movimientos*`: pertenece al dominio de Garumis, que está fuera de este sistema.
 
-## 6. Seguridad propuesta
+## 6. Seguridad aplicada
 
 - Lectura pública solo de dones publicados y visibles.
 - Borradores y configuración interna solo para Admin.
 - Conceder, retirar y publicar solo mediante autorización de servidor.
-- El jugador solo puede modificar asignaciones de su propio personaje jugable, si el contrato de identidad lo permite.
+- El jugador solo puede modificar las asignaciones de su propio personaje jugable; las RPCs verifican propiedad antes de escribir.
 - RLS debe verificar propiedad de personaje, no solo `auth.uid() IS NOT NULL`.
 - Las políticas UPDATE requieren `USING` y `WITH CHECK`.
 - No usar `user_metadata` como autoridad de rol.
-- Evitar funciones `SECURITY DEFINER` públicas sin verificación de identidad, grants mínimos y `search_path` fijo.
-- Los parámetros JSONB se validan en servidor y Godot.
+- Las RPCs privilegiadas verifican identidad/rol, usan grants mínimos y fijan `search_path`; las funciones no deben exponerse a `anon`.
+- Los parámetros JSONB se validan en servidor y Godot; los efectos y comportamientos especiales están limitados a allowlists.
 
 ## 7. Publicación y versión
 
@@ -243,7 +243,7 @@ El esquema y las funciones iniciales están aplicados en Supabase. Este document
 - Esa configuración no contiene un identificador estable de personaje.
 - `Player.get_jugador_id()` devuelve el ID de la cuenta autenticada, no un ID de personaje.
 - `SAVE_VERSION` actual es 3. La migración de partidas ya normaliza los datos en `_migrar_datos_partida()` y persiste el resultado al abrir la partida cuando cambió.
-- No se encontraron tablas públicas para partidas/slots/guardados ni para personajes creados por jugadores.
+- En la auditoría inicial no existía una tabla para avatares creados por jugadores; ahora `personajes_instancias` registra el UUID y su propietario. No existe sincronización de slots de guardado.
 - `personajes` y `personajes_game` representan el catálogo de personajes del mundo/NPC, y no deben usarse como identidad del avatar creado por el jugador.
 - `simulador_eterium_jugador` se relaciona con `perfil_id`; es por cuenta, no por personaje/partida.
 
@@ -272,7 +272,7 @@ La tabla real es `personajes_instancias`:
 - `personajes_game.id` identifica registros de personajes/NPC de juego, enlazados a `personajes`, `criaturas` y `reinos_game`.
 - `simulador_eterium_jugador.perfil_id` identifica el saldo por cuenta.
 
-Ninguno identifica una partida/avatar creado por el jugador. La entidad propuesta evita mezclar esos dominios.
+Ninguna de esas entidades identifica el avatar creado por el jugador. `personajes_instancias` mantiene ese dominio separado de cuenta, NPC y slot local.
 
 ### RLS que no deben copiarse
 
