@@ -59,8 +59,9 @@ func _dibujar_ondas() -> void:
 		var estela := 30.0 + _intensidad_movimiento * 16.0
 		for i in range(3):
 			var ancho := 8.0 + _intensidad_movimiento * 5.0 - float(i) * 1.5
-			draw_rect(Rect2(-ancho * 0.5, 32.0 + float(i) * 5.0 + desfase, ancho, 2.0), agua_clara)
-			draw_rect(Rect2(-ancho * 0.5 - estela * 0.0, 40.0 + float(i) * 5.0, ancho * 0.65, 2.0), agua_sombra)
+			var desplazamiento_estela := estela * 0.05
+			draw_rect(Rect2(-ancho * 0.5, 32.0 + float(i) * 5.0 + desfase + desplazamiento_estela, ancho, 2.0), agua_clara)
+			draw_rect(Rect2(-ancho * 0.5, 40.0 + float(i) * 5.0 + desplazamiento_estela, ancho * 0.65, 2.0), agua_sombra)
 
 
 func _dibujar_casco() -> void:
@@ -94,3 +95,6 @@ func _dibujar_casco() -> void:
 	# Banco y mástil bajo.
 	draw_rect(Rect2(-10.0, -13.0, 20.0, 4.0), madera_clara)
 	draw_rect(Rect2(-2.0, -25.0, 4.0, 11.0), borde)
+	# Remos cortos a ambos lados de la borda.
+	draw_rect(Rect2(-29.0, -8.0, 14.0, 3.0), madera_clara)
+	draw_rect(Rect2(15.0, -8.0, 14.0, 3.0), madera_oscura)
