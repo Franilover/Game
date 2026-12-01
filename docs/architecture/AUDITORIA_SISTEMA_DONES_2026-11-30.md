@@ -427,3 +427,26 @@ La cifra conciliada es 6 ausentes y 13 presentes por nombre. De los 13 presentes
 6. Solo después de revisar ese manifiesto, decidir cómo reconstruir un directorio de migraciones limpio. No marcar versiones como aplicadas ni ejecutar archivos pendientes automáticamente.
 
 **Estado:** inventario y consultas de solo lectura; no se alteró el historial remoto ni el directorio de migraciones.
+
+## 21. Verificación del estado real de las seis migraciones locales sin nombre remoto
+
+Se compararon los seis archivos locales que no aparecen por nombre en `schema_migrations` con el estado actual de las tablas afectadas. Esta comprobación evita confundir ausencia de registro con ausencia de cambios.
+
+| Archivo local | Evidencia consultada en Supabase | Resultado |
+|---|---|---|
+| `20261003240000_add_tree_world_prop.sql` | `props_game` contiene una fila con `clave='arbol'`. | Cambio presente; origen exacto aún no atribuido. |
+| `20261114110000_expand_torres_personal_story_chains.sql` | Las claves esperadas de Elian, Bruna, Darven, Saira y Narel no aparecen en los diálogos principales. | Contenido de esta migración no encontrado. |
+| `20261114120000_connect_torres_personal_stories.sql` | Las claves de la historia comunitaria de la carreta tampoco aparecen en los diálogos principales. | Contenido de esta migración no encontrado. |
+| `20261115211500_add_small_food_healing_effects.sql` | Manzana tiene uso de consumo y cura 4 de vida; Pan tiene uso de consumo y cura 6. | Resultado presente y valores coincidentes. |
+| `20261118150000_add_green_flower_item_and_world_props.sql` | Existe un item Flor Verde y tres props: `flor_verde`, `flor_verde_bosque_humedo`, `flor_verde_bosque_interior`. | Resultado presente; origen exacto aún no atribuido. |
+| `20261118193000_add_vivero_herbolario_seeds_and_recipes.sql` | Existen los cinco items de semillas/pétalos/extracto y cuatro recetas de categoría `herbolario`. | Resultado presente; origen exacto aún no atribuido. |
+
+### Lectura correcta
+
+- Cuatro de los seis archivos tienen sus resultados esperados presentes en Supabase.
+- Dos archivos de historias personales/comunitarias no muestran sus claves esperadas en los diálogos principales.
+- Para los cuatro presentes, esta comprobación no demuestra qué migración o proceso escribió los datos. Podrían provenir de SQL ejecutado manualmente, otra migración, una versión posterior o un cambio equivalente.
+- Los dos archivos de diálogo no deben ejecutarse automáticamente: primero hay que revisar si sus temas siguen aprobados y si el contenido fue reemplazado por una versión posterior.
+- Las consultas fueron de solo lectura; no se insertaron, actualizaron ni eliminaron datos.
+
+**Estado:** comprobación de datos completada para los seis archivos; atribución histórica pendiente.
