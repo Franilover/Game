@@ -125,13 +125,19 @@ func _process(delta: float) -> void:
 	_canalizacion["tiempo_acumulado"] = elapsed
 	var intervalo := maxf(float(_canalizacion.get("intervalo_s", 0.5)), 0.05)
 	var siguiente := float(_canalizacion.get("siguiente_pulso_s", intervalo))
-	while elapsed >= siguiente and not _canalizacion.is_empty():
+	var duracion_maxima := maxf(float(_canalizacion.get("duracion_maxima_s", 0.0)), 0.0)
+	while elapsed >= siguiente and not _canalizacion.is_empty() and (duracion_maxima <= 0.0 or siguiente <= duracion_maxima):
 		if not _ejecutar_pulso_canalizado(objetivo):
 			return
 		if _canalizacion.is_empty():
 			return
 		siguiente += intervalo
 		_canalizacion["siguiente_pulso_s"] = siguiente
+	if not _canalizacion.is_empty() and duracion_maxima > 0.0 and elapsed >= duracion_maxima:
+		if int(_canalizacion.get("pulsos_completados", 0)) > 0:
+			_finalizar_canalizacion()
+		else:
+			_cancelar_canalizacion("duracion_agotada")
 
 
 func _input(event: InputEvent) -> void:
@@ -602,6 +608,7 @@ func _iniciar_canalizacion(
 		"max_pulsos": max_pulsos,
 		"pulsos_completados": 0,
 		"intervalo_s": intervalo,
+		"duracion_maxima_s": maxf(float(activacion.get("duracion_maxima_s", 0.0)), 0.0),
 		"tiempo_acumulado": 0.0,
 		"siguiente_pulso_s": intervalo,
 		"primer_pulso_inmediato": bool(activacion.get("primer_pulso_inmediato", true))
@@ -900,16 +907,20 @@ func _registrar_efecto_temporal(
 	if politica not in ["reemplazar", "apilar", "refrescar_duracion", "coexistir"]:
 		return false
 	var alcance := str(parametros.get("alcance", "objetivo"))
+	if alcance not in ["objetivo", "global"]:
+		return false
 	var max_instancias := clampi(int(parametros.get("max_instancias", 3 if politica in ["apilar", "coexistir"] else 1)), 1, 20)
-	var objetivo_id := objetivo.get_instance_id()
+	var objetivo_id := objetivo.get_instance_id() if alcance != "global" else 0
+	var referencia_objetivo: Variant = weakref(objetivo) if alcance != "global" else null
 	var coincidencias: Array[int] = []
 	for indice in range(_efectos_temporales.size()):
 		var instancia: Dictionary = _efectos_temporales[indice]
 		if str(instancia.get("don_id", "")) != don_id:
 			continue
+		var alcance_existente := str(instancia.get("alcance", "objetivo"))
 		var ref_variant: Variant = instancia.get("objetivo_ref")
 		var existente: Object = (ref_variant as WeakRef).get_ref() if ref_variant is WeakRef else null
-		if alcance == "global" or existente == objetivo:
+		if alcance == "global" or alcance_existente == "global" or existente == objetivo:
 			coincidencias.append(indice)
 	if politica == "reemplazar":
 		for indice in range(coincidencias.size() - 1, -1, -1):
@@ -919,14 +930,15 @@ func _registrar_efecto_temporal(
 		_efectos_temporales[indice_existente]["fin"] = Time.get_unix_time_from_system() + duracion
 		_efectos_temporales[indice_existente]["valor"] = valor
 		_efectos_temporales[indice_existente]["objetivo_id"] = objetivo_id
-		_efectos_temporales[indice_existente]["objetivo_ref"] = weakref(objetivo)
+		_efectos_temporales[indice_existente]["objetivo_ref"] = referencia_objetivo
+		_efectos_temporales[indice_existente]["alcance"] = alcance
 		return true
 	elif politica in ["apilar", "coexistir"] and coincidencias.size() >= max_instancias:
 		return false
 	_efectos_temporales.append({
 		"don_id": don_id,
 		"objetivo_id": objetivo_id,
-		"objetivo_ref": weakref(objetivo),
+		"objetivo_ref": referencia_objetivo,
 		"valor": valor,
 		"fin": Time.get_unix_time_from_system() + duracion,
 		"politica": politica,
@@ -941,9 +953,10 @@ func modificar_danio_recibido(objetivo: Entity, cantidad: int) -> int:
 	_limpiar_efectos_temporales()
 	var reduccion_total := 0.0
 	for instancia in _efectos_temporales:
+		var alcance := str(instancia.get("alcance", "objetivo"))
 		var ref_variant: Variant = instancia.get("objetivo_ref")
 		var afectado: Object = (ref_variant as WeakRef).get_ref() if ref_variant is WeakRef else null
-		if afectado == objetivo:
+		if alcance == "global" or afectado == objetivo:
 			reduccion_total += float(instancia.get("valor", 0.0))
 	if reduccion_total <= 0.0:
 		return cantidad
@@ -955,9 +968,11 @@ func _limpiar_efectos_temporales() -> void:
 	var ahora := Time.get_unix_time_from_system()
 	for indice in range(_efectos_temporales.size() - 1, -1, -1):
 		var instancia: Dictionary = _efectos_temporales[indice]
+		var alcance := str(instancia.get("alcance", "objetivo"))
 		var ref_variant: Variant = instancia.get("objetivo_ref")
 		var objetivo: Object = (ref_variant as WeakRef).get_ref() if ref_variant is WeakRef else null
-		if objetivo == null or not is_instance_valid(objetivo) or float(instancia.get("fin", 0.0)) <= ahora:
+		var objetivo_perdido := alcance != "global" and (objetivo == null or not is_instance_valid(objetivo))
+		if objetivo_perdido or float(instancia.get("fin", 0.0)) <= ahora:
 			_efectos_temporales.remove_at(indice)
 
 
@@ -1020,7 +1035,7 @@ func _evaluar_condicion(condicion_variant: Variant, objetivo: Node) -> bool:
 		"objetivo_requerido":
 			return is_instance_valid(objetivo)
 		"distancia_maxima":
-			return is_instance_valid(objetivo) and objetivo is Node2D and _player.global_position.distance_to((objetivo as Node2D).global_position) <= valor
+			return is_instance_valid(_player) and is_instance_valid(objetivo) and objetivo is Node2D and _player.global_position.distance_to((objetivo as Node2D).global_position) <= valor
 		"jugador_vivo":
 			return is_instance_valid(_player) and _player.is_alive
 		_:
