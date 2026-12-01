@@ -14,7 +14,12 @@ static func vigilar_panel_centrado(panel: Control, margen: float = MARGEN_PANTAL
 	if not panel.has_meta("menu_base_scale"):
 		panel.set_meta("menu_base_scale", panel.scale)
 	var viewport := panel.get_viewport()
-	var callback := Callable(MenuLayout, "_al_redimensionar_viewport").bind(weakref(panel), margen)
+	var callback: Callable
+	if panel.has_meta("menu_layout_callback"):
+		callback = panel.get_meta("menu_layout_callback") as Callable
+	else:
+		callback = Callable(MenuLayout, "_al_redimensionar_viewport").bind(weakref(panel), margen)
+		panel.set_meta("menu_layout_callback", callback)
 	if not viewport.size_changed.is_connected(callback):
 		viewport.size_changed.connect(callback)
 	if not panel.resized.is_connected(callback):
