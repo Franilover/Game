@@ -15,6 +15,7 @@ func _run() -> void:
 	_probar_condiciones_y_allowlist(errores)
 	_probar_cooldown_persistente(errores)
 	await _probar_efectos_temporales(errores)
+	await get_tree().process_frame
 	_probar_componentes_ui(errores)
 
 	if not errores.is_empty():
