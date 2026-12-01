@@ -486,3 +486,47 @@ El estado siguiente combina nombre/versión remota y la inspección de datos dis
 5. Resolver la colisión local de timestamp y decidir si el directorio debe reconstruirse desde el historial remoto o mantenerse como un conjunto de migraciones pendientes documentadas.
 
 Hasta completar estas verificaciones, el directorio local no se considera una fuente segura para ejecutar `db push`.
+
+## 23. Comparación del SQL local contra las sentencias remotas
+
+Se comparó el contenido completo de cada archivo local con el arreglo `statements` registrado por Supabase para la migración remota del mismo nombre. La comparación normalizó espacios/saltos de línea y retiró comentarios de línea SQL; no se modificó el contenido de ningún archivo.
+
+**Resultado: 13 de 13 migraciones con nombre coincidente tienen SQL equivalente al registrado remotamente.**
+
+- **3/13** coinciden en nombre, versión y contenido:
+  - `20261003221139_create_game_crafting_recipes`
+  - `20261114060452_add_torres_npc_gift_preferences`
+  - `20261116024901_update_item_descriptions_natural_tone`
+- **10/13** coinciden en nombre y contenido, pero tienen distinto timestamp local/remoto:
+  - `add_craftable_wood_and_stone_swords`: local `20261003233000`, remoto `20261003222528`.
+  - `add_large_stone_prop_requires_stone_pickaxe`: local `20261003234500`, remoto `20261003223155`.
+  - `add_seasonal_environment_profiles`: local `20261111200000`, remoto `20261111233727`.
+  - `seed_seasonal_environment_profiles`: local `20261111214500`, remoto `20261111234752`.
+  - `seed_seasonal_climate_weights`: local `20261112001000`, remoto `20261112000209`.
+  - `seed_torres_npcs_and_routines_v1`: local `20261113190000`, remoto `20261113185026`.
+  - `add_elian_social_mission_v1`: local `20261113200000`, remoto `20261113192323`.
+  - `fix_elian_mission_objective_text`: local `20261113203000`, remoto `20261113194453`.
+  - `refine_elian_social_mission_v2`: local `20261113203000`, remoto `20261113192658`.
+  - `create_item_instances_and_links_v1`: local `20261119030000`, remoto `20261119030357`.
+
+### Consecuencia
+
+La discrepancia de timestamps en estos diez archivos es de registro/nomenclatura, no una diferencia de SQL. No corresponde volver a aplicar sus sentencias. La colisión local `20261113203000` sigue siendo un problema real: dos migraciones distintas comparten el mismo prefijo local aunque sus versiones remotas son diferentes.
+
+### Los seis archivos sin nombre coincidente
+
+La búsqueda de firmas distintivas en las sentencias de las 3.095 migraciones no encontró coincidencias para:
+- Los temas personales `prueba_compartida` y `revision_rueda_entrega` de las dos migraciones de historias.
+- `flor_verde_bosque_humedo`, `Semillas de Flor Azul` y `Pétalos secos`, asociados a las migraciones de Flor Verde y Herbolario.
+
+Los datos de Flor Verde y Herbolario siguen presentes en las tablas actuales, por lo que el historial no permite atribuir su creación a una migración remota identificable. Su origen queda indeterminado; no debe recrearse ni reinsertarse automáticamente.
+
+Los temas de las dos migraciones narrativas no aparecen en los arreglos `temas_conversacion` de los diálogos principales consultados, y sus firmas no aparecen en las sentencias remotas. Esto confirma que esas dos migraciones locales no están reflejadas en el estado actual bajo el contenido esperado. No se decide aquí si deben aplicarse: el contenido narrativo requiere revisión/aprobación por separado.
+
+### Estado consolidado
+
+- **13 archivos:** SQL local equivalente a SQL remoto; diez requieren conciliar timestamp, no reejecución.
+- **4 archivos sin nombre remoto:** sus resultados de datos están presentes, pero el origen exacto no se pudo rastrear.
+- **2 archivos de historias:** contenido esperado ausente del estado actual y sin registro remoto identificable.
+- **1 colisión de timestamp local:** debe resolverse antes de usar Supabase CLI.
+- **0 operaciones de escritura en Supabase:** todas las comprobaciones fueron de lectura.
