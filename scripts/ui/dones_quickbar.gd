@@ -125,7 +125,7 @@ func _actualizar() -> void:
 		var icono: TextureRect = _iconos[indice]
 		icono.texture = null
 		icono.visible = false
-		boton.text = "✦"
+		boton.text = ""
 		boton.add_theme_font_size_override("font_size", 20)
 		if don.is_empty():
 			boton.disabled = false
