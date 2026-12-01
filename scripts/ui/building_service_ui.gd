@@ -1119,6 +1119,7 @@ func _construir_centro_expediciones() -> void:
 	columnas.add_child(columna_biomas)
 	_agregar_titulo_detalle(columna_biomas, "Biomas")
 	_agregar_boton_detalle(columna_biomas, "Bosque", _emitir_solicitud_destino_viaje.bind("bioma_bosque"))
+	_agregar_boton_detalle(columna_biomas, "Mar · Navegación", _emitir_solicitud_destino_viaje.bind("bioma_mar"))
 
 
 func _emitir_solicitud_destino_viaje(destino_id: String) -> void:
