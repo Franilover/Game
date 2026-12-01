@@ -375,4 +375,6 @@ func _error_solicitud(clave: String, mensaje: String) -> void:
 		var partes := clave.split(":", false)
 		if partes.size() == 3 and _estado_pendiente.has(partes[2]):
 			_estado_pendiente.erase(partes[2])
+	if clave in ["asignar", "conceder", "retirar", "guardar_don", "guardar_composicion", "crear_categoria"]:
+		operacion_completada.emit(clave, false, mensaje)
 	error_repositorio.emit("DonesRepository · " + clave + ": " + mensaje)
