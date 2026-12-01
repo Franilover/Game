@@ -178,6 +178,12 @@ func _input(event: InputEvent) -> void:
 		return
 	if esta_bloqueado():
 		return
+	if mouse_event.button_index == MOUSE_BUTTON_LEFT:
+		var dones_system := get_node_or_null("/root/DonesSystem")
+		if is_instance_valid(dones_system) and bool(dones_system.call("tiene_objetivo_pendiente")):
+			dones_system.call("seleccionar_objetivo_manual")
+			get_viewport().set_input_as_handled()
+			return
 	var accion := "primary_action" if mouse_event.button_index == MOUSE_BUTTON_LEFT else "secondary_action"
 	var mano := "izquierda" if mouse_event.button_index == MOUSE_BUTTON_LEFT else "derecha"
 	if _intentar_iniciar_consumo(mano, accion, mouse_event.button_index):
