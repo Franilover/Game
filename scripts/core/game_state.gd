@@ -170,6 +170,10 @@ func _process(delta: float) -> void:
 
 
 func _notification(what: int) -> void:
+	if what == NOTIFICATION_APPLICATION_PAUSED or what == NOTIFICATION_WM_CLOSE_REQUEST or what == NOTIFICATION_WM_GO_BACK_REQUEST:
+		var dones_system := get_node_or_null("/root/DonesSystem")
+		if is_instance_valid(dones_system):
+			dones_system.call("cancelar_canalizacion")
 	if what == NOTIFICATION_WM_WINDOW_FOCUS_OUT:
 		print("PERF_FOCUS: ventana perdió el foco")
 		return
