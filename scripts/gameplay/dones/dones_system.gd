@@ -2,6 +2,7 @@ extends Node
 class_name DonesSystemService
 
 const SELECTOR_SCRIPT: Script = preload("res://scripts/ui/dones_selector.gd")
+const QUICKBAR_SCRIPT: Script = preload("res://scripts/ui/dones_quickbar.gd")
 ## Orquestador del runtime de Dones.
 ## El catálogo y el progreso proceden de Supabase; el estado temporal vive en el save local.
 
@@ -52,6 +53,9 @@ func _ready() -> void:
 	var selector := SELECTOR_SCRIPT.new() as DonesSelectorView
 	get_tree().root.add_child(selector)
 	selector.configurar(self)
+	var quickbar := QUICKBAR_SCRIPT.new() as DonesQuickbarView
+	get_tree().root.add_child(quickbar)
+	quickbar.configurar(self)
 
 
 func configurar_jugador(jugador: Player) -> void:
@@ -954,6 +958,7 @@ func _iniciar_cooldown(don: Dictionary) -> void:
 		return
 	_cooldowns_fin[don_id] = Time.get_unix_time_from_system() + duracion
 	_persistir_cooldowns_locales()
+	estado_actualizado.emit()
 
 
 func _cargar_cooldowns_locales() -> void:
