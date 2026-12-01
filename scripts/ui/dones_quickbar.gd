@@ -9,6 +9,8 @@ var _botones: Array[Button] = []
 var _iconos: Array[TextureRect] = []
 var _acumulado: float = 0.0
 var _inventario_abierto: bool = false
+var _mensaje_label: Label
+var _mensaje_restante: float = 0.0
 
 
 func _ready() -> void:
@@ -34,6 +36,8 @@ func configurar(system: DonesSystemService) -> void:
 		_system.categoria_cambiada.connect(_al_cambiar_categoria)
 	if not _system.don_activado.is_connected(_al_don_activado):
 		_system.don_activado.connect(_al_don_activado)
+	if not _system.feedback.is_connected(_mostrar_feedback):
+		_system.feedback.connect(_mostrar_feedback)
 	_actualizar()
 
 
@@ -95,8 +99,24 @@ func _crear_interfaz() -> void:
 		_botones.append(boton)
 		_iconos.append(icono)
 
+	_mensaje_label = Label.new()
+	_mensaje_label.name = "DonFeedback"
+	_mensaje_label.position = Vector2(16.0, 66.0)
+	_mensaje_label.custom_minimum_size = Vector2(240.0, 0.0)
+	_mensaje_label.size = Vector2(280.0, 34.0)
+	_mensaje_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_mensaje_label.add_theme_font_size_override("font_size", 9)
+	_mensaje_label.add_theme_color_override("font_color", Color("#E7D8B8"))
+	_mensaje_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_mensaje_label.visible = false
+	add_child(_mensaje_label)
+
 
 func _process(delta: float) -> void:
+	if _mensaje_restante > 0.0:
+		_mensaje_restante = maxf(_mensaje_restante - delta, 0.0)
+		if _mensaje_restante == 0.0 and is_instance_valid(_mensaje_label):
+			_mensaje_label.visible = false
 	if not visible:
 		return
 	_acumulado += delta
@@ -149,6 +169,15 @@ func _presionar_espacio(espacio: int) -> void:
 		_system.abrir_selector_espacio(espacio)
 	else:
 		_system.ejecutar_espacio(espacio)
+
+
+
+func _mostrar_feedback(mensaje: String) -> void:
+	if not is_instance_valid(_mensaje_label):
+		return
+	_mensaje_label.text = mensaje
+	_mensaje_label.visible = not mensaje.strip_edges().is_empty()
+	_mensaje_restante = 2.8
 
 
 func _al_cambiar_categoria(_id: String) -> void:
