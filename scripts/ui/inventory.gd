@@ -541,7 +541,7 @@ func _actualizar_selector_dones_inventario() -> void:
 				icono.texture = textura
 				icono.visible = true
 				boton.text = ""
-		boton.disabled = _dones_system.obtener_cooldown_restante(str(don.get("id", ""))) > 0.0 or not _dones_system.don_equipado_pertenece_al_tipo_activo()
+		boton.disabled = false
 
 
 func _notificar_estado_barra_dones(inventario_abierto: bool) -> void:
