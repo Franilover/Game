@@ -295,3 +295,51 @@ La primera modificación de código, una vez aprobada, debe ser pequeña y aisla
 - pruebas de creación, apertura repetida, estabilidad y roundtrip.
 - sin tocar el guardado asíncrono, el snapshot de mundo ni el repositorio de archivos.
 - sin modificar Supabase hasta aprobar el DDL y RLS del registro de personajes.
+
+
+---
+
+## Estado de implementación (2026-12-01)
+
+El modelo inicial fue aprobado por el usuario y aplicado en Supabase. Las tablas y contratos reales son:
+
+| Objeto | Responsabilidad |
+|---|---|
+| `dones_tipos` | Los cuatro tipos de Dones |
+| `dones_categorias` | Categorías vinculadas a elementos, Oris o categorías propias |
+| `dones_catalogo` | Definición canónica, estado, visibilidad, modalidad y parámetros |
+| `dones_catalogo_visible` | Vista filtrada para runtime y Admin |
+| `dones_efectos_registro` | Allowlist de efectos genéricos implementados |
+| `dones_comportamientos_especiales` | Allowlist de handlers especiales de Godot |
+| `dones_composicion` | Efectos ordenados por Don |
+| `personajes_instancias` | UUID estable del avatar y propietario |
+| `dones_aprendidos` | Aprendizaje por personaje |
+| `dones_asignaciones` | Tres espacios por categoría |
+| `dones_auditoria` | Concesión y retirada de aprendizaje |
+| `dones_catalogo_auditoria` | Historial de edición y publicación |
+
+### RPCs y permisos
+
+- `registrar_personaje_instancia_dones_v1`: registra de forma idempotente el personaje y verifica el propietario.
+- `admin_conceder_don_v1` / `admin_retirar_don_v1`: aprendizaje administrativo sobre el personaje actual, con auditoría.
+- `asignar_don_v1`: verifica propiedad, aprendizaje, publicación, categoría y unicidad del espacio.
+- `admin_guardar_don_v1`: crea/edita definiciones y registra cada cambio.
+- `admin_guardar_composicion_don_v1`: reemplaza la composición atómicamente y audita la versión.
+
+Las funciones privilegiadas usan `SECURITY DEFINER`, `search_path` fijo, comprobación de `auth.uid()` y `is_admin()`. El cliente no tiene permisos directos de escritura sobre catálogo, composición, tipos ni registro de efectos. La vista de catálogo redacta los requisitos privados y filtra borradores/deshabilitados para jugadores.
+
+### Categorías y efectos cargados
+
+- 67 categorías Elementales derivadas de `public.elementos`.
+- 10 categorías Oris derivadas de `public.oris`.
+- Vacío y Pactos admiten categorías propias desde el panel Admin.
+- Efectos registrados: `danio_directo`, `curacion_directa`, `restaurar_eterium` y `escudo_temporal`.
+- La tabla de comportamientos especiales no contiene handlers hasta que exista código Godot concreto que los implemente.
+
+### Identidad y guardado
+
+El UUID del avatar se guarda en `estado.flags.personaje.personaje_instancia_id`. No reutiliza el ID de cuenta ni el ID de slot. Aprendizaje y asignaciones son remotos por personaje. Los cooldowns se guardan en el save local como timestamps de finalización; las instancias temporales se eliminan al cerrar/suspender.
+
+### Migraciones
+
+Las migraciones aplicadas están versionadas en `supabase/migrations/` y sus timestamps coinciden con el historial remoto. No se ejecutó `db push`, `migration repair` ni una sincronización masiva del historial histórico.
