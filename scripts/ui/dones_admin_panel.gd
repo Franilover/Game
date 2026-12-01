@@ -231,7 +231,7 @@ func _crear_formulario(don: Dictionary) -> void:
 	_campos["visibilidad_requisitos"] = vis_requisitos
 	_agregar_control("Visibilidad de requisitos", vis_requisitos)
 
-	_campos["activacion"] = _agregar_texto("Activación · JSON", _json_texto(don.get("activacion", {"cooldown_s": 0.0})), 3)
+	_campos["activacion"] = _agregar_texto("Activación · JSON", _json_texto(don.get("activacion", {"cooldown_s": 0.0, "max_pulsos": 1, "intervalo_s": 0.5, "primer_pulso_inmediato": true, "duracion_maxima_s": 0.0})), 3)
 	_campos["coste"] = _agregar_texto("Coste de Eterium · JSON", _json_texto(don.get("coste", {"modelo": "total", "total": 0})), 3)
 	_campos["condiciones"] = _agregar_texto("Condiciones · JSON", _json_texto(don.get("condiciones", {})), 3)
 	_campos["objetivos"] = _agregar_texto("Objetivos · JSON", _json_texto(don.get("objetivos", {})), 2)
