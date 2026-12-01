@@ -115,20 +115,24 @@ func abrir(jugador: Node = null) -> void:
 
 
 func _es_admin() -> bool:
-	if _jugador == null or not is_instance_valid(_jugador):
-		return false
-
-	var datos_variant: Variant = GameState.obtener_configuracion_personaje_admin()
-	if not datos_variant is Dictionary:
-		return false
-
-	return str((datos_variant as Dictionary).get("rol", "explorador")).to_lower() == "admin"
+	# El permiso administrativo procede del perfil de cuenta en Supabase,
+	# no de datos locales del personaje.
+	return GarliaAuth.es_admin()
 
 
 func _actualizar_visibilidad() -> void:
-	var activo := _es_admin()
-	visible = activo
-	if not activo:
+	var admin := _es_admin()
+	if not admin:
+		_modo = "dones"
+
+	visible = admin or _modo == "dones"
+	for clave in _botones:
+		(_botones[clave] as Button).visible = admin or clave == "dones"
+	if not visible:
+		return
+
+	if not admin:
+		_cambiar_modo("dones")
 		return
 
 	if _botones.has("tiempo"):
