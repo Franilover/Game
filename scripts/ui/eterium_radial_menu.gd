@@ -7,7 +7,6 @@ const PIXEL_UI_THEME = preload("res://scripts/ui/pixel_ui_theme.gd")
 ## Pulsa X para abrir; usa los botones o las teclas 1–3.
 
 const COSTO_CURACION: int = 10
-const RECUPERACION_MEDITACION: int = 20
 
 var jugador: Node = null
 var ium_lab: Node = null
@@ -21,8 +20,6 @@ var _panel: PanelContainer
 var _eterium_label: Label
 var _estado_label: Label
 var _botones: Array[Button] = []
-const TIEMPO_CONCENTRACION := 4.0
-const VENTANA_TOQUES := 0.6
 const DURACION_CURACION := 5.0
 const TOQUES_CURACION_NECESARIOS := 12
 const COSTO_FALLO_MINIJUEGO := 3
@@ -34,11 +31,6 @@ var _minijuego_tiempo: ProgressBar
 var _minijuego_sombra: ColorRect
 var _indicador_tiempo: Label
 var _estado_minijuego := ""
-var _fase_meditacion := ""
-var _espacio_pulsado := false
-var _tiempo_sostenido := 0.0
-var _tiempo_ventana_toques := 0.0
-var _toques_espacio := 0
 var _tiempo_minijuego := 0.0
 var _tiempo_fase := 0.0
 var _toques_curacion := 0
@@ -72,7 +64,7 @@ func _crear_interfaz() -> void:
 		return
 	_overlay.gui_input.connect(_al_input_overlay)
 	_botones.clear()
-	for i in range(2):
+	for i in range(1):
 		var boton := _overlay.get_node_or_null("MenuPanel/Options/AccionEterium%d" % (i + 1)) as Button
 		if boton == null:
 			push_error("EteriumRadialMenu: falta el botón de acción %d." % (i + 1))
@@ -89,24 +81,11 @@ func _input(event: InputEvent) -> void:
 	if event is not InputEventKey:
 		return
 	var tecla := event as InputEventKey
-	var es_h := tecla.keycode == KEY_H or tecla.physical_keycode == KEY_H
-
-	# ESPACIO pertenece exclusivamente al salto del jugador.
-	# H concentra Eterium y CTRL+H inicia la curación; así este menú
-	# nunca captura ni consume la tecla de salto.
-	if not es_h:
-		return
-	if tecla.pressed:
-		if tecla.ctrl_pressed:
-			if _estado_minijuego != "curacion":
-				_iniciar_minijuego_curacion()
-			if _estado_minijuego == "curacion":
-				_registrar_toque_curacion()
-		elif not tecla.echo:
-			_al_presionar_espacio()
-	else:
-		_al_soltar_espacio()
-	get_viewport().set_input_as_handled()
+	# CTRL+H conserva la curación. No existe ninguna acción de concentración.
+	if tecla.pressed and not tecla.echo and tecla.ctrl_pressed and (tecla.keycode == KEY_H or tecla.physical_keycode == KEY_H):
+		_iniciar_minijuego_curacion()
+		_registrar_toque_curacion()
+		get_viewport().set_input_as_handled()
 
 func _esta_en_saltus() -> bool:
 	var gestor := get_tree().get_first_node_in_group("zone_manager")
@@ -114,55 +93,12 @@ func _esta_en_saltus() -> bool:
 
 
 func _process(delta: float) -> void:
-	# También conserva el botón de concentración del mando (stick derecho).
-	var concentracion_mantenida := Input.is_action_pressed("focus")
-	if concentracion_mantenida and _estado_minijuego in ["", "espera_meditacion"] and not _espacio_pulsado:
-		_al_presionar_espacio()
-	elif _estado_minijuego == "concentracion" and _espacio_pulsado and not concentracion_mantenida:
-		_al_soltar_espacio()
-
 	if _estado_minijuego == "curacion":
 		_tiempo_minijuego = maxf(_tiempo_minijuego - delta, 0.0)
 		_minijuego_tiempo.value = _tiempo_minijuego / DURACION_CURACION * 100.0
 		if _tiempo_minijuego <= 0.0:
 			_fallar_minijuego("Se agotó el tiempo de curación.")
-	if _estado_minijuego == "concentracion" and _espacio_pulsado:
-		_tiempo_sostenido += delta
-		_minijuego_barra.value = minf(100.0, _tiempo_sostenido / TIEMPO_CONCENTRACION * 100.0)
-		_actualizar_panel_minijuego("CONCENTRANDO", "Mantén %s para recuperar Eterium." % ("H" if _esta_en_saltus() else "H"))
-		if _tiempo_sostenido >= TIEMPO_CONCENTRACION:
-			_completar_meditacion()
-	_actualizar_indicador_tiempo()
 
-
-func _al_presionar_espacio() -> void:
-	if _admin_abierto() or _otra_interfaz_abierta() or visible_menu:
-		return
-	if (_estado_minijuego != "" and _estado_minijuego != "espera_meditacion") or not is_instance_valid(jugador):
-		return
-	if not bool(jugador.get("is_alive")):
-		return
-	var eterium_actual: Variant = jugador.get("eterium")
-	if eterium_actual == null or not eterium_actual.has_method("mana") or not eterium_actual.has_method("max_mana"):
-		return
-	if int(eterium_actual.call("mana")) >= int(eterium_actual.call("max_mana")):
-		return
-	_estado_minijuego = "concentracion"
-	add_to_group("modal_ui")
-	_espacio_pulsado = true
-	_tiempo_sostenido = 0.0
-	_mostrar_minijuego()
-	_actualizar_panel_minijuego("CONCENTRANDO", "Mantén H para recuperar Eterium.")
-	_minijuego_barra.value = 0.0
-	_minijuego_tiempo.visible = false
-
-
-func _al_soltar_espacio() -> void:
-	if _estado_minijuego != "concentracion" or not _espacio_pulsado:
-		return
-	_espacio_pulsado = false
-	_notificar("Concentración interrumpida.")
-	_limpiar_minijuego()
 
 
 func _construir_interfaz_minijuego() -> void:
@@ -215,27 +151,6 @@ func _registrar_toque_curacion() -> void:
 	if _toques_curacion >= TOQUES_CURACION_NECESARIOS:
 		_completar_curacion()
 
-
-func _iniciar_concentracion() -> void:
-	# Los cuatro segundos ya se cumplieron antes de entrar aquí.
-	_completar_meditacion()
-
-
-func _iniciar_meditacion_desde_menu() -> void:
-	if not is_instance_valid(jugador):
-		return
-	var eterium_actual: Variant = jugador.get("eterium")
-	if eterium_actual == null or not eterium_actual.has_method("mana") or not eterium_actual.has_method("max_mana"):
-		_notificar("El sistema de Eterium no está disponible.")
-		return
-	if int(eterium_actual.call("mana")) >= int(eterium_actual.call("max_mana")):
-		_notificar("Tu Eterium ya está completo.")
-		return
-	_estado_minijuego = "espera_meditacion"
-	_espacio_pulsado = false
-	_minijuego_tiempo.visible = false
-	_mostrar_minijuego()
-	_actualizar_panel_minijuego("MEDITAR", "Mantén H durante 4 segundos para recuperar Eterium.")
 
 
 func _completar_curacion() -> void:
@@ -297,10 +212,6 @@ func _limpiar_minijuego() -> void:
 		remove_from_group("modal_ui")
 	if is_instance_valid(_minijuego_layer) and _minijuego_layer.is_in_group("modal_ui"):
 		_minijuego_layer.remove_from_group("modal_ui")
-	_espacio_pulsado = false
-	_tiempo_sostenido = 0.0
-	_tiempo_ventana_toques = 0.0
-	_toques_espacio = 0
 	_tiempo_minijuego = 0.0
 	_tiempo_fase = 0.0
 	if is_instance_valid(_minijuego_layer):
@@ -316,19 +227,12 @@ func _mostrar_minijuego() -> void:
 	visible_menu = false
 	_minijuego_layer.visible = true
 	_minijuego_layer.add_to_group("modal_ui")
-	var meditacion := _estado_minijuego in ["concentracion", "espera_meditacion"]
 	if is_instance_valid(_minijuego_sombra):
-		_minijuego_sombra.visible = not meditacion
+		_minijuego_sombra.visible = true
 	if is_instance_valid(_panel):
 		_panel.visible = true
-		if meditacion:
-			_panel.offset_left = -150.0
-			_panel.offset_top = 14.0
-			_panel.offset_right = 150.0
-			_panel.offset_bottom = 50.0
-			_panel.custom_minimum_size = Vector2(300.0, 36.0)
 	_minijuego_tiempo.visible = _estado_minijuego == "curacion"
-	_indicador_tiempo.visible = _estado_minijuego == "concentracion"
+	_indicador_tiempo.visible = false
 
 
 func _actualizar_panel_minijuego(titulo: String, instruccion: String) -> void:
@@ -336,28 +240,14 @@ func _actualizar_panel_minijuego(titulo: String, instruccion: String) -> void:
 		return
 	_minijuego_titulo.text = titulo
 	_minijuego_instruccion.text = instruccion
-	var meditacion := _estado_minijuego in ["concentracion", "espera_meditacion"]
-	_minijuego_titulo.visible = not instruccion.is_empty() and not meditacion
-	_minijuego_instruccion.visible = not instruccion.is_empty() and not meditacion
+	_minijuego_titulo.visible = not instruccion.is_empty()
+	_minijuego_instruccion.visible = not instruccion.is_empty()
 
-
-func _actualizar_indicador_tiempo() -> void:
-	if not is_instance_valid(_indicador_tiempo) or not is_instance_valid(jugador):
-		return
-	var mostrar := _estado_minijuego in ["concentracion"] or (_estado_minijuego == "esperando_toques" and _espacio_pulsado and _tiempo_sostenido > 0.15)
-	_indicador_tiempo.visible = mostrar
-	if not mostrar:
-		return
-	_indicador_tiempo.text = "Concentración %.1fs" % maxf(0.0, TIEMPO_CONCENTRACION - _tiempo_sostenido)
-	var transformacion: Transform2D = (jugador as Node2D).get_global_transform_with_canvas()
-	_indicador_tiempo.position = transformacion.origin + Vector2(-75.0, -52.0)
 
 
 func _al_cambio_vida_minijuego(vida: int, _maxima: int) -> void:
 	if _ultima_vida >= 0 and vida < _ultima_vida:
-		if _estado_minijuego == "concentracion":
-			_fallar_minijuego("Recibiste daño y perdiste la concentración.")
-		elif _estado_minijuego == "curacion":
+		if _estado_minijuego == "curacion":
 			_fallar_minijuego("Recibiste daño durante la concentración.")
 	_ultima_vida = vida
 
@@ -400,15 +290,11 @@ func _ejecutar_seleccion() -> void:
 	match seleccion:
 		0:
 			_curarse()
-		1:
-			_meditar()
 
 func _curarse() -> void:
 	_iniciar_minijuego_curacion()
 
 
-func _meditar() -> void:
-	_iniciar_meditacion_desde_menu()
 
 
 func _abrir_laboratorio_ium() -> void:
