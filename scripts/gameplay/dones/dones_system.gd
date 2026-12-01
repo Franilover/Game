@@ -147,14 +147,31 @@ func _process(delta: float) -> void:
 
 
 func _input(event: InputEvent) -> void:
-	if not get_tree().get_nodes_in_group("modal_ui").is_empty():
-		return
-	if _preparacion.is_empty() and _objetivo_pendiente.is_empty():
-		return
 	if not event is InputEventKey:
 		return
 	var tecla := event as InputEventKey
 	if not tecla.pressed or tecla.echo:
+		return
+	if not get_tree().get_nodes_in_group("modal_ui").is_empty():
+		return
+
+	# Los tres espacios se ejecutan con 1, 2 y 3, además de los botones HUD.
+	# La misma tecla mantenida también permite completar Dones canalizados.
+	match tecla.keycode:
+		KEY_1:
+			ejecutar_espacio(1)
+			get_viewport().set_input_as_handled()
+			return
+		KEY_2:
+			ejecutar_espacio(2)
+			get_viewport().set_input_as_handled()
+			return
+		KEY_3:
+			ejecutar_espacio(3)
+			get_viewport().set_input_as_handled()
+			return
+
+	if _preparacion.is_empty() and _objetivo_pendiente.is_empty():
 		return
 	if tecla.keycode == KEY_ESCAPE:
 		interrumpir("cancelacion_manual")
