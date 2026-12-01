@@ -25,7 +25,7 @@ func _construir_mapa() -> void:
 	_terrain_renderer = TERRAIN_VISUAL_SCRIPT.new()
 	_terrain_renderer.name = "MarineTerrain"
 	add_child(_terrain_renderer)
-	_terrain_renderer.call("configurar", TILE_SIZE, [4])
+	_terrain_renderer.call("configurar", TILE_SIZE, [4], true)
 	await get_tree().process_frame
 	_terrain_renderer.call("finalizar_preparacion_renderer")
 	_terrain_renderer.call("comenzar_lote")
