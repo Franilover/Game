@@ -4,6 +4,9 @@ func _ready() -> void:
 	call_deferred("_run")
 
 
+const PlayerScene: PackedScene = preload("res://scenes/characters/player.tscn")
+
+
 func _run() -> void:
 	var errores: Array[String] = []
 	_probar_identidad_personaje(errores)
@@ -11,6 +14,7 @@ func _run() -> void:
 	_probar_distribucion_coste_canalizado(errores)
 	_probar_condiciones_y_allowlist(errores)
 	_probar_cooldown_persistente(errores)
+	await _probar_efectos_temporales(errores)
 	_probar_componentes_ui(errores)
 
 	if not errores.is_empty():
@@ -83,6 +87,38 @@ func _probar_cooldown_persistente(errores: Array[String]) -> void:
 		errores.append("El cooldown persistido no se restauró desde el guardado.")
 	DonesSystem._cooldowns_fin = cooldowns_originales
 	GameState.world_state.flags = flags_originales
+
+
+func _probar_efectos_temporales(errores: Array[String]) -> void:
+	var jugador := PlayerScene.instantiate() as Player
+	get_tree().root.add_child(jugador)
+	await get_tree().process_frame
+	DonesSystem.limpiar_efectos_temporales()
+	var don := {"id": "don_escudo_prueba"}
+	var reemplazar := {"politica": "reemplazar", "max_instancias": 1, "alcance": "objetivo"}
+	if not DonesSystem._registrar_efecto_temporal(jugador, don, 0.5, 60.0, reemplazar):
+		errores.append("No se pudo registrar un escudo temporal.")
+	if DonesSystem.modificar_danio_recibido(jugador, 10) != 5:
+		errores.append("El escudo temporal no redujo el daño recibido.")
+	var apilar := {"politica": "apilar", "max_instancias": 3, "alcance": "objetivo"}
+	if not DonesSystem._registrar_efecto_temporal(jugador, don, 0.2, 60.0, apilar):
+		errores.append("No se pudo apilar una segunda instancia.")
+	if DonesSystem.modificar_danio_recibido(jugador, 10) != 3:
+		errores.append("Las instancias apiladas no combinaron su reducción.")
+	if not DonesSystem._registrar_efecto_temporal(jugador, don, 0.4, 60.0, reemplazar):
+		errores.append("No se pudo reemplazar el escudo anterior.")
+	if DonesSystem.modificar_danio_recibido(jugador, 10) != 6:
+		errores.append("La política reemplazar no sustituyó instancias anteriores.")
+	var refrescar := {"politica": "refrescar_duracion", "max_instancias": 1, "alcance": "objetivo"}
+	if not DonesSystem._registrar_efecto_temporal(jugador, don, 0.3, 90.0, refrescar):
+		errores.append("No se pudo refrescar la duración del escudo.")
+	if DonesSystem.modificar_danio_recibido(jugador, 10) != 7:
+		errores.append("La política refrescar_duracion no actualizó el valor.")
+	DonesSystem.limpiar_efectos_temporales()
+	if DonesSystem.modificar_danio_recibido(jugador, 10) != 10:
+		errores.append("Los efectos temporales no se limpiaron correctamente.")
+	jugador.queue_free()
+	await get_tree().process_frame
 
 
 func _probar_componentes_ui(errores: Array[String]) -> void:
