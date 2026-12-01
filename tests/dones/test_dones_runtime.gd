@@ -48,7 +48,10 @@ func _probar_distribucion_coste_canalizado(errores: Array[String]) -> void:
 	var distribucion: Array[int] = []
 	for indice in range(3):
 		distribucion.append(DonesSystem._calcular_coste_pulso_total(10, 3, indice))
-	if distribucion != [4, 3, 3] or distribucion.reduce(func(acum: int, valor: int) -> int: return acum + valor, 0) != 10:
+	var suma := 0
+	for coste in distribucion:
+		suma += coste
+	if distribucion != [4, 3, 3] or suma != 10:
 		errores.append("El coste total no se distribuyó de forma exacta entre pulsos.")
 	var distribucion_corta: Array[int] = []
 	for indice in range(4):
