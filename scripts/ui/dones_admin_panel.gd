@@ -235,6 +235,10 @@ func _crear_formulario(don: Dictionary) -> void:
 	_campos["persistencia"] = _agregar_texto("Persistencia · JSON", _json_texto(don.get("persistencia", {})), 2)
 	_campos["requisitos_aprendizaje"] = _agregar_texto("Requisitos de aprendizaje · JSON", _json_texto(don.get("requisitos_aprendizaje", {})), 2)
 	_campos["comportamiento_especial"] = _agregar_linea("Comportamiento especial (ID Godot)", str(don.get("comportamiento_especial", "")))
+	var especiales := _system.obtener_comportamientos_especiales()
+	(_campos["comportamiento_especial"] as LineEdit).editable = not especiales.is_empty()
+	if especiales.is_empty():
+		(_campos["comportamiento_especial"] as LineEdit).placeholder_text = "Sin comportamientos especiales registrados"
 
 	_detalle.add_child(_crear_boton("Guardar definición", _guardar_definicion))
 	if not _don_id.is_empty():
