@@ -8,10 +8,12 @@ var _contenedor: HBoxContainer
 var _botones: Array[Button] = []
 var _iconos: Array[TextureRect] = []
 var _acumulado: float = 0.0
+var _inventario_abierto: bool = false
 
 
 func _ready() -> void:
 	layer = 35
+	add_to_group("dones_quickbar")
 	visible = false
 	_crear_interfaz()
 	# Si configurar() llegó antes de _ready(), restaurar aquí el estado visible.
@@ -112,7 +114,7 @@ func _actualizar() -> void:
 		_crear_interfaz()
 	if _botones.size() != 3:
 		return
-	visible = _system.puede_recibir_entrada()
+	visible = _system.puede_recibir_entrada() and not _inventario_abierto
 	if not visible:
 		return
 
@@ -154,4 +156,10 @@ func _al_cambiar_categoria(_id: String) -> void:
 
 
 func _al_don_activado(_don_id: String) -> void:
+	_actualizar()
+
+
+
+func establecer_inventario_abierto(abierto: bool) -> void:
+	_inventario_abierto = abierto
 	_actualizar()
