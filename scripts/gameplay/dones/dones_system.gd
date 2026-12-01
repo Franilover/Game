@@ -41,6 +41,9 @@ var _ultima_posicion_jugador: Vector2 = Vector2.ZERO
 
 
 func _ready() -> void:
+	# Los comportamientos base no dependen de Supabase: deben existir incluso
+	# si el repositorio tarda en inicializarse o no está disponible.
+	_registrar_efectos_base()
 	_repository = get_node_or_null("/root/DonesRepository") as DonesRepositoryService
 	if _repository == null:
 		push_error("DonesSystem: DonesRepository no está disponible.")
@@ -51,7 +54,6 @@ func _ready() -> void:
 		_repository.estado_personaje_cargado.connect(_al_estado_personaje_cargado)
 	if not _repository.error_repositorio.is_connected(_al_error_repositorio):
 		_repository.error_repositorio.connect(_al_error_repositorio)
-	_registrar_efectos_base()
 	_cargar_cooldowns_locales()
 	call_deferred("_montar_interfaz_runtime")
 
@@ -309,7 +311,6 @@ func _preparar_don(
 ) -> bool:
 	var efectos := efectos_override if usar_override else _obtener_composicion(str(don.get("id", "")))
 	if not _validar_efectos(efectos, don, objetivo):
-		feedback.emit("La configuración del Don contiene un efecto no disponible.")
 		return false
 	if not _validar_objetivo_efectos(efectos, objetivo):
 		return false
@@ -845,19 +846,32 @@ func validar_composicion_publicable(efectos: Array[Dictionary], don: Dictionary)
 
 
 func _validar_efectos(efectos: Array[Dictionary], don: Dictionary, _objetivo: Node) -> bool:
-	# La disponibilidad del comportamiento y la existencia de un objetivo son
-	# validaciones distintas. Un efecto de daño sigue estando implementado aunque
-	# todavía no haya un enemigo dentro del alcance.
+	# Reponer handlers base antes de validar: la disponibilidad de efectos no
+	# debe depender del orden de inicialización de otros autoloads.
+	_asegurar_efectos_base()
 	if efectos.is_empty() and str(don.get("comportamiento_especial", "")).is_empty():
+		feedback.emit("Este Don no tiene una composición de efectos cargada desde Supabase.")
 		return false
 	for efecto in efectos:
 		var clave := str(efecto.get("efecto_clave", "")).strip_edges()
-		if clave.is_empty() or not _comportamientos.has(clave):
+		var callback: Callable = _comportamientos.get(clave, Callable())
+		if clave.is_empty() or not callback.is_valid():
+			feedback.emit("El efecto '%s' todavía no tiene un comportamiento disponible en Godot." % (clave if not clave.is_empty() else "sin_clave"))
 			return false
 	var especial := str(don.get("comportamiento_especial", "")).strip_edges()
-	if not especial.is_empty() and not _comportamientos.has("especial:" + especial):
-		return false
+	if not especial.is_empty():
+		var callback_especial: Callable = _comportamientos.get("especial:" + especial, Callable())
+		if not callback_especial.is_valid():
+			feedback.emit("El comportamiento especial '%s' no está registrado en Godot." % especial)
+			return false
 	return true
+
+
+func _asegurar_efectos_base() -> void:
+	for clave in [EFECTO_DANIO, EFECTO_CURACION, EFECTO_RESTAURAR, "escudo_temporal"]:
+		var callback: Callable = _comportamientos.get(clave, Callable())
+		if not callback.is_valid():
+			_registrar_efectos_base()
 
 
 func _validar_objetivo_efectos(efectos: Array[Dictionary], objetivo: Node) -> bool:
