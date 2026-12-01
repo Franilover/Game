@@ -1,15 +1,15 @@
-# Modelo de datos propuesto — Sistema de dones
+# Modelo de datos — Sistema de Dones
 
-**Estado:** propuesta conceptual; no es migración SQL  
-**Fecha:** 2026-11-30  
+**Estado:** modelo inicial aplicado en Supabase; los cambios posteriores requieren migraciones versionadas  
+**Fecha:** 2026-12-01  
 **Proyecto:** Garlia / Supabase Franiloverart  
-**Regla:** no crear tablas hasta reconciliar el historial de migraciones y aprobar el modelo.
+**Fuente canónica:** Supabase; Godot mantiene el runtime temporal y la presentación.
 
 ## 1. Objetivo
 
 Representar en Supabase el catálogo global de dones, su composición, condiciones, aprendizaje por personaje y asignaciones. Godot ejecutará los comportamientos registrados y mantendrá el estado temporal de runtime.
 
-Este documento propone entidades y relaciones lógicas. No fija todavía nombres definitivos, tipos SQL, restricciones completas ni políticas RLS finales.
+Este documento describe el esquema aplicado, sus límites de dominio y los contratos de seguridad. Los nombres y relaciones implementados se verifican contra las migraciones y el catálogo remoto.
 
 ## 2. Límites de dominio
 
@@ -35,7 +35,7 @@ Este documento propone entidades y relaciones lógicas. No fija todavía nombres
 - Instancias de efectos temporales.
 - Cooldowns activos.
 
-El runtime se mantiene en Godot. Al cerrar la partida se cancelan acciones, se liberan reservas y se eliminan efectos temporales, según la decisión funcional acordada. La persistencia de cooldowns sigue pendiente.
+El runtime se mantiene en Godot. Las canalizaciones reservan Eterium de forma lógica mediante gasto inicial y devolución ante cancelación; al cerrar se cancelan acciones, se devuelven reservas pendientes y se eliminan efectos temporales. Los cooldowns persisten como timestamps locales de finalización.
 
 ## 3. Entidades candidatas
 
@@ -133,16 +133,13 @@ Restricciones:
 
 El contrato debe permitir espacios vacíos sin filas.
 
-### 3.8. Historial administrativo (opcional)
-Propuesta pendiente:
-- personaje.
-- don.
-- acción.
-- administrador.
-- fecha.
-- motivo.
+### 3.8. Historial administrativo
 
-No es necesario para ejecutar dones, pero permite trazabilidad de concesiones y retiros.
+El historial es obligatorio y está dividido por responsabilidad:
+- `dones_catalogo_auditoria`: creación, edición, validación, publicación, deshabilitación, archivo, composición y creación de categorías.
+- `dones_auditoria`: concesión y retirada de aprendizaje por personaje.
+
+Las escrituras se realizan desde funciones privilegiadas con identidad Admin y restricciones de propiedad.
 
 ## 4. Relaciones conceptuales
 
@@ -195,21 +192,18 @@ Personaje
 - Deshabilitado: bloquea nuevas activaciones, conserva aprendizaje y asignaciones.
 - Archivado: fuera del catálogo normal, conserva referencias históricas.
 
-Las nuevas activaciones usan la última versión publicada. Recomendación pendiente: una acción ya iniciada conserva una instantánea de la definición con la que comenzó.
+Las nuevas activaciones usan la última versión publicada. Una acción iniciada conserva una instantánea de la definición y composición con la que comenzó.
 
 ## 8. Eterium y runtime
 
-El runtime actual del jugador expone gasto y restauración, pero no reserva/liberación.
+El runtime de Dones implementa reservas lógicas usando las operaciones existentes de Eterium:
+- Modelo total: descuenta el total al iniciar y devuelve la parte pendiente al cancelar.
+- Modelo por pulso: descuenta cada pulso antes de aplicarlo.
+- Modelo híbrido: descuenta la parte inicial al comenzar y cada coste por pulso antes de su efecto.
+- Si falta Eterium, la canalización se cancela y no ejecuta el pulso impago.
+- Las reservas pendientes se devuelven al cancelar o cerrar.
 
-El contrato futuro necesita:
-- consultar saldo total;
-- consultar saldo disponible descontando reservas;
-- reservar una cantidad identificada;
-- confirmar/consumir una reserva;
-- liberar una reserva;
-- cancelar todas las reservas de una acción al interrumpirla o cerrar.
-
-La reserva debe integrarse con `PlayerEteriumRuntime`, teniendo especial cuidado con la fisiología donde vida y Eterium son compartidos. No debe aparecer una segunda barra ni una segunda economía.
+La implementación respeta la fisiología donde vida y Eterium son compartidos; no añade una segunda barra ni una economía paralela.
 
 Las órdenes existentes de Eterium contienen una evaluación transaccional y bloqueo de saldo que sirve como referencia de consistencia, pero no se debe asumir que son el runtime de los dones.
 
@@ -224,21 +218,23 @@ No guardar en tablas globales:
 
 Estos datos pertenecen al runtime. El cierre de partida cancela acciones y limpia efectos temporales.
 
-## 10. Bloqueos para pasar a SQL
+## 10. Estado de aplicación y mantenimiento
 
-1. Reconciliar el historial remoto de 3.095 migraciones con los 19 archivos de migración presentes en la rama.
-2. Resolver la identidad del personaje jugable y su relación con cuenta/perfil.
-3. Revisar la semántica de categorías Elementales, Oris, Vacío y Pactos.
-4. Definir el contrato de reserva de Eterium y su integración con vida/Eterium compartidos.
-5. Cerrar los puntos funcionales pendientes del documento `docs/gameplay/SISTEMA_DONES.md`.
-6. Diseñar RLS y permisos con pruebas de usuario propietario, usuario ajeno, Admin y sesión anónima.
+El modelo inicial ya está aplicado. Las nueve migraciones de Dones están versionadas en `supabase/migrations/` y registradas en el historial remoto con sus versiones correspondientes. No se ha reconstruido ni reparado masivamente el historial histórico del proyecto.
+
+Mantenimiento requerido:
+1. Toda modificación de esquema se incorpora como una nueva migración versionada.
+2. Las escrituras del catálogo se realizan mediante RPCs Admin auditadas.
+3. Los cambios de RLS se verifican para Admin, propietario, otro usuario y sesión anónima.
+4. Los cambios incompatibles de definiciones publicadas requieren versionado y migración explícita.
+5. Los nuevos efectos o comportamientos especiales deben estar implementados en Godot antes de habilitarse en Supabase.
 
 ## 11. Estado
 
-Este documento es una propuesta conceptual para revisión. No contiene DDL ejecutable, no crea tablas y no autoriza una migración.
+El esquema y las funciones iniciales están aplicados en Supabase. Este documento describe el modelo real y sus límites; no debe tratarse como una migración SQL.
 
 
-## 12. Identidad estable del personaje creado por el jugador — propuesta refinada
+## 12. Identidad estable del personaje creado por el jugador — implementada
 
 ### Estado actual observado
 
@@ -251,28 +247,23 @@ Este documento es una propuesta conceptual para revisión. No contiene DDL ejecu
 - `personajes` y `personajes_game` representan el catálogo de personajes del mundo/NPC, y no deben usarse como identidad del avatar creado por el jugador.
 - `simulador_eterium_jugador` se relaciona con `perfil_id`; es por cuenta, no por personaje/partida.
 
-### Propuesta de identidad
+### Identidad local aplicada
 
-Añadir un campo `personaje_uuid` a `estado.flags.personaje`:
-1. En una partida nueva, generar el UUID una sola vez al construir el estado inicial del personaje.
-2. En una partida antigua, si el campo falta o no es válido, generarlo durante `_migrar_datos_partida()`.
-3. La migración de save debe conservar ese UUID y escribirlo en el archivo existente mediante el flujo normal de normalización.
-4. Los guardados siguientes conservan el valor. Nunca regenerarlo al abrir inventario, cambiar reino, cambiar skin o volver a entrar al mundo.
-5. Mantener separado el ID local del archivo de partida y el UUID del personaje.
-6. No usar `auth.uid()` como UUID de personaje.
+El campo real es `personaje_instancia_id`, guardado en `estado.flags.personaje`:
+1. Cada personaje nuevo recibe un UUID v4.
+2. Los saves antiguos sin UUID reciben uno mediante `_migrar_datos_partida()`.
+3. La migración local es idempotente y conserva el valor en cargas posteriores.
+4. El UUID es independiente de `auth.uid()` y `active_save_id`.
+5. Cambiar nombre o apariencia no genera una identidad nueva.
 
-### Registro remoto propuesto
+### Registro remoto aplicado
 
-Evaluar una entidad nueva de Supabase, conceptualmente `personajes_jugador`, con:
-- `id`: UUID del personaje creado por el jugador.
-- `perfil_id`: propietario, vinculado a `perfiles.id` / `auth.uid()`.
-- `save_id`: identificador local del slot, como referencia auxiliar y no como credencial.
-- metadatos mínimos necesarios para validar y mostrar el personaje.
-- timestamps.
+La tabla real es `personajes_instancias`:
+- `id`: UUID del avatar.
+- `propietario_id`: usuario autenticado propietario.
+- `nombre` y `especie_id`: metadatos mínimos.
 
-El registro remoto se crea o sincroniza de forma idempotente cuando hay sesión y conectividad. Si la partida se crea offline, conserva el UUID local y lo sincroniza después. La política de conflicto debe rechazar que un UUID ya registrado por otro perfil se reasigne al usuario actual.
-
-Las tablas de aprendizaje y asignación referenciarán el UUID del personaje registrado. Las políticas RLS comprobarán la propiedad mediante `perfil_id = auth.uid()`; las acciones administrativas usarán `is_admin()` en el servidor y seguirán limitadas al personaje jugable seleccionado según el contrato del juego.
+`registrar_personaje_instancia_dones_v1` registra o actualiza de forma idempotente el avatar y rechaza que un UUID perteneciente a otro usuario sea reasignado. Aprendizaje y asignaciones referencian ese UUID; RLS y RPCs verifican la propiedad mediante `auth.uid()`.
 
 ### Por qué no reutilizar tablas existentes
 
@@ -287,14 +278,13 @@ Ninguno identifica una partida/avatar creado por el jugador. La entidad propuest
 
 Las políticas observadas en `personaje_social_v1` y `personaje_regalos_v1` permiten `ALL` a cualquier usuario autenticado con `USING (true)` y `WITH CHECK (true)`. Son demasiado permisivas para aprendizaje y loadouts. El nuevo modelo requiere propiedad por personaje, comprobación de Admin y pruebas de acceso cruzado entre cuentas.
 
-### Alcance de implementación
+### Alcance aplicado
 
-La primera modificación de código, una vez aprobada, debe ser pequeña y aislada:
-- UUID en la configuración del personaje.
-- migración de saves legacy sin pérdida de datos.
-- pruebas de creación, apertura repetida, estabilidad y roundtrip.
-- sin tocar el guardado asíncrono, el snapshot de mundo ni el repositorio de archivos.
-- sin modificar Supabase hasta aprobar el DDL y RLS del registro de personajes.
+- UUID en la configuración del personaje y migración local idempotente de saves antiguos.
+- Registro remoto por RPC con propiedad de usuario.
+- Aprendizaje y loadout remotos por UUID de personaje.
+- Cooldowns en el save local; preparaciones, canalizaciones y efectos temporales no se restauran tras cerrar.
+- El guardado asíncrono, el snapshot de mundo y el repositorio de archivos se mantienen separados.
 
 
 ---
