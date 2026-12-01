@@ -58,7 +58,7 @@ const INTERIOR_ALTO := 320.0
 var _interior_ancho_actual: float = INTERIOR_ANCHO
 var _interior_alto_actual: float = INTERIOR_ALTO
 
-@onready var _expedition_entrance: Area2D = $ExpeditionEntrance
+@onready var _expedition_entrance: Area2D = get_node_or_null("Infraestructura/ExpeditionEntrance") as Area2D
 
 var _transicionando: bool = false
 var _interior_activo: bool = false
