@@ -276,9 +276,50 @@ func configurar(
 		)
 
 	_cargar_sprite()
+	_actualizar_hitbox_desde_sprite()
 
 	queue_redraw()
 	configuracion_actualizada.emit()
+
+
+func _actualizar_hitbox_desde_sprite() -> void:
+	var sprite := get_node_or_null("Sprite2D") as Sprite2D
+	var colision := get_node_or_null("CollisionShape2D") as CollisionShape2D
+	if sprite == null or sprite.texture == null or colision == null:
+		return
+	var rect_sprite := sprite.get_rect()
+	if rect_sprite.size.x <= 0.0 or rect_sprite.size.y <= 0.0:
+		return
+	# Transformar los límites reales del frame al espacio del cuerpo, incluyendo
+	# posición y escala del sprite. La zona física queda apoyada en sus pies.
+	var esquina_a := sprite.transform * rect_sprite.position
+	var esquina_b := sprite.transform * rect_sprite.end
+	var limites := Rect2(
+		Vector2(minf(esquina_a.x, esquina_b.x), minf(esquina_a.y, esquina_b.y)),
+		Vector2(absf(esquina_b.x - esquina_a.x), absf(esquina_b.y - esquina_a.y))
+	)
+	if limites.size.x <= 0.0 or limites.size.y <= 0.0:
+		return
+	if _es_humano():
+		var caja := RectangleShape2D.new()
+		var ancho := maxf(limites.size.x * 0.52, 8.0)
+		var alto := maxf(limites.size.y * 0.20, 6.0)
+		caja.size = Vector2(ancho, alto)
+		colision.shape = caja
+		colision.position = Vector2(limites.get_center().x, limites.end.y - alto * 0.5)
+	else:
+		var circulo := CircleShape2D.new()
+		circulo.radius = maxf(minf(limites.size.x, limites.size.y) * 0.34, 4.0)
+		colision.shape = circulo
+		colision.position = Vector2(limites.get_center().x, limites.end.y - circulo.radius)
+	# Entity crea la hurtbox al entrar al árbol. Mantenerla sincronizada evita
+	# que el cuerpo y el área de daño usen tamaños distintos tras cargar el arte.
+	var hurtbox := get_node_or_null("Hurtbox") as Area2D
+	if is_instance_valid(hurtbox):
+		var hurt_shape := hurtbox.get_node_or_null("CollisionShape2D") as CollisionShape2D
+		if is_instance_valid(hurt_shape):
+			hurt_shape.shape = colision.shape.duplicate(true)
+			hurt_shape.position = colision.position
 
 
 func _cargar_sprite() -> void:
