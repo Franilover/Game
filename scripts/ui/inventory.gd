@@ -73,6 +73,11 @@ var _abierto: bool = false
 var _modo_historia: bool = false
 var _player: Player = null
 var _world_items: GarliaWorldItems = null
+var _dones_system: DonesSystemService = null
+var _selector_afinidad_dones: OptionButton = null
+var _botones_dones_inventario: Array[Button] = []
+var _iconos_dones_inventario: Array[TextureRect] = []
+var _ids_tipos_dones: Array[String] = []
 
 
 @onready var grid: GridContainer = $Window/Margin/Column/Tabs/Inventario/InventoryContent/LeftPanel/InventoryScroll/Grid
@@ -334,6 +339,7 @@ func _ready() -> void:
 	_inicializar_hotbar()
 	_crear_slots()
 	_crear_slots_equipamiento()
+	_crear_selector_dones_inventario()
 	delete_button.pressed.connect(_al_soltar_seleccionado)
 	use_button.pressed.connect(_al_usar_seleccionado)
 	equip_button.pressed.connect(_al_equipar_seleccionado)
@@ -346,6 +352,146 @@ func _ready() -> void:
 	# La ventana conserva su escala de diseño, pero se reduce al cambiar la
 	# resolución para no quedar recortada por los bordes del viewport.
 	MENU_LAYOUT.vigilar_panel_centrado($Window, 14.0)
+
+
+
+func _crear_selector_dones_inventario() -> void:
+	var right_panel := get_node_or_null("Window/Margin/Column/Tabs/Inventario/InventoryContent/RightPanel") as VBoxContainer
+	if not is_instance_valid(right_panel):
+		return
+	var system_node := get_node_or_null("/root/DonesSystem")
+	_dones_system = system_node as DonesSystemService
+	if not is_instance_valid(_dones_system):
+		return
+
+	var affinity_label := Label.new()
+	affinity_label.text = "Afinidad"
+	affinity_label.add_theme_font_size_override("font_size", 10)
+	affinity_label.add_theme_color_override("font_color", Color(0.9, 0.79, 0.58, 1.0))
+	right_panel.add_child(affinity_label)
+
+	_selector_afinidad_dones = OptionButton.new()
+	_selector_afinidad_dones.custom_minimum_size = Vector2(0, 26)
+	_selector_afinidad_dones.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_selector_afinidad_dones.add_theme_font_size_override("font_size", 10)
+	_selector_afinidad_dones.item_selected.connect(_al_seleccionar_afinidad_dones)
+	right_panel.add_child(_selector_afinidad_dones)
+
+	var slots := HBoxContainer.new()
+	slots.name = "DonesSlots"
+	slots.alignment = BoxContainer.ALIGNMENT_CENTER
+	slots.add_theme_constant_override("separation", 4)
+	right_panel.add_child(slots)
+
+	for indice in range(3):
+		var boton := Button.new()
+		boton.name = "DonSlot%d" % (indice + 1)
+		boton.custom_minimum_size = Vector2(42, 42)
+		boton.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		boton.focus_mode = Control.FOCUS_NONE
+		boton.text = ""
+		boton.pressed.connect(_al_pulsar_slot_don_inventario.bind(indice + 1))
+		PIXEL_UI_THEME.apply(boton, false)
+
+		var icono := TextureRect.new()
+		icono.name = "DonIcon"
+		icono.custom_minimum_size = Vector2(26, 26)
+		icono.set_anchors_preset(Control.PRESET_CENTER)
+		icono.position = Vector2(-13, -13)
+		icono.size = Vector2(26, 26)
+		icono.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		icono.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		icono.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		icono.visible = false
+		boton.add_child(icono)
+
+		var numero := Label.new()
+		numero.text = str(indice + 1)
+		numero.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
+		numero.offset_left = -11
+		numero.offset_top = -12
+		numero.offset_right = -2
+		numero.offset_bottom = -2
+		numero.add_theme_font_size_override("font_size", 8)
+		numero.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		boton.add_child(numero)
+
+		slots.add_child(boton)
+		_botones_dones_inventario.append(boton)
+		_iconos_dones_inventario.append(icono)
+
+	if not _dones_system.estado_actualizado.is_connected(_actualizar_selector_dones_inventario):
+		_dones_system.estado_actualizado.connect(_actualizar_selector_dones_inventario)
+	if not _dones_system.catalogo_actualizado.is_connected(_actualizar_selector_dones_inventario):
+		_dones_system.catalogo_actualizado.connect(_actualizar_selector_dones_inventario)
+	_actualizar_selector_dones_inventario()
+
+
+func _al_seleccionar_afinidad_dones(indice: int) -> void:
+	if not is_instance_valid(_dones_system) or indice < 0 or indice >= _ids_tipos_dones.size():
+		return
+	var tipo_id := _ids_tipos_dones[indice]
+	if tipo_id != _dones_system.obtener_tipo_activo():
+		_dones_system.cambiar_tipo(tipo_id)
+	_actualizar_selector_dones_inventario()
+
+
+func _al_pulsar_slot_don_inventario(espacio: int) -> void:
+	if is_instance_valid(_dones_system):
+		_dones_system.abrir_selector_espacio(espacio)
+
+
+func _actualizar_selector_dones_inventario() -> void:
+	if not is_instance_valid(_dones_system) or not is_instance_valid(_selector_afinidad_dones):
+		return
+	var tipos := _dones_system.obtener_tipos()
+	var opciones: Array[Dictionary] = []
+	var orden := ["elementales", "oris", "pactos"]
+	for clave in orden:
+		for tipo in tipos:
+			var id := str(tipo.get("id", "")).strip_edges()
+			var nombre := str(tipo.get("nombre", "")).strip_edges().to_lower()
+			if id.to_lower() == clave or nombre == clave:
+				opciones.append(tipo)
+				break
+
+	_selector_afinidad_dones.clear()
+	_ids_tipos_dones.clear()
+	for tipo in opciones:
+		var id := str(tipo.get("id", ""))
+		var clave := str(tipo.get("nombre", id)).strip_edges().to_lower()
+		var etiqueta := "Elemental" if clave == "elementales" or id.to_lower() == "elementales" else ("Orística" if clave == "oris" or id.to_lower() == "oris" else "Vínculos")
+		_selector_afinidad_dones.add_item(etiqueta)
+		_ids_tipos_dones.append(id)
+		var indice := _ids_tipos_dones.size() - 1
+		if id == _dones_system.obtener_tipo_activo():
+			_selector_afinidad_dones.select(indice)
+
+	for indice in range(3):
+		var boton := _botones_dones_inventario[indice]
+		var icono := _iconos_dones_inventario[indice]
+		var don := _dones_system.obtener_don_en_espacio(indice + 1)
+		icono.texture = null
+		icono.visible = false
+		boton.text = "✦" if don.is_empty() else str(don.get("nombre", ""))
+		boton.add_theme_font_size_override("font_size", 9 if not don.is_empty() else 18)
+		if don.is_empty():
+			boton.disabled = false
+			continue
+		var ruta := str(don.get("icono", "")).strip_edges()
+		if not ruta.is_empty() and ResourceLoader.exists(ruta):
+			var textura := load(ruta) as Texture2D
+			if is_instance_valid(textura):
+				icono.texture = textura
+				icono.visible = true
+				boton.text = ""
+		boton.disabled = _dones_system.obtener_cooldown_restante(str(don.get("id", ""))) > 0.0
+
+
+func _notificar_estado_barra_dones(inventario_abierto: bool) -> void:
+	for barra in get_tree().get_nodes_in_group("dones_quickbar"):
+		if is_instance_valid(barra) and barra.has_method("establecer_inventario_abierto"):
+			barra.call("establecer_inventario_abierto", inventario_abierto)
 
 
 func _al_cambio_mano_desde_controlador(
@@ -488,6 +634,7 @@ func toggle_mapa() -> void:
 		_abierto = true
 		visible = true
 		_notificar_estado_inventario_a_hogar(true)
+		_notificar_estado_barra_dones(true)
 		_actualizar_admin_tab()
 	tabs.current_tab = 2
 	$Window/Margin/Column/TabButtons/Mapa.button_pressed = true
@@ -501,6 +648,7 @@ func abrir() -> void:
 	visible = true
 	_actualizar_vista_personaje()
 	_notificar_estado_inventario_a_hogar(true)
+	_notificar_estado_barra_dones(true)
 	_actualizar_admin_tab()
 
 	# Tab abre el inventario principal.
@@ -515,6 +663,7 @@ func abrir() -> void:
 func cerrar() -> void:
 	_abierto = false
 	_notificar_estado_inventario_a_hogar(false)
+	_notificar_estado_barra_dones(false)
 
 	# Al cerrar, ningún control del inventario debe conservar el foco GUI.
 	# Esto evita que un Button de equipamiento retenga la siguiente entrada
@@ -753,6 +902,7 @@ func _notification(what: int) -> void:
 		_abierto = false
 		_arrastre_indice = -1
 		_arrastre_datos.clear()
+		_notificar_estado_barra_dones(false)
 		get_viewport().gui_release_focus()
 		return
 
