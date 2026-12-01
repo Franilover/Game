@@ -1,6 +1,6 @@
 extends CanvasLayer
 class_name DonesSelectorView
-## Selector compacto: tres espacios y todos los Dones aprendidos de la afinidad activa.
+## Selector único: permite equipar un solo Don entre todas las afinidades.
 
 const PIXEL_UI_THEME: Script = preload("res://scripts/ui/pixel_ui_theme.gd")
 const TAM_ICONO := Vector2(30.0, 30.0)
@@ -12,7 +12,6 @@ var _scroll_principal: ScrollContainer
 var _contenido: VBoxContainer
 var _selector_afinidad: OptionButton
 var _ids_tipos: Array[String] = []
-var _espacio_objetivo: int = 1
 var _actualizando: bool = false
 
 
@@ -29,21 +28,16 @@ func configurar(system: DonesSystemService) -> void:
 	_system = system
 	if not is_instance_valid(_system):
 		return
-	for senal in [
-		"selector_tipos_solicitado",
-		"selector_general_solicitado"
-	]:
+	for senal in ["selector_tipos_solicitado", "selector_general_solicitado"]:
 		if not _system.is_connected(senal, _abrir):
 			_system.connect(senal, _abrir)
-	if not _system.selector_espacio_solicitado.is_connected(_abrir_espacio):
-		_system.selector_espacio_solicitado.connect(_abrir_espacio)
 	if not _system.estado_actualizado.is_connected(_al_estado_actualizado):
 		_system.estado_actualizado.connect(_al_estado_actualizado)
 
 
 func _crear_estructura() -> void:
 	_panel = PanelContainer.new()
-	_panel.name = "SelectorDonesCompacto"
+	_panel.name = "SelectorDonUnico"
 	_panel.custom_minimum_size = Vector2(320.0, 0.0)
 	_panel.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	_panel.size_flags_vertical = Control.SIZE_SHRINK_CENTER
@@ -74,36 +68,20 @@ func _ajustar_panel() -> void:
 		return
 	var viewport_size: Vector2 = get_viewport().get_visible_rect().size
 	var alto_disponible := maxf(150.0, viewport_size.y - 40.0)
-	_scroll_principal.custom_minimum_size = Vector2(
-		0.0,
-		minf(420.0, alto_disponible - 24.0)
-	)
-	_panel.custom_minimum_size = Vector2(
-		clampf(viewport_size.x - 24.0, 220.0, 420.0),
-		0.0
-	)
+	_scroll_principal.custom_minimum_size = Vector2(0.0, minf(420.0, alto_disponible - 24.0))
+	_panel.custom_minimum_size = Vector2(clampf(viewport_size.x - 24.0, 220.0, 420.0), 0.0)
 	var minimo := _panel.get_combined_minimum_size()
-	_panel.size = Vector2(
-		minf(minimo.x, viewport_size.x - 24.0),
-		minf(minimo.y, alto_disponible)
-	)
+	_panel.size = Vector2(minf(minimo.x, viewport_size.x - 24.0), minf(minimo.y, alto_disponible))
 	_panel.position = (viewport_size - _panel.size) * 0.5
 
 
 func _abrir() -> void:
-	_espacio_objetivo = clampi(_espacio_objetivo, 1, 3)
-	_mostrar()
-
-
-func _abrir_espacio(espacio: int) -> void:
-	_espacio_objetivo = clampi(espacio, 1, 3)
 	_mostrar()
 
 
 func _mostrar() -> void:
 	if not is_instance_valid(_system):
 		return
-	# Reabrir siempre en el modo y la afinidad que ya están activos.
 	visible = true
 	add_to_group("modal_ui")
 	_refrescar()
@@ -140,7 +118,6 @@ func _refrescar() -> void:
 		if hijo != _selector_afinidad:
 			hijo.queue_free()
 
-	# El selector de afinidad comparte el mismo catálogo y orden que Inventario.
 	if not is_instance_valid(_selector_afinidad):
 		_selector_afinidad = OptionButton.new()
 		_selector_afinidad.name = "SelectorAfinidad"
@@ -151,25 +128,20 @@ func _refrescar() -> void:
 		_contenido.add_child(_selector_afinidad)
 	_actualizar_selector_afinidad()
 
-	# Los tres espacios pertenecen al tipo principal activo.
-	var barra_espacios := HBoxContainer.new()
-	barra_espacios.add_theme_constant_override("separation", 5)
-	_contenido.add_child(barra_espacios)
-	var grupo_espacios := ButtonGroup.new()
-	for espacio in range(1, 4):
-		var boton_espacio := _crear_boton(str(espacio), func() -> void:
-			_espacio_objetivo = espacio
+	var don_equipado := _system.obtener_don_equipado()
+	var estado := _crear_etiqueta(
+		"Equipado: " + str(don_equipado.get("nombre", "Ninguno"))
+	)
+	estado.add_theme_font_size_override("font_size", 10)
+	_contenido.add_child(estado)
+	if not don_equipado.is_empty():
+		var quitar := _crear_boton("Quitar Don equipado", func() -> void:
+			_system.des_equipar_don()
 			_refrescar()
 		)
-		boton_espacio.custom_minimum_size = Vector2(0.0, 30.0)
-		boton_espacio.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		boton_espacio.toggle_mode = true
-		boton_espacio.button_group = grupo_espacios
-		boton_espacio.button_pressed = _espacio_objetivo == espacio
-		barra_espacios.add_child(boton_espacio)
+		_contenido.add_child(quitar)
 
-	var tipo_id := _system.obtener_tipo_activo()
-	var categorias := _system.obtener_categorias(tipo_id)
+	var categorias := _system.obtener_categorias(_system.obtener_tipo_activo())
 	var scroll_dones := ScrollContainer.new()
 	scroll_dones.name = "DonesAgrupados"
 	scroll_dones.custom_minimum_size = Vector2(0.0, 220.0)
@@ -202,7 +174,6 @@ func _refrescar() -> void:
 		contenido_grupos.add_child(encabezado)
 
 		var rejilla_dones := _crear_rejilla()
-		rejilla_dones.columns = COLUMNAS
 		contenido_grupos.add_child(rejilla_dones)
 		for don in dones_grupo:
 			var don_id := str(don.get("id", ""))
@@ -211,10 +182,10 @@ func _refrescar() -> void:
 				nombre_don,
 				_obtener_icono_don(don),
 				func() -> void:
-					_system.asignar_espacio(_espacio_objetivo, don_id)
+					_system.asignar_don(don_id)
 					_cerrar()
 			)
-			boton_don.tooltip_text = nombre_don
+			boton_don.tooltip_text = ""
 			rejilla_dones.add_child(boton_don)
 
 	if grupos_con_dones == 0:
@@ -230,15 +201,13 @@ func _actualizar_selector_afinidad() -> void:
 	var tipo_activo := _system.obtener_tipo_activo()
 	var tipos := _system.obtener_tipos()
 	var opciones: Array[Dictionary] = []
-	var orden := ["elementales", "oris", "pactos"]
-	for clave in orden:
+	for clave in ["elementales", "oris", "pactos"]:
 		for tipo in tipos:
 			var id := str(tipo.get("id", "")).strip_edges()
 			var nombre := str(tipo.get("nombre", id)).strip_edges().to_lower()
 			if id.to_lower() == clave or nombre == clave:
 				opciones.append(tipo)
 				break
-
 	_selector_afinidad.clear()
 	_ids_tipos.clear()
 	for tipo in opciones:
@@ -247,9 +216,8 @@ func _actualizar_selector_afinidad() -> void:
 		var etiqueta := "Elemental" if clave == "elementales" or id.to_lower() == "elementales" else ("Orística" if clave == "oris" or id.to_lower() == "oris" else "Vínculos")
 		_selector_afinidad.add_item(etiqueta)
 		_ids_tipos.append(id)
-		var indice := _ids_tipos.size() - 1
 		if id == tipo_activo:
-			_selector_afinidad.select(indice)
+			_selector_afinidad.select(_ids_tipos.size() - 1)
 
 
 func _al_seleccionar_afinidad(indice: int) -> void:
@@ -316,36 +284,6 @@ func _crear_boton_con_icono(texto: String, ruta_icono: String, callback: Callabl
 			boton.add_child(columna)
 			boton.text = ""
 	return boton
-
-
-func _obtener_icono_categoria(categoria: Dictionary) -> String:
-	var icono := str(categoria.get("icono", "")).strip_edges()
-	if icono.begins_with("res://") and ResourceLoader.exists(icono):
-		return icono
-	var clave := str(categoria.get("clave", "")).to_lower()
-	var partes_clave := clave.split(":")
-	if not partes_clave.is_empty():
-		clave = str(partes_clave[partes_clave.size() - 1])
-	var alias := {"terabs": "Terarb", "terava": "Terarb", "nayrel": "Nayrel", "auvra": "Auvra"}
-	var nombre_clave := str(alias.get(clave, ""))
-	return _buscar_icono_en_assets([
-		nombre_clave,
-		str(categoria.get("nombre", "")),
-		str(categoria.get("clave", ""))
-	], ["Elementos", "Oris", "Tipos"])
-
-
-func _buscar_icono_en_assets(nombres: Array, carpetas: Array) -> String:
-	for nombre_variant in nombres:
-		var nombre := str(nombre_variant).strip_edges()
-		if nombre.is_empty():
-			continue
-		var limpio := nombre.replace(" ", "").replace("á", "a").replace("é", "e").replace("í", "i").replace("ó", "o").replace("ú", "u").replace("ñ", "n")
-		for carpeta_variant in carpetas:
-			var ruta := "res://assets/art/UI/" + str(carpeta_variant) + "/" + limpio + ".png"
-			if ResourceLoader.exists(ruta):
-				return ruta
-	return ""
 
 
 func _obtener_icono_don(don: Dictionary) -> String:
