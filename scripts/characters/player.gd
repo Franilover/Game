@@ -291,6 +291,7 @@ func establecer_input_red(direccion: Vector2, correr: bool, dash: bool = false, 
 
 
 func _procesar_movimiento_red(delta: float) -> void:
+	_actualizar_recuperacion_eterium(delta)
 	_actualizar_multiplicador_terreno(delta)
 	stamina_controller.actualizar(delta, true)
 	locomotion.actualizar_cooldowns(delta)
@@ -349,6 +350,8 @@ func _physics_process(delta: float) -> void:
 		velocity = Vector2.ZERO
 		return
 
+	# La recuperación pasiva ocurre continuamente mientras el personaje vive.
+	_actualizar_recuperacion_eterium(delta)
 	_actualizar_multiplicador_terreno(delta)
 	stamina_controller.actualizar(delta, true)
 	locomotion.actualizar_cooldowns(delta)
@@ -392,6 +395,13 @@ func _physics_process(delta: float) -> void:
 	# Capturar una sola instantánea de controles para este tick físico.
 	var controlador_entrada = _obtener_input_controller()
 	var entrada: Dictionary = controlador_entrada.capturar()
+
+	# Espacio ejecuta el salto; la recuperación de Eterium es pasiva.
+	if bool(entrada.get("jump_just_pressed", false)) and _puede_hacer_jump():
+		_iniciar_jump()
+		if state == State.JUMP:
+			_procesar_jump(delta)
+			return
 
 	# Shift ejecuta el dash directamente; ya no comparte combinación con viaje.
 	if bool(entrada.get("dash_just_pressed", false)) and _puede_hacer_dash():
@@ -461,7 +471,6 @@ func _aplicar_movimiento_normal(
 	physics_movement_controller.aplicar_desplazamiento(self)
 	_detectar_agarre_pared()
 	if direccion == Vector2.ZERO and state == State.IDLE:
-		_actualizar_recuperacion_eterium(delta)
 		_procesar_curacion_eterium(delta)
 	_sincronizar_estado_movimiento()
 
