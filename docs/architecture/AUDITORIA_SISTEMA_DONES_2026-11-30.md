@@ -576,8 +576,8 @@ El usuario autorizó explícitamente crear y aplicar el sistema de Dones. Se imp
 - Tabla de auditoría de catálogo para crear, editar, validar, publicar, deshabilitar, archivar y cambiar composición.
 - RPC Admin para guardar definiciones y composición; la composición se reemplaza atómicamente.
 - Vista `dones_catalogo_visible` que filtra estados/visibilidad y redacta requisitos privados.
-- Revocación de escrituras directas del cliente sobre tipos, catálogo, efectos y composición. El cliente usa RPCs auditadas.
-- Categorías propias siguen pudiéndose crear desde el panel Admin con política RLS de Admin.
+- Revocación de escrituras directas del cliente sobre tipos, categorías, catálogo, efectos y composición. El cliente usa RPCs auditadas.
+- Las categorías propias se crean mediante RPC Admin y generan auditoría en `dones_catalogo_auditoria`.
 - Las migraciones nuevas quedaron en `supabase/migrations/` con timestamps remotos exactos; no se usó Supabase CLI ni se reparó el historial histórico.
 
 ### Godot aplicado
@@ -605,3 +605,25 @@ El usuario autorizó explícitamente crear y aplicar el sistema de Dones. Se imp
 - No se han añadido handlers especiales concretos; el registro especial está vacío.
 - La política de migración de versiones incompatibles de Dones publicados queda pendiente.
 - El editor usa un constructor simple para parámetros comunes y JSON para condiciones, activación, persistencia y requisitos; todavía no es un editor visual avanzado de nodos.
+
+
+## 26. Revisión de integración — 2026-12-01
+
+### Supabase
+- Aplicada `20261201012547_secure_dones_category_creation_and_audit_v1.sql`.
+- `admin_crear_categoria_don_v1` es `SECURITY DEFINER`, fija `search_path`, verifica `auth.uid()` y `is_admin()`, valida tipo/clave/nombre y registra el cambio.
+- `dones_categorias` conserva lectura autenticada; INSERT/UPDATE/DELETE directos para `authenticated` quedaron revocados.
+- `dones_catalogo_auditoria` admite eventos de categoría mediante `categoria_id`; la restricción exige exactamente un objetivo: Don o categoría.
+- Verificación remota: RPC disponible para `authenticated`, no ejecutable por `anon`; escritura directa sobre categorías denegada.
+
+### Godot
+- El escudo temporal quedó conectado al daño real en `Entity.take_damage` y en el camino de vida/Eterium compartidos de `Player.take_damage`.
+- Los efectos de alcance global ya no dependen de la supervivencia del objetivo original y se aplican a otras entidades.
+- Las canalizaciones respetan `activacion.duracion_maxima_s`; finalizar tras pulsos completos aplica cooldown, agotarse sin pulsos cancela sin cooldown.
+- El repositorio elimina el camino genérico de mutación REST para el catálogo; la creación de categorías utiliza el RPC auditado.
+- El editor Admin incorpora el campo de icono y expone parámetros iniciales de duración de canalización.
+
+### Validación
+- Se amplió `tests/dones/test_dones_runtime.gd` para comprobar daño real mitigado y alcance global entre entidades.
+- La prueba aún debe ejecutarse en Godot 4.7.2 y pasar importación/compilación antes de habilitar pruebas manuales.
+- El catálogo sigue sin Dones de contenido; no se añadieron nombres, efectos narrativos ni reglas de lore.
