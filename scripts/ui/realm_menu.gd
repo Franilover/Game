@@ -116,7 +116,6 @@ func _agregar_destino(clave: String, nombre: String, categoria: String, actual: 
 	boton.text = nombre
 	boton.custom_minimum_size = Vector2(0.0, 42.0)
 	boton.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	boton.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	boton.disabled = actual
 	boton.focus_mode = Control.FOCUS_ALL
 	boton.tooltip_text = ""
