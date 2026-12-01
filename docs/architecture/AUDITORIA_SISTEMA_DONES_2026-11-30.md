@@ -610,7 +610,7 @@ El usuario autorizó explícitamente crear y aplicar el sistema de Dones. Se imp
 ## 26. Revisión de integración — 2026-12-01
 
 ### Supabase
-- Aplicada `20261201012547_secure_dones_category_creation_and_audit_v1.sql`.
+- Aplicada `20261201012610_secure_dones_category_creation_and_audit_v1.sql`.
 - `admin_crear_categoria_don_v1` es `SECURITY DEFINER`, fija `search_path`, verifica `auth.uid()` y `is_admin()`, valida tipo/clave/nombre y registra el cambio.
 - `dones_categorias` conserva lectura autenticada; INSERT/UPDATE/DELETE directos para `authenticated` quedaron revocados.
 - `dones_catalogo_auditoria` admite eventos de categoría mediante `categoria_id`; la restricción exige exactamente un objetivo: Don o categoría.
