@@ -135,92 +135,98 @@ func _refrescar() -> void:
 	for hijo in _contenido.get_children():
 		hijo.queue_free()
 
-	var barra := HBoxContainer.new()
+	# Fila 1: únicamente los tres tipos disponibles, sin Vacío.
+	_rejilla_tipos = _crear_rejilla()
+	_rejilla_tipos.columns = 3
+	_contenido.add_child(_rejilla_tipos)
+	var grupo_tipos := ButtonGroup.new()
+	for tipo in _obtener_tipos_visibles():
+		var id_tipo := str(tipo.get("id", ""))
+		var boton_tipo := _crear_boton_con_icono(
+			str(tipo.get("nombre", id_tipo)),
+			_obtener_icono_tipo(tipo),
+			func() -> void:
+				_system.cambiar_tipo(id_tipo)
+				_refrescar()
+		)
+		boton_tipo.toggle_mode = true
+		boton_tipo.button_group = grupo_tipos
+		boton_tipo.button_pressed = id_tipo == _system.obtener_tipo_activo()
+		boton_tipo.custom_minimum_size = Vector2(88.0, 48.0)
+		_rejilla_tipos.add_child(boton_tipo)
+
+	# Fila 2: selector del espacio de destino.
+	var barra_espacios := HBoxContainer.new()
+	barra_espacios.add_theme_constant_override("separation", 5)
+	_contenido.add_child(barra_espacios)
 	var grupo_espacios := ButtonGroup.new()
-	barra.add_theme_constant_override("separation", 4)
-	_contenido.add_child(barra)
-	var espacios_label := _crear_etiqueta("ESPACIO")
-	barra.add_child(espacios_label)
 	for espacio in range(1, 4):
-		var don_actual := _system.obtener_don_en_espacio(espacio)
-		var nombre := str(don_actual.get("nombre", "—"))
 		var boton_espacio := _crear_boton(str(espacio), func() -> void:
 			_espacio_objetivo = espacio
 			_refrescar()
 		)
-		boton_espacio.custom_minimum_size = Vector2(30, 25)
+		boton_espacio.custom_minimum_size = Vector2(0.0, 28.0)
+		boton_espacio.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		boton_espacio.toggle_mode = true
 		boton_espacio.button_group = grupo_espacios
 		boton_espacio.button_pressed = _espacio_objetivo == espacio
-		boton_espacio.tooltip_text = nombre
-		barra.add_child(boton_espacio)
-	barra.add_child(_crear_boton("×", _cerrar))
+		barra_espacios.add_child(boton_espacio)
 
-	_contenido.add_child(_crear_etiqueta("TIPO"))
-	_rejilla_tipos = _crear_rejilla()
-	var grupo_tipos := ButtonGroup.new()
-	_contenido.add_child(_rejilla_tipos)
-	for tipo in _system.obtener_tipos():
-		var id := str(tipo.get("id", ""))
-		var boton := _crear_boton_con_icono(
-			str(tipo.get("nombre", id)),
-			_obtener_icono_tipo(tipo),
-			func() -> void:
-				_system.cambiar_tipo(id)
-				_refrescar()
-		)
-		boton.toggle_mode = true
-		boton.button_group = grupo_tipos
-		boton.button_pressed = id == _system.obtener_tipo_activo()
-		_rejilla_tipos.add_child(boton)
+	# Fila 3: cuadrícula única con todos los Dones aprendidos del tipo elegido.
+	var scroll_dones := ScrollContainer.new()
+	scroll_dones.name = "DonesDesplazables"
+	scroll_dones.custom_minimum_size = Vector2(0.0, 160.0)
+	scroll_dones.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	scroll_dones.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	_contenido.add_child(scroll_dones)
 
-	_contenido.add_child(_crear_etiqueta("ORIS / ELEMENTOS"))
-	_rejilla_categorias = _crear_rejilla()
-	var grupo_categorias := ButtonGroup.new()
-	_contenido.add_child(_rejilla_categorias)
-	for categoria in _system.obtener_categorias(_system.obtener_tipo_activo()):
-		var id := str(categoria.get("id", ""))
-		var boton := _crear_boton_con_icono(
-			str(categoria.get("nombre", id)),
-			_obtener_icono_categoria(categoria),
-			func() -> void:
-				_system.cambiar_categoria(id)
-				_refrescar()
-		)
-		boton.toggle_mode = true
-		boton.button_group = grupo_categorias
-		boton.button_pressed = id == _system.obtener_categoria_activa()
-		_rejilla_categorias.add_child(boton)
-
-	_contenido.add_child(_crear_etiqueta("DONES"))
-	var scroll := ScrollContainer.new()
-	scroll.custom_minimum_size = Vector2(0, 92)
-	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	_contenido.add_child(scroll)
 	_rejilla_dones = _crear_rejilla()
+	_rejilla_dones.columns = COLUMNAS
 	_rejilla_dones.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	scroll.add_child(_rejilla_dones)
+	scroll_dones.add_child(_rejilla_dones)
 
-	var disponibles := 0
-	for don in _system.obtener_dones(_system.obtener_categoria_activa()):
-		var don_id := str(don.get("id", ""))
-		if not _system.esta_aprendido(don_id):
-			continue
-		disponibles += 1
-		var boton := _crear_boton_con_icono(
-			str(don.get("nombre", don_id)),
-			_obtener_icono_don(don),
-			func() -> void:
-				_system.asignar_espacio(_espacio_objetivo, don_id)
-				_cerrar()
-		)
-		_rejilla_dones.add_child(boton)
-	if disponibles == 0:
-		_rejilla_dones.add_child(_crear_etiqueta("Sin Dones aprendidos en esta afinidad."))
+	var dones_vistos: Dictionary = {}
+	for categoria in _system.obtener_categorias(_system.obtener_tipo_activo()):
+		var categoria_id := str(categoria.get("id", ""))
+		for don in _system.obtener_dones(categoria_id):
+			var don_id := str(don.get("id", ""))
+			if don_id.is_empty() or dones_vistos.has(don_id) or not _system.esta_aprendido(don_id):
+				continue
+			dones_vistos[don_id] = true
+			var nombre_don := str(don.get("nombre", don_id))
+			var boton_don := _crear_boton_con_icono(
+				nombre_don,
+				_obtener_icono_don(don),
+				func() -> void:
+					_system.asignar_espacio(_espacio_objetivo, don_id)
+					_cerrar()
+			)
+			boton_don.tooltip_text = nombre_don
+			_rejilla_dones.add_child(boton_don)
+
+	if dones_vistos.is_empty():
+		_rejilla_dones.add_child(_crear_etiqueta("Sin Dones aprendidos en este tipo."))
 
 	_actualizando = false
 	call_deferred("_ajustar_panel")
+
+
+func _obtener_tipos_visibles() -> Array:
+	var orden := ["elementales", "oris", "pactos"]
+	var encontrados: Dictionary = {}
+	for tipo in _system.obtener_tipos():
+		var nombre := str(tipo.get("nombre", "")).strip_edges().to_lower()
+		var id := str(tipo.get("id", "")).strip_edges().to_lower()
+		var clave := nombre if orden.has(nombre) else id
+		if clave == "vacío" or clave == "vacio" or clave == "void":
+			continue
+		if orden.has(clave):
+			encontrados[clave] = tipo
+	var resultado: Array = []
+	for clave in orden:
+		if encontrados.has(clave):
+			resultado.append(encontrados[clave])
+	return resultado
 
 
 func _crear_rejilla() -> GridContainer:
