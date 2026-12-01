@@ -3103,10 +3103,16 @@ func _actualizar_selector_viajes() -> void:
 	var expediciones := _selector_viajes_panel.get_node_or_null("Contenido/ExpeditionsHeading") as Label
 	var hay_primera_expedicion := not _primera_expedicion_finalizada()
 	if is_instance_valid(expediciones):
-		expediciones.visible = hay_primera_expedicion
-	lista.visible = hay_primera_expedicion
+		expediciones.visible = true
+	lista.visible = true
 	if hay_primera_expedicion:
 		_agregar_boton_destino(lista, "Primera expedición", "expedicion_bosque")
+	var biomas := Label.new()
+	biomas.name = "BiomeHeading"
+	biomas.text = "Biomas"
+	biomas.add_theme_font_size_override("font_size", 11)
+	lista.add_child(biomas)
+	_agregar_boton_destino(lista, "Mar · Navegación", "bioma_mar")
 
 
 func _primera_expedicion_finalizada() -> bool:
