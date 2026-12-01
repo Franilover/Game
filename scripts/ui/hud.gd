@@ -164,8 +164,6 @@ func _ready() -> void:
 	_crear_huecos_manos()
 	_preparar_location()
 	_preparar_aviso_descubrimiento()
-	_preparar_panel_garumis_vinculados()
-	_preparar_menu_garumis_movil()
 	_preparar_panel_interaccion()
 	_preparar_panel_misiones()
 	_preparar_reloj_calendario()
@@ -213,7 +211,6 @@ func _conectar_senal_game_state() -> void:
 
 
 func _process(delta: float) -> void:
-	_procesar_hold_selector_garumi(delta)
 	_actualizar_indicador_recarga_dash(delta)
 	_eterium_ui_elapsed += delta
 	if _eterium_ui_elapsed >= 0.1:
@@ -1420,28 +1417,6 @@ func _input(event: InputEvent) -> void:
 				return
 	if event is InputEventKey:
 		var hand_key := event as InputEventKey
-		if hand_key.keycode == KEY_R:
-			if _modo_historia:
-				_r_hold_activo = false
-				_r_hold_elapsed = 0.0
-				return
-			if hand_key.pressed and not hand_key.echo:
-				var modal_abierto := false
-				for modal in get_tree().get_nodes_in_group("modal_ui"):
-					if is_instance_valid(modal) and modal.is_inside_tree() and not modal.is_queued_for_deletion():
-						modal_abierto = true
-						break
-				if not modal_abierto and not _interaction_panel_open and not _mission_panel_open and (_inventory_ref == null or not _inventory_ref.esta_abierto()):
-					_r_hold_activo = true
-					_r_hold_elapsed = 0.0
-					get_viewport().set_input_as_handled()
-					return
-			elif not hand_key.pressed and _r_hold_activo:
-				_r_hold_activo = false
-				if not _r_selector_abierto:
-					_asegurar_fuente_garumi()
-				get_viewport().set_input_as_handled()
-				return
 		# Capturar Tab en _input para evitar que otro control consuma la entrada.
 		if hand_key.pressed and not hand_key.echo and hand_key.keycode == KEY_M and not hand_key.shift_pressed and not hand_key.ctrl_pressed:
 			var inventory_node := get_tree().get_first_node_in_group("inventory")
