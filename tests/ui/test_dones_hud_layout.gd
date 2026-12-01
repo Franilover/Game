@@ -19,13 +19,13 @@ func _run() -> void:
 	_expect(slots != null, "La barra de Dones debe existir en el HUD.")
 	if slots != null:
 		_expect(slots.position == Vector2(16.0, 16.0), "La barra debe ocupar la esquina superior izquierda del HUD Garumis.")
-		_expect(slots.get_child_count() == 3, "La barra debe mostrar exactamente tres espacios.")
+		_expect(slots.get_child_count() == 1, "La barra debe mostrar un único Don equipado.")
 		for slot in slots.get_children():
 			_expect(slot is Button, "Cada espacio debe ser un botón cuadrado.")
 			if slot is Button:
 				var boton := slot as Button
-				_expect(boton.custom_minimum_size.x == boton.custom_minimum_size.y, "Los tres espacios deben ser cuadrados.")
-				_expect(boton.custom_minimum_size == Vector2(46.0, 46.0), "Los espacios deben conservar un tamaño compacto.")
+				_expect(boton.custom_minimum_size.x == boton.custom_minimum_size.y, "El espacio equipado debe ser cuadrado.")
+				_expect(boton.custom_minimum_size == Vector2(50.0, 50.0), "El Don equipado debe conservar un tamaño compacto.")
 
 	var selector := SELECTOR_SCRIPT.new() as CanvasLayer
 	add_child(selector)
