@@ -286,12 +286,15 @@ func _crear_editor_composicion(don: Dictionary) -> void:
 			_estado.text = "No hay efectos registrados."
 			return
 		var clave := str(efectos_selector.get_item_metadata(efectos_selector.selected))
-		var destino := "objetivo" if clave == "danio_directo" else "jugador"
+		var modalidad_actual := _metadata_seleccionada(_campos.get("modalidad"))
+		var destino: Dictionary = {"tipo": "objetivo"} if clave == "danio_directo" else {"tipo": "jugador"}
+		if modalidad_actual == "area" and clave == "danio_directo":
+			destino = {"tipo": "area", "centro": "jugador", "radio": 96.0}
 		_composicion.append({
 			"efecto_clave": clave,
 			"orden": _composicion.size(),
 			"parametros": {"cantidad": int(cantidad.value)},
-			"objetivo": {"tipo": destino},
+			"objetivo": destino,
 			"duracion": {}
 		})
 		_composicion_modificada = true
