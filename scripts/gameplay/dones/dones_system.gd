@@ -311,6 +311,8 @@ func _preparar_don(
 	if not _validar_efectos(efectos, don, objetivo):
 		feedback.emit("La configuración del Don contiene un efecto no disponible.")
 		return false
+	if not _validar_objetivo_efectos(efectos, objetivo):
+		return false
 	var motivo := _evaluar_condiciones(don.get("condiciones", {}), objetivo)
 	if not motivo.is_empty():
 		feedback.emit(motivo)
@@ -595,6 +597,8 @@ func _ejecutar_accion_inmediata(
 	if not _validar_efectos(efectos, don, objetivo):
 		feedback.emit("La configuración del Don contiene un efecto no disponible.")
 		return false
+	if not _validar_objetivo_efectos(efectos, objetivo):
+		return false
 	var condiciones: Dictionary = don.get("condiciones", {})
 	var motivo := _evaluar_condiciones(condiciones, objetivo)
 	if not motivo.is_empty():
@@ -633,6 +637,8 @@ func _iniciar_canalizacion(
 	var efectos := efectos_override if usar_override else _obtener_composicion(str(don.get("id", "")))
 	if not _validar_efectos(efectos, don, objetivo):
 		feedback.emit("La configuración del Don contiene un efecto no disponible.")
+		return false
+	if not _validar_objetivo_efectos(efectos, objetivo):
 		return false
 	var activacion: Dictionary = don.get("activacion", {})
 	var max_pulsos := maxi(int(activacion.get("max_pulsos", 1)), 1)
@@ -838,16 +844,25 @@ func validar_composicion_publicable(efectos: Array[Dictionary], don: Dictionary)
 	return especial.is_empty() or _comportamientos.has("especial:" + especial)
 
 
-func _validar_efectos(efectos: Array[Dictionary], don: Dictionary, objetivo: Node) -> bool:
+func _validar_efectos(efectos: Array[Dictionary], don: Dictionary, _objetivo: Node) -> bool:
+	# La disponibilidad del comportamiento y la existencia de un objetivo son
+	# validaciones distintas. Un efecto de daño sigue estando implementado aunque
+	# todavía no haya un enemigo dentro del alcance.
 	if efectos.is_empty() and str(don.get("comportamiento_especial", "")).is_empty():
 		return false
 	for efecto in efectos:
-		if not _comportamientos.has(str(efecto.get("efecto_clave", ""))):
-			return false
-		if _requiere_objetivo_efecto(efecto) and not is_instance_valid(objetivo):
+		var clave := str(efecto.get("efecto_clave", "")).strip_edges()
+		if clave.is_empty() or not _comportamientos.has(clave):
 			return false
 	var especial := str(don.get("comportamiento_especial", "")).strip_edges()
 	if not especial.is_empty() and not _comportamientos.has("especial:" + especial):
+		return false
+	return true
+
+
+func _validar_objetivo_efectos(efectos: Array[Dictionary], objetivo: Node) -> bool:
+	if _requiere_objetivo(efectos) and not is_instance_valid(objetivo):
+		feedback.emit("No hay un objetivo válido al alcance para este Don.")
 		return false
 	return true
 
