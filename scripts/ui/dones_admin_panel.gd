@@ -25,6 +25,7 @@ var _scroll_lista: ScrollContainer
 var _scroll_detalle: ScrollContainer
 var _separador_columnas: VSeparator
 var _encabezado: BoxContainer
+var _grupo_dones: ButtonGroup
 
 
 func _ready() -> void:
@@ -159,6 +160,7 @@ func _crear_interfaz() -> void:
 
 	call_deferred("_ajustar_distribucion")
 
+
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_RESIZED and is_node_ready():
 		_ajustar_distribucion()
@@ -188,6 +190,7 @@ func _refrescar_lista() -> void:
 		return
 	for hijo in _lista.get_children():
 		hijo.queue_free()
+	_grupo_dones = ButtonGroup.new()
 	var catalogo := _system.obtener_catalogo()
 	if catalogo.is_empty():
 		_lista.add_child(_crear_etiqueta("Esperando catálogo de Supabase..."))
@@ -212,6 +215,7 @@ func _refrescar_lista() -> void:
 				)
 				boton.alignment = HORIZONTAL_ALIGNMENT_LEFT
 				boton.toggle_mode = true
+				boton.button_group = _grupo_dones
 				boton.button_pressed = don_id == _don_id
 				boton.custom_minimum_size = Vector2(0, 25)
 				_lista.add_child(boton)
