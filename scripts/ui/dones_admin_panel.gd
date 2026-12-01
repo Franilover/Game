@@ -26,6 +26,7 @@ var _scroll_detalle: ScrollContainer
 var _separador_columnas: VSeparator
 var _encabezado: BoxContainer
 var _grupo_dones: ButtonGroup
+var _filtro_solo_existentes: CheckBox
 
 
 func _ready() -> void:
@@ -108,6 +109,15 @@ func _crear_interfaz() -> void:
 	var titulo_lista := _crear_etiqueta("CATÁLOGO")
 	titulo_lista.add_theme_color_override("font_color", Color("#D8C39D"))
 	_columna_lista.add_child(titulo_lista)
+
+	_filtro_solo_existentes = CheckBox.new()
+	_filtro_solo_existentes.name = "SoloDonesExistentes"
+	_filtro_solo_existentes.text = "Solo Dones existentes"
+	_filtro_solo_existentes.add_theme_font_size_override("font_size", 10)
+	_filtro_solo_existentes.toggled.connect(func(_activo: bool) -> void:
+		_refrescar_lista()
+	)
+	_columna_lista.add_child(_filtro_solo_existentes)
 
 	_scroll_lista = ScrollContainer.new()
 	_scroll_lista.name = "DonesCatalogScroll"
@@ -195,30 +205,60 @@ func _refrescar_lista() -> void:
 	if catalogo.is_empty():
 		_lista.add_child(_crear_etiqueta("Esperando catálogo de Supabase..."))
 		return
+
+	var solo_existentes := is_instance_valid(_filtro_solo_existentes) and _filtro_solo_existentes.button_pressed
+	var cantidad_dones := 0
 	for tipo in _system.obtener_tipos():
 		var tipo_id := str(tipo.get("id", ""))
-		_lista.add_child(_crear_etiqueta(str(tipo.get("nombre", tipo_id)).to_upper()))
+		var categorias_con_dones: Array[Dictionary] = []
 		for categoria in _system.obtener_categorias(tipo_id):
 			var categoria_id := str(categoria.get("id", ""))
-			var encabezado := _crear_etiqueta("  " + str(categoria.get("nombre", categoria_id)))
-			encabezado.add_theme_color_override("font_color", Color("#D8C39D"))
-			_lista.add_child(encabezado)
-			var dones := _system.obtener_dones(categoria_id)
-			for don in dones:
-				var don_id := str(don.get("id", ""))
-				var estado := str(don.get("estado", "borrador"))
-				var texto_don := str(don.get("nombre", don_id))
-				if _es_admin:
-					texto_don += " · " + estado
-				var boton := _crear_boton(texto_don, func() -> void:
-					_seleccionar_don(don_id)
-				)
-				boton.alignment = HORIZONTAL_ALIGNMENT_LEFT
-				boton.toggle_mode = true
-				boton.button_group = _grupo_dones
-				boton.button_pressed = don_id == _don_id
-				boton.custom_minimum_size = Vector2(0, 25)
-				_lista.add_child(boton)
+			var dones_categoria := _system.obtener_dones(categoria_id)
+			if dones_categoria.is_empty():
+				continue
+			cantidad_dones += dones_categoria.size()
+			categorias_con_dones.append({
+				"nombre": str(categoria.get("nombre", categoria_id)),
+				"dones": dones_categoria
+			})
+		if categorias_con_dones.is_empty():
+			continue
+		if not solo_existentes:
+			var encabezado_tipo := _crear_etiqueta(str(tipo.get("nombre", tipo_id)).to_upper())
+			encabezado_tipo.add_theme_color_override("font_color", Color("#D8C39D"))
+			_lista.add_child(encabezado_tipo)
+		for grupo in categorias_con_dones:
+			if not solo_existentes:
+				var encabezado_categoria := _crear_etiqueta("  " + str(grupo.get("nombre", "")))
+				encabezado_categoria.add_theme_color_override("font_color", Color("#D8C39D"))
+				_lista.add_child(encabezado_categoria)
+			for don in grupo.get("dones", []):
+				_agregar_don_a_lista(don)
+	if cantidad_dones == 0:
+		_lista.add_child(_crear_etiqueta("No hay Dones registrados en el catálogo."))
+	elif solo_existentes:
+		var contador := _crear_etiqueta("%d Dones registrados" % cantidad_dones)
+		contador.add_theme_color_override("font_color", Color("#D8C39D"))
+		_lista.add_child(contador)
+
+
+func _agregar_don_a_lista(don: Dictionary) -> void:
+	var don_id := str(don.get("id", ""))
+	if don_id.is_empty():
+		return
+	var estado := str(don.get("estado", "borrador"))
+	var texto_don := str(don.get("nombre", don_id))
+	if _es_admin:
+		texto_don += " · " + estado
+	var boton := _crear_boton(texto_don, func() -> void:
+		_seleccionar_don(don_id)
+	)
+	boton.alignment = HORIZONTAL_ALIGNMENT_LEFT
+	boton.toggle_mode = true
+	boton.button_group = _grupo_dones
+	boton.button_pressed = don_id == _don_id
+	boton.custom_minimum_size = Vector2(0, 25)
+	_lista.add_child(boton)
 
 
 func _seleccionar_don(don_id: String) -> void:
@@ -293,7 +333,30 @@ func _refrescar_detalle() -> void:
 		_detalle.add_child(_crear_etiqueta("Nuevo Don"))
 	else:
 		_detalle.add_child(_crear_etiqueta("Editar Don · " + str(don.get("estado", ""))))
+		_crear_acciones_admin_personaje()
 	_crear_formulario(don)
+
+
+func _crear_acciones_admin_personaje() -> void:
+	_detalle.add_child(_crear_etiqueta("GESTIÓN DEL PERSONAJE ACTUAL"))
+	var personaje_activo := _system.tiene_personaje_activo()
+	_detalle.add_child(_crear_etiqueta(
+		"Personaje activo: listo para recibir Dones." if personaje_activo
+		else "No hay un personaje activo. Inicia una partida para conceder Dones."
+	))
+	var acciones := HBoxContainer.new()
+	acciones.add_theme_constant_override("separation", 6)
+	var conceder := _crear_boton("CONCEDER", func() -> void:
+		_system.admin_conceder(_don_id, "Concedido desde el panel Admin de Dones")
+	)
+	var retirar := _crear_boton("RETIRAR", func() -> void:
+		_system.admin_retirar(_don_id, "Retirado desde el panel Admin de Dones")
+	)
+	conceder.disabled = not personaje_activo
+	retirar.disabled = not personaje_activo
+	acciones.add_child(conceder)
+	acciones.add_child(retirar)
+	_detalle.add_child(acciones)
 
 
 func _crear_detalle_jugador(don: Dictionary) -> void:
@@ -379,16 +442,6 @@ func _crear_formulario(don: Dictionary) -> void:
 	_detalle.add_child(_crear_boton("Guardar definición", _guardar_definicion))
 	if not _don_id.is_empty():
 		_crear_editor_composicion(don)
-		var boton_conceder := _crear_boton("Conceder al personaje actual", func() -> void:
-			_system.admin_conceder(_don_id, "Concedido desde el panel Admin de Dones")
-		)
-		var boton_retirar := _crear_boton("Retirar del personaje actual", func() -> void:
-			_system.admin_retirar(_don_id, "Retirado desde el panel Admin de Dones")
-		)
-		boton_conceder.disabled = not _system.tiene_personaje_activo()
-		boton_retirar.disabled = not _system.tiene_personaje_activo()
-		_detalle.add_child(boton_conceder)
-		_detalle.add_child(boton_retirar)
 		_detalle.add_child(_crear_etiqueta("Historial administrativo"))
 		if _auditoria.is_empty():
 			_detalle.add_child(_crear_etiqueta("Cargando historial o sin cambios registrados."))
