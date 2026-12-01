@@ -201,8 +201,8 @@ func _refrescar() -> void:
 			boton_don.tooltip_text = nombre_don
 			rejilla_dones.add_child(boton_don)
 
-	if disponibles_total == 0:
-		contenido_grupos.add_child(_crear_etiqueta("No tienes Dones aprendidos en esta afinidad."))
+	if categorias.is_empty():
+		contenido_grupos.add_child(_crear_etiqueta("Esta afinidad todavía no tiene grupos."))
 
 	_actualizando = false
 	call_deferred("_ajustar_panel")
