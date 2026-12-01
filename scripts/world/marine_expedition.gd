@@ -47,9 +47,38 @@ func _construir_mapa() -> void:
 	while bool(_terrain_renderer.call("tiene_flush_pendiente")):
 		_terrain_renderer.call("procesar_flush", FLUSH_BATCH)
 		await get_tree().process_frame
+	_crear_limites_navegacion()
 	_mapa_listo = true
 	_configurar_barco()
 	print("MarineExpedition: mar preparado | celdas=", (MAP_RIGHT - MAP_LEFT) * (MAP_BOTTOM - MAP_TOP))
+
+
+func _crear_limites_navegacion() -> void:
+	var cuerpo := StaticBody2D.new()
+	cuerpo.name = "LimitesMar"
+	cuerpo.collision_layer = 1
+	cuerpo.collision_mask = 0
+	add_child(cuerpo)
+	var ancho := float((MAP_RIGHT - MAP_LEFT) * TILE_SIZE)
+	var alto := float((MAP_BOTTOM - MAP_TOP) * TILE_SIZE)
+	var centro := Vector2(
+		(float(MAP_LEFT + MAP_RIGHT) * 0.5) * TILE_SIZE,
+		(float(MAP_TOP + MAP_BOTTOM) * 0.5) * TILE_SIZE
+	)
+	_agregar_muro(cuerpo, "Oeste", Vector2(centro.x - ancho * 0.5 - 16.0, centro.y), Vector2(32.0, alto))
+	_agregar_muro(cuerpo, "Este", Vector2(centro.x + ancho * 0.5 + 16.0, centro.y), Vector2(32.0, alto))
+	_agregar_muro(cuerpo, "Norte", Vector2(centro.x, centro.y - alto * 0.5 - 16.0), Vector2(ancho, 32.0))
+	_agregar_muro(cuerpo, "Sur", Vector2(centro.x, centro.y + alto * 0.5 + 16.0), Vector2(ancho, 32.0))
+
+
+func _agregar_muro(padre: StaticBody2D, nombre: String, posicion: Vector2, tamano: Vector2) -> void:
+	var forma := CollisionShape2D.new()
+	forma.name = nombre
+	var rectangulo := RectangleShape2D.new()
+	rectangulo.size = tamano
+	forma.shape = rectangulo
+	forma.position = posicion
+	padre.add_child(forma)
 
 
 func _configurar_barco() -> void:
