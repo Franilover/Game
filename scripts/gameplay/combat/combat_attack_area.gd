@@ -53,11 +53,26 @@ func configurar(
 	_area.add_child(shape)
 	add_child(_area)
 
-
-	rotation = direccion.angle()
+	# El área se centra en el centro visible del sprite, pero solo ella rota
+	# hacia el objetivo. Así el desplazamiento vertical del personaje no gira
+	# junto con la dirección del golpe.
+	_area.position = _obtener_centro_sprite_local(atacante)
+	_area.rotation = direccion.angle()
+	shape.position = Vector2(8.0 + alcance * 0.5, 0.0)
 
 	_area.area_entered.connect(_al_entrar_area)
 	_area.body_entered.connect(_al_entrar_cuerpo)
+
+
+func _obtener_centro_sprite_local(actor: Node) -> Vector2:
+	if not is_instance_valid(actor):
+		return Vector2.ZERO
+	var sprite := actor.get_node_or_null("Visual/Sprite2D") as Sprite2D
+	if sprite == null:
+		sprite = actor.get_node_or_null("Sprite2D") as Sprite2D
+	if sprite == null:
+		return Vector2.ZERO
+	return to_local(sprite.global_position)
 
 
 func _physics_process(_delta: float) -> void:
