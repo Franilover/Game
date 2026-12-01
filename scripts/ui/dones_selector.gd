@@ -182,6 +182,7 @@ func _refrescar() -> void:
 	contenido_grupos.add_theme_constant_override("separation", 4)
 	scroll_dones.add_child(contenido_grupos)
 
+	var grupos_con_dones := 0
 	for categoria in categorias:
 		var categoria_id := str(categoria.get("id", ""))
 		var dones_grupo: Array[Dictionary] = []
@@ -192,15 +193,13 @@ func _refrescar() -> void:
 			if str(don.get("estado", "")) != "publicado":
 				continue
 			dones_grupo.append(don)
+		if dones_grupo.is_empty():
+			continue
+
+		grupos_con_dones += 1
 		var encabezado := _crear_etiqueta(str(categoria.get("nombre", "Grupo")))
 		encabezado.add_theme_font_size_override("font_size", 10)
 		contenido_grupos.add_child(encabezado)
-
-		if dones_grupo.is_empty():
-			var sin_dones := _crear_etiqueta("Sin Dones aprendidos")
-			sin_dones.add_theme_color_override("font_color", Color("#8F887A"))
-			contenido_grupos.add_child(sin_dones)
-			continue
 
 		var rejilla_dones := _crear_rejilla()
 		rejilla_dones.columns = COLUMNAS
@@ -218,8 +217,8 @@ func _refrescar() -> void:
 			boton_don.tooltip_text = nombre_don
 			rejilla_dones.add_child(boton_don)
 
-	if categorias.is_empty():
-		contenido_grupos.add_child(_crear_etiqueta("Esta afinidad todavía no tiene grupos."))
+	if grupos_con_dones == 0:
+		contenido_grupos.add_child(_crear_etiqueta("No tienes Dones aprendidos en esta afinidad."))
 
 	_actualizando = false
 	call_deferred("_ajustar_panel")
