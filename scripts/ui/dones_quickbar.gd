@@ -133,7 +133,7 @@ func _actualizar() -> void:
 		if textura != null:
 			_icono.texture = textura
 			_icono.visible = true
-	_boton.disabled = _system.obtener_cooldown_restante(str(don.get("id", ""))) > 0.0
+	_boton.disabled = _system.obtener_cooldown_restante(str(don.get("id", ""))) > 0.0 or not _system.don_equipado_pertenece_al_tipo_activo()
 
 
 func _presionar_don() -> void:
