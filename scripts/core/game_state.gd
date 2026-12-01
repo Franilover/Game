@@ -1568,7 +1568,7 @@ func obtener_configuracion_personaje() -> Dictionary:
 ## UUID estable del personaje jugable. No es auth.uid() ni active_save_id.
 ## Las partidas antiguas reciben uno durante _migrar_datos_partida().
 func obtener_personaje_instancia_id() -> String:
-	var personaje := obtener_configuracion_personaje()
+	var personaje: Dictionary = obtener_configuracion_personaje()
 	if personaje.is_empty():
 		return ""
 	var identidad := str(personaje.get("personaje_instancia_id", "")).strip_edges()
@@ -2162,7 +2162,7 @@ func _migrar_datos_partida(id: String, datos: Dictionary) -> Dictionary:
 		var flags: Dictionary = (flags_variant as Dictionary).duplicate(true) if flags_variant is Dictionary else {}
 		var personaje_variant: Variant = flags.get("personaje", {})
 		if personaje_variant is Dictionary and not (personaje_variant as Dictionary).is_empty():
-			var personaje := (personaje_variant as Dictionary).duplicate(true)
+			var personaje: Dictionary = (personaje_variant as Dictionary).duplicate(true)
 			var identidad := str(personaje.get("personaje_instancia_id", "")).strip_edges()
 			if not _es_uuid_personaje_valido(identidad):
 				personaje["personaje_instancia_id"] = _generar_uuid_personaje()
