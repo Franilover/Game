@@ -163,6 +163,24 @@ func guardar_asignacion(categoria_id: String, espacio: int, don_id: String = "")
 	)
 
 
+func aprender_don(don_id: String) -> void:
+	if _personaje_actual_id.is_empty():
+		operacion_completada.emit("aprender", false, "No hay personaje activo.")
+		return
+	if don_id.strip_edges().is_empty():
+		operacion_completada.emit("aprender", false, "No se seleccionó un Don.")
+		return
+	_solicitar_rpc(
+		"aprender",
+		"aprender_don_propio_v1",
+		{
+			"p_personaje_instancia_id": _personaje_actual_id,
+			"p_don_id": don_id
+		},
+		{"personaje_instancia_id": _personaje_actual_id}
+	)
+
+
 func admin_conceder(don_id: String, motivo: String = "") -> void:
 	if _personaje_actual_id.is_empty():
 		operacion_completada.emit("conceder", false, "No hay personaje activo.")
@@ -301,6 +319,9 @@ func _al_rpc_completado(clave: String, pendiente: Dictionary, datos: Variant) ->
 		"asignar":
 			operacion_completada.emit("asignar", true, "Asignación guardada.")
 			cargar_estado_personaje(str(contexto.get("personaje_instancia_id", "")))
+		"aprender":
+			operacion_completada.emit("aprender", true, "Don añadido a tu partida.")
+			cargar_estado_personaje(str(contexto.get("personaje_instancia_id", "")))
 		"conceder":
 			operacion_completada.emit("conceder", true, "Don concedido.")
 			cargar_estado_personaje(str(contexto.get("personaje_instancia_id", "")))
@@ -374,6 +395,6 @@ func _error_solicitud(clave: String, mensaje: String) -> void:
 		var partes := clave.split(":", false)
 		if partes.size() == 3 and _estado_pendiente.has(partes[2]):
 			_estado_pendiente.erase(partes[2])
-	if clave in ["asignar", "conceder", "retirar", "guardar_don", "guardar_composicion", "crear_categoria"]:
+	if clave in ["asignar", "aprender", "conceder", "retirar", "guardar_don", "guardar_composicion", "crear_categoria"]:
 		operacion_completada.emit(clave, false, mensaje)
 	error_repositorio.emit("DonesRepository · " + clave + ": " + mensaje)
