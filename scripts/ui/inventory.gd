@@ -440,18 +440,19 @@ func _actualizar_admin_tab() -> void:
 	var boton_admin: Button = $Window/Margin/Column/TabButtons/Admin
 	var admin_tab := get_node_or_null("Window/Margin/Column/Tabs/Admin") as AdminInventory
 	var jugador := _player
-	var es_admin := false
-	var datos_variant: Variant = GameState.obtener_configuracion_personaje_admin()
-	if datos_variant is Dictionary:
-		es_admin = str((datos_variant as Dictionary).get("rol", "explorador")).to_lower() == "admin"
-	boton_admin.visible = es_admin and not _modo_historia
+	var cuenta_autenticada := GarliaAuth.esta_autenticado()
+	var es_admin := GarliaAuth.es_admin()
+	var mostrar := cuenta_autenticada and not _modo_historia
+	boton_admin.visible = mostrar
 	if not is_instance_valid(admin_tab):
 		push_warning("Inventario: no se encontró la pestaña Admin; se omite su actualización.")
 		return
-	admin_tab.visible = es_admin and not _modo_historia
-	if not es_admin and $Window/Margin/Column/Tabs.current_tab == 4:
+	admin_tab.visible = mostrar
+	if not mostrar and $Window/Margin/Column/Tabs.current_tab == 4:
 		$Window/Margin/Column/Tabs.current_tab = 0
-	if es_admin:
+	if mostrar:
+		# Las cuentas normales entran a la pestaña en modo Dones; AdminInventory
+		# oculta internamente las demás herramientas y conserva el editor para admins.
 		admin_tab.abrir(jugador)
 
 
