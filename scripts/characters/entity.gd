@@ -106,7 +106,11 @@ func take_damage(cantidad: int, origen: String = "desconocido") -> int:
 	if not _debe_aceptar_danio() or not is_alive:
 		return 0
 
-	var dano_real := vital_state.recibir_danio(cantidad)
+	var dano_aplicado := maxi(cantidad, 0)
+	var dones_system := get_node_or_null("/root/DonesSystem")
+	if is_instance_valid(dones_system) and dones_system.has_method("modificar_danio_recibido"):
+		dano_aplicado = int(dones_system.call("modificar_danio_recibido", self, dano_aplicado))
+	var dano_real := vital_state.recibir_danio(dano_aplicado)
 	if dano_real <= 0:
 		return 0
 
