@@ -64,9 +64,7 @@ func _obtener_color(colision: Node) -> Color:
 		var nombre := str(padre.name).to_lower()
 		if nombre.contains("hurtbox"):
 			return COLOR_HURTBOX
-		if nombre.contains("hitbox"):
-			return COLOR_ATAQUE
-		if padre.get_parent() is CombatProjectile:
+		if nombre.contains("hitbox") or nombre.contains("projectile"):
 			return COLOR_ATAQUE
 		return COLOR_AREA
 	return COLOR_CUERPO
