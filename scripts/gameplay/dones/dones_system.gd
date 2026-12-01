@@ -681,6 +681,17 @@ func _al_catalogo_cargado(catalogo: Dictionary) -> void:
 		var categorias := obtener_categorias(_tipo_activo_id)
 		if not categorias.is_empty():
 			_categoria_activa_id = str(categorias[0].get("id", ""))
+	if is_instance_valid(_player) and not _personaje_instancia_id.is_empty() and _repository != null:
+		var personaje := GameState.obtener_configuracion_personaje()
+		var especie_variant: Variant = personaje.get("especie", {})
+		var especie_id := ""
+		if especie_variant is Dictionary:
+			especie_id = str((especie_variant as Dictionary).get("id", (especie_variant as Dictionary).get("clave", "")))
+		_repository.registrar_personaje(
+			_personaje_instancia_id,
+			str(personaje.get("nombre", _player.personaje_nombre)),
+			especie_id
+		)
 	catalogo_actualizado.emit()
 	estado_actualizado.emit()
 
