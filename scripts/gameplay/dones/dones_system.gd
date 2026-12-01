@@ -309,6 +309,7 @@ func _notification(what: int) -> void:
 	if what == NOTIFICATION_WM_CLOSE_REQUEST or what == NOTIFICATION_WM_GO_BACK_REQUEST or what == NOTIFICATION_APPLICATION_PAUSED:
 		cancelar_canalizacion()
 		limpiar_efectos_temporales()
+		limpiar_efectos_temporales()
 
 
 func _registrar_efectos_base() -> void:
