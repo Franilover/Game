@@ -238,7 +238,7 @@ func _crear_formulario(don: Dictionary) -> void:
 		"cambio_categoria": true, "objetivo_perdido": true,
 		"condiciones_perdidas": true, "cancelacion_manual": true
 	})), 3)
-	_campos["persistencia"] = _agregar_texto("Persistencia · JSON", _json_texto(don.get("persistencia", {})), 2)
+	_campos["persistencia"] = _agregar_texto("Persistencia · JSON", _json_texto(don.get("persistencia", {"politica": "reemplazar", "max_instancias": 1, "alcance": "objetivo"})), 2)
 	_campos["requisitos_aprendizaje"] = _agregar_texto("Requisitos de aprendizaje · JSON", _json_texto(don.get("requisitos_aprendizaje", {})), 2)
 	_campos["comportamiento_especial"] = _agregar_linea("Comportamiento especial (ID Godot)", str(don.get("comportamiento_especial", "")))
 	var especiales := _system.obtener_comportamientos_especiales()
@@ -294,8 +294,14 @@ func _crear_editor_composicion(don: Dictionary) -> void:
 	cantidad.min_value = 1
 	cantidad.max_value = 999
 	cantidad.value = 10
+	var duracion := SpinBox.new()
+	duracion.min_value = 1
+	duracion.max_value = 600
+	duracion.value = 5
 	_detalle.add_child(efectos_selector)
 	_detalle.add_child(cantidad)
+	_detalle.add_child(_crear_etiqueta("Duración en segundos (si aplica)"))
+	_detalle.add_child(duracion)
 	_detalle.add_child(_crear_boton("Añadir efecto", func() -> void:
 		if efectos_selector.item_count == 0:
 			_estado.text = "No hay efectos registrados."
@@ -303,14 +309,19 @@ func _crear_editor_composicion(don: Dictionary) -> void:
 		var clave := str(efectos_selector.get_item_metadata(efectos_selector.selected))
 		var modalidad_actual := _metadata_seleccionada(_campos.get("modalidad"))
 		var destino: Dictionary = {"tipo": "objetivo"} if clave == "danio_directo" else {"tipo": "jugador"}
+		var parametros: Dictionary = {"cantidad": int(cantidad.value)}
+		var duracion_config: Dictionary = {}
+		if clave == "escudo_temporal":
+			parametros = {"reduccion_porcentaje": mini(int(cantidad.value), 90)}
+			duracion_config = {"segundos": float(duracion.value)}
 		if modalidad_actual == "area" and clave == "danio_directo":
 			destino = {"tipo": "area", "centro": "jugador", "radio": 96.0}
 		_composicion.append({
 			"efecto_clave": clave,
 			"orden": _composicion.size(),
-			"parametros": {"cantidad": int(cantidad.value)},
+			"parametros": parametros,
 			"objetivo": destino,
-			"duracion": {}
+			"duracion": duracion_config
 		})
 		_composicion_modificada = true
 		_refrescar_detalle()
