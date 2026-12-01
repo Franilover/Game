@@ -13,7 +13,7 @@ var _supabase_client: GarliaSupabaseClient
 var _game_state: GameStateService
 var _tipo_zona_actual: String = ""
 @onready var _panel: PanelContainer = $Centro/PanelReinos
-@onready var _lista: VBoxContainer = $Centro/PanelReinos/Margen/Contenido/Destinos
+@onready var _lista: VBoxContainer = $Centro/PanelReinos/Margen/Contenido/DestinosScroll/Destinos
 
 
 func _ready() -> void:
@@ -114,7 +114,8 @@ func _reconstruir_destinos() -> void:
 func _agregar_destino(clave: String, nombre: String, categoria: String, actual: bool) -> void:
 	var boton := Button.new()
 	boton.text = nombre
-	boton.custom_minimum_size = Vector2(292.0, 42.0)
+	boton.custom_minimum_size = Vector2(0.0, 42.0)
+	boton.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	boton.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	boton.disabled = actual
 	boton.focus_mode = Control.FOCUS_ALL
