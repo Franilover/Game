@@ -135,6 +135,11 @@ func _probar_efectos_temporales(errores: Array[String]) -> void:
 	var otro_danio_real := otro_jugador.take_damage(8, "prueba_escudo_global")
 	if otro_danio_real != 6 or otra_salud_antes - otro_jugador.health != 6:
 		errores.append("El escudo global no redujo el daño real de otra entidad.")
+	if not DonesSystem._registrar_efecto_temporal(jugador, don, 0.25, 60.0, configuracion_global):
+		errores.append("No se pudo preparar el efecto temporal para la prueba de suspensión.")
+	DonesSystem._notification(NOTIFICATION_APPLICATION_PAUSED)
+	if DonesSystem.modificar_danio_recibido(otro_jugador, 8) != 8:
+		errores.append("Los efectos temporales no se limpiaron al suspender la aplicación.")
 	DonesSystem.limpiar_efectos_temporales()
 	otro_jugador.queue_free()
 	jugador.queue_free()
