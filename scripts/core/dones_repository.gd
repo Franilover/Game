@@ -17,6 +17,7 @@ const TABLAS_CATALOGO := {
 }
 
 var _client: GarliaSupabaseClient = null
+var _auth: GarliaAuth = null
 var _requests: Dictionary = {}
 var _catalogo: Dictionary = {
 	"tipos": [],
@@ -36,11 +37,26 @@ func _ready() -> void:
 
 func _configurar_cliente() -> void:
 	_client = get_node_or_null("/root/SupabaseClient") as GarliaSupabaseClient
-	if _client == null:
-		error_repositorio.emit("DonesRepository: SupabaseClient no está disponible.")
+	_auth = get_node_or_null("/root/GarliaAuth") as GarliaAuth
+	if _client == null or _auth == null:
+		error_repositorio.emit("DonesRepository: faltan SupabaseClient o GarliaAuth.")
 		return
 	if not _client.request_completed.is_connected(_al_request_completed):
 		_client.request_completed.connect(_al_request_completed)
+	if not _auth.login_succeeded.is_connected(_al_login_succeeded):
+		_auth.login_succeeded.connect(_al_login_succeeded)
+	if not _auth.session_restored.is_connected(_al_session_restored):
+		_auth.session_restored.connect(_al_session_restored)
+	if _auth.esta_autenticado():
+		call_deferred("cargar_catalogo")
+
+
+func _al_login_succeeded(_perfil: Dictionary) -> void:
+	cargar_catalogo()
+
+
+func _al_session_restored() -> void:
+	cargar_catalogo()
 
 
 func obtener_catalogo() -> Dictionary:
@@ -52,9 +68,9 @@ func obtener_personaje_actual_id() -> String:
 
 
 func cargar_catalogo() -> void:
-	if _client == null:
+	if _client == null or _auth == null:
 		_configurar_cliente()
-	if _client == null:
+	if _client == null or _auth == null or not _auth.esta_autenticado():
 		return
 	_catalogo_pendiente = TABLAS_CATALOGO.size()
 	for clave_variant in TABLAS_CATALOGO:
