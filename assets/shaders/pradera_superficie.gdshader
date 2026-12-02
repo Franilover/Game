@@ -5,6 +5,8 @@ shader_type canvas_item;
 // El patrón usa un origen de mundo fijo por DisplayLayer para continuar entre tiles y chunks, independiente de la cámara.
 varying vec2 posicion_local;
 uniform vec2 origen_mundo = vec2(0.0);
+uniform vec4 pisadas[8];
+uniform int cantidad_pisadas = 0;
 
 uniform float escala_mancha : hint_range(0.004, 0.05, 0.001) = 0.014;
 uniform float intensidad : hint_range(0.0, 0.22, 0.005) = 0.11;
@@ -54,6 +56,21 @@ void fragment() {
 	vec3 tinte = mix(verde_sombra, verde_sol, zona_color);
 	base.rgb *= mix(vec3(1.0), tinte, variacion_color);
 	base.rgb = clamp(base.rgb, vec3(0.0), vec3(1.0));
+
+	// Pisadas efímeras: huellas discretas integradas en el propio shader del suelo.
+	float marca_pisada = 0.0;
+	for (int i = 0; i < 8; i++) {
+		if (i >= cantidad_pisadas) { break; }
+		vec4 pisada = pisadas[i];
+		vec2 diferencia = mundo_pixel - pisada.xy;
+		float coseno = cos(pisada.w);
+		float seno = sin(pisada.w);
+		vec2 local = vec2(coseno * diferencia.x + seno * diferencia.y, -seno * diferencia.x + coseno * diferencia.y);
+		float forma = 1.0 - smoothstep(0.72, 1.0, length(vec2(local.x / 2.4, local.y / 4.4)));
+		float vigencia = 1.0 - smoothstep(0.0, 1.6, pisada.z);
+		marca_pisada = max(marca_pisada, forma * vigencia);
+	}
+	base.rgb = mix(base.rgb, base.rgb * vec3(0.70, 0.78, 0.66), marca_pisada * 0.14);
 
 	// La transparencia original del atlas se conserva en los bordes DualTileMap.
 	COLOR = base;
