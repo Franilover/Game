@@ -37,7 +37,7 @@ static func mostrar(panel: Control, fondo: CanvasItem = null) -> void:
 		tween.tween_property(fondo, "modulate:a", alpha_fondo, DURACION_ENTRADA)
 
 
-static func ocultar(panel: Control, fondo: CanvasItem = null, raiz: Control = null) -> void:
+static func ocultar(panel: Control, fondo: CanvasItem = null, raiz: Control = null, al_finalizar: Callable = Callable()) -> void:
 	if not is_instance_valid(panel):
 		if is_instance_valid(raiz):
 			raiz.hide()
@@ -56,7 +56,7 @@ static func ocultar(panel: Control, fondo: CanvasItem = null, raiz: Control = nu
 	if is_instance_valid(fondo):
 		tween.tween_property(fondo, "modulate:a", 0.0, DURACION_SALIDA)
 	tween.set_parallel(false)
-	tween.tween_callback(_finalizar_ocultacion.bind(panel, fondo, raiz))
+	tween.tween_callback(_finalizar_ocultacion.bind(panel, fondo, raiz, al_finalizar))
 
 
 static func _guardar_estado_base(nodo: CanvasItem) -> void:
@@ -78,7 +78,7 @@ static func _nuevo_tween(nodo: Node) -> Tween:
 	return tween
 
 
-static func _finalizar_ocultacion(panel: Control, fondo: CanvasItem, raiz: Control) -> void:
+static func _finalizar_ocultacion(panel: Control, fondo: CanvasItem, raiz: Control, al_finalizar: Callable) -> void:
 	if is_instance_valid(panel):
 		panel.hide()
 		panel.scale = panel.get_meta("menu_motion_scale", Vector2.ONE)
@@ -89,3 +89,5 @@ static func _finalizar_ocultacion(panel: Control, fondo: CanvasItem, raiz: Contr
 		fondo.modulate.a = float(fondo.get_meta("menu_motion_alpha", 1.0))
 	if is_instance_valid(raiz):
 		raiz.hide()
+	if al_finalizar.is_valid():
+		al_finalizar.call()
