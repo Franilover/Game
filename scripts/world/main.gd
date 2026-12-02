@@ -576,7 +576,6 @@ func iniciar_arena_garumi(garumi: Node, jugador: Node) -> void:
 	_garumi_combat_arena.set_script(GARUMI_COMBAT_ARENA_SCRIPT)
 	add_child(_garumi_combat_arena)
 	_garumi_combat_arena.call("iniciar", jugador, garumi)
-	_ultima_posicion_camara = Vector2.INF
 	_seguir_jugador()
 	print("Main: arena de combate iniciada; cámara fijada y perímetro activado.")
 
