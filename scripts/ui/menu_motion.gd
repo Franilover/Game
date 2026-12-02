@@ -26,10 +26,12 @@ static func mostrar(panel: Control, fondo: CanvasItem = null) -> void:
 	panel.position = posicion + Vector2(0.0, DESPLAZAMIENTO_Y)
 	panel.modulate.a = 0.0
 	var tween := _nuevo_tween(panel)
+	var puede_desplazar := not (panel.get_parent() is Container)
 	tween.set_parallel(true)
 	tween.set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 	tween.tween_property(panel, "scale", escala, DURACION_ENTRADA)
-	tween.tween_property(panel, "position", posicion, DURACION_ENTRADA)
+	if puede_desplazar:
+		tween.tween_property(panel, "position", posicion, DURACION_ENTRADA)
 	tween.tween_property(panel, "modulate:a", opacidad, DURACION_ENTRADA)
 	if is_instance_valid(fondo):
 		var alpha_fondo := float(fondo.get_meta("menu_motion_alpha", fondo.modulate.a))
@@ -48,10 +50,12 @@ static func ocultar(panel: Control, fondo: CanvasItem = null, raiz: Control = nu
 	var escala: Vector2 = panel.get_meta("menu_motion_scale", Vector2.ONE)
 	var posicion: Vector2 = panel.get_meta("menu_motion_position", panel.position)
 	var tween := _nuevo_tween(panel)
+	var puede_desplazar := not (panel.get_parent() is Container)
 	tween.set_parallel(true)
 	tween.set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN)
 	tween.tween_property(panel, "scale", escala * ESCALA_SALIDA, DURACION_SALIDA)
-	tween.tween_property(panel, "position", posicion + Vector2(0.0, 4.0), DURACION_SALIDA)
+	if puede_desplazar:
+		tween.tween_property(panel, "position", posicion + Vector2(0.0, 4.0), DURACION_SALIDA)
 	tween.tween_property(panel, "modulate:a", 0.0, DURACION_SALIDA)
 	if is_instance_valid(fondo):
 		tween.tween_property(fondo, "modulate:a", 0.0, DURACION_SALIDA)
