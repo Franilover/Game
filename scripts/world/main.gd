@@ -5,7 +5,7 @@ extends Node2D
 
 var _player: Player = null
 var _camera: Camera2D = null
-var _ultima_posicion_camara: Vector2 = Vector2.INF
+@export_range(8.0, 28.0, 1.0) var camera_follow_response: float = 18.0
 @onready var _input_router: GameplayInputRouter = $Systems/GameplayInputRouter
 
 @onready var _hud: HUD = $UI/HUD
@@ -222,7 +222,7 @@ func _process(delta: float) -> void:
 		if camara_en_escena != null:
 			_camera = camara_en_escena
 			_configurar_camara()
-	_seguir_jugador()
+	_seguir_jugador(delta)
 
 	_reino_descubrimiento_elapsed += delta
 	if _reino_descubrimiento_elapsed >= 0.5:
@@ -522,7 +522,6 @@ func _configurar_camara() -> void:
 	_camera.anchor_mode = Camera2D.ANCHOR_MODE_DRAG_CENTER
 	_camera.offset = Vector2.ZERO
 	_camera.position_smoothing_enabled = false
-	_ultima_posicion_camara = Vector2.INF
 	_camera.drag_horizontal_enabled = false
 	_camera.drag_vertical_enabled = false
 	var tipo_zona: String = str(_zone_manager.obtener_tipo_actual()) if is_instance_valid(_zone_manager) else ""
@@ -544,23 +543,27 @@ func _configurar_camara() -> void:
 		_camera.limit_enabled = false
 	_camera.make_current()
 
-	_seguir_jugador()
+	_seguir_jugador(0.0)
 
 
-func _seguir_jugador() -> void:
+func _seguir_jugador(delta: float = 0.0) -> void:
 	if _player == null or _camera == null:
 		return
+
+	var objetivo: Vector2 = _player.global_position
 	if is_instance_valid(_garumi_combat_arena) and _garumi_combat_arena.call("esta_activa"):
-		_camera.global_position = _garumi_combat_arena.call("obtener_centro")
-		_ultima_posicion_camara = _camera.global_position
+		objetivo = _garumi_combat_arena.call("obtener_centro")
+
+	# Al inicializar o cambiar de zona se posiciona de inmediato para evitar
+	# recorrer visualmente la distancia entre dos escenas. Durante el juego,
+	# la respuesta exponencial suaviza el seguimiento sin depender del FPS.
+	if delta <= 0.0:
+		_camera.global_position = objetivo
 		return
 
-	var posicion: Vector2 = _player.global_position
-	if posicion == _ultima_posicion_camara:
-		return
-
-	_camera.global_position = posicion
-	_ultima_posicion_camara = posicion
+	var respuesta := maxf(camera_follow_response, 0.01)
+	var factor := 1.0 - exp(-respuesta * delta)
+	_camera.global_position = _camera.global_position.lerp(objetivo, factor)
 
 
 func iniciar_arena_garumi(garumi: Node, jugador: Node) -> void:
