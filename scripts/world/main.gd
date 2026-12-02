@@ -604,7 +604,6 @@ func terminar_arena_garumi(garumi: Node = null) -> void:
 	if is_instance_valid(_garumi_combat_arena):
 		_garumi_combat_arena.call("terminar")
 	_garumi_combat_arena = null
-	_ultima_posicion_camara = Vector2.INF
 	_seguir_jugador()
 	print("Main: arena de combate cerrada; cámara liberada.")
 
