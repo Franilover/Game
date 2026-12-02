@@ -8,7 +8,7 @@ const ESCALA_ENTRADA := 0.965
 const ESCALA_SALIDA := 0.985
 const DESPLAZAMIENTO_Y := 7.0
 const DURACION_RESPIRACION := 2.4
-const OPACIDAD_REPOSO := 0.985
+const OPACIDAD_REPOSO := 0.97
 
 
 static func mostrar(panel: Control, fondo: CanvasItem = null) -> void:
