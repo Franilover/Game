@@ -3,6 +3,7 @@ class_name DonesSelectorView
 ## Selector único: permite equipar un solo Don entre todas las afinidades.
 
 const PIXEL_UI_THEME: Script = preload("res://scripts/ui/pixel_ui_theme.gd")
+const MENU_MOTION: Script = preload("res://scripts/ui/menu_motion.gd")
 const TAM_ICONO := Vector2(30.0, 30.0)
 const COLUMNAS := 3
 
@@ -83,6 +84,7 @@ func _mostrar() -> void:
 	if not is_instance_valid(_system):
 		return
 	visible = true
+	MENU_MOTION.mostrar(_panel)
 	add_to_group("modal_ui")
 	_refrescar()
 
@@ -92,7 +94,10 @@ func cerrar() -> void:
 
 
 func _cerrar() -> void:
-	visible = false
+	if is_instance_valid(_panel) and _panel.visible:
+		MENU_MOTION.ocultar(_panel)
+	else:
+		visible = false
 	remove_from_group("modal_ui")
 
 
