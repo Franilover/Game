@@ -771,6 +771,8 @@ func _reanudar_expedicion_mar() -> void:
 
 
 func iniciar_expedicion_mar() -> bool:
+	# Acceso suspendido temporalmente mientras se rehace la navegación y el agua.
+	return false
 	if _transicionando or tipo_actual not in [TIPO_REINO_TORRES, "reino:froslia"]:
 		return false
 	if not ResourceLoader.exists(EXPEDICION_MAR_PATH):
