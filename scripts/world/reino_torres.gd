@@ -5,6 +5,7 @@ signal destino_viaje_solicitado(destino_id: String)
 
 const TORRES_ART_ROOT := "res://assets/art/kingdom/torres"
 const TORRES_PIXEL_ART := preload("res://scripts/world/torres_pixel_art.gd")
+const WORLD_SPRITE_OCCLUSION_SCRIPT := preload("res://scripts/world/world_sprite_occlusion.gd")
 const ARBOL_PROP_TEXTURE: Texture2D = preload("res://assets/art/props/Árbol.png")
 const MUEBLE_CAMA: Texture2D = preload("res://assets/art/kingdom/Torres/Edificios/Muebles/cama.png")
 const MUEBLE_MESA: Texture2D = preload("res://assets/art/kingdom/Torres/Edificios/Muebles/mesa.png")
@@ -269,6 +270,18 @@ func _ready() -> void:
 
 
 
+func _crear_sistema_occlusion_sprites() -> void:
+	# Los edificios y árboles se desvanecen cuando el jugador cruza su franja posterior.
+	# Cualquier Sprite2D del mundo puede incorporarse al grupo world_sprite_occluders.
+	var sistema := WORLD_SPRITE_OCCLUSION_SCRIPT.new() as Node
+	if not is_instance_valid(sistema):
+		return
+	sistema.name = "WorldSpriteOcclusion"
+	add_child(sistema)
+	if sistema.has_method("configurar"):
+		sistema.call("configurar", _jugador)
+
+
 func _registrar_pozos_agua() -> void:
 	# El pozo de la plaza conserva su sprite de escena; añadimos un objetivo
 	# independiente para no alterar su textura ni sus colisiones.
@@ -371,8 +384,8 @@ func _validar_edificios_en_escena() -> void:
 		for nodo in grupo.find_children("*", "Sprite2D", true, false):
 			var sprite := nodo as Sprite2D
 			if is_instance_valid(sprite) and sprite.texture != null:
+				sprite.add_to_group("world_sprite_occluders")
 				sprite_encontrado = true
-				break
 		if not sprite_encontrado:
 			push_error("ReinoTorres: falta el Sprite2D editable del edificio: " + edificio_id)
 
@@ -679,6 +692,9 @@ func _cargar_arboles_pixelart() -> void:
 		var limites := _limites_de_poligono(tronco).merge(_limites_de_poligono(copa))
 		var textura: Texture2D = ARBOL_PROP_TEXTURE
 		_agregar_sprite_pixelart("Pixel_" + String(prefijo), textura, limites, maxi(tronco.z_index, copa.z_index))
+		var sprite_arbol := get_node_or_null(NodePath("Pixel_" + String(prefijo))) as Sprite2D
+		if is_instance_valid(sprite_arbol):
+			sprite_arbol.add_to_group("world_sprite_occluders")
 		tronco.visible = false
 		copa.visible = false
 
