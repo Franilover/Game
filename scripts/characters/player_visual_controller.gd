@@ -8,8 +8,8 @@ const EQUIPMENT_ANIMATOR_SCRIPT: Script = preload("res://scripts/characters/play
 const ITEM_ICON_RESOLVER_SCRIPT: Script = preload("res://scripts/ui/item_icon_resolver.gd")
 const CHARACTER_APPEARANCE_SCRIPT: Script = preload("res://scripts/characters/character_appearance.gd")
 const SHARED_ASSET_LIBRARY: Script = preload("res://scripts/shared/assets/shared_asset_library.gd")
-const WALK_FRONT_FRAME_SIZE := Vector2i(48, 48)
-const WALK_FRONT_FRAME_COUNT := 4
+const WALK_FRONT_FRAME_SIZE := Vector2i(32, 48)
+const WALK_FRONT_FRAME_COUNT := 6
 const WALK_FRONT_FPS := 8.0
 const WALK_FRONT_SHEET_PATH := "res://assets/art/kingdom/Torres/Personajes/customization/animaciones/Caminando_Frente-sheet.png"
 
