@@ -14,6 +14,7 @@ var _sprites: Array[Sprite2D] = []
 var _opacidad_original: Dictionary = {}
 
 func configurar(jugador: Node2D = null) -> void:
+	add_to_group("world_sprite_occlusion_manager")
 	_jugador = jugador
 	for nodo in get_tree().get_nodes_in_group("world_sprite_occluders"):
 		registrar_sprite(nodo as Sprite2D)
