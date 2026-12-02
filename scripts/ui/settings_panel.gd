@@ -5,6 +5,7 @@ signal closed
 
 const PIXEL_UI_THEME = preload("res://scripts/ui/pixel_ui_theme.gd")
 const MENU_LAYOUT = preload("res://scripts/ui/menu_layout.gd")
+const MENU_MOTION = preload("res://scripts/ui/menu_motion.gd")
 const CONTROLES := [
 	{"label": "Moverse", "keys": "W · A · S · D / FLECHAS"},
 	{"label": "Correr", "keys": "CTRL"},
@@ -26,6 +27,8 @@ const CONTROLES := [
 ]
 var _panel: Panel
 var _center: CenterContainer
+var _overlay: ColorRect
+var _cerrando := false
 
 
 func _ready() -> void:
@@ -38,14 +41,15 @@ func _ready() -> void:
 	get_viewport().size_changed.connect(_ajustar_panel_a_pantalla)
 	_ajustar_panel_a_pantalla()
 	MENU_LAYOUT.vigilar_panel_centrado(_panel, 16.0)
+	MENU_MOTION.mostrar(_panel, _overlay)
 
 
 func _construir_interfaz() -> void:
-	var overlay := ColorRect.new()
-	overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	overlay.color = Color(0.02, 0.015, 0.01, 0.82)
-	overlay.mouse_filter = Control.MOUSE_FILTER_STOP
-	add_child(overlay)
+	_overlay = ColorRect.new()
+	_overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_overlay.color = Color(0.02, 0.015, 0.01, 0.82)
+	_overlay.mouse_filter = Control.MOUSE_FILTER_STOP
+	add_child(_overlay)
 
 	_center = CenterContainer.new()
 	_center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -57,8 +61,6 @@ func _construir_interfaz() -> void:
 	_panel.custom_minimum_size = Vector2(620.0, 490.0)
 	_panel.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	_panel.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	# El contenedor centra el panel usando el rectángulo real del viewport.
-	# Evita offsets negativos calculados sobre un Control todavía sin tamaño.
 	_center.add_child(_panel)
 
 	var margen := MarginContainer.new()
@@ -155,12 +157,17 @@ func _ajustar_panel_a_pantalla() -> void:
 
 
 func _cerrar() -> void:
+	if _cerrando:
+		return
+	_cerrando = true
+	MENU_MOTION.ocultar(_panel, _overlay, null, Callable(self, "_emitir_cerrado"))
+
+
+func _emitir_cerrado() -> void:
 	closed.emit()
 
 
 func _obtener_audio_settings() -> Node:
-	# Resolver el autoload por ruta evita depender de que el editor haya
-	# refrescado la lista de autoloads al cambiar de rama.
 	return get_node_or_null("/root/AudioSettings")
 
 
@@ -192,9 +199,7 @@ func _agregar_control_volumen(contenedor: VBoxContainer, titulo: String, bus: St
 	porcentaje.text = str(roundi(deslizador.value)) + "%"
 	fila.add_child(porcentaje)
 
-	deslizador.value_changed.connect(
-		_on_volumen_cambiado.bind(bus, porcentaje)
-	)
+	deslizador.value_changed.connect(_on_volumen_cambiado.bind(bus, porcentaje))
 
 
 func _on_volumen_cambiado(valor: float, bus: String, etiqueta: Label) -> void:
@@ -238,4 +243,3 @@ func _obtener_texto_atajos(accion: String) -> String:
 	if nombres.is_empty():
 		return "No asignado"
 	return " / ".join(nombres)
-
