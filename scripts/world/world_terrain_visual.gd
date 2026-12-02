@@ -122,6 +122,7 @@ var _cell_bioma: Dictionary = {}
 var _cell_zone: Dictionary = {}
 var _cell_layer_key: Dictionary = {}
 var _variation_layers_by_bioma: Dictionary = {}
+var _pisadas_superficie: Array[Vector4] = []
 var _variation_tilesets_by_bioma: Dictionary = {}
 var _batch_active: bool = false
 # TileMapDual captura las reglas del TileSet en TerrainDual. Al añadir un
@@ -557,6 +558,7 @@ func _crear_capa_terreno(zone: int) -> TileMapDual:
 	layer.rendering_quadrant_size = 16
 	layer.tile_set = tile_set
 	add_child(layer)
+	_aplicar_pisadas_a_material(layer.display_material, PackedVector4Array())
 
 	_layers_by_zone[clave] = layer
 	_next_source_id_by_zone[clave] = 0
@@ -1020,6 +1022,50 @@ func obtener_diagnostico() -> Dictionary:
 
 func _ready() -> void:
 	_registrar_debug()
+
+
+func _process(delta: float) -> void:
+	if Engine.is_editor_hint() or _pisadas_superficie.is_empty():
+		return
+	var cambio := false
+	for indice in range(_pisadas_superficie.size() - 1, -1, -1):
+		var pisada := _pisadas_superficie[indice]
+		pisada.z += delta
+		if pisada.z >= 1.6:
+			_pisadas_superficie.remove_at(indice)
+		else:
+			_pisadas_superficie[indice] = pisada
+		cambio = true
+	if cambio:
+		_actualizar_uniformes_pisadas()
+
+
+func registrar_pisada(posicion_global: Vector2, direccion: Vector2, lado: float = 1.0) -> void:
+	var rumbo := direccion.normalized() if direccion.length_squared() > 0.01 else Vector2.DOWN
+	var lateral := Vector2(-rumbo.y, rumbo.x) * lado * 2.2
+	_pisadas_superficie.append(Vector4(posicion_global.x + lateral.x, posicion_global.y + lateral.y, 0.0, rumbo.angle()))
+	while _pisadas_superficie.size() > 8:
+		_pisadas_superficie.remove_at(0)
+	_actualizar_uniformes_pisadas()
+
+
+func _actualizar_uniformes_pisadas() -> void:
+	var datos := PackedVector4Array()
+	for pisada in _pisadas_superficie:
+		datos.append(pisada)
+	for clave_variant in _layers_by_zone.keys():
+		var layer := _layers_by_zone[clave_variant] as TileMapDual
+		if not is_instance_valid(layer):
+			continue
+		_aplicar_pisadas_a_material(layer.display_material, datos)
+
+
+func _aplicar_pisadas_a_material(material: Material, datos: PackedVector4Array) -> void:
+	var shader_material := material as ShaderMaterial
+	if not is_instance_valid(shader_material):
+		return
+	shader_material.set_shader_parameter("pisadas", datos)
+	shader_material.set_shader_parameter("cantidad_pisadas", datos.size())
 
 
 func _tiene_flush_base_pendiente() -> bool:
