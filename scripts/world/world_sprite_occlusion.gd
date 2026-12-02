@@ -6,8 +6,8 @@ class_name WorldSpriteOcclusion
 
 @export_range(0.1, 1.0, 0.05) var opacidad_oculta: float = 0.38
 @export_range(1.0, 16.0, 0.5) var velocidad_transicion: float = 8.0
-@export_range(0.0, 0.5, 0.01) var inicio_frontal: float = 0.62
-@export_range(0.0, 32.0, 1.0) var extension_suelo: float = 10.0
+@export_range(0.0, 0.5, 0.01) var inicio_zona_trasera: float = 0.08
+@export_range(0.5, 1.0, 0.01) var fin_zona_trasera: float = 0.72
 
 var _jugador: Node2D = null
 var _sprites: Array[Sprite2D] = []
@@ -49,11 +49,12 @@ func _opacidad_objetivo(sprite: Sprite2D) -> float:
 	if rect_local.size.x <= 0.0 or rect_local.size.y <= 0.0:
 		return opacidad_base
 	var limites_globales: Rect2 = sprite.get_global_transform() * rect_local
-	var inicio_y := limites_globales.position.y + limites_globales.size.y * inicio_frontal
-	var alto_zona := limites_globales.position.y + limites_globales.size.y - inicio_y
+	var inicio_y := limites_globales.position.y + limites_globales.size.y * inicio_zona_trasera
+	var fin_y := limites_globales.position.y + limites_globales.size.y * fin_zona_trasera
+	var alto_zona := maxf(fin_y - inicio_y, 0.0)
 	var zona_trasera := Rect2(
 		Vector2(limites_globales.position.x + limites_globales.size.x * 0.04, inicio_y),
-		Vector2(limites_globales.size.x * 0.92, alto_zona + extension_suelo)
+		Vector2(limites_globales.size.x * 0.92, alto_zona)
 	)
 	if zona_trasera.has_point(_jugador.global_position):
 		return opacidad_base * opacidad_oculta
