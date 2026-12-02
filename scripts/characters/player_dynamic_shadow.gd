@@ -57,7 +57,9 @@ func _actualizar_proyeccion(delta: float) -> void:
 		var energia := maxf(luz.energy, 0.0)
 		if energia <= 0.02:
 			continue
-		var alcance := clampf(luz.texture_scale * 95.0, 80.0, DISTANCIA_MAXIMA_LUZ)
+		var alcance := 190.0
+		if luz is PointLight2D:
+			alcance = clampf((luz as PointLight2D).texture_scale * 95.0, 80.0, DISTANCIA_MAXIMA_LUZ)
 		var cercania := 1.0 - clampf(distancia / alcance, 0.0, 1.0)
 		var peso := energia * cercania * cercania
 		if peso > mejor_peso:
