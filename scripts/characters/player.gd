@@ -838,6 +838,7 @@ func _procesar_jump(delta: float) -> void:
 		velocity = Vector2.ZERO
 		visual.position = _base_visual_position
 		visual.scale = _base_visual_scale
+		visual_controller.registrar_aterrizaje()
 		state = State.IDLE
 		_update_visual()
 
@@ -1007,6 +1008,7 @@ func _procesar_salto_pared(delta: float) -> void:
 		velocity = Vector2.ZERO
 		visual.position = _base_visual_position
 		_wall_jump_total = 0.0
+		visual_controller.registrar_aterrizaje()
 		state = State.IDLE
 		_update_visual()
 
