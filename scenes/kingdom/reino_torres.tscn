@@ -35,6 +35,7 @@
 [ext_resource type="Texture2D" uid="uid://w0m01hxijncn" path="res://assets/art/kingdom/Torres/Edificios/Escuela.png" id="official_51"]
 [ext_resource type="Texture2D" uid="uid://16ofeofya1i4" path="res://assets/art/kingdom/Torres/Edificios/Clinica.png" id="official_52"]
 [ext_resource type="Texture2D" uid="uid://b4j8v0jocqw07" path="res://assets/art/props/Árbol.png" id="official_tree"]
+[ext_resource type="Material" path="res://assets/materials/vegetacion_viento.tres" id="wind_material"]
 [ext_resource type="Script" uid="uid://d2mahswqov3q8" path="res://scripts/world/torres_muralla_editor.gd" id="torres_wall_editor"]
 
 [sub_resource type="RectangleShape2D" id="HouseCollision"]
@@ -1335,6 +1336,7 @@ texture_filter = 1
 position = Vector2(-500, -1040)
 scale = Vector2(1.375, 1.625)
 texture = ExtResource("official_tree")
+material = ExtResource("wind_material")
 
 [node name="Sprite_Arbol_Real_02" type="Sprite2D" parent="Arboles/Arboles Arriba" unique_id=235288228]
 z_index = 2
@@ -1342,6 +1344,7 @@ texture_filter = 1
 position = Vector2(-400, -1040)
 scale = Vector2(1.375, 1.625)
 texture = ExtResource("official_tree")
+material = ExtResource("wind_material")
 
 [node name="Sprite_Arbol_Real_03" type="Sprite2D" parent="Arboles/Arboles Arriba" unique_id=1777915978]
 z_index = 2
@@ -1349,6 +1352,7 @@ texture_filter = 1
 position = Vector2(-300, -1040)
 scale = Vector2(1.375, 1.625)
 texture = ExtResource("official_tree")
+material = ExtResource("wind_material")
 
 [node name="Sprite_Arbol_Real_04" type="Sprite2D" parent="Arboles/Arboles Arriba" unique_id=1210586280]
 z_index = 2
@@ -1356,6 +1360,7 @@ texture_filter = 1
 position = Vector2(300, -1040)
 scale = Vector2(1.375, 1.625)
 texture = ExtResource("official_tree")
+material = ExtResource("wind_material")
 
 [node name="Sprite_Arbol_Real_05" type="Sprite2D" parent="Arboles/Arboles Arriba" unique_id=1748131957]
 z_index = 2
@@ -1363,6 +1368,7 @@ texture_filter = 1
 position = Vector2(400, -1040)
 scale = Vector2(1.375, 1.625)
 texture = ExtResource("official_tree")
+material = ExtResource("wind_material")
 
 [node name="Sprite_Arbol_Real_06" type="Sprite2D" parent="Arboles/Arboles Arriba" unique_id=1636575644]
 z_index = 2
@@ -1370,6 +1376,7 @@ texture_filter = 1
 position = Vector2(500, -1040)
 scale = Vector2(1.375, 1.625)
 texture = ExtResource("official_tree")
+material = ExtResource("wind_material")
 
 [node name="Sprite_Arbol_Real_07" type="Sprite2D" parent="Arboles/Arboles Arriba" unique_id=1152760226]
 z_index = 2
@@ -1377,6 +1384,7 @@ texture_filter = 1
 position = Vector2(-500, -960)
 scale = Vector2(1.375, 1.625)
 texture = ExtResource("official_tree")
+material = ExtResource("wind_material")
 
 [node name="Sprite_Arbol_Real_08" type="Sprite2D" parent="Arboles/Arboles Arriba" unique_id=451219046]
 z_index = 2
@@ -1384,6 +1392,7 @@ texture_filter = 1
 position = Vector2(-400, -960)
 scale = Vector2(1.375, 1.625)
 texture = ExtResource("official_tree")
+material = ExtResource("wind_material")
 
 [node name="Sprite_Arbol_Real_09" type="Sprite2D" parent="Arboles/Arboles Arriba" unique_id=1140932373]
 z_index = 2
@@ -1391,6 +1400,7 @@ texture_filter = 1
 position = Vector2(300, -960)
 scale = Vector2(1.375, 1.625)
 texture = ExtResource("official_tree")
+material = ExtResource("wind_material")
 
 [node name="Sprite_Arbol_Real_10" type="Sprite2D" parent="Arboles/Arboles Arriba" unique_id=88113748]
 z_index = 2
@@ -1398,6 +1408,7 @@ texture_filter = 1
 position = Vector2(400, -960)
 scale = Vector2(1.375, 1.625)
 texture = ExtResource("official_tree")
+material = ExtResource("wind_material")
 
 [node name="Sprite_Arbol_Real_11" type="Sprite2D" parent="Arboles/Arboles Arriba" unique_id=1665742081]
 z_index = 2
@@ -1405,6 +1416,7 @@ texture_filter = 1
 position = Vector2(500, -960)
 scale = Vector2(1.375, 1.625)
 texture = ExtResource("official_tree")
+material = ExtResource("wind_material")
 
 [node name="Arboles Oeste" type="Node2D" parent="Arboles" unique_id=2100000007]
 
@@ -1414,6 +1426,7 @@ texture_filter = 1
 position = Vector2(-1580, -920)
 scale = Vector2(1.375, 1.625)
 texture = ExtResource("official_tree")
+material = ExtResource("wind_material")
 
 [node name="Sprite_Arbol_Ciudad_02" type="Sprite2D" parent="Arboles/Arboles Oeste" unique_id=368445579]
 z_index = 2
@@ -1421,6 +1434,7 @@ texture_filter = 1
 position = Vector2(-1500, -920)
 scale = Vector2(1.375, 1.625)
 texture = ExtResource("official_tree")
+material = ExtResource("wind_material")
 
 [node name="Sprite_Arbol_Ciudad_03" type="Sprite2D" parent="Arboles/Arboles Oeste" unique_id=1600951344]
 z_index = 2
@@ -1428,6 +1442,7 @@ texture_filter = 1
 position = Vector2(-1580, 900)
 scale = Vector2(1.375, 1.625)
 texture = ExtResource("official_tree")
+material = ExtResource("wind_material")
 
 [node name="Sprite_Arbol_Ciudad_04" type="Sprite2D" parent="Arboles/Arboles Oeste" unique_id=1399914626]
 z_index = 2
@@ -1435,6 +1450,7 @@ texture_filter = 1
 position = Vector2(-1500, 900)
 scale = Vector2(1.375, 1.625)
 texture = ExtResource("official_tree")
+material = ExtResource("wind_material")
 
 [node name="Sprite_Arbol_Ciudad_09" type="Sprite2D" parent="Arboles/Arboles Oeste" unique_id=1372938754]
 z_index = 2
@@ -1442,6 +1458,7 @@ texture_filter = 1
 position = Vector2(-1150, -500)
 scale = Vector2(1.375, 1.625)
 texture = ExtResource("official_tree")
+material = ExtResource("wind_material")
 
 [node name="Sprite_Arbol_Ciudad_11" type="Sprite2D" parent="Arboles/Arboles Oeste" unique_id=1614706418]
 z_index = 2
@@ -1449,6 +1466,7 @@ texture_filter = 1
 position = Vector2(-1150, 850)
 scale = Vector2(1.375, 1.625)
 texture = ExtResource("official_tree")
+material = ExtResource("wind_material")
 
 [node name="Arboles Este" type="Node2D" parent="Arboles" unique_id=2100000008]
 
@@ -1458,6 +1476,7 @@ texture_filter = 1
 position = Vector2(1500, -920)
 scale = Vector2(1.375, 1.625)
 texture = ExtResource("official_tree")
+material = ExtResource("wind_material")
 
 [node name="Sprite_Arbol_Ciudad_06" type="Sprite2D" parent="Arboles/Arboles Este" unique_id=1977391264]
 z_index = 2
@@ -1465,6 +1484,7 @@ texture_filter = 1
 position = Vector2(1580, -920)
 scale = Vector2(1.375, 1.625)
 texture = ExtResource("official_tree")
+material = ExtResource("wind_material")
 
 [node name="Sprite_Arbol_Ciudad_07" type="Sprite2D" parent="Arboles/Arboles Este" unique_id=212196181]
 z_index = 2
@@ -1472,6 +1492,7 @@ texture_filter = 1
 position = Vector2(1500, 900)
 scale = Vector2(1.375, 1.625)
 texture = ExtResource("official_tree")
+material = ExtResource("wind_material")
 
 [node name="Sprite_Arbol_Ciudad_08" type="Sprite2D" parent="Arboles/Arboles Este" unique_id=1186566650]
 z_index = 2
@@ -1479,6 +1500,7 @@ texture_filter = 1
 position = Vector2(1580, 900)
 scale = Vector2(1.375, 1.625)
 texture = ExtResource("official_tree")
+material = ExtResource("wind_material")
 
 [node name="Sprite_Arbol_Ciudad_10" type="Sprite2D" parent="Arboles/Arboles Este" unique_id=766097845]
 z_index = 2
@@ -1486,6 +1508,7 @@ texture_filter = 1
 position = Vector2(1150, -500)
 scale = Vector2(1.375, 1.625)
 texture = ExtResource("official_tree")
+material = ExtResource("wind_material")
 
 [node name="Sprite_Arbol_Ciudad_13" type="Sprite2D" parent="Arboles/Arboles Este" unique_id=1552278688]
 z_index = 2
@@ -1493,6 +1516,7 @@ texture_filter = 1
 position = Vector2(1200, 650)
 scale = Vector2(1.375, 1.625)
 texture = ExtResource("official_tree")
+material = ExtResource("wind_material")
 
 [node name="Sprite_Arbol_Ciudad_12" type="Sprite2D" parent="Arboles/Arboles Este" unique_id=934437187]
 z_index = 2
@@ -1500,6 +1524,7 @@ texture_filter = 1
 position = Vector2(1150, 850)
 scale = Vector2(1.375, 1.625)
 texture = ExtResource("official_tree")
+material = ExtResource("wind_material")
 
 [node name="Tilemaps" type="Node2D" parent="." unique_id=2100000009]
 
