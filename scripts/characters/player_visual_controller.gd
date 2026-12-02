@@ -45,6 +45,7 @@ var _sprite_comida: Sprite2D = null
 var facing: Vector2 = Vector2.DOWN
 var _fase_movimiento: float = 0.0
 var _mezcla_movimiento: float = 0.0
+var _impacto_aterrizaje: float = 0.0
 
 
 func configurar(
@@ -88,6 +89,10 @@ func aplicar_apariencia(apariencia: Dictionary, skin_path: String = "") -> void:
 
 ## Añade inercia visual sutil a todo el conjunto del personaje.
 ## Se aplica al nodo Visual para que cuerpo, cabello, ropa y equipo se muevan juntos.
+func registrar_aterrizaje() -> void:
+	_impacto_aterrizaje = 1.0
+
+
 func actualizar_movimiento_secundario(
 	delta: float,
 	velocidad: Vector2,
@@ -108,6 +113,7 @@ func actualizar_movimiento_secundario(
 	else:
 		_fase_movimiento = fposmod(_fase_movimiento + delta * 1.8, TAU)
 
+	_impacto_aterrizaje = move_toward(_impacto_aterrizaje, 0.0, delta * 8.0)
 	var paso := sin(_fase_movimiento)
 	var respiracion := sin(_fase_movimiento * 0.5 + 0.6)
 	var rebote := absf(paso) * 1.05 * _mezcla_movimiento
@@ -117,9 +123,11 @@ func actualizar_movimiento_secundario(
 	visual.position = posicion_base + Vector2(balanceo, -rebote - respiracion * 0.28 * (1.0 - _mezcla_movimiento))
 	var compresion := absf(paso) * 0.012 * _mezcla_movimiento
 	var respiracion_escala := respiracion * 0.006 * (1.0 - _mezcla_movimiento)
+	var impacto_x := _impacto_aterrizaje * 0.045
+	var impacto_y := _impacto_aterrizaje * 0.065
 	visual.scale = Vector2(
-		escala_base.x * (1.0 + compresion + respiracion_escala),
-		escala_base.y * (1.0 - compresion + respiracion_escala)
+		escala_base.x * (1.0 + compresion + respiracion_escala + impacto_x),
+		escala_base.y * (1.0 - compresion + respiracion_escala - impacto_y)
 	)
 	visual.rotation = inclinacion
 
