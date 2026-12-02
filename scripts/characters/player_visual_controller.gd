@@ -8,6 +8,10 @@ const EQUIPMENT_ANIMATOR_SCRIPT: Script = preload("res://scripts/characters/play
 const ITEM_ICON_RESOLVER_SCRIPT: Script = preload("res://scripts/ui/item_icon_resolver.gd")
 const CHARACTER_APPEARANCE_SCRIPT: Script = preload("res://scripts/characters/character_appearance.gd")
 const SHARED_ASSET_LIBRARY: Script = preload("res://scripts/shared/assets/shared_asset_library.gd")
+const WALK_FRONT_FRAME_SIZE := Vector2i(48, 48)
+const WALK_FRONT_FRAME_COUNT := 4
+const WALK_FRONT_FPS := 8.0
+const WALK_FRONT_SHEET_PATH := "res://assets/art/kingdom/Torres/Personajes/customization/animaciones/Caminando_Frente-sheet.png"
 
 var visual: Node2D = null
 var facing_marker: Control = null
@@ -17,6 +21,10 @@ var sprite_idle: Texture2D = null
 var _sprite_idle_catalogo: Texture2D = null
 var sprite_walk_left: Texture2D = null
 var sprite_walk_back: Texture2D = null
+var sprite_walk_front_sheet: Texture2D = null
+var _walk_front_frame: int = 0
+var _walk_front_timer: float = 0.0
+var _walk_front_activo: bool = false
 var perfil_renderizado: String = "top_down"
 
 var _equipment_animator = null
@@ -50,6 +58,7 @@ func configurar(
 	_sprite_idle_catalogo = sprite_idle
 	sprite_walk_left = CHARACTER_APPEARANCE_SCRIPT.obtener_textura_sprite("walk_left")
 	sprite_walk_back = CHARACTER_APPEARANCE_SCRIPT.obtener_textura_sprite("walk_back")
+	sprite_walk_front_sheet = SHARED_ASSET_LIBRARY.textura(WALK_FRONT_SHEET_PATH)
 	if is_instance_valid(sprite):
 		sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 		if sprite.texture == null:
@@ -107,6 +116,54 @@ func actualizar_movimiento_secundario(
 	visual.rotation = inclinacion
 
 
+## Reproduce el spritesheet frontal sin depender de las animaciones del creador de skins.
+func actualizar_animacion_frontal(delta: float, estado: int, direccion: Vector2) -> void:
+	if not is_instance_valid(sprite) or sprite_walk_front_sheet == null:
+		return
+	var usar_spritesheet := estado == 1 and _obtener_direccion(direccion) == "down"
+	if not usar_spritesheet:
+		if _walk_front_activo:
+			_walk_front_activo = false
+			sprite.region_enabled = false
+			_establecer_capas_personaje_visibles(true)
+			_actualizar_sprite_direccional(estado, direccion)
+		return
+	if not _walk_front_activo:
+		_walk_front_activo = true
+		_walk_front_frame = 0
+		_walk_front_timer = 0.0
+		sprite.texture = sprite_walk_front_sheet
+		sprite.flip_h = false
+		sprite.region_enabled = true
+		_establecer_capas_personaje_visibles(false)
+		_actualizar_region_frontal()
+	_walk_front_timer += delta
+	var duracion_frame := 1.0 / WALK_FRONT_FPS
+	while _walk_front_timer >= duracion_frame:
+		_walk_front_timer -= duracion_frame
+		_walk_front_frame = (_walk_front_frame + 1) % WALK_FRONT_FRAME_COUNT
+		_actualizar_region_frontal()
+
+
+func _actualizar_region_frontal() -> void:
+	if not is_instance_valid(sprite):
+		return
+	sprite.region_rect = Rect2(
+		float(_walk_front_frame * WALK_FRONT_FRAME_SIZE.x),
+		0.0,
+		float(WALK_FRONT_FRAME_SIZE.x),
+		float(WALK_FRONT_FRAME_SIZE.y)
+	)
+
+
+func _establecer_capas_personaje_visibles(visibles: bool) -> void:
+	if not is_instance_valid(visual):
+		return
+	for hijo in visual.get_children():
+		if hijo is Sprite2D and hijo.is_in_group("character_customization_layer"):
+			hijo.visible = visibles
+
+
 func actualizar_direccion(nueva_direccion: Vector2) -> void:
 	facing = _normalizar_direccion(nueva_direccion)
 	if is_instance_valid(facing_marker):
@@ -128,6 +185,7 @@ func actualizar_estado(estado: int, nueva_direccion: Vector2) -> void:
 func _actualizar_sprite_direccional(estado: int, direccion: Vector2) -> void:
 	if not is_instance_valid(sprite):
 		return
+	sprite.region_enabled = false
 	sprite.texture = sprite_idle
 	sprite.flip_h = false
 	if estado == 1 or estado == 2 or estado == 3:
