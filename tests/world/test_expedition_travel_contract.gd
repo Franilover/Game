@@ -355,8 +355,15 @@ func _run() -> void:
 		_fail("La mesa no pudo iniciar el bioma Marino o no registró la expedición activa.")
 		return
 	var zona_mar: Node = manager.obtener_zona_actual()
-	if not is_instance_valid(zona_mar) or zona_mar.get_node_or_null("MarineTerrain") == null:
-		_fail("La expedición Marina no creó su renderer de TileMaps.")
+	if not is_instance_valid(zona_mar) or not zona_mar.get_node_or_null("MarineTerrain") is TileMapLayer:
+		_fail("La expedición Marina no creó el TileMapLayer directo del atlas Marino.")
+		return
+	var terreno_marino := zona_mar.get_node("MarineTerrain") as TileMapLayer
+	if terreno_marino.tile_set == null or terreno_marino.tile_set.get_source(0) == null:
+		_fail("El TileMapLayer no tiene cargado el atlas Marino.png.")
+		return
+	if terreno_marino.get_cell_source_id(Vector2i(0, 0)) != 0 or terreno_marino.get_cell_atlas_coords(Vector2i(0, 0)) != Vector2i(2, 1):
+		_fail("Las celdas marinas no están usando el tile interior de Marino.png.")
 		return
 	var diagnostico_mar: Dictionary = {}
 	for _frame in range(360):
