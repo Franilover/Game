@@ -30,6 +30,7 @@ var sprite_walk_side_sheet: Texture2D = null
 var _walk_front_frame: int = 0
 var _walk_front_timer: float = 0.0
 var _walk_front_activo: bool = false
+var _mantener_orientacion_accion: bool = false
 var perfil_renderizado: String = "top_down"
 
 var _equipment_animator = null
@@ -132,7 +133,7 @@ func actualizar_animacion_frontal(delta: float, estado: int, direccion: Vector2)
 	var invertir_horizontal := false
 	# Los tres spritesheets cubren caminar y correr; el lateral también se
 	# reutiliza durante el salto para mantener la misma silueta y dirección.
-	if estado == 1 or estado == 2 or estado == 3:
+	if estado == 1 or estado == 2 or estado == 3 or estado == 4:
 		match orientacion:
 			"down":
 				textura_animacion = sprite_walk_front_sheet
@@ -197,6 +198,10 @@ func actualizar_direccion(nueva_direccion: Vector2) -> void:
 
 func actualizar_estado(estado: int, nueva_direccion: Vector2) -> void:
 	facing = _normalizar_direccion(nueva_direccion)
+	if estado == 1 or estado == 2:
+		_mantener_orientacion_accion = false
+	elif estado == 3 or estado == 4:
+		_mantener_orientacion_accion = true
 	_actualizar_sprite_direccional(estado, facing)
 	if is_instance_valid(animation_player):
 		var nombre := obtener_nombre_animacion(estado, facing)
@@ -212,7 +217,7 @@ func _actualizar_sprite_direccional(estado: int, direccion: Vector2) -> void:
 	sprite.region_enabled = false
 	sprite.texture = sprite_idle
 	sprite.flip_h = false
-	if estado == 1 or estado == 2 or estado == 3:
+	if estado == 1 or estado == 2 or estado == 3 or estado == 4 or (estado == 0 and _mantener_orientacion_accion):
 		var orientacion := _obtener_direccion(direccion)
 		match orientacion:
 			"side":
@@ -224,7 +229,7 @@ func _actualizar_sprite_direccional(estado: int, direccion: Vector2) -> void:
 					sprite.texture = sprite_walk_back
 	# La pose que realmente se dibuja manda sobre la última dirección pulsada.
 	# Al quedar quieto el sprite base vuelve al frente aunque facing siga lateral.
-	var direccion_render := direccion if estado == 1 or estado == 2 or estado == 3 else Vector2.DOWN
+	var direccion_render := direccion if estado == 1 or estado == 2 or estado == 3 or estado == 4 or (estado == 0 and _mantener_orientacion_accion) else Vector2.DOWN
 	CHARACTER_APPEARANCE_SCRIPT.actualizar_cabello_direccion(visual, direccion_render)
 	CHARACTER_APPEARANCE_SCRIPT.sincronizar_capas(visual)
 	_actualizar_orientacion_armadura()
