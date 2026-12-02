@@ -1,8 +1,8 @@
 extends Node2D
 class_name MarineExpedition
 
-const TERRAIN_VISUAL_SCRIPT: Script = preload("res://scripts/world/world_terrain_visual.gd")
-const BOAT_VISUAL_SCRIPT: Script = preload("res://scripts/world/marine_boat_visual.gd")
+const TERRAIN_VISUAL_SCRIPT = preload("res://scripts/world/world_terrain_visual.gd")
+const BOAT_VISUAL_SCRIPT = preload("res://scripts/world/marine_boat_visual.gd")
 const BIOMA_CANONICO_ID := "4c7ac11b-98d2-4ef8-862c-6739f5b3ccec"
 const TILE_SIZE := 32
 const MAP_LEFT := -64
