@@ -6,6 +6,7 @@ signal destino_viaje_solicitado(destino_id: String)
 const TORRES_ART_ROOT := "res://assets/art/kingdom/torres"
 const TORRES_PIXEL_ART := preload("res://scripts/world/torres_pixel_art.gd")
 const WORLD_SPRITE_OCCLUSION_SCRIPT := preload("res://scripts/world/world_sprite_occlusion.gd")
+const VEGETACION_VIENTO_MATERIAL: Material = preload("res://assets/materials/vegetacion_viento.tres")
 const ARBOL_PROP_TEXTURE: Texture2D = preload("res://assets/art/props/Árbol.png")
 const MUEBLE_CAMA: Texture2D = preload("res://assets/art/kingdom/Torres/Edificios/Muebles/cama.png")
 const MUEBLE_MESA: Texture2D = preload("res://assets/art/kingdom/Torres/Edificios/Muebles/mesa.png")
@@ -703,6 +704,7 @@ func _cargar_arboles_pixelart() -> void:
 		_agregar_sprite_pixelart("Pixel_" + String(prefijo), textura, limites, maxi(tronco.z_index, copa.z_index))
 		var sprite_arbol := get_node_or_null(NodePath("Pixel_" + String(prefijo))) as Sprite2D
 		if is_instance_valid(sprite_arbol):
+			sprite_arbol.material = VEGETACION_VIENTO_MATERIAL
 			sprite_arbol.add_to_group("world_sprite_occluders")
 		tronco.visible = false
 		copa.visible = false
