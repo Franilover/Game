@@ -3,6 +3,7 @@ class_name PauseMenu
 
 const PIXEL_UI_THEME = preload("res://scripts/ui/pixel_ui_theme.gd")
 const MENU_LAYOUT = preload("res://scripts/ui/menu_layout.gd")
+const MENU_MOTION = preload("res://scripts/ui/menu_motion.gd")
 const START_MENU_PATH := "res://scenes/ui/start_menu.tscn"
 const SETTINGS_SCENE = preload("res://scenes/ui/settings_panel.tscn")
 
@@ -88,8 +89,7 @@ func _abrir() -> void:
 
 	abierto = true
 	_cerrar_menus_contextuales_garumi()
-	$Overlay.visible = true
-	$Panel.visible = true
+	MENU_MOTION.mostrar($Panel, $Overlay)
 	get_tree().paused = true
 	volver_button.grab_focus()
 
@@ -99,8 +99,7 @@ func _cerrar() -> void:
 		return
 
 	abierto = false
-	$Overlay.visible = false
-	$Panel.visible = false
+	MENU_MOTION.ocultar($Panel, $Overlay)
 	get_tree().paused = false
 
 
@@ -108,13 +107,11 @@ func _abrir_configuracion() -> void:
 	if _settings_panel != null and is_instance_valid(_settings_panel):
 		return
 
-	$Overlay.visible = false
-	$Panel.visible = false
+	MENU_MOTION.ocultar($Panel, $Overlay)
 	_settings_panel = SETTINGS_SCENE.instantiate() as SettingsPanel
 	if _settings_panel == null:
 		push_error("PauseMenu: no se pudo crear el panel de configuración.")
-		$Overlay.visible = true
-		$Panel.visible = true
+		MENU_MOTION.mostrar($Panel, $Overlay)
 		return
 
 	_settings_panel.closed.connect(_cerrar_configuracion)
@@ -135,8 +132,7 @@ func _cerrar_configuracion() -> void:
 		_settings_panel.queue_free()
 	_settings_panel = null
 	if abierto:
-		$Overlay.visible = true
-		$Panel.visible = true
+		MENU_MOTION.mostrar($Panel, $Overlay)
 
 
 func _volver() -> void:
@@ -158,8 +154,7 @@ func _volver_al_menu() -> void:
 		)
 
 	abierto = false
-	$Overlay.visible = false
-	$Panel.visible = false
+	MENU_MOTION.ocultar($Panel, $Overlay)
 	get_tree().paused = false
 
 	# Todos los cambios de escena pasan por el gestor central para evitar
