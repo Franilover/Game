@@ -202,6 +202,7 @@ func _process(delta: float) -> void:
 		return
 	if not is_instance_valid(visual_controller):
 		return
+	visual_controller.actualizar_animacion_frontal(delta, state, facing)
 	visual_controller.actualizar_movimiento_secundario(
 		delta,
 		velocity,
