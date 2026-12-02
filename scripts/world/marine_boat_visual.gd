@@ -47,7 +47,7 @@ func _dibujar_ondas() -> void:
 	var desfase := sin(_tiempo * 4.2) * 3.0
 	# Estelas laterales y ondas de proa; se desplazan con la velocidad del barco.
 	for lado in [-1.0, 1.0]:
-		var x := lado * (25.0 + extension + pulso * 2.0)
+		var x: float = lado * (25.0 + extension + pulso * 2.0)
 		draw_rect(Rect2(x - 7.0, -17.0 + desfase, 8.0, 2.0), agua_clara)
 		draw_rect(Rect2(x - 11.0, 3.0 - desfase, 10.0, 2.0), agua_sombra)
 		draw_rect(Rect2(x - 5.0, 22.0 + desfase, 7.0, 2.0), agua_clara)
