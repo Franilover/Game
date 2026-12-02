@@ -35,7 +35,7 @@ var _snow_layer: TileMapDual
 
 func _ready() -> void:
 	add_to_group("froslia_reino")
-	_crear_terreno()
+	await _crear_terreno()
 	_crear_sistema_pisadas_nieve()
 	_crear_edificios()
 	_crear_sistema_occlusion_sprites()
