@@ -23,6 +23,7 @@ const FLOWER_TEXTURES: Array[Texture2D] = [
 ]
 
 const TERRAIN_VISUAL_SCRIPT := preload("res://scripts/world/world_terrain_visual.gd")
+const WORLD_SPRITE_OCCLUSION_SCRIPT := preload("res://scripts/world/world_sprite_occlusion.gd")
 
 var terrain_renderer: Node
 var vegetation_root: Node2D
@@ -61,11 +62,7 @@ func _ready() -> void:
 
 
 func _crear_sistema_occlusion_bosque() -> void:
-	var script := load("res://scripts/world/world_sprite_occlusion.gd") as Script
-	if script == null:
-		push_warning("StaticForestMap: no se pudo cargar la oclusión de sprites.")
-		return
-	var sistema := script.new() as Node
+	var sistema := WORLD_SPRITE_OCCLUSION_SCRIPT.new() as Node
 	sistema.name = "WorldSpriteOcclusionBosque"
 	add_child(sistema)
 	sistema.call("configurar", get_tree().get_first_node_in_group("player") as Node2D)
@@ -351,6 +348,10 @@ func _agregar_sprite_decorativo(nombre: String, textura: Texture2D, posicion: Ve
 	if nombre.begins_with("Arbol"):
 		sprite.add_to_group("world_sprite_occluders")
 	vegetation_root.add_child(sprite)
+	if sprite.is_in_group("world_sprite_occluders"):
+		for sistema in get_tree().get_nodes_in_group("world_sprite_occlusion_manager"):
+			if is_instance_valid(sistema) and sistema.has_method("registrar_sprite"):
+				sistema.call("registrar_sprite", sprite)
 
 
 
