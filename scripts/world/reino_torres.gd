@@ -255,6 +255,7 @@ func _ready() -> void:
 	_texturizar_mapa_pixelart()
 	_cargar_arboles_pixelart()
 	_cargar_puestos_pixelart()
+	_crear_sistema_occlusion_sprites()
 	_registrar_pozos_agua()
 	_crear_luces_faroles()
 	_crear_ventanas_hogares()
@@ -1281,6 +1282,7 @@ func _agrupar_poligonos_con_textura(nombres: Array, textura: Texture2D, invertir
 	sprite.scale = Vector2(limites.size.x / textura.get_width(), limites.size.y / textura.get_height())
 	sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	sprite.z_index = z_mayor
+	sprite.add_to_group("world_sprite_occluders")
 	add_child(sprite)
 	for poligono: Polygon2D in encontrados:
 		poligono.visible = false
