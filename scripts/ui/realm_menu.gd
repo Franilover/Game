@@ -5,6 +5,7 @@ signal destino_solicitado(clave: String)
 
 const PIXEL_UI_THEME = preload("res://scripts/ui/pixel_ui_theme.gd")
 const MENU_LAYOUT = preload("res://scripts/ui/menu_layout.gd")
+const MENU_MOTION = preload("res://scripts/ui/menu_motion.gd")
 const COLOR_TEXTO := Color(0.91, 0.86, 0.75, 1.0)
 const COLOR_SECUNDARIO := Color(0.68, 0.61, 0.51, 1.0)
 
@@ -37,6 +38,7 @@ func alternar(cliente: GarliaSupabaseClient, estado: GameStateService, tipo_zona
 	_reconstruir_destinos()
 	_abierto = true
 	visible = true
+	MENU_MOTION.mostrar(_panel, $Velo)
 	_notificar_estado_viaje_a_hogar(true)
 	if not is_in_group("modal_ui"):
 		add_to_group("modal_ui")
@@ -45,7 +47,7 @@ func alternar(cliente: GarliaSupabaseClient, estado: GameStateService, tipo_zona
 
 func cerrar() -> void:
 	_abierto = false
-	visible = false
+	MENU_MOTION.ocultar(_panel, $Velo, self)
 	_notificar_estado_viaje_a_hogar(false)
 	if is_in_group("modal_ui"):
 		remove_from_group("modal_ui")
