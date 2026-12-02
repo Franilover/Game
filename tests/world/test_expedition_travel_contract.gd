@@ -64,8 +64,8 @@ func _run() -> void:
 		await get_tree().process_frame
 	var contenido_expediciones: Node = interfaz_expediciones.get("_contenido")
 	var destinos_biomas := contenido_expediciones.get_node_or_null("BiomeDestinations") if is_instance_valid(contenido_expediciones) else null
-	if destinos_biomas == null or destinos_biomas.get_child_count() < 3:
-		_fail("El menú propio del Centro de Expediciones no muestra Bosque y Mar en la sección Biomas.")
+	if destinos_biomas == null or destinos_biomas.get_child_count() != 2:
+		_fail("El Centro de Expediciones debe mostrar únicamente Bosque mientras Marino está desactivado.")
 		return
 	interfaz_expediciones.queue_free()
 
@@ -344,58 +344,13 @@ func _run() -> void:
 		_fail("Froslia no pudo viajar a Torres.")
 		return
 
-	# El nuevo bioma Marino se inicia desde el mismo catálogo de destinos de la mesa.
-	jugador.global_position = Vector2(240.0, 180.0)
-	await manager.solicitar_destino_viaje("bioma_mar")
-	for _frame in range(120):
-		if manager.obtener_tipo_actual() == "expedicion:mar":
-			break
-		await get_tree().process_frame
-	if manager.obtener_tipo_actual() != "expedicion:mar" or not manager.esta_en_expedicion():
-		_fail("La mesa no pudo iniciar el bioma Marino o no registró la expedición activa.")
+	# La expedición marina permanece suspendida temporalmente.
+	if await manager.iniciar_expedicion_mar():
+		_fail("Se pudo iniciar Marino mientras su acceso está desactivado.")
 		return
-	var zona_mar: Node = manager.obtener_zona_actual()
-	if not is_instance_valid(zona_mar) or not zona_mar.get_node_or_null("MarineTerrain") is TileMapLayer:
-		_fail("La expedición Marina no creó el TileMapLayer directo del atlas Marino.")
+	if manager.obtener_tipo_actual() != "reino_torres":
+		_fail("El intento de abrir Marino alteró la zona actual.")
 		return
-	var terreno_marino := zona_mar.get_node("MarineTerrain") as TileMapLayer
-	if terreno_marino.tile_set == null or terreno_marino.tile_set.get_source(0) == null:
-		_fail("El TileMapLayer no tiene cargado el atlas Marino.png.")
-		return
-	if terreno_marino.get_cell_source_id(Vector2i(0, 0)) != 0 or terreno_marino.get_cell_atlas_coords(Vector2i(0, 0)) != Vector2i(2, 1):
-		_fail("Las celdas marinas no están usando el tile interior de Marino.png.")
-		return
-	var diagnostico_mar: Dictionary = {}
-	for _frame in range(360):
-		diagnostico_mar = zona_mar.call("obtener_diagnostico")
-		if bool(diagnostico_mar.get("mapa_listo", false)) and bool(diagnostico_mar.get("jugador_montado", false)):
-			break
-		await get_tree().process_frame
-	diagnostico_mar = zona_mar.call("obtener_diagnostico")
-	if not bool(diagnostico_mar.get("mapa_listo", false)):
-		_fail("El mapa de agua no terminó de prepararse.")
-		return
-	if not bool(diagnostico_mar.get("jugador_montado", false)):
-		_fail("El jugador no quedó montado sobre el barco.")
-		return
-	if not bool(diagnostico_mar.get("limites_activos", false)):
-		_fail("La navegación no tiene límites físicos para mantener el barco sobre el mar.")
-		return
-	if not bool(diagnostico_mar.get("agua_animada", false)):
-		_fail("La expedición no activó el shader animado del agua.")
-		return
-	if int(diagnostico_mar.get("celdas", 0)) <= 0 or str(diagnostico_mar.get("bioma", "")) != "Marino":
-		_fail("La expedición no expone un terreno Marino válido.")
-		return
-	var salida_mar: bool = await manager.salir_expedicion()
-	if not salida_mar or manager.obtener_tipo_actual() != "reino_torres":
-		_fail("No se pudo regresar a Torres desde la expedición Marina.")
-		return
-	if manager.esta_en_expedicion():
-		_fail("El estado del viaje marítimo siguió activo después del retorno.")
-		return
-	if jugador.global_position.distance_to(Vector2(240.0, 180.0)) > 0.01:
-		_fail("El viaje marítimo no restauró la posición de salida.")
 
 	GameState.world_state.flags = flags_originales
 	print("ExpeditionTravelContract: PASS")
