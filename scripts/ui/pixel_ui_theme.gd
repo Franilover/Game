@@ -15,10 +15,12 @@ static func apply(root: Control, use_pixel_titles: bool = true, force: bool = fa
 		return
 	_apply_control(root, use_pixel_titles, force)
 	_vigilar_panel_menu(root)
+	_vigilar_interaccion(root)
 	for node in root.find_children("*", "Control", true, false):
 		var control := node as Control
 		_apply_control(control, use_pixel_titles, force)
 		_vigilar_panel_menu(control)
+		_vigilar_interaccion(control)
 
 
 static func _obtener_estilo_foco() -> StyleBoxEmpty:
@@ -201,6 +203,59 @@ static func _apply_control(control: Control, use_pixel_titles: bool = true, forc
 			control.add_theme_stylebox_override("fill", bar_fill)
 
 	control.set_meta("pixel_ui_theme_applied", use_pixel_titles)
+
+
+# Respuesta táctil compartida: escala breve, sin cambiar el tamaño reservado en contenedores.
+static func _vigilar_interaccion(control: Control) -> void:
+	if not control is BaseButton:
+		return
+	var boton := control as BaseButton
+	if boton.has_meta("pixel_ui_hover_watched"):
+		return
+	boton.set_meta("pixel_ui_hover_watched", true)
+	boton.set_meta("pixel_ui_hover_scale", boton.scale)
+	boton.mouse_entered.connect(_animar_boton.bind(boton, Vector2(1.035, 1.035), 0.12))
+	boton.mouse_exited.connect(_restaurar_boton.bind(boton))
+	boton.button_down.connect(_animar_boton.bind(boton, Vector2(0.975, 0.975), 0.07))
+	boton.button_up.connect(_restaurar_boton.bind(boton))
+	boton.tree_exiting.connect(_detener_animacion_boton.bind(boton))
+
+
+static func _animar_boton(boton: BaseButton, factor: Vector2, duracion: float) -> void:
+	if not is_instance_valid(boton) or boton.disabled:
+		return
+	boton.pivot_offset = boton.size * 0.5
+	var base: Vector2 = boton.get_meta("pixel_ui_hover_scale", Vector2.ONE)
+	var tween := _nuevo_tween_boton(boton)
+	tween.set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	tween.tween_property(boton, "scale", base * factor, duracion)
+
+
+static func _restaurar_boton(boton: BaseButton) -> void:
+	if not is_instance_valid(boton):
+		return
+	var base: Vector2 = boton.get_meta("pixel_ui_hover_scale", Vector2.ONE)
+	var factor := Vector2(1.025, 1.025) if boton.is_hovered() and not boton.disabled else Vector2.ONE
+	var tween := _nuevo_tween_boton(boton)
+	tween.set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	tween.tween_property(boton, "scale", base * factor, 0.11)
+
+
+static func _nuevo_tween_boton(boton: BaseButton) -> Tween:
+	var anterior: Variant = boton.get_meta("pixel_ui_hover_tween", null)
+	if anterior is Tween and (anterior as Tween).is_running():
+		(anterior as Tween).kill()
+	var tween := boton.create_tween()
+	boton.set_meta("pixel_ui_hover_tween", tween)
+	return tween
+
+
+static func _detener_animacion_boton(boton: BaseButton) -> void:
+	if not is_instance_valid(boton):
+		return
+	var anterior: Variant = boton.get_meta("pixel_ui_hover_tween", null)
+	if anterior is Tween and (anterior as Tween).is_running():
+		(anterior as Tween).kill()
 
 
 static func _vigilar_panel_menu(control: Control) -> void:
