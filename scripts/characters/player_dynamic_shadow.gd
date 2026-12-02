@@ -6,13 +6,13 @@ class_name PlayerDynamicShadow
 
 const COLOR_SOMBRA := Color(0.035, 0.025, 0.02, 0.30)
 const OPACIDAD_SOL := 0.105
-const DIRECCION_SOL := Vector2(0.82, 0.48).normalized()
+const DIRECCION_SOL: Vector2 = Vector2(0.863, 0.505)
 const INTERVALO_BUSQUEDA := 0.35
 const DISTANCIA_MAXIMA_LUZ := 360.0
 
 var _luces: Array[Light2D] = []
 var _temporizador_busqueda := 0.0
-var _desplazamiento := DIRECCION_SOL * 4.0
+var _desplazamiento: Vector2 = DIRECCION_SOL * 4.0
 var _longitud := 12.0
 var _ancho := 8.0
 var _opacidad := OPACIDAD_SOL
@@ -84,13 +84,13 @@ func _actualizar_proyeccion(delta: float) -> void:
 func _draw() -> void:
 	if _opacidad <= 0.005:
 		return
-	var eje := _desplazamiento.normalized()
+	var eje: Vector2 = _desplazamiento.normalized()
 	if eje.length_squared() < 0.001:
 		eje = DIRECCION_SOL
 	var lateral := Vector2(-eje.y, eje.x)
 	var centro := _desplazamiento
-	var medio_largo := eje * (_longitud * 0.5)
-	var medio_ancho := lateral * (_ancho * 0.5)
+	var medio_largo: Vector2 = eje * (_longitud * 0.5)
+	var medio_ancho: Vector2 = lateral * (_ancho * 0.5)
 	var puntos := PackedVector2Array([
 		centro - medio_largo - medio_ancho,
 		centro + medio_largo - medio_ancho,
