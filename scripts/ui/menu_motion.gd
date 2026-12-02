@@ -23,10 +23,11 @@ static func mostrar(panel: Control, fondo: CanvasItem = null) -> void:
 	var opacidad: float = float(panel.get_meta("menu_motion_alpha", 1.0))
 	panel.pivot_offset = panel.size * 0.5
 	panel.scale = escala * ESCALA_ENTRADA
-	panel.position = posicion + Vector2(0.0, DESPLAZAMIENTO_Y)
+	var puede_desplazar := not (panel.get_parent() is Container)
+	if puede_desplazar:
+		panel.position = posicion + Vector2(0.0, DESPLAZAMIENTO_Y)
 	panel.modulate.a = 0.0
 	var tween := _nuevo_tween(panel)
-	var puede_desplazar := not (panel.get_parent() is Container)
 	tween.set_parallel(true)
 	tween.set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 	tween.tween_property(panel, "scale", escala, DURACION_ENTRADA)
