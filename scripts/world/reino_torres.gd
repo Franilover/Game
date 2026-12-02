@@ -283,6 +283,14 @@ func _crear_sistema_occlusion_sprites() -> void:
 		sistema.call("configurar", _jugador)
 
 
+func _registrar_sprite_en_occlusion(sprite: Sprite2D) -> void:
+	if not is_instance_valid(sprite):
+		return
+	for sistema in get_tree().get_nodes_in_group("world_sprite_occlusion_manager"):
+		if is_instance_valid(sistema) and sistema.has_method("registrar_sprite"):
+			sistema.call("registrar_sprite", sprite)
+
+
 func _registrar_pozos_agua() -> void:
 	# El pozo de la plaza conserva su sprite de escena; añadimos un objetivo
 	# independiente para no alterar su textura ni sus colisiones.
@@ -1130,6 +1138,8 @@ func _crear_luces_faroles() -> void:
 		if not is_instance_valid(farol):
 			push_warning("ReinoTorres: falta el poste editable en la escena: " + str(farol_datos["nodo"]))
 			continue
+		farol.add_to_group("world_sprite_occluders")
+		_registrar_sprite_en_occlusion(farol)
 		var posicion_global := farol.to_global(Vector2(0.0, -8.0))
 
 		var nombre_farol := str(farol_datos["nombre"])
