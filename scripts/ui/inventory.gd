@@ -3,6 +3,7 @@ class_name GarliaInventory
 
 const PIXEL_UI_THEME = preload("res://scripts/ui/pixel_ui_theme.gd")
 const MENU_LAYOUT = preload("res://scripts/ui/menu_layout.gd")
+const MENU_MOTION = preload("res://scripts/ui/menu_motion.gd")
 
 const ICONOS_DATOS_VISUALES: Dictionary = {
 	"slot_life": preload("res://assets/art/UI/Menus/slot_life.png"),
@@ -689,6 +690,7 @@ func toggle_mapa() -> void:
 		_cerrar_dialogos_activos()
 		_abierto = true
 		visible = true
+		MENU_MOTION.mostrar($Window, $Dim)
 		_notificar_estado_inventario_a_hogar(true)
 		_notificar_estado_barra_dones(true)
 		_actualizar_admin_tab()
@@ -707,6 +709,7 @@ func abrir() -> void:
 	_cerrar_dialogos_activos()
 	_abierto = true
 	visible = true
+	MENU_MOTION.mostrar($Window, $Dim)
 	_actualizar_vista_personaje()
 	_notificar_estado_inventario_a_hogar(true)
 	_notificar_estado_barra_dones(true)
@@ -733,7 +736,7 @@ func cerrar() -> void:
 	_arrastre_indice = -1
 	_arrastre_datos.clear()
 
-	visible = false
+	MENU_MOTION.ocultar($Window, $Dim, self)
 
 	objeto_seleccionado.clear()
 	indice_seleccionado = -1
