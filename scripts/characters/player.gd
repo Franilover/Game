@@ -197,6 +197,20 @@ func _ready() -> void:
 	)
 
 
+func _process(delta: float) -> void:
+	if not is_alive or _muerte_visual_procesada:
+		return
+	if not is_instance_valid(visual_controller):
+		return
+	visual_controller.actualizar_movimiento_secundario(
+		delta,
+		velocity,
+		state,
+		_base_visual_position,
+		_base_visual_scale
+	)
+
+
 func _procesar_curacion_eterium(delta: float) -> void:
 	var resultado := eterium.calcular_curacion(delta)
 	if resultado.is_empty():
