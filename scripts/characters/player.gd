@@ -93,6 +93,8 @@ var _death_tween: Tween = null
 var _terrain_query_timer: float = 0.0
 var _terrain_speed_multiplier: float = 1.0
 var _terrain_visual_ref: Node = null
+var _temporizador_pisadas: float = 0.0
+var _lado_pisada: float = 1.0
 var _wall_grabbed: bool = false
 var _wall_normal: Vector2 = Vector2.ZERO
 var _wall_jump_remaining: float = 0.0
@@ -504,6 +506,7 @@ func _aplicar_movimiento_normal(
 	)
 	physics_movement_controller.establecer_velocidad(self, velocidad)
 	physics_movement_controller.aplicar_desplazamiento(self)
+	_actualizar_pisadas(delta, direccion)
 	_detectar_agarre_pared()
 	if direccion == Vector2.ZERO and state == State.IDLE:
 		_procesar_curacion_eterium(delta)
@@ -559,6 +562,39 @@ func _actualizar_multiplicador_terreno(delta: float) -> void:
 		zona = _world_context_ref.get_zona_at(tile)
 
 	_terrain_speed_multiplier = WATER_SPEED_MULTIPLIER if WATER_ZONES.has(zona) else 1.0
+
+
+func _actualizar_pisadas(delta: float, direccion: Vector2) -> void:
+	if direccion.length_squared() <= 0.01 or velocity.length() < 8.0 or state == State.JUMP or state == State.DASH:
+		_temporizador_pisadas = 0.0
+		return
+	_temporizador_pisadas += delta
+	var intervalo := 0.30 if velocity.length() >= move_speed * 1.2 else 0.42
+	if _temporizador_pisadas < intervalo:
+		return
+	_temporizador_pisadas = fmod(_temporizador_pisadas, intervalo)
+
+	var zona := -1
+	if is_instance_valid(_terrain_visual_ref) and _terrain_visual_ref.has_method("obtener_zona_en_posicion"):
+		zona = int(_terrain_visual_ref.call("obtener_zona_en_posicion", global_position))
+	if zona < 0:
+		for renderer_variant in get_tree().get_nodes_in_group("world_terrain_visual"):
+			if not is_instance_valid(renderer_variant) or not renderer_variant.has_method("obtener_zona_en_posicion"):
+				continue
+			var candidata := int(renderer_variant.call("obtener_zona_en_posicion", global_position))
+			if candidata >= 0:
+				_terrain_visual_ref = renderer_variant
+				zona = candidata
+				break
+
+	# Las capas con shader de huellas son Pradera, Tierra y Bosque.
+	# Otros biomas conservan sus materiales y no reciben marcas artificiales.
+	if zona not in [0, 1, 8]:
+		return
+	if not is_instance_valid(_terrain_visual_ref) or not _terrain_visual_ref.has_method("registrar_pisada"):
+		return
+	_terrain_visual_ref.call("registrar_pisada", global_position + Vector2(0.0, 3.0), facing, _lado_pisada)
+	_lado_pisada *= -1.0
 
 
 func _sincronizar_estado_movimiento() -> void:
