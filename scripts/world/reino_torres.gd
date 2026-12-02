@@ -747,6 +747,7 @@ func _crear_ventanas_hogares() -> void:
 
 		var luz_exterior := PointLight2D.new()
 		luz_exterior.name = "LuzHogarExterior"
+		luz_exterior.add_to_group("world_shadow_lights")
 		luz_exterior.position = Vector2(0.0, -7.0)
 		luz_exterior.texture = _textura_luz_farol
 		luz_exterior.texture_scale = 1.8
@@ -1146,6 +1147,7 @@ func _crear_luces_faroles() -> void:
 		var posicion_local: Vector2 = to_local(posicion_global)
 		var luz: PointLight2D = PointLight2D.new()
 		luz.name = "LuzFarol" + nombre_farol
+		luz.add_to_group("world_shadow_lights")
 		luz.position = posicion_local
 		luz.texture = _textura_luz_farol
 		luz.texture_scale = 2.8
