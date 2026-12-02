@@ -3,6 +3,7 @@ class_name BuildingServiceUI
 
 const PIXEL_UI_THEME = preload("res://scripts/ui/pixel_ui_theme.gd")
 const MENU_LAYOUT = preload("res://scripts/ui/menu_layout.gd")
+const MENU_MOTION = preload("res://scripts/ui/menu_motion.gd")
 const ITEM_ICON_RESOLVER = preload("res://scripts/ui/item_icon_resolver.gd")
 const BARRACKS_TRAINING_SCRIPT = preload("res://scripts/gameplay/barracks_training_session.gd")
 const ENCYCLOPEDIA_UI_SCRIPT = preload("res://scripts/ui/encyclopedia.gd")
@@ -30,6 +31,7 @@ var _tipo := ""
 var _inventario: InventoryController
 var _world_items: GarliaWorldItems
 var _panel: PanelContainer
+var _fondo: ColorRect
 var _contenido: VBoxContainer
 var _barra_superior: HBoxContainer
 var _saldo_superior: Label
@@ -69,18 +71,19 @@ func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	add_to_group("modal_ui")
 	_crear_interfaz()
+	MENU_MOTION.mostrar(_panel, _fondo)
 
 
 func _crear_interfaz() -> void:
-	var fondo := ColorRect.new()
-	fondo.color = Color(0.025, 0.02, 0.015, 0.78)
-	fondo.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	fondo.mouse_filter = Control.MOUSE_FILTER_STOP
-	add_child(fondo)
+	_fondo = ColorRect.new()
+	_fondo.color = Color(0.025, 0.02, 0.015, 0.78)
+	_fondo.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_fondo.mouse_filter = Control.MOUSE_FILTER_STOP
+	add_child(_fondo)
 
 	var centro := CenterContainer.new()
 	centro.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	fondo.add_child(centro)
+	_fondo.add_child(centro)
 
 	_panel = PanelContainer.new()
 	var viewport_size := get_viewport().get_visible_rect().size
@@ -1622,7 +1625,10 @@ func cerrar_interfaz() -> void:
 		_jugador.set_process_unhandled_input(_jugador_unhandled_previo)
 	if is_in_group("modal_ui"):
 		remove_from_group("modal_ui")
-	queue_free()
+	if is_instance_valid(_panel) and is_instance_valid(_fondo):
+		MENU_MOTION.ocultar(_panel, _fondo, null, Callable(self, "queue_free"))
+	else:
+		queue_free()
 
 
 func _unhandled_input(event: InputEvent) -> void:
