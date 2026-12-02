@@ -5,6 +5,7 @@ const INPUT_CONTROLLER_SCRIPT = preload("res://scripts/gameplay/player/player_in
 const PLAYER_MOVEMENT_PHYSICS_CONTROLLER_SCRIPT = preload("res://scripts/gameplay/player/player_movement_physics_controller.gd")
 const SHARED_ASSET_LIBRARY: Script = preload("res://scripts/shared/assets/shared_asset_library.gd")
 const SHIELD_TEXTURE: Texture2D = preload("res://assets/art/items/Escudo.png")
+const PLAYER_DYNAMIC_SHADOW_SCRIPT: Script = preload("res://scripts/characters/player_dynamic_shadow.gd")
 
 
 signal stamina_changed(current: float, maximum: float)
@@ -186,6 +187,7 @@ func _ready() -> void:
 	_base_visual_scale = visual.scale
 	visual_controller.configurar(visual, facing_marker, anim)
 	_crear_visual_escudo()
+	_crear_sombra_dinamica()
 
 	_aplicar_configuracion_personaje()
 	_update_dir_marker()
@@ -210,6 +212,16 @@ func _process(delta: float) -> void:
 		_base_visual_position,
 		_base_visual_scale
 	)
+
+
+func _crear_sombra_dinamica() -> void:
+	if get_node_or_null("DynamicShadow") != null:
+		return
+	var sombra := PLAYER_DYNAMIC_SHADOW_SCRIPT.new() as Node2D
+	sombra.name = "DynamicShadow"
+	sombra.z_as_relative = true
+	sombra.z_index = -2
+	add_child(sombra)
 
 
 func _procesar_curacion_eterium(delta: float) -> void:
