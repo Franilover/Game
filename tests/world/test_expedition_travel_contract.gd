@@ -354,7 +354,7 @@ func _run() -> void:
 	if manager.obtener_tipo_actual() != "expedicion:mar" or not manager.esta_en_expedicion():
 		_fail("La mesa no pudo iniciar el bioma Marino o no registró la expedición activa.")
 		return
-	var zona_mar := manager.obtener_zona_actual()
+	var zona_mar: Node = manager.obtener_zona_actual()
 	if not is_instance_valid(zona_mar) or zona_mar.get_node_or_null("MarineTerrain") == null:
 		_fail("La expedición Marina no creó su renderer de TileMaps.")
 		return
