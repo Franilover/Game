@@ -4,16 +4,18 @@ class_name PlayerDynamicShadow
 ## Sombra proyectada sencilla para el jugador. La dirección y longitud responden
 ## a las fuentes de luz registradas en el grupo world_shadow_lights.
 
-const COLOR_SOMBRA := Color(0.035, 0.025, 0.02, 0.34)
+const COLOR_SOMBRA := Color(0.035, 0.025, 0.02, 0.30)
+const OPACIDAD_SOL := 0.105
+const DIRECCION_SOL := Vector2(0.82, 0.48).normalized()
 const INTERVALO_BUSQUEDA := 0.35
 const DISTANCIA_MAXIMA_LUZ := 360.0
 
 var _luces: Array[Light2D] = []
 var _temporizador_busqueda := 0.0
-var _desplazamiento := Vector2(0.0, 5.0)
-var _longitud := 15.0
-var _ancho := 7.0
-var _opacidad := 0.22
+var _desplazamiento := DIRECCION_SOL * 4.0
+var _longitud := 12.0
+var _ancho := 8.0
+var _opacidad := OPACIDAD_SOL
 
 
 func _ready() -> void:
@@ -42,9 +44,9 @@ func _actualizar_proyeccion(delta: float) -> void:
 		return
 
 	var mejor_peso := 0.0
-	var mejor_direccion := Vector2.DOWN
-	var mejor_longitud := 11.0
-	var mejor_ancho := 6.0
+	var mejor_direccion := DIRECCION_SOL
+	var mejor_longitud := 12.0
+	var mejor_ancho := 8.0
 
 	for luz in _luces:
 		if not is_instance_valid(luz) or not luz.is_visible_in_tree() or not luz.enabled:
@@ -68,9 +70,9 @@ func _actualizar_proyeccion(delta: float) -> void:
 			mejor_longitud = lerpf(8.0, 24.0, cercania)
 			mejor_ancho = lerpf(5.0, 8.0, cercania)
 
-	var opacidad_objetivo := clampf(mejor_peso * 0.32, 0.0, 0.38)
-	var longitud_objetivo := mejor_longitud if mejor_peso > 0.01 else 11.0
-	var ancho_objetivo := mejor_ancho if mejor_peso > 0.01 else 6.0
+	var opacidad_objetivo := OPACIDAD_SOL + clampf(mejor_peso * 0.25, 0.0, 0.24)
+	var longitud_objetivo := mejor_longitud + (clampf(mejor_peso, 0.0, 1.0) * 8.0)
+	var ancho_objetivo := mejor_ancho + (clampf(mejor_peso, 0.0, 1.0) * 2.0)
 	var desplazamiento_objetivo := mejor_direccion * (longitud_objetivo * 0.48)
 	_desplazamiento = _desplazamiento.lerp(desplazamiento_objetivo, clampf(delta * 7.0, 0.0, 1.0))
 	_longitud = lerpf(_longitud, longitud_objetivo, clampf(delta * 6.0, 0.0, 1.0))
@@ -84,15 +86,17 @@ func _draw() -> void:
 		return
 	var eje := _desplazamiento.normalized()
 	if eje.length_squared() < 0.001:
-		eje = Vector2.DOWN
+		eje = DIRECCION_SOL
 	var lateral := Vector2(-eje.y, eje.x)
 	var centro := _desplazamiento
-	var puntos := PackedVector2Array()
-	const SEGMENTOS := 20
-	for i in range(SEGMENTOS):
-		var angulo := TAU * float(i) / float(SEGMENTOS)
-		var punto := centro + eje * (cos(angulo) * _longitud * 0.5) + lateral * (sin(angulo) * _ancho)
-		puntos.append(punto)
+	var medio_largo := eje * (_longitud * 0.5)
+	var medio_ancho := lateral * (_ancho * 0.5)
+	var puntos := PackedVector2Array([
+		centro - medio_largo - medio_ancho,
+		centro + medio_largo - medio_ancho,
+		centro + medio_largo + medio_ancho,
+		centro - medio_largo + medio_ancho
+	])
 	var color := COLOR_SOMBRA
 	color.a = _opacidad
 	draw_colored_polygon(puntos, color)
