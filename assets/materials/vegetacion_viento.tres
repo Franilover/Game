@@ -1,0 +1,9 @@
+[gd_resource type="ShaderMaterial" load_steps=2 format=3]
+
+[ext_resource type="Shader" path="res://assets/shaders/vegetacion_viento.gdshader" id="1_wind"]
+
+[resource]
+shader = ExtResource("1_wind")
+shader_parameter/wind_speed = 0.42
+shader_parameter/wind_strength = 0.65
+shader_parameter/wind_scale = 0.85
