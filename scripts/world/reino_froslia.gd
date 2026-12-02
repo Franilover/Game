@@ -6,6 +6,7 @@ signal centro_expediciones_interactuado
 const CONTEXTUAL_ACTION_TARGET_SCRIPT: Script = preload("res://scripts/gameplay/interaction/contextual_action_target.gd")
 const BUILDING_SERVICE_UI_SCRIPT: Script = preload("res://scripts/ui/building_service_ui.gd")
 const SNOW_FOOTPRINTS_SCRIPT: Script = preload("res://scripts/world/froslia_snow_footprints.gd")
+const WORLD_SPRITE_OCCLUSION_SCRIPT: Script = preload("res://scripts/world/world_sprite_occlusion.gd")
 
 const TILE_SIZE := 32
 const TILE_MAP_DUAL_SCRIPT: Script = preload("res://addons/TileMapDual/tile_map_dual.gd")
@@ -37,6 +38,7 @@ func _ready() -> void:
 	_crear_terreno()
 	_crear_sistema_pisadas_nieve()
 	_crear_edificios()
+	_crear_sistema_occlusion_sprites()
 	_crear_interaccion_centro_expediciones()
 	_crear_limites()
 
@@ -219,6 +221,7 @@ func _crear_edificios() -> void:
 		sprite.position = Vector2(0.0, -42.0)
 		sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 		sprite.z_index = 2
+		sprite.add_to_group("world_sprite_occluders")
 		var tamano_objetivo: Vector2 = edificio.get("target_size", Vector2(132.0, 112.0))
 		var tamano_textura := textura.get_size()
 		if tamano_textura.x > 0.0 and tamano_textura.y > 0.0:
@@ -226,6 +229,15 @@ func _crear_edificios() -> void:
 			sprite.scale = Vector2.ONE * escala
 		cuerpo.add_child(sprite)
 
+
+
+func _crear_sistema_occlusion_sprites() -> void:
+	var sistema := WORLD_SPRITE_OCCLUSION_SCRIPT.new() as Node
+	if not is_instance_valid(sistema):
+		return
+	sistema.name = "WorldSpriteOcclusion"
+	add_child(sistema)
+	sistema.call("configurar", get_tree().get_first_node_in_group("player") as Node2D)
 
 
 func _crear_interaccion_centro_expediciones() -> void:
