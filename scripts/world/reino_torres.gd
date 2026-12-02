@@ -319,6 +319,7 @@ func _process(_delta: float) -> void:
 			hud.call("ocultar_interaccion")
 	if not is_instance_valid(_jugador):
 		_jugador = get_tree().get_first_node_in_group("player") as Node2D
+	_actualizar_viento_vegetacion()
 	if not is_instance_valid(_jugador) or not _interior_activo:
 		return
 	var posicion_local := to_local(_jugador.global_position)
@@ -332,6 +333,21 @@ func _process(_delta: float) -> void:
 		and posicion_local.x <= 132.0
 	if cerca_salida:
 		_salir_del_interior()
+
+
+func _actualizar_viento_vegetacion() -> void:
+	var material_viento := VEGETACION_VIENTO_MATERIAL as ShaderMaterial
+	if not is_instance_valid(material_viento):
+		return
+	if not is_instance_valid(_jugador):
+		material_viento.set_shader_parameter("player_world_position", Vector2(-100000.0, -100000.0))
+		material_viento.set_shader_parameter("player_velocity", Vector2.ZERO)
+		return
+	var velocidad := Vector2.ZERO
+	if _jugador is CharacterBody2D:
+		velocidad = (_jugador as CharacterBody2D).velocity
+	material_viento.set_shader_parameter("player_world_position", _jugador.global_position)
+	material_viento.set_shader_parameter("player_velocity", velocidad)
 
 
 func _obtener_grupo_entrada(entrada: Dictionary) -> Node2D:
