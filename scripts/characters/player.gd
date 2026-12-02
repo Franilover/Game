@@ -799,6 +799,8 @@ func _iniciar_jump() -> void:
 	if not locomotion.iniciar_salto(_obtener_direccion_accion(), jump_duration, jump_cooldown, jump_stamina_cost):
 		return
 	_action_direction = locomotion.obtener_direccion_accion(_obtener_direccion_accion())
+	facing = _action_direction
+	_update_dir_marker()
 	state = State.JUMP
 	_update_visual()
 
@@ -819,6 +821,8 @@ func _procesar_jump(delta: float) -> void:
 		1.0 + curva_salto * 0.10
 	)
 	if not locomotion.procesando_salto():
+		facing = _action_direction
+		locomotion.actualizar_facing(_action_direction)
 		velocity = Vector2.ZERO
 		visual.position = _base_visual_position
 		visual.scale = _base_visual_scale
@@ -1011,6 +1015,8 @@ func _iniciar_dash() -> void:
 	if not locomotion.iniciar_dash(direccion_dash, dash_duration, dash_cooldown, dash_stamina_cost):
 		return
 	_action_direction = locomotion.obtener_direccion_accion(direccion_dash)
+	facing = _action_direction
+	_update_dir_marker()
 	state = State.DASH
 	_update_visual()
 
@@ -1020,6 +1026,8 @@ func _procesar_dash(delta: float) -> void:
 	physics_movement_controller.establecer_velocidad(self, _action_direction * velocidad * _terrain_speed_multiplier)
 	physics_movement_controller.aplicar_desplazamiento(self)
 	if not locomotion.procesando_dash():
+		facing = _action_direction
+		locomotion.actualizar_facing(_action_direction)
 		velocity = Vector2.ZERO
 		state = State.IDLE
 		_update_visual()
