@@ -29,6 +29,8 @@ var _equipo_restore_tween: Tween = null
 var _tween_comida: Tween = null
 var _sprite_comida: Sprite2D = null
 var facing: Vector2 = Vector2.DOWN
+var _fase_movimiento: float = 0.0
+var _mezcla_movimiento: float = 0.0
 
 
 func configurar(
@@ -65,6 +67,44 @@ func aplicar_apariencia(apariencia: Dictionary, skin_path: String = "") -> void:
 	CHARACTER_APPEARANCE_SCRIPT.aplicar_capas(visual, apariencia)
 	CHARACTER_APPEARANCE_SCRIPT.actualizar_cabello_direccion(visual, facing)
 	CHARACTER_APPEARANCE_SCRIPT.sincronizar_capas(visual)
+
+
+## Añade inercia visual sutil a todo el conjunto del personaje.
+## Se aplica al nodo Visual para que cuerpo, cabello, ropa y equipo se muevan juntos.
+func actualizar_movimiento_secundario(
+	delta: float,
+	velocidad: Vector2,
+	estado: int,
+	posicion_base: Vector2,
+	escala_base: Vector2
+) -> void:
+	if not is_instance_valid(visual) or estado == 3 or estado == 4:
+		return
+
+	var rapidez := velocidad.length()
+	var moviendose := rapidez > 5.0
+	_mezcla_movimiento = move_toward(_mezcla_movimiento, 1.0 if moviendose else 0.0, delta * (8.0 if moviendose else 5.0))
+
+	if moviendose:
+		var ritmo := lerpf(7.0, 11.0, clampf(rapidez / 150.0, 0.0, 1.0))
+		_fase_movimiento = fposmod(_fase_movimiento + delta * ritmo, TAU)
+	else:
+		_fase_movimiento = fposmod(_fase_movimiento + delta * 1.8, TAU)
+
+	var paso := sin(_fase_movimiento)
+	var respiracion := sin(_fase_movimiento * 0.5 + 0.6)
+	var rebote := absf(paso) * 1.05 * _mezcla_movimiento
+	var balanceo := sin(_fase_movimiento * 0.5) * 0.45 * _mezcla_movimiento
+	var inclinacion := clampf(velocidad.x / 180.0, -0.035, 0.035) * _mezcla_movimiento
+
+	visual.position = posicion_base + Vector2(balanceo, -rebote - respiracion * 0.28 * (1.0 - _mezcla_movimiento))
+	var compresion := absf(paso) * 0.012 * _mezcla_movimiento
+	var respiracion_escala := respiracion * 0.006 * (1.0 - _mezcla_movimiento)
+	visual.scale = Vector2(
+		escala_base.x * (1.0 + compresion + respiracion_escala),
+		escala_base.y * (1.0 - compresion + respiracion_escala)
+	)
+	visual.rotation = inclinacion
 
 
 func actualizar_direccion(nueva_direccion: Vector2) -> void:
