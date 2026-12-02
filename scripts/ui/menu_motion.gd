@@ -7,6 +7,8 @@ const DURACION_SALIDA := 0.13
 const ESCALA_ENTRADA := 0.965
 const ESCALA_SALIDA := 0.985
 const DESPLAZAMIENTO_Y := 7.0
+const DURACION_RESPIRACION := 2.4
+const OPACIDAD_REPOSO := 0.985
 
 
 static func mostrar(panel: Control, fondo: CanvasItem = null) -> void:
@@ -38,6 +40,8 @@ static func mostrar(panel: Control, fondo: CanvasItem = null) -> void:
 		var alpha_fondo := float(fondo.get_meta("menu_motion_alpha", fondo.modulate.a))
 		fondo.modulate.a = 0.0
 		tween.tween_property(fondo, "modulate:a", alpha_fondo, DURACION_ENTRADA)
+	tween.set_parallel(false)
+	tween.tween_callback(_iniciar_vida_estatica.bind(panel))
 
 
 static func ocultar(panel: Control, fondo: CanvasItem = null, raiz: Control = null, al_finalizar: Callable = Callable()) -> void:
@@ -48,6 +52,7 @@ static func ocultar(panel: Control, fondo: CanvasItem = null, raiz: Control = nu
 	_guardar_estado_base(panel)
 	if is_instance_valid(fondo):
 		_guardar_estado_base(fondo)
+	_detener_vida_estatica(panel)
 	var escala: Vector2 = panel.get_meta("menu_motion_scale", Vector2.ONE)
 	var posicion: Vector2 = panel.get_meta("menu_motion_position", panel.position)
 	var tween := _nuevo_tween(panel)
@@ -68,6 +73,7 @@ static func _guardar_estado_base(nodo: CanvasItem) -> void:
 	if nodo.has_meta("menu_motion_alpha"):
 		return
 	nodo.set_meta("menu_motion_alpha", nodo.modulate.a)
+	nodo.set_meta("menu_motion_self_modulate", nodo.self_modulate)
 	if nodo is Control:
 		var control := nodo as Control
 		nodo.set_meta("menu_motion_scale", control.scale)
@@ -83,12 +89,38 @@ static func _nuevo_tween(nodo: Node) -> Tween:
 	return tween
 
 
+static func _iniciar_vida_estatica(panel: Control) -> void:
+	if not is_instance_valid(panel) or not panel.visible:
+		return
+	_detener_vida_estatica(panel)
+	var base: Color = panel.get_meta("menu_motion_self_modulate", Color.WHITE)
+	var tenue := base
+	tenue.a *= OPACIDAD_REPOSO
+	var tween := panel.create_tween()
+	tween.set_loops()
+	tween.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	tween.tween_property(panel, "self_modulate", tenue, DURACION_RESPIRACION)
+	tween.tween_property(panel, "self_modulate", base, DURACION_RESPIRACION)
+	panel.set_meta("menu_motion_idle_tween", tween)
+
+
+static func _detener_vida_estatica(panel: Control) -> void:
+	if not is_instance_valid(panel):
+		return
+	var anterior: Variant = panel.get_meta("menu_motion_idle_tween", null)
+	if anterior is Tween and (anterior as Tween).is_running():
+		(anterior as Tween).kill()
+	panel.remove_meta("menu_motion_idle_tween")
+	panel.self_modulate = panel.get_meta("menu_motion_self_modulate", Color.WHITE)
+
+
 static func _finalizar_ocultacion(panel: Control, fondo: CanvasItem, raiz: Control, al_finalizar: Callable) -> void:
 	if is_instance_valid(panel):
 		panel.hide()
 		panel.scale = panel.get_meta("menu_motion_scale", Vector2.ONE)
 		panel.position = panel.get_meta("menu_motion_position", panel.position)
 		panel.modulate.a = float(panel.get_meta("menu_motion_alpha", 1.0))
+		panel.self_modulate = panel.get_meta("menu_motion_self_modulate", Color.WHITE)
 	if is_instance_valid(fondo):
 		fondo.hide()
 		fondo.modulate.a = float(fondo.get_meta("menu_motion_alpha", 1.0))
