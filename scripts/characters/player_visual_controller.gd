@@ -132,11 +132,12 @@ func actualizar_animacion_frontal(delta: float, estado: int, direccion: Vector2)
 		_walk_front_activo = true
 		_walk_front_frame = 0
 		_walk_front_timer = 0.0
+	if sprite.texture != sprite_walk_front_sheet or not sprite.region_enabled:
 		sprite.texture = sprite_walk_front_sheet
 		sprite.flip_h = false
 		sprite.region_enabled = true
-		_establecer_capas_personaje_visibles(false)
 		_actualizar_region_frontal()
+	_establecer_capas_personaje_visibles(false)
 	_walk_front_timer += delta
 	var duracion_frame := 1.0 / WALK_FRONT_FPS
 	while _walk_front_timer >= duracion_frame:
