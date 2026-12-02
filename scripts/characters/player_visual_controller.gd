@@ -13,6 +13,7 @@ const WALK_FRONT_FRAME_COUNT := 6
 const WALK_FRONT_FPS := 8.0
 const WALK_FRONT_SHEET_PATH := "res://assets/art/kingdom/Torres/Personajes/customization/animaciones/Caminando_Frente-sheet.png"
 const WALK_BACK_SHEET_PATH := "res://assets/art/kingdom/Torres/Personajes/customization/animaciones/Caminando_Atras-sheet.png"
+const WALK_SIDE_SHEET_PATH := "res://assets/art/kingdom/Torres/Personajes/customization/animaciones/Caminando_Izquierda-sheet.png"
 const RUN_ANIMATION_SPEED := 1.6
 
 var visual: Node2D = null
@@ -25,6 +26,7 @@ var sprite_walk_left: Texture2D = null
 var sprite_walk_back: Texture2D = null
 var sprite_walk_front_sheet: Texture2D = null
 var sprite_walk_back_sheet: Texture2D = null
+var sprite_walk_side_sheet: Texture2D = null
 var _walk_front_frame: int = 0
 var _walk_front_timer: float = 0.0
 var _walk_front_activo: bool = false
@@ -63,6 +65,7 @@ func configurar(
 	sprite_walk_back = CHARACTER_APPEARANCE_SCRIPT.obtener_textura_sprite("walk_back")
 	sprite_walk_front_sheet = SHARED_ASSET_LIBRARY.textura(WALK_FRONT_SHEET_PATH)
 	sprite_walk_back_sheet = SHARED_ASSET_LIBRARY.textura(WALK_BACK_SHEET_PATH)
+	sprite_walk_side_sheet = SHARED_ASSET_LIBRARY.textura(WALK_SIDE_SHEET_PATH)
 	if is_instance_valid(sprite):
 		sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 		if sprite.texture == null:
@@ -125,17 +128,24 @@ func actualizar_animacion_frontal(delta: float, estado: int, direccion: Vector2)
 	if not is_instance_valid(sprite):
 		return
 	var orientacion := _obtener_direccion(direccion)
-	var usar_spritesheet := estado == 1 or estado == 2
 	var textura_animacion: Texture2D = null
-	if usar_spritesheet:
-		if orientacion == "down":
-			textura_animacion = sprite_walk_front_sheet
-		elif orientacion == "up":
-			textura_animacion = sprite_walk_back_sheet
+	var invertir_horizontal := false
+	# Los tres spritesheets cubren caminar y correr; el lateral también se
+	# reutiliza durante el salto para mantener la misma silueta y dirección.
+	if estado == 1 or estado == 2 or estado == 3:
+		match orientacion:
+			"down":
+				textura_animacion = sprite_walk_front_sheet
+			"up":
+				textura_animacion = sprite_walk_back_sheet
+			"side":
+				textura_animacion = sprite_walk_side_sheet
+				invertir_horizontal = direccion.x > 0.0
 	if textura_animacion == null:
 		if _walk_front_activo:
 			_walk_front_activo = false
 			sprite.region_enabled = false
+			sprite.flip_h = false
 			_establecer_capas_personaje_visibles(true)
 			_actualizar_sprite_direccional(estado, direccion)
 		return
@@ -144,11 +154,13 @@ func actualizar_animacion_frontal(delta: float, estado: int, direccion: Vector2)
 		_walk_front_frame = 0
 		_walk_front_timer = 0.0
 		sprite.texture = textura_animacion
-		sprite.flip_h = false
 		sprite.region_enabled = true
 		_actualizar_region_frontal()
+	sprite.flip_h = invertir_horizontal
 	_establecer_capas_personaje_visibles(false)
-	var velocidad_animacion := WALK_FRONT_FPS * (RUN_ANIMATION_SPEED if estado == 2 else 1.0)
+	var velocidad_animacion := WALK_FRONT_FPS
+	if estado == 2:
+		velocidad_animacion *= RUN_ANIMATION_SPEED
 	_walk_front_timer += delta
 	var duracion_frame := 1.0 / velocidad_animacion
 	while _walk_front_timer >= duracion_frame:
