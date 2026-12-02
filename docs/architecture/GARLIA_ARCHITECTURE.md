@@ -688,3 +688,13 @@ La configuración persistida del personaje se aplica después de inyectar GameSt
 ### Contrato de persistencia del inventario
 
 La carga de inventario es una sustitución de estado, no una fusión con el runtime previo. Los objetos/hotbar se reconstruyen desde el snapshot; el equipamiento se reemplaza y valida contra las ranuras de armadura admitidas. GameState valida las estructuras anidadas antes de aplicar el snapshot, para que un payload corrupto no se convierta silenciosamente en un inventario vacío o equipo residual.
+
+## 22. Regla de arte, sprites y efectos visuales
+
+- No crear sprites, texturas, dibujos, iconos ni recursos artísticos mediante código.
+- No sustituir recursos artísticos por primitivas, geometría dibujada, generación procedural de imágenes ni placeholders programáticos.
+- Las mejoras visuales deben reutilizar recursos artísticos existentes o utilizar shaders/efectos compatibles con el estilo del juego.
+- Antes de crear cualquier recurso visual nuevo —incluidos shaders, efectos, materiales visuales o partículas— se debe consultar al usuario y esperar su aprobación explícita.
+- La aprobación de una mejora no autoriza automáticamente otras variantes, recursos o efectos adicionales.
+- Se permite implementar lógica de gameplay, cámara, audio y soporte técnico sin generar arte por código, siempre respetando las reglas de rendimiento.
+- Si una mejora requiere un recurso visual nuevo y todavía no existe aprobación, dejarla documentada como propuesta y no crearla.
