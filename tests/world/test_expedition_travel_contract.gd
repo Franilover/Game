@@ -345,7 +345,7 @@ func _run() -> void:
 		return
 
 	# La expedición marina permanece suspendida temporalmente.
-	if await manager.iniciar_expedicion_mar():
+	if manager.iniciar_expedicion_mar():
 		_fail("Se pudo iniciar Marino mientras su acceso está desactivado.")
 		return
 	if manager.obtener_tipo_actual() != "reino_torres":
