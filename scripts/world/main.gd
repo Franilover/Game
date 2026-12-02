@@ -5,6 +5,7 @@ extends Node2D
 
 var _player: Player = null
 var _camera: Camera2D = null
+@export_range(8.0, 28.0, 1.0) var camera_follow_response: float = 18.0
 var _ultima_posicion_camara: Vector2 = Vector2.INF
 @onready var _input_router: GameplayInputRouter = $Systems/GameplayInputRouter
 
@@ -391,7 +392,7 @@ func _process(delta: float) -> void:
 		if camara_en_escena != null:
 			_camera = camara_en_escena
 			_configurar_camara()
-	_seguir_jugador()
+	_seguir_jugador(delta)
 
 	# Si el jugador cancela una escena, el director libera su estado aunque
 	# la coroutine original estuviera esperando una animación ya interrumpida.
@@ -1490,7 +1491,7 @@ func _activar_camara_saltus(zona: Node = null) -> void:
 	print("Main: cámara de Saltus activada → ", camara_saltus.get_path())
 
 
-func _seguir_jugador() -> void:
+func _seguir_jugador(delta: float = 0.0) -> void:
 	if is_instance_valid(_zone_manager) and _zone_manager.obtener_tipo_actual() == "expedicion:saltus":
 		return
 	if _player == null or _camera == null:
@@ -1498,11 +1499,14 @@ func _seguir_jugador() -> void:
 	if is_instance_valid(_cutscene_director) and _cutscene_director.esta_activo():
 		return
 	var posicion: Vector2 = _player.global_position
-	if posicion == _ultima_posicion_camara:
-		return
-
-	_camera.global_position = posicion
 	_ultima_posicion_camara = posicion
+	# Snap al configurar o cambiar de zona; suavizado exponencial durante el juego.
+	if delta <= 0.0:
+		_camera.global_position = posicion
+		return
+	var respuesta := maxf(camera_follow_response, 0.01)
+	var factor := 1.0 - exp(-respuesta * delta)
+	_camera.global_position = _camera.global_position.lerp(posicion, factor)
 
 
 func _configurar_hud(world_context: WorldContext, world_gen: WorldGenerator = null) -> void:
