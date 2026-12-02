@@ -773,34 +773,6 @@ func _reanudar_expedicion_mar() -> void:
 func iniciar_expedicion_mar() -> bool:
 	# Acceso suspendido temporalmente mientras se rehace la navegación y el agua.
 	return false
-	if _transicionando or tipo_actual not in [TIPO_REINO_TORRES, "reino:froslia"]:
-		return false
-	if not ResourceLoader.exists(EXPEDICION_MAR_PATH):
-		push_error("ZoneManager: no existe la escena del bioma Marino.")
-		return false
-	var jugador := _obtener_jugador_principal()
-	if not is_instance_valid(jugador):
-		return false
-	var estado_previo: Variant = GameState.world_state.flags.get("expedicion_mar_estado", {})
-	if estado_previo is Dictionary and bool((estado_previo as Dictionary).get("activa", false)):
-		return false
-	var origen_tipo := tipo_actual
-	var origen_posicion := jugador.global_position
-	GameState.world_state.flags["expedicion_mar_estado"] = {
-		"activa": true,
-		"origen_tipo": origen_tipo,
-		"origen_posicion": {"x": origen_posicion.x, "y": origen_posicion.y}
-	}
-	await _cambiar_zona(EXPEDICION_MAR_PATH, TIPO_EXPEDICION_MAR)
-	if tipo_actual != TIPO_EXPEDICION_MAR:
-		GameState.world_state.flags.erase("expedicion_mar_estado")
-		return false
-	jugador.global_position = Vector2.ZERO
-	if jugador is CharacterBody2D:
-		(jugador as CharacterBody2D).velocity = Vector2.ZERO
-	_guardar_partida_si_disponible()
-	return true
-
 
 func salir_expedicion_mar() -> bool:
 	if _transicionando or tipo_actual != TIPO_EXPEDICION_MAR:
