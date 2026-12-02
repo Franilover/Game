@@ -2,6 +2,7 @@ extends Control
 class_name EteriumRadialMenu
 
 const PIXEL_UI_THEME = preload("res://scripts/ui/pixel_ui_theme.gd")
+const MENU_MOTION = preload("res://scripts/ui/menu_motion.gd")
 
 ## Panel compacto de acciones de Eterium, integrado con el estilo de los menús del juego.
 ## Pulsa X para abrir; usa los botones o las teclas 1–3.
@@ -16,6 +17,7 @@ var admin_console: Node = null
 var visible_menu: bool = false
 var cuadrante: int = -1
 var _overlay: ColorRect
+var _menu_panel: Control
 var _panel: PanelContainer
 var _eterium_label: Label
 var _estado_label: Label
@@ -63,6 +65,7 @@ func _crear_interfaz() -> void:
 		push_error("EteriumRadialMenu: falta Fondo en la escena.")
 		return
 	_overlay.gui_input.connect(_al_input_overlay)
+	_menu_panel = _overlay.get_node_or_null("MenuPanel") as Control
 	_botones.clear()
 	for i in range(1):
 		var boton := _overlay.get_node_or_null("MenuPanel/Options/AccionEterium%d" % (i + 1)) as Button
@@ -246,12 +249,14 @@ func _abrir() -> void:
 		return
 	visible = true
 	visible_menu = true
-	_overlay.visible = true
+	MENU_MOTION.mostrar(_menu_panel, _overlay)
 	_actualizar_resumen()
 
 func _cerrar() -> void:
 	visible_menu = false
-	if is_instance_valid(_overlay):
+	if is_instance_valid(_menu_panel) and _menu_panel.visible:
+		MENU_MOTION.ocultar(_menu_panel, _overlay)
+	elif is_instance_valid(_overlay):
 		_overlay.visible = false
 	cuadrante = -1
 	visible = true
