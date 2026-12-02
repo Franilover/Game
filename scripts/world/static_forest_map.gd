@@ -57,6 +57,18 @@ func _puntos_sendero_secreto() -> Array[Vector2]:
 func _ready() -> void:
 	_construir_mapa()
 	_crear_limites()
+	_crear_sistema_occlusion_bosque()
+
+
+func _crear_sistema_occlusion_bosque() -> void:
+	var script := load("res://scripts/world/world_sprite_occlusion.gd") as Script
+	if script == null:
+		push_warning("StaticForestMap: no se pudo cargar la oclusión de sprites.")
+		return
+	var sistema := script.new() as Node
+	sistema.name = "WorldSpriteOcclusionBosque"
+	add_child(sistema)
+	sistema.call("configurar", get_tree().get_first_node_in_group("player") as Node2D)
 
 
 func _construir_mapa() -> void:
@@ -290,6 +302,13 @@ func _crear_prop_interactivo(
 	prop.set_meta("zona_vegetacion_origen", "expedicion:bosque")
 	prop.set_meta("runtime_instance_key", "bosque_estatico:" + nombre_instancia)
 	prop.global_position = posicion
+	if nombre_instancia.begins_with("Arbol"):
+		var sprite_arbol := prop.get_node_or_null("Sprite") as Sprite2D
+		if is_instance_valid(sprite_arbol):
+			sprite_arbol.add_to_group("world_sprite_occluders")
+			for sistema in get_tree().get_nodes_in_group("world_sprite_occlusion_manager"):
+				if is_instance_valid(sistema) and sistema.has_method("registrar_sprite"):
+					sistema.call("registrar_sprite", sprite_arbol)
 	prop.call("_actualizar_profundidad")
 
 
@@ -329,6 +348,8 @@ func _agregar_sprite_decorativo(nombre: String, textura: Texture2D, posicion: Ve
 	sprite.centered = true
 	sprite.z_as_relative = false
 	sprite.z_index = clampi(1000 + int(posicion.y), 1, 4096)
+	if nombre.begins_with("Arbol"):
+		sprite.add_to_group("world_sprite_occluders")
 	vegetation_root.add_child(sprite)
 
 
