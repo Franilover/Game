@@ -1,19 +1,22 @@
 extends Node2D
 class_name MarineExpedition
 
-const TERRAIN_VISUAL_SCRIPT = preload("res://scripts/world/world_terrain_visual.gd")
 const BOAT_VISUAL_SCRIPT = preload("res://scripts/world/marine_boat_visual.gd")
+const WATER_NAVIGATION_SHADER = preload("res://assets/shaders/agua_marina_navegacion.gdshader")
+const MARINO_TEXTURE_PATH := "res://assets/tilesets/Marino.png"
 const BIOMA_CANONICO_ID := "4c7ac11b-98d2-4ef8-862c-6739f5b3ccec"
 const TILE_SIZE := 32
+const TILE_ATLAS_INTERIOR := Vector2i(2, 1)
 const MAP_LEFT := -64
 const MAP_RIGHT := 64
 const MAP_TOP := -32
 const MAP_BOTTOM := 32
 const FLUSH_BATCH := 512
 
-var _terrain_renderer: Node
+var _terrain_renderer: TileMapLayer
 var _player: Node2D
 var _mapa_listo: bool = false
+var _agua_navegacion_activa: bool = false
 
 
 func _ready() -> void:
@@ -23,36 +26,48 @@ func _ready() -> void:
 
 
 func _construir_mapa() -> void:
-	_terrain_renderer = TERRAIN_VISUAL_SCRIPT.new()
+	var textura := load(MARINO_TEXTURE_PATH) as Texture2D
+	if not is_instance_valid(textura):
+		push_error("MarineExpedition: no se pudo cargar el atlas Marino.png.")
+		return
+	if textura.get_width() < TILE_SIZE * 4 or textura.get_height() < TILE_SIZE * 4:
+		push_error("MarineExpedition: Marino.png debe contener un atlas 4x4 de tiles de 32 px.")
+		return
+
+	var tile_set := TileSet.new()
+	tile_set.tile_size = Vector2i(TILE_SIZE, TILE_SIZE)
+	var atlas := TileSetAtlasSource.new()
+	atlas.texture = textura
+	atlas.texture_region_size = Vector2i(TILE_SIZE, TILE_SIZE)
+	# Marino.png es un atlas Dual Grid 4x4. (2, 1) corresponde al tile
+	# interior con sus cuatro esquinas conectadas: agua continua sin bordes.
+	atlas.create_tile(TILE_ATLAS_INTERIOR)
+	tile_set.add_source(atlas, 0)
+
+	_terrain_renderer = TileMapLayer.new()
 	_terrain_renderer.name = "MarineTerrain"
+	_terrain_renderer.tile_set = tile_set
+	_terrain_renderer.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	_terrain_renderer.rendering_quadrant_size = 16
+	var material := ShaderMaterial.new()
+	material.shader = WATER_NAVIGATION_SHADER
+	_terrain_renderer.material = material
 	add_child(_terrain_renderer)
-	var zonas_marinas: Array[int] = [4]
-	_terrain_renderer.call("configurar", TILE_SIZE, zonas_marinas, true)
-	await get_tree().process_frame
-	_terrain_renderer.call("finalizar_preparacion_renderer")
-	_terrain_renderer.call("comenzar_lote")
+	_agua_navegacion_activa = true
+
 	var celdas_en_lote := 0
 	for y in range(MAP_TOP, MAP_BOTTOM):
 		for x in range(MAP_LEFT, MAP_RIGHT):
-			_terrain_renderer.call(
-				"set_zone",
-				Vector2i(x, y),
-				4,
-				4,
-				"Marino"
-			)
+			_terrain_renderer.set_cell(Vector2i(x, y), 0, TILE_ATLAS_INTERIOR)
 			celdas_en_lote += 1
 			if celdas_en_lote >= FLUSH_BATCH:
 				celdas_en_lote = 0
 				await get_tree().process_frame
-	_terrain_renderer.call("terminar_lote")
-	while bool(_terrain_renderer.call("tiene_flush_pendiente")):
-		_terrain_renderer.call("procesar_flush", FLUSH_BATCH)
-		await get_tree().process_frame
+
 	_crear_limites_navegacion()
 	_mapa_listo = true
 	_configurar_barco()
-	print("MarineExpedition: mar preparado | celdas=", (MAP_RIGHT - MAP_LEFT) * (MAP_BOTTOM - MAP_TOP))
+	print("MarineExpedition: atlas Marino.png aplicado | celdas=", (MAP_RIGHT - MAP_LEFT) * (MAP_BOTTOM - MAP_TOP))
 
 
 func _crear_limites_navegacion() -> void:
@@ -101,9 +116,9 @@ func obtener_diagnostico() -> Dictionary:
 	return {
 		"mapa_listo": _mapa_listo,
 		"jugador_montado": is_instance_valid(_player) and _player.get_node_or_null("MarineBoatVisual") != null,
-		"celdas": (MAP_RIGHT - MAP_LEFT) * (MAP_BOTTOM - MAP_TOP),
+		"celdas": _terrain_renderer.get_used_cells().size() if is_instance_valid(_terrain_renderer) else 0,
 		"limites_activos": get_node_or_null("LimitesMar") != null,
-		"agua_animada": is_instance_valid(_terrain_renderer) and bool(_terrain_renderer.get("_agua_navegacion_activa")),
+		"agua_animada": _agua_navegacion_activa,
 		"bioma": "Marino",
 		"bioma_id": BIOMA_CANONICO_ID
 	}
