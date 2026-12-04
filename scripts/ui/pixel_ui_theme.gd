@@ -82,6 +82,18 @@ static func apply(root: Control, use_pixel_titles: bool = true, force: bool = fa
 		_vigilar_interaccion(control)
 
 
+static func refresh_tree(root: Node) -> void:
+	current_theme()
+	if root is Control and root.has_meta("pixel_ui_theme_applied"):
+		var root_control := root as Control
+		_apply_control(root_control, bool(root_control.get_meta("pixel_ui_theme_applied")), true)
+	for node in root.find_children("*", "Control", true, false):
+		var control := node as Control
+		if not control.has_meta("pixel_ui_theme_applied"):
+			continue
+		_apply_control(control, bool(control.get_meta("pixel_ui_theme_applied")), true)
+
+
 static func _obtener_estilo_foco() -> StyleBoxEmpty:
 	if _focus_style == null:
 		_focus_style = StyleBoxEmpty.new()
