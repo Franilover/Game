@@ -27,7 +27,13 @@ const MUSHROOM_TEXTURES: Array[Texture2D] = [
 	preload("res://assets/art/props/Fungi/Hongo_Marron_Tres.png"),
 	preload("res://assets/art/props/Fungi/Hongo_Luminoso_Uno.png"),
 	preload("res://assets/art/props/Fungi/Hongo_Luminoso_Dos.png"),
-	preload("res://assets/art/props/Fungi/Hongo_Luminoso_Tres.png")
+	preload("res://assets/art/props/Fungi/Hongo_Luminoso_Tres.png"),
+	preload("res://assets/art/props/Fungi/Hongo_Marron_Alto.png"),
+	preload("res://assets/art/props/Fungi/Hongo_Marron_Mediano.png"),
+	preload("res://assets/art/props/Fungi/Hongo_Marron_Pequeño.png"),
+	preload("res://assets/art/props/Fungi/Hongo_Luminoso_Alto.png"),
+	preload("res://assets/art/props/Fungi/Hongo_Luminoso_Mediano.png"),
+	preload("res://assets/art/props/Fungi/Hongo_Luminoso_Pequeño.png")
 ]
 const STUMP_TEXTURE_PATH := "res://assets/art/props/Troncos/Tocon_Grande.png"
 const FOREST_RESOURCE_STATE_KEY := "bosque_recursos_regenerables"
@@ -261,7 +267,7 @@ func _generar_tocones_decorativos(rng: RandomNumberGenerator, cantidad: int) -> 
 		var posicion := Vector2(rng.randf_range(300.0, 4750.0), rng.randf_range(-780.0, 780.0))
 		if _cerca_de_senderos(posicion, 125.0):
 			continue
-		var textura := textura_grande if indice % 3 == 0 else textura_pequena
+		var textura: Texture2D = textura_grande if indice % 3 == 0 else textura_pequena
 		_agregar_sprite_decorativo("ToconDecorativo_%02d" % indice, textura, posicion, rng.randf_range(0.85, 1.1))
 
 
