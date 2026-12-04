@@ -115,6 +115,14 @@ static func obtener_icono(
 
 	var clave := _normalizar_nombre(nombre)
 
+	# Los dos recursos de hongo usan el arte mediano existente como icono
+	# representativo en el catálogo; las seis variantes siguen reservadas
+	# para la colocación ambiental en el bosque.
+	if clave == "hongomarron":
+		return _cargar_textura(PROPS_ASSET_ROOT.path_join("Fungi/Hongo_Marron_Mediano.png"))
+	if clave == "hongoluminoso":
+		return _cargar_textura(PROPS_ASSET_ROOT.path_join("Fungi/Hongo_Luminoso_Mediano.png"))
+
 	# Nombres canónicos de Supabase que difieren ligeramente del archivo artístico.
 	var alias_sprite := {
 		"hongomarron": "Hongo_Marron_Mediano.png",
