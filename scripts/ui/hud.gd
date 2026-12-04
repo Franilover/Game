@@ -1300,23 +1300,51 @@ func _crear_hueco_mano(nombre: String, tecla: String) -> Button:
 	slot.offset_left = -134.0 if tecla == "Q" else 86.0
 	slot.offset_right = -86.0 if tecla == "Q" else 134.0
 	PIXEL_UI_THEME.apply(slot)
+	# Los huecos Q/E usan el marco de ranura, nunca button_normal.
+	var estilo_normal := PIXEL_UI_THEME.slot_style(false)
+	var estilo_activo := PIXEL_UI_THEME.slot_style(true)
+	if estilo_normal != null:
+		slot.add_theme_stylebox_override("normal", estilo_normal)
+		slot.add_theme_stylebox_override("hover", estilo_activo if estilo_activo != null else estilo_normal)
+		slot.add_theme_stylebox_override("pressed", estilo_activo if estilo_activo != null else estilo_normal)
+		slot.add_theme_stylebox_override("disabled", estilo_normal)
 	slot.tooltip_text = ""
 	var etiqueta_tecla := slot.get_node_or_null("HandKey") as Label
 	if etiqueta_tecla != null:
 		etiqueta_tecla.text = tecla
-	if OS.has_feature("android"):
-		slot.pressed.connect(func() -> void:
-			if not _interaction_panel_open and not _mission_panel_open and (_inventory_ref == null or not _inventory_ref.esta_abierto()):
-				var mano := "izquierda" if tecla == "Q" else "derecha"
-				if _hand_selector_activo == mano:
-					_hand_selector_activo = ""
-					_hand_selector.visible = false
-				else:
-					_abrir_selector_mano(mano)
-		)
+	slot.pressed.connect(func() -> void:
+		if _interaction_panel_open or _mission_panel_open or (_inventory_ref != null and _inventory_ref.esta_abierto()):
+			return
+		var mano := "izquierda" if tecla == "Q" else "derecha"
+		if _hand_selector_activo == mano:
+			_hand_selector_activo = ""
+			if is_instance_valid(_hand_selector):
+				_hand_selector.visible = false
+		else:
+			_abrir_selector_mano(mano)
+		_actualizar_estilo_huecos_manos()
+	)
 	add_child(slot)
 	return slot
 
+
+
+func _actualizar_estilo_huecos_manos() -> void:
+	var estilo_normal := PIXEL_UI_THEME.slot_style(false)
+	var estilo_activo := PIXEL_UI_THEME.slot_style(true)
+	if estilo_normal == null:
+		return
+	for par in [
+		{"slot": _left_hand_display, "mano": "izquierda"},
+		{"slot": _right_hand_display, "mano": "derecha"}
+	]:
+		var slot: Button = par["slot"]
+		if not is_instance_valid(slot):
+			continue
+		var activo := _hand_selector_activo == str(par["mano"])
+		slot.add_theme_stylebox_override("normal", estilo_activo if activo and estilo_activo != null else estilo_normal)
+		slot.add_theme_stylebox_override("hover", estilo_activo if estilo_activo != null else estilo_normal)
+		slot.add_theme_stylebox_override("pressed", estilo_activo if estilo_activo != null else estilo_normal)
 
 func _al_cambiar_inventario_manos() -> void:
 	_actualizar_huecos_manos("", 0, {})
@@ -1363,6 +1391,7 @@ func _abrir_selector_mano(mano: String) -> void:
 	if _inventory_ref == null or not is_instance_valid(_inventory_ref):
 		return
 	_hand_selector_activo = mano
+	_actualizar_estilo_huecos_manos()
 	var boton_mano := _left_hand_display if mano == "izquierda" else _right_hand_display
 	if not is_instance_valid(boton_mano):
 		return
@@ -1397,6 +1426,7 @@ func _confirmar_selector_mano(posicion: Vector2) -> void:
 	var mano := _hand_selector_activo
 	_hand_selector_activo = ""
 	_hand_selector.visible = false
+	_actualizar_estilo_huecos_manos()
 	if mano.is_empty() or _inventory_ref == null:
 		return
 	for i in range(_hand_selector_buttons.size()):
@@ -1488,6 +1518,7 @@ func _input(event: InputEvent) -> void:
 					if _hand_selector_activo == mano_solicitada:
 						_hand_selector_activo = ""
 						_hand_selector.visible = false
+						_actualizar_estilo_huecos_manos()
 					else:
 						_abrir_selector_mano(mano_solicitada)
 				get_viewport().set_input_as_handled()
@@ -1514,6 +1545,7 @@ func _input(event: InputEvent) -> void:
 			if not dentro_de_opcion:
 				_hand_selector_activo = ""
 				_hand_selector.visible = false
+				_actualizar_estilo_huecos_manos()
 				get_viewport().set_input_as_handled()
 				return
 
