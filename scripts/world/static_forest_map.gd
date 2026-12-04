@@ -145,6 +145,13 @@ func _crear_vegetacion_aleatoria() -> void:
 		return
 
 	var catalogo := world_data.obtener_props_game()
+	var claves_hongos_disponibles := (
+		not _buscar_prop_canonico(catalogo, "hongo_marron_bosque_humedo").is_empty()
+		and not _buscar_prop_canonico(catalogo, "hongo_luminoso_bosque_humedo").is_empty()
+	)
+	if not claves_hongos_disponibles and world_data.has_signal("props_game_actualizados"):
+		await world_data.props_game_actualizados
+		catalogo = world_data.obtener_props_game()
 	var arbol := _buscar_prop_canonico(catalogo, "arbol_bosque_humedo")
 	var flores: Array[Dictionary] = [
 		_buscar_prop_canonico(catalogo, "flor_azul_bosque_humedo"),
