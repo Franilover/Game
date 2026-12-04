@@ -18,6 +18,7 @@ const EXTENSIONES_IMAGEN: Array[String] = [
 # Los archivos que solo se descubren con DirAccess pueden quedar fuera de una exportación.
 const TEXTURAS_INCLUIDAS: Array[Texture2D] = [
 	preload("res://assets/art/items/Arco Aoris.png"),
+	preload("res://assets/art/items/Arco Madera.png"),
 	preload("res://assets/art/items/Carta Aoris.png"),
 	preload("res://assets/art/items/Casco Aoris.png"),
 	preload("res://assets/art/items/Espada Aoris.png"),
@@ -37,6 +38,8 @@ const TEXTURAS_INCLUIDAS: Array[Texture2D] = [
 	preload("res://assets/art/items/Semillas Flor Morada.png"),
 	preload("res://assets/art/items/Semillas Flor Verde.png"),
 	preload("res://assets/art/items/Semillas.png"),
+	preload("res://assets/art/items/Azada Madera.png"),
+	preload("res://assets/art/items/Azada Piedra.png"),
 	preload("res://assets/art/items/Pala de Madera.png"),
 	preload("res://assets/art/items/Pala de Piedra.png"),
 	preload("res://assets/art/items/Pico de Madera.png"),
@@ -138,13 +141,10 @@ static func obtener_icono(
 		"cartasaoris": "Carta Aoris.png",
 		"espadatopacio": "Espada de Topacio.png",
 		"regadera": "regadera llena.png",
-		# El catalogo canonico usa "Azada"; el proyecto aun conserva los
-		# sprites equivalentes bajo el nombre historico "Pala".
-		"azadademadera": "Pala de Madera.png",
-		"azadadepiedra": "Pala de Piedra.png",
-		# Reutilizar el unico sprite de arco existente hasta disponer de arte
-		# especifico para el arco de madera.
-		"arcodemadera": "Arco Aoris.png"
+		# Cada herramienta y arma utiliza su ilustración propia del catálogo.
+		"azadademadera": "Azada Madera.png",
+		"azadadepiedra": "Azada Piedra.png",
+		"arcodemadera": "Arco Madera.png"
 	}
 	if clave == "florverde":
 		var ruta_flor_verde := PROPS_ASSET_ROOT.path_join("Flor Verdel.png")
