@@ -15,18 +15,21 @@ const PIXEL_TITLE_FONT: Font = preload("res://assets/fonts/Pixelgrafia.ttf")
 
 static func available_themes() -> PackedStringArray:
 	var themes := PackedStringArray(["Clásico"])
-	var directories := DirAccess.get_directories_at(UI_DIR)
-	directories.sort()
-	for directory in directories:
-		var theme_dir := UI_DIR.path_join(directory)
-		var has_theme_assets := false
-		for asset in ["button_normal.png", "background_flotante.png", "input_frame.png"]:
-			if ResourceLoader.exists(theme_dir.path_join(asset)):
-				has_theme_assets = true
-				break
-		if has_theme_assets:
-			themes.append(directory)
+	_recopilar_temas(UI_DIR, "", themes)
 	return themes
+
+
+static func _recopilar_temas(ruta: String, ruta_relativa: String, temas: PackedStringArray) -> void:
+	var directorios := DirAccess.get_directories_at(ruta)
+	directorios.sort()
+	for directorio in directorios:
+		var carpeta := ruta.path_join(directorio)
+		var relativa := directorio if ruta_relativa.is_empty() else ruta_relativa.path_join(directorio)
+		for archivo in ["button_normal.png", "background_flotante.png", "input_frame.png"]:
+			if ResourceLoader.exists(carpeta.path_join(archivo)):
+				temas.append(relativa)
+				break
+		_recopilar_temas(carpeta, relativa, temas)
 
 
 static func current_theme() -> String:
