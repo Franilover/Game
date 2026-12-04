@@ -47,27 +47,26 @@ func _ready() -> void:
 	MENU_LAYOUT.vigilar_panel_centrado($Panel, 16.0)
 
 
-func _unhandled_input(event: InputEvent) -> void:
+func _input(event: InputEvent) -> void:
+	# Usar la acción configurada evita depender de que ESC llegue a
+	# _unhandled_input: los controles enfocados pueden consumir ui_cancel antes.
+	if not event.is_action_pressed("pause"):
+		return
+	if event is InputEventKey and (event as InputEventKey).echo:
+		return
+
 	if _settings_panel != null and is_instance_valid(_settings_panel):
-		if event is InputEventKey and (event as InputEventKey).pressed and not (event as InputEventKey).echo and (event as InputEventKey).keycode == KEY_ESCAPE:
-			_cerrar_configuracion()
-			get_viewport().set_input_as_handled()
+		_cerrar_configuracion()
+		get_viewport().set_input_as_handled()
 		return
 
-	if event is not InputEventKey:
-		return
-
-	var key_event := event as InputEventKey
-
-	if not key_event.pressed or key_event.echo:
-		return
-
-	if key_event.keycode != KEY_ESCAPE:
-		return
+	# Las interfaces modales abiertas conservan prioridad sobre la pausa.
+	for interfaz in get_tree().get_nodes_in_group("modal_ui"):
+		if is_instance_valid(interfaz) and interfaz.is_inside_tree() and not interfaz.is_queued_for_deletion():
+			return
 
 	# El inventario conserva prioridad sobre la pausa.
 	var inventario := _inventory
-
 	if not abierto and inventario != null:
 		if inventario is Control and (inventario as Control).visible:
 			return
