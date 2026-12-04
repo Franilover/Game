@@ -7,6 +7,7 @@ const WorldSnapshotValidatorScript = preload("res://scripts/state/world_snapshot
 
 signal mundo_listo
 signal mundo_actualizado
+signal props_game_actualizados
 signal error_mundo(mensaje: String)
 
 
@@ -181,6 +182,11 @@ func _al_mundo_remoto(
 	if _mundo_bloqueado or _partida_activa():
 		if firma == _firma_actual:
 			return
+
+		# Los props de recolección son datos de contenido, no topología del
+		# mundo. Se sincronizan en vivo para que una expedición recién abierta
+		# pueda materializar recursos agregados en Supabase sin reiniciar.
+		_actualizar_props_game_en_vivo(mundo_remoto)
 
 		# La geometría/ecología estructural espera a la próxima sesión, pero
 		# la IA necesita recibir ahora las reglas canónicas remotas. De otro
@@ -851,6 +857,18 @@ func obtener_diagnostico_garumis_game() -> Dictionary:
 		"sin_sprite": sin_sprite.size(),
 		"ids_sin_sprite": sin_sprite
 	}
+
+
+func _actualizar_props_game_en_vivo(datos_remotos: Dictionary) -> void:
+	var props_variant: Variant = datos_remotos.get("props_game", [])
+	if not props_variant is Array:
+		return
+	var nuevos: Array[Dictionary] = []
+	for prop_variant in props_variant as Array:
+		if prop_variant is Dictionary:
+			nuevos.append((prop_variant as Dictionary).duplicate(true))
+	_props_game = nuevos
+	props_game_actualizados.emit()
 
 
 func obtener_props_game() -> Array[Dictionary]:
