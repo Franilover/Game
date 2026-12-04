@@ -2,6 +2,7 @@ extends Node2D
 class_name WorldProp
 
 signal interactuar(prop: Node2D)
+signal recolectado(prop: Node2D)
 
 var tipo = ""
 var bioma = ""
@@ -509,9 +510,33 @@ func _recolectar(_persona: Node) -> bool:
 		" | bioma=",
 		bioma
 	)
-	queue_free()
+	if bool(get_meta("bosque_regenerable", false)):
+		recolectado.emit(self)
+	else:
+		queue_free()
 	return true
 
+
+func aplicar_estado_regenerable(estado_visible: bool, ruta_textura: String, permitir_interaccion: bool) -> void:
+	visible = estado_visible
+	var sprite := get_node_or_null("Sprite") as Sprite2D
+	if is_instance_valid(sprite):
+		if ruta_textura.is_empty():
+			sprite.texture = null
+			sprite.visible = false
+		else:
+			var textura: Texture2D = load(ruta_textura)
+			sprite.texture = textura
+			sprite.visible = estado_visible and textura != null
+		interactuable = permitir_interaccion and estado_visible and _tiene_recoleccion_canonica()
+		for grupo in ["interactable", "world_resource", "world_cave", "world_structure"]:
+			remove_from_group(grupo)
+		if interactuable:
+			add_to_group("interactable")
+			if tipo in ["recurso", "planta", "flor", "arbol"]:
+				add_to_group("world_resource")
+		_actualizar_profundidad()
+		queue_redraw()
 
 
 func activar_como_proxy() -> void:
