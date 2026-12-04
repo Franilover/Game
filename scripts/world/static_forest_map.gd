@@ -165,19 +165,26 @@ func _crear_vegetacion_aleatoria() -> void:
 		_buscar_prop_canonico(catalogo, "flor_morada_bosque_humedo"),
 		_buscar_prop_canonico(catalogo, "flor_verde_bosque_humedo")
 	]
+	var hongos: Array[Dictionary] = [
+		_buscar_prop_canonico(catalogo, "hongo_marron_bosque_humedo"),
+		_buscar_prop_canonico(catalogo, "hongo_luminoso_bosque_humedo")
+	]
 	var catalogo_incompleto := arbol.is_empty()
 	for flor in flores:
 		if flor.is_empty():
 			catalogo_incompleto = true
+	for hongo in hongos:
+		if hongo.is_empty():
+			catalogo_incompleto = true
 	if catalogo_incompleto:
-		push_error("StaticForestMap: faltan props canónicos de árboles o flores del Bosque húmedo en Supabase.")
+		push_error("StaticForestMap: faltan props canónicos de árboles, flores u hongos del Bosque húmedo en Supabase.")
 		return
 
 	_generar_arboles(rng, 38, arbol, entity_factory, entity_manager)
 	_generar_arboles_interiores(rng, 14, arbol, entity_factory, entity_manager)
 	_generar_arbustos(rng, 16)
 	_generar_flores(rng, 58, flores, entity_factory, entity_manager)
-	_generar_hongos(rng, 72)
+	_generar_hongos(rng, 72, hongos, entity_factory, entity_manager)
 	_generar_tocones_decorativos(rng, 9)
 
 
@@ -247,7 +254,13 @@ func _generar_flores(rng: RandomNumberGenerator, cantidad: int, datos_flores: Ar
 
 
 
-func _generar_hongos(rng: RandomNumberGenerator, cantidad: int) -> void:
+func _generar_hongos(
+	rng: RandomNumberGenerator,
+	cantidad: int,
+	datos_hongos: Array[Dictionary],
+	factory: WorldEntityFactory,
+	manager: WorldEntityManager
+) -> void:
 	var posiciones: Array[Vector2] = []
 	var intentos := 0
 	while posiciones.size() < cantidad and intentos < cantidad * 30:
@@ -256,8 +269,47 @@ func _generar_hongos(rng: RandomNumberGenerator, cantidad: int) -> void:
 		if _cerca_de_senderos(posicion, 90.0) or _demasiado_cerca_de_otras(posicion, posiciones, 48.0):
 			continue
 		posiciones.append(posicion)
-		var textura: Texture2D = MUSHROOM_TEXTURES[rng.randi_range(0, MUSHROOM_TEXTURES.size() - 1)]
-		_agregar_sprite_decorativo("Hongo_%02d" % posiciones.size(), textura, posicion, rng.randf_range(1.0, 1.35))
+		var indice_hongo := rng.randi_range(0, datos_hongos.size() - 1)
+		var datos_hongo := datos_hongos[indice_hongo]
+		var textura := _seleccionar_textura_hongo(datos_hongo, rng)
+		if textura == null:
+			push_warning("StaticForestMap: el prop de hongo no tiene una variante visual válida en Supabase.")
+			continue
+		_crear_prop_interactivo(
+			"Hongo_%02d" % posiciones.size(),
+			datos_hongo,
+			textura,
+			posicion,
+			rng.randf_range(1.0, 1.35),
+			factory,
+			manager
+		)
+
+
+func _seleccionar_textura_hongo(datos_hongo: Dictionary, rng: RandomNumberGenerator) -> Texture2D:
+	var propiedades_variant: Variant = datos_hongo.get("propiedades", {})
+	var rutas: Array = []
+	if propiedades_variant is Dictionary:
+		var variantes_variant: Variant = (propiedades_variant as Dictionary).get("variantes_visual", [])
+		if variantes_variant is Array:
+			rutas = variantes_variant
+	if rutas.is_empty():
+		var ruta_base := str(datos_hongo.get("asset_path", "")).strip_edges()
+		if not ruta_base.is_empty():
+			rutas.append(ruta_base)
+	if rutas.is_empty():
+		return null
+
+	var rutas_validas: Array[String] = []
+	for ruta_variant in rutas:
+		var ruta := str(ruta_variant).strip_edges()
+		if ruta.begins_with("res://") and ResourceLoader.exists(ruta):
+			rutas_validas.append(ruta)
+	if rutas_validas.is_empty():
+		return null
+
+	var ruta_elegida := rutas_validas[rng.randi_range(0, rutas_validas.size() - 1)]
+	return load(ruta_elegida) as Texture2D
 
 
 func _generar_tocones_decorativos(rng: RandomNumberGenerator, cantidad: int) -> void:
@@ -452,7 +504,8 @@ func _crear_prop_interactivo(
 	var clave_instancia := "bosque_estatico:" + nombre_instancia
 	prop.set_meta("runtime_instance_key", clave_instancia)
 	prop.set_meta("bosque_regenerable", true)
-	prop.set_meta("bosque_tipo_recurso", "arbol" if nombre_instancia.begins_with("Arbol") else "flor")
+	var tipo_recurso := "arbol" if nombre_instancia.begins_with("Arbol") else "hongo" if nombre_instancia.begins_with("Hongo") else "flor"
+	prop.set_meta("bosque_tipo_recurso", tipo_recurso)
 	var ruta_original := _ruta_textura_prop(textura)
 	prop.set_meta("bosque_asset_original", ruta_original)
 	prop.global_position = posicion
@@ -473,13 +526,9 @@ func _crear_prop_interactivo(
 
 
 func _ruta_textura_prop(textura: Texture2D) -> String:
-	if textura == TREE_TEXTURE:
-		return "res://assets/art/props/Árbol.png"
-	if textura == FLOWER_TEXTURES[0]:
-		return "res://assets/art/props/Flor Azul.png"
-	if textura == FLOWER_TEXTURES[1]:
-		return "res://assets/art/props/Flor Morada.png"
-	return "res://assets/art/props/Flor Verdel.png"
+	if textura == null:
+		return ""
+	return textura.resource_path
 
 
 func _cerca_de_senderos(posicion: Vector2, distancia_minima: float) -> bool:
