@@ -318,9 +318,14 @@ func _crear_tarjeta_personaje(personaje: Dictionary, rejilla: GridContainer) -> 
 	boton.pressed.connect(_seleccionar.bind(personaje_id, nombre))
 	PIXEL_UI_THEME.apply(boton, false)
 
-	var textura_cara := _cargar_textura_ruta(str(visual.get("portrait_path", "")))
+	# Resolver primero el recurso facial dedicado. Algunos registros visuales
+	# antiguos pueden traer en portrait_path el sprite corporal del personaje.
+	var textura_cara := _cargar_retrato_cara(asset_key, nombre, _clave_reino_personaje(personaje))
 	if textura_cara == null:
-		textura_cara = _cargar_retrato_cara(asset_key, nombre, _clave_reino_personaje(personaje))
+		var ruta_retrato := str(visual.get("portrait_path", "")).strip_edges()
+		var ruta_cuerpo := str(visual.get("sprite_path", "")).strip_edges()
+		if not ruta_retrato.is_empty() and ruta_retrato != ruta_cuerpo:
+			textura_cara = _cargar_textura_ruta(ruta_retrato)
 	var textura := textura_cara
 	if textura != null:
 		var retrato := TextureRect.new()
@@ -462,9 +467,11 @@ func _seleccionar(personaje_id: String, nombre: String) -> void:
 	var sprite_key := str(datos_personaje.get("sprite_key", "")).strip_edges()
 	var sprite_path := str(datos_personaje.get("sprite_path", "")).strip_edges()
 	var portrait_path := str(datos_personaje.get("portrait_path", "")).strip_edges()
-	var textura_cara := _cargar_textura_ruta(portrait_path)
-	if textura_cara == null:
-		textura_cara = _cargar_retrato_cara(asset_key, nombre, str(datos_personaje.get("reino", "")))
+	# El retrato facial de Heads tiene prioridad sobre portrait_path: ese
+	# campo puede contener por error el mismo recurso que usa el sprite corporal.
+	var textura_cara := _cargar_retrato_cara(asset_key, nombre, str(datos_personaje.get("reino", "")))
+	if textura_cara == null and not portrait_path.is_empty() and portrait_path != sprite_path:
+		textura_cara = _cargar_textura_ruta(portrait_path)
 	var textura_retrato := textura_cara
 	var textura_mapa := _cargar_textura_ruta(sprite_path)
 	if textura_mapa == null:
