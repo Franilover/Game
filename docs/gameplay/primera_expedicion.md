@@ -183,3 +183,13 @@ La expedición deja de depender de la generación de chunks para representar el 
 - Se añadió un contrato automatizado para comprobar las capas, cobertura de suelo, senderos y límites.
 
 Esta implementación es una primera composición estática basada en los atlas disponibles. Aún requiere revisión visual dentro de Godot para confirmar cómo se leen los tiles concretos y enriquecer el borde con vegetación/árboles y puntos de interés colocados. No se afirma que se haya hecho esa prueba visual en este cambio.
+
+## Vegetación y regeneración del Bosque
+
+- La distribución de árboles y flores usa una semilla fija de la expedición, por lo que las posiciones se mantienen al volver a entrar.
+- Los árboles talados dejan un tocón visible y recuperan su árbol después de 14 días del calendario del mundo.
+- Las flores recogidas desaparecen y vuelven a aparecer después de 3 días.
+- El estado de cada punto de recolección se guarda en `GameState.world_state.flags.bosque_recursos_regenerables`; no se modifica el catálogo canónico de Supabase.
+- Se añadieron hongos marrones y luminosos, arbustos y tocones decorativos usando exclusivamente los PNG existentes.
+- **Límite del catálogo actual:** `props_game` de Supabase contiene árboles y flores para el Bosque, pero todavía no contiene props de hongos ni ítems de hongo en `items_game`. Por eso los hongos añadidos son decorativos y no se pueden recoger todavía. Para volverlos recolectables hay que aprobar y crear primero sus registros canónicos en Supabase.
+- No se han creado sprites, texturas ni recursos gráficos por código; sólo se colocan los assets existentes en el mapa.
