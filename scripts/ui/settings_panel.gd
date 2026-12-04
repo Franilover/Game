@@ -101,7 +101,7 @@ func _construir_interfaz() -> void:
 	var indice_tema := temas.find(tema_actual)
 	if indice_tema >= 0:
 		selector_tema.select(indice_tema)
-	selector_tema.item_selected.connect(_on_tema_seleccionado.bind(selector_tema, temas))
+	selector_tema.item_selected.connect(_on_tema_seleccionado.bind(temas))
 	tema_fila.add_child(selector_tema)
 
 	var volumen_panel := _crear_seccion_button(columna, "SettingsVolumePanel", 10)
@@ -135,12 +135,12 @@ func _construir_interfaz() -> void:
 	columna.add_child(cerrar)
 
 
-func _on_tema_seleccionado(indice: int, selector: OptionButton, temas: PackedStringArray) -> void:
+func _on_tema_seleccionado(indice: int, temas: PackedStringArray) -> void:
 	if indice < 0 or indice >= temas.size():
 		return
 	if not PIXEL_UI_THEME.set_theme(temas[indice]):
 		return
-	PIXEL_UI_THEME.apply(get_tree().root, true, true)
+	PIXEL_UI_THEME.refresh_tree(get_tree().root)
 
 
 func _crear_seccion_button(contenedor: VBoxContainer, nombre: String, padding: int) -> VBoxContainer:
