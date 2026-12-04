@@ -2006,12 +2006,25 @@ func _dar_objeto() -> void:
 		return
 
 	var inventario := _inventario
-	if inventario == null or not is_instance_valid(inventario) or not inventario.has_method("agregar_objeto"):
+	if inventario == null or not is_instance_valid(inventario) or not inventario.has_method("agregar_objeto_desde_ui"):
 		_estado.text = "No se encontró el inventario del jugador."
 		return
 
 	var cantidad := maxi(1, int(_cantidad.value))
 	var objeto := _seleccion.duplicate(true)
+	var item_id := str(objeto.get("item_id", objeto.get("id", ""))).strip_edges()
+	if item_id.is_empty():
+		_estado.text = "El objeto seleccionado no tiene un item_id canónico."
+		return
+	# Volver a resolver el registro desde el catálogo evita entregar al runtime
+	# una fila parcial del panel o un dato visual en lugar del objeto de inventario.
+	var canonico := _world_items.buscar_item_por_id(item_id) if is_instance_valid(_world_items) else {}
+	if canonico.is_empty():
+		_estado.text = "El objeto aún no está disponible en el catálogo de inventario."
+		return
+	objeto = canonico
+	objeto["id"] = item_id
+	objeto["item_id"] = item_id
 	objeto["cantidad"] = cantidad
 
 	if inventario.call("agregar_objeto_desde_ui", objeto):
