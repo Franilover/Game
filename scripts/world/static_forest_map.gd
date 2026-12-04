@@ -21,20 +21,6 @@ const FLOWER_TEXTURES: Array[Texture2D] = [
 	preload("res://assets/art/props/Flor Morada.png"),
 	preload("res://assets/art/props/Flor Verdel.png")
 ]
-const MUSHROOM_TEXTURES: Array[Texture2D] = [
-	preload("res://assets/art/props/Fungi/Hongo_Marron_Uno.png"),
-	preload("res://assets/art/props/Fungi/Hongo_Marron_Dos.png"),
-	preload("res://assets/art/props/Fungi/Hongo_Marron_Tres.png"),
-	preload("res://assets/art/props/Fungi/Hongo_Luminoso_Uno.png"),
-	preload("res://assets/art/props/Fungi/Hongo_Luminoso_Dos.png"),
-	preload("res://assets/art/props/Fungi/Hongo_Luminoso_Tres.png"),
-	preload("res://assets/art/props/Fungi/Hongo_Marron_Alto.png"),
-	preload("res://assets/art/props/Fungi/Hongo_Marron_Mediano.png"),
-	preload("res://assets/art/props/Fungi/Hongo_Marron_Pequeño.png"),
-	preload("res://assets/art/props/Fungi/Hongo_Luminoso_Alto.png"),
-	preload("res://assets/art/props/Fungi/Hongo_Luminoso_Mediano.png"),
-	preload("res://assets/art/props/Fungi/Hongo_Luminoso_Pequeño.png")
-]
 const STUMP_TEXTURE_PATH := "res://assets/art/props/Troncos/Tocon_Grande.png"
 const FOREST_RESOURCE_STATE_KEY := "bosque_recursos_regenerables"
 const FOREST_MAP_SEED: int = 31415926
