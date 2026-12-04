@@ -4494,7 +4494,7 @@ func _crear_interfaz() -> void:
 	_portrait_frame.add_theme_stylebox_override("panel", _crear_estilo_fondo_flotante())
 	panel_texto.add_theme_stylebox_override("panel", _crear_estilo_fondo_flotante())
 	_selector_conversacion.add_theme_stylebox_override("panel", _crear_estilo_fondo_button_selector())
-	_selector_items.add_theme_stylebox_override("panel", _crear_estilo_fondo_acento())
+	_selector_items.add_theme_stylebox_override("panel", _crear_estilo_fondo_button_selector())
 	dialogue_panel.visible = false
 	if not get_viewport().size_changed.is_connected(_adaptar_panel_dialogo):
 		get_viewport().size_changed.connect(_adaptar_panel_dialogo)
