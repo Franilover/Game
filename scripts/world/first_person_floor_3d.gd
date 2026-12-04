@@ -63,3 +63,7 @@ func _crear_renderizador_2d() -> void:
 	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	material.cull_mode = BaseMaterial3D.CULL_DISABLED
 	mesh_instance.material_override = material
+	# El terreno no cambia en esta escena; una sola actualización evita
+	# renderizar el TileMapDual completo en cada frame.
+	await get_tree().process_frame
+	_viewport.render_target_update_mode = SubViewport.UPDATE_ONCE
