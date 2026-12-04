@@ -1,21 +1,15 @@
-[gd_scene load_steps=5 format=3]
+[gd_scene load_steps=3 format=3]
 
-[ext_resource type="Texture2D" path="res://assets/tilesets/Suelo Piedra.png" id="1_floor"]
-
-[sub_resource type="StandardMaterial3D" id="Material_floor"]
-albedo_texture = ExtResource("1_floor")
-texture_filter = 0
-shading_mode = 0
-uv1_scale = Vector3(8, 8, 1)
+[ext_resource type="Script" path="res://scripts/world/first_person_floor_3d.gd" id="1_floor_script"]
 
 [sub_resource type="PlaneMesh" id="Mesh_floor"]
 size = Vector2(2, 2)
-material = SubResource("Material_floor")
 
 [sub_resource type="BoxShape3D" id="Floor_collision"]
 size = Vector3(2, 0.1, 2)
 
 [node name="Suelo3D" type="StaticBody3D"]
+script = ExtResource("1_floor_script")
 
 [node name="MeshInstance3D" type="MeshInstance3D" parent="."]
 mesh = SubResource("Mesh_floor")
