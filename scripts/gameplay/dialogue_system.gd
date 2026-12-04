@@ -5,8 +5,6 @@ const PIXEL_UI_THEME = preload("res://scripts/ui/pixel_ui_theme.gd")
 const NPC_MARKET_SHOP_SCRIPT = preload("res://scripts/ui/npc_market_shop.gd")
 const GARLIA_SHOP_UI_SCRIPT = preload("res://scripts/ui/shop_ui.gd")
 const NPC_VOICE_PROFILE = preload("res://scripts/gameplay/npc_voice_profile.gd")
-const FONDO_FIJO: Texture2D = preload("res://assets/art/UI/Menus/background.png")
-const FONDO_ACENTO: Texture2D = preload("res://assets/art/UI/Menus/background acento.png")
 const FONDO_FLOTANTE: Texture2D = preload("res://assets/art/UI/Menus/background_flotante.png")
 
 
@@ -98,7 +96,7 @@ func configurar_estilo_cinematica(activar: bool) -> void:
 	if activar:
 		if _estilo_panel_dialogo_normal == null:
 			_estilo_panel_dialogo_normal = dialogue_panel.get_theme_stylebox("panel")
-		dialogue_panel.add_theme_stylebox_override("panel", _crear_estilo_fondo_fijo())
+		dialogue_panel.add_theme_stylebox_override("panel", PIXEL_UI_THEME.button_surface_style().duplicate())
 	else:
 		if _estilo_panel_dialogo_normal != null:
 			dialogue_panel.add_theme_stylebox_override("panel", _estilo_panel_dialogo_normal)
@@ -135,7 +133,7 @@ func _crear_estilo_fondo_fijo() -> StyleBoxTexture:
 	return _crear_estilo_fondo(FONDO_FIJO, 0.0, 10.0)
 
 
-func _crear_estilo_fondo_acento() -> StyleBoxTexture:
+func PIXEL_UI_THEME.button_surface_style().duplicate() -> StyleBoxTexture:
 	return _crear_estilo_fondo(FONDO_ACENTO, 0.0, 10.0)
 
 
@@ -4491,8 +4489,7 @@ func _crear_interfaz() -> void:
 
 	ui_root.add_child(dialogue_panel)
 	PIXEL_UI_THEME.apply(dialogue_panel, false)
-	# Fondos diferenciados: panel fijo, retrato/parlamento flotantes y selectores de acento.
-	# Se aplican después del tema global para evitar que button_normal los reemplace.
+	# Solo se usan button_normal y background_flotante en esta interfaz.
 	dialogue_panel.add_theme_stylebox_override("panel", _crear_estilo_fondo_fijo())
 	_portrait_frame.add_theme_stylebox_override("panel", _crear_estilo_fondo_flotante())
 	panel_texto.add_theme_stylebox_override("panel", _crear_estilo_fondo_flotante())
