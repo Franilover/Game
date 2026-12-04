@@ -5,6 +5,8 @@ const PIXEL_UI_THEME = preload("res://scripts/ui/pixel_ui_theme.gd")
 const NPC_MARKET_SHOP_SCRIPT = preload("res://scripts/ui/npc_market_shop.gd")
 const GARLIA_SHOP_UI_SCRIPT = preload("res://scripts/ui/shop_ui.gd")
 const NPC_VOICE_PROFILE = preload("res://scripts/gameplay/npc_voice_profile.gd")
+const FONDO_FIJO: Texture2D = preload("res://assets/art/UI/Menus/background.png")
+const FONDO_ACENTO: Texture2D = preload("res://assets/art/UI/Menus/background acento.png")
 const FONDO_FLOTANTE: Texture2D = preload("res://assets/art/UI/Menus/background_flotante.png")
 
 
@@ -96,11 +98,7 @@ func configurar_estilo_cinematica(activar: bool) -> void:
 	if activar:
 		if _estilo_panel_dialogo_normal == null:
 			_estilo_panel_dialogo_normal = dialogue_panel.get_theme_stylebox("panel")
-		var fondo_boton := PIXEL_UI_THEME.button_surface_style()
-		if fondo_boton != null:
-			dialogue_panel.add_theme_stylebox_override("panel", fondo_boton)
-		else:
-			dialogue_panel.add_theme_stylebox_override("panel", PIXEL_UI_THEME.button_fallback_style())
+		dialogue_panel.add_theme_stylebox_override("panel", _crear_estilo_fondo_fijo())
 	else:
 		if _estilo_panel_dialogo_normal != null:
 			dialogue_panel.add_theme_stylebox_override("panel", _estilo_panel_dialogo_normal)
@@ -111,18 +109,34 @@ func configurar_estilo_cinematica(activar: bool) -> void:
 func _ready() -> void:
 	add_to_group("dialogue_system")
 
-func _crear_estilo_fondo_flotante() -> StyleBoxTexture:
+func _crear_estilo_fondo(
+	textura: Texture2D,
+	margen_textura: float = 0.0,
+	margen_contenido: float = 10.0
+) -> StyleBoxTexture:
 	var estilo := StyleBoxTexture.new()
-	estilo.texture = FONDO_FLOTANTE
-	estilo.texture_margin_left = 8.0
-	estilo.texture_margin_top = 8.0
-	estilo.texture_margin_right = 8.0
-	estilo.texture_margin_bottom = 8.0
-	estilo.content_margin_left = 12.0
-	estilo.content_margin_top = 10.0
-	estilo.content_margin_right = 12.0
-	estilo.content_margin_bottom = 10.0
+	estilo.texture = textura
+	estilo.texture_margin_left = margen_textura
+	estilo.texture_margin_top = margen_textura
+	estilo.texture_margin_right = margen_textura
+	estilo.texture_margin_bottom = margen_textura
+	estilo.content_margin_left = margen_contenido
+	estilo.content_margin_top = margen_contenido
+	estilo.content_margin_right = margen_contenido
+	estilo.content_margin_bottom = margen_contenido
 	return estilo
+
+
+func _crear_estilo_fondo_flotante() -> StyleBoxTexture:
+	return _crear_estilo_fondo(FONDO_FLOTANTE, 8.0, 10.0)
+
+
+func _crear_estilo_fondo_fijo() -> StyleBoxTexture:
+	return _crear_estilo_fondo(FONDO_FIJO, 0.0, 10.0)
+
+
+func _crear_estilo_fondo_acento() -> StyleBoxTexture:
+	return _crear_estilo_fondo(FONDO_ACENTO, 0.0, 10.0)
 
 
 
@@ -4477,9 +4491,13 @@ func _crear_interfaz() -> void:
 
 	ui_root.add_child(dialogue_panel)
 	PIXEL_UI_THEME.apply(dialogue_panel, false)
-	_aplicar_superficie_button(dialogue_panel)
-	_aplicar_superficie_button(_selector_conversacion)
-	_aplicar_superficie_button(_selector_items)
+	# Fondos diferenciados: panel fijo, retrato/parlamento flotantes y selectores de acento.
+	# Se aplican después del tema global para evitar que button_normal los reemplace.
+	dialogue_panel.add_theme_stylebox_override("panel", _crear_estilo_fondo_fijo())
+	_portrait_frame.add_theme_stylebox_override("panel", _crear_estilo_fondo_flotante())
+	panel_texto.add_theme_stylebox_override("panel", _crear_estilo_fondo_flotante())
+	_selector_conversacion.add_theme_stylebox_override("panel", _crear_estilo_fondo_acento())
+	_selector_items.add_theme_stylebox_override("panel", _crear_estilo_fondo_acento())
 	dialogue_panel.visible = false
 	if not get_viewport().size_changed.is_connected(_adaptar_panel_dialogo):
 		get_viewport().size_changed.connect(_adaptar_panel_dialogo)
