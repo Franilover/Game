@@ -195,4 +195,5 @@ Esta implementación es una primera composición estática basada en los atlas d
 - Cada especie conserva un único ítem canónico; las seis apariencias de cada familia se eligen desde `propiedades.variantes_visual`, sin crear ítems por dibujo.
 - La recolección genera el drop mediante `GarliaWorldItems` usando el `item_id` enlazado en `props_game`. Los hongos desaparecen y reaparecen después de 3 días; su estado se guarda en `GameState.world_state.flags.bosque_recursos_regenerables`.
 - Los registros de los dos ítems siguen con `publicado=false`; no se han inventado usos ni efectos. Los recursos son recolectables, pero su publicación y sus usos quedan pendientes de decisión.
+- El RPC `get_mundo_inicial_ambiental_v3` incluye ahora `props_game` activos con sus relaciones `item_id` y propiedades visuales. Si una sesión ya estaba abierta con un snapshot antiguo, `WorldDataService` actualiza este catálogo de props en vivo y la expedición espera esa actualización antes de poblar los hongos.
 - No se han creado sprites, texturas ni recursos gráficos por código; sólo se colocan los assets existentes en el mapa.
