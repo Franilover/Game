@@ -251,11 +251,12 @@ static func _nuevo_tween_boton(boton: BaseButton) -> Tween:
 
 
 static func _detener_animacion_boton(boton: BaseButton) -> void:
-	if not is_instance_valid(boton):
+	if not is_instance_valid(boton) or not boton.has_meta("pixel_ui_hover_tween"):
 		return
-	var anterior: Variant = boton.get_meta("pixel_ui_hover_tween", null)
-	if anterior is Tween and (anterior as Tween).is_running():
+	var anterior: Variant = boton.get_meta("pixel_ui_hover_tween")
+	if anterior is Tween and is_instance_valid(anterior) and (anterior as Tween).is_running():
 		(anterior as Tween).kill()
+	boton.remove_meta("pixel_ui_hover_tween")
 
 
 static func _vigilar_panel_menu(control: Control) -> void:
