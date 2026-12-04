@@ -46,9 +46,9 @@ func _crear_indicador_dash() -> void:
 	_dash_label.name = "DashLabel"
 	_dash_label.text = "DASH"
 	_dash_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	_dash_label.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
 	_dash_label.position = Vector2(-166.0, -58.0)
 	_dash_label.size = Vector2(150.0, 22.0)
-	_dash_label.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
 	_dash_label.add_theme_color_override("font_color", Color(1.0, 1.0, 1.0, 0.95))
 	_dash_label.add_theme_color_override("font_outline_color", Color(0.0, 0.0, 0.0, 1.0))
 	_dash_label.add_theme_constant_override("outline_size", 3)
@@ -60,9 +60,9 @@ func _crear_indicador_dash() -> void:
 	_dash_barra.max_value = 1.0
 	_dash_barra.value = 1.0
 	_dash_barra.show_percentage = false
+	_dash_barra.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
 	_dash_barra.position = Vector2(-126.0, -34.0)
 	_dash_barra.size = Vector2(110.0, 7.0)
-	_dash_barra.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
 	_raiz.add_child(_dash_barra)
 
 
