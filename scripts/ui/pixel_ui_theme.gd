@@ -3,6 +3,9 @@ class_name PixelUITheme
 
 # Texturas opcionales: si todavía no existen, Godot conserva los estilos actuales.
 const UI_DIR := "res://assets/art/UI/Menus/"
+const THEME_CONFIG_PATH := "user://ui_theme.cfg"
+const DEFAULT_THEME := "Omnisia"
+static var _current_theme := ""
 const SHARED_ASSET_LIBRARY: Script = preload("res://scripts/shared/assets/shared_asset_library.gd")
 static var _style_cache: Dictionary = {}
 static var _focus_style: StyleBoxEmpty = null
@@ -10,7 +13,63 @@ static var _button_fallback: StyleBoxFlat = null
 const PIXEL_TITLE_FONT: Font = preload("res://assets/fonts/Pixelgrafia.ttf")
 
 
+static func available_themes() -> PackedStringArray:
+	var themes := PackedStringArray(["Clásico"])
+	var directories := DirAccess.get_directories_at(UI_DIR)
+	directories.sort()
+	for directory in directories:
+		var theme_dir := UI_DIR.path_join(directory)
+		var has_theme_assets := false
+		for asset in ["button_normal.png", "background_flotante.png", "input_frame.png"]:
+			if ResourceLoader.exists(theme_dir.path_join(asset)):
+				has_theme_assets = true
+				break
+		if has_theme_assets:
+			themes.append(directory)
+	return themes
+
+
+static func current_theme() -> String:
+	if not _current_theme.is_empty():
+		return _current_theme
+	var config := ConfigFile.new()
+	if config.load(THEME_CONFIG_PATH) == OK:
+		_current_theme = str(config.get_value("ui", "theme", DEFAULT_THEME))
+	var themes := available_themes()
+	if not themes.has(_current_theme):
+		_current_theme = DEFAULT_THEME if themes.has(DEFAULT_THEME) else "Clásico"
+		_save_theme()
+	return _current_theme
+
+
+static func set_theme(theme_name: String) -> bool:
+	if not available_themes().has(theme_name):
+		return false
+	_current_theme = theme_name
+	_style_cache.clear()
+	_save_theme()
+	return true
+
+
+static func _save_theme() -> void:
+	var config := ConfigFile.new()
+	config.set_value("ui", "theme", _current_theme)
+	var error := config.save(THEME_CONFIG_PATH)
+	if error != OK:
+		push_warning("PixelUITheme: no se pudo guardar el tema seleccionado.")
+
+
+static func _texture_path(file_name: String) -> String:
+	var theme_name := current_theme()
+	if theme_name != "Clásico":
+		var theme_path := UI_DIR.path_join(theme_name).path_join(file_name)
+		if ResourceLoader.exists(theme_path):
+			return theme_path
+	return UI_DIR.path_join(file_name)
+
+
 static func apply(root: Control, use_pixel_titles: bool = true, force: bool = false) -> void:
+	current_theme()
 	if not is_instance_valid(root):
 		return
 	_apply_control(root, use_pixel_titles, force)
@@ -43,12 +102,13 @@ static func button_fallback_style() -> StyleBoxFlat:
 
 
 static func _texture_style(file_name: String, margins: int = 8) -> StyleBoxTexture:
-	var clave := "%s:%d" % [file_name, margins]
+	var ruta := _texture_path(file_name)
+	var clave := "%s:%d" % [ruta, margins]
 	var cache: Variant = _style_cache.get(clave)
 	if cache is StyleBoxTexture and is_instance_valid(cache):
 		return cache as StyleBoxTexture
 
-	var texture: Texture2D = SHARED_ASSET_LIBRARY.textura(UI_DIR + file_name)
+	var texture: Texture2D = SHARED_ASSET_LIBRARY.textura(ruta)
 	if texture == null:
 		return null
 	var style := StyleBoxTexture.new()
