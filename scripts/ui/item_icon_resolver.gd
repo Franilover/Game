@@ -57,6 +57,8 @@ const TEXTURAS_INCLUIDAS: Array[Texture2D] = [
 	preload("res://assets/art/props/Piedra Mediana.png"),
 	preload("res://assets/art/props/Piedra Pequeña.png"),
 	preload("res://assets/art/props/Árbol.png"),
+	preload("res://assets/art/props/Fungi/Hongo_Marron_Mediano.png"),
+	preload("res://assets/art/props/Fungi/Hongo_Luminoso_Mediano.png"),
 	preload("res://assets/art/kingdom/Torres/Edificios/Muebles/Silla.png"),
 	preload("res://assets/art/kingdom/Torres/Edificios/Muebles/mesa.png"),
 	preload("res://assets/art/kingdom/Torres/Edificios/Muebles/cofre.png"),
