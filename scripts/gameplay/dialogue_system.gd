@@ -129,12 +129,12 @@ func _crear_estilo_fondo_flotante() -> StyleBoxTexture:
 	return _crear_estilo_fondo(FONDO_FLOTANTE, 8.0, 10.0)
 
 
-func _crear_estilo_fondo_fijo() -> StyleBoxTexture:
-	return _crear_estilo_fondo(FONDO_FIJO, 0.0, 10.0)
+func _crear_estilo_fondo_button() -> StyleBox:
+	return PIXEL_UI_THEME.button_surface_style().duplicate()
 
 
-func PIXEL_UI_THEME.button_surface_style().duplicate() -> StyleBoxTexture:
-	return _crear_estilo_fondo(FONDO_ACENTO, 0.0, 10.0)
+func _crear_estilo_fondo_button_selector() -> StyleBox:
+	return PIXEL_UI_THEME.button_surface_style().duplicate()
 
 
 
@@ -4490,10 +4490,10 @@ func _crear_interfaz() -> void:
 	ui_root.add_child(dialogue_panel)
 	PIXEL_UI_THEME.apply(dialogue_panel, false)
 	# Solo se usan button_normal y background_flotante en esta interfaz.
-	dialogue_panel.add_theme_stylebox_override("panel", _crear_estilo_fondo_fijo())
+	dialogue_panel.add_theme_stylebox_override("panel", _crear_estilo_fondo_button())
 	_portrait_frame.add_theme_stylebox_override("panel", _crear_estilo_fondo_flotante())
 	panel_texto.add_theme_stylebox_override("panel", _crear_estilo_fondo_flotante())
-	_selector_conversacion.add_theme_stylebox_override("panel", _crear_estilo_fondo_acento())
+	_selector_conversacion.add_theme_stylebox_override("panel", _crear_estilo_fondo_button_selector())
 	_selector_items.add_theme_stylebox_override("panel", _crear_estilo_fondo_acento())
 	dialogue_panel.visible = false
 	if not get_viewport().size_changed.is_connected(_adaptar_panel_dialogo):
