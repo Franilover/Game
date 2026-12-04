@@ -58,7 +58,7 @@ func _construir_interfaz() -> void:
 
 	_panel = Panel.new()
 	_panel.set_meta("ui_background_role", "floating")
-	_panel.custom_minimum_size = Vector2(620.0, 490.0)
+	_panel.custom_minimum_size = Vector2(620.0, 540.0)
 	_panel.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	_panel.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	_center.add_child(_panel)
@@ -81,6 +81,28 @@ func _construir_interfaz() -> void:
 	titulo.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	titulo.add_theme_font_size_override("font_size", 27)
 	titulo_panel.add_child(titulo)
+
+	var tema_panel := _crear_seccion_button(columna, "SettingsThemePanel", 8)
+	var tema_fila := HBoxContainer.new()
+	tema_fila.add_theme_constant_override("separation", 12)
+	tema_panel.add_child(tema_fila)
+	var tema_etiqueta := Label.new()
+	tema_etiqueta.text = "Tema de interfaz"
+	tema_etiqueta.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	tema_etiqueta.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	tema_fila.add_child(tema_etiqueta)
+	var selector_tema := OptionButton.new()
+	selector_tema.name = "ThemeSelector"
+	selector_tema.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var temas := PIXEL_UI_THEME.available_themes()
+	for tema in temas:
+		selector_tema.add_item(tema)
+	var tema_actual := PIXEL_UI_THEME.current_theme()
+	var indice_tema := temas.find(tema_actual)
+	if indice_tema >= 0:
+		selector_tema.select(indice_tema)
+	selector_tema.item_selected.connect(_on_tema_seleccionado.bind(selector_tema, temas))
+	tema_fila.add_child(selector_tema)
 
 	var volumen_panel := _crear_seccion_button(columna, "SettingsVolumePanel", 10)
 	volumen_panel.add_theme_constant_override("separation", 8)
@@ -113,6 +135,14 @@ func _construir_interfaz() -> void:
 	columna.add_child(cerrar)
 
 
+func _on_tema_seleccionado(indice: int, selector: OptionButton, temas: PackedStringArray) -> void:
+	if indice < 0 or indice >= temas.size():
+		return
+	if not PIXEL_UI_THEME.set_theme(temas[indice]):
+		return
+	PIXEL_UI_THEME.apply(get_tree().root, true, true)
+
+
 func _crear_seccion_button(contenedor: VBoxContainer, nombre: String, padding: int) -> VBoxContainer:
 	var panel := PanelContainer.new()
 	panel.name = nombre
@@ -133,7 +163,7 @@ func _crear_seccion_button(contenedor: VBoxContainer, nombre: String, padding: i
 
 
 func _aplicar_fondos_button() -> void:
-	for nombre in ["SettingsTitlePanel", "SettingsVolumePanel", "SettingsControlsPanel"]:
+	for nombre in ["SettingsTitlePanel", "SettingsThemePanel", "SettingsVolumePanel", "SettingsControlsPanel"]:
 		var panel := find_child(nombre, true, false) as PanelContainer
 		if panel == null:
 			continue
@@ -148,7 +178,7 @@ func _ajustar_panel_a_pantalla() -> void:
 	var area := get_viewport_rect().size
 	var margen_seguro := 16.0
 	var ancho := minf(620.0, maxf(240.0, area.x - margen_seguro * 2.0))
-	var alto := minf(490.0, maxf(260.0, area.y - margen_seguro * 2.0))
+	var alto := minf(540.0, maxf(260.0, area.y - margen_seguro * 2.0))
 	_panel.custom_minimum_size = Vector2(ancho, alto)
 	_panel.size = Vector2(ancho, alto)
 	var controles := find_child("SettingsControlsPanel", true, false) as Control
