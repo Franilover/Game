@@ -5,6 +5,7 @@ const PIXEL_UI_THEME = preload("res://scripts/ui/pixel_ui_theme.gd")
 const NPC_MARKET_SHOP_SCRIPT = preload("res://scripts/ui/npc_market_shop.gd")
 const GARLIA_SHOP_UI_SCRIPT = preload("res://scripts/ui/shop_ui.gd")
 const NPC_VOICE_PROFILE = preload("res://scripts/gameplay/npc_voice_profile.gd")
+const FONDO_FLOTANTE: Texture2D = preload("res://assets/art/UI/Menus/background_flotante.png")
 
 
 signal dialogue_started(speaker: String)
@@ -109,6 +110,20 @@ func configurar_estilo_cinematica(activar: bool) -> void:
 
 func _ready() -> void:
 	add_to_group("dialogue_system")
+
+func _crear_estilo_fondo_flotante() -> StyleBoxTexture:
+	var estilo := StyleBoxTexture.new()
+	estilo.texture = FONDO_FLOTANTE
+	estilo.texture_margin_left = 8.0
+	estilo.texture_margin_top = 8.0
+	estilo.texture_margin_right = 8.0
+	estilo.texture_margin_bottom = 8.0
+	estilo.content_margin_left = 12.0
+	estilo.content_margin_top = 10.0
+	estilo.content_margin_right = 12.0
+	estilo.content_margin_bottom = 10.0
+	return estilo
+
 
 
 func configurar(
@@ -4227,9 +4242,7 @@ func _crear_interfaz() -> void:
 	_portrait_frame.custom_minimum_size = Vector2(188, 188)
 	_portrait_frame.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 	_portrait_frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var estilo_retrato := PIXEL_UI_THEME.button_surface_style()
-	if estilo_retrato != null:
-		_portrait_frame.add_theme_stylebox_override("panel", estilo_retrato)
+	_portrait_frame.add_theme_stylebox_override("panel", _crear_estilo_fondo_flotante())
 	content_row.add_child(_portrait_frame)
 
 	var margen_retrato := MarginContainer.new()
@@ -4263,9 +4276,7 @@ func _crear_interfaz() -> void:
 	panel_texto.name = "SpeakerTextButtonSurface"
 	panel_texto.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	panel_texto.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
-	var estilo_texto := PIXEL_UI_THEME.button_surface_style()
-	if estilo_texto != null:
-		panel_texto.add_theme_stylebox_override("panel", estilo_texto)
+	panel_texto.add_theme_stylebox_override("panel", _crear_estilo_fondo_flotante())
 	column.add_child(panel_texto)
 
 	var margen_texto := MarginContainer.new()
