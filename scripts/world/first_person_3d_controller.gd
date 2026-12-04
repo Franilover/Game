@@ -9,10 +9,19 @@ class_name FirstPerson3DController
 @export_range(40.0, 100.0, 1.0) var limite_vertical: float = 85.0
 @export var capturar_raton_al_iniciar: bool = true
 
+@export_category("Dash")
+@export_range(0.05, 0.5, 0.01) var dash_duracion: float = 0.16
+@export_range(0.2, 2.0, 0.05) var dash_cooldown: float = 0.8
+@export_range(1.2, 4.0, 0.1) var dash_multiplicador: float = 2.8
+
 @onready var camara: Camera3D = $Camera3D
 
 var _rotacion_vertical: float = 0.0
 var _controlador_objetos: FirstPerson3DItemController = null
+var _hud: FirstPerson3DHUD = null
+var _dash_tiempo: float = 0.0
+var dash_cooldown_restante: float = 0.0
+var _direccion_dash: Vector3 = Vector3.ZERO
 
 
 func _ready() -> void:
@@ -24,6 +33,10 @@ func _ready() -> void:
 	_controlador_objetos = FirstPerson3DItemController.new()
 	_controlador_objetos.name = "FirstPersonItemController"
 	camara.add_child(_controlador_objetos)
+	_hud = FirstPerson3DHUD.new()
+	_hud.name = "FirstPerson3DHUD"
+	_hud.configurar(camara, self)
+	add_child(_hud)
 
 
 func configurar_contexto_objetos(inventario: Node, jugador: Node, resolvedor_visual: Object, world_items: Node = null) -> void:
@@ -79,18 +92,39 @@ func _hay_interfaz_abierta() -> bool:
 	return false
 
 
-func _physics_process(_delta: float) -> void:
+func _iniciar_dash(entrada: Vector2) -> void:
+	if dash_cooldown_restante > 0.0:
+		return
+	if entrada.length_squared() > 0.0001:
+		_direccion_dash = (global_basis * Vector3(entrada.x, 0.0, entrada.y)).normalized()
+	else:
+		_direccion_dash = -global_basis.z
+		_direccion_dash.y = 0.0
+		_direccion_dash = _direccion_dash.normalized()
+	_dash_tiempo = dash_duracion
+	dash_cooldown_restante = dash_cooldown
+
+
+func _physics_process(delta: float) -> void:
+	dash_cooldown_restante = maxf(dash_cooldown_restante - delta, 0.0)
+	_dash_tiempo = maxf(_dash_tiempo - delta, 0.0)
 	if _hay_interfaz_abierta():
 		velocity = Vector3.ZERO
 		move_and_slide()
 		return
 	var entrada := Input.get_vector("move_left", "move_right", "move_up", "move_down")
-	var direccion := (global_basis * Vector3(entrada.x, 0.0, entrada.y)).normalized()
-	if entrada.length_squared() > 0.0001:
-		velocity.x = direccion.x * velocidad
-		velocity.z = direccion.z * velocidad
+	if Input.is_action_just_pressed("dash"):
+		_iniciar_dash(entrada)
+	if _dash_tiempo > 0.0:
+		velocity.x = _direccion_dash.x * velocidad * dash_multiplicador
+		velocity.z = _direccion_dash.z * velocidad * dash_multiplicador
 	else:
-		velocity.x = move_toward(velocity.x, 0.0, velocidad * 8.0 * _delta)
-		velocity.z = move_toward(velocity.z, 0.0, velocidad * 8.0 * _delta)
+		var direccion := (global_basis * Vector3(entrada.x, 0.0, entrada.y)).normalized()
+		if entrada.length_squared() > 0.0001:
+			velocity.x = direccion.x * velocidad
+			velocity.z = direccion.z * velocidad
+		else:
+			velocity.x = move_toward(velocity.x, 0.0, velocidad * 8.0 * delta)
+			velocity.z = move_toward(velocity.z, 0.0, velocidad * 8.0 * delta)
 	velocity.y = 0.0
 	move_and_slide()
