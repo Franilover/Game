@@ -137,7 +137,14 @@ static func obtener_icono(
 		"botasdeaoris": "Botas de Aoris.png",
 		"cartasaoris": "Carta Aoris.png",
 		"espadatopacio": "Espada de Topacio.png",
-		"regadera": "regadera llena.png"
+		"regadera": "regadera llena.png",
+		# El catalogo canonico usa "Azada"; el proyecto aun conserva los
+		# sprites equivalentes bajo el nombre historico "Pala".
+		"azadademadera": "Pala de Madera.png",
+		"azadadepiedra": "Pala de Piedra.png",
+		# Reutilizar el unico sprite de arco existente hasta disponer de arte
+		# especifico para el arco de madera.
+		"arcodemadera": "Arco Aoris.png"
 	}
 	if clave == "florverde":
 		var ruta_flor_verde := PROPS_ASSET_ROOT.path_join("Flor Verdel.png")
