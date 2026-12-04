@@ -21,12 +21,29 @@ const FLOWER_TEXTURES: Array[Texture2D] = [
 	preload("res://assets/art/props/Flor Morada.png"),
 	preload("res://assets/art/props/Flor Verdel.png")
 ]
+const MUSHROOM_TEXTURES: Array[Texture2D] = [
+	preload("res://assets/art/props/Fungi/Hongo_Marron_Uno.png"),
+	preload("res://assets/art/props/Fungi/Hongo_Marron_Dos.png"),
+	preload("res://assets/art/props/Fungi/Hongo_Marron_Tres.png"),
+	preload("res://assets/art/props/Fungi/Hongo_Luminoso_Uno.png"),
+	preload("res://assets/art/props/Fungi/Hongo_Luminoso_Dos.png"),
+	preload("res://assets/art/props/Fungi/Hongo_Luminoso_Tres.png")
+]
+const STUMP_TEXTURE_PATH := "res://assets/art/props/Troncos/Tocon_Grande.png"
+const FOREST_RESOURCE_STATE_KEY := "bosque_recursos_regenerables"
+const FOREST_MAP_SEED: int = 31415926
+const FLOWER_RESPAWN_DAYS: int = 3
+const TREE_RESPAWN_DAYS: int = 14
 
 const TERRAIN_VISUAL_SCRIPT := preload("res://scripts/world/world_terrain_visual.gd")
 const WORLD_SPRITE_OCCLUSION_SCRIPT := preload("res://scripts/world/world_sprite_occlusion.gd")
 
 var terrain_renderer: Node
 var vegetation_root: Node2D
+var _props_regenerables: Dictionary = {}
+var _estados_regeneracion: Dictionary = {}
+var _atmosfera: Node = null
+var _dia_global_actual: int = 0
 
 
 func _puntos_sendero_principal() -> Array[Vector2]:
@@ -56,6 +73,8 @@ func _puntos_sendero_secreto() -> Array[Vector2]:
 
 
 func _ready() -> void:
+	_cargar_estados_regeneracion()
+	_conectar_reloj_mundo()
 	_construir_mapa()
 	_crear_limites()
 	_crear_sistema_occlusion_bosque()
@@ -116,7 +135,7 @@ func _crear_vegetacion_aleatoria() -> void:
 	add_child(vegetation_root)
 
 	var rng := RandomNumberGenerator.new()
-	rng.randomize()
+	rng.seed = FOREST_MAP_SEED
 	var generador := get_parent().get_node_or_null("WorldGenerator") as WorldGenerator
 	if generador == null:
 		# Permite probar el mapa aislado en el contrato visual; la escena real
@@ -152,6 +171,8 @@ func _crear_vegetacion_aleatoria() -> void:
 	_generar_arboles_interiores(rng, 14, arbol, entity_factory, entity_manager)
 	_generar_arbustos(rng, 16)
 	_generar_flores(rng, 58, flores, entity_factory, entity_manager)
+	_generar_hongos(rng, 72)
+	_generar_tocones_decorativos(rng, 9)
 
 
 func _generar_arboles(rng: RandomNumberGenerator, cantidad: int, datos_arbol: Dictionary, factory: WorldEntityFactory, manager: WorldEntityManager) -> void:
@@ -217,6 +238,131 @@ func _generar_flores(rng: RandomNumberGenerator, cantidad: int, datos_flores: Ar
 		var indice_flor := rng.randi_range(0, datos_flores.size() - 1)
 		var textura: Texture2D = FLOWER_TEXTURES[indice_flor]
 		_crear_prop_interactivo("Flor_%02d" % posiciones.size(), datos_flores[indice_flor], textura, posicion, rng.randf_range(0.9, 1.1), factory, manager)
+
+
+
+func _generar_hongos(rng: RandomNumberGenerator, cantidad: int) -> void:
+	var posiciones: Array[Vector2] = []
+	var intentos := 0
+	while posiciones.size() < cantidad and intentos < cantidad * 30:
+		intentos += 1
+		var posicion := Vector2(rng.randf_range(250.0, 4900.0), rng.randf_range(-900.0, 900.0))
+		if _cerca_de_senderos(posicion, 90.0) or _demasiado_cerca_de_otras(posicion, posiciones, 48.0):
+			continue
+		posiciones.append(posicion)
+		var textura: Texture2D = MUSHROOM_TEXTURES[rng.randi_range(0, MUSHROOM_TEXTURES.size() - 1)]
+		_agregar_sprite_decorativo("Hongo_%02d" % posiciones.size(), textura, posicion, rng.randf_range(1.0, 1.35))
+
+
+func _generar_tocones_decorativos(rng: RandomNumberGenerator, cantidad: int) -> void:
+	var textura_grande: Texture2D = load(STUMP_TEXTURE_PATH)
+	var textura_pequena: Texture2D = load("res://assets/art/props/Troncos/Tocon_Pequeño.png")
+	for indice in range(cantidad):
+		var posicion := Vector2(rng.randf_range(300.0, 4750.0), rng.randf_range(-780.0, 780.0))
+		if _cerca_de_senderos(posicion, 125.0):
+			continue
+		var textura := textura_grande if indice % 3 == 0 else textura_pequena
+		_agregar_sprite_decorativo("ToconDecorativo_%02d" % indice, textura, posicion, rng.randf_range(0.85, 1.1))
+
+
+func _cargar_estados_regeneracion() -> void:
+	var flags: Dictionary = GameState.world_state.flags
+	var guardado: Variant = flags.get(FOREST_RESOURCE_STATE_KEY, {})
+	if guardado is Dictionary:
+		_estados_regeneracion = (guardado as Dictionary).duplicate(true)
+	var atmosfera := get_tree().root.find_child("WorldAtmosphere", true, false)
+	if is_instance_valid(atmosfera):
+		_atmosfera = atmosfera
+		_actualizar_dia_global()
+		if _atmosfera.has_signal("dia_cambiado"):
+			var callback := Callable(self, "_al_cambiar_dia")
+			if not _atmosfera.is_connected("dia_cambiado", callback):
+				_atmosfera.connect("dia_cambiado", callback)
+
+
+func _conectar_reloj_mundo() -> void:
+	if is_instance_valid(_atmosfera):
+		return
+	_atmosfera = get_tree().root.find_child("WorldAtmosphere", true, false)
+	if is_instance_valid(_atmosfera):
+		_actualizar_dia_global()
+		if _atmosfera.has_signal("dia_cambiado"):
+			var callback := Callable(self, "_al_cambiar_dia")
+			if not _atmosfera.is_connected("dia_cambiado", callback):
+				_atmosfera.connect("dia_cambiado", callback)
+
+
+func _actualizar_dia_global() -> void:
+	if not is_instance_valid(_atmosfera):
+		return
+	var dia := int(_atmosfera.get("dia_del_anio"))
+	var anio := int(_atmosfera.get("anio"))
+	var dias_anio := maxi(1, int(_atmosfera.get("dias_por_anio")))
+	_dia_global_actual = anio * dias_anio + dia
+
+
+func _al_cambiar_dia(_dia_del_anio: int, _anio: int) -> void:
+	_actualizar_dia_global()
+	var cambios := false
+	for clave_variant in _estados_regeneracion.keys():
+		var clave := str(clave_variant)
+		var estado_variant: Variant = _estados_regeneracion.get(clave, {})
+		if not estado_variant is Dictionary:
+			continue
+		var estado := estado_variant as Dictionary
+		if _dia_global_actual < int(estado.get("reaparece_en", 2147483647)):
+			continue
+		_estados_regeneracion.erase(clave)
+		var prop_variant: Variant = _props_regenerables.get(clave)
+		if prop_variant is WorldProp and is_instance_valid(prop_variant):
+			var prop := prop_variant as WorldProp
+			prop.call("aplicar_estado_regenerable", true, str(prop.get_meta("bosque_asset_original", "")), true)
+		cambios = true
+	if cambios:
+		_guardar_estados_regeneracion()
+
+
+func _al_recolectar_prop_bosque(prop: Node2D) -> void:
+	if not is_instance_valid(prop):
+		return
+	var clave := str(prop.get_meta("runtime_instance_key", "")).strip_edges()
+	if clave.is_empty():
+		return
+	_actualizar_dia_global()
+	var tipo_recurso := str(prop.get_meta("bosque_tipo_recurso", "flor"))
+	var dias_regeneracion := TREE_RESPAWN_DAYS if tipo_recurso == "arbol" else FLOWER_RESPAWN_DAYS
+	_estados_regeneracion[clave] = {
+		"tipo": tipo_recurso,
+		"recolectado_en": _dia_global_actual,
+		"reaparece_en": _dia_global_actual + dias_regeneracion
+	}
+	if tipo_recurso == "arbol":
+		prop.call("aplicar_estado_regenerable", true, STUMP_TEXTURE_PATH, false)
+	else:
+		prop.call("aplicar_estado_regenerable", false, "", false)
+	_guardar_estados_regeneracion()
+
+
+func _aplicar_estado_guardado_prop(clave: String, prop: WorldProp) -> void:
+	var estado_variant: Variant = _estados_regeneracion.get(clave, {})
+	if not estado_variant is Dictionary:
+		return
+	var estado := estado_variant as Dictionary
+	if _dia_global_actual >= int(estado.get("reaparece_en", 2147483647)):
+		_estados_regeneracion.erase(clave)
+		_guardar_estados_regeneracion()
+		return
+	var tipo_recurso := str(estado.get("tipo", "flor"))
+	if tipo_recurso == "arbol":
+		prop.call("aplicar_estado_regenerable", true, STUMP_TEXTURE_PATH, false)
+	else:
+		prop.call("aplicar_estado_regenerable", false, "", false)
+
+
+func _guardar_estados_regeneracion() -> void:
+	GameState.world_state.flags[FOREST_RESOURCE_STATE_KEY] = _estados_regeneracion.duplicate(true)
+	if not GameState.active_save_id.is_empty():
+		GameState.call_deferred("guardar_partida")
 
 
 func _generar_vegetacion_decorativa_fallback(rng: RandomNumberGenerator) -> void:
@@ -297,8 +443,19 @@ func _crear_prop_interactivo(
 	# por zona para retirarlos al abandonar el bioma y evitar que contaminen otros reinos.
 	prop.add_to_group("bioma_bosque_vegetacion_interactiva")
 	prop.set_meta("zona_vegetacion_origen", "expedicion:bosque")
-	prop.set_meta("runtime_instance_key", "bosque_estatico:" + nombre_instancia)
+	var clave_instancia := "bosque_estatico:" + nombre_instancia
+	prop.set_meta("runtime_instance_key", clave_instancia)
+	prop.set_meta("bosque_regenerable", true)
+	prop.set_meta("bosque_tipo_recurso", "arbol" if nombre_instancia.begins_with("Arbol") else "flor")
+	var ruta_original := _ruta_textura_prop(textura)
+	prop.set_meta("bosque_asset_original", ruta_original)
 	prop.global_position = posicion
+	_props_regenerables[clave_instancia] = prop
+	if prop.has_signal("recolectado"):
+		var callback := Callable(self, "_al_recolectar_prop_bosque")
+		if not prop.is_connected("recolectado", callback):
+			prop.connect("recolectado", callback)
+	_aplicar_estado_guardado_prop(clave_instancia, prop)
 	if nombre_instancia.begins_with("Arbol"):
 		var sprite_arbol := prop.get_node_or_null("Sprite") as Sprite2D
 		if is_instance_valid(sprite_arbol):
