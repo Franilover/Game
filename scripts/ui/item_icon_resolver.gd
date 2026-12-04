@@ -91,6 +91,13 @@ static func obtener_icono(
 		var textura_estado := _cargar_textura(ruta_icono_estado)
 		if textura_estado != null:
 			return textura_estado
+	# Los recursos naturales pueden declarar su arte directamente desde
+	# props_game. El panel de administración reutiliza esa misma ruta canónica.
+	var asset_path := str(datos.get("asset_path", "")).strip_edges()
+	if not asset_path.is_empty():
+		var textura_asset := _cargar_textura(asset_path)
+		if textura_asset != null:
+			return textura_asset
 
 	# Los ejemplares únicos conservan el sprite del objeto base aunque
 	# tengan un nombre visible distinto (p. ej. "Carta Aoris de Elian").
@@ -110,6 +117,8 @@ static func obtener_icono(
 
 	# Nombres canónicos de Supabase que difieren ligeramente del archivo artístico.
 	var alias_sprite := {
+		"hongomarron": "Hongo_Marron_Mediano.png",
+		"hongoluminoso": "Hongo_Luminoso_Mediano.png",
 		"semillasdeflorazul": "Semillas Flor Azul.png",
 		"semillasdeflormorada": "Semillas Flor Morada.png",
 		"semillasdeflorverde": "Semillas Flor Verde.png",
