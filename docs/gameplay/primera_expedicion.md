@@ -190,6 +190,9 @@ Esta implementación es una primera composición estática basada en los atlas d
 - Los árboles talados dejan un tocón visible y recuperan su árbol después de 14 días del calendario del mundo.
 - Las flores recogidas desaparecen y vuelven a aparecer después de 3 días.
 - El estado de cada punto de recolección se guarda en `GameState.world_state.flags.bosque_recursos_regenerables`; no se modifica el catálogo canónico de Supabase.
-- Se añadieron hongos marrones y luminosos, arbustos y tocones decorativos usando exclusivamente los PNG existentes.
-- **Límite del catálogo actual:** `props_game` de Supabase contiene árboles y flores para el Bosque, pero todavía no contiene props de hongos ni ítems de hongo en `items_game`. Por eso los hongos añadidos son decorativos y no se pueden recoger todavía. Para volverlos recolectables hay que aprobar y crear primero sus registros canónicos en Supabase.
+- Se añadieron arbustos y tocones decorativos usando exclusivamente los PNG existentes.
+- Los hongos marrones y luminosos se instancian como `WorldProp` interactivos a partir de los registros `hongo_marron_bosque_humedo` y `hongo_luminoso_bosque_humedo` de Supabase.
+- Cada especie conserva un único ítem canónico; las seis apariencias de cada familia se eligen desde `propiedades.variantes_visual`, sin crear ítems por dibujo.
+- La recolección genera el drop mediante `GarliaWorldItems` usando el `item_id` enlazado en `props_game`. Los hongos desaparecen y reaparecen después de 3 días; su estado se guarda en `GameState.world_state.flags.bosque_recursos_regenerables`.
+- Los registros de los dos ítems siguen con `publicado=false`; no se han inventado usos ni efectos. Los recursos son recolectables, pero su publicación y sus usos quedan pendientes de decisión.
 - No se han creado sprites, texturas ni recursos gráficos por código; sólo se colocan los assets existentes en el mapa.
