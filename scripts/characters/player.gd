@@ -105,6 +105,7 @@ var _shield_visual: Sprite2D = null
 var _shield_tween: Tween = null
 var _totem_scan_timer: float = 0.0
 var _totem_target_cooldowns: Dictionary = {}
+var _dash_visual_timer: float = 0.0
 
 const WATER_SPEED_MULTIPLIER: float = 0.58
 const WATER_ZONES: Array[int] = [4, 5, 6]
@@ -1066,12 +1067,19 @@ func _iniciar_dash() -> void:
 		return
 	_action_direction = locomotion.obtener_direccion_accion(direccion_dash)
 	facing = _action_direction
+	_dash_visual_timer = 0.0
 	_update_dir_marker()
 	state = State.DASH
 	_update_visual()
+	visual_controller.registrar_dash(_action_direction)
+	visual_controller.crear_estela_dash()
 
 
 func _procesar_dash(delta: float) -> void:
+	_dash_visual_timer -= delta
+	if _dash_visual_timer <= 0.0:
+		visual_controller.crear_estela_dash()
+		_dash_visual_timer = 0.045
 	var velocidad := locomotion.obtener_velocidad_accion(dash_duration, dash_distance)
 	physics_movement_controller.establecer_velocidad(self, _action_direction * velocidad * _terrain_speed_multiplier)
 	physics_movement_controller.aplicar_desplazamiento(self)
