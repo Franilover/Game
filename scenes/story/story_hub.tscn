@@ -57,17 +57,10 @@ theme_override_font_sizes/font_size = 38
 text = "HISTORIA"
 horizontal_alignment = 1
 
-[node name="ChapterButton" type="Button" parent="Content"]
-custom_minimum_size = Vector2(0, 72)
+[node name="StoryList" type="VBoxContainer" parent="Content"]
 layout_mode = 2
-theme_override_font_sizes/font_size = 21
-text = "CAPÍTULO 01   ·   LA RESERVA CARMESÍ"
-
-[node name="ForestButton" type="Button" parent="Content"]
-custom_minimum_size = Vector2(0, 72)
-layout_mode = 2
-theme_override_font_sizes/font_size = 21
-text = "CAPÍTULO 02   ·   EL BOSQUE QUE ESCUCHA"
+size_flags_vertical = 3
+theme_override_constants/separation = 12
 
 [node name="Spacer" type="Control" parent="Content"]
 custom_minimum_size = Vector2(0, 20)
