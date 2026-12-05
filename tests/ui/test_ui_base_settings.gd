@@ -52,14 +52,17 @@ func _ejecutar() -> void:
 	if not is_instance_valid(hud):
 		_fallar("No se pudo instanciar el HUD.")
 		return
-	_expect_node(hud, "HealthBar", true, "La barra visual de vida debe conservarse.")
-	_expect_node(hud, "EteriumBar", true, "La barra visual de Eterium debe conservarse.")
-	_expect_node(hud, "BottomLeft", false, "El contenedor antiguo de vida debe eliminarse.")
-	_expect_node(hud, "BottomRight", false, "El contenedor antiguo de Eterium debe eliminarse.")
-	_expect_node(hud, "HealthValue", false, "El indicador numérico antiguo de vida debe eliminarse.")
-	_expect_node(hud, "EteriumValue", false, "El indicador numérico antiguo de Eterium debe eliminarse.")
-	_expect_node(hud, "EteriumIcon", false, "El icono antiguo de Eterium debe eliminarse.")
+	var hud_correcto := true
+	hud_correcto = _expect_node(hud, "HealthBar", true, "La barra visual de vida debe conservarse.") and hud_correcto
+	hud_correcto = _expect_node(hud, "EteriumBar", true, "La barra visual de Eterium debe conservarse.") and hud_correcto
+	hud_correcto = _expect_node(hud, "BottomLeft", false, "El contenedor antiguo de vida debe eliminarse.") and hud_correcto
+	hud_correcto = _expect_node(hud, "BottomRight", false, "El contenedor antiguo de Eterium debe eliminarse.") and hud_correcto
+	hud_correcto = _expect_node(hud, "HealthValue", false, "El indicador numérico antiguo de vida debe eliminarse.") and hud_correcto
+	hud_correcto = _expect_node(hud, "EteriumValue", false, "El indicador numérico antiguo de Eterium debe eliminarse.") and hud_correcto
+	hud_correcto = _expect_node(hud, "EteriumIcon", false, "El icono antiguo de Eterium debe eliminarse.") and hud_correcto
 	hud.free()
+	if not hud_correcto:
+		return
 	var preview := PREVIEW_SCRIPT.new() as Control
 	if not is_instance_valid(preview):
 		_fallar("No se pudo instanciar la previsualización.")
@@ -75,7 +78,9 @@ func _fallar(mensaje: String) -> void:
 	get_tree().quit(1)
 
 
-func _expect_node(raiz: Node, nombre: String, esperado: bool, mensaje: String) -> void:
+func _expect_node(raiz: Node, nombre: String, esperado: bool, mensaje: String) -> bool:
 	var encontrado := raiz.find_child(nombre, true, false) != null
 	if encontrado != esperado:
 		_fallar(mensaje)
+		return false
+	return true
