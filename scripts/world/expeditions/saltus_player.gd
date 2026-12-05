@@ -42,6 +42,7 @@ var _visual_controller: PlayerVisualController = PLAYER_VISUAL_CONTROLLER_SCRIPT
 
 
 func _ready() -> void:
+	_estaba_en_suelo = is_on_floor()
 	# El TileSet de Saltus usa la capa física 1 para el terreno.
 	# El cuerpo del personaje escucha esa capa; su Hurtbox de Entity conserva
 	# la capa 2 para que los ataques sigan detectándolo.
