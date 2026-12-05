@@ -488,7 +488,10 @@ func _run() -> void:
 			}
 		}
 	}
+	var datos_dialogo_fixture := npc.get_dialogue_data()
+	print("DialogueSocialMenu debug: fuente_valida=", is_instance_valid(dialogo._fuente), " | fuente_es_npc=", dialogo._fuente == npc, " | world_data=", npc._world_data_dependency, " | datos=", datos_dialogo_fixture)
 	var respuestas_despedida := dialogo._crear_respuestas_rutina()
+	print("DialogueSocialMenu debug: respuestas_rutina=", respuestas_despedida)
 	var frase_despedida_jugador := ""
 	for respuesta_variant in respuestas_despedida:
 		if respuesta_variant is Dictionary and bool((respuesta_variant as Dictionary).get("despedida", false)):
