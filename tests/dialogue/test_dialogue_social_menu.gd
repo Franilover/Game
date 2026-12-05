@@ -5,7 +5,7 @@ const DialogueSystemScript = preload("res://scripts/gameplay/dialogue/dialogue_s
 const DialoguePortraitResolverScript = preload("res://scripts/gameplay/dialogue/dialogue_portrait_resolver.gd")
 const DialoguePersonalityResolverScript = preload("res://scripts/gameplay/dialogue/dialogue_personality_resolver.gd")
 const NPCVoiceProfileScript = preload("res://scripts/gameplay/dialogue/npc_voice_profile.gd")
-const NPCConversationSystemScript = preload("res://scripts/world/npc_conversation_system.gd")
+const NPCConversationSystemScript = preload("res://scripts/world/npc/npc_conversation_system.gd")
 const CutsceneDirectorScript = preload("res://scripts/gameplay/cutscenes/cutscene_director.gd")
 const PlayerScene = preload("res://scenes/characters/player.tscn")
 
