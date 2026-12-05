@@ -173,7 +173,7 @@ Los movimientos se hicieron a nivel de Git para conservar el historial y evitar 
 ## Pendientes detectados
 
 1. Revisar y migrar completamente las referencias al antiguo CombatSystem hacia CombatController.
-2. Eliminar `combat_projectile_legacy.gd` cuando ninguna escena/sistema dependa de él.
+2. La fuente `combat_projectile_legacy.gd` ya no está en el árbol; se retiró su `.uid` huérfano (`uid://ffpl6bxvst8f`) tras confirmar que no tiene referencias.
 3. Revisar GameStateFacade y GameState para decidir cuándo puede desaparecer la fachada.
 4. Revisar los dos shaders de prueba y los recursos de TileMapDual de desarrollo antes de eliminarlos.
 5. Auditar referencias residuales a rutas antiguas mediante una pasada completa del proyecto local/Godot.
