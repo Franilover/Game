@@ -439,7 +439,7 @@ func _iniciar_aventura(destino: String) -> void:
 		"reserva_carmesi":
 			resultado = await _zone_manager.call("entrar_reserva_carmesi")
 		"bosque_que_escucha":
-			resultado = _zone_manager.call("entrar_historia_bosque") if _zone_manager.has_method("entrar_historia_bosque") else false
+			resultado = _zone_manager.call("entrar_historia_bosque", false) if _zone_manager.has_method("entrar_historia_bosque") else false
 		"mundo_abierto":
 			_zone_manager.call("entrar_mundo_abierto")
 			resultado = true
