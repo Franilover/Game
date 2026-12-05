@@ -1,3 +1,9 @@
+# Nota histórica: parche de snapshot offline
+
+> Archivo histórico conservado por trazabilidad. Describe rutas y un estado anterior del proyecto; no debe utilizarse como guía vigente. Algunas ubicaciones indicadas ya cambiaron. Consultar `README.md` y `docs/architecture/FILE_STRUCTURE_V1.md` para las rutas actuales.
+
+---
+
 GARLIA - OFFLINE WORLD SNAPSHOT
 
 Archivos de este parche:

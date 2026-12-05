@@ -1,3 +1,9 @@
+# Estado inicial de Garlia — documento histórico
+
+> Este documento registra una etapa temprana de integración entre Godot y Supabase. Las cifras, rutas, funcionalidades y prioridades descritas corresponden a ese momento y no representan el estado actual del juego. Se conserva sólo como contexto histórico; Supabase sigue siendo la autoridad del canon y los catálogos.
+
+---
+
 Equipo,
 
 Dejo el estado actual del desarrollo de Garlia para que tengamos todos la misma referencia y podamos repartir el trabajo.
@@ -436,4 +442,3 @@ Por ahora no necesitamos crear más infraestructura de la necesaria. Ya tenemos 
 El objetivo de esta etapa es simple: pasar de “tenemos los sistemas conectados” a “podemos jugar una partida real de Garlia”.
 
 Franilover
-

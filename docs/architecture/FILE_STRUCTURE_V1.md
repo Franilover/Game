@@ -146,6 +146,7 @@ El destino final se decide por responsabilidad y dependencias, no por el prefijo
 - El UID `uid://dwd4yfnicinhj` de la escena de Torres se conservó sin cambios.
 - `shaders/grass_detail_test.gdshader` y `assets/shader/grass_overlay_test.svg` se agruparon en `tests/fixtures/rendering/`, conservando el UID y la metadata de importación.
 - `documentacion/ARQUITECTURA_RENDER_GARLIA.md` se trasladó a `docs/architecture/ARQUITECTURA_RENDER_GARLIA.md`.
+- `README.txt` y `docs/Estado` se archivaron en `docs/technical/` con una advertencia histórica; se añadió un `README.md` actual en la raíz.
 ## 6. Orden de migración
 
 1. Congelar el árbol base de esta rama y registrar el commit de partida.
