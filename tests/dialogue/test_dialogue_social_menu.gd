@@ -3,6 +3,7 @@ extends Node
 const CreatureScene = preload("res://scenes/creatures/creature.tscn")
 const DialogueSystemScript = preload("res://scripts/gameplay/dialogue/dialogue_system.gd")
 const DialoguePortraitResolverScript = preload("res://scripts/gameplay/dialogue/dialogue_portrait_resolver.gd")
+const DialoguePersonalityResolverScript = preload("res://scripts/gameplay/dialogue/dialogue_personality_resolver.gd")
 const NPCVoiceProfileScript = preload("res://scripts/gameplay/dialogue/npc_voice_profile.gd")
 const NPCConversationSystemScript = preload("res://scripts/world/npc_conversation_system.gd")
 const CutsceneDirectorScript = preload("res://scripts/gameplay/cutscenes/cutscene_director.gd")
@@ -15,6 +16,15 @@ func _ready() -> void:
 
 func _run() -> void:
 	var errores: Array[String] = []
+
+	var texto_base_personalidad := DialoguePersonalityResolverScript.resolver_texto_por_personalidad(
+		null,
+		"Texto base",
+		{"curiosidad_alta": "Variante curiosa"},
+		{"amistad_alta": "Variante amistosa"}
+	)
+	if texto_base_personalidad != "Texto base":
+		errores.append("El resolver de personalidad debe conservar el texto base sin un NPC identificado.")
 
 	# Las voces se adaptan por personaje, sin imponer el mismo registro a todos.
 	var voz_mara := NPCVoiceProfileScript.adaptar("Podemos quedarnos aquí. No hay ninguna prisa.", "Mara")
