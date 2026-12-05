@@ -13,7 +13,11 @@ const COMBAT_ITEM_RESOLVER = preload("res://scripts/gameplay/combat/combat_item_
 
 @onready var sprite: Sprite3D = $Sprite3D
 
+const ZLISH_IDLE_FRAMES := 11
+const ZLISH_IDLE_FPS := 5.0
+
 var salud: int = 30
+var _sprite_animation_time: float = 0.0
 var _jugador: Node3D
 var _origen: Vector3
 var _direccion_patrulla := Vector3.ZERO
@@ -27,11 +31,23 @@ func _ready() -> void:
 	add_to_group("first_person_targets")
 	_origen = global_position
 	if is_instance_valid(sprite):
+		# Zlish usa la misma hoja Idle de 11 cuadros que su escena canónica 2D.
+		# Sprite3D necesita declarar la grilla y avanzar el frame explícitamente.
+		sprite.hframes = ZLISH_IDLE_FRAMES
+		sprite.vframes = 1
+		sprite.frame = 0
 		sprite.set_meta("hud_nombre", "Criatura")
 	salud = salud_maxima
 	_gravedad = float(ProjectSettings.get_setting("physics/3d/default_gravity", 9.8))
 	_rng.randomize()
 	_elegir_direccion_patrulla()
+
+
+func _process(delta: float) -> void:
+	if _derrotada or not is_instance_valid(sprite):
+		return
+	_sprite_animation_time += maxf(delta, 0.0)
+	sprite.frame = int(floor(_sprite_animation_time * ZLISH_IDLE_FPS)) % ZLISH_IDLE_FRAMES
 
 
 func _physics_process(delta: float) -> void:
