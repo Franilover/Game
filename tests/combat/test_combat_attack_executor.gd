@@ -3,7 +3,7 @@ extends Node
 const PlayerScene = preload("res://scenes/characters/player.tscn")
 const Executor = preload("res://scripts/gameplay/combat/combat_attack_executor.gd")
 const EntityScript = preload("res://scripts/characters/entity.gd")
-const CombatSystemScript = preload("res://scripts/gameplay/combat_system.gd")
+const CombatSystemScript = preload("res://scripts/gameplay/combat/combat_system.gd")
 
 
 func _ready() -> void:
