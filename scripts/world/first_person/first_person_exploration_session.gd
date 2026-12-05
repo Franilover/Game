@@ -10,6 +10,8 @@ var _activa: bool = false
 var _escena_3d: Node3D = null
 var _zona: Node = null
 var _jugador: Node2D = null
+var _entidades_2d: Node2D = null
+var _entidades_visible_previa: bool = true
 var _camara_2d: Camera2D = null
 var _interaccion: Node = null
 var _input_router: Node = null
@@ -35,6 +37,7 @@ func iniciar() -> bool:
 	var zone_manager := principal.get_node_or_null("World/ZoneManager")
 	var zona_actual: Node = zone_manager.call("obtener_zona_actual") if is_instance_valid(zone_manager) and zone_manager.has_method("obtener_zona_actual") else null
 	var jugador := principal.get_node_or_null("Entities/Player") as Node2D
+	var entidades := principal.get_node_or_null("Entities") as Node2D
 	var camara := principal.get_node_or_null("GameCamera") as Camera2D
 	if not is_instance_valid(zona_actual) or not is_instance_valid(jugador) or not is_instance_valid(camara):
 		push_warning("FirstPersonExplorationSession: faltan la zona, el jugador o la cámara 2D.")
@@ -47,6 +50,7 @@ func iniciar() -> bool:
 
 	_zona = zona_actual
 	_jugador = jugador
+	_entidades_2d = entidades
 	_camara_2d = camara
 	_zona_visible_previa = (_zona as CanvasItem).visible if _zona is CanvasItem else true
 	_jugador_visible_previo = _jugador.visible
@@ -56,6 +60,11 @@ func iniciar() -> bool:
 		# Se oculta la zona 2D, pero sus habitantes siguen simulando el reloj y sus rutinas.
 		(_zona as CanvasItem).visible = false
 	_jugador.visible = false
+	if is_instance_valid(_entidades_2d):
+		# Los NPC y criaturas 2D se instancian en Main/Entities, fuera de ZoneManager.
+		# Ocultar sólo la zona deja esos sprites dibujándose sobre la cámara 3D.
+		_entidades_visible_previa = _entidades_2d.visible
+		_entidades_2d.visible = false
 	_camara_2d.enabled = false
 
 	_input_router = principal.get_node_or_null("Systems/GameplayInputRouter")
@@ -136,6 +145,8 @@ func salir() -> void:
 		(_zona as CanvasItem).visible = _zona_visible_previa
 	if is_instance_valid(_jugador):
 		_jugador.visible = _jugador_visible_previo
+	if is_instance_valid(_entidades_2d):
+		_entidades_2d.visible = _entidades_visible_previa
 	if is_instance_valid(_camara_2d):
 		_camara_2d.enabled = _camara_2d_habilitada_previa
 		if _camara_2d_habilitada_previa:
@@ -148,6 +159,7 @@ func salir() -> void:
 
 	_zona = null
 	_jugador = null
+	_entidades_2d = null
 	_camara_2d = null
 	_interaccion = null
 	_input_router = null
