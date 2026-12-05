@@ -168,16 +168,20 @@ func crear_estela_dash() -> void:
 	fantasma.flip_v = sprite.flip_v
 	fantasma.centered = sprite.centered
 	fantasma.offset = sprite.offset
-	fantasma.position = sprite.position
-	fantasma.rotation = sprite.rotation
-	fantasma.scale = sprite.scale
-	fantasma.z_index = sprite.z_index - 1
+	fantasma.z_as_relative = false
+	fantasma.z_index = maxi(visual.z_index - 1, -4096)
+	fantasma.global_position = sprite.global_position
+	fantasma.global_rotation = sprite.global_rotation
+	fantasma.global_scale = sprite.global_scale
 	fantasma.modulate = Color(0.72, 0.94, 1.0, 0.34)
-	visual.add_child(fantasma)
+	var destino: Node = visual.get_tree().current_scene if visual.get_tree().current_scene != null else visual.get_parent()
+	if not is_instance_valid(destino):
+		return
+	destino.add_child(fantasma)
 	var tween := fantasma.create_tween()
 	tween.set_parallel(true)
 	tween.tween_property(fantasma, "modulate:a", 0.0, 0.16)
-	tween.tween_property(fantasma, "position", fantasma.position - facing * 5.0, 0.16)
+	tween.tween_property(fantasma, "global_position", fantasma.global_position - facing * 5.0, 0.16)
 	tween.chain().tween_callback(fantasma.queue_free)
 
 
