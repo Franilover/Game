@@ -1,6 +1,6 @@
 [gd_scene load_steps=3 format=3]
 
-[ext_resource type="Script" path="res://scripts/world/first_person_floor_3d.gd" id="1_floor_script"]
+[ext_resource type="Script" path="res://scripts/world/first_person/first_person_floor_3d.gd" id="1_floor_script"]
 
 [sub_resource type="PlaneMesh" id="Mesh_floor"]
 size = Vector2(2, 2)

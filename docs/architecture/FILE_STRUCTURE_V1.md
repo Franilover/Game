@@ -64,6 +64,7 @@ La estructura objetivo parte de la organización existente. No implica crear tod
 │   ├── ui/                  # Controladores de presentación
 │   └── world/               # Mundo, terreno, streaming, navegación y generación
 │       ├── expeditions/
+│       ├── first_person/       # Controladores y componentes de exploración 2.5D/3D
 │       ├── interiors/          # Interiores de hogares y edificios
 │       ├── kingdoms/
 │       ├── procedural/
@@ -150,6 +151,7 @@ El destino final se decide por responsabilidad y dependencias, no por el prefijo
 - `world_terrain_visual.gd` se trasladó a `scripts/world/render/`; `editor_sprite_fit.gd` a `tools/editor/`. Se actualizaron las escenas de mundo y las referencias de mapas y pruebas, conservando sus UID.
 - Los scripts exclusivos de expediciones (bosque, mar y Saltus) se agruparon en `scripts/world/expeditions/`; se actualizaron sus escenas, preloads, pruebas y herramientas, conservando sus UID.
 - `hogar_zone.gd` y `hogar_interior.gd`, junto con sus `.uid`, se agruparon en `scripts/world/interiors/`; se actualizaron las referencias de `scenes/world/hogar.tscn` y `tests/world/test_hogar_calendar_furniture.gd`.
+- Los seis controladores de exploración en primera persona se agruparon en `scripts/world/first_person/`, y las seis escenas que forman ese conjunto en `scenes/world/first_person/`; se actualizaron referencias de escenas demo, componentes y sesión, conservando los UID de scripts.
 - Los controladores y recursos de reino se agruparon en `scripts/world/kingdoms/`; `torres_muralla_editor.gd` se movió a `tools/editor/` y `world_sprite_occlusion.gd` a `scripts/world/render/`. Se conservaron UID y se actualizaron escenas, preloads, pruebas y CI.
 - Se actualizaron referencias explícitas en `ZoneManager`, la herramienta de edición de Torres, pruebas y workflow de CI.
 - El UID `uid://dwd4yfnicinhj` de la escena de Torres se conservó sin cambios.
