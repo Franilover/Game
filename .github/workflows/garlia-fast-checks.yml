@@ -1,0 +1,125 @@
+name: Garlia Fast Checks
+
+on:
+  push:
+    branches: [main, "work/design-and-architecture", "feat/ecologia-habilidades-sociales-supabase", "fix/combat-temporal-contract-v1", "feat/garumi-world-presence", "feat/garumi-triple-combat-supabase-attacks", "refactor/p1-player-locomotion", "feat/torres-night-lanterns", "feat/dialogue-continuity-npcs", "fix/p0-godot47-crafting-token-type", "feat/npc-relational-memory-decay"]
+    paths:
+      - "scripts/**"
+      - "scenes/**"
+      - "tests/**"
+      - "addons/TileMapDual/**"
+      - "project.godot"
+      - ".github/workflows/**"
+  pull_request:
+    branches: [main]
+    paths:
+      - "scripts/**"
+      - "scenes/**"
+      - "tests/**"
+      - "addons/TileMapDual/**"
+      - "project.godot"
+      - ".github/workflows/**"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  fast-checks:
+    name: Godot import and affected-area smoke tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          lfs: true
+
+      - name: Install Godot 4.7
+        shell: bash
+        run: |
+          set -euo pipefail
+          filename="Godot_v4.7-stable_linux.x86_64"
+          wget -q "https://github.com/godotengine/godot/releases/download/4.7-stable/${filename}.zip"
+          unzip -q "${filename}.zip"
+          sudo install "${filename}" /usr/local/bin/godot
+          godot --version
+
+      - name: Import resources and reject script compilation errors
+        shell: bash
+        run: |
+          set -euo pipefail
+          output="$(godot --headless --editor --path . --quit 2>&1)" || { printf '%s\\n' "$output"; exit 1; }
+          printf '%s\\n' "$output"
+          if grep -E 'SCRIPT ERROR: Parse Error|SCRIPT ERROR: Compile Error|Failed to load script' <<<"$output"; then
+            echo "Godot reported script compilation errors during import."
+            exit 1
+          fi
+
+      - name: Run smoke tests for changed areas
+        shell: bash
+        env:
+          BASE_SHA: ${{ github.event.before }}
+          EVENT_NAME: ${{ github.event_name }}
+        run: |
+          set -euo pipefail
+          if [[ "$EVENT_NAME" == "workflow_dispatch" || -z "$BASE_SHA" || "$BASE_SHA" =~ ^0+$ ]]; then
+            changed_files="$(git ls-files)"
+            run_all=true
+          else
+            changed_files="$(git diff --name-only "$BASE_SHA" "$GITHUB_SHA")"
+            run_all=false
+          fi
+          printf 'Changed files:\\n%s\\n' "$changed_files"
+
+          run_scene() {
+            local scene="$1"
+            local timeout_seconds="${2:-45}"
+            echo "::group::${scene}"
+            local output
+            output="$(timeout "${timeout_seconds}s" godot --headless --path . "${scene}" 2>&1)" || { printf '%s\\n' "$output"; exit 1; }
+            printf '%s\\n' "$output"
+            if grep -E '(^| )ERROR:|SCRIPT ERROR:|: FAIL:' <<<"$output"; then
+              echo "Smoke test reported errors: ${scene}"
+              exit 1
+            fi
+            echo "::endgroup::"
+          }
+
+          if $run_all || grep -qE '^(scripts/gameplay/inventory/|tests/inventory/)' <<<"$changed_files"; then
+            run_scene "res://tests/inventory/test_inventory_pickup_contract.tscn"
+            run_scene "res://tests/inventory/test_inventory_use_transaction.tscn"
+          fi
+          if $run_all || grep -qE '^(scripts/infrastructure/save_file_repository.gd|scripts/core/game_state.gd|scripts/state/|tests/persistence/)' <<<"$changed_files"; then
+            run_scene "res://tests/persistence/test_save_file_repository_contract.tscn"
+            run_scene "res://tests/persistence/test_game_state_save_payload_contract.tscn"
+          fi
+          if $run_all || grep -qE '^(scripts/world/(procedural|render|entities)/|scripts/world/world_|scripts/world/zone_manager.gd|tests/world/)' <<<"$changed_files"; then
+            run_scene "res://tests/world/test_world_streamer_prefetch.tscn"
+            echo "::group::Render budget backpressure"
+            output="$(timeout 45s godot --headless --path . --script res://tests/world/test_render_budget_backpressure.gd 2>&1)" || { printf '%s\\n' "$output"; exit 1; }
+            printf '%s\\n' "$output"
+            if grep -E '(^| )ERROR:|SCRIPT ERROR:|: FAIL:' <<<"$output"; then exit 1; fi
+            echo "::endgroup::"
+          fi
+          if $run_all || grep -qE '^(scripts/world/npc/|tests/world/test_npc)' <<<"$changed_files"; then
+            run_scene "res://tests/world/test_npc_schedule_rules.tscn"
+            run_scene "res://tests/world/test_npc_navigation_system.tscn"
+          fi
+          if $run_all || grep -qE '^(scripts/gameplay/combat/|scripts/characters/player.gd|scripts/gameplay/player/|tests/combat/|tests/player/)' <<<"$changed_files"; then
+            run_scene "res://tests/combat/test_combat_temporal_contract.tscn"
+          fi
+          if $run_all || grep -qE '^(scripts/gameplay/dialogue/|tests/dialogue/)' <<<"$changed_files"; then
+            run_scene "res://tests/dialogue/test_dialogue_social_menu.tscn"
+          fi
+          if $run_all || grep -qE '^(scripts/creatures/|tests/creatures/)' <<<"$changed_files"; then
+            run_scene "res://tests/creatures/test_creature_ai_target_policy.tscn"
+            run_scene "res://tests/creatures/test_garumi_noncombat_contract.tscn"
+          fi
+          if $run_all || grep -qE '^(scenes/|scripts/ui/|tests/ui/|addons/TileMapDual/|project.godot)' <<<"$changed_files"; then
+            run_scene "res://tests/ui/test_admin_inventory_scroll.tscn"
+          fi
+          if ! $run_all && [[ -z "$changed_files" ]]; then
+            echo "No tracked files changed; import/compile check completed."
+          fi
