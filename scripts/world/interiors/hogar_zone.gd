@@ -10,7 +10,7 @@ const TAMANO_CELDA := 32.0
 const PIXEL_UI_THEME = preload("res://scripts/ui/pixel_ui_theme.gd")
 const CONTEXTUAL_ACTION_TARGET_SCRIPT = preload("res://scripts/gameplay/interaction/contextual_action_target.gd")
 const WORLD_INTERACTABLE_SCRIPT = preload("res://scripts/gameplay/interaction/world_interactable.gd")
-const CHEST_UI_SCRIPT = preload("res://scripts/ui/hogar_chest_inventory.gd")
+const CHEST_UI_SCRIPT = preload("res://scripts/ui/inventory/hogar_chest_inventory.gd")
 
 const CATALOGO := {
 	"arbol": {"nombre": "Árbol", "ruta": "res://assets/art/props/Árbol.png"},
