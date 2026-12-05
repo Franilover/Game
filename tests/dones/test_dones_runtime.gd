@@ -156,6 +156,9 @@ func _probar_componentes_ui(errores: Array[String]) -> void:
 		var auth := get_node_or_null("/root/GarliaAuth") as GarliaAuth
 		if auth == null or not auth.session_restore_finished.is_connected(repository._al_session_restore_finished):
 			errores.append("DonesRepository no escucha el fin de la restauración de sesión.")
+		var system := get_node_or_null("/root/DonesSystem") as DonesSystemService
+		if system != null and not repository.catalogo_cargado.is_connected(system._al_catalogo_cargado):
+			errores.append("DonesSystem no recibe el catálogo cargado por el repositorio.")
 	if get_tree().root.find_child("SelectorDones", true, false) == null:
 		errores.append("No se montó el selector de Dones.")
 	if get_tree().root.find_child("BarraDones", true, false) == null:
