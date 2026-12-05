@@ -54,6 +54,7 @@ La estructura objetivo parte de la organización existente. No implica crear tod
 │   │   ├── garumis/            # Enciclopedia y centro de vínculo de Garumis
 │   │   ├── hud/               # HUD principal y componentes visuales
 │   │   ├── inventory/        # Panel, ranuras, equipo, hotbar y cofres
+│   │   ├── ium_lab/           # Simulador visual de IUMs
 │   │   └── menus/             # Menús de arranque, pausa, muerte, reinos y ajustes
 │   └── world/
 │       ├── entities/           # Escenas de objetos y props materializados
@@ -86,6 +87,7 @@ La estructura objetivo parte de la organización existente. No implica crear tod
 │   │   ├── garumis/           # Controladores del Garudex y vínculos
 │   │   ├── hud/              # Controlador central del HUD
 │   │   ├── inventory/       # Controladores de inventario y hotbar
+│   │   ├── ium_lab/          # Controlador del simulador de IUMs
 │   │   └── menus/            # Controladores de pantallas de menú
 │   └── world/               # Mundo, terreno, streaming, navegación y generación
 │       ├── climate/            # Reloj, simulación y presentación del clima
@@ -196,6 +198,8 @@ Los componentes NPC que permanecen en `gameplay` y `ui` siguen ubicados por resp
 - `shaders/grass_detail_test.gdshader` y `assets/shader/grass_overlay_test.svg` se agruparon en `tests/fixtures/rendering/`, conservando el UID y la metadata de importación.
 - `documentacion/ARQUITECTURA_RENDER_GARLIA.md` se trasladó a `docs/architecture/ARQUITECTURA_RENDER_GARLIA.md`.
 - `README.txt` y `docs/Estado` se archivaron en `docs/technical/` con una advertencia histórica; se añadió un `README.md` actual en la raíz.
+- `ium_lab.tscn` pasó a `scenes/ui/ium_lab/` y su controlador junto con el `.uid` a `scripts/ui/ium_lab/`; se actualizó la referencia serializada en `scenes/world/main.tscn`, conservando el UID `uid://ium_lab_gd`.
+
 ## 6. Orden de migración
 
 1. Congelar el árbol base de esta rama y registrar el commit de partida.
