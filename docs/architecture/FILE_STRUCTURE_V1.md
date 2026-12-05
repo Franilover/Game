@@ -110,14 +110,14 @@ El destino final se decide archivo por archivo, no por el prefijo `npc_`.
 
 | Ubicación actual | Candidato | Condición |
 |---|---|---|
-| `scripts/ai/garumi_brain.gd` | `scripts/creatures/` | Confirmar que la IA es exclusiva de Garumis y revisar UID/referencias |
+| `scripts/ai/garumi_brain.gd` | `scripts/creatures/garumi_brain.gd` | Migrado conservando el UID; se actualizaron documentación y workflow |
 | `scripts/previews/` | `scripts/dev/` o mantener | Confirmar si son herramientas de editor o controladores de escenas de preview |
 | `scenes/SceneManager.tscn` | Mantener en raíz o agrupar en core | Revisar instanciaciones y contrato del autoload |
 | `scenes/kingdom/` | `scenes/world/kingdoms/` | Revisar referencias en escenas, scripts y recursos |
 | `scripts/world/npc_*.gd` | Mantener o redistribuir por responsabilidad | Revisar dependencias entre horario, navegación, diálogo y memoria |
 | `assets/shader/` + `assets/shaders/` + `shaders/` | Una ubicación coherente | Inventariar referencias y distinguir shaders de proyecto y assets |
 
-## 5. Orden de migración
+## 5. Migración aplicada\n\n- `scripts/ai/garumi_brain.gd` y su `.uid` se trasladaron a `scripts/creatures/garumi_brain.gd` y `.uid`.\n- `docs/garumis/ia-configuracion.md` y `.github/workflows/garumi-encyclopedia-test.yml` apuntan a la nueva ruta.\n- El UID `uid://boonuyc1xavn3` se conservó.\n\n## 6. Orden de migración
 
 1. Congelar el árbol base de esta rama y registrar el commit de partida.
 2. Inventariar rutas, UID, autoloads, clases globales, referencias de escenas y cargas dinámicas.
@@ -128,7 +128,7 @@ El destino final se decide archivo por archivo, no por el prefijo `npc_`.
 7. Actualizar documentación y mapa de rutas.
 8. Repetir por dominio hasta completar la migración.
 
-## 6. Validación mínima por lote
+## 7. Validación mínima por lote
 
 - Ninguna referencia `res://` al path anterior queda sin resolver.
 - Los `.uid` de scripts movidos se conservan.
@@ -139,10 +139,10 @@ El destino final se decide archivo por archivo, no por el prefijo `npc_`.
 - No cambian datos canónicos ni migraciones de Supabase.
 - No se introduce trabajo adicional por frame ni carga síncrona nueva.
 
-## 7. Fuera de alcance
+## 8. Fuera de alcance
 
 Esta fase no rediseña mecánicas, IA, combate, guardado, streaming ni contenido narrativo. Tampoco modifica tablas, políticas o datos de Supabase. Si la auditoría descubre un problema funcional, se documenta y se separa de la migración salvo que impida validar una ruta.
 
-## 8. Fuente de verdad documental
+## 9. Fuente de verdad documental
 
 Este archivo define la convención física de carpetas para la migración. Los documentos de arquitectura describen responsabilidades y dependencias; no deben mantener árboles de carpetas contradictorios. Al cerrar cada lote se actualizan los documentos que dependan de las rutas cambiadas.
