@@ -60,6 +60,8 @@ var _filtro_reino_selector: OptionButton = null
 var _filtro_menu_edificios: String = "todos"
 var _filtro_reino_edificios: String = "Torres"
 var _panel_dones_admin: Control = null
+var _panel_aventuras_admin: VBoxContainer = null
+var _estado_aventuras_admin: Label = null
 
 
 func _ready() -> void:
@@ -156,7 +158,7 @@ func _crear_ui() -> void:
 	encabezado.add_theme_constant_override("separation", 3)
 	titulo_columna.add_child(encabezado)
 
-	for entrada in [["criaturas", "Criaturas"], ["objetos", "Objetos"], ["aldeanos", "Aldeanos"], ["dialogos", "Diálogos"], ["dones", "Dones"], ["edificios", "Edificios"], ["tiempo", "Tiempo"]]:
+	for entrada in [["criaturas", "Criaturas"], ["objetos", "Objetos"], ["aldeanos", "Aldeanos"], ["dialogos", "Diálogos"], ["dones", "Dones"], ["edificios", "Edificios"], ["aventuras", "Aventuras"], ["tiempo", "Tiempo"]]:
 		var boton := Button.new()
 		boton.text = str(entrada[1])
 		boton.toggle_mode = true
@@ -286,6 +288,7 @@ func _crear_ui() -> void:
 	_panel_dones_admin.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_panel_dones_admin.visible = false
 	_contenido_catalogo.add_child(_panel_dones_admin)
+	_crear_panel_aventuras()
 
 	_cambiar_modo("criaturas")
 
@@ -313,21 +316,157 @@ func _cambiar_modo(modo: String) -> void:
 		return
 
 	var es_dones := _modo == "dones"
+	var es_aventuras := _modo == "aventuras"
 	if is_instance_valid(_columna_lista_admin):
-		_columna_lista_admin.visible = not es_dones
+		_columna_lista_admin.visible = not es_dones and not es_aventuras
 		_columna_lista_admin.size_flags_stretch_ratio = 0.5 if _modo == "edificios" else 0.22
 	if is_instance_valid(_panel_detalle_admin):
-		_panel_detalle_admin.visible = not es_dones
+		_panel_detalle_admin.visible = not es_dones and not es_aventuras
 		_panel_detalle_admin.size_flags_stretch_ratio = 0.5 if _modo == "edificios" else 0.78
 	if is_instance_valid(_panel_dones_admin):
 		_panel_dones_admin.visible = es_dones
+	if is_instance_valid(_panel_aventuras_admin):
+		_panel_aventuras_admin.visible = es_aventuras
 	if es_dones:
 		_panel_dones_admin.call("abrir", _jugador)
+		return
+	if es_aventuras:
+		_actualizar_estado_aventuras()
 		return
 
 	_seleccion.clear()
 	_cargar_lista()
 	_mostrar_detalle()
+
+
+func _crear_panel_aventuras() -> void:
+	_panel_aventuras_admin = VBoxContainer.new()
+	_panel_aventuras_admin.name = "AventurasAdminPanel"
+	_panel_aventuras_admin.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_panel_aventuras_admin.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_panel_aventuras_admin.add_theme_constant_override("separation", 6)
+	_panel_aventuras_admin.visible = false
+	_contenido_catalogo.add_child(_panel_aventuras_admin)
+
+	var titulo := Label.new()
+	titulo.text = "DESTINOS Y EXPEDICIONES"
+	titulo.add_theme_font_size_override("font_size", 13)
+	_panel_aventuras_admin.add_child(titulo)
+
+	var descripcion := Label.new()
+	descripcion.text = "Accesos directos de prueba. Cada destino utiliza su transición y sistema de retorno existentes."
+	descripcion.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_panel_aventuras_admin.add_child(descripcion)
+
+	var scroll := ScrollContainer.new()
+	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	_panel_aventuras_admin.add_child(scroll)
+
+	var lista := VBoxContainer.new()
+	lista.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	lista.add_theme_constant_override("separation", 5)
+	scroll.add_child(lista)
+
+	_agregar_seccion_aventuras(lista, "EXPLORACIÓN")
+	_agregar_boton_aventura(lista, "Desconocido 3D", "desconocido_3d", "Entrada a la exploración 3D temporal; F10 permite regresar.")
+	_agregar_boton_aventura(lista, "Expedición del Bosque", "bosque", "Expedición dedicada con retorno al reino de origen.")
+	_agregar_boton_aventura(lista, "Saltus", "saltus", "Expedición de Saltus; conserva el reino y la posición de salida.")
+	_agregar_boton_aventura(lista, "Expedición del Mar", "mar", "Acceso suspendido mientras se rehace la navegación y el agua.", true)
+
+	_agregar_seccion_aventuras(lista, "HISTORIA")
+	_agregar_boton_aventura(lista, "Reserva Carmesí", "historia", "Abre directamente la escena de historia para pruebas.")
+
+	_agregar_seccion_aventuras(lista, "MUNDOS Y REINOS")
+	_agregar_boton_aventura(lista, "Mundo Abierto", "mundo_abierto", "Abre el mundo exterior.")
+	_agregar_boton_aventura(lista, "Torres", "torres", "Carga el reino fijo de Torres.")
+	_agregar_boton_aventura(lista, "Froslia", "froslia", "Carga el reino fijo de Froslia.")
+
+	_estado_aventuras_admin = Label.new()
+	_estado_aventuras_admin.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_estado_aventuras_admin.text = "Selecciona un destino para iniciar la prueba."
+	_panel_aventuras_admin.add_child(_estado_aventuras_admin)
+
+
+func _agregar_seccion_aventuras(contenedor: VBoxContainer, texto: String) -> void:
+	var separador := HSeparator.new()
+	contenedor.add_child(separador)
+	var etiqueta := Label.new()
+	etiqueta.text = texto
+	etiqueta.add_theme_font_size_override("font_size", 11)
+	contenedor.add_child(etiqueta)
+
+
+func _agregar_boton_aventura(contenedor: VBoxContainer, nombre: String, destino: String, descripcion: String, deshabilitado: bool = false) -> void:
+	var fila := VBoxContainer.new()
+	fila.add_theme_constant_override("separation", 1)
+	contenedor.add_child(fila)
+	var boton := Button.new()
+	boton.text = nombre
+	boton.custom_minimum_size = Vector2(0, 26)
+	boton.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	boton.disabled = deshabilitado
+	boton.pressed.connect(_iniciar_aventura.bind(destino))
+	PIXEL_UI_THEME.apply(boton, false)
+	fila.add_child(boton)
+	var detalle := Label.new()
+	detalle.text = descripcion
+	detalle.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	detalle.add_theme_font_size_override("font_size", 9)
+	fila.add_child(detalle)
+
+
+func _actualizar_estado_aventuras() -> void:
+	if not is_instance_valid(_estado_aventuras_admin):
+		return
+	if not is_instance_valid(_zone_manager):
+		_estado_aventuras_admin.text = "ZoneManager todavía no está disponible."
+		return
+	var tipo := str(_zone_manager.call("obtener_tipo_actual")) if _zone_manager.has_method("obtener_tipo_actual") else "desconocido"
+	_estado_aventuras_admin.text = "Zona actual: " + tipo + ". Los accesos administrativos no alteran el catálogo ni el canon."
+
+
+func _cerrar_inventario_para_viajar() -> void:
+	var nodo: Node = self
+	while is_instance_valid(nodo):
+		if nodo.has_method("esta_abierto") and nodo.has_method("cerrar") and bool(nodo.call("esta_abierto")):
+			nodo.call("cerrar")
+			return
+		nodo = nodo.get_parent()
+
+
+func _iniciar_aventura(destino: String) -> void:
+	if not is_instance_valid(_zone_manager):
+		_estado_aventuras_admin.text = "No se encontró ZoneManager."
+		return
+	_cerrar_inventario_para_viajar()
+	var resultado: Variant = null
+	match destino:
+		"desconocido_3d":
+			resultado = _zone_manager.call("entrar_exploracion_3d") if _zone_manager.has_method("entrar_exploracion_3d") else false
+		"bosque":
+			resultado = await _zone_manager.call("iniciar_expedicion", "primera_expedicion") if _zone_manager.has_method("iniciar_expedicion") else false
+		"saltus":
+			resultado = await _zone_manager.call("iniciar_expedicion_saltus") if _zone_manager.has_method("iniciar_expedicion_saltus") else false
+		"historia":
+			_zone_manager.call("entrar_reserva_carmesi")
+			resultado = true
+		"mundo_abierto":
+			_zone_manager.call("entrar_mundo_abierto")
+			resultado = true
+		"torres":
+			_zone_manager.call("entrar_reino", "torres")
+			resultado = true
+		"froslia":
+			_zone_manager.call("entrar_reino", "froslia")
+			resultado = true
+		_:
+			resultado = false
+	if bool(resultado):
+		_estado_aventuras_admin.text = "Destino solicitado: " + destino + "."
+	else:
+		_estado_aventuras_admin.text = "No se pudo iniciar '" + destino + "'. Revisa la consola para conocer el motivo."
 
 
 func _limpiar_lista() -> void:
@@ -351,6 +490,8 @@ func _cargar_lista() -> void:
 		_cargar_dialogos()
 	elif _modo == "edificios":
 		_cargar_edificios()
+	elif _modo == "aventuras":
+		return
 	else:
 		_cargar_aldeanos()
 
@@ -995,7 +1136,7 @@ func _limpiar_detalle() -> void:
 
 
 func _mostrar_detalle() -> void:
-	if _detalle == null or _modo == "dones":
+	if _detalle == null or _modo in ["dones", "aventuras"]:
 		return
 
 	if _modo == "dialogos":
