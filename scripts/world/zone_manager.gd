@@ -749,18 +749,47 @@ func _restaurar_posicion_jugador_hogar() -> void:
 	jugador.global_position = Vector2(x, y)
 
 
+## Resuelve una escena de origen aunque la instancia no exponga scene_file_path.
+func _resolver_ruta_escena_tipo_zona(tipo: String) -> String:
+	match tipo:
+		TIPO_REINO_TORRES:
+			return REINO_TORRES_ESCENA_PATH
+		"reino:froslia":
+			return REINO_FROSLIA_ESCENA_PATH
+		TIPO_MUNDO_ABIERTO:
+			return MUNDO_ABIERTO_PATH
+		TIPO_EXPEDICION_BOSQUE:
+			return EXPEDICION_BOSQUE_PATH
+		TIPO_EXPEDICION_SALTUS:
+			return EXPEDICION_SALTUS_PATH
+		TIPO_EXPEDICION_MAR:
+			return EXPEDICION_MAR_PATH
+		TIPO_RESERVA_CARMESI:
+			return RESERVA_CARMESI_PATH
+		TIPO_HOGAR:
+			return HOGAR_PATH
+		_:
+			return ""
+
 ## Guarda el origen únicamente cuando el viaje se inicia desde el panel administrativo.
 func preparar_retorno_aventura_admin() -> bool:
 	if not GarliaAuth.es_admin() or _transicionando or not is_instance_valid(zona_actual):
 		return false
+	var jugador := _obtener_jugador_principal()
+	if not is_instance_valid(jugador):
+		push_warning("ZoneManager: no se pudo guardar el retorno admin porque no hay jugador.")
+		return false
 	var ruta_origen := zona_actual.scene_file_path
 	if ruta_origen.is_empty():
+		ruta_origen = _resolver_ruta_escena_tipo_zona(tipo_actual)
+	if ruta_origen.is_empty() or not ResourceLoader.exists(ruta_origen):
+		push_warning("ZoneManager: no se pudo resolver la escena de origen del retorno admin (tipo='%s')." % tipo_actual)
 		return false
 	_retorno_aventura_admin_path = ruta_origen
 	_retorno_aventura_admin_tipo = tipo_actual
-	var jugador := _obtener_jugador_principal()
-	_retorno_aventura_admin_posicion = jugador.global_position if is_instance_valid(jugador) else Vector2.ZERO
+	_retorno_aventura_admin_posicion = jugador.global_position
 	_retorno_aventura_admin_activo = true
+	print("ZoneManager: retorno admin preparado → ", tipo_actual, " | ", ruta_origen, " | ", _retorno_aventura_admin_posicion)
 	return true
 
 func cancelar_retorno_aventura_admin() -> void:
@@ -874,8 +903,9 @@ func salir_expedicion_mar() -> bool:
 	return true
 
 
-func entrar_reserva_carmesi() -> void:
-	_cambiar_zona(RESERVA_CARMESI_PATH, TIPO_RESERVA_CARMESI)
+func entrar_reserva_carmesi() -> bool:
+	await _cambiar_zona(RESERVA_CARMESI_PATH, TIPO_RESERVA_CARMESI)
+	return tipo_actual == TIPO_RESERVA_CARMESI and is_instance_valid(zona_actual)
 
 
 func obtener_world_generator() -> WorldGenerator:
