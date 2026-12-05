@@ -119,6 +119,11 @@ func _ready() -> void:
 		call_deferred("_entrar_capitulo_desde_argumento", chapter_argument)
 		return
 
+	# Permite que el primer frame del menú llegue a pantalla antes de inicializar
+	# servicios, conexiones y estilos. No añade una espera temporizada: sólo cede
+	# un frame para que el usuario vea que la aplicación sigue respondiendo.
+	await get_tree().process_frame
+
 	call_deferred("_precalentar_partidas_menu")
 
 	SupabaseClient.configurar_dependencias(GarliaAuth)
