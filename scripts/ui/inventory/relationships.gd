@@ -280,7 +280,8 @@ func _actualizar() -> void:
 func _restaurar_scroll_lista_despues_del_layout(valor: float) -> void:
 	# Esperar al layout y restaurar el desplazamiento propio, sin llamadas nativas.
 	await get_tree().process_frame
-	_actualizar_scroll_manual(float(valor))
+	_scroll_lista_manual = valor
+	_actualizar_scroll_manual()
 
 
 func _al_viewport_lista_redimensionado() -> void:
@@ -288,25 +289,48 @@ func _al_viewport_lista_redimensionado() -> void:
 
 
 func _input(event: InputEvent) -> void:
-	# Capturar la rueda desde el controlador raíz para que también funcione
-	# encima de retratos y paneles internos sin depender de su mouse_filter.
-	if not is_instance_valid(_lista_scroll) or not (event is InputEventMouseButton):
+	if not is_instance_valid(_lista_scroll):
+		return
+
+	# Los paneles táctiles emiten InputEventPanGesture, no necesariamente
+	# eventos de rueda. Su delta representa el movimiento del gesto: invertir
+	# Y reproduce el sentido de desplazamiento de ScrollContainer de Godot.
+	if event is InputEventPanGesture:
+		var gesto := event as InputEventPanGesture
+		if not _evento_dentro_del_viewport_lista(gesto.position):
+			return
+		_mover_scroll_lista(-gesto.delta.y)
+		get_viewport().set_input_as_handled()
+		return
+
+	# La rueda tradicional y la rueda de alta precisión del panel táctil
+	# comparten InputEventMouseButton. Respetar factor evita convertir cada
+	# pequeño evento del touchpad en un salto fijo de 48 px.
+	if not (event is InputEventMouseButton):
 		return
 	var rueda := event as InputEventMouseButton
 	if not rueda.pressed:
 		return
-	if not Rect2(Vector2.ZERO, _lista_scroll.size).has_point(_lista_scroll.get_local_mouse_position()):
+	if not _evento_dentro_del_viewport_lista(rueda.position):
 		return
+	var desplazamiento := 48.0 * maxf(rueda.factor, 0.01)
 	if rueda.button_index == MOUSE_BUTTON_WHEEL_DOWN:
-		_mover_scroll_lista(48.0)
+		_mover_scroll_lista(desplazamiento)
 		get_viewport().set_input_as_handled()
 	elif rueda.button_index == MOUSE_BUTTON_WHEEL_UP:
-		_mover_scroll_lista(-48.0)
+		_mover_scroll_lista(-desplazamiento)
 		get_viewport().set_input_as_handled()
+
+
+func _evento_dentro_del_viewport_lista(posicion_viewport: Vector2) -> bool:
+	var transformacion := _lista_scroll.get_global_transform_with_canvas()
+	var posicion_local := transformacion.affine_inverse() * posicion_viewport
+	return Rect2(Vector2.ZERO, _lista_scroll.size).has_point(posicion_local)
 
 
 func _mover_scroll_lista(delta: float) -> void:
-	_actualizar_scroll_manual(_scroll_lista_manual + delta)
+	_scroll_lista_manual += delta
+	_actualizar_scroll_manual()
 
 
 func _al_scrollbar_lista_cambiado(valor: float) -> void:
@@ -317,15 +341,13 @@ func _al_scrollbar_lista_cambiado(valor: float) -> void:
 		lista.position.y = -_scroll_lista_manual
 
 
-func _actualizar_scroll_manual(valor: float = -1.0) -> void:
+func _actualizar_scroll_manual() -> void:
 	if not is_instance_valid(_lista_scroll) or not is_instance_valid(lista) or not is_instance_valid(_lista_scrollbar):
 		return
 	var alto_vista := maxf(0.0, _lista_scroll.size.y)
 	var alto_contenido := maxf(lista.get_combined_minimum_size().y, alto_vista)
 	lista.size = Vector2(_lista_scroll.size.x, alto_contenido)
 	var maximo := maxf(0.0, alto_contenido - alto_vista)
-	if valor >= 0.0:
-		_scroll_lista_manual = valor
 	_scroll_lista_manual = clampf(_scroll_lista_manual, 0.0, maximo)
 	_actualizando_scroll_lista = true
 	_lista_scrollbar.min_value = 0.0
