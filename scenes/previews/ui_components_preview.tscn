@@ -1,8 +1,8 @@
 [gd_scene load_steps=15 format=3]
 
-[ext_resource type="PackedScene" path="res://scenes/ui/inventory_group.tscn" id="1_inventory_group"]
-[ext_resource type="PackedScene" path="res://scenes/ui/inventory_slot.tscn" id="2_inventory_slot"]
-[ext_resource type="PackedScene" path="res://scenes/ui/inventory_equipment_slot.tscn" id="3_equipment_slot"]
+[ext_resource type="PackedScene" path="res://scenes/ui/inventory/inventory_group.tscn" id="1_inventory_group"]
+[ext_resource type="PackedScene" path="res://scenes/ui/inventory/inventory_slot.tscn" id="2_inventory_slot"]
+[ext_resource type="PackedScene" path="res://scenes/ui/inventory/inventory_equipment_slot.tscn" id="3_equipment_slot"]
 [ext_resource type="PackedScene" path="scenes/ui/hud_mission_panel.tscn" id="4_mission"]
 [ext_resource type="PackedScene" path="scenes/ui/hud_interaction_panel.tscn" id="5_interaction"]
 [ext_resource type="PackedScene" path="scenes/ui/hud_dash_charges.tscn" id="6_dash"]
