@@ -160,6 +160,7 @@ func _construir_selector_bases_ui(contenedor: VBoxContainer) -> void:
 	etiqueta_modo.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	fila_modo.add_child(etiqueta_modo)
 	_ui_modo_selector = OptionButton.new()
+	_ui_modo_selector.name = "UIBaseModeSelector"
 	_ui_modo_selector.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	for modo in _ui_modos:
 		_ui_modo_selector.add_item(str(modo.get("nombre", "Modo")))
@@ -175,6 +176,7 @@ func _construir_selector_bases_ui(contenedor: VBoxContainer) -> void:
 	etiqueta_base.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	fila_base.add_child(etiqueta_base)
 	_ui_base_selector = OptionButton.new()
+	_ui_base_selector.name = "UIBasePresetSelector"
 	_ui_base_selector.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_ui_base_selector.item_selected.connect(_al_seleccionar_base_ui)
 	fila_base.add_child(_ui_base_selector)
