@@ -1,0 +1,98 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/ui/menus/save_selector.gd" id="1_save_selector"]
+[ext_resource type="PackedScene" path="res://scenes/ui/character_creation.tscn" id="2_character_creation"]
+
+[node name="SaveSelector" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 1
+script = ExtResource("1_save_selector")
+
+[node name="Overlay" type="ColorRect" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+color = Color(0.02, 0.015, 0.01, 0.78)
+
+[node name="Panel" type="PanelContainer" parent="."]
+metadata/ui_background_role = "floating"
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.035
+anchor_top = 0.06
+anchor_right = 0.965
+anchor_bottom = 0.94
+offset_left = 0.0
+offset_top = 0.0
+offset_right = 0.0
+offset_bottom = 0.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="Margin" type="MarginContainer" parent="Panel"]
+layout_mode = 2
+theme_override_constants/margin_left = 26
+theme_override_constants/margin_top = 22
+theme_override_constants/margin_right = 26
+theme_override_constants/margin_bottom = 22
+
+[node name="Column" type="VBoxContainer" parent="Panel/Margin"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="Title" type="Label" parent="Panel/Margin/Column"]
+visible = false
+layout_mode = 2
+theme_override_font_sizes/font_size = 28
+text = "Aventura"
+horizontal_alignment = 1
+
+[node name="Subtitle" type="Label" parent="Panel/Margin/Column"]
+visible = false
+layout_mode = 2
+theme_override_font_sizes/font_size = 12
+text = "Elige una partida guardada en este dispositivo."
+horizontal_alignment = 1
+
+[node name="Scroll" type="ScrollContainer" parent="Panel/Margin/Column"]
+custom_minimum_size = Vector2(0, 260)
+layout_mode = 2
+size_flags_vertical = 3
+
+[node name="Partidas" type="VBoxContainer" parent="Panel/Margin/Column/Scroll"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 6
+
+[node name="CreateButton" type="Button" parent="Panel/Margin/Column"]
+custom_minimum_size = Vector2(0, 42)
+layout_mode = 2
+text = "＋ Crear nueva partida"
+
+[node name="Status" type="Label" parent="Panel/Margin/Column"]
+visible = false
+layout_mode = 2
+custom_minimum_size = Vector2(0, 20)
+theme_override_font_sizes/font_size = 10
+text = ""
+horizontal_alignment = 1
+
+[node name="BackButton" type="Button" parent="Panel/Margin/Column"]
+custom_minimum_size = Vector2(0, 42)
+layout_mode = 2
+text = "Volver"
+
+[connection signal="pressed" from="Panel/Margin/Column/CreateButton" to="." method="_on_create_pressed"]
+[connection signal="pressed" from="Panel/Margin/Column/BackButton" to="." method="_on_back_pressed"]
+
+
+[node name="CharacterCreation" parent="." instance=ExtResource("2_character_creation")]

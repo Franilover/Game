@@ -46,7 +46,6 @@ on:
       - "scripts/infrastructure/garlia_multiplayer.gd"
       - "scripts/infrastructure/global_world_store.gd"
       - "scripts/core/game_state.gd"
-      - "scripts/ui/start_menu.gd"
       - "tests/combat/**"
       - "tests/dones/**"
       - "scripts/gameplay/dones/**"

@@ -1,6 +1,6 @@
 extends Node
 
-const StartMenuScene: PackedScene = preload("res://scenes/ui/start_menu.tscn")
+const StartMenuScene: PackedScene = preload("res://scenes/ui/menus/start_menu.tscn")
 
 
 func _ready() -> void:

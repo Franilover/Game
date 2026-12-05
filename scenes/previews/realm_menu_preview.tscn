@@ -1,6 +1,6 @@
 [gd_scene load_steps=2 format=3]
 
-[ext_resource type="PackedScene" path="res://scenes/ui/realm_menu.tscn" id="1_realm_menu"]
+[ext_resource type="PackedScene" path="res://scenes/ui/menus/realm_menu.tscn" id="1_realm_menu"]
 
 [node name="RealmMenuPreview" type="Control"]
 custom_minimum_size = Vector2(720, 420)

@@ -1,6 +1,6 @@
 [gd_scene format=3]
 
-[ext_resource type="Script" path="res://scripts/ui/death_menu.gd" id="1_death"]
+[ext_resource type="Script" path="res://scripts/ui/menus/death_menu.gd" id="1_death"]
 
 [node name="DeathMenu" type="Control"]
 layout_mode = 3
