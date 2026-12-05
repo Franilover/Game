@@ -80,7 +80,7 @@ pixel_size = 0.025
 texture_filter = 0
 position = Vector3(-5.5, 0.45, -8.0)
 
-[node name="Feerin" type="Sprite3D" parent="."]
+[node name="Feerin" type="Sprite3D" parent="." groups=["marcador_hud"]]
 texture = ExtResource("6_feerin")
 billboard = 1
 shaded = false
