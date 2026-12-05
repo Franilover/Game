@@ -4,7 +4,7 @@
 [ext_resource type="Script" path="res://scripts/ui/world_map.gd" id="4_world_map"]
 [ext_resource type="Script" path="res://scripts/ui/relationships.gd" id="5_relationships"]
 [ext_resource type="Script" path="res://scripts/ui/admin_inventory.gd" id="6_admin_inventory"]
-[ext_resource type="PackedScene" path="res://scenes/ui/crafting_panel.tscn" id="7_crafting"]
+[ext_resource type="PackedScene" path="res://scenes/ui/crafting/crafting_panel.tscn" id="7_crafting"]
 
 [sub_resource type="ButtonGroup" id="ButtonGroup_tabs"]
 allow_unpress = false
