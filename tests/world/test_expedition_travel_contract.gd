@@ -376,6 +376,17 @@ func _probar_escena_y_jugador_saltus() -> bool:
 		return false
 	var jugador := escena.get_node_or_null("Player")
 	var valido := jugador is SaltusPlayer
+	if valido:
+		# El dash aéreo debe poder iniciarse tanto al subir como al caer.
+		valido = bool(jugador.call("_puede_iniciar_dash", false))
+		# En suelo sigue permitido aunque el recurso de dash aéreo esté agotado.
+		jugador.set("_air_dash_available", false)
+		jugador.set("_air_dash_unlocked", false)
+		valido = valido and bool(jugador.call("_puede_iniciar_dash", true))
+		# El enfriamiento bloquea ambos casos para evitar encadenarlo sin límite.
+		jugador.set("_dash_cooldown_left", 0.2)
+		valido = valido and not bool(jugador.call("_puede_iniciar_dash", false))
+		valido = valido and not bool(jugador.call("_puede_iniciar_dash", true))
 	escena.free()
 	return valido
 
