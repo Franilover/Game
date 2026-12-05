@@ -44,7 +44,7 @@ func _run() -> void:
 		errores.append("El editor de muebles no ofrece el calendario.")
 	else:
 		var ruta := str((catalogo["calendario"] as Dictionary).get("ruta", ""))
-		if ruta != "res://assets/art/places/Muebles/calendario.svg":
+		if ruta != "res://assets/art/kingdom/Torres/Edificios/Muebles/calendario.svg":
 			errores.append("El calendario no apunta a su recurso visual.")
 		if not ResourceLoader.exists(ruta):
 			errores.append("No existe el recurso visual del calendario.")

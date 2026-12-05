@@ -3,7 +3,7 @@
 [ext_resource type="PackedScene" uid="uid://drmehcw40k0lc" path="res://scenes/characters/player.tscn" id="1_player"]
 [ext_resource type="Script" path="res://scripts/ui/admin_player_editor.gd" id="26_admin_player_editor"]
 [ext_resource type="Script" path="res://scripts/world/main.gd" id="3_main"]
-[ext_resource type="Script" path="res://scripts/world/first_person_exploration_session.gd" id="39_fp_session"]
+[ext_resource type="Script" path="res://scripts/world/first_person/first_person_exploration_session.gd" id="39_fp_session"]
 [ext_resource type="Script" path="res://scripts/world/climate/world_atmosphere.gd" id="33_world_atmosphere"]
 [ext_resource type="Script" path="res://scripts/world/climate/world_climate_system.gd" id="34_world_climate"]
 [ext_resource type="Script" path="res://scripts/world/climate/world_climate_visuals.gd" id="35_world_climate_visuals"]
