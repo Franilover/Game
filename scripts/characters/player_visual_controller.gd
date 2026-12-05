@@ -14,6 +14,8 @@ const WALK_FRONT_FPS := 8.0
 const WALK_FRONT_SHEET_PATH := "res://assets/art/kingdom/Torres/Personajes/customization/animaciones/Caminando_Frente-sheet.png"
 const WALK_BACK_SHEET_PATH := "res://assets/art/kingdom/Torres/Personajes/customization/animaciones/Caminando_Atras-sheet.png"
 const WALK_SIDE_SHEET_PATH := "res://assets/art/kingdom/Torres/Personajes/customization/animaciones/Caminando_Izquierda-sheet.png"
+const FALL_FRONT_TEXTURE: Texture2D = preload("res://assets/art/kingdom/Torres/Personajes/customization/animaciones/callendo.png")
+const FALL_LEFT_TEXTURE: Texture2D = preload("res://assets/art/kingdom/Torres/Personajes/customization/animaciones/callendo_izquierda.png")
 const FALL_FRONT_PATH := "res://assets/art/kingdom/Torres/Personajes/customization/animaciones/callendo.png"
 const FALL_LEFT_PATH := "res://assets/art/kingdom/Torres/Personajes/customization/animaciones/callendo_izquierda.png"
 const RUN_ANIMATION_SPEED := 1.6
@@ -74,8 +76,8 @@ func configurar(
 	sprite_walk_front_sheet = SHARED_ASSET_LIBRARY.textura(WALK_FRONT_SHEET_PATH)
 	sprite_walk_back_sheet = SHARED_ASSET_LIBRARY.textura(WALK_BACK_SHEET_PATH)
 	sprite_walk_side_sheet = SHARED_ASSET_LIBRARY.textura(WALK_SIDE_SHEET_PATH)
-	sprite_fall_front = SHARED_ASSET_LIBRARY.textura(FALL_FRONT_PATH)
-	sprite_fall_left = SHARED_ASSET_LIBRARY.textura(FALL_LEFT_PATH)
+	sprite_fall_front = FALL_FRONT_TEXTURE
+	sprite_fall_left = FALL_LEFT_TEXTURE
 	if is_instance_valid(sprite):
 		sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 		if sprite.texture == null:
