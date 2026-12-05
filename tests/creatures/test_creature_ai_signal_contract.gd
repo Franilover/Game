@@ -3,7 +3,7 @@ extends Node
 const CreatureScene = preload("res://scenes/creatures/creature.tscn")
 const CombatDamageScript = preload("res://scripts/gameplay/combat/combat_damage.gd")
 const EntityScript = preload("res://scripts/characters/entity.gd")
-const AtmosphereScript = preload("res://scripts/world/world_atmosphere.gd")
+const AtmosphereScript = preload("res://scripts/world/climate/world_atmosphere.gd")
 
 
 class MockClimateSystem extends Node:
