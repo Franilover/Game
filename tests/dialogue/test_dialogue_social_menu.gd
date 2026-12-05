@@ -2,6 +2,7 @@ extends Node
 
 const CreatureScene = preload("res://scenes/creatures/creature.tscn")
 const DialogueSystemScript = preload("res://scripts/gameplay/dialogue/dialogue_system.gd")
+const DialoguePortraitResolverScript = preload("res://scripts/gameplay/dialogue/dialogue_portrait_resolver.gd")
 const NPCVoiceProfileScript = preload("res://scripts/gameplay/dialogue/npc_voice_profile.gd")
 const NPCConversationSystemScript = preload("res://scripts/world/npc_conversation_system.gd")
 const CutsceneDirectorScript = preload("res://scripts/gameplay/cutscenes/cutscene_director.gd")
@@ -132,6 +133,13 @@ func _run() -> void:
 
 	add_child(npc)
 	add_child(dialogo)
+
+	# La resolución de hablantes conserva la prioridad del NPC que inició el diálogo.
+	npc.nombre_individual = "Mara"
+	if DialoguePortraitResolverScript.buscar_npc_hablante(get_tree(), npc, "") != npc:
+		errores.append("El resolver de retratos no conserva la fuente para un hablante vacío.")
+	if DialoguePortraitResolverScript.buscar_npc_hablante(get_tree(), npc, "Mara") != npc:
+		errores.append("El resolver de retratos no encuentra al NPC por su nombre individual.")
 	var conversacion_visual := NPCConversationSystemScript.new() as NPCConversationSystem
 	add_child(conversacion_visual)
 	var npc_ivo_historia := CreatureScene.instantiate() as Creature
