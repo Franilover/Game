@@ -1,7 +1,7 @@
 extends Node
 
 const NPCScheduleScript = preload("res://scripts/world/npc/npc_schedule_system.gd")
-const ReinoTorresScript = preload("res://scripts/world/reino_torres.gd")
+const ReinoTorresScript = preload("res://scripts/world/kingdoms/reino_torres.gd")
 const CreatureScript = preload("res://scripts/creatures/creature.gd")
 
 
