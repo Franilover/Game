@@ -46,6 +46,7 @@ var facing: Vector2 = Vector2.DOWN
 var _fase_movimiento: float = 0.0
 var _mezcla_movimiento: float = 0.0
 var _impacto_aterrizaje: float = 0.0
+var _dash_visual_tween: Tween = null
 
 
 func configurar(
@@ -132,6 +133,51 @@ func actualizar_movimiento_secundario(
 	visual.rotation = inclinacion
 
 
+## Deformación breve y estela compartida para dash del mundo y Saltus.
+func registrar_dash(direccion: Vector2) -> void:
+	if not is_instance_valid(visual):
+		return
+	var rumbo := _normalizar_direccion(direccion)
+	if is_instance_valid(_dash_visual_tween):
+		_dash_visual_tween.kill()
+	var escala_base := visual.scale
+	var inclinacion := clampf(-rumbo.y * 0.07, -0.07, 0.07)
+	_dash_visual_tween = visual.create_tween()
+	_dash_visual_tween.tween_property(
+		visual, "scale",
+		escala_base * Vector2(1.18, 0.86), 0.045
+	).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	_dash_visual_tween.tween_property(visual, "scale", escala_base, 0.11)
+	_dash_visual_tween.parallel().tween_property(visual, "rotation", inclinacion, 0.045)
+	_dash_visual_tween.tween_property(visual, "rotation", 0.0, 0.11)
+
+
+func crear_estela_dash() -> void:
+	if not is_instance_valid(sprite) or sprite.texture == null or not is_instance_valid(visual):
+		return
+	var fantasma := Sprite2D.new()
+	fantasma.name = "DashAfterimage"
+	fantasma.texture = sprite.texture
+	fantasma.region_enabled = sprite.region_enabled
+	fantasma.region_rect = sprite.region_rect
+	fantasma.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	fantasma.flip_h = sprite.flip_h
+	fantasma.flip_v = sprite.flip_v
+	fantasma.centered = sprite.centered
+	fantasma.offset = sprite.offset
+	fantasma.position = sprite.position
+	fantasma.rotation = sprite.rotation
+	fantasma.scale = sprite.scale
+	fantasma.z_index = sprite.z_index - 1
+	fantasma.modulate = Color(0.72, 0.94, 1.0, 0.34)
+	visual.add_child(fantasma)
+	var tween := fantasma.create_tween()
+	tween.set_parallel(true)
+	tween.tween_property(fantasma, "modulate:a", 0.0, 0.16)
+	tween.tween_property(fantasma, "position", fantasma.position - facing * 5.0, 0.16)
+	tween.chain().tween_callback(fantasma.queue_free)
+
+
 ## Reproduce el spritesheet frontal sin depender de las animaciones del creador de skins.
 func actualizar_animacion_frontal(delta: float, estado: int, direccion: Vector2) -> void:
 	if not is_instance_valid(sprite):
@@ -155,8 +201,10 @@ func actualizar_animacion_frontal(delta: float, estado: int, direccion: Vector2)
 			_walk_front_activo = false
 			sprite.region_enabled = false
 			sprite.flip_h = false
-			_establecer_capas_personaje_visibles(true)
 			_actualizar_sprite_direccional(estado, direccion)
+		# Aunque falte un sheet de acción, nunca mostrar todas las capas animadas
+		# a la vez: se conserva únicamente el sprite base como fallback.
+		_establecer_capas_personaje_visibles(not (estado == 3 or estado == 4))
 		return
 	if not _walk_front_activo or sprite.texture != textura_animacion:
 		_walk_front_activo = true
@@ -212,10 +260,16 @@ func actualizar_estado(estado: int, nueva_direccion: Vector2) -> void:
 		_mantener_orientacion_accion = true
 	_actualizar_sprite_direccional(estado, facing)
 	if is_instance_valid(animation_player):
-		var nombre := obtener_nombre_animacion(estado, facing)
-		animation_player.speed_scale = RUN_ANIMATION_SPEED if estado == 2 else 1.0
-		if animation_player.has_animation(nombre):
-			animation_player.play(nombre)
+		# Las pistas dash_*/jump_* antiguas animaban cada capa de personalización
+		# simultáneamente. En acciones se renderiza una sola silueta desde el sheet.
+		if estado == 3 or estado == 4:
+			animation_player.stop()
+			_establecer_capas_personaje_visibles(false)
+		else:
+			var nombre := obtener_nombre_animacion(estado, facing)
+			animation_player.speed_scale = RUN_ANIMATION_SPEED if estado == 2 else 1.0
+			if animation_player.has_animation(nombre):
+				animation_player.play(nombre)
 	_actualizar_posicion_equipo_visual(_obtener_direccion_equipo_render())
 
 
