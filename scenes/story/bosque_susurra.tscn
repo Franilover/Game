@@ -1,0 +1,215 @@
+[gd_scene load_steps=10 format=3]
+
+[ext_resource type="PackedScene" path="res://scenes/world/first_person/first_person_player_3d.tscn" id="1_player"]
+[ext_resource type="PackedScene" path="res://scenes/world/first_person/first_person_floor_3d.tscn" id="2_floor"]
+[ext_resource type="Texture2D" path="res://assets/art/props/Árbol.png" id="3_tree"]
+[ext_resource type="Texture2D" path="res://assets/art/props/Piedra Grande.png" id="4_rock"]
+[ext_resource type="Script" path="res://scripts/world/first_person/first_person_3d_interactable.gd" id="5_interactable"]
+[ext_resource type="Script" path="res://scripts/world/first_person/bosque_susurra_story.gd" id="6_story"]
+
+[sub_resource type="Environment" id="Environment_forest"]
+background_mode = 1
+background_color = Color(0.012, 0.018, 0.016, 1)
+ambient_light_source = 3
+ambient_light_color = Color(0.11, 0.16, 0.14, 1)
+ambient_light_energy = 0.24
+fog_enabled = true
+fog_light_color = Color(0.055, 0.085, 0.075, 1)
+fog_density = 0.045
+fog_sky_affect = 0.8
+
+[sub_resource type="BoxShape3D" id="Shape_pista"]
+size = Vector3(1.5, 1.5, 1.5)
+
+[sub_resource type="CapsuleMesh" id="Mesh_amenaza"]
+radius = 0.34
+height = 2.1
+
+[sub_resource type="StandardMaterial3D" id="Material_amenaza"]
+albedo_color = Color(0.006, 0.008, 0.007, 1)
+shading_mode = 0
+
+[node name="BosqueQueEscucha" type="Node3D"]
+script = ExtResource("6_story")
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="."]
+environment = SubResource("Environment_forest")
+
+[node name="Luna" type="DirectionalLight3D" parent="."]
+rotation = Vector3(-0.75, -0.5, 0)
+light_color = Color(0.42, 0.55, 0.48, 1)
+light_energy = 0.16
+shadow_enabled = true
+
+[node name="Suelo" parent="." instance=ExtResource("2_floor")]
+scale = Vector3(30, 1, 30)
+
+[node name="Arboleda" type="Node3D" parent="."]
+
+[node name="Arbol01" type="Sprite3D" parent="Arboleda"]
+texture = ExtResource("3_tree")
+billboard = 1
+shaded = false
+pixel_size = 0.04
+texture_filter = 0
+position = Vector3(-5, 2.1, -3)
+
+[node name="Arbol02" type="Sprite3D" parent="Arboleda"]
+texture = ExtResource("3_tree")
+billboard = 1
+shaded = false
+pixel_size = 0.05
+texture_filter = 0
+position = Vector3(5, 2.5, -5)
+
+[node name="Arbol03" type="Sprite3D" parent="Arboleda"]
+texture = ExtResource("3_tree")
+billboard = 1
+shaded = false
+pixel_size = 0.045
+texture_filter = 0
+position = Vector3(-8, 2.2, -10)
+
+[node name="Arbol04" type="Sprite3D" parent="Arboleda"]
+texture = ExtResource("3_tree")
+billboard = 1
+shaded = false
+pixel_size = 0.05
+texture_filter = 0
+position = Vector3(8, 2.5, -12)
+
+[node name="Arbol05" type="Sprite3D" parent="Arboleda"]
+texture = ExtResource("3_tree")
+billboard = 1
+shaded = false
+pixel_size = 0.055
+texture_filter = 0
+position = Vector3(-4, 2.8, -17)
+
+[node name="Arbol06" type="Sprite3D" parent="Arboleda"]
+texture = ExtResource("3_tree")
+billboard = 1
+shaded = false
+pixel_size = 0.055
+texture_filter = 0
+position = Vector3(4, 2.8, -20)
+
+[node name="Arbol07" type="Sprite3D" parent="Arboleda"]
+texture = ExtResource("3_tree")
+billboard = 1
+shaded = false
+pixel_size = 0.06
+texture_filter = 0
+position = Vector3(-11, 2.9, -22)
+
+[node name="Arbol08" type="Sprite3D" parent="Arboleda"]
+texture = ExtResource("3_tree")
+billboard = 1
+shaded = false
+pixel_size = 0.06
+texture_filter = 0
+position = Vector3(11, 2.9, -25)
+
+[node name="Arbol09" type="Sprite3D" parent="Arboleda"]
+texture = ExtResource("3_tree")
+billboard = 1
+shaded = false
+pixel_size = 0.045
+texture_filter = 0
+position = Vector3(-13, 2.3, -4)
+
+[node name="Arbol10" type="Sprite3D" parent="Arboleda"]
+texture = ExtResource("3_tree")
+billboard = 1
+shaded = false
+pixel_size = 0.045
+texture_filter = 0
+position = Vector3(13, 2.3, -8)
+
+[node name="Arbol11" type="Sprite3D" parent="Arboleda"]
+texture = ExtResource("3_tree")
+billboard = 1
+shaded = false
+pixel_size = 0.06
+texture_filter = 0
+position = Vector3(-16, 3.0, -17)
+
+[node name="Arbol12" type="Sprite3D" parent="Arboleda"]
+texture = ExtResource("3_tree")
+billboard = 1
+shaded = false
+pixel_size = 0.06
+texture_filter = 0
+position = Vector3(16, 3.0, -20)
+
+[node name="PistaGrabadora" type="Area3D" parent="."]
+position = Vector3(-2.5, 0.7, -8)
+collision_layer = 4
+collision_mask = 0
+monitoring = false
+script = ExtResource("5_interactable")
+titulo = "Grabadora"
+descripcion = "Una grabadora cubierta de barro reproduce una voz entre estática."
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="PistaGrabadora"]
+shape = SubResource("Shape_pista")
+
+[node name="Sprite3D" type="Sprite3D" parent="PistaGrabadora" groups=["marcador_hud"]]
+texture = ExtResource("4_rock")
+billboard = 1
+shaded = false
+pixel_size = 0.025
+texture_filter = 0
+position = Vector3(0, 0.25, 0)
+metadata/hud_nombre = "Grabadora"
+
+[node name="PistaHuellas" type="Area3D" parent="."]
+position = Vector3(3.0, 0.7, -15)
+collision_layer = 4
+collision_mask = 0
+monitoring = false
+script = ExtResource("5_interactable")
+titulo = "Huellas"
+descripcion = "Las marcas en el barro parecen demasiado recientes."
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="PistaHuellas"]
+shape = SubResource("Shape_pista")
+
+[node name="Sprite3D" type="Sprite3D" parent="PistaHuellas" groups=["marcador_hud"]]
+texture = ExtResource("4_rock")
+billboard = 1
+shaded = false
+pixel_size = 0.02
+texture_filter = 0
+position = Vector3(0, 0.2, 0)
+metadata/hud_nombre = "Huellas"
+
+[node name="PistaFotografia" type="Area3D" parent="."]
+position = Vector3(-1.5, 0.7, -23)
+collision_layer = 4
+collision_mask = 0
+monitoring = false
+script = ExtResource("5_interactable")
+titulo = "Fotografía"
+descripcion = "Una fotografía húmeda muestra este mismo claro desde atrás."
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="PistaFotografia"]
+shape = SubResource("Shape_pista")
+
+[node name="Sprite3D" type="Sprite3D" parent="PistaFotografia" groups=["marcador_hud"]]
+texture = ExtResource("4_rock")
+billboard = 1
+shaded = false
+pixel_size = 0.02
+texture_filter = 0
+position = Vector3(0, 0.2, 0)
+metadata/hud_nombre = "Fotografía"
+
+[node name="Amenaza" type="MeshInstance3D" parent="."]
+position = Vector3(0, 1.05, -25)
+visible = false
+mesh = SubResource("Mesh_amenaza")
+material_override = SubResource("Material_amenaza")
+
+[node name="Jugador" parent="." instance=ExtResource("1_player")]
+position = Vector3(0, 0, 7)
