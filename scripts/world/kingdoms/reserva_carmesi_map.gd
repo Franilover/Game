@@ -11,7 +11,7 @@ const ZONE_GRASS := 0
 const ZONE_DIRT := 1
 const ZONE_WATER := 4
 const ZONE_FOREST := 8
-const TERRAIN_VISUAL_SCRIPT := preload("res://scripts/world/world_terrain_visual.gd")
+const TERRAIN_VISUAL_SCRIPT := preload("res://scripts/world/render/world_terrain_visual.gd")
 
 signal mapa_construido
 
