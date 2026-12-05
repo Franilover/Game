@@ -615,6 +615,10 @@ func _seleccionar(personaje_id: String, nombre: String) -> void:
 	PIXEL_UI_THEME.apply(titulo, false)
 	detalle.add_child(titulo)
 
+	# Restaurar antes de cualquier salida temprana (p. ej. relaciones aún cargando).
+	if restaurar_scroll:
+		_restaurar_scroll_despues_de_seleccionar(scroll_guardado, personaje_id)
+
 	if relacion.is_empty():
 		var estado_relacion := Label.new()
 		estado_relacion.text = "Relaciones sociales cargando..."
@@ -661,9 +665,6 @@ func _seleccionar(personaje_id: String, nombre: String) -> void:
 	barra_amistad.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	PIXEL_UI_THEME.apply(barra_amistad, false)
 	contenido_amistad.add_child(barra_amistad)
-
-	if restaurar_scroll:
-		_restaurar_scroll_despues_de_seleccionar(scroll_guardado, personaje_id)
 
 
 func _restaurar_scroll_despues_de_seleccionar(valor: int, personaje_id: String) -> void:
