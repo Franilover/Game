@@ -1,8 +1,8 @@
 extends ColorRect
 
 const PIXEL_UI_THEME = preload("res://scripts/ui/pixel_ui_theme.gd")
-const APPEARANCE_PREVIEW_SCENE = preload("res://scenes/ui/character_appearance_preview.tscn")
-const APPEARANCE_OPTION_ROW_SCENE = preload("res://scenes/ui/character_appearance_option_row.tscn")
+const APPEARANCE_PREVIEW_SCENE = preload("res://scenes/ui/character_creation/character_appearance_preview.tscn")
+const APPEARANCE_OPTION_ROW_SCENE = preload("res://scenes/ui/character_creation/character_appearance_option_row.tscn")
 
 signal confirmed(config: Dictionary, action: String)
 signal cancelled

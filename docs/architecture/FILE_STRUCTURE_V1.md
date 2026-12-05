@@ -49,6 +49,7 @@ La estructura objetivo parte de la organización existente. No implica crear tod
 │   ├── previews/
 │   ├── story/
 │   ├── ui/
+│   │   ├── character_creation/ # Formulario y preview de apariencia
 │   │   ├── hud/               # HUD principal y componentes visuales
 │   │   ├── inventory/        # Panel, ranuras, equipo, hotbar y cofres
 │   │   └── menus/             # Menús de arranque, pausa, muerte, reinos y ajustes
@@ -77,6 +78,7 @@ La estructura objetivo parte de la organización existente. No implica crear tod
 │   │   └── assets/
 │   ├── state/               # Estado runtime y serializable
 │   ├── ui/                  # Controladores de presentación
+│   │   ├── character_creation/ # Controlador del formulario de personaje
 │   │   ├── dones/            # Selector, quickbar y panel administrativo de Dones
 │   │   ├── hud/              # Controlador central del HUD
 │   │   ├── inventory/       # Controladores de inventario y hotbar
@@ -173,6 +175,7 @@ Los componentes NPC que permanecen en `gameplay` y `ui` siguen ubicados por resp
 - Los seis controladores de exploración en primera persona se agruparon en `scripts/world/first_person/`, y las seis escenas que forman ese conjunto en `scenes/world/first_person/`; se actualizaron referencias de escenas demo, componentes y sesión, conservando los UID de scripts.
 - `casa_prueba.gd`, una herramienta temporal de comprobación visual, se trasladó a `scripts/dev/` y `mundo_abierto.tscn` actualiza su referencia.
 - `start_menu.gd`, `pause_menu.gd`, `death_menu.gd`, `realm_menu.gd`, `save_selector.gd` y `settings_panel.gd`, junto con sus `.uid`, se agruparon en `scripts/ui/menus/`; las seis escenas correspondientes se agruparon en `scenes/ui/menus/`, y se actualizaron el arranque en `project.godot`, la escena principal, las vistas previas, los enlaces internos y las pruebas.
+- `character_creation.gd` y su `.uid` se agruparon en `scripts/ui/character_creation/`; el formulario, la preview de apariencia y la fila de opciones se agruparon en `scenes/ui/character_creation/`, y se actualizaron las escenas de inicio y selector de partidas.
 - `hud.gd` y sus `.uid` se agruparon en `scripts/ui/hud/`; el HUD principal y sus nueve escenas auxiliares se agruparon en `scenes/ui/hud/`, y se actualizaron las referencias de la escena principal, los preloads del controlador y la preview de componentes.
 - `dones_admin_panel.gd`, `dones_quickbar.gd` y `dones_selector.gd`, junto con sus `.uid`, se agruparon en `scripts/ui/dones/`; se actualizaron las referencias de `admin_inventory.gd` y las dos pruebas de UI de Dones.
 - `inventory.gd`, `inventory_slot.gd`, `inventory_equipment_slot.gd`, `hotbar.gd` y `hogar_chest_inventory.gd`, junto con sus `.uid`, se agruparon en `scripts/ui/inventory/`; las escenas correspondientes se agruparon en `scenes/ui/inventory/` y se actualizaron sus referencias en la escena principal, el interior del hogar y las pruebas.

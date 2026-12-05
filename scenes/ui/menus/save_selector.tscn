@@ -1,7 +1,7 @@
 [gd_scene format=3]
 
 [ext_resource type="Script" path="res://scripts/ui/menus/save_selector.gd" id="1_save_selector"]
-[ext_resource type="PackedScene" path="res://scenes/ui/character_creation.tscn" id="2_character_creation"]
+[ext_resource type="PackedScene" path="res://scenes/ui/character_creation/character_creation.tscn" id="2_character_creation"]
 
 [node name="SaveSelector" type="Control"]
 layout_mode = 3
