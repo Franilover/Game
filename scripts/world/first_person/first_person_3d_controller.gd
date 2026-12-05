@@ -72,12 +72,12 @@ func _unhandled_input(event: InputEvent) -> void:
 
 	if Input.mouse_mode == Input.MOUSE_MODE_CAPTURED and event.is_action_pressed("primary_action"):
 		if is_instance_valid(_controlador_objetos):
-			_controlador_objetos.usar_mano("izquierda")
+			_controlador_objetos.usar_mano("derecha")
 		get_viewport().set_input_as_handled()
 		return
 	if Input.mouse_mode == Input.MOUSE_MODE_CAPTURED and event.is_action_pressed("secondary_action"):
 		if is_instance_valid(_controlador_objetos):
-			_controlador_objetos.usar_mano("derecha")
+			_controlador_objetos.usar_mano("izquierda")
 		get_viewport().set_input_as_handled()
 		return
 
