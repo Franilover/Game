@@ -181,7 +181,7 @@ func _physics_process(delta: float) -> void:
 			_dash_cooldown_left = dash_cooldown
 			velocity = _dash_direction * (dash_distance / maxf(dash_duration, 0.01))
 			move_and_slide()
-			_actualizar_presentacion(direction, delta)
+			_actualizar_presentacion(_dash_direction.x, delta, true)
 			return
 
 	var speed := move_speed
