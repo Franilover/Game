@@ -50,7 +50,7 @@ func _ready() -> void:
 	if sprite != null:
 		sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	_visual_controller.configurar(visual, null, null, "platformer")
-	_visual_controller.actualizar_presentacion_plataforma(0.0, false)
+	_visual_controller.actualizar_presentacion_plataforma(0.0, 0.0, false)
 
 
 ## La UI y el personaje de Saltus leen el mismo equipamiento del InventoryController.
