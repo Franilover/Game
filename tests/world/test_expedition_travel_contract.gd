@@ -2,12 +2,17 @@ extends Node
 
 const ZONE_MANAGER_SCRIPT = preload("res://scripts/world/zone_manager.gd")
 const BUILDING_SERVICE_UI_SCRIPT = preload("res://scripts/ui/services/building_service_ui.gd")
+const PLAYER_VISUAL_SCENE = preload("res://scenes/characters/player_visual.tscn")
+const PLAYER_VISUAL_CONTROLLER_SCRIPT = preload("res://scripts/characters/player_visual_controller.gd")
 
 func _ready() -> void:
 	call_deferred("_run")
 
 
 func _run() -> void:
+	if not _probar_animacion_lateral_saltus():
+		_fail("El spritesheet lateral de Saltus no avanza cuadros al caminar.")
+		return
 	var flags_originales: Dictionary = GameState.world_state.flags.duplicate(true)
 	var froslia_script := load("res://scripts/world/kingdoms/reino_froslia.gd") as Script
 	if froslia_script == null or not froslia_script.can_instantiate():
@@ -359,6 +364,30 @@ func _run() -> void:
 	GameState.world_state.flags = flags_originales
 	print("ExpeditionTravelContract: PASS")
 	get_tree().quit(0)
+
+
+func _probar_animacion_lateral_saltus() -> bool:
+	var visual := PLAYER_VISUAL_SCENE.instantiate() as Node2D
+	if visual == null:
+		return false
+	add_child(visual)
+	var controlador = PLAYER_VISUAL_CONTROLLER_SCRIPT.new()
+	controlador.configurar(visual, null, null, "platformer")
+	var sprite := visual.get_node_or_null("Sprite2D") as Sprite2D
+	if sprite == null:
+		visual.queue_free()
+		return false
+	controlador.actualizar_presentacion_plataforma(0.13, -1.0, true)
+	if not sprite.region_enabled or sprite.region_rect.size != Vector2(32.0, 48.0):
+		visual.queue_free()
+		return false
+	var primer_cuadro := sprite.region_rect.position.x
+	controlador.actualizar_presentacion_plataforma(0.13, -1.0, true)
+	var avanzo := sprite.region_rect.position.x != primer_cuadro
+	controlador.actualizar_presentacion_plataforma(0.0, 0.0, false)
+	var detuvo := not sprite.region_enabled
+	visual.queue_free()
+	return avanzo and detuvo
 
 
 func _fail(message: String) -> void:
