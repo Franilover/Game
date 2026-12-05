@@ -91,11 +91,9 @@ var _aviso_licencia: Label = null
 var _aviso_licencia_timer: float = 0.0
 
 @onready var _health_bar_node: ProgressBar = $HealthBar
-@onready var _health_value_node: Label = $BottomLeft/HealthValue
 @onready var _stamina_bar_node: ProgressBar = $StaminaBar
 @onready var _stamina_value_node: Label = $StaminaValue
 @onready var _eterium_bar_node: ProgressBar = $EteriumBar
-@onready var _eterium_value_node: Label = $BottomRight/EteriumValue
 @onready var _interaction_prompt_node: PanelContainer = $InteractionPrompt
 @onready var _interaction_prompt_action_node: Label = $InteractionPrompt/Margin/Content/Action
 @onready var _location_panel_node: Panel = $LocationPanel
@@ -179,15 +177,8 @@ func aplicar_base_ui() -> void:
 	_ui_mostrar_dash = bool(perfil.get("mostrar_dash", true))
 	if is_instance_valid(health_bar):
 		health_bar.visible = bool(perfil.get("mostrar_vida", true))
-	if is_instance_valid(health_value):
-		health_value.visible = bool(perfil.get("mostrar_vida", true))
 	if is_instance_valid(eterium_bar):
 		eterium_bar.visible = bool(perfil.get("mostrar_eterium", true))
-	if is_instance_valid(eterium_value):
-		eterium_value.visible = bool(perfil.get("mostrar_eterium", true))
-	var icono_eterium := get_node_or_null("BottomRight/EteriumIcon") as CanvasItem
-	if is_instance_valid(icono_eterium):
-		icono_eterium.visible = bool(perfil.get("mostrar_eterium", true))
 	if is_instance_valid(_clock_panel):
 		_clock_panel.visible = bool(perfil.get("mostrar_hora", true))
 	if is_instance_valid(_coin_button):
@@ -361,11 +352,11 @@ func _actualizar_barra_dash(actual: float, maximo: float) -> void:
 func _configurar_referencias_ui() -> void:
 	_preparar_barra_dash()
 	health_bar = _health_bar_node
-	health_value = _health_value_node
+	health_value = null
 	stamina_bar = _stamina_bar_node
 	stamina_value = _stamina_value_node
 	eterium_bar = _eterium_bar_node
-	eterium_value = _eterium_value_node
+	eterium_value = null
 	interaction_prompt = _interaction_prompt_node
 	interaction_prompt_action = _interaction_prompt_action_node
 	location_panel = _location_panel_node
