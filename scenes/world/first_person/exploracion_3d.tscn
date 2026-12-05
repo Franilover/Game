@@ -1,43 +1,70 @@
-[gd_scene load_steps=7 format=3]
+[gd_scene load_steps=8 format=3]
 
 [ext_resource type="PackedScene" path="res://scenes/world/first_person/first_person_player_3d.tscn" id="1_player"]
-[ext_resource type="PackedScene" path="res://scenes/world/first_person/first_person_wall_3d.tscn" id="2_wall"]
 [ext_resource type="PackedScene" path="res://scenes/world/first_person/first_person_floor_3d.tscn" id="3_floor"]
 [ext_resource type="Texture2D" path="res://assets/art/props/Árbol.png" id="4_tree"]
 [ext_resource type="Texture2D" path="res://assets/art/props/Piedra Grande.png" id="5_rock"]
 [ext_resource type="Texture2D" path="res://assets/art/creatures/Feerin.png" id="6_feerin"]
 
+[sub_resource type="BoxMesh" id="Mesh_Plataforma"]
+size = Vector3(3, 0.5, 3)
+
+[sub_resource type="BoxShape3D" id="Shape_Plataforma"]
+size = Vector3(3, 0.5, 3)
+
 [node name="Exploracion3D" type="Node3D"]
 
 [node name="Suelo" parent="." instance=ExtResource("3_floor")]
 position = Vector3(0, 0, 0)
-scale = Vector3(10, 1, 10)
+scale = Vector3(22, 1, 22)
 
-[node name="ParedFondo" parent="." instance=ExtResource("2_wall")]
-position = Vector3(0, 1.5, -5)
-scale = Vector3(10, 3, 0.2)
+[node name="Plataformas" type="Node3D" parent="."]
 
-[node name="ParedIzquierda" parent="." instance=ExtResource("2_wall")]
-position = Vector3(-5, 1.5, 0)
-rotation = Vector3(0, 1.5708, 0)
-scale = Vector3(10, 3, 0.2)
+[node name="PrimerEscalon" type="StaticBody3D" parent="Plataformas"]
+position = Vector3(2, 0.35, -3)
+scale = Vector3(1, 1.4, 1)
 
-[node name="ParedDerecha" parent="." instance=ExtResource("2_wall")]
-position = Vector3(5, 1.5, 0)
-rotation = Vector3(0, 1.5708, 0)
-scale = Vector3(10, 3, 0.2)
+[node name="Mesh" type="MeshInstance3D" parent="Plataformas/PrimerEscalon"]
+mesh = SubResource("Mesh_Plataforma")
 
-[node name="ParedTrasera" parent="." instance=ExtResource("2_wall")]
-position = Vector3(0, 1.5, 5)
-scale = Vector3(10, 3, 0.2)
+[node name="Collision" type="CollisionShape3D" parent="Plataformas/PrimerEscalon"]
+shape = SubResource("Shape_Plataforma")
 
-[node name="Arbol" type="Sprite3D" parent="."]
+[node name="SegundoEscalon" type="StaticBody3D" parent="Plataformas"]
+position = Vector3(4, 0.7, -6)
+scale = Vector3(1, 1.4, 1)
+
+[node name="Mesh" type="MeshInstance3D" parent="Plataformas/SegundoEscalon"]
+mesh = SubResource("Mesh_Plataforma")
+
+[node name="Collision" type="CollisionShape3D" parent="Plataformas/SegundoEscalon"]
+shape = SubResource("Shape_Plataforma")
+
+[node name="Mirador" type="StaticBody3D" parent="Plataformas"]
+position = Vector3(6, 1.05, -9)
+scale = Vector3(2, 1.4, 2)
+
+[node name="Mesh" type="MeshInstance3D" parent="Plataformas/Mirador"]
+mesh = SubResource("Mesh_Plataforma")
+
+[node name="Collision" type="CollisionShape3D" parent="Plataformas/Mirador"]
+shape = SubResource("Shape_Plataforma")
+
+[node name="ArbolEntrada" type="Sprite3D" parent="."]
 texture = ExtResource("4_tree")
 billboard = 1
 shaded = false
 pixel_size = 0.025
 texture_filter = 0
-position = Vector3(-1.8, 1.0, -2.5)
+position = Vector3(-3.5, 1.0, -2.5)
+
+[node name="ArbolMirador" type="Sprite3D" parent="."]
+texture = ExtResource("4_tree")
+billboard = 1
+shaded = false
+pixel_size = 0.025
+texture_filter = 0
+position = Vector3(6.0, 2.45, -10.5)
 
 [node name="Piedra" type="Sprite3D" parent="."]
 texture = ExtResource("5_rock")
@@ -46,12 +73,20 @@ pixel_size = 0.025
 texture_filter = 0
 position = Vector3(1.4, 0.45, -2.0)
 
-[node name="Feerin" type="Sprite3D" parent="."]
-texture = ExtResource("6_feerin")
+[node name="PiedraLejana" type="Sprite3D" parent="."]
+texture = ExtResource("5_rock")
 billboard = 1
 pixel_size = 0.025
 texture_filter = 0
-position = Vector3(0.0, 0.8, -3.5)
+position = Vector3(-5.5, 0.45, -8.0)
+
+[node name="Feerin" type="Sprite3D" parent="."]
+texture = ExtResource("6_feerin")
+billboard = 1
+shaded = false
+pixel_size = 0.025
+texture_filter = 0
+position = Vector3(8.0, 1.1, -5.0)
 
 [node name="Jugador" parent="." instance=ExtResource("1_player")]
-position = Vector3(0, 0, 2.5)
+position = Vector3(0, 0, 8)
