@@ -10,19 +10,19 @@ const CHEST_UI_SCRIPT = preload("res://scripts/ui/hogar_chest_inventory.gd")
 const CONTEXTUAL_ACTION_TARGET_SCRIPT = preload("res://scripts/gameplay/interaction/contextual_action_target.gd")
 const WORLD_INTERACTABLE_SCRIPT = preload("res://scripts/gameplay/interaction/world_interactable.gd")
 const CATALOGO := {
-	"cama": {"nombre": "Cama", "ruta": "res://assets/art/places/Muebles/cama.png"},
-	"cofre": {"nombre": "Cofre", "ruta": "res://assets/art/places/Muebles/cofre.png"},
-	"horno": {"nombre": "Horno", "ruta": "res://assets/art/places/Muebles/horno.png"},
-	"mesa": {"nombre": "Mesa", "ruta": "res://assets/art/places/Muebles/mesa.png"},
-	"mesa_platos": {"nombre": "Mesa servida", "ruta": "res://assets/art/places/Muebles/mesa platos.png"},
-	"mesa_documentos": {"nombre": "Mesa de trabajo", "ruta": "res://assets/art/places/Muebles/mesa documentos.png"},
-	"silla": {"nombre": "Silla de frente", "ruta": "res://assets/art/places/Muebles/Silla Frente.png"},
-	"silla_derecha": {"nombre": "Silla de lado", "ruta": "res://assets/art/places/Muebles/Silla Derecha.png"},
-	"asiento": {"nombre": "Asiento", "ruta": "res://assets/art/places/Muebles/asiento.png"},
-	"estanteria_pan": {"nombre": "Estantería", "ruta": "res://assets/art/places/Muebles/estanteria con pan.png"},
-	"armario": {"nombre": "Armario", "ruta": "res://assets/art/places/Muebles/armario.png"},
-	"yunque": {"nombre": "Yunque", "ruta": "res://assets/art/places/Muebles/Yunque.png"},
-	"calendario": {"nombre": "Calendario", "ruta": "res://assets/art/places/Muebles/calendario.svg"}
+	"cama": {"nombre": "Cama", "ruta": "res://assets/art/kingdom/Torres/Edificios/Muebles/cama.png"},
+	"cofre": {"nombre": "Cofre", "ruta": "res://assets/art/kingdom/Torres/Edificios/Muebles/cofre.png"},
+	"horno": {"nombre": "Horno", "ruta": "res://assets/art/kingdom/Torres/Edificios/Muebles/horno.png"},
+	"mesa": {"nombre": "Mesa", "ruta": "res://assets/art/kingdom/Torres/Edificios/Muebles/mesa.png"},
+	"mesa_platos": {"nombre": "Mesa servida", "ruta": "res://assets/art/kingdom/Torres/Edificios/Muebles/mesa platos.png"},
+	"mesa_documentos": {"nombre": "Mesa de trabajo", "ruta": "res://assets/art/kingdom/Torres/Edificios/Muebles/mesa documentos.png"},
+	"silla": {"nombre": "Silla de frente", "ruta": "res://assets/art/kingdom/Torres/Edificios/Muebles/Silla Frente.png"},
+	"silla_derecha": {"nombre": "Silla de lado", "ruta": "res://assets/art/kingdom/Torres/Edificios/Muebles/Silla Derecha.png"},
+	"asiento": {"nombre": "Asiento", "ruta": "res://assets/art/kingdom/Torres/Edificios/Muebles/asiento.png"},
+	"estanteria_pan": {"nombre": "Estantería", "ruta": "res://assets/art/kingdom/Torres/Edificios/Muebles/estanteria con pan.png"},
+	"armario": {"nombre": "Armario", "ruta": "res://assets/art/kingdom/Torres/Edificios/Muebles/armario.png"},
+	"yunque": {"nombre": "Yunque", "ruta": "res://assets/art/kingdom/Torres/Edificios/Muebles/Yunque.png"},
+	"calendario": {"nombre": "Calendario", "ruta": "res://assets/art/kingdom/Torres/Edificios/Muebles/calendario.svg"}
 }
 
 var _decoraciones: Array[Dictionary] = []

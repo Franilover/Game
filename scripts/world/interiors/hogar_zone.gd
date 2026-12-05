@@ -21,10 +21,10 @@ const CATALOGO := {
 	"piedra_grande": {"nombre": "Piedra grande", "ruta": "res://assets/art/props/Piedra Grande.png"},
 	"piedra_mediana": {"nombre": "Piedra mediana", "ruta": "res://assets/art/props/Piedra Mediana.png"},
 	"piedra_pequena": {"nombre": "Piedra pequeña", "ruta": "res://assets/art/props/Piedra Pequeña.png"},
-	"cama": {"nombre": "Cama", "ruta": "res://assets/art/places/Muebles/cama.png"},
-	"cofre": {"nombre": "Cofre", "ruta": "res://assets/art/places/Muebles/cofre.png"},
-	"horno": {"nombre": "Horno", "ruta": "res://assets/art/places/Muebles/horno.png"},
-	"mesa": {"nombre": "Mesa", "ruta": "res://assets/art/places/Muebles/mesa.png"}
+	"cama": {"nombre": "Cama", "ruta": "res://assets/art/kingdom/Torres/Edificios/Muebles/cama.png"},
+	"cofre": {"nombre": "Cofre", "ruta": "res://assets/art/kingdom/Torres/Edificios/Muebles/cofre.png"},
+	"horno": {"nombre": "Horno", "ruta": "res://assets/art/kingdom/Torres/Edificios/Muebles/horno.png"},
+	"mesa": {"nombre": "Mesa", "ruta": "res://assets/art/kingdom/Torres/Edificios/Muebles/mesa.png"}
 }
 
 var _decoraciones: Array[Dictionary] = []
