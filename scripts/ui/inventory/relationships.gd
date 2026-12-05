@@ -118,6 +118,7 @@ func _crear_ui() -> void:
 	_lista_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	_lista_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
 	_lista_scroll.follow_focus = false
+	_lista_scroll.resized.connect(_al_viewport_lista_redimensionado)
 	area_lista.add_child(_lista_scroll)
 
 	lista = VBoxContainer.new()
@@ -162,13 +163,18 @@ func _crear_ui() -> void:
 func _ajustar_columnas_retratos() -> void:
 	if not is_instance_valid(lista) or not is_instance_valid(_lista_scroll):
 		return
-	# El tamaño del contenido lo limita el viewport nativo, incluida la barra.
-	var ancho_util := maxi(1, int(lista.size.x))
+	# Medir el viewport, no el VBox hijo: el ancho del contenido puede ser
+	# temporalmente mínimo durante el primer layout y dejar la cuadrícula a 1 columna.
+	var ancho_util := maxi(1, int(_lista_scroll.size.x))
 	var paso := TAMANO_RETRATO.x + float(SEPARACION_RETRATOS)
 	var columnas := clampi(floori(float(ancho_util + SEPARACION_RETRATOS) / paso), 1, 6)
 	for rejilla_variant in lista.find_children("KingdomCharacterGrid", "GridContainer", true, false):
 		var rejilla := rejilla_variant as GridContainer
 		rejilla.columns = columnas
+
+
+func _al_viewport_lista_redimensionado() -> void:
+	call_deferred("_ajustar_columnas_retratos")
 
 
 func _actualizar() -> void:
