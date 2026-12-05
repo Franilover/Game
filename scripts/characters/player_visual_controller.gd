@@ -14,8 +14,6 @@ const WALK_FRONT_FPS := 8.0
 const WALK_FRONT_SHEET_PATH := "res://assets/art/kingdom/Torres/Personajes/customization/animaciones/Caminando_Frente-sheet.png"
 const WALK_BACK_SHEET_PATH := "res://assets/art/kingdom/Torres/Personajes/customization/animaciones/Caminando_Atras-sheet.png"
 const WALK_SIDE_SHEET_PATH := "res://assets/art/kingdom/Torres/Personajes/customization/animaciones/Caminando_Izquierda-sheet.png"
-const FALL_FRONT_TEXTURE: Texture2D = preload("res://assets/art/kingdom/Torres/Personajes/customization/animaciones/callendo.png")
-const FALL_LEFT_TEXTURE: Texture2D = preload("res://assets/art/kingdom/Torres/Personajes/customization/animaciones/callendo_izquierda.png")
 const FALL_FRONT_PATH := "res://assets/art/kingdom/Torres/Personajes/customization/animaciones/callendo.png"
 const FALL_LEFT_PATH := "res://assets/art/kingdom/Torres/Personajes/customization/animaciones/callendo_izquierda.png"
 const RUN_ANIMATION_SPEED := 1.6
@@ -76,13 +74,27 @@ func configurar(
 	sprite_walk_front_sheet = SHARED_ASSET_LIBRARY.textura(WALK_FRONT_SHEET_PATH)
 	sprite_walk_back_sheet = SHARED_ASSET_LIBRARY.textura(WALK_BACK_SHEET_PATH)
 	sprite_walk_side_sheet = SHARED_ASSET_LIBRARY.textura(WALK_SIDE_SHEET_PATH)
-	sprite_fall_front = FALL_FRONT_TEXTURE
-	sprite_fall_left = FALL_LEFT_TEXTURE
+	_cargar_texturas_caida()
 	if is_instance_valid(sprite):
 		sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 		if sprite.texture == null:
 			sprite.texture = sprite_idle
 	CHARACTER_APPEARANCE_SCRIPT.sincronizar_capas(visual)
+
+
+func _cargar_texturas_caida() -> void:
+	# Los PNG nuevos no tienen metadatos .import. Cargarlos como Image evita
+	# que GDScript dependa de un recurso importado que aún no existe.
+	var imagen_frontal := Image.load_from_file(ProjectSettings.globalize_path(FALL_FRONT_PATH))
+	if imagen_frontal != null and not imagen_frontal.is_empty():
+		sprite_fall_front = ImageTexture.create_from_image(imagen_frontal)
+	else:
+		push_warning("No se pudo cargar la textura de caída frontal: " + FALL_FRONT_PATH)
+	var imagen_lateral := Image.load_from_file(ProjectSettings.globalize_path(FALL_LEFT_PATH))
+	if imagen_lateral != null and not imagen_lateral.is_empty():
+		sprite_fall_left = ImageTexture.create_from_image(imagen_lateral)
+	else:
+		push_warning("No se pudo cargar la textura de caída lateral: " + FALL_LEFT_PATH)
 
 
 func aplicar_apariencia(apariencia: Dictionary, skin_path: String = "") -> void:
