@@ -1,8 +1,8 @@
 extends Node
 
 const GameStateScript = preload("res://scripts/core/game_state.gd")
-const MissionManagerScript = preload("res://scripts/gameplay/mission_manager.gd")
-const RelationshipSystemScript = preload("res://scripts/gameplay/relationship_system.gd")
+const MissionManagerScript = preload("res://scripts/gameplay/missions/mission_manager.gd")
+const RelationshipSystemScript = preload("res://scripts/gameplay/social/relationship_system.gd")
 const PlayerStateScript = preload("res://scripts/state/player_state.gd")
 const SaveRepositoryScript = preload("res://scripts/infrastructure/save_file_repository.gd")
 const PlayerScene: PackedScene = preload("res://scenes/characters/player.tscn")
