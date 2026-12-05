@@ -1,7 +1,7 @@
 extends Node
 
-const QUICKBAR_SCRIPT: Script = preload("res://scripts/ui/dones_quickbar.gd")
-const SELECTOR_SCRIPT: Script = preload("res://scripts/ui/dones_selector.gd")
+const QUICKBAR_SCRIPT: Script = preload("res://scripts/ui/dones/dones_quickbar.gd")
+const SELECTOR_SCRIPT: Script = preload("res://scripts/ui/dones/dones_selector.gd")
 
 var _failed := false
 

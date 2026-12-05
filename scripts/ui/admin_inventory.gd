@@ -279,7 +279,7 @@ func _crear_ui() -> void:
 
 	_crear_panel_tiempo(titulo_columna)
 
-	var dones_panel_script: Script = preload("res://scripts/ui/dones_admin_panel.gd")
+	var dones_panel_script: Script = preload("res://scripts/ui/dones/dones_admin_panel.gd")
 	_panel_dones_admin = dones_panel_script.new() as Control
 	_panel_dones_admin.name = "DonesAdminPanel"
 	_panel_dones_admin.size_flags_horizontal = Control.SIZE_EXPAND_FILL

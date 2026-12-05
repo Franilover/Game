@@ -1,6 +1,6 @@
 extends Node
 
-const DONES_PANEL_SCRIPT: Script = preload("res://scripts/ui/dones_admin_panel.gd")
+const DONES_PANEL_SCRIPT: Script = preload("res://scripts/ui/dones/dones_admin_panel.gd")
 
 var _failed := false
 
