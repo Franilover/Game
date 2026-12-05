@@ -90,12 +90,14 @@ Garumis mantienen su categoría separada de criaturas mientras su modelo de inte
 
 ### Assets y shaders
 
-Se debe determinar qué contiene cada una de estas ubicaciones antes de consolidarlas:
-- `shaders/`
-- `assets/shader/`
-- `assets/shaders/`
+Inventario confirmado en esta rama:
+- `assets/shaders/`: ocho shaders del juego (`agua_marina`, `agua_marina_navegacion`, `bosque_superficie`, `nieve_pisadas`, `pradera_ondas`, `pradera_superficie`, `tierra_superficie`, `vegetacion_viento`) y sus archivos `.uid`.
+- `shaders/`: `grass_detail_test.gdshader` y su `.uid`; por nombre parece un recurso de prueba, pero su uso debe verificarse antes de clasificarlo como descartable.
+- `assets/shader/`: `grass_overlay_test.svg` y su metadata de importación. Es un SVG de prueba, no un shader Godot, por lo que no debe confundirse con las otras dos ubicaciones.
 
-No se moverá un shader hasta revisar sus referencias en materiales, escenas y recursos importados.
+**Decisión provisional:** `assets/shaders/` es la ubicación natural para los shaders que forman parte de recursos del juego. Los archivos de prueba se quedan donde están hasta comprobar quién los referencia y si forman parte de alguna escena o herramienta. No se moverá ni eliminará ningún archivo por su nombre.
+
+Antes de consolidar, revisar referencias en `.tscn`, `.tres`, scripts, materiales y archivos `.import`; conservar los UID y metadata de importación cuando correspondan.
 
 ### NPC
 
