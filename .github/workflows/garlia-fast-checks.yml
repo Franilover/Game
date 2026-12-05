@@ -125,6 +125,7 @@ jobs:
           fi
           if $run_all || grep -qE '^(scenes/|scripts/ui/|tests/ui/|addons/TileMapDual/|project.godot)' <<<"$changed_files"; then
             run_scene "res://tests/ui/test_admin_inventory_scroll.tscn"
+            run_scene "res://tests/ui/test_ui_base_settings.tscn"
           fi
           if ! $run_all && [[ -z "$changed_files" ]]; then
             echo "No tracked files changed; import/compile check completed."
