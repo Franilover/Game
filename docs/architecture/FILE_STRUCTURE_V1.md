@@ -69,8 +69,9 @@ La estructura objetivo parte de la organización existente. No implica crear tod
 │   ├── state/               # Estado runtime y serializable
 │   ├── ui/                  # Controladores de presentación
 │   └── world/               # Mundo, terreno, streaming, navegación y generación
-│       ├── expeditions/
 │       ├── climate/            # Reloj, simulación y presentación del clima
+│       ├── entities/           # Gestión y materialización de entidades
+│       ├── expeditions/
 │       ├── first_person/       # Controladores y componentes de exploración 2.5D/3D
 │       ├── interiors/          # Interiores de hogares y edificios
 │       ├── kingdoms/
