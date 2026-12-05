@@ -3,7 +3,7 @@ class_name WorldEntityFactory
 
 const CREATURE_SCENE: PackedScene = preload("res://scenes/creatures/creature.tscn")
 const GARUMI_SCENE: PackedScene = preload("res://scenes/creatures/garumi.tscn")
-const WORLD_PROP_SCENE: PackedScene = preload("res://scenes/world/world_prop.tscn")
+const WORLD_PROP_SCENE: PackedScene = preload("res://scenes/world/entities/world_prop.tscn")
 
 # Capacidad equivalente al máximo materializado por los radios LOD actuales:
 # criaturas: 5 por chunk en 3x3; props: 6 por chunk en 5x5.

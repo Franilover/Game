@@ -2,7 +2,7 @@ extends Node
 class_name GarliaWorldItems
 
 
-const WORLD_ITEM_SCENE: PackedScene = preload("res://scenes/world/world_item.tscn")
+const WORLD_ITEM_SCENE: PackedScene = preload("res://scenes/world/entities/world_item.tscn")
 
 
 const MAX_OBJECTOS_EN_MUNDO: int = 3
@@ -741,7 +741,7 @@ func colocar_objeto(datos: Dictionary, posicion: Vector2) -> bool:
 	if entities == null or not is_instance_valid(entities):
 		return false
 
-	var prop_node := preload("res://scenes/world/world_prop.tscn").instantiate() as WorldProp
+	var prop_node := preload("res://scenes/world/entities/world_prop.tscn").instantiate() as WorldProp
 	if prop_node == null:
 		return false
 
