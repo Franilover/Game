@@ -149,8 +149,13 @@ func _probar_efectos_temporales(errores: Array[String]) -> void:
 func _probar_componentes_ui(errores: Array[String]) -> void:
 	if get_node_or_null("/root/DonesSystem") == null:
 		errores.append("El autoload DonesSystem no está registrado.")
-	if get_node_or_null("/root/DonesRepository") == null:
+	var repository := get_node_or_null("/root/DonesRepository") as DonesRepositoryService
+	if repository == null:
 		errores.append("El autoload DonesRepository no está registrado.")
+	else:
+		var auth := get_node_or_null("/root/GarliaAuth") as GarliaAuth
+		if auth == null or not auth.session_restore_finished.is_connected(repository._al_session_restore_finished):
+			errores.append("DonesRepository no escucha el fin de la restauración de sesión.")
 	if get_tree().root.find_child("SelectorDones", true, false) == null:
 		errores.append("No se montó el selector de Dones.")
 	if get_tree().root.find_child("BarraDones", true, false) == null:
