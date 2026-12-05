@@ -7,6 +7,7 @@ class_name FirstPersonExplorationSession
 const ESCENA_EXPLORACION_3D: PackedScene = preload("res://scenes/world/first_person/exploracion_3d.tscn")
 
 var _activa: bool = false
+var _volver_menu_historia: bool = false
 var _escena_3d: Node3D = null
 var _zona: Node = null
 var _jugador: Node2D = null
@@ -29,7 +30,11 @@ func _ready() -> void:
 
 
 func iniciar() -> bool:
-	if _activa or get_tree().paused:
+	return iniciar_escena("res://scenes/world/first_person/exploracion_3d.tscn", "Desconocido 3D", false)
+
+
+func iniciar_escena(ruta_escena: String, nombre_experiencia: String, volver_a_historias: bool = false) -> bool:
+	if _activa or get_tree().paused or ruta_escena.is_empty() or not ResourceLoader.exists(ruta_escena):
 		return false
 	var principal := get_parent()
 	if not is_instance_valid(principal):
@@ -43,7 +48,11 @@ func iniciar() -> bool:
 		push_warning("FirstPersonExplorationSession: faltan la zona, el jugador o la cámara 2D.")
 		return false
 
-	var nueva_escena := ESCENA_EXPLORACION_3D.instantiate() as Node3D
+	var recurso_escena := load(ruta_escena) as PackedScene
+	if not is_instance_valid(recurso_escena):
+		push_error("FirstPersonExplorationSession: no se pudo cargar la escena '%s'." % ruta_escena)
+		return false
+	var nueva_escena := recurso_escena.instantiate() as Node3D
 	if not is_instance_valid(nueva_escena):
 		push_error("FirstPersonExplorationSession: no se pudo instanciar la escena 3D.")
 		return false
@@ -90,8 +99,9 @@ func iniciar() -> bool:
 	if is_instance_valid(jugador_3d) and jugador_3d.has_method("configurar_contexto_objetos"):
 		jugador_3d.call("configurar_contexto_objetos", inventario, _jugador, _jugador.get("visual_controller"), world_items_actual)
 	_activa = true
+	_volver_menu_historia = volver_a_historias
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
-	Events.notification_pushed.emit("Desconocido 3D · WASD moverse · Espacio saltar · Shift dash · V interactuar / mantener Ctrl + W/S escalar · clic atacar · F10 regresar.")
+	Events.notification_pushed.emit("%s · WASD moverse · Espacio saltar · Shift dash · V interactuar / mantener Ctrl + W/S escalar · F10 regresar." % nombre_experiencia)
 	return true
 
 
@@ -164,6 +174,17 @@ func salir() -> void:
 	_interaccion = null
 	_input_router = null
 	Events.notification_pushed.emit("Has regresado al lugar desde el que entraste.")
+	if _volver_menu_historia:
+		_volver_menu_historia = false
+		call_deferred("_volver_al_hub_historia")
+
+
+func _volver_al_hub_historia() -> void:
+	await get_tree().process_frame
+	if is_inside_tree():
+		var error := get_tree().change_scene_to_file("res://scenes/story/story_hub.tscn")
+		if error != OK:
+			push_error("Historia: no se pudo regresar al menú de Historias. Error: %s" % error)
 
 
 func _suspender_subarbol(raiz: Node) -> Array[Dictionary]:
