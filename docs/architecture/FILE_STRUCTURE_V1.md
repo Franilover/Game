@@ -49,7 +49,9 @@ La estructura objetivo parte de la organización existente. No implica crear tod
 │   ├── previews/
 │   ├── story/
 │   ├── ui/
-│   │   └── inventory/        # Panel, ranuras, equipo, hotbar y cofres
+│   │   ├── hud/               # HUD principal y componentes visuales
+│   │   ├── inventory/        # Panel, ranuras, equipo, hotbar y cofres
+│   │   └── menus/             # Menús de arranque, pausa, muerte, reinos y ajustes
 │   └── world/
 │       ├── entities/           # Escenas de objetos y props materializados
 │       ├── expeditions/
@@ -76,7 +78,9 @@ La estructura objetivo parte de la organización existente. No implica crear tod
 │   ├── state/               # Estado runtime y serializable
 │   ├── ui/                  # Controladores de presentación
 │   │   ├── dones/            # Selector, quickbar y panel administrativo de Dones
+│   │   ├── hud/              # Controlador central del HUD
 │   │   ├── inventory/       # Controladores de inventario y hotbar
+│   │   └── menus/            # Controladores de pantallas de menú
 │   └── world/               # Mundo, terreno, streaming, navegación y generación
 │       ├── climate/            # Reloj, simulación y presentación del clima
 │       ├── entities/           # Gestión y materialización de entidades
