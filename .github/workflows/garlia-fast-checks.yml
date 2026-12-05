@@ -107,7 +107,7 @@ jobs:
             run_scene "res://tests/world/test_npc_schedule_rules.tscn"
             run_scene "res://tests/world/test_npc_navigation_system.tscn"
           fi
-          if $run_all || grep -qE '^(scripts/world/(kingdoms|expeditions)/|scripts/world/zone_manager.gd|tests/world/test_expedition_travel_contract.tscn)' <<<"$changed_files"; then
+          if $run_all || grep -qE '^(scripts/world/(kingdoms|expeditions)/|scripts/world/zone_manager.gd|tests/world/test_expedition_travel_contract\\.(gd|tscn))' <<<"$changed_files"; then
             run_scene "res://tests/world/test_expedition_travel_contract.tscn" 60
           fi
           if $run_all || grep -qE '^(scripts/gameplay/combat/|scripts/characters/player.gd|scripts/gameplay/player/|tests/combat/|tests/player/)' <<<"$changed_files"; then
