@@ -1,6 +1,6 @@
 [gd_scene load_steps=2 format=3]
 
-[ext_resource type="Script" path="res://scripts/ui/mobile_controls.gd" id="1_mobile"]
+[ext_resource type="Script" path="res://scripts/ui/mobile/mobile_controls.gd" id="1_mobile"]
 
 [node name="MobileControls" type="Control"]
 layout_mode = 3
