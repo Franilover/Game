@@ -20,7 +20,7 @@ size = Vector3(44, 6, 1)
 size = Vector3(0.8, 6, 1.2)
 
 [sub_resource type="BoxShape3D" id="Shape_RocaEscalable"]
-size = Vector3(0.8, 4, 1.2)
+size = Vector3(0.8, 6, 1.2)
 
 [node name="Exploracion3D" type="Node3D"]
 
