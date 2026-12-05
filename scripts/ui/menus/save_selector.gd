@@ -49,7 +49,7 @@ func _ready() -> void:
 	print("SaveSelector: lista construida → ", list_container.get_child_count(), " entradas | ", Time.get_ticks_msec() - inicio_lista_ms, " ms")
 	_aviso_carga.queue_free()
 	_aviso_carga = null
-	if _tween_carga != null and _tween_carga.is_valid():
+	if is_instance_valid(_tween_carga):
 		_tween_carga.kill()
 	_configurar_diseno_responsive()
 	PIXEL_UI_THEME.apply(self)
