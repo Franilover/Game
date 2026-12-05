@@ -47,7 +47,7 @@ El workflow de regresión de Godot 4.7 para HEAD `a231714` terminó correctament
 
 - La salida física de Torres inicia la expedición `primera_expedicion`.
 - El estado de expedición queda registrado en `GameState.world_state.flags`, con ID estable, estado activo, origen y coordenadas de retorno serializables.
-- La salida carga `scenes/world/expedicion_bosque.tscn`, con tipo persistido `expedicion:bosque`.
+- La salida carga `scenes/world/expeditions/expedicion_bosque.tscn`, con tipo persistido `expedicion:bosque`.
 - Elegir Torres desde RealmMenu durante la expedición ejecuta el retorno controlado.
 - Main aplica la posición exacta de salida después del spawn predeterminado de Torres.
 - La transición guarda la partida cuando existe un guardado activo.
@@ -59,7 +59,7 @@ El workflow de regresión de Godot 4.7 para HEAD `a231714` terminó correctament
 - El antiguo portón/teletransporte este de Torres se sustituye por una entrada de ruinas que inicia la aventura de bosque; ya no se presenta como salida al Mundo Abierto.
 - El retorno de la expedición coloca al jugador dentro de Torres, fuera del área de entrada, para evitar reactivar el viaje al aparecer.
 
-- Se creó `scenes/world/expedicion_bosque.tscn`, reutilizando WorldGenerator, terreno, streaming, spawn rules, factory y entity manager.
+- Se creó `scenes/world/expeditions/expedicion_bosque.tscn`, reutilizando WorldGenerator, terreno, streaming, spawn rules, factory y entity manager.
 - La zona usa la semilla fija `31415926`, independiente de la semilla del mundo general.
 - `WorldTerrainAreas` admite un bioma forzado por ID; la expedición fija el ID local del bioma Bosque y conserva la selección normal de ecosistemas dentro de ese bioma.
 - `ZoneManager` reconoce y reanuda `expedicion:bosque`; Main la inicializa como zona procedural y restaura Garumis vinculados.

@@ -84,7 +84,7 @@ Las subcarpetas se crean cuando hay un grupo de archivos relacionado. No se debe
 
 ### Scenes
 
-Las escenas se agrupan por tipo de escena. Las escenas de reinos están ubicadas en `scenes/world/kingdoms/`; el movimiento conservó el UID de Torres y actualizó las referencias explícitas de runtime, herramientas, pruebas y CI.
+Las escenas se agrupan por tipo de escena. Los reinos están en `scenes/world/kingdoms/` y las expediciones en `scenes/world/expeditions/`. Los movimientos conservaron los UID presentes y actualizaron las referencias explícitas de runtime, herramientas, pruebas, CI y documentación.
 
 Garumis mantienen su categoría separada de criaturas mientras su modelo de interacción y naturaleza de juego siga siendo distinto.
 
@@ -142,6 +142,7 @@ El destino final se decide por responsabilidad y dependencias, no por el prefijo
 - `docs/garumis/ia-configuracion.md` y `.github/workflows/garumi-encyclopedia-test.yml` apuntan a la nueva ruta.
 - El UID `uid://boonuyc1xavn3` se conservó.
 - `scenes/kingdom/reino_torres.tscn` y `reino_froslia.tscn` se trasladaron a `scenes/world/kingdoms/`.
+- `scenes/world/expedicion_bosque.tscn`, `expedicion_mar.tscn` y `expedicion_saltus.tscn` se trasladaron a `scenes/world/expeditions/`; se actualizaron sus rutas en `ZoneManager` y documentación.
 - Se actualizaron referencias explícitas en `ZoneManager`, la herramienta de edición de Torres, pruebas y workflow de CI.
 - El UID `uid://dwd4yfnicinhj` de la escena de Torres se conservó sin cambios.
 - `shaders/grass_detail_test.gdshader` y `assets/shader/grass_overlay_test.svg` se agruparon en `tests/fixtures/rendering/`, conservando el UID y la metadata de importación.

@@ -8,9 +8,9 @@ extends Node2D
 signal zona_cambiada(tipo: String, zona: Node)
 
 const MUNDO_ABIERTO_PATH := "res://scenes/world/mundo_abierto.tscn"
-const EXPEDICION_BOSQUE_PATH := "res://scenes/world/expedicion_bosque.tscn"
-const EXPEDICION_SALTUS_PATH := "res://scenes/world/expedicion_saltus.tscn"
-const EXPEDICION_MAR_PATH := "res://scenes/world/expedicion_mar.tscn"
+const EXPEDICION_BOSQUE_PATH := "res://scenes/world/expeditions/expedicion_bosque.tscn"
+const EXPEDICION_SALTUS_PATH := "res://scenes/world/expeditions/expedicion_saltus.tscn"
+const EXPEDICION_MAR_PATH := "res://scenes/world/expeditions/expedicion_mar.tscn"
 const RESERVA_CARMESI_PATH := "res://scenes/world/reserva_carmesi.tscn"
 const HOGAR_PATH := "res://scenes/world/hogar.tscn"
 const REINO_TORRES_ESCENA_PATH := "res://scenes/world/kingdoms/reino_torres.tscn"
