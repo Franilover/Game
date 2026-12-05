@@ -2,7 +2,7 @@ extends Node
 class_name NPCConversationSystem
 
 const NPC_VOICE_PROFILE = preload("res://scripts/gameplay/dialogue/npc_voice_profile.gd")
-const PIXEL_UI_THEME = preload("res://scripts/ui/pixel_ui_theme.gd")
+const NPC_CONVERSATION_BUBBLE_PRESENTER = preload("res://scripts/world/npc/npc_conversation_bubble_presenter.gd")
 
 signal cinematica_acontecimiento_solicitada(clave: String, npc_a: String, npc_b: String, posicion_global: Vector2)
 signal cinematica_narrativa_solicitada(clave: String, npc_a: String, npc_b: String, posicion_global: Vector2, etapa: int, duracion: float)
@@ -347,7 +347,7 @@ var _conversacion_activa: Dictionary = {}
 var _indice_linea := 0
 var _jugador_observando_conversacion := false
 var _npc_por_nombre: Dictionary = {}
-var _burbujas: Dictionary = {}
+var _bubble_presenter: NPCConversationBubblePresenter = NPC_CONVERSATION_BUBBLE_PRESENTER.new()
 var _vistas_por_dia: Dictionary = {}
 var _objeto_evento_diario: Node2D = null
 var _zona_objeto_evento: Node2D = null
@@ -2608,163 +2608,15 @@ func _mostrar_linea_actual(reiniciar_temporizador: bool = true) -> void:
 
 
 func _obtener_burbuja(npc: Creature) -> PanelContainer:
-	var clave := npc.get_instance_id()
-	var existente := _burbujas.get(clave) as PanelContainer
-	if is_instance_valid(existente):
-		return existente
-
-	var panel := PanelContainer.new()
-	panel.name = "NPCConversationBubble"
-	panel.position = Vector2(-94.0, -82.0)
-	panel.custom_minimum_size = Vector2(188.0, 0.0)
-	panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	panel.z_index = 100
-	# Las burbujas ambientales comparten la superficie de botón de la UI.
-	# La fuente queda heredada del tema normal del juego (Open Sans), no Pixelgrafia.
-	var estilo_boton: StyleBox = PIXEL_UI_THEME.button_surface_style()
-	if estilo_boton != null:
-		panel.add_theme_stylebox_override("panel", estilo_boton)
-	else:
-		var estilo_respaldo := StyleBoxFlat.new()
-		estilo_respaldo.bg_color = Color("#4B3924")
-		estilo_respaldo.border_color = Color("#8A6842")
-		estilo_respaldo.set_border_width_all(2)
-		estilo_respaldo.set_corner_radius_all(5)
-		panel.add_theme_stylebox_override("panel", estilo_respaldo)
-
-	var etiqueta := Label.new()
-	etiqueta.name = "Text"
-	etiqueta.custom_minimum_size = Vector2(176.0, 0.0)
-	etiqueta.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	etiqueta.add_theme_font_size_override("font_size", 8)
-	etiqueta.add_theme_color_override("font_color", Color("#FFF3D6"))
-	etiqueta.add_theme_color_override("font_outline_color", Color("#302014"))
-	etiqueta.add_theme_constant_override("outline_size", 2)
-	panel.add_child(etiqueta)
-	npc.add_child(panel)
-	_burbujas[clave] = panel
-	return panel
+	return _bubble_presenter.obtener_burbuja(npc)
 
 
-## Mantiene las burbujas dentro del área visible de la cámara.
-## Si el NPC está cerca del borde superior, coloca el texto debajo;
-## también corrige el eje horizontal y respeta un margen de seguridad.
 func _ajustar_burbuja_a_pantalla(npc: Creature, panel: PanelContainer) -> void:
-	if not is_instance_valid(npc) or not is_instance_valid(panel) or not panel.visible:
-		return
-	var viewport := get_viewport()
-	if viewport == null:
-		return
-	var tamano_viewport := viewport.get_visible_rect().size
-	if tamano_viewport.x <= 0.0 or tamano_viewport.y <= 0.0:
-		return
-
-	var transformacion_canvas := viewport.get_canvas_transform()
-	var posicion_npc_pantalla := transformacion_canvas * npc.global_position
-	var tamano_panel := panel.get_combined_minimum_size()
-	if panel.size.x > 0.0:
-		tamano_panel.x = maxf(tamano_panel.x, panel.size.x)
-	if panel.size.y > 0.0:
-		tamano_panel.y = maxf(tamano_panel.y, panel.size.y)
-	tamano_panel.x = minf(tamano_panel.x, tamano_viewport.x - 16.0)
-	tamano_panel.y = minf(tamano_panel.y, tamano_viewport.y - 16.0)
-
-	const MARGEN_SEGURIDAD := 8.0
-	const SEPARACION_NPC := 18.0
-	var max_x := maxf(MARGEN_SEGURIDAD, tamano_viewport.x - tamano_panel.x - MARGEN_SEGURIDAD)
-	var x_pantalla := clampf(
-		posicion_npc_pantalla.x - tamano_panel.x * 0.5,
-		MARGEN_SEGURIDAD,
-		max_x
-	)
-	var y_pantalla := posicion_npc_pantalla.y - tamano_panel.y - SEPARACION_NPC
-	if y_pantalla < MARGEN_SEGURIDAD:
-		y_pantalla = posicion_npc_pantalla.y + SEPARACION_NPC
-	var max_y := maxf(MARGEN_SEGURIDAD, tamano_viewport.y - tamano_panel.y - MARGEN_SEGURIDAD)
-	y_pantalla = clampf(y_pantalla, MARGEN_SEGURIDAD, max_y)
-
-	var origen_mundo := transformacion_canvas.affine_inverse() * Vector2(x_pantalla, y_pantalla)
-	panel.position = npc.to_local(origen_mundo)
-
-
-## Después de cada acontecimiento, los participantes realizan una acción
-## breve relacionada con lo que acaban de hablar.
-func _iniciar_actividad_del_acontecimiento() -> void:
-	var clave := str(_conversacion_activa.get("_clave_acontecimiento", _conversacion_activa.get("clave", "")))
-	var actividades: Dictionary = {
-		"elian_saira_paquete": {"destino": Vector2(-205.0, -78.0), "duracion": 4.0},
-		"bruna_darven_cartel": {"destino": Vector2(0.0, 0.0), "duracion": 6.0},
-		"narel_saira_noticia": {"destino": Vector2(-370.0, -482.0), "duracion": 7.0},
-		"elian_bruna_pan": {"destino": Vector2(0.0, 0.0), "duracion": 9.0},
-		"darven_narel_turno": {"destino": Vector2(690.0, -170.0), "duracion": 6.0},
-		"bruna_saira_cierre": {"destino": Vector2(-320.0, -122.0), "duracion": 7.0},
-		"elian_darven_merienda": {"destino": Vector2(-205.0, -78.0), "duracion": 10.0},
-		"narel_bruna_medidas": {"destino": Vector2(-320.0, -122.0), "duracion": 8.0}
-	}
-	var actividad_variant: Variant = actividades.get(clave, {})
-	if not actividad_variant is Dictionary or actividad_variant.is_empty():
-		return
-	var actividad: Dictionary = actividad_variant
-	var sistema := get_tree().get_first_node_in_group("npc_schedule_system")
-	if not is_instance_valid(sistema) or not sistema.has_method("iniciar_actividad_social"):
-		return
-	var npc_a := _npc_por_nombre.get(str(_conversacion_activa.get("npc_a", ""))) as Creature
-	var npc_b := _npc_por_nombre.get(str(_conversacion_activa.get("npc_b", ""))) as Creature
-	if not _npc_puede_conversar(npc_a) or not _npc_puede_conversar(npc_b):
-		return
-
-	var destino: Vector2 = actividad.get("destino", Vector2.ZERO)
-	var duracion := float(actividad.get("duracion", 5.0))
-	var desplazamiento := Vector2(24.0, 0.0)
-	var inicio_a: bool = sistema.call("iniciar_actividad_social", npc_a, destino + desplazamiento, duracion)
-	if not inicio_a:
-		return
-	var inicio_b: bool = sistema.call("iniciar_actividad_social", npc_b, destino - desplazamiento, duracion)
-	if not inicio_b:
-		if sistema.has_method("_finalizar_actividad_social"):
-			sistema.call("_finalizar_actividad_social", npc_a)
-		return
-
-	# La cámara espera hasta que ambos hayan llegado. Así no presenta el
-	# encuentro mientras los NPC todavía caminan hacia el lugar.
-	var movimiento_a := npc_a.get_node_or_null("CreatureMovement") as CreatureMovement
-	var movimiento_b := npc_b.get_node_or_null("CreatureMovement") as CreatureMovement
-	var espera := 0.0
-	while espera < 24.0:
-		if not is_instance_valid(npc_a) or not is_instance_valid(npc_b):
-			return
-		if not npc_a.get_meta("actividad_social_activa", false) or not npc_b.get_meta("actividad_social_activa", false):
-			return
-		var llego_a := is_instance_valid(movimiento_a) and movimiento_a.rutina_terminada()
-		var llego_b := is_instance_valid(movimiento_b) and movimiento_b.rutina_terminada()
-		if llego_a and llego_b:
-			break
-		await get_tree().create_timer(0.15).timeout
-		espera += 0.15
-	if espera >= 24.0 or not is_instance_valid(npc_a) or not is_instance_valid(npc_b):
-		return
-	if npc_a.global_position.distance_to(npc_b.global_position) > 110.0:
-		return
-	var zona := _zone_manager.obtener_zona_actual() as Node2D if is_instance_valid(_zone_manager) else null
-	if not is_instance_valid(zona):
-		return
-	cinematica_acontecimiento_solicitada.emit(
-		clave,
-		npc_a.get_nombre_visual(),
-		npc_b.get_nombre_visual(),
-		zona.to_global(destino)
-	)
+	_bubble_presenter.ajustar_burbuja_a_pantalla(npc, panel, get_viewport())
 
 
 func _ocultar_burbujas() -> void:
-	for burbuja_variant in _burbujas.values():
-		var burbuja := burbuja_variant as PanelContainer
-		if is_instance_valid(burbuja):
-			burbuja.visible = false
-
-
-## Programa un encuentro recurrente únicamente cuando la conversación
-## original lo propuso explícitamente.
+	_bubble_presenter.ocultar_burbujas()
 func _registrar_rutina_compartida() -> void:
 	var rutina_variant: Variant = _conversacion_activa.get("rutina_compartida", {})
 	if not rutina_variant is Dictionary or (rutina_variant as Dictionary).is_empty():

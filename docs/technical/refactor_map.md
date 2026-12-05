@@ -237,3 +237,8 @@ Si la respuesta es solamente "porque en arquitectura sonaba bien", la carpeta de
 Se creó `scripts/gameplay/dialogue/dialogue_personality_resolver.gd` como servicio `RefCounted` sin estado. Recibe el servicio social, el NPC y las variantes narrativas de la línea; aplica los mismos umbrales, pesos, desempate estable y prioridad de texto de relación que antes estaban dentro de `DialogueSystem`. El controlador conserva `_resolver_texto_por_personalidad()` como fachada para no alterar sus puntos de llamada.
 
 La extracción no modifica los datos de personalidad, las relaciones persistidas ni el contenido narrativo. La variante usada sigue siendo la que llega en cada línea/opción desde los datos ya cargados.
+
+
+### Extracción aplicada: presentación de conversaciones ambientales
+
+Se creó `scripts/world/npc/npc_conversation_bubble_presenter.gd` (`RefCounted`) para encapsular la caché y creación de burbujas, su ajuste al viewport y su ocultación. `NPCConversationSystem` conserva las funciones anteriores como fachadas y sigue decidiendo cuándo mostrar/ocultar cada intervención. El presenter recibe el viewport desde el controlador; no busca NPC, no avanza temporizadores y no modifica diálogos, relaciones ni rutinas.
