@@ -317,7 +317,7 @@ static func _restaurar_boton(boton: BaseButton) -> void:
 
 
 static func _nuevo_tween_boton(boton: BaseButton) -> Tween:
-	var anterior: Variant = boton.get_meta("pixel_ui_hover_tween", null)
+	var anterior: Variant = boton.get_meta("pixel_ui_hover_tween") if boton.has_meta("pixel_ui_hover_tween") else null
 	if anterior is Tween and (anterior as Tween).is_running():
 		(anterior as Tween).kill()
 	var tween := boton.create_tween()
