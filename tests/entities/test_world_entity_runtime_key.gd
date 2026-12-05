@@ -1,7 +1,7 @@
 extends Node
 
 const CreatureScript = preload("res://scripts/creatures/creature.gd")
-const WorldEntityManagerScript = preload("res://scripts/world/world_entity_manager.gd")
+const WorldEntityManagerScript = preload("res://scripts/world/entities/world_entity_manager.gd")
 
 
 func _ready() -> void:

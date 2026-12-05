@@ -2,7 +2,7 @@ extends Node
 
 const CONTRACT_DIRECTORY := "user://contracts/local_world_entity_restart"
 const MANIFEST_PATH := CONTRACT_DIRECTORY + "/save_id.txt"
-const ENTITY_MANAGER_SCRIPT = preload("res://scripts/world/world_entity_manager.gd")
+const ENTITY_MANAGER_SCRIPT = preload("res://scripts/world/entities/world_entity_manager.gd")
 
 
 func _ready() -> void:

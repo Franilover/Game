@@ -1,6 +1,6 @@
 extends Node
 
-const ENTITY_MANAGER_SCRIPT = preload("res://scripts/world/world_entity_manager.gd")
+const ENTITY_MANAGER_SCRIPT = preload("res://scripts/world/entities/world_entity_manager.gd")
 
 
 func _ready() -> void:

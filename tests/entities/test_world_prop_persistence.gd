@@ -1,8 +1,8 @@
 extends Node
 
-const WorldEntityManagerScript = preload("res://scripts/world/world_entity_manager.gd")
-const WorldPropScript = preload("res://scripts/world/world_prop.gd")
-const WorldEntityFactoryScript = preload("res://scripts/world/world_entity_factory.gd")
+const WorldEntityManagerScript = preload("res://scripts/world/entities/world_entity_manager.gd")
+const WorldPropScript = preload("res://scripts/world/entities/world_prop.gd")
+const WorldEntityFactoryScript = preload("res://scripts/world/entities/world_entity_factory.gd")
 
 
 func _ready() -> void:
