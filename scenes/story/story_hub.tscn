@@ -1,6 +1,6 @@
 [gd_scene load_steps=3 format=3]
 
-[ext_resource type="Script" path="res://scripts/ui/story_hub.gd" id="1_script"]
+[ext_resource type="Script" path="res://scripts/ui/story/story_hub.gd" id="1_script"]
 [ext_resource type="Texture2D" path="res://assets/art/UI/Menus/menu_background.png" id="2_background"]
 
 [node name="StoryHub" type="Control"]

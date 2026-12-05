@@ -211,6 +211,7 @@ Los componentes NPC que permanecen en `gameplay` y `ui` siguen ubicados por resp
 - El menú radial de Eterium y su `.uid` pasaron a `scripts/ui/eterium/`, con su escena en `scenes/ui/eterium/`; se actualizaron `main.gd` y las dos previews que lo instancian, conservando el UID original.
 - El laboratorio de investigación y su `.uid` pasaron a `scripts/ui/research_lab/`, con su escena en `scenes/ui/research_lab/`; se actualizó la referencia de Torres, conservando el UID original.
 - Los controladores del mapa, relaciones y administración de inventario, junto con sus `.uid`, pasaron a `scripts/ui/inventory/`; se actualizaron la escena de inventario y su prueba de scroll, conservando los UID originales.
+- Los controladores del centro de Historia, navegación y la introducción de Reserva Carmesí, junto con sus `.uid`, pasaron a `scripts/ui/story/`; se actualizaron las escenas narrativas, conservando los UID originales.
 
 ## 6. Orden de migración
 
