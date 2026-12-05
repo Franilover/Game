@@ -17,8 +17,8 @@ static func resolver_texto_por_personalidad(
 	if personaje_id.is_empty() or relationship_system == null:
 		return texto
 
-	var personalidad := relationship_system.obtener_personalidad(personaje_id)
-	var relacion := relationship_system.obtener_relacion(personaje_id)
+	var personalidad: Dictionary = relationship_system.obtener_personalidad(personaje_id)
+	var relacion: Dictionary = relationship_system.obtener_relacion(personaje_id)
 	var candidatos: Array[Dictionary] = []
 	var variantes_relacion: Dictionary = variantes_relacion_variant if variantes_relacion_variant is Dictionary else {}
 	var ejes_relacion := ["amistad", "confianza", "respeto", "afecto"]
