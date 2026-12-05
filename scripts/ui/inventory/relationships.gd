@@ -236,7 +236,7 @@ func _actualizar() -> void:
 				_crear_tarjeta_personaje(personaje_variant as Dictionary, rejilla)
 
 	call_deferred("_ajustar_columnas_retratos")
-	call_deferred("_restaurar_scroll_lista", scroll_guardado)
+	_restaurar_scroll_lista_despues_del_layout(scroll_guardado)
 
 	estado.text = ""
 	if not _personaje_seleccionado_id.is_empty():
@@ -250,7 +250,10 @@ func _actualizar() -> void:
 			_personaje_seleccionado_id = ""
 
 
-func _restaurar_scroll_lista(valor: int) -> void:
+func _restaurar_scroll_lista_despues_del_layout(valor: int) -> void:
+	# Esperar a que VBoxContainer y GridContainer terminen de recalcular ambos reinos.
+	await get_tree().process_frame
+	await get_tree().process_frame
 	if is_instance_valid(_lista_scroll):
 		_lista_scroll.scroll_vertical = valor
 
@@ -451,10 +454,7 @@ func _cargar_retrato_cara(asset_key: String, nombre: String, reino: String = "")
 
 
 func _seleccionar(personaje_id: String, nombre: String) -> void:
-	# Conservar la posición exacta de la lista. Algunos cambios de foco/
-	# layout al pulsar una tarjeta pueden desplazar el ScrollContainer.
-	var scroll_vertical_guardado := _lista_scroll.scroll_vertical if is_instance_valid(_lista_scroll) else 0
-	call_deferred("_restaurar_scroll_lista", scroll_vertical_guardado)
+	# Seleccionar solo actualiza el panel derecho; no debe tocar el scroll.
 	_personaje_seleccionado_id = personaje_id
 	for boton in _botones:
 		boton.button_pressed = str(boton.get_meta("personaje_id", "")) == personaje_id
