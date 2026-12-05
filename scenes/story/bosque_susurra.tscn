@@ -10,7 +10,7 @@
 [sub_resource type="Environment" id="Environment_forest"]
 background_mode = 1
 background_color = Color(0.012, 0.018, 0.016, 1)
-ambient_light_source = 3
+ambient_light_source = 1
 ambient_light_color = Color(0.11, 0.16, 0.14, 1)
 ambient_light_energy = 0.24
 fog_enabled = true
@@ -26,7 +26,7 @@ radius = 0.34
 height = 2.1
 
 [sub_resource type="StandardMaterial3D" id="Material_amenaza"]
-albedo_color = Color(0.006, 0.008, 0.007, 1)
+albedo_color = Color(0.025, 0.035, 0.03, 1)
 shading_mode = 0
 
 [node name="BosqueQueEscucha" type="Node3D"]
