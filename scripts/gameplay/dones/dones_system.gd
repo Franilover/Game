@@ -62,9 +62,11 @@ func _montar_interfaz_runtime() -> void:
 	if not is_inside_tree():
 		return
 	var selector := SELECTOR_SCRIPT.new() as DonesSelectorView
+	selector.name = "SelectorDones"
 	get_tree().root.add_child(selector)
 	selector.configurar(self)
 	var quickbar := QUICKBAR_SCRIPT.new() as DonesQuickbarView
+	quickbar.name = "BarraDones"
 	get_tree().root.add_child(quickbar)
 	quickbar.configurar(self)
 
