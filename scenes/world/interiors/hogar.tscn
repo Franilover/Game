@@ -2,8 +2,8 @@
 
 [ext_resource type="Script" path="res://scripts/world/interiors/hogar_zone.gd" id="1_hogar"]
 [ext_resource type="Script" path="res://scripts/world/world_terrain.gd" id="3_world_terrain"]
-[ext_resource type="Script" path="res://scripts/world/world_terrain_visual.gd" id="4_world_terrain_visual"]
-[ext_resource type="Texture2D" uid="uid://b0n8tkv8qe56x" path="res://assets/art/places/Casa_Comun.png" id="2_casa"]
+[ext_resource type="Script" path="res://scripts/world/render/world_terrain_visual.gd" id="4_world_terrain_visual"]
+[ext_resource type="Texture2D" uid="uid://b0n8tkv8qe56x" path="res://assets/art/kingdom/Torres/Edificios/Casa_Comun.png" id="2_casa"]
 [ext_resource type="Script" path="res://scripts/world/interiors/hogar_interior.gd" id="5_interior"]
 
 [sub_resource type="RectangleShape2D" id="BordeVertical"]
