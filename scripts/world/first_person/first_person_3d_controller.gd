@@ -80,6 +80,10 @@ func _unhandled_input(event: InputEvent) -> void:
 			_controlador_objetos.usar_mano("izquierda")
 		get_viewport().set_input_as_handled()
 		return
+	if Input.mouse_mode == Input.MOUSE_MODE_CAPTURED and event.is_action_pressed("interact"):
+		_interactuar_objetivo_3d()
+		get_viewport().set_input_as_handled()
+		return
 
 	if event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
 		rotate_y(-event.relative.x * sensibilidad)
@@ -211,3 +215,18 @@ func _consultar_superficie_escalable() -> Node3D:
 	if collider is Node3D and (collider as Node3D).is_in_group("escalable_3d"):
 		return collider as Node3D
 	return null
+
+
+func _interactuar_objetivo_3d() -> void:
+	if not is_instance_valid(camara):
+		return
+	var inicio := camara.global_position
+	var fin := inicio + (-camara.global_basis.z) * 2.8
+	var consulta := PhysicsRayQueryParameters3D.create(inicio, fin)
+	consulta.collide_with_areas = true
+	consulta.collide_with_bodies = true
+	consulta.exclude = [get_rid()]
+	var impacto := get_world_3d().direct_space_state.intersect_ray(consulta)
+	var objetivo: Variant = impacto.get("collider")
+	if is_instance_valid(objetivo) and objetivo is Node and (objetivo as Node).has_method("interactuar_3d"):
+		(objetivo as Node).call("interactuar_3d", self)
