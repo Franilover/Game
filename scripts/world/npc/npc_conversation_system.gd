@@ -2617,6 +2617,8 @@ func _ajustar_burbuja_a_pantalla(npc: Creature, panel: PanelContainer) -> void:
 
 func _ocultar_burbujas() -> void:
 	_bubble_presenter.ocultar_burbujas()
+
+
 func _registrar_rutina_compartida() -> void:
 	var rutina_variant: Variant = _conversacion_activa.get("rutina_compartida", {})
 	if not rutina_variant is Dictionary or (rutina_variant as Dictionary).is_empty():
