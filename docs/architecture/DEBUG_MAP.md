@@ -10,8 +10,8 @@ InputEvent → GameplayInputRouter → InteractionSystem / CombatSystem → domi
 Si falla el click:
 1. scripts/core/gameplay_input_router.gd
 2. scripts/world/main.gd — composición de dependencias
-3. scripts/gameplay/interaction_system.gd si es interacción
-4. scripts/gameplay/combat_system.gd si es ataque
+3. scripts/gameplay/interaction/interaction_system.gd si es interacción
+4. scripts/gameplay/combat/combat_system.gd si es ataque
 5. UI sólo si el input está siendo bloqueado por un panel.
 
 No empezar modificando HUD para arreglar gameplay input.
@@ -59,7 +59,7 @@ Responsabilidades:
 - `CombatTargeting`: valida objetivos.
 
 Archivos principales:
-- scripts/gameplay/combat_system.gd
+- scripts/gameplay/combat/combat_system.gd
 - scripts/gameplay/combat/combat_controller.gd
 - scripts/gameplay/combat/combat_item_resolver.gd
 - scripts/gameplay/combat/combat_attack_executor.gd

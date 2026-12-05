@@ -132,7 +132,7 @@ La migración de ciclo de vida ya cubrió CreatureAI, Creature, WorldProp, World
 Pendientes confirmados:
 
 - `scripts/world/world_decoration.gd`: todavía busca Player y WorldGenerator mediante grupos/escena. No aparece como nodo en `scenes/world/main.tscn`; verificar referencias en otras escenas y carga dinámica antes de migrarlo o borrarlo.
-- `scripts/gameplay/combat_system.gd`: consulta el hijo opcional `AIController` en objetivos concretos. No es búsqueda global, pero se puede reemplazar por una interfaz/propiedad explícita si las entidades lo exponen.
+- `scripts/gameplay/combat/combat_system.gd`: consulta el hijo opcional `AIController` en objetivos concretos. No es búsqueda global, pero se puede reemplazar por una interfaz/propiedad explícita si las entidades lo exponen.
 - Validación en ejecución de las migraciones de UI, entidades, drops y props; el repositorio no se ha ejecutado en Godot en esta pasada.
 
 Siguiente fase segura:

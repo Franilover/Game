@@ -1,7 +1,7 @@
 extends Node
 
 const EntityScript = preload("res://scripts/characters/entity.gd")
-const CombatSystemScript = preload("res://scripts/gameplay/combat_system.gd")
+const CombatSystemScript = preload("res://scripts/gameplay/combat/combat_system.gd")
 const Validator = preload("res://scripts/gameplay/combat/combat_weapon_attack_validator.gd")
 
 
