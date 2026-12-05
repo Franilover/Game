@@ -1,4 +1,4 @@
-[gd_scene load_steps=12 format=3]
+[gd_scene load_steps=14 format=3]
 
 [ext_resource type="PackedScene" path="res://scenes/world/first_person/first_person_player_3d.tscn" id="1_player"]
 [ext_resource type="PackedScene" path="res://scenes/world/first_person/first_person_floor_3d.tscn" id="3_floor"]
@@ -6,6 +6,7 @@
 [ext_resource type="Texture2D" path="res://assets/art/props/Piedra Grande.png" id="5_rock"]
 [ext_resource type="Texture2D" path="res://assets/art/creatures/Feerin.png" id="6_feerin"]
 [ext_resource type="PackedScene" path="res://scenes/world/first_person/first_person_3d_training_creature.tscn" id="7_criatura"]
+[ext_resource type="Script" path="res://scripts/world/first_person/first_person_3d_interactable.gd" id="8_interactable"]
 
 [sub_resource type="BoxMesh" id="Mesh_Plataforma"]
 size = Vector3(3, 0.5, 3)
@@ -21,6 +22,9 @@ size = Vector3(0.8, 6, 1.2)
 
 [sub_resource type="BoxShape3D" id="Shape_RocaEscalable"]
 size = Vector3(0.8, 6, 1.2)
+
+[sub_resource type="SphereShape3D" id="Shape_Hallazgo"]
+radius = 1.1
 
 [node name="Exploracion3D" type="Node3D"]
 
@@ -99,6 +103,28 @@ shape = SubResource("Shape_RocaEscalable")
 
 [node name="CriaturaMovil" parent="." instance=ExtResource("7_criatura")]
 position = Vector3(0, 0, 1)
+
+[node name="RastroExpedicion" type="Area3D" parent="."]
+position = Vector3(-4, 0.65, -5)
+collision_layer = 4
+collision_mask = 0
+monitoring = false
+script = ExtResource("8_interactable")
+titulo = "Rastro de expedición"
+descripcion = "Una marca sobre la piedra señala un paso anterior."
+
+[node name="Sprite3D" type="Sprite3D" parent="RastroExpedicion" groups=["marcador_hud"]]
+texture = ExtResource("5_rock")
+billboard = 1
+shaded = false
+pixel_size = 0.025
+texture_filter = 0
+position = Vector3(0, 0.25, 0)
+metadata/hud_nombre = "Rastro"
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="RastroExpedicion"]
+shape = SubResource("Shape_Hallazgo")
+
 
 [node name="ArbolEntrada" type="Sprite3D" parent="."]
 texture = ExtResource("4_tree")
