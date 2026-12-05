@@ -141,10 +141,10 @@ func _physics_process(delta: float) -> void:
 
 	if _wall_jump_remaining > 0.0:
 		_procesar_salto_pared(delta)
-		_actualizar_presentacion(direction)
+		_actualizar_presentacion(direction, delta)
 		return
 	if _wall_grabbed and _procesar_agarre_pared(delta):
-		_actualizar_presentacion(direction)
+		_actualizar_presentacion(direction, delta)
 		return
 
 	if _dash_time_left > 0.0:
@@ -157,7 +157,7 @@ func _physics_process(delta: float) -> void:
 		move_and_slide()
 		if _dash_time_left <= 0.0:
 			velocity = Vector2.ZERO
-		_actualizar_presentacion(direction)
+		_actualizar_presentacion(direction, delta)
 		return
 
 	if _dash_requested:
@@ -177,7 +177,7 @@ func _physics_process(delta: float) -> void:
 			_dash_cooldown_left = dash_cooldown
 			velocity = _dash_direction * (dash_distance / maxf(dash_duration, 0.01))
 			move_and_slide()
-			_actualizar_presentacion(direction)
+			_actualizar_presentacion(direction, delta)
 			return
 
 	var speed := move_speed
@@ -201,7 +201,7 @@ func _physics_process(delta: float) -> void:
 
 	move_and_slide()
 	_detectar_agarre_pared()
-	_actualizar_presentacion(direction)
+	_actualizar_presentacion(direction, delta)
 
 
 ## El sensor de escalada solo busca superficies físicas laterales. El cuerpo
@@ -319,7 +319,7 @@ func _procesar_salto_pared(delta: float) -> void:
 		_wall_jump_total = 0.0
 
 
-func _actualizar_presentacion(direction: float) -> void:
+func _actualizar_presentacion(direction: float, delta: float) -> void:
 	if not is_instance_valid(sprite):
 		return
 	var en_movimiento := absf(direction) > 0.05
@@ -330,7 +330,7 @@ func _actualizar_presentacion(direction: float) -> void:
 	else:
 		sprite.position.y = move_toward(sprite.position.y, -22.0, 1.0)
 	_visual_controller.actualizar_direccion(facing)
-	_visual_controller.actualizar_presentacion_plataforma(direction, en_movimiento)
+	_visual_controller.actualizar_presentacion_plataforma(delta, direction, en_movimiento)
 
 
 func _crear_estela_dash() -> void:
