@@ -1,7 +1,7 @@
 extends Node
 
 const PlayerScene: PackedScene = preload("res://scenes/characters/player.tscn")
-const InventoryScene: PackedScene = preload("res://scenes/ui/inventory.tscn")
+const InventoryScene: PackedScene = preload("res://scenes/ui/inventory/inventory.tscn")
 const ZoneManagerScript = preload("res://scripts/world/zone_manager.gd")
 
 
