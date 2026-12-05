@@ -494,6 +494,10 @@ func _run() -> void:
 		aventura_runtime.world_state.flags["adventure_progress_marker"] = 92
 		if not aventura_runtime.guardar_progreso_actual("prueba de cierre de Aventura"):
 			errores.append("El guardado normal integrado no confirmó la escritura al solicitar cierre.")
+		# guardar_progreso_actual usa el worker; esperar su confirmación antes de
+		# leer el JSON evita comprobar el archivo mientras aún se está escribiendo.
+		if aventura_runtime._save_thread != null:
+			aventura_runtime._actualizar_guardado_en_segundo_plano(true)
 		var archivo_aventura := aventura_runtime._leer_archivo_partida(id_aventura)
 		var estado_aventura: Dictionary = archivo_aventura.get("estado", {}) as Dictionary
 		var flags_aventura: Dictionary = estado_aventura.get("flags", {}) as Dictionary
