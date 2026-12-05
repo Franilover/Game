@@ -350,16 +350,6 @@ func _crear_panel_aventuras() -> void:
 	_panel_aventuras_admin.visible = false
 	_contenido_catalogo.add_child(_panel_aventuras_admin)
 
-	var titulo := Label.new()
-	titulo.text = "DESTINOS Y EXPEDICIONES"
-	titulo.add_theme_font_size_override("font_size", 13)
-	_panel_aventuras_admin.add_child(titulo)
-
-	var descripcion := Label.new()
-	descripcion.text = "Accesos directos de prueba. Cada destino utiliza su transición y sistema de retorno existentes."
-	descripcion.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_panel_aventuras_admin.add_child(descripcion)
-
 	var scroll := ScrollContainer.new()
 	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
