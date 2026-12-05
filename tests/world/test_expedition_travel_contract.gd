@@ -1,7 +1,7 @@
 extends Node
 
 const ZONE_MANAGER_SCRIPT = preload("res://scripts/world/zone_manager.gd")
-const BUILDING_SERVICE_UI_SCRIPT = preload("res://scripts/ui/building_service_ui.gd")
+const BUILDING_SERVICE_UI_SCRIPT = preload("res://scripts/ui/services/building_service_ui.gd")
 
 func _ready() -> void:
 	call_deferred("_run")
