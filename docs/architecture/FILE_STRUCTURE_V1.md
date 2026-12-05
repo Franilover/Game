@@ -155,7 +155,7 @@ El comportamiento NPC está distribuido entre `scripts/world`, `scripts/gameplay
 | `scripts/world/npc/npc_schedule_rules.gd` | Funciones puras para horarios y validación de días/horas | Preload desde `npc_schedule_system.gd`; el sistema principal también consulta ubicaciones y hogares estáticos | Pertenece a `scripts/world/npc/`; las reglas siguen separadas de los datos de horarios que deben venir de Supabase |
 | `scripts/world/npc/npc_schedule_system.gd` | Rutinas, destinos, hogares, coordinación de movimiento y actualización periódica | Nodo `Systems/NPCScheduleSystem`; preload desde `main.gd`; depende de navegación, relaciones, atmósfera y zona | Pertenece a `scripts/world/npc/`; su escena y preload de `main.gd` ya apuntan a la ruta agrupada |
 | `scripts/world/npc/npc_conversation_system.gd` | Encuentros ambientales, conversaciones entre NPC y activación de acontecimientos narrativos | Nodo `Systems/NPCConversationSystem`; configurado y conectado desde `main.gd`; usa perfil de voz y relaciones | Responsabilidad mixta world/social; permanece junto al módulo de simulación, separado del contenido y del perfil de voz |
-| `scripts/ui/relationships.gd` | Vista de relaciones y selección de habitantes | UI; consume `WorldData` y el servicio de relaciones configurado externamente | Debe permanecer en ui; no trasladar reglas sociales a este controlador |
+| `scripts/ui/inventory/relationships.gd` | Vista de relaciones y selección de habitantes | UI; consume `WorldData` y el servicio de relaciones configurado externamente | Debe permanecer en ui; no trasladar reglas sociales a este controlador |
 
 **Dependencias de escena y arranque confirmadas:**
 - `project.godot` registra `RelationshipSystem` y `NPCMind` como autoloads con rutas explícitas.
