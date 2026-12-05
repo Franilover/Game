@@ -1,16 +1,26 @@
-[gd_scene load_steps=8 format=3]
+[gd_scene load_steps=13 format=3]
 
 [ext_resource type="PackedScene" path="res://scenes/world/first_person/first_person_player_3d.tscn" id="1_player"]
 [ext_resource type="PackedScene" path="res://scenes/world/first_person/first_person_floor_3d.tscn" id="3_floor"]
 [ext_resource type="Texture2D" path="res://assets/art/props/Árbol.png" id="4_tree"]
 [ext_resource type="Texture2D" path="res://assets/art/props/Piedra Grande.png" id="5_rock"]
 [ext_resource type="Texture2D" path="res://assets/art/creatures/Feerin.png" id="6_feerin"]
+[ext_resource type="PackedScene" path="res://scenes/world/first_person/first_person_3d_training_creature.tscn" id="7_criatura"]
 
 [sub_resource type="BoxMesh" id="Mesh_Plataforma"]
 size = Vector3(3, 0.5, 3)
 
 [sub_resource type="BoxShape3D" id="Shape_Plataforma"]
 size = Vector3(3, 0.5, 3)
+
+[sub_resource type="BoxShape3D" id="Shape_Perimetro"]
+size = Vector3(44, 6, 1)
+
+[sub_resource type="BoxMesh" id="Mesh_RocaEscalable"]
+size = Vector3(0.8, 4, 1.2)
+
+[sub_resource type="BoxShape3D" id="Shape_RocaEscalable"]
+size = Vector3(0.8, 4, 1.2)
 
 [node name="Exploracion3D" type="Node3D"]
 
@@ -49,6 +59,46 @@ mesh = SubResource("Mesh_Plataforma")
 
 [node name="Collision" type="CollisionShape3D" parent="Plataformas/Mirador"]
 shape = SubResource("Shape_Plataforma")
+
+[node name="Perimetro" type="Node3D" parent="."]
+
+[node name="MuroNorte" type="StaticBody3D" parent="Perimetro"]
+position = Vector3(0, 3, -21.5)
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Perimetro/MuroNorte"]
+shape = SubResource("Shape_Perimetro")
+
+[node name="MuroSur" type="StaticBody3D" parent="Perimetro"]
+position = Vector3(0, 3, 21.5)
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Perimetro/MuroSur"]
+shape = SubResource("Shape_Perimetro")
+
+[node name="MuroEste" type="StaticBody3D" parent="Perimetro"]
+position = Vector3(21.5, 3, 0)
+scale = Vector3(0.0227, 1, 44)
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Perimetro/MuroEste"]
+shape = SubResource("Shape_Perimetro")
+
+[node name="MuroOeste" type="StaticBody3D" parent="Perimetro"]
+position = Vector3(-21.5, 3, 0)
+scale = Vector3(0.0227, 1, 44)
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Perimetro/MuroOeste"]
+shape = SubResource("Shape_Perimetro")
+
+[node name="RocaEscalable" type="StaticBody3D" parent="." groups=["escalable_3d"]]
+position = Vector3(10, 2, -4)
+
+[node name="MeshInstance3D" type="MeshInstance3D" parent="RocaEscalable"]
+mesh = SubResource("Mesh_RocaEscalable")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="RocaEscalable"]
+shape = SubResource("Shape_RocaEscalable")
+
+[node name="CriaturaMovil" parent="." instance=ExtResource("7_criatura")]
+position = Vector3(0, 0, 1)
 
 [node name="ArbolEntrada" type="Sprite3D" parent="."]
 texture = ExtResource("4_tree")
