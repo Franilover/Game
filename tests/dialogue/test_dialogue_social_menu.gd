@@ -433,23 +433,29 @@ func _run() -> void:
 	if not dialogo._debe_usar_menu_social(dialogo_rutina_nima, false, false):
 		errores.append("El diálogo de notas de Nima no ofrece opciones sociales al terminar.")
 
-	# Las respuestas de rutina también deben distinguir a los habitantes,
-	# incluso cuando no tienen un tema narrativo cargado desde los datos.
+	# Las opciones sociales actuales deben conservar respuestas propias de cada
+	# habitante, incluso cuando sus temas narrativos no llegan desde Supabase.
 	npc.nombre_individual = "Mara"
-	if not dialogo._obtener_reaccion_pregunta_rutina().contains("hablar con todo el mundo"):
-		errores.append("Mara recibió una respuesta genérica al preguntarle cómo está.")
-	if not dialogo._obtener_reaccion_apoyo_rutina().contains("dejar que alguien se acerque"):
-		errores.append("Mara recibió una respuesta de apoyo que no refleja su carácter reservado.")
+	var dia_mara := str(dialogo._crear_opcion_dia_social().get("respuesta", ""))
+	var preocupacion_mara := str(dialogo._crear_opcion_preocupacion_social().get("respuesta", ""))
+	if not dia_mara.contains("No suelo quedarme mucho rato fuera"):
+		errores.append("Mara recibió una respuesta sobre su día que no refleja su preferencia por la tranquilidad.")
+	if not preocupacion_mara.contains("necesito ir despacio"):
+		errores.append("Mara recibió una respuesta sobre sus preocupaciones que no respeta su ritmo para confiar.")
 	npc.nombre_individual = "Ivo"
-	if not dialogo._obtener_reaccion_pregunta_rutina().contains("me pasé con el paseo"):
-		errores.append("Ivo recibió una respuesta genérica al preguntarle cómo está.")
-	if not dialogo._obtener_reaccion_conocimiento_rutina().contains("no siempre pueda ir a comprobarlas"):
-		errores.append("Ivo recibió una respuesta de conocimiento que no considera su propio ritmo.")
+	var dia_ivo := str(dialogo._crear_opcion_dia_social().get("respuesta", ""))
+	var preocupacion_ivo := str(dialogo._crear_opcion_preocupacion_social().get("respuesta", ""))
+	if not dia_ivo.contains("parar un par de veces para descansar"):
+		errores.append("La respuesta de Ivo sobre su día no considera que necesita hacer pausas.")
+	if not preocupacion_ivo.contains("el cuerpo no me sigue el ritmo"):
+		errores.append("La respuesta de Ivo sobre sus preocupaciones no considera su propio ritmo.")
 	npc.nombre_individual = "Nima"
-	if not dialogo._obtener_reaccion_pregunta_rutina().contains("descansar la cabeza"):
-		errores.append("Nima recibió una respuesta genérica al preguntarle cómo está.")
-	if not dialogo._obtener_reaccion_conocimiento_rutina().contains("antes de sacar conclusiones"):
-		errores.append("Nima recibió una respuesta de conocimiento que no refleja su cautela.")
+	var dia_nima := str(dialogo._crear_opcion_dia_social().get("respuesta", ""))
+	var preocupacion_nima := str(dialogo._crear_opcion_preocupacion_social().get("respuesta", ""))
+	if not dia_nima.contains("fenómenos Oris"):
+		errores.append("La respuesta de Nima sobre su día no refleja su investigación Oris.")
+	if not preocupacion_nima.contains("dejar de lado a mis amigos"):
+		errores.append("La respuesta de Nima sobre sus preocupaciones no refleja su esfuerzo por equilibrar investigación y amistades.")
 	npc.nombre_individual = "Bruna"
 
 
