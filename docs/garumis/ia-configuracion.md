@@ -1,6 +1,6 @@
 # Configuración reutilizable de IA para Garumis
 
-`scripts/ai/garumi_brain.gd` interpreta perfiles y parámetros procedentes de `ia_config`. Supabase define la configuración; Godot ejecuta primitivas conocidas. El cerebro no crea perfiles canónicos por especie ni cambia las reglas de vínculo.
+`scripts/creatures/garumi_brain.gd` interpreta perfiles y parámetros procedentes de `ia_config`. Supabase define la configuración; Godot ejecuta primitivas conocidas. El cerebro no crea perfiles canónicos por especie ni cambia las reglas de vínculo.
 
 ## Contrato de datos
 
