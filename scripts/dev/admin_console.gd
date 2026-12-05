@@ -1,6 +1,8 @@
 extends CanvasLayer
 class_name AdminConsole
 
+signal admin_mode_activated
+
 func _garlia_debug() -> Node:
 	return Engine.get_main_loop().root.get_node_or_null("GarliaDebug")
 
@@ -100,6 +102,13 @@ func _input(event: InputEvent) -> void:
 	if _esta_en_modo_historia():
 		if tecla.pressed and not tecla.echo:
 			var codigo := tecla.keycode if tecla.keycode != KEY_NONE else tecla.physical_keycode
+			var es_barra := codigo == KEY_SLASH or codigo == KEY_KP_DIVIDE or tecla.unicode == 47
+			if es_barra and GarliaAuth.es_admin():
+				abrir()
+				_entrada.text = "/"
+				_entrada.caret_column = 1
+				get_viewport().set_input_as_handled()
+				return
 			if codigo in [KEY_T, KEY_SLASH, KEY_KP_DIVIDE]:
 				get_viewport().set_input_as_handled()
 		return
@@ -822,6 +831,12 @@ func _ejecutar_comando(comando: String) -> void:
 		argumentos = comando.substr(separador + 1).strip_edges()
 
 	match nombre_comando:
+		"/admin":
+			if argumentos.is_empty():
+				_comando_admin()
+			else:
+				_agregar_linea("[color=#d88]/admin no acepta argumentos.[/color]")
+
 		"/help":
 			_comando_help()
 
@@ -851,6 +866,14 @@ func _ejecutar_comando(comando: String) -> void:
 				+ nombre_comando
 				+ "[/color]"
 			)
+
+
+func _comando_admin() -> void:
+	if not GarliaAuth.es_admin():
+		_agregar_linea("[color=#d88]Necesitas una cuenta con rol Admin para habilitar esta pestaña.[/color]")
+		return
+	admin_mode_activated.emit()
+	_agregar_linea("[color=#9c9]Panel administrativo habilitado. Ya puedes abrir la pestaña Admin del inventario.[/color]")
 
 
 func _puede_usar_capacidad(clave: String) -> bool:
