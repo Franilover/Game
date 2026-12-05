@@ -10,7 +10,10 @@ const SEPARACION_RETRATOS := 8
 var lista: VBoxContainer
 var detalle: VBoxContainer
 var estado: Label
-var _lista_scroll: ScrollContainer
+var _lista_scroll: Control
+var _lista_scrollbar: VScrollBar
+var _scroll_lista_manual := 0.0
+var _actualizando_scroll_lista := false
 var _botones: Array[Button] = []
 var _personajes_por_id: Dictionary = {}
 var _relationship_system: Node = null
@@ -99,26 +102,42 @@ func _crear_ui() -> void:
 	contenido.add_theme_constant_override("separation", 8)
 	columna.add_child(contenido)
 
-	_lista_scroll = ScrollContainer.new()
-	_lista_scroll.custom_minimum_size = Vector2(190.0, 0.0)
+	# Viewport propio: no usa ScrollContainer ni su desplazamiento automático
+	# por foco/layout. La lista solo se mueve con rueda o con la barra manual.
+	var area_lista := HBoxContainer.new()
+	area_lista.custom_minimum_size = Vector2(190.0, 0.0)
+	area_lista.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	area_lista.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	area_lista.size_flags_stretch_ratio = 1.35
+	area_lista.add_theme_constant_override("separation", 3)
+	contenido.add_child(area_lista)
+
+	_lista_scroll = Control.new()
+	_lista_scroll.name = "CharacterListViewport"
 	_lista_scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_lista_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	_lista_scroll.size_flags_stretch_ratio = 1.35
-	_lista_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	_lista_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
-	# Cambiar de personaje actualiza solo el panel derecho: el contenedor
-	# izquierdo no debe perseguir foco ni reposicionarse por la selección.
-	_lista_scroll.follow_focus = false
-	_lista_scroll.resized.connect(_ajustar_columnas_retratos)
-	contenido.add_child(_lista_scroll)
+	_lista_scroll.clip_contents = true
+	_lista_scroll.mouse_filter = Control.MOUSE_FILTER_STOP
+	_lista_scroll.gui_input.connect(_al_input_scroll_lista)
+	_lista_scroll.resized.connect(_al_viewport_lista_redimensionado)
+	area_lista.add_child(_lista_scroll)
 
 	lista = VBoxContainer.new()
 	lista.name = "KingdomGroups"
+	lista.position = Vector2.ZERO
 	lista.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	# El contenido conserva su altura natural; no debe expandirse al viewport.
 	lista.size_flags_vertical = Control.SIZE_FILL
+	lista.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	lista.add_theme_constant_override("separation", 10)
 	_lista_scroll.add_child(lista)
+
+	_lista_scrollbar = VScrollBar.new()
+	_lista_scrollbar.name = "CharacterListScrollbar"
+	_lista_scrollbar.custom_minimum_size = Vector2(10.0, 0.0)
+	_lista_scrollbar.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_lista_scrollbar.visible = false
+	_lista_scrollbar.value_changed.connect(_al_scrollbar_lista_cambiado)
+	area_lista.add_child(_lista_scrollbar)
 
 	var panel_detalle := PanelContainer.new()
 	panel_detalle.name = "DetailPanelRight"
@@ -157,24 +176,24 @@ func _ajustar_columnas_retratos() -> void:
 	# El ancho disponible ya excluye la barra vertical. Mantener una sola
 	# columna en paneles estrechos evita que el GridContainer fuerce scroll
 	# horizontal; en ventanas amplias se aprovecha el espacio hasta seis.
-	var ancho_util := maxi(1, int(_lista_scroll.size.x) - 18)
+	var ancho_util := maxi(1, int(_lista_scroll.size.x))
 	var paso := TAMANO_RETRATO.x + float(SEPARACION_RETRATOS)
 	var columnas := clampi(floori(float(ancho_util + SEPARACION_RETRATOS) / paso), 1, 6)
 	for rejilla_variant in lista.find_children("KingdomCharacterGrid", "GridContainer", true, false):
 		var rejilla := rejilla_variant as GridContainer
 		rejilla.columns = columnas
+	call_deferred("_actualizar_scroll_manual")
 
 
 func _actualizar() -> void:
 	# mundo_actualizado también se emite por cambios ajenos al roster.
-	# Reconstruir los grupos sin cambios destruye la geometría de los hijos
-	# y hace que ScrollContainer recalcule/recentre el viewport.
+	# Evitar reconstrucciones innecesarias; el viewport manual no reacciona al foco.
 	var personajes: Array[Dictionary] = WorldData.obtener_personajes_game()
 	var firma_nueva := _crear_firma_catalogo_personajes(personajes)
 	if firma_nueva == _firma_catalogo_personajes and not lista.get_children().is_empty():
 		return
 	_firma_catalogo_personajes = firma_nueva
-	var scroll_guardado := _lista_scroll.scroll_vertical if is_instance_valid(_lista_scroll) else 0
+	var scroll_guardado := _scroll_lista_manual
 	_limpiar()
 
 	# La lista visual depende del catálogo de personajes, no de que el
@@ -211,7 +230,7 @@ func _actualizar() -> void:
 		var seccion := PanelContainer.new()
 		seccion.name = "Kingdom_" + clave_reino
 		seccion.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		var fondo_reino: StyleBox = PIXEL_UI_THEME.button_surface_style()
+		var fondo_reino: StyleBox = PIXEL_UI_THEME.floating_surface_style()
 		if fondo_reino != null:
 			seccion.add_theme_stylebox_override("panel", fondo_reino)
 		lista.add_child(seccion)
@@ -260,11 +279,59 @@ func _actualizar() -> void:
 
 
 func _restaurar_scroll_lista_despues_del_layout(valor: int) -> void:
-	# Esperar a que VBoxContainer y GridContainer terminen de recalcular ambos reinos.
+	# Esperar al layout y restaurar el desplazamiento propio, sin llamadas nativas.
 	await get_tree().process_frame
-	await get_tree().process_frame
-	if is_instance_valid(_lista_scroll):
-		_lista_scroll.scroll_vertical = valor
+	_actualizar_scroll_manual(float(valor))
+
+
+func _al_viewport_lista_redimensionado() -> void:
+	call_deferred("_ajustar_columnas_retratos")
+
+
+func _al_input_scroll_lista(event: InputEvent) -> void:
+	if not (event is InputEventMouseButton):
+		return
+	var rueda := event as InputEventMouseButton
+	if not rueda.pressed:
+		return
+	if rueda.button_index == MOUSE_BUTTON_WHEEL_DOWN:
+		_mover_scroll_lista(48.0)
+		_lista_scroll.accept_event()
+	elif rueda.button_index == MOUSE_BUTTON_WHEEL_UP:
+		_mover_scroll_lista(-48.0)
+		_lista_scroll.accept_event()
+
+
+func _mover_scroll_lista(delta: float) -> void:
+	_actualizar_scroll_manual(_scroll_lista_manual + delta)
+
+
+func _al_scrollbar_lista_cambiado(valor: float) -> void:
+	if _actualizando_scroll_lista:
+		return
+	_scroll_lista_manual = valor
+	if is_instance_valid(lista):
+		lista.position.y = -_scroll_lista_manual
+
+
+func _actualizar_scroll_manual(valor: float = -1.0) -> void:
+	if not is_instance_valid(_lista_scroll) or not is_instance_valid(lista) or not is_instance_valid(_lista_scrollbar):
+		return
+	var alto_vista := maxf(0.0, _lista_scroll.size.y)
+	var alto_contenido := maxf(lista.get_combined_minimum_size().y, alto_vista)
+	lista.size = Vector2(_lista_scroll.size.x, alto_contenido)
+	var maximo := maxf(0.0, alto_contenido - alto_vista)
+	if valor >= 0.0:
+		_scroll_lista_manual = valor
+	_scroll_lista_manual = clampf(_scroll_lista_manual, 0.0, maximo)
+	_actualizando_scroll_lista = true
+	_lista_scrollbar.min_value = 0.0
+	_lista_scrollbar.max_value = alto_contenido
+	_lista_scrollbar.page = alto_vista
+	_lista_scrollbar.value = _scroll_lista_manual
+	_lista_scrollbar.visible = maximo > 0.0
+	_actualizando_scroll_lista = false
+	lista.position = Vector2(0.0, -_scroll_lista_manual)
 
 
 func _crear_firma_catalogo_personajes(personajes: Array[Dictionary]) -> String:
