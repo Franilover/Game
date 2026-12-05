@@ -1,6 +1,6 @@
 [gd_scene load_steps=3 format=3]
 
-[ext_resource type="Script" path="res://scripts/world/world_item.gd" id="1_world_item"]
+[ext_resource type="Script" path="res://scripts/world/entities/world_item.gd" id="1_world_item"]
 [ext_resource type="Texture2D" path="res://assets/art/items/Espada de Madera.png" id="2_preview_icon"]
 
 [node name="WorldItem" type="Node2D"]
