@@ -50,8 +50,8 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          output="$(godot --headless --editor --path . --quit 2>&1)" || { printf '%s\\n' "$output"; exit 1; }
-          printf '%s\\n' "$output"
+          output="$(godot --headless --editor --path . --quit 2>&1)" || { printf '%s\n' "$output"; exit 1; }
+          printf '%s\n' "$output"
           if grep -E 'SCRIPT ERROR: Parse Error|SCRIPT ERROR: Compile Error|Failed to load script' <<<"$output"; then
             echo "Godot reported script compilation errors during import."
             exit 1
@@ -71,15 +71,15 @@ jobs:
             changed_files="$(git diff --name-only "$BASE_SHA" "$GITHUB_SHA")"
             run_all=false
           fi
-          printf 'Changed files:\\n%s\\n' "$changed_files"
+          printf 'Changed files:\n%s\n' "$changed_files"
 
           run_scene() {
             local scene="$1"
             local timeout_seconds="${2:-45}"
             echo "::group::${scene}"
             local output
-            output="$(timeout "${timeout_seconds}s" godot --headless --path . "${scene}" 2>&1)" || { printf '%s\\n' "$output"; exit 1; }
-            printf '%s\\n' "$output"
+            output="$(timeout "${timeout_seconds}s" godot --headless --path . "${scene}" 2>&1)" || { printf '%s\n' "$output"; exit 1; }
+            printf '%s\n' "$output"
             if grep -E '(^| )ERROR:|SCRIPT ERROR:|: FAIL:' <<<"$output"; then
               echo "Smoke test reported errors: ${scene}"
               exit 1
@@ -98,8 +98,8 @@ jobs:
           if $run_all || grep -qE '^(scripts/world/(procedural|render|entities)/|scripts/world/world_|scripts/world/zone_manager.gd|tests/world/(test_world_streamer_prefetch|test_render_budget_backpressure|test_procedural_kernel|test_zone_spawn_resume|test_world_terrain_visual|test_static_forest_map))' <<<"$changed_files"; then
             run_scene "res://tests/world/test_world_streamer_prefetch.tscn"
             echo "::group::Render budget backpressure"
-            output="$(timeout 45s godot --headless --path . --script res://tests/world/test_render_budget_backpressure.gd 2>&1)" || { printf '%s\\n' "$output"; exit 1; }
-            printf '%s\\n' "$output"
+            output="$(timeout 45s godot --headless --path . --script res://tests/world/test_render_budget_backpressure.gd 2>&1)" || { printf '%s\n' "$output"; exit 1; }
+            printf '%s\n' "$output"
             if grep -E '(^| )ERROR:|SCRIPT ERROR:|: FAIL:' <<<"$output"; then exit 1; fi
             echo "::endgroup::"
           fi
@@ -107,7 +107,7 @@ jobs:
             run_scene "res://tests/world/test_npc_schedule_rules.tscn"
             run_scene "res://tests/world/test_npc_navigation_system.tscn"
           fi
-          if $run_all || grep -qE '^(scripts/world/(kingdoms|expeditions)/|scripts/world/zone_manager.gd|tests/world/test_expedition_travel_contract\\.(gd|tscn))' <<<"$changed_files"; then
+          if $run_all || grep -qE '^(scripts/world/(kingdoms|expeditions)/|scripts/world/zone_manager.gd|tests/world/test_expedition_travel_contract\.(gd|tscn))' <<<"$changed_files"; then
             run_scene "res://tests/world/test_expedition_travel_contract.tscn" 60
           fi
           if $run_all || grep -qE '^(scripts/gameplay/combat/|scripts/characters/player.gd|scripts/gameplay/player/|tests/combat/|tests/player/)' <<<"$changed_files"; then
