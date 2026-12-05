@@ -30,6 +30,7 @@ var _catalogo: Dictionary = {
 	"especiales": []
 }
 var _catalogo_pendiente: int = 0
+var _catalogo_en_carga: bool = false
 var _estado_pendiente: Dictionary = {}
 var _personaje_actual_id: String = ""
 
@@ -50,6 +51,8 @@ func _configurar_cliente() -> void:
 		_auth.login_succeeded.connect(_al_login_succeeded)
 	if not _auth.session_restored.is_connected(_al_session_restored):
 		_auth.session_restored.connect(_al_session_restored)
+	if not _auth.session_restore_finished.is_connected(_al_session_restore_finished):
+		_auth.session_restore_finished.connect(_al_session_restore_finished)
 	if _auth.esta_autenticado():
 		call_deferred("cargar_catalogo")
 
@@ -60,6 +63,13 @@ func _al_login_succeeded(_perfil: Dictionary) -> void:
 
 func _al_session_restored() -> void:
 	cargar_catalogo()
+
+
+func _al_session_restore_finished() -> void:
+	# La restauración puede finalizar después de que el repositorio haya
+	# perdido el primer intento de carga durante el arranque en frío.
+	if _auth != null and _auth.esta_autenticado():
+		cargar_catalogo()
 
 
 func obtener_catalogo() -> Dictionary:
@@ -75,6 +85,9 @@ func cargar_catalogo() -> void:
 		_configurar_cliente()
 	if _client == null or _auth == null or not _auth.esta_autenticado():
 		return
+	if _catalogo_en_carga:
+		return
+	_catalogo_en_carga = true
 	_catalogo_pendiente = TABLAS_CATALOGO.size()
 	for clave_variant in TABLAS_CATALOGO:
 		var clave := str(clave_variant)
@@ -349,6 +362,7 @@ func _al_rest_completado(clave: String, datos: Variant) -> void:
 		_catalogo[seccion] = filas
 		_catalogo_pendiente = maxi(_catalogo_pendiente - 1, 0)
 		if _catalogo_pendiente == 0:
+			_catalogo_en_carga = false
 			catalogo_cargado.emit(_catalogo.duplicate(true))
 		return
 
@@ -384,6 +398,7 @@ func _error_solicitud(clave: String, mensaje: String) -> void:
 	if clave.begins_with("catalogo:"):
 		_catalogo_pendiente = maxi(_catalogo_pendiente - 1, 0)
 		if _catalogo_pendiente == 0:
+			_catalogo_en_carga = false
 			error_repositorio.emit("No se pudo completar la carga del catálogo de Dones: " + mensaje)
 			return
 	if clave.begins_with("estado:"):
