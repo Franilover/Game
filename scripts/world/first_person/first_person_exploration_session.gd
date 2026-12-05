@@ -163,7 +163,7 @@ func salir() -> void:
 	_camara_2d = null
 	_interaccion = null
 	_input_router = null
-	Events.notification_pushed.emit("Has regresado al Centro de Expediciones.")
+	Events.notification_pushed.emit("Has regresado al lugar desde el que entraste.")
 
 
 func _suspender_subarbol(raiz: Node) -> Array[Dictionary]:
