@@ -230,3 +230,10 @@ Una carpeta debe existir porque ayuda a responder inmediatamente:
 "¿Qué tipo de cosa vive aquí?"
 
 Si la respuesta es solamente "porque en arquitectura sonaba bien", la carpeta debe desaparecer.
+
+
+### Extracción aplicada: variantes por personalidad y relación
+
+Se creó `scripts/gameplay/dialogue/dialogue_personality_resolver.gd` como servicio `RefCounted` sin estado. Recibe el servicio social, el NPC y las variantes narrativas de la línea; aplica los mismos umbrales, pesos, desempate estable y prioridad de texto de relación que antes estaban dentro de `DialogueSystem`. El controlador conserva `_resolver_texto_por_personalidad()` como fachada para no alterar sus puntos de llamada.
+
+La extracción no modifica los datos de personalidad, las relaciones persistidas ni el contenido narrativo. La variante usada sigue siendo la que llega en cada línea/opción desde los datos ya cargados.
