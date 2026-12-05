@@ -85,6 +85,7 @@ La estructura objetivo parte de la organización existente. No implica crear tod
 │   │   └── assets/
 │   ├── state/               # Estado runtime y serializable
 │   ├── ui/                  # Controladores de presentación
+│   │   ├── admin/              # Herramientas de administración del jugador y el inventario
 │   │   ├── character_creation/ # Controlador del formulario de personaje
 │   │   ├── crafting/           # Controlador de la interfaz de fabricación
 │   │   ├── dones/              # Selector, quickbar y panel administrativo de Dones
@@ -210,7 +211,7 @@ Los componentes NPC que permanecen en `gameplay` y `ui` siguen ubicados por resp
 - El administrador de servidores comunitarios y su `.uid` pasaron a `scripts/ui/multiplayer/`, con su escena en `scenes/ui/multiplayer/`; se actualizó el preload del menú de inicio y la referencia de script de la escena, conservando el UID original.
 - El menú radial de Eterium y su `.uid` pasaron a `scripts/ui/eterium/`, con su escena en `scenes/ui/eterium/`; se actualizaron `main.gd` y las dos previews que lo instancian, conservando el UID original.
 - El laboratorio de investigación y su `.uid` pasaron a `scripts/ui/research_lab/`, con su escena en `scenes/ui/research_lab/`; se actualizó la referencia de Torres, conservando el UID original.
-- Los controladores del mapa, relaciones y administración de inventario, junto con sus `.uid`, pasaron a `scripts/ui/inventory/`; se actualizaron la escena de inventario y su prueba de scroll, conservando los UID originales.
+- Los controladores del mapa y relaciones, junto con sus `.uid`, pasaron a `scripts/ui/inventory/`; los controladores de administración del jugador y del inventario se agruparon en `scripts/ui/admin/`. Se actualizaron la escena principal, la escena de inventario y la prueba de scroll, conservando los UID originales.
 - Los controladores del centro de Historia, navegación y la introducción de Reserva Carmesí, junto con sus `.uid`, pasaron a `scripts/ui/story/`; se actualizaron las escenas narrativas, conservando los UID originales.
 
 ## 6. Orden de migración
