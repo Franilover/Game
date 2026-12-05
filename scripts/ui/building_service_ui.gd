@@ -6,7 +6,7 @@ const MENU_LAYOUT = preload("res://scripts/ui/menu_layout.gd")
 const MENU_MOTION = preload("res://scripts/ui/menu_motion.gd")
 const ITEM_ICON_RESOLVER = preload("res://scripts/ui/item_icon_resolver.gd")
 const BARRACKS_TRAINING_SCRIPT = preload("res://scripts/gameplay/barracks_training_session.gd")
-const ENCYCLOPEDIA_UI_SCRIPT = preload("res://scripts/ui/encyclopedia.gd")
+const ENCYCLOPEDIA_UI_SCRIPT = preload("res://scripts/ui/garumis/encyclopedia.gd")
 
 const ITEM_MADERA := "768a51e5-e34b-4f11-92e7-a6e7dd3bf55c"
 const ITEM_PIEDRA_MEDIANA := "0117d138-51ff-4b1b-a317-f8318bf161fa"

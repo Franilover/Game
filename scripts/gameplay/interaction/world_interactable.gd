@@ -3,7 +3,7 @@ class_name WorldInteractable
 ## Interacción reutilizable para muebles y objetos del mundo.
 ## Los objetos solo declaran su tipo; el HUD y la ejecución son compartidos.
 
-const CHEST_UI_SCRIPT = preload("res://scripts/ui/hogar_chest_inventory.gd")
+const CHEST_UI_SCRIPT = preload("res://scripts/ui/inventory/hogar_chest_inventory.gd")
 const CALENDAR_PANEL_SCRIPT = preload("res://scripts/ui/world_calendar_panel.gd")
 
 enum ActionType { CHEST, BED, CALENDAR }
