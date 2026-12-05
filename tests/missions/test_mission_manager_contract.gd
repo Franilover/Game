@@ -1,6 +1,6 @@
 extends Node
 
-const MissionManagerScript = preload("res://scripts/gameplay/mission_manager.gd")
+const MissionManagerScript = preload("res://scripts/gameplay/missions/mission_manager.gd")
 
 
 func _ready() -> void:

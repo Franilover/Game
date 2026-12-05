@@ -1,9 +1,9 @@
 extends Node
 
-const MindScript = preload("res://scripts/gameplay/social/npc_mind.gd")
+const MindScript = preload("res://scripts/gameplay/npc_mind.gd")
 const ScheduleScript = preload("res://scripts/world/npc/npc_schedule_system.gd")
 const Rules = preload("res://scripts/world/npc/npc_schedule_rules.gd")
-const RelationshipScript = preload("res://scripts/gameplay/social/relationship_system.gd")
+const RelationshipScript = preload("res://scripts/gameplay/relationship_system.gd")
 const VoiceProfileScript = preload("res://scripts/gameplay/npc_voice_profile.gd")
 
 

@@ -215,6 +215,8 @@ Los componentes NPC que permanecen en `gameplay` y `ui` siguen ubicados por resp
 - Los controladores del mapa y relaciones, junto con sus `.uid`, pasaron a `scripts/ui/inventory/`; los controladores de administración del jugador y del inventario se agruparon en `scripts/ui/admin/`. Se actualizaron la escena principal, la escena de inventario y la prueba de scroll, conservando los UID originales.
 - Los controladores del centro de Historia, navegación y la introducción de Reserva Carmesí, junto con sus `.uid`, pasaron a `scripts/ui/story/`; se actualizaron las escenas narrativas, conservando los UID originales.
 - `npc_mind.gd` y `relationship_system.gd`, junto con sus `.uid`, se agruparon en `scripts/gameplay/social/`; se actualizaron los autoloads de `project.godot` y los preloads de `tests/persistence/test_npc_mind_core.gd`, conservando ambos UID y sin alterar la lógica social.
+- `mission_manager.gd` y su `.uid` se agruparon en `scripts/gameplay/missions/`; se actualizó el autoload `MissionManager` y su prueba de contrato.
+- `ium_manager.gd` y su `.uid` se agruparon en `scripts/gameplay/ium/`; se actualizó su referencia serializada en `scenes/world/main.tscn`.
 - Las interfaces de tiendas y mercado de NPC, junto con sus `.uid`, se agruparon en `scripts/ui/commerce/`. Los controladores de servicios de edificios y Archivo Real, junto con sus `.uid`, pasaron a `scripts/ui/services/`; se actualizaron los preloads de Torres y se conservaron los UID originales.
 
 ## 6. Orden de migración
