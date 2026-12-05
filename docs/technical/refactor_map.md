@@ -81,39 +81,48 @@ Se consolidaron en:
 
 ## Gameplay
 
-La organización actual es:
-
 ```
 scripts/gameplay/
-├── combat/
-├── inventory/
-├── player/
-└── sistemas jugables compartidos
+├── combat/       # resolución, control y ciclo temporal del combate
+├── cutscenes/    # dirección y secuencias narrativas
+├── dialogue/     # diálogo y perfiles de voz
+├── dones/        # reglas y efectos de Dones
+├── interaction/  # interacción contextual con el mundo
+├── inventory/    # runtime y control del inventario
+├── ium/          # gestión runtime de IUMs
+├── missions/     # gestión de misiones
+├── player/       # acciones, movimiento y Eterium del jugador
+└── social/       # mente NPC y relaciones
 ```
 
-Hay una excepción importante: el runtime nuevo de Eterium del jugador está en `gameplay/player/`.
+Los servicios que comparten una responsabilidad jugable permanecen agrupados; no se crea una carpeta por clase. La sesión de entrenamiento de barracas sigue en la raíz de gameplay porque es un módulo aislado y no justifica otra carpeta.
 
-El runtime antiguo duplicado fue eliminado.
 
 ## World
 
 ```
 scripts/world/
 ├── main.gd
+├── world_context.gd
 ├── world_data.gd
 ├── world_generator.gd
 ├── world_streamer.gd
 ├── world_terrain.gd
 ├── world_terrain_areas.gd
-├── world_terrain_visual.gd
-├── world_entity_spawner.gd
-├── world_decoration.gd
-├── world_prop.gd
-├── world_item.gd
-└── world_atmosphere.gd
+├── zone_manager.gd
+├── climate/       # simulación y presentación climática
+├── entities/      # creación, gestión y spawn de entidades
+├── expeditions/   # servicios de expedición
+├── first_person/  # exploración y componentes de primera persona
+├── interiors/     # lógica de interiores
+├── kingdoms/      # Torres, Froslia y mapas de reino como Reserva Carmesí
+├── npc/           # navegación y simulación de NPC del mundo
+├── procedural/    # generación procedural
+└── render/        # renderizado y visuales del terreno
 ```
 
-No se separa cada archivo en una carpeta propia: todos pertenecen claramente al subsistema World.
+Los coordinadores generales del mundo permanecen en la raíz. Los módulos especializados se agrupan por subsistema; los controladores de mapas propios de un reino viven en `kingdoms/` y conservan sus UID al moverse.
+
 
 ## Scenes
 
