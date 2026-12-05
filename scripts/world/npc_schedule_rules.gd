@@ -370,6 +370,24 @@ static func obtener_desplazamiento_ocio(nombre: String, clave_dia: String, tramo
 	return DESPLAZAMIENTOS_OCIO[indice]
 
 
+## Normaliza la estructura de las opciones de ocio sin consultar el mapa.
+## La existencia de ubicaciones y la navegación se validan en NPCScheduleSystem.
+static func normalizar_opciones_ocio(opciones: Array) -> Array:
+	var normalizadas: Array = []
+	for opcion_variant in opciones:
+		if not opcion_variant is Dictionary:
+			continue
+		var opcion: Dictionary = (opcion_variant as Dictionary).duplicate(true)
+		var actividad := str(opcion.get("id", "")).strip_edges().to_lower()
+		var ubicacion := str(opcion.get("ubicacion_clave", "plaza")).strip_edges().to_lower()
+		if actividad.is_empty():
+			continue
+		opcion["id"] = actividad
+		opcion["ubicacion_clave"] = ubicacion
+		normalizadas.append(opcion)
+	return normalizadas
+
+
 ## Catálogo estático de actividades de ocio disponibles por habitante.
 ## Sólo contiene datos: la selección y validación siguen en NPCScheduleSystem.
 static func obtener_opciones_ocio_npc(nombre: String) -> Dictionary:

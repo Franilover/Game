@@ -25,6 +25,7 @@ func _ready() -> void:
 	_comprobar_satisfaccion_y_eventos(errores)
 	_comprobar_respaldo_castillo(errores)
 	_comprobar_catalogo_ocio(errores)
+	_comprobar_normalizacion_opciones_ocio(errores)
 	_comprobar_desplazamiento_ocio(errores)
 	_comprobar_desplazamiento_evento(errores)
 	_comprobar_turnos_comercio(errores)
@@ -323,6 +324,36 @@ func _comprobar_respaldo_castillo(errores: Array[String]) -> void:
 	if str(despues.get("ubicacion_clave", "")) != "castillo":
 		errores.append("A las 20:00 debe volver el destino del castillo.")
 
+
+
+func _comprobar_normalizacion_opciones_ocio(errores: Array[String]) -> void:
+	var origen: Array = [
+		{"id": "  CONVERSAR_CON_VECINOS ", "necesidades": {"socializacion": 0.9}},
+		{"id": " ", "ubicacion_clave": "plaza"},
+		"opcion_invalida",
+		{"id": "  VISITAR_PLAZA  "}
+	]
+	var normalizadas := Rules.normalizar_opciones_ocio(origen)
+	if normalizadas.size() != 2:
+		errores.append("La normalización debe descartar opciones mal formadas o sin identificador.")
+		return
+	if str(normalizadas[0].get("id", "")) != "conversar_con_vecinos":
+		errores.append("La normalización debe limpiar y convertir el identificador a minúsculas.")
+	if str(normalizadas[0].get("ubicacion_clave", "")) != "plaza":
+		errores.append("Una opción sin destino debe conservar plaza como destino predeterminado.")
+	if str(normalizadas[1].get("ubicacion_clave", "")) != "plaza":
+		errores.append("La normalización debe aplicar plaza cuando no se declara una ubicación.")
+	if str((origen[0] as Dictionary).get("id", "")) != "  CONVERSAR_CON_VECINOS ":
+		errores.append("La normalización no debe modificar el catálogo de origen.")
+	var destino_desconocido := Rules.normalizar_opciones_ocio([
+		{"id": "visitar_un_lugar", "ubicacion_clave": "lugar_que_no_existe"}
+	])
+	if destino_desconocido.size() != 1:
+		errores.append("La normalización pura no debe decidir si una ubicación existe en el mapa.")
+	if not ScheduleSystem.filtrar_opciones_ocio_validas([
+		{"id": "visitar_un_lugar", "ubicacion_clave": "lugar_que_no_existe"}
+	]).is_empty():
+		errores.append("La capa de mundo debe descartar destinos que no existen.")
 
 
 func _comprobar_catalogo_ocio(errores: Array[String]) -> void:

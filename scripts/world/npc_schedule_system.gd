@@ -2040,17 +2040,13 @@ func _marcar_npc_dentro_edificio(npc: Creature, edificio_id: String) -> void:
 ## Descarta opciones mal formadas o con destinos que no existen.
 ## Una ubicación desconocida nunca debe convertirse silenciosamente en la plaza.
 static func filtrar_opciones_ocio_validas(opciones: Array) -> Array:
+	var normalizadas := NPC_SCHEDULE_RULES.normalizar_opciones_ocio(opciones)
 	var validas: Array = []
-	for opcion_variant in opciones:
-		if not opcion_variant is Dictionary:
+	for opcion_variant in normalizadas:
+		var opcion: Dictionary = opcion_variant
+		var ubicacion := str(opcion.get("ubicacion_clave", "plaza"))
+		if not tiene_ubicacion(ubicacion):
 			continue
-		var opcion: Dictionary = (opcion_variant as Dictionary).duplicate(true)
-		var actividad := str(opcion.get("id", "")).strip_edges().to_lower()
-		var ubicacion := str(opcion.get("ubicacion_clave", "plaza")).strip_edges().to_lower()
-		if actividad.is_empty() or not tiene_ubicacion(ubicacion):
-			continue
-		opcion["id"] = actividad
-		opcion["ubicacion_clave"] = ubicacion
 		validas.append(opcion)
 	return validas
 

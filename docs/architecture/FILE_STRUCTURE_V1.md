@@ -167,6 +167,19 @@ Esta fase no rediseña mecánicas, IA, combate, guardado, streaming ni contenido
 
 Este archivo define la convención física de carpetas para la migración. Los documentos de arquitectura describen responsabilidades y dependencias; no deben mantener árboles de carpetas contradictorios. Al cerrar cada lote se actualizan los documentos que dependan de las rutas cambiadas.
 
+### Extracción aplicada: normalización de opciones de ocio
+
+En esta iteración se separó la limpieza estructural de las opciones de ocio de la validación de destinos del mundo.
+
+- `NPCScheduleRules.normalizar_opciones_ocio()` descarta entradas que no sean diccionarios o no tengan identificador, normaliza el identificador y la ubicación, aplica `plaza` como destino predeterminado y duplica los datos para no mutar el catálogo de origen.
+- `NPCScheduleSystem.filtrar_opciones_ocio_validas()` conserva su punto de entrada, delega la normalización y sigue comprobando que cada destino exista en `POSICIONES`.
+- La comprobación de alcanzabilidad permanece en `_filtrar_opciones_ocio_alcanzables()`, donde sí intervienen la posición del NPC, la zona y la malla de navegación.
+- La elección final, memoria de decisiones, necesidades, rasgos, hábitos y resultados de actividad permanecen en la capa de simulación. No se ha trasladado esa lógica ni se han alterado los catálogos.
+
+La prueba `tests/world/test_npc_schedule_rules.gd` cubre normalización, descarte de entradas inválidas, destino predeterminado, no mutación del origen y separación entre normalización pura y existencia real del destino.
+
+**Validación:** cambio publicado; pendiente de ejecución con Godot y de una ejecución asociada de GitHub Actions.
+
 ### Extracción aplicada: preferencias de mobiliario
 
 En el commit `1a4a63c` se trasladó la clasificación de mobiliario por intención de actividad desde `NPCScheduleSystem` a `NPCScheduleRules`.
