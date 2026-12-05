@@ -1,0 +1,25 @@
+[gd_scene load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://scripts/world/first_person/first_person_3d_training_creature.gd" id="1_script"]
+[ext_resource type="Texture2D" path="res://assets/art/creatures/Zlish/Zlish_Idle.png" id="2_sprite"]
+
+[sub_resource type="CapsuleShape3D" id="Capsule_Criatura"]
+radius = 0.34
+height = 1.8
+
+[node name="CriaturaEntrenamiento3D" type="CharacterBody3D"]
+collision_layer = 2
+collision_mask = 1
+script = ExtResource("1_script")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="."]
+position = Vector3(0, 0.9, 0)
+shape = SubResource("Capsule_Criatura")
+
+[node name="Sprite3D" type="Sprite3D" parent="."]
+position = Vector3(0, 0.9, 0)
+texture = ExtResource("2_sprite")
+billboard = 1
+shaded = false
+pixel_size = 0.025
+texture_filter = 0
