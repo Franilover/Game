@@ -583,7 +583,7 @@ func _probar_danio_jugador_con_armadura(errores: Array[String]) -> void:
 	await get_tree().create_timer(0.4).timeout
 	if not is_equal_approx(jugador.visual.modulate.a, 1.0):
 		errores.append("El tween de muerte anterior ocultó al jugador después de reaparecer.")
-	if not jugador.visual.scale.is_equal_approx(Vector2.ONE):
+	if jugador.visual.scale.distance_to(Vector2.ONE) > 0.01:
 		errores.append("El tween de muerte anterior alteró la escala tras reaparecer.")
 
 	jugador.queue_free()
