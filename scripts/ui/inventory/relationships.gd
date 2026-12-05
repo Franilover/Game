@@ -277,7 +277,7 @@ func _actualizar() -> void:
 			_personaje_seleccionado_id = ""
 
 
-func _restaurar_scroll_lista_despues_del_layout(valor: int) -> void:
+func _restaurar_scroll_lista_despues_del_layout(valor: float) -> void:
 	# Esperar al layout y restaurar el desplazamiento propio, sin llamadas nativas.
 	await get_tree().process_frame
 	_actualizar_scroll_manual(float(valor))
