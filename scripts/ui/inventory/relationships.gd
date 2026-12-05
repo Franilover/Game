@@ -105,6 +105,9 @@ func _crear_ui() -> void:
 	_lista_scroll.size_flags_stretch_ratio = 1.35
 	_lista_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	_lista_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
+	# Cambiar de personaje actualiza solo el panel derecho: el contenedor
+	# izquierdo no debe perseguir foco ni reposicionarse por la selección.
+	_lista_scroll.follow_focus = false
 	_lista_scroll.resized.connect(_ajustar_columnas_retratos)
 	contenido.add_child(_lista_scroll)
 
@@ -448,6 +451,10 @@ func _cargar_retrato_cara(asset_key: String, nombre: String, reino: String = "")
 
 
 func _seleccionar(personaje_id: String, nombre: String) -> void:
+	# Conservar la posición exacta de la lista. Algunos cambios de foco/
+	# layout al pulsar una tarjeta pueden desplazar el ScrollContainer.
+	var scroll_vertical_guardado := _lista_scroll.scroll_vertical if is_instance_valid(_lista_scroll) else 0
+	call_deferred("_restaurar_scroll_lista", scroll_vertical_guardado)
 	_personaje_seleccionado_id = personaje_id
 	for boton in _botones:
 		boton.button_pressed = str(boton.get_meta("personaje_id", "")) == personaje_id
