@@ -49,11 +49,13 @@ func configurar(
 	_area.add_child(shape)
 	add_child(_area)
 
-	# El área se centra en el centro visible del sprite, pero solo ella rota
-	# hacia el objetivo. Así el desplazamiento vertical del personaje no gira
-	# junto con la dirección del golpe.
-	_area.position = _obtener_centro_sprite_local(atacante)
-	_area.rotation = direccion.angle()
+	# La instancia del ataque conserva la dirección recibida en su rotación.
+	# Compensamos el centro visual en el espacio local para que el hitbox siga
+	# centrado sobre el sprite sin desplazarlo al rotar alrededor del actor.
+	var angulo := direccion.angle()
+	rotation = angulo
+	_area.position = _obtener_centro_sprite_local(atacante).rotated(-angulo)
+	_area.rotation = 0.0
 	shape.position = Vector2(8.0 + alcance * 0.5, 0.0)
 
 	_area.area_entered.connect(_al_entrar_area)
