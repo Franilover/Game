@@ -26,6 +26,8 @@ var _derrotada: bool = false
 func _ready() -> void:
 	add_to_group("first_person_targets")
 	_origen = global_position
+	if is_instance_valid(sprite):
+		sprite.set_meta("hud_nombre", "Criatura")
 	salud = salud_maxima
 	_gravedad = float(ProjectSettings.get_setting("physics/3d/default_gravity", 9.8))
 	_rng.randomize()
