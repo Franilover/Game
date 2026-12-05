@@ -99,12 +99,30 @@ No se moverá un shader hasta revisar sus referencias en materiales, escenas y r
 
 ### NPC
 
-El comportamiento NPC está distribuido entre `scripts/world` y `scripts/gameplay`. No se moverá en bloque:
-- navegación y ubicación física deben permanecer cerca de los sistemas del mundo;
-- conversación, memoria social y relaciones deben pertenecer a gameplay/personajes según su responsabilidad;
-- horarios y rutinas requieren revisar su relación con navegación, calendario y persistencia.
+El comportamiento NPC está distribuido entre `scripts/world`, `scripts/gameplay` y `scripts/ui`. La auditoría de la rama `work/design-and-architecture` confirmó estas responsabilidades y dependencias:
 
-El destino final se decide archivo por archivo, no por el prefijo `npc_`.
+| Archivo actual | Responsabilidad observada | Dependencias / puntos de entrada | Criterio de ubicación |
+|---|---|---|---|
+| `scripts/gameplay/npc_mind.gd` | Estado mental, necesidades, rasgos, aprendizaje y evaluación de actividades | Autoload `NPCMind` declarado en `project.godot`; usa `GameState` y el guardado runtime | Mantener en gameplay/personajes; cualquier movimiento exige actualizar el autoload |
+| `scripts/gameplay/relationship_system.gd` | Relaciones, recuerdos y reglas sociales | Autoload `RelationshipSystem`; configurado desde `scripts/world/main.gd` mediante repositorio social, GameState y atmósfera | Mantener separado de UI; cualquier movimiento exige actualizar autoload y referencias |
+| `scripts/gameplay/npc_voice_profile.gd` | Adaptación de voz y variantes de intercambios | Preload desde `dialogue_system.gd` y `npc_conversation_system.gd` | Es lógica de expresión; revisar por separado de los datos de diálogo |
+| `scripts/gameplay/dialogue_system.gd` | Presentación y flujo de diálogo con el jugador, acciones, respuestas y tienda contextual | Nodo `Systems/DialogueSystem` de la escena principal; configurado desde `main.gd`; carga UI de tiendas y perfil de voz | Su ubicación actual en gameplay mezcla reglas y presentación; no mover hasta separar responsabilidades o definir un destino único |
+| `scripts/world/npc_navigation_system.gd` | Malla de navegación, geometría y cálculo de rutas | Nodo `Systems/NPCNavigationSystem`; usado por el sistema de horarios | Pertenece a world; candidato a subcarpeta `scripts/world/npc/` junto con sus consumidores |
+| `scripts/world/npc_schedule_rules.gd` | Funciones puras para horarios y validación de días/horas | Preload desde `npc_schedule_system.gd`; el sistema principal también consulta ubicaciones y hogares estáticos | Pertenece a world; revisar por separado qué reglas son código y qué horarios deben venir de Supabase |
+| `scripts/world/npc_schedule_system.gd` | Rutinas, destinos, hogares, coordinación de movimiento y actualización periódica | Nodo `Systems/NPCScheduleSystem`; preload desde `main.gd`; depende de navegación, relaciones, atmósfera y zona | Pertenece a world; no mover sin actualizar escena y preload de main |
+| `scripts/world/npc_conversation_system.gd` | Encuentros ambientales, conversaciones entre NPC y activación de acontecimientos narrativos | Nodo `Systems/NPCConversationSystem`; configurado y conectado desde `main.gd`; usa perfil de voz y relaciones | Responsabilidad mixta world/social; mantener aislado hasta definir el límite entre simulación y contenido |
+| `scripts/ui/relationships.gd` | Vista de relaciones y selección de habitantes | UI; consume `WorldData` y el servicio de relaciones configurado externamente | Debe permanecer en ui; no trasladar reglas sociales a este controlador |
+
+**Dependencias de escena y arranque confirmadas:**
+- `project.godot` registra `RelationshipSystem` y `NPCMind` como autoloads con rutas explícitas.
+- `scripts/world/main.gd` obtiene los nodos `Systems/NPCScheduleSystem`, `Systems/NPCNavigationSystem`, `Systems/NPCConversationSystem` y `Systems/DialogueSystem`.
+- `main.gd` precarga `npc_schedule_system.gd` para consultar hogares y ubicaciones incluso durante la creación y sincronización de NPC.
+- `npc_schedule_system.gd` precarga tanto las reglas de horario como el script de navegación.
+- El sistema de conversación y el de diálogo precargan el perfil de voz desde gameplay.
+
+**Decisión provisional:** no mover todavía este grupo. Primero hay que inspeccionar la escena principal y sus recursos serializados, inventariar referencias en tests y revisar qué datos de horarios, ubicaciones y expresiones son contenido que debe proceder de Supabase. Las posiciones y hogares que hoy aparecen como constantes en el sistema de horarios no se convertirán automáticamente en canon ni se migrarán a la base de datos como parte de esta reorganización.
+
+El destino final se decide por responsabilidad y dependencias, no por el prefijo `npc_`.
 
 ## 4. Candidatos de auditoría, todavía no autorizados para mover
 
