@@ -55,6 +55,7 @@ La estructura objetivo parte de la organización existente. No implica crear tod
 │   │   ├── hud/               # HUD principal y componentes visuales
 │   │   ├── inventory/        # Panel, ranuras, equipo, hotbar y cofres
 │   │   ├── ium_lab/           # Simulador visual de IUMs
+│   │   └── eterium/           # Menú radial de acciones de Eterium
 │   │   └── menus/             # Menús de arranque, pausa, muerte, reinos y ajustes
 │   └── world/
 │       ├── entities/           # Escenas de objetos y props materializados
@@ -84,6 +85,7 @@ La estructura objetivo parte de la organización existente. No implica crear tod
 │   │   ├── character_creation/ # Controlador del formulario de personaje
 │   │   ├── crafting/           # Controlador de la interfaz de fabricación
 │   │   ├── dones/            # Selector, quickbar y panel administrativo de Dones
+│   │   ├── eterium/           # Menú radial de acciones y habilidades de Eterium
 │   │   ├── garumis/           # Controladores del Garudex y vínculos
 │   │   ├── hud/              # Controlador central del HUD
 │   │   ├── inventory/       # Controladores de inventario y hotbar
@@ -201,6 +203,7 @@ Los componentes NPC que permanecen en `gameplay` y `ui` siguen ubicados por resp
 - `README.txt` y `docs/Estado` se archivaron en `docs/technical/` con una advertencia histórica; se añadió un `README.md` actual en la raíz.
 - `ium_lab.tscn` pasó a `scenes/ui/ium_lab/` y su controlador junto con el `.uid` a `scripts/ui/ium_lab/`; se actualizó la referencia serializada en `scenes/world/main.tscn`, conservando el UID `uid://ium_lab_gd`.
 - El administrador de servidores comunitarios y su `.uid` pasaron a `scripts/ui/multiplayer/`, con su escena en `scenes/ui/multiplayer/`; se actualizó el preload del menú de inicio y la referencia de script de la escena, conservando el UID original.
+- El menú radial de Eterium y su `.uid` pasaron a `scripts/ui/eterium/`, con su escena en `scenes/ui/eterium/`; se actualizaron `main.gd` y las dos previews que lo instancian, conservando el UID original.
 
 ## 6. Orden de migración
 

@@ -2279,7 +2279,7 @@ func _obtener_escena_criatura() -> PackedScene:
 func _obtener_escena_menu_radial() -> PackedScene:
 	if _eterium_radial_menu_scene == null:
 		var inicio_ms := Time.get_ticks_msec()
-		_eterium_radial_menu_scene = load("res://scenes/ui/eterium_radial_menu.tscn") as PackedScene
+		_eterium_radial_menu_scene = load("res://scenes/ui/eterium/eterium_radial_menu.tscn") as PackedScene
 		print("Main: menú radial cargado bajo demanda | ", Time.get_ticks_msec() - inicio_ms, " ms")
 	return _eterium_radial_menu_scene
 

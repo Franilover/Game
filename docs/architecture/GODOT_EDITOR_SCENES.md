@@ -19,7 +19,7 @@ Para ejecutar una vista previa, abre la escena y pulsa **F6** (Ejecutar escena a
 - Criaturas: `scenes/creatures/` (una escena por sprite disponible).
 - Garumis: `scenes/garumis/`.
 - Objetos del mundo: `scenes/world/entities/world_item.tscn` define el icono y la etiqueta de interacción; `scenes/world/entities/world_prop.tscn` contiene el nodo `Sprite` que recibe la textura y transformaciones de `props_game`. Ambas escenas conservan sus datos y lógica de interacción en los scripts. La textura incluida en `world_item.tscn` es solo una referencia visual de editor y se reemplaza al configurar el objeto real.
-- Componentes UI: `scenes/ui/mobile/mobile_controls.tscn` define los controles táctiles que instancia el HUD. `scenes/ui/inventory/` contiene el panel, los grupos, las ranuras y el equipo; `scenes/ui/hud/` contiene el HUD principal y sus paneles de misiones, interacción, avisos, calendario, dash, vínculos Garumi y selección de manos. `scenes/ui/eterium_radial_menu.tscn` permanece en la raíz de UI.
+- Componentes UI: `scenes/ui/mobile/mobile_controls.tscn` define los controles táctiles que instancia el HUD. `scenes/ui/inventory/` contiene el panel, los grupos, las ranuras y el equipo; `scenes/ui/hud/` contiene el HUD principal y sus paneles de misiones, interacción, avisos, calendario, dash, vínculos Garumi y selección de manos. `scenes/ui/eterium/eterium_radial_menu.tscn` contiene el menú radial de Eterium.
 
 ## Cómo se relacionan con el runtime
 

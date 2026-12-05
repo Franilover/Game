@@ -1,6 +1,6 @@
 [gd_scene load_steps=3 format=3]
 
-[ext_resource type="Script" path="res://scripts/ui/eterium_radial_menu.gd" id="1_script"]
+[ext_resource type="Script" path="res://scripts/ui/eterium/eterium_radial_menu.gd" id="1_script"]
 
 [node name="EteriumRadialMenu" type="Control"]
 script = ExtResource("1_script")
