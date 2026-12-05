@@ -3,15 +3,15 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://ghyhclq4bj3v"
-path="res://.godot/imported/input_frame.png-2692ddab1d8cd4d9c5f7f7f5fd6335ea.ctex"
+path="res://.godot/imported/input_frame.png-c2333dbf396821c74c8898b77a866df3.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/art/kingdom/Froslia/UI/input_frame.png"
-dest_files=["res://.godot/imported/input_frame.png-2692ddab1d8cd4d9c5f7f7f5fd6335ea.ctex"]
+source_file="res://assets/art/UI/Menus/Froslia/input_frame.png"
+dest_files=["res://.godot/imported/input_frame.png-c2333dbf396821c74c8898b77a866df3.ctex"]
 
 [params]
 

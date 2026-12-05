@@ -3,15 +3,15 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://na65ydrsc2o7"
-path="res://.godot/imported/button_disabled.png-3f864938ad582d7772fcfd52d88c9e2d.ctex"
+path="res://.godot/imported/button_disabled.png-5e76ef32f3c858e96efa0ded332c368d.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/art/kingdom/Froslia/UI/button_disabled.png"
-dest_files=["res://.godot/imported/button_disabled.png-3f864938ad582d7772fcfd52d88c9e2d.ctex"]
+source_file="res://assets/art/UI/Menus/Froslia/button_disabled.png"
+dest_files=["res://.godot/imported/button_disabled.png-5e76ef32f3c858e96efa0ded332c368d.ctex"]
 
 [params]
 
