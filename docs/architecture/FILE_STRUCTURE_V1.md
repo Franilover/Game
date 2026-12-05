@@ -55,7 +55,7 @@ La estructura objetivo parte de la organización existente. No implica crear tod
 │   │   ├── hud/               # HUD principal y componentes visuales
 │   │   ├── inventory/        # Panel, ranuras, equipo, hotbar y cofres
 │   │   ├── ium_lab/           # Simulador visual de IUMs
-│   │   └── eterium/           # Menú radial de acciones de Eterium
+│   │   ├── eterium/           # Menú radial de acciones de Eterium
 │   │   └── menus/             # Menús de arranque, pausa, muerte, reinos y ajustes
 │   └── world/
 │       ├── entities/           # Escenas de objetos y props materializados
