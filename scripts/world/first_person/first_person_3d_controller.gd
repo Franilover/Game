@@ -8,7 +8,10 @@ class_name FirstPerson3DController
 @export_range(0.0005, 0.01, 0.0005) var sensibilidad: float = 0.002
 @export_range(40.0, 100.0, 1.0) var limite_vertical: float = 85.0
 @export var capturar_raton_al_iniciar: bool = true
-@export_range(3.0, 8.0, 0.1) var fuerza_salto: float = 5.2
+@export_range(3.0, 8.0, 0.1) var fuerza_salto: float = 5.8
+@export_range(1.0, 2.5, 0.05) var multiplicador_gravedad: float = 1.7
+@export_range(1.0, 1.8, 0.05) var multiplicador_caida: float = 1.25
+@export_range(10.0, 40.0, 1.0) var velocidad_caida_maxima: float = 22.0
 @export_range(0.0, 0.2, 0.01) var tolerancia_borde: float = 0.1
 @export_range(0.0, 0.2, 0.01) var buffer_salto: float = 0.12
 
@@ -31,7 +34,7 @@ var _gravedad: float = 9.8
 
 
 func _ready() -> void:
-	_gravedad = float(ProjectSettings.get_setting("physics/3d/default_gravity", 9.8))
+	_gravedad = float(ProjectSettings.get_setting("physics/3d/default_gravity", 9.8)) * multiplicador_gravedad
 	if camara == null:
 		push_error("FirstPerson3DController: falta Camera3D como hija directa.")
 		return
@@ -123,9 +126,14 @@ func _physics_process(delta: float) -> void:
 
 	if is_on_floor():
 		_tiempo_desde_suelo = tolerancia_borde
+		if velocity.y < 0.0:
+			velocity.y = 0.0
 	else:
 		_tiempo_desde_suelo = maxf(_tiempo_desde_suelo - delta, 0.0)
-		velocity.y -= _gravedad * delta
+		var aceleracion_vertical := _gravedad
+		if velocity.y < 0.0:
+			aceleracion_vertical *= multiplicador_caida
+		velocity.y = maxf(velocity.y - aceleracion_vertical * delta, -velocidad_caida_maxima)
 
 	if _hay_interfaz_abierta():
 		velocity.x = move_toward(velocity.x, 0.0, velocidad * 8.0 * delta)
