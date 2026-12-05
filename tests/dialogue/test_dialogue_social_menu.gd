@@ -187,7 +187,7 @@ func _run() -> void:
 	var lineas_historia: Array = datos_historia.get("lineas", [])
 	if lineas_historia.size() != 2:
 		errores.append("La historia no se convirtió en una secuencia completa de diálogo compartido.")
-	elif str(lineas_historia[0].get("hablante", "")) != "Mara" or str(lineas_historia[1].get("hablante", "")) != "ivo":
+	elif str(lineas_historia[0].get("hablante", "")) != "Mara" or str(lineas_historia[1].get("hablante", "")) != "Ivo":
 		errores.append("La conversión de historia no conservó los hablantes de cada intervención.")
 	if str(datos_historia.get("fondo", "")) != "res://assets/art/backgrounds/historia_test.png":
 		errores.append("La conversión de historia perdió la referencia opcional a su imagen de fondo.")
@@ -440,7 +440,7 @@ func _run() -> void:
 	var preocupacion_mara := str(dialogo._crear_opcion_preocupacion_social().get("respuesta", ""))
 	if not dia_mara.contains("No suelo quedarme mucho rato fuera"):
 		errores.append("Mara recibió una respuesta sobre su día que no refleja su preferencia por la tranquilidad.")
-	if not preocupacion_mara.contains("necesito ir despacio"):
+	if not preocupacion_mara.contains("Prefiero no hablar mucho de eso"):
 		errores.append("Mara recibió una respuesta sobre sus preocupaciones que no respeta su ritmo para confiar.")
 	npc.nombre_individual = "Ivo"
 	var dia_ivo := str(dialogo._crear_opcion_dia_social().get("respuesta", ""))
@@ -454,7 +454,7 @@ func _run() -> void:
 	var preocupacion_nima := str(dialogo._crear_opcion_preocupacion_social().get("respuesta", ""))
 	if not dia_nima.contains("fenómenos Oris"):
 		errores.append("La respuesta de Nima sobre su día no refleja su investigación Oris.")
-	if not preocupacion_nima.contains("dejar de lado a mis amigos"):
+	if not preocupacion_nima.contains("dejando de lado a mis amigos"):
 		errores.append("La respuesta de Nima sobre sus preocupaciones no refleja su esfuerzo por equilibrar investigación y amistades.")
 	npc.nombre_individual = "Bruna"
 
@@ -476,6 +476,9 @@ func _run() -> void:
 	var despedida_caminando := dialogo._obtener_reaccion_despedida_rutina()
 	if not despedida_caminando.contains("Voy a seguir hacia la plaza"):
 		errores.append("La despedida de un NPC que camina no reconoce que sólo está desplazándose.")
+	# Aislar el fixture local del catálogo canónico durante esta prueba.
+	var world_data_dialogo_original := npc._world_data_dependency
+	npc._world_data_dependency = null
 	# La despedida dirigida al jugador procede de dialogo_game.respuestas_rutina.
 	npc.datos["dialogo"] = {
 		"respuestas_rutina": {
@@ -553,6 +556,7 @@ func _run() -> void:
 			frase_despedida_edificio = str((respuesta_variant as Dictionary).get("jugador", ""))
 	if not frase_despedida_edificio.contains("por aquí"):
 		errores.append("La despedida del jugador no utiliza la variante interior definida en los datos del diálogo.")
+	npc._world_data_dependency = world_data_dialogo_original
 
 	# Las opciones sociales no deben presentar caminar o pasear como trabajo.
 	npc.nombre_individual = "Bruna"
