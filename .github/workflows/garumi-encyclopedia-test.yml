@@ -4,8 +4,8 @@ on:
   push:
     branches: [main, "feat/garumi-bond-combat", "work/design-and-architecture"]
     paths:
-      - "scripts/ui/encyclopedia.gd"
       - "scripts/ui/inventory/**"
+      - "scripts/ui/garumis/**"
       - "scenes/ui/inventory.tscn"
       - "tests/ui/**"
       - "scripts/creatures/garumi_brain.gd"
@@ -17,8 +17,8 @@ on:
   pull_request:
     branches: [main]
     paths:
-      - "scripts/ui/encyclopedia.gd"
       - "scripts/ui/inventory/**"
+      - "scripts/ui/garumis/**"
       - "scenes/ui/inventory.tscn"
       - "tests/ui/**"
       - "scripts/creatures/garumi_brain.gd"

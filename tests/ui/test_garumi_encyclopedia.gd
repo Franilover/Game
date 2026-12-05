@@ -1,7 +1,7 @@
 extends Node
 
-const INVENTORY_SCENE: PackedScene = preload("res://scenes/ui/inventory.tscn")
-const GARUMI_HUB_SCENE: PackedScene = preload("res://scenes/ui/garumi_hub.tscn")
+const INVENTORY_SCENE: PackedScene = preload("res://scenes/ui/inventory/inventory.tscn")
+const GARUMI_HUB_SCENE: PackedScene = preload("res://scenes/ui/garumis/garumi_hub.tscn")
 
 var _failed: bool = false
 
@@ -48,7 +48,7 @@ func _run() -> void:
 		{"tipo_registro": "especie", "entidad_id": "varum-descendiente-test", "nombre": "Varumin", "original_id": "varum-test-id", "nombre_original": "Varum", "letra_original": "V", "estado_documentacion": "canon", "numero_global": 2}
 	]
 	var garudex := Control.new()
-	garudex.set_script(load("res://scripts/ui/encyclopedia.gd"))
+	garudex.set_script(load("res://scripts/ui/garumis/encyclopedia.gd"))
 	garudex.set("solo_garumis", true)
 	add_child(garudex)
 	await get_tree().process_frame

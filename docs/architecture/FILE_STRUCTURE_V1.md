@@ -51,6 +51,7 @@ La estructura objetivo parte de la organización existente. No implica crear tod
 │   ├── ui/
 │   │   ├── character_creation/ # Formulario y preview de apariencia
 │   │   ├── crafting/           # Fabricación y panel de recetas
+│   │   ├── garumis/            # Enciclopedia y centro de vínculo de Garumis
 │   │   ├── hud/               # HUD principal y componentes visuales
 │   │   ├── inventory/        # Panel, ranuras, equipo, hotbar y cofres
 │   │   └── menus/             # Menús de arranque, pausa, muerte, reinos y ajustes
@@ -82,6 +83,7 @@ La estructura objetivo parte de la organización existente. No implica crear tod
 │   │   ├── character_creation/ # Controlador del formulario de personaje
 │   │   ├── crafting/           # Controlador de la interfaz de fabricación
 │   │   ├── dones/            # Selector, quickbar y panel administrativo de Dones
+│   │   ├── garumis/           # Controladores del Garudex y vínculos
 │   │   ├── hud/              # Controlador central del HUD
 │   │   ├── inventory/       # Controladores de inventario y hotbar
 │   │   └── menus/            # Controladores de pantallas de menú
