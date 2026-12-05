@@ -21,7 +21,7 @@
 [ext_resource type="Script" uid="uid://urg1oxf82mu0" path="res://scripts/gameplay/combat/combat_system.gd" id="8_combat"]
 [ext_resource type="Script" path="res://scripts/gameplay/dialogue/dialogue_system.gd" id="12_dialogue"]
 [ext_resource type="Script" path="res://scripts/gameplay/ium/ium_manager.gd" id="13_ium"]
-[ext_resource type="Script" path="res://scripts/core/ium_repository.gd" id="23_ium_repository"]
+[ext_resource type="Script" path="res://scripts/infrastructure/ium_repository.gd" id="23_ium_repository"]
 [ext_resource type="PackedScene" path="res://scenes/ui/ium_lab/ium_lab.tscn" id="14_ium_lab"]
 [ext_resource type="Script" uid="uid://dtcec1crglqak" path="res://scripts/dev/admin_console.gd" id="9_admin"]
 [ext_resource type="PackedScene" path="res://scenes/ui/menus/pause_menu.tscn" id="10_pause"]
