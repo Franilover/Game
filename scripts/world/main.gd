@@ -80,7 +80,7 @@ const HABITANTES_LOCALES: Array[Dictionary] = [
 		]
 	}
 ]
-const CUTSCENE_DIRECTOR_SCRIPT = preload("res://scripts/gameplay/cutscene_director.gd")
+const CUTSCENE_DIRECTOR_SCRIPT = preload("res://scripts/gameplay/cutscenes/cutscene_director.gd")
 
 # Perfiles visuales locales por zona. Para habilitar uno en Aventura en el futuro,
 # basta con añadir aquí su clave de zona sin alterar el sistema climático global.

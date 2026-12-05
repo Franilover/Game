@@ -56,6 +56,7 @@ La estructura objetivo parte de la organización existente. No implica crear tod
 │   ├── dev/                 # Debug, profiling y herramientas de desarrollo
 │   ├── gameplay/            # Reglas jugables
 │   │   ├── combat/
+│   │   ├── cutscenes/          # Director y recursos de secuencia narrativa
 │   │   ├── dones/
 │   │   ├── interaction/
 │   │   ├── inventory/
@@ -158,6 +159,7 @@ El destino final se decide por responsabilidad y dependencias, no por el prefijo
 - `hogar_zone.gd` y `hogar_interior.gd`, junto con sus `.uid`, se agruparon en `scripts/world/interiors/`; se actualizaron las referencias de `scenes/world/hogar.tscn` y `tests/world/test_hogar_calendar_furniture.gd`.
 - Los seis controladores de exploración en primera persona se agruparon en `scripts/world/first_person/`, y las seis escenas que forman ese conjunto en `scenes/world/first_person/`; se actualizaron referencias de escenas demo, componentes y sesión, conservando los UID de scripts.
 - `casa_prueba.gd`, una herramienta temporal de comprobación visual, se trasladó a `scripts/dev/` y `mundo_abierto.tscn` actualiza su referencia.
+- `cutscene_director.gd` y `cutscene_sequence.gd`, junto con sus `.uid`, se agruparon en `scripts/gameplay/cutscenes/`; se actualizaron `main.gd`, los cuatro recursos de secuencia y los filtros del workflow.
 - `world_atmosphere.gd`, `world_climate_system.gd` y `world_climate_visuals.gd`, junto con sus `.uid`, se agruparon en `scripts/world/climate/`; se actualizaron sus recursos externos en `scenes/world/main.tscn` y los preloads de `tests/world/test_world_climate_system.gd`.
 - `world_entity_factory.gd`, `world_entity_manager.gd`, `world_entity_spawner.gd`, `world_spawn_rules.gd`, `world_prop.gd` y `world_item.gd`, junto con sus `.uid`, se agruparon en `scripts/world/entities/`. Las escenas `world_prop.tscn` y `world_item.tscn` se agruparon en `scenes/world/entities/`; se actualizaron `mundo_abierto.tscn`, `GarliaWorldItems`, `WorldEntityFactory` y las pruebas que cargaban los scripts por ruta.
 - El componente de colocación manual de criaturas y su escena de editor se trasladaron a `scripts/creatures/creature_placement.gd` y `scenes/creatures/creature_placement.tscn`, conservando el UID del script.
