@@ -46,8 +46,9 @@ La estructura objetivo parte de la organización existente. No implica crear tod
 │   ├── story/
 │   ├── ui/
 │   └── world/
-│       ├── kingdoms/
-│       └── expeditions/
+│       ├── expeditions/
+│       ├── first_person/      # Escenas y componentes de exploración 2.5D/3D
+│       └── kingdoms/
 ├── scripts/
 │   ├── characters/          # Entidades y presentación/comportamiento del personaje
 │   ├── creatures/           # Criaturas y su comportamiento
@@ -60,6 +61,9 @@ La estructura objetivo parte de la organización existente. No implica crear tod
 │   │   ├── inventory/
 │   │   └── player/
 │   ├── infrastructure/      # Supabase, autenticación, red y persistencia
+│   ├── shared/               # Utilidades transversales usadas por varios dominios
+│   │   ├── animation/
+│   │   └── assets/
 │   ├── state/               # Estado runtime y serializable
 │   ├── ui/                  # Controladores de presentación
 │   └── world/               # Mundo, terreno, streaming, navegación y generación
@@ -80,15 +84,15 @@ La estructura objetivo parte de la organización existente. No implica crear tod
 
 ### Scripts
 
-Se conserva la división actual entre `characters`, `creatures`, `core`, `dev`, `gameplay`, `infrastructure`, `state`, `ui` y `world`.
+Se conserva la división actual entre `characters`, `creatures`, `core`, `dev`, `gameplay`, `infrastructure`, `shared`, `state`, `ui` y `world`.
 
-No se crea una carpeta física `domain` ni una carpeta genérica `systems`. El concepto de dominio se expresa mediante las carpetas que ya describen la responsabilidad real.
+No se crea una carpeta física `domain` ni una carpeta genérica `systems`. El concepto de dominio se expresa mediante las carpetas que ya describen la responsabilidad real. `shared/` queda reservado para utilidades transversales concretas, como el controlador de animación de sprites y la biblioteca de recursos; no debe convertirse en un depósito de código sin ubicación definida.
 
 Las subcarpetas se crean cuando hay un grupo de archivos relacionado. No se debe anidar un archivo aislado sólo para que el árbol parezca uniforme.
 
 ### Scenes
 
-Las escenas se agrupan por tipo de escena. Los reinos están en `scenes/world/kingdoms/` y las expediciones en `scenes/world/expeditions/`. Los movimientos conservaron los UID presentes y actualizaron las referencias explícitas de runtime, herramientas, pruebas, CI y documentación.
+Las escenas se agrupan por tipo de escena. Los reinos están en `scenes/world/kingdoms/`, las expediciones en `scenes/world/expeditions/` y el conjunto 2.5D/3D en `scenes/world/first_person/`. Los movimientos conservaron los UID presentes y actualizaron las referencias explícitas de runtime, herramientas, pruebas, CI y documentación.
 
 Garumis mantienen su categoría separada de criaturas mientras su modelo de interacción y naturaleza de juego siga siendo distinto.
 
