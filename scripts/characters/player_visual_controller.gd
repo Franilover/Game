@@ -245,15 +245,46 @@ func _actualizar_sprite_direccional(estado: int, direccion: Vector2) -> void:
 
 ## Perfil lateral usado por Saltus. Solo cambia la pose y el espejo:
 ## la misma skin, prendas y equipo siguen siendo los del personaje principal.
-func actualizar_presentacion_plataforma(direccion_horizontal: float, en_movimiento: bool) -> void:
+func actualizar_presentacion_plataforma(
+	delta: float,
+	direccion_horizontal: float,
+	en_movimiento: bool
+) -> void:
 	if not is_instance_valid(sprite):
 		return
 	if absf(direccion_horizontal) > 0.05:
 		facing = Vector2(signf(direccion_horizontal), 0.0)
 	elif absf(facing.x) < 0.5:
 		facing = Vector2.RIGHT
-	sprite.texture = sprite_walk_left if en_movimiento and sprite_walk_left != null else sprite_idle
-	sprite.flip_h = facing.x > 0.0
+
+	# Saltus usa el spritesheet lateral de seis cuadros, igual que el resto
+	# del controlador visual. No debe quedarse en el PNG estático walk_left.
+	if en_movimiento and sprite_walk_side_sheet != null:
+		if not _walk_front_activo or sprite.texture != sprite_walk_side_sheet:
+			_walk_front_activo = true
+			_walk_front_frame = 0
+			_walk_front_timer = 0.0
+			sprite.texture = sprite_walk_side_sheet
+			sprite.region_enabled = true
+			_actualizar_region_frontal()
+		_establecer_capas_personaje_visibles(false)
+		sprite.flip_h = facing.x > 0.0
+		_walk_front_timer += maxf(delta, 0.0)
+		var duracion_frame := 1.0 / WALK_FRONT_FPS
+		while _walk_front_timer >= duracion_frame:
+			_walk_front_timer -= duracion_frame
+			_walk_front_frame = (_walk_front_frame + 1) % WALK_FRONT_FRAME_COUNT
+			_actualizar_region_frontal()
+	else:
+		if _walk_front_activo:
+			_walk_front_activo = false
+			_walk_front_frame = 0
+			_walk_front_timer = 0.0
+			sprite.region_enabled = false
+			_establecer_capas_personaje_visibles(true)
+		sprite.texture = sprite_idle
+		sprite.flip_h = facing.x > 0.0
+
 	CHARACTER_APPEARANCE_SCRIPT.actualizar_cabello_direccion(visual, facing)
 	CHARACTER_APPEARANCE_SCRIPT.sincronizar_capas(visual)
 	_actualizar_posicion_equipo_visual(_obtener_direccion_equipo_render())
