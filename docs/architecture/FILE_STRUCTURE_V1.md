@@ -78,7 +78,10 @@ La estructura objetivo parte de la organización existente. No implica crear tod
 │   │   ├── dones/
 │   │   ├── interaction/
 │   │   ├── inventory/
-│   │   └── player/
+│   │   ├── ium/                 # Gestión runtime de IUMs
+│   │   ├── missions/            # Gestión y persistencia de misiones
+│   │   ├── player/
+│   │   └── social/              # Relaciones y simulación mental de NPC
 │   ├── infrastructure/      # Supabase, autenticación, red y persistencia
 │   ├── shared/               # Utilidades transversales usadas por varios dominios
 │   │   ├── animation/
