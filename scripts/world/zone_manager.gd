@@ -15,6 +15,7 @@ const RESERVA_CARMESI_PATH := "res://scenes/world/reserva_carmesi.tscn"
 const HOGAR_PATH := "res://scenes/world/interiors/hogar.tscn"
 const REINO_TORRES_ESCENA_PATH := "res://scenes/world/kingdoms/reino_torres.tscn"
 const REINO_FROSLIA_ESCENA_PATH := "res://scenes/world/kingdoms/reino_froslia.tscn"
+const FIRST_PERSON_SESSION_SCRIPT: Script = preload("res://scripts/world/first_person/first_person_exploration_session.gd")
 
 const TIPO_REINO_TORRES := "reino_torres"
 const TIPO_MUNDO_ABIERTO := "mundo_abierto"
@@ -31,6 +32,7 @@ var _salida_reino_pendiente: bool = false
 var _entrada_hogar_desde_torres_pendiente: bool = false
 var _retorno_hogar_a_torres_pendiente: bool = false
 var _debug_registrado: bool = false
+var _sesion_exploracion_3d: Node = null
 var _supabase_client: GarliaSupabaseClient = null
 var _jugador_principal_saltus: Node2D = null
 var _saltus_player_visible_previo: bool = true
@@ -749,6 +751,26 @@ func obtener_tipo_actual() -> String:
 
 func obtener_zona_actual() -> Node:
 	return zona_actual
+
+
+## Abre la exploración 3D como una presentación temporal sobre la zona actual.
+## La sesión vive en Main para conservar jugador, inventario y estado del reino.
+func entrar_exploracion_3d() -> bool:
+	if _transicionando or not is_instance_valid(zona_actual):
+		return false
+	if is_instance_valid(_sesion_exploracion_3d):
+		return false
+	var principal := get_tree().current_scene
+	if not is_instance_valid(principal):
+		return false
+	_sesion_exploracion_3d = FIRST_PERSON_SESSION_SCRIPT.new()
+	_sesion_exploracion_3d.name = "FirstPersonExplorationSession"
+	principal.add_child(_sesion_exploracion_3d)
+	var iniciado := bool(_sesion_exploracion_3d.call("iniciar"))
+	if not iniciado:
+		_sesion_exploracion_3d.queue_free()
+		_sesion_exploracion_3d = null
+	return iniciado
 
 
 func entrar_expedicion_bosque() -> void:
