@@ -125,7 +125,7 @@ func _crear_ui() -> void:
 	lista.name = "KingdomGroups"
 	lista.position = Vector2.ZERO
 	lista.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	lista.size_flags_vertical = Control.SIZE_FILL
+	lista.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	lista.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	lista.add_theme_constant_override("separation", 10)
 	_lista_scroll.add_child(lista)
@@ -229,7 +229,7 @@ func _actualizar() -> void:
 		var seccion := PanelContainer.new()
 		seccion.name = "Kingdom_" + clave_reino
 		seccion.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		var fondo_reino: StyleBox = PIXEL_UI_THEME.floating_surface_style()
+		var fondo_reino: StyleBox = PIXEL_UI_THEME.button_surface_style()
 		if fondo_reino != null:
 			seccion.add_theme_stylebox_override("panel", fondo_reino)
 		lista.add_child(seccion)
