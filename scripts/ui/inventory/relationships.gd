@@ -99,6 +99,15 @@ func _crear_ui() -> void:
 	contenido.add_theme_constant_override("separation", 8)
 	columna.add_child(contenido)
 
+	# Mantener la proporción original entre la lista y el panel de detalle.
+	var area_lista := HBoxContainer.new()
+	area_lista.custom_minimum_size = Vector2(190.0, 0.0)
+	area_lista.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	area_lista.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	area_lista.size_flags_stretch_ratio = 1.35
+	area_lista.add_theme_constant_override("separation", 3)
+	contenido.add_child(area_lista)
+
 	# Usar el ScrollContainer nativo, igual que las listas administrativas.
 	# follow_focus desactivado evita que seleccionar un retrato mueva la lista.
 	_lista_scroll = ScrollContainer.new()
@@ -153,10 +162,8 @@ func _crear_ui() -> void:
 func _ajustar_columnas_retratos() -> void:
 	if not is_instance_valid(lista) or not is_instance_valid(_lista_scroll):
 		return
-	# El ancho disponible ya excluye la barra vertical. Mantener una sola
-	# columna en paneles estrechos evita que el GridContainer fuerce scroll
-	# horizontal; en ventanas amplias se aprovecha el espacio hasta seis.
-	var ancho_util := maxi(1, int(_lista_scroll.size.x))
+	# El tamaño del contenido lo limita el viewport nativo, incluida la barra.
+	var ancho_util := maxi(1, int(lista.size.x))
 	var paso := TAMANO_RETRATO.x + float(SEPARACION_RETRATOS)
 	var columnas := clampi(floori(float(ancho_util + SEPARACION_RETRATOS) / paso), 1, 6)
 	for rejilla_variant in lista.find_children("KingdomCharacterGrid", "GridContainer", true, false):
@@ -166,7 +173,7 @@ func _ajustar_columnas_retratos() -> void:
 
 func _actualizar() -> void:
 	# mundo_actualizado también se emite por cambios ajenos al roster.
-	# Evitar reconstrucciones innecesarias; el viewport manual no reacciona al foco.
+	# Evitar reconstrucciones innecesarias; la lista no necesita reconstruirse por cambios ajenos al roster.
 	var personajes: Array[Dictionary] = WorldData.obtener_personajes_game()
 	var firma_nueva := _crear_firma_catalogo_personajes(personajes)
 	if firma_nueva == _firma_catalogo_personajes and not lista.get_children().is_empty():
