@@ -372,18 +372,18 @@ func _crear_panel_aventuras() -> void:
 	scroll.add_child(lista)
 
 	_agregar_seccion_aventuras(lista, "EXPLORACIÓN")
-	_agregar_boton_aventura(lista, "Desconocido 3D", "desconocido_3d", "Entrada a la exploración 3D temporal; F10 permite regresar.")
-	_agregar_boton_aventura(lista, "Expedición del Bosque", "bosque", "Expedición dedicada con retorno al reino de origen.")
-	_agregar_boton_aventura(lista, "Saltus", "saltus", "Expedición de Saltus; conserva el reino y la posición de salida.")
-	_agregar_boton_aventura(lista, "Expedición del Mar", "mar", "Acceso suspendido mientras se rehace la navegación y el agua.", true)
+	_agregar_boton_aventura(lista, "Desconocido 3D", "desconocido_3d")
+	_agregar_boton_aventura(lista, "Expedición del Bosque", "bosque")
+	_agregar_boton_aventura(lista, "Saltus", "saltus")
+	_agregar_boton_aventura(lista, "Expedición del Mar", "mar", true)
 
 	_agregar_seccion_aventuras(lista, "HISTORIA")
-	_agregar_boton_aventura(lista, "Reserva Carmesí", "historia", "Abre directamente la escena de historia para pruebas.")
+	_agregar_boton_aventura(lista, "Reserva Carmesí", "historia")
 
 	_agregar_seccion_aventuras(lista, "MUNDOS Y REINOS")
-	_agregar_boton_aventura(lista, "Mundo Abierto", "mundo_abierto", "Abre el mundo exterior.")
-	_agregar_boton_aventura(lista, "Torres", "torres", "Carga el reino fijo de Torres.")
-	_agregar_boton_aventura(lista, "Froslia", "froslia", "Carga el reino fijo de Froslia.")
+	_agregar_boton_aventura(lista, "Mundo Abierto", "mundo_abierto")
+	_agregar_boton_aventura(lista, "Torres", "torres")
+	_agregar_boton_aventura(lista, "Froslia", "froslia")
 
 	_estado_aventuras_admin = Label.new()
 	_estado_aventuras_admin.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -400,10 +400,7 @@ func _agregar_seccion_aventuras(contenedor: VBoxContainer, texto: String) -> voi
 	contenedor.add_child(etiqueta)
 
 
-func _agregar_boton_aventura(contenedor: VBoxContainer, nombre: String, destino: String, descripcion: String, deshabilitado: bool = false) -> void:
-	var fila := VBoxContainer.new()
-	fila.add_theme_constant_override("separation", 1)
-	contenedor.add_child(fila)
+func _agregar_boton_aventura(contenedor: VBoxContainer, nombre: String, destino: String, deshabilitado: bool = false) -> void:
 	var boton := Button.new()
 	boton.text = nombre
 	boton.custom_minimum_size = Vector2(0, 26)
@@ -411,13 +408,7 @@ func _agregar_boton_aventura(contenedor: VBoxContainer, nombre: String, destino:
 	boton.disabled = deshabilitado
 	boton.pressed.connect(_iniciar_aventura.bind(destino))
 	PIXEL_UI_THEME.apply(boton, false)
-	fila.add_child(boton)
-	var detalle := Label.new()
-	detalle.text = descripcion
-	detalle.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	detalle.add_theme_font_size_override("font_size", 9)
-	fila.add_child(detalle)
-
+	contenedor.add_child(boton)
 
 func _actualizar_estado_aventuras() -> void:
 	if not is_instance_valid(_estado_aventuras_admin):
@@ -425,8 +416,7 @@ func _actualizar_estado_aventuras() -> void:
 	if not is_instance_valid(_zone_manager):
 		_estado_aventuras_admin.text = "ZoneManager todavía no está disponible."
 		return
-	var tipo := str(_zone_manager.call("obtener_tipo_actual")) if _zone_manager.has_method("obtener_tipo_actual") else "desconocido"
-	_estado_aventuras_admin.text = "Zona actual: " + tipo + ". Los accesos administrativos no alteran el catálogo ni el canon."
+	_estado_aventuras_admin.text = ""
 
 
 func _cerrar_inventario_para_viajar() -> void:
@@ -443,6 +433,8 @@ func _iniciar_aventura(destino: String) -> void:
 		_estado_aventuras_admin.text = "No se encontró ZoneManager."
 		return
 	_cerrar_inventario_para_viajar()
+	if _zone_manager.has_method("preparar_retorno_aventura_admin"):
+		_zone_manager.call("preparar_retorno_aventura_admin")
 	var resultado: Variant = null
 	match destino:
 		"desconocido_3d":
@@ -468,6 +460,8 @@ func _iniciar_aventura(destino: String) -> void:
 	if bool(resultado):
 		_estado_aventuras_admin.text = "Destino solicitado: " + destino + "."
 	else:
+		if _zone_manager.has_method("cancelar_retorno_aventura_admin"):
+			_zone_manager.call("cancelar_retorno_aventura_admin")
 		_estado_aventuras_admin.text = "No se pudo iniciar '" + destino + "'. Revisa la consola para conocer el motivo."
 
 
