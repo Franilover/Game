@@ -63,6 +63,12 @@ layout_mode = 2
 theme_override_font_sizes/font_size = 21
 text = "CAPÍTULO 01   ·   LA RESERVA CARMESÍ"
 
+[node name="ForestButton" type="Button" parent="Content"]
+custom_minimum_size = Vector2(0, 72)
+layout_mode = 2
+theme_override_font_sizes/font_size = 21
+text = "CAPÍTULO 02   ·   EL BOSQUE QUE ESCUCHA"
+
 [node name="Spacer" type="Control" parent="Content"]
 custom_minimum_size = Vector2(0, 20)
 layout_mode = 2
