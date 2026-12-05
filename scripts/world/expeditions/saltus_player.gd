@@ -29,6 +29,8 @@ var _dash_direction: Vector2 = Vector2.RIGHT
 var _air_dash_unlocked: bool = true
 var _air_dash_available: bool = true
 var _elapsed: float = 0.0
+var _estaba_en_suelo: bool = false
+var _impacto_aterrizaje_tween: Tween = null
 var _attack_cooldown_left: float = 0.0
 var _dash_ghost_timer: float = 0.0
 var _wall_grabbed: bool = false
@@ -157,7 +159,7 @@ func _physics_process(delta: float) -> void:
 		move_and_slide()
 		if _dash_time_left <= 0.0:
 			velocity = Vector2.ZERO
-		_actualizar_presentacion(direction, delta)
+		_actualizar_presentacion(_dash_direction.x, delta, true)
 		return
 
 	if _dash_requested:
@@ -173,6 +175,7 @@ func _physics_process(delta: float) -> void:
 				_dash_direction = Vector2.LEFT if sprite != null and sprite.flip_h else Vector2.RIGHT
 			_dash_time_left = dash_duration
 			_dash_ghost_timer = 0.0
+			_visual_controller.registrar_dash(_dash_direction)
 			_crear_estela_dash()
 			_dash_cooldown_left = dash_cooldown
 			velocity = _dash_direction * (dash_distance / maxf(dash_duration, 0.01))
@@ -319,41 +322,39 @@ func _procesar_salto_pared(delta: float) -> void:
 		_wall_jump_total = 0.0
 
 
-func _actualizar_presentacion(direction: float, delta: float) -> void:
+func _actualizar_presentacion(direction: float, delta: float, dash_activo: bool = false) -> void:
 	if not is_instance_valid(sprite):
 		return
-	var en_movimiento := absf(direction) > 0.05
-	if en_movimiento:
+	var en_suelo := is_on_floor()
+	var en_movimiento := dash_activo or absf(direction) > 0.05
+	if absf(direction) > 0.05:
 		facing = Vector2(signf(direction), 0.0)
-	if is_on_floor() and absf(velocity.x) > 18.0:
-		sprite.position.y = -22.0 + sin(_elapsed * 15.0) * 1.3
+	if en_suelo:
+		var rebote := sin(_elapsed * 15.0) * 1.3 if absf(velocity.x) > 18.0 and not dash_activo else 0.0
+		sprite.position.y = -22.0 + rebote
+		if not _estaba_en_suelo:
+			_visual_controller.registrar_aterrizaje()
+			if is_instance_valid(_impacto_aterrizaje_tween):
+				_impacto_aterrizaje_tween.kill()
+			_impacto_aterrizaje_tween = visual.create_tween()
+			_impacto_aterrizaje_tween.tween_property(visual, "scale", Vector2(1.12, 0.84), 0.055)
+			_impacto_aterrizaje_tween.tween_property(visual, "scale", Vector2.ONE, 0.12)
 	else:
-		sprite.position.y = move_toward(sprite.position.y, -22.0, 1.0)
+		# Elevar la silueta según la velocidad vertical y estirarla al ascender;
+		# la colisión permanece anclada al CharacterBody2D.
+		var elevacion := clampf(absf(velocity.y) * 0.022, 0.0, 13.0)
+		sprite.position.y = -22.0 - elevacion
+		var estiramiento := clampf(absf(velocity.y) * 0.00012, 0.0, 0.075)
+		visual.scale = Vector2(1.0 - estiramiento * 0.45, 1.0 + estiramiento)
+	_estaba_en_suelo = en_suelo
 	_visual_controller.actualizar_direccion(facing)
 	_visual_controller.actualizar_presentacion_plataforma(delta, direction, en_movimiento)
 
 
 func _crear_estela_dash() -> void:
-	if sprite == null or sprite.texture == null:
-		return
-	var fantasma := Sprite2D.new()
-	fantasma.texture = sprite.texture
-	fantasma.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	fantasma.flip_h = sprite.flip_h
-	fantasma.flip_v = sprite.flip_v
-	fantasma.centered = sprite.centered
-	fantasma.z_as_relative = false
-	fantasma.global_position = sprite.global_position
-	fantasma.global_rotation = sprite.global_rotation
-	fantasma.global_scale = sprite.global_scale
-	fantasma.modulate = Color(0.72, 1.0, 0.68, 0.48)
-	fantasma.z_index = 99
-	get_parent().add_child(fantasma)
-	var tween := create_tween()
-	tween.set_parallel(true)
-	tween.tween_property(fantasma, "modulate:a", 0.0, 0.17)
-	tween.tween_property(fantasma, "scale", sprite.scale * 0.92, 0.17)
-	tween.chain().tween_callback(fantasma.queue_free)
+	# La estela usa la misma silueta recortada que el jugador: nunca duplica
+	# simultáneamente las capas de pelo, ropa y cuerpo.
+	_visual_controller.crear_estela_dash()
 
 
 ## Ataque cuerpo a cuerpo propio de la expedición 2D. Usa el mismo contrato
