@@ -70,7 +70,7 @@ La estructura objetivo parte de la organización existente. No implica crear tod
 │   ├── characters/          # Entidades y presentación/comportamiento del personaje
 │   ├── creatures/           # Criaturas y su comportamiento
 │   ├── core/                # Contratos y coordinación transversal
-│   ├── dev/                 # Debug, profiling y herramientas de desarrollo
+│   ├── dev/                 # Debug global, profiling y herramientas de desarrollo
 │   ├── gameplay/            # Reglas jugables
 │   │   ├── combat/
 │   │   ├── cutscenes/          # Director y recursos de secuencia narrativa
@@ -82,7 +82,7 @@ La estructura objetivo parte de la organización existente. No implica crear tod
 │   │   ├── missions/            # Gestión y persistencia de misiones
 │   │   ├── player/
 │   │   └── social/              # Relaciones y simulación mental de NPC
-│   ├── infrastructure/      # Supabase, autenticación, red y persistencia
+│   ├── infrastructure/      # Supabase, repositorios, autenticación, red y persistencia
 │   ├── shared/               # Utilidades transversales usadas por varios dominios
 │   │   ├── animation/
 │   │   └── assets/
