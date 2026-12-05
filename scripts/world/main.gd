@@ -105,6 +105,7 @@ var _cinematicas_pendientes: Array[Dictionary] = []
 var _cinematica_proximidad_elapsed: float = 0.0
 var _procesando_cinematica_pendiente: bool = false
 var _procesando_retorno_aventura_admin: bool = false
+var _inicio_zonas_solicitado: bool = false
 
 
 func _ready() -> void:
@@ -270,6 +271,9 @@ func _verificar_inicio_de_zona() -> void:
 
 
 func _iniciar_zonas() -> void:
+	if _inicio_zonas_solicitado:
+		return
+	_inicio_zonas_solicitado = true
 	_zone_manager.configurar_dependencias(_supabase_client)
 	_zone_manager.iniciar()
 
