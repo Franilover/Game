@@ -104,6 +104,7 @@ var _cutscene_director: Variant = null
 var _cinematicas_pendientes: Array[Dictionary] = []
 var _cinematica_proximidad_elapsed: float = 0.0
 var _procesando_cinematica_pendiente: bool = false
+var _procesando_retorno_aventura_admin: bool = false
 
 
 func _ready() -> void:
@@ -273,17 +274,41 @@ func _iniciar_zonas() -> void:
 	_zone_manager.iniciar()
 
 
+func _es_tecla_retorno_aventura_admin(event: InputEvent) -> bool:
+	if not event is InputEventKey:
+		return false
+	var tecla := event as InputEventKey
+	if not tecla.pressed or tecla.echo or not tecla.ctrl_pressed:
+		return false
+	# keycode cambia según la distribución; physical_keycode identifica la tecla física.
+	return tecla.keycode == KEY_M or tecla.physical_keycode == KEY_M or tecla.unicode in [77, 109]
+
+
+func _procesar_retorno_aventura_admin() -> void:
+	if _procesando_retorno_aventura_admin:
+		return
+	_procesando_retorno_aventura_admin = true
+	if not is_instance_valid(_zone_manager):
+		Events.notification_pushed.emit("No se encontró el gestor de zonas para regresar.")
+	elif not GarliaAuth.es_admin():
+		_procesando_retorno_aventura_admin = false
+		return
+	elif not _zone_manager.has_method("puede_volver_aventura_admin") or not bool(_zone_manager.call("puede_volver_aventura_admin")):
+		Events.notification_pushed.emit("No hay una aventura iniciada desde Admin para regresar.")
+	else:
+		var regreso: Variant = await _zone_manager.call("volver_aventura_admin")
+		if bool(regreso):
+			Events.notification_pushed.emit("Has regresado al lugar desde el que iniciaste la aventura.")
+		else:
+			Events.notification_pushed.emit("No se pudo completar el regreso. Revisa la consola.")
+	_procesando_retorno_aventura_admin = false
+
+
 func _input(event: InputEvent) -> void:
-	if event is InputEventKey:
-		var tecla := event as InputEventKey
-		var codigo := tecla.keycode if tecla.keycode != KEY_NONE else tecla.physical_keycode
-		if tecla.pressed and not tecla.echo and tecla.ctrl_pressed and codigo == KEY_M and is_instance_valid(_zone_manager):
-			if _zone_manager.has_method("puede_volver_aventura_admin") and bool(_zone_manager.call("puede_volver_aventura_admin")):
-				get_viewport().set_input_as_handled()
-				var regreso_admin: Variant = await _zone_manager.call("volver_aventura_admin")
-				if bool(regreso_admin):
-					Events.notification_pushed.emit("Has regresado al lugar desde el que iniciaste la aventura.")
-				return
+	if _es_tecla_retorno_aventura_admin(event) and GarliaAuth.es_admin():
+		get_viewport().set_input_as_handled()
+		await _procesar_retorno_aventura_admin()
+		return
 	if _es_modo_historia() and event is InputEventKey:
 		var tecla_historia := event as InputEventKey
 		if tecla_historia.pressed and not tecla_historia.echo:
@@ -323,6 +348,13 @@ func _input(event: InputEvent) -> void:
 	var tipo_reino_hogar := "reino_torres" if reino_hogar == "torres" else "reino:" + reino_hogar
 	if zona_actual != tipo_reino_hogar:
 		_zone_manager.entrar_reino(reino_hogar)
+
+
+func _unhandled_key_input(event: InputEvent) -> void:
+	# Respaldo por si un Control consume el evento antes de que llegue a Main._input.
+	if _es_tecla_retorno_aventura_admin(event) and GarliaAuth.es_admin():
+		get_viewport().set_input_as_handled()
+		await _procesar_retorno_aventura_admin()
 
 
 func _obtener_reino_inicial_personaje() -> String:
