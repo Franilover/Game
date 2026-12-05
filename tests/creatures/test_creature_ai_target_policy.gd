@@ -2,16 +2,16 @@ extends Node
 
 const CreatureScript = preload("res://scripts/creatures/creature.gd")
 const GarumiScript = preload("res://scripts/creatures/garumi.gd")
-const GarumiBrainScript = preload("res://scripts/ai/garumi_brain.gd")
+const GarumiBrainScript = preload("res://scripts/creatures/garumi_brain.gd")
 const AIScript = preload("res://scripts/creatures/creature_ai.gd")
 const PerceptionScript = preload("res://scripts/creatures/creature_perception.gd")
 const TargetSelectorScript = preload("res://scripts/creatures/creature_target_selector.gd")
 const StateDecisionScript = preload("res://scripts/creatures/creature_state_decision.gd")
 const UtilityAIScript = preload("res://scripts/creatures/creature_utility_ai.gd")
 const InteractionMemoryScript = preload("res://scripts/creatures/creature_interaction_memory.gd")
-const WorldItemScript = preload("res://scripts/world/world_item.gd")
-const WorldPropScript = preload("res://scripts/world/world_prop.gd")
-const WorldEntityManagerScript = preload("res://scripts/world/world_entity_manager.gd")
+const WorldItemScript = preload("res://scripts/world/entities/world_item.gd")
+const WorldPropScript = preload("res://scripts/world/entities/world_prop.gd")
+const WorldEntityManagerScript = preload("res://scripts/world/entities/world_entity_manager.gd")
 
 
 func _ready() -> void:
