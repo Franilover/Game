@@ -1,6 +1,6 @@
 extends Node
 
-const DialogueSystemScript = preload("res://scripts/gameplay/dialogue_system.gd")
+const DialogueSystemScript = preload("res://scripts/gameplay/dialogue/dialogue_system.gd")
 
 
 func _ready() -> void:

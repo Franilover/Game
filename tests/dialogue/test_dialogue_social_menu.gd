@@ -1,10 +1,10 @@
 extends Node
 
 const CreatureScene = preload("res://scenes/creatures/creature.tscn")
-const DialogueSystemScript = preload("res://scripts/gameplay/dialogue_system.gd")
-const NPCVoiceProfileScript = preload("res://scripts/gameplay/npc_voice_profile.gd")
+const DialogueSystemScript = preload("res://scripts/gameplay/dialogue/dialogue_system.gd")
+const NPCVoiceProfileScript = preload("res://scripts/gameplay/dialogue/npc_voice_profile.gd")
 const NPCConversationSystemScript = preload("res://scripts/world/npc_conversation_system.gd")
-const CutsceneDirectorScript = preload("res://scripts/gameplay/cutscene_director.gd")
+const CutsceneDirectorScript = preload("res://scripts/gameplay/cutscenes/cutscene_director.gd")
 const PlayerScene = preload("res://scenes/characters/player.tscn")
 
 

@@ -1,7 +1,7 @@
 extends Node
 class_name NPCConversationSystem
 
-const NPC_VOICE_PROFILE = preload("res://scripts/gameplay/npc_voice_profile.gd")
+const NPC_VOICE_PROFILE = preload("res://scripts/gameplay/dialogue/npc_voice_profile.gd")
 const PIXEL_UI_THEME = preload("res://scripts/ui/pixel_ui_theme.gd")
 
 signal cinematica_acontecimiento_solicitada(clave: String, npc_a: String, npc_b: String, posicion_global: Vector2)

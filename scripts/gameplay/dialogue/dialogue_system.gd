@@ -4,7 +4,7 @@ class_name DialogueSystem
 const PIXEL_UI_THEME = preload("res://scripts/ui/pixel_ui_theme.gd")
 const NPC_MARKET_SHOP_SCRIPT = preload("res://scripts/ui/npc_market_shop.gd")
 const GARLIA_SHOP_UI_SCRIPT = preload("res://scripts/ui/shop_ui.gd")
-const NPC_VOICE_PROFILE = preload("res://scripts/gameplay/npc_voice_profile.gd")
+const NPC_VOICE_PROFILE = preload("res://scripts/gameplay/dialogue/npc_voice_profile.gd")
 const FONDO_FLOTANTE: Texture2D = preload("res://assets/art/UI/Menus/background_flotante.png")
 
 

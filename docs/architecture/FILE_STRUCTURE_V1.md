@@ -58,6 +58,7 @@ La estructura objetivo parte de la organización existente. No implica crear tod
 │   ├── gameplay/            # Reglas jugables
 │   │   ├── combat/
 │   │   ├── cutscenes/          # Director y recursos de secuencia narrativa
+│   │   ├── dialogue/           # Control de diálogo y perfiles de voz
 │   │   ├── dones/
 │   │   ├── interaction/
 │   │   ├── inventory/
@@ -118,8 +119,8 @@ El comportamiento NPC está distribuido entre `scripts/world`, `scripts/gameplay
 |---|---|---|---|
 | `scripts/gameplay/npc_mind.gd` | Estado mental, necesidades, rasgos, aprendizaje y evaluación de actividades | Autoload `NPCMind` declarado en `project.godot`; usa `GameState` y el guardado runtime | Mantener en gameplay/personajes; cualquier movimiento exige actualizar el autoload |
 | `scripts/gameplay/relationship_system.gd` | Relaciones, recuerdos y reglas sociales | Autoload `RelationshipSystem`; configurado desde `scripts/world/main.gd` mediante repositorio social, GameState y atmósfera | Mantener separado de UI; cualquier movimiento exige actualizar autoload y referencias |
-| `scripts/gameplay/npc_voice_profile.gd` | Adaptación de voz y variantes de intercambios | Preload desde `dialogue_system.gd` y `npc_conversation_system.gd` | Es lógica de expresión; revisar por separado de los datos de diálogo |
-| `scripts/gameplay/dialogue_system.gd` | Presentación y flujo de diálogo con el jugador, acciones, respuestas y tienda contextual | Nodo `Systems/DialogueSystem` de la escena principal; configurado desde `main.gd`; carga UI de tiendas y perfil de voz | Su ubicación actual en gameplay mezcla reglas y presentación; no mover hasta separar responsabilidades o definir un destino único |
+| `scripts/gameplay/dialogue/npc_voice_profile.gd` | Adaptación de voz y variantes de intercambios | Preload desde `dialogue_system.gd` y `npc_conversation_system.gd` | Es lógica de expresión; revisar por separado de los datos de diálogo |
+| `scripts/gameplay/dialogue/dialogue_system.gd` | Presentación y flujo de diálogo con el jugador, acciones, respuestas y tienda contextual | Nodo `Systems/DialogueSystem` de la escena principal; configurado desde `main.gd`; carga UI de tiendas y perfil de voz | Su ubicación actual en gameplay mezcla reglas y presentación; no mover hasta separar responsabilidades o definir un destino único |
 | `scripts/world/npc/npc_navigation_system.gd` | Malla de navegación, geometría y cálculo de rutas | Nodo `Systems/NPCNavigationSystem`; usado por el sistema de horarios | Pertenece a `scripts/world/npc/`, junto con los sistemas de horarios y conversación |
 | `scripts/world/npc/npc_schedule_rules.gd` | Funciones puras para horarios y validación de días/horas | Preload desde `npc_schedule_system.gd`; el sistema principal también consulta ubicaciones y hogares estáticos | Pertenece a `scripts/world/npc/`; las reglas siguen separadas de los datos de horarios que deben venir de Supabase |
 | `scripts/world/npc/npc_schedule_system.gd` | Rutinas, destinos, hogares, coordinación de movimiento y actualización periódica | Nodo `Systems/NPCScheduleSystem`; preload desde `main.gd`; depende de navegación, relaciones, atmósfera y zona | Pertenece a `scripts/world/npc/`; su escena y preload de `main.gd` ya apuntan a la ruta agrupada |
@@ -159,6 +160,7 @@ Los componentes NPC que permanecen en `gameplay` y `ui` siguen ubicados por resp
 - `hogar_zone.gd` y `hogar_interior.gd`, junto con sus `.uid`, se agruparon en `scripts/world/interiors/`; la escena pasó a `scenes/world/interiors/hogar.tscn`, y se actualizaron `ZoneManager`, `tests/persistence/test_home_interior_persistence.gd` y `tests/world/test_hogar_calendar_furniture.gd`.
 - Los seis controladores de exploración en primera persona se agruparon en `scripts/world/first_person/`, y las seis escenas que forman ese conjunto en `scenes/world/first_person/`; se actualizaron referencias de escenas demo, componentes y sesión, conservando los UID de scripts.
 - `casa_prueba.gd`, una herramienta temporal de comprobación visual, se trasladó a `scripts/dev/` y `mundo_abierto.tscn` actualiza su referencia.
+- `dialogue_system.gd` y `npc_voice_profile.gd`, junto con sus `.uid`, se agruparon en `scripts/gameplay/dialogue/`; se actualizaron la escena principal, la conversación NPC y las pruebas de diálogo.
 - `cutscene_director.gd` y `cutscene_sequence.gd`, junto con sus `.uid`, se agruparon en `scripts/gameplay/cutscenes/`; se actualizaron `main.gd`, los cuatro recursos de secuencia y los filtros del workflow.
 - `world_atmosphere.gd`, `world_climate_system.gd` y `world_climate_visuals.gd`, junto con sus `.uid`, se agruparon en `scripts/world/climate/`; se actualizaron sus recursos externos en `scenes/world/main.tscn` y los preloads de `tests/world/test_world_climate_system.gd`.
 - `world_entity_factory.gd`, `world_entity_manager.gd`, `world_entity_spawner.gd`, `world_spawn_rules.gd`, `world_prop.gd` y `world_item.gd`, junto con sus `.uid`, se agruparon en `scripts/world/entities/`. Las escenas `world_prop.tscn` y `world_item.tscn` se agruparon en `scenes/world/entities/`; se actualizaron `mundo_abierto.tscn`, `GarliaWorldItems`, `WorldEntityFactory` y las pruebas que cargaban los scripts por ruta.

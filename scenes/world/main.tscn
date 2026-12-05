@@ -19,7 +19,7 @@
 [ext_resource type="Script" path="res://scripts/infrastructure/garlia_world_items.gd" id="28_world_items"]
 [ext_resource type="PackedScene" uid="uid://bi6oqlrfq4scs" path="res://scenes/ui/inventory.tscn" id="6_inventory"]
 [ext_resource type="Script" uid="uid://urg1oxf82mu0" path="res://scripts/gameplay/combat/combat_system.gd" id="8_combat"]
-[ext_resource type="Script" path="res://scripts/gameplay/dialogue_system.gd" id="12_dialogue"]
+[ext_resource type="Script" path="res://scripts/gameplay/dialogue/dialogue_system.gd" id="12_dialogue"]
 [ext_resource type="Script" path="res://scripts/gameplay/ium_manager.gd" id="13_ium"]
 [ext_resource type="Script" path="res://scripts/core/ium_repository.gd" id="23_ium_repository"]
 [ext_resource type="PackedScene" path="res://scenes/ui/ium_lab.tscn" id="14_ium_lab"]
