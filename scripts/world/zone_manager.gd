@@ -849,7 +849,7 @@ func entrar_exploracion_3d() -> bool:
 	return iniciado
 
 ## Inicia la historia de terror usando el mismo controlador y la sesión FPS compartida.
-func entrar_historia_bosque() -> bool:
+func entrar_historia_bosque(volver_a_historias: bool = true) -> bool:
 	if _transicionando or not is_instance_valid(zona_actual) or is_instance_valid(_sesion_exploracion_3d):
 		return false
 	var principal := get_tree().current_scene
@@ -862,7 +862,7 @@ func entrar_historia_bosque() -> bool:
 		"iniciar_escena",
 		"res://scenes/story/bosque_susurra.tscn",
 		"EL BOSQUE QUE ESCUCHA",
-		true
+		volver_a_historias
 	))
 	if not iniciado:
 		_sesion_exploracion_3d.queue_free()
