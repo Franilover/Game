@@ -216,14 +216,12 @@ func _crear_tarjeta_receta(receta: Dictionary, rejilla: GridContainer) -> void:
 func _ajustar_columnas_recetas() -> void:
 	if not is_instance_valid(_lista):
 		return
-	var separacion := 6
+	# Mantener una rejilla horizontal estable desde el primer frame.
+	# No calcular columnas a partir de size.x: durante la creación/layout
+	# inicial puede valer 0 y dejar temporalmente una sola columna vertical.
 	for rejilla_variant in _lista.find_children("RecipeGrid", "GridContainer", true, false):
 		var rejilla := rejilla_variant as GridContainer
-		# Cada categoría calcula sus columnas según el ancho real disponible.
-		# Así sus sprites se distribuyen horizontalmente y saltan a otra fila.
-		var ancho_util := maxi(64, int(rejilla.size.x))
-		var columnas := maxi(1, floori(float(ancho_util + separacion) / 70.0))
-		rejilla.columns = mini(columnas, 8)
+		rejilla.columns = 3
 
 
 func _seleccionar_receta(receta: Dictionary, tarjeta: Button) -> void:
