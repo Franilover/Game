@@ -191,6 +191,16 @@ Los movimientos se hicieron a nivel de Git para conservar el historial y evitar 
 5. Auditar referencias residuales a rutas antiguas mediante una pasada completa del proyecto local/Godot.
 6. Mantener `architecture_v2.md` y este mapa sincronizados cuando cambie la estructura física; la sección de estructura v2 ya refleja la organización aplicada en esta rama.
 
+### Extracción aplicada: retratos de diálogo
+
+Se creó `scripts/gameplay/dialogue/dialogue_portrait_resolver.gd` como servicio `RefCounted` sin estado. Su responsabilidad queda limitada a:
+
+- Resolver el NPC correspondiente al nombre del hablante, priorizando la fuente de la conversación.
+- Buscar la textura de retrato usando `portrait_path`, `sprite_key`, nombre visual y nombre de registro.
+- Mantener las rutas y reglas de búsqueda existentes para Torres y Froslia.
+
+`DialogueSystem` conserva sus métodos de entrada y sigue siendo dueño de los nodos visuales: asigna la textura y decide la visibilidad según el layout. Así se mantiene la compatibilidad de sus llamadas mientras se elimina la búsqueda de recursos del controlador principal. Se añadieron comprobaciones de prioridad de fuente y búsqueda por nombre al test social de diálogo.
+
 ## Siguiente refactor: límites de responsabilidad
 
 La inspección estática de esta rama encontró varios controladores grandes. El tamaño por sí solo no justifica dividirlos: antes hay que conservar el orden de ejecución, las señales, las dependencias y los contratos con las escenas.
