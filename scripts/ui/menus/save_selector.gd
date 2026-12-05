@@ -1,6 +1,7 @@
 extends Control
 
 const PIXEL_UI_THEME = preload("res://scripts/ui/pixel_ui_theme.gd")
+const MENU_BACKGROUND: Texture2D = preload("res://assets/art/UI/Menus/background.png")
 
 @onready var list_container: VBoxContainer = $Panel/Margin/Column/Scroll/Partidas
 @onready var status_label: Label = $Panel/Margin/Column/Status
@@ -39,10 +40,13 @@ func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	_aviso_carga = Label.new()
 	_aviso_carga.name = "LoadingSaves"
-	_aviso_carga.text = "Preparando mundos guardados..."
+	_aviso_carga.text = "Cargando tu partida..."
 	_aviso_carga.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	list_container.add_child(_aviso_carga)
 	_animar_aviso_carga()
+	# Deja que Godot pinte el fondo y el indicador antes de consultar el índice.
+	await get_tree().process_frame
+	await get_tree().process_frame
 	var inicio_lista_ms := Time.get_ticks_msec()
 	await GameState.precalentar_indice_metadata_partidas()
 	await _actualizar_lista_progresiva()
@@ -202,10 +206,24 @@ func _mostrar_transicion_partida() -> void:
 	var overlay := ColorRect.new()
 	overlay.name = "LoadingTransition"
 	overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	overlay.color = Color(0.025, 0.018, 0.014, 0.96)
+	overlay.color = Color.TRANSPARENT
 	overlay.mouse_filter = Control.MOUSE_FILTER_STOP
 	overlay.z_index = 5000
 	add_child(overlay)
+	var fondo := TextureRect.new()
+	fondo.name = "LoadingBackground"
+	fondo.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	fondo.texture = MENU_BACKGROUND
+	fondo.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	fondo.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	fondo.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	overlay.add_child(fondo)
+	var oscurecer := ColorRect.new()
+	oscurecer.name = "LoadingTint"
+	oscurecer.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	oscurecer.color = Color(0.025, 0.018, 0.014, 0.38)
+	oscurecer.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	overlay.add_child(oscurecer)
 	var centro := CenterContainer.new()
 	centro.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	overlay.add_child(centro)
@@ -220,7 +238,7 @@ func _mostrar_transicion_partida() -> void:
 	contenido.add_child(titulo)
 	var detalle := Label.new()
 	detalle.name = "LoadingDetail"
-	detalle.text = "Preparando tu mundo..."
+	detalle.text = "Cargando tu partida..."
 	detalle.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	contenido.add_child(detalle)
 	var tween := create_tween().set_loops()
