@@ -4,8 +4,8 @@ const EntityScript = preload("res://scripts/characters/entity.gd")
 const GarumiScript = preload("res://scripts/creatures/garumi.gd")
 const CombatSystemScript = preload("res://scripts/gameplay/combat/combat_system.gd")
 const CombatDamageScript = preload("res://scripts/gameplay/combat/combat_damage.gd")
-const IUMManagerScript = preload("res://scripts/gameplay/ium_manager.gd")
-const IUMRepositoryScript = preload("res://scripts/core/ium_repository.gd")
+const IUMManagerScript = preload("res://scripts/gameplay/ium/ium_manager.gd")
+const IUMRepositoryScript = preload("res://scripts/infrastructure/ium_repository.gd")
 
 
 func _ready() -> void:
