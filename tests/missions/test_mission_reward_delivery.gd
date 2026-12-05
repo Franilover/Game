@@ -1,7 +1,7 @@
 extends Node
 
-const MissionManagerScript = preload("res://scripts/gameplay/mission_manager.gd")
-const InventoryScene = preload("res://scenes/ui/inventory.tscn")
+const MissionManagerScript = preload("res://scripts/gameplay/missions/mission_manager.gd")
+const InventoryScene = preload("res://scenes/ui/inventory/inventory.tscn")
 const WorldItemsScript = preload("res://scripts/infrastructure/garlia_world_items.gd")
 const WorldDataScript = preload("res://scripts/world/world_data.gd")
 
