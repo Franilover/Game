@@ -71,7 +71,15 @@ func configurar(sistema: Node) -> void:
 
 
 func _al_reglas_sociales_cargadas() -> void:
-	_actualizar()
+	# La carga social solo afecta al detalle. No reconstruir las tarjetas:
+	# hacerlo reinicia el ScrollContainer y puede provocar un salto visible.
+	if _personaje_seleccionado_id.is_empty():
+		return
+	var datos_personaje: Dictionary = _personajes_por_id.get(_personaje_seleccionado_id, {})
+	if datos_personaje.is_empty():
+		return
+	var nombre := str(datos_personaje.get("nombre", _personaje_seleccionado_id))
+	_seleccionar(_personaje_seleccionado_id, nombre)
 
 
 func _al_relacion_cambiada(personaje_id: String, relacion: Dictionary) -> void:
@@ -668,9 +676,11 @@ func _seleccionar(personaje_id: String, nombre: String) -> void:
 
 
 func _restaurar_scroll_despues_de_seleccionar(valor: int, personaje_id: String) -> void:
-	# Esperar a que terminen el cambio de estado del botón y el layout de Godot.
-	await get_tree().process_frame
-	await get_tree().process_frame
+	# Restaurar al final del mismo frame de entrada, antes de dibujar el salto.
+	call_deferred("_aplicar_scroll_seleccion", valor, personaje_id)
+
+
+func _aplicar_scroll_seleccion(valor: int, personaje_id: String) -> void:
 	if is_instance_valid(_lista_scroll) and _personaje_seleccionado_id == personaje_id:
 		_lista_scroll.scroll_vertical = valor
 
