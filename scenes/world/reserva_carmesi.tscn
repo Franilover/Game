@@ -1,6 +1,6 @@
 [gd_scene load_steps=2 format=3]
 
-[ext_resource type="Script" path="res://scripts/world/reserva_carmesi_map.gd" id="1_map"]
+[ext_resource type="Script" path="res://scripts/world/kingdoms/reserva_carmesi_map.gd" id="1_map"]
 
 [node name="ReservaCarmesi" type="Node2D"]
 
