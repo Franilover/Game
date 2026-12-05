@@ -1,6 +1,6 @@
 extends Node
 
-const ADMIN_INVENTORY_SCRIPT: Script = preload("res://scripts/ui/admin_inventory.gd")
+const ADMIN_INVENTORY_SCRIPT: Script = preload("res://scripts/ui/inventory/admin_inventory.gd")
 
 var _failed := false
 

@@ -91,7 +91,7 @@ La estructura objetivo parte de la organización existente. No implica crear tod
 │   │   ├── eterium/            # Menú radial de acciones y habilidades de Eterium
 │   │   ├── garumis/            # Controladores del Garudex y vínculos
 │   │   ├── hud/                # Controlador central del HUD
-│   │   ├── inventory/          # Controladores de inventario y hotbar
+│   │   ├── inventory/          # Inventario, mapa, relaciones, cofres y administración
 │   │   ├── ium_lab/            # Controlador del simulador de IUMs
 │   │   ├── menus/              # Controladores de pantallas de menú
 │   │   ├── mobile/             # Controles táctiles
@@ -210,6 +210,7 @@ Los componentes NPC que permanecen en `gameplay` y `ui` siguen ubicados por resp
 - El administrador de servidores comunitarios y su `.uid` pasaron a `scripts/ui/multiplayer/`, con su escena en `scenes/ui/multiplayer/`; se actualizó el preload del menú de inicio y la referencia de script de la escena, conservando el UID original.
 - El menú radial de Eterium y su `.uid` pasaron a `scripts/ui/eterium/`, con su escena en `scenes/ui/eterium/`; se actualizaron `main.gd` y las dos previews que lo instancian, conservando el UID original.
 - El laboratorio de investigación y su `.uid` pasaron a `scripts/ui/research_lab/`, con su escena en `scenes/ui/research_lab/`; se actualizó la referencia de Torres, conservando el UID original.
+- Los controladores del mapa, relaciones y administración de inventario, junto con sus `.uid`, pasaron a `scripts/ui/inventory/`; se actualizaron la escena de inventario y su prueba de scroll, conservando los UID originales.
 
 ## 6. Orden de migración
 
