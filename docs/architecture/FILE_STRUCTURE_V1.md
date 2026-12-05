@@ -164,3 +164,21 @@ Esta fase no rediseña mecánicas, IA, combate, guardado, streaming ni contenido
 ## 9. Fuente de verdad documental
 
 Este archivo define la convención física de carpetas para la migración. Los documentos de arquitectura describen responsabilidades y dependencias; no deben mantener árboles de carpetas contradictorios. Al cerrar cada lote se actualizan los documentos que dependan de las rutas cambiadas.
+
+### Cobertura de pruebas NPC identificada
+
+Antes de mover un archivo NPC, ejecutar y conservar como conjunto mínimo las pruebas existentes relacionadas:
+
+| Área | Pruebas existentes |
+|---|---|
+| Estado mental y contratos de persistencia | `tests/persistence/test_npc_mind_core.gd` |
+| Reglas y selección de horarios | `tests/world/test_npc_schedule_rules.gd`, `tests/world/test_npc_schedule_context.gd` |
+| Navegación y límites de Torres | `tests/world/test_npc_navigation_system.gd`, `tests/world/test_npc_schedule_torres_navigation_bounds.gd` |
+| Entrada a edificios y colisiones | `tests/world/test_npc_building_entry_collision.gd` |
+| Catálogo de habitantes | `tests/world/test_local_npc_catalog.gd` |
+| Conversación y presentación | `tests/dialogue/test_dialogue_social_menu.gd`, `tests/ui/test_dialogue_mobile_layout.gd`, `tests/ui/test_mobile_controls_dialogue_touch.gd` |
+
+La escena `scenes/world/main.tscn` serializa directamente los scripts de diálogo, navegación, horarios y conversación como recursos externos y los asigna a nodos hijos de `Systems`. Por tanto, actualizar sólo los `preload()` de GDScript no basta al mover cualquiera de esos cuatro archivos: también debe actualizarse la ruta `res://` en la escena y conservarse el recurso UID correspondiente.
+
+Existe además una auditoría previa de `NPCScheduleSystem` en `docs/architecture/AUDIT_NPC_SCHEDULE_INITIAL.md`. Sus conclusiones sobre el acoplamiento de rutinas, interiores, navegación y estado social deben mantenerse como referencia; esta estructura no autoriza una extracción funcional ni una reescritura del sistema.
+
