@@ -1,6 +1,6 @@
 extends Node
 
-const HOGAR_INTERIOR_SCRIPT = preload("res://scripts/world/hogar_interior.gd")
+const HOGAR_INTERIOR_SCRIPT = preload("res://scripts/world/interiors/hogar_interior.gd")
 const WORLD_INTERACTABLE_SCRIPT = preload("res://scripts/gameplay/interaction/world_interactable.gd")
 const WORLD_CALENDAR_PANEL_SCRIPT = preload("res://scripts/ui/world_calendar_panel.gd")
 
