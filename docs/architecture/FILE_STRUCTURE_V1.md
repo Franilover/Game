@@ -167,6 +167,17 @@ Esta fase no rediseña mecánicas, IA, combate, guardado, streaming ni contenido
 
 Este archivo define la convención física de carpetas para la migración. Los documentos de arquitectura describen responsabilidades y dependencias; no deben mantener árboles de carpetas contradictorios. Al cerrar cada lote se actualizan los documentos que dependan de las rutas cambiadas.
 
+### Extracción aplicada: preferencias de mobiliario
+
+En el commit `1a4a63c` se trasladó la clasificación de mobiliario por intención de actividad desde `NPCScheduleSystem` a `NPCScheduleRules`.
+
+- La regla ya no depende del sistema de simulación ni de una escena.
+- Se conservaron las mismas categorías, coincidencias de texto y orden de preferencia.
+- `NPCScheduleSystem.obtener_preferencias_mueble_actividad()` permanece como punto de compatibilidad y delega en `NPCScheduleRules`.
+- La prueba `tests/persistence/test_npc_mind_core.gd` ahora valida la regla directamente, cubre descanso, estudio, trabajo, paseo, sentarse y puesto comercial, y comprueba que el punto de compatibilidad devuelve el mismo resultado.
+
+**Validación:** el cambio está publicado, pero GitHub Actions todavía no ha devuelto una ejecución asociada al commit. No se considera validado por Godot hasta que la prueba de regresión y la compilación del proyecto terminen correctamente.
+
 ### Cobertura de pruebas NPC identificada
 
 Antes de mover un archivo NPC, ejecutar y conservar como conjunto mínimo las pruebas existentes relacionadas:
