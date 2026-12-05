@@ -382,17 +382,6 @@ jobs:
             exit 1
           fi
 
-      - name: Run expedition travel and return contract test
-        shell: bash
-        run: |
-          set -euo pipefail
-          output="$(timeout 45s godot --headless --path . res://tests/world/test_expedition_travel_contract.tscn 2>&1)" || { printf '%s\n' "$output"; exit 1; }
-          printf '%s\n' "$output"
-          if grep -E '(^| )ERROR:|SCRIPT ERROR:|ExpeditionTravelContract: FAIL:' <<<"$output"; then
-            echo "Expedition travel contract test reported errors."
-            exit 1
-          fi
-
       - name: Run handcrafted static forest map contract test
         shell: bash
         run: |
@@ -1136,3 +1125,15 @@ jobs:
             echo "Player locomotion regression test reported errors."
             exit 1
           fi
+
+      - name: Run expedition travel and return contract test
+        shell: bash
+        run: |
+          set -euo pipefail
+          output="$(timeout 45s godot --headless --path . res://tests/world/test_expedition_travel_contract.tscn 2>&1)" || { printf '%s\n' "$output"; exit 1; }
+          printf '%s\n' "$output"
+          if grep -E '(^| )ERROR:|SCRIPT ERROR:|ExpeditionTravelContract: FAIL:' <<<"$output"; then
+            echo "Expedition travel contract test reported errors."
+            exit 1
+          fi
+
