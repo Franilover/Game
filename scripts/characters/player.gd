@@ -175,6 +175,8 @@ func _ready() -> void:
 	add_to_group("player")
 
 	add_child(input_gate)
+	if physics_movement_controller == null or not is_instance_valid(physics_movement_controller):
+		physics_movement_controller = PLAYER_MOVEMENT_PHYSICS_CONTROLLER_SCRIPT.new()
 	eterium.configurar(eterium_runtime, stamina_controller)
 	eterium.configurar_vital(vital_state)
 	if not eterium_runtime.mana_changed.is_connected(_al_cambio_mana_runtime):
@@ -505,8 +507,15 @@ func _aplicar_movimiento_normal(
 		multiplicador_velocidad,
 		estado_corriendo
 	)
-	physics_movement_controller.establecer_velocidad(self, velocidad)
-	physics_movement_controller.aplicar_desplazamiento(self)
+	# Recuperar el adaptador físico si una escena o extensión limpió su referencia.
+	if physics_movement_controller == null or not is_instance_valid(physics_movement_controller):
+		physics_movement_controller = PLAYER_MOVEMENT_PHYSICS_CONTROLLER_SCRIPT.new()
+	if physics_movement_controller == null:
+		velocity = velocidad
+		move_and_slide()
+	else:
+		physics_movement_controller.establecer_velocidad(self, velocidad)
+		physics_movement_controller.aplicar_desplazamiento(self)
 	_actualizar_pisadas(delta, direccion)
 	_detectar_agarre_pared()
 	if direccion == Vector2.ZERO and state == State.IDLE:
