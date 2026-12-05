@@ -11,6 +11,8 @@ var _volver_menu_historia: bool = false
 var _escena_3d: Node3D = null
 var _zona: Node = null
 var _jugador: Node2D = null
+var _hud_principal: Node = null
+var _modo_presentacion_previo: String = ""
 var _entidades_2d: Node2D = null
 var _entidades_visible_previa: bool = true
 var _camara_2d: Camera2D = null
@@ -98,6 +100,10 @@ func iniciar_escena(ruta_escena: String, nombre_experiencia: String, volver_a_hi
 	var world_items_actual := principal.get_node_or_null("Systems/WorldItems")
 	if is_instance_valid(jugador_3d) and jugador_3d.has_method("configurar_contexto_objetos"):
 		jugador_3d.call("configurar_contexto_objetos", inventario, _jugador, _jugador.get("visual_controller"), world_items_actual)
+	_hud_principal = principal.get_node_or_null("UI/HUD")
+	_modo_presentacion_previo = str(_hud_principal.call("obtener_modo_presentacion")) if is_instance_valid(_hud_principal) and _hud_principal.has_method("obtener_modo_presentacion") else ""
+	if is_instance_valid(_hud_principal) and _hud_principal.has_method("establecer_modo_presentacion"):
+		_hud_principal.call("establecer_modo_presentacion", "3d_normal")
 	_activa = true
 	_volver_menu_historia = volver_a_historias
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
@@ -167,6 +173,10 @@ func salir() -> void:
 		_input_router.set_process_input(_router_input_previo)
 		_input_router.set_process_unhandled_input(_router_unhandled_previo)
 
+	if is_instance_valid(_hud_principal) and _hud_principal.has_method("establecer_modo_presentacion"):
+		_hud_principal.call("establecer_modo_presentacion", _modo_presentacion_previo)
+	_hud_principal = null
+	_modo_presentacion_previo = ""
 	_zona = null
 	_jugador = null
 	_entidades_2d = null
