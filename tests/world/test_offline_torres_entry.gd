@@ -29,8 +29,14 @@ func _run() -> void:
 	if str(manager.get("tipo_actual")) != "reino_torres":
 		_fail("ZoneManager no registró el tipo local de Torres.")
 		return
-	if zone.get_node_or_null("LayoutEdificios") == null:
-		_fail("Torres no cargó su estructura local de edificios.")
+
+	# La escena organiza los edificios en Edificios/Grupo_edificio_* y
+	# las viviendas bajo Casas; no existe un nodo LayoutEdificios.
+	if zone.get_node_or_null("Edificios/Grupo_edificio_castillo") == null:
+		_fail("Torres no cargó el castillo dentro de su estructura local de edificios.")
+		return
+	if zone.get_node_or_null("Casas") == null:
+		_fail("Torres no cargó su estructura local de viviendas.")
 		return
 
 	print("OfflineTorresEntry: PASS local_torres=true frames=%d" % frames)
