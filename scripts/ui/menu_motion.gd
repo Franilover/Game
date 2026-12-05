@@ -81,9 +81,10 @@ static func _guardar_estado_base(nodo: CanvasItem) -> void:
 
 
 static func _nuevo_tween(nodo: Node) -> Tween:
-	var anterior: Variant = nodo.get_meta("menu_motion_tween", null)
-	if anterior is Tween and (anterior as Tween).is_running():
-		(anterior as Tween).kill()
+	if nodo.has_meta("menu_motion_tween"):
+		var anterior: Variant = nodo.get_meta("menu_motion_tween")
+		if anterior is Tween and (anterior as Tween).is_running():
+			(anterior as Tween).kill()
 	var tween := nodo.create_tween()
 	nodo.set_meta("menu_motion_tween", tween)
 	return tween
@@ -107,10 +108,11 @@ static func _iniciar_vida_estatica(panel: Control) -> void:
 static func _detener_vida_estatica(panel: Control) -> void:
 	if not is_instance_valid(panel):
 		return
-	var anterior: Variant = panel.get_meta("menu_motion_idle_tween", null)
-	if anterior is Tween and (anterior as Tween).is_running():
-		(anterior as Tween).kill()
-	panel.remove_meta("menu_motion_idle_tween")
+	if panel.has_meta("menu_motion_idle_tween"):
+		var anterior: Variant = panel.get_meta("menu_motion_idle_tween")
+		if anterior is Tween and (anterior as Tween).is_running():
+			(anterior as Tween).kill()
+			panel.remove_meta("menu_motion_idle_tween")
 	panel.self_modulate = panel.get_meta("menu_motion_self_modulate", Color.WHITE)
 
 
