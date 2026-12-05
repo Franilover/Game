@@ -1,6 +1,6 @@
 extends Node
 
-const HOME_SCENE: PackedScene = preload("res://scenes/world/hogar.tscn")
+const HOME_SCENE: PackedScene = preload("res://scenes/world/interiors/hogar.tscn")
 
 
 func _ready() -> void:

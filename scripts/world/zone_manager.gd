@@ -12,7 +12,7 @@ const EXPEDICION_BOSQUE_PATH := "res://scenes/world/expeditions/expedicion_bosqu
 const EXPEDICION_SALTUS_PATH := "res://scenes/world/expeditions/expedicion_saltus.tscn"
 const EXPEDICION_MAR_PATH := "res://scenes/world/expeditions/expedicion_mar.tscn"
 const RESERVA_CARMESI_PATH := "res://scenes/world/reserva_carmesi.tscn"
-const HOGAR_PATH := "res://scenes/world/hogar.tscn"
+const HOGAR_PATH := "res://scenes/world/interiors/hogar.tscn"
 const REINO_TORRES_ESCENA_PATH := "res://scenes/world/kingdoms/reino_torres.tscn"
 const REINO_FROSLIA_ESCENA_PATH := "res://scenes/world/kingdoms/reino_froslia.tscn"
 
