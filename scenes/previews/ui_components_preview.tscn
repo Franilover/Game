@@ -13,7 +13,7 @@
 [ext_resource type="PackedScene" path="res://scenes/ui/hud_garumi_linked_slot.tscn" id="11_garumi_slot"]
 [ext_resource type="PackedScene" path="res://scenes/ui/hud_hand_slot.tscn" id="12_hand_slot"]
 [ext_resource type="PackedScene" path="res://scenes/ui/hud_hand_item_selector.tscn" id="13_hand_selector"]
-[ext_resource type="Script" path="res://scripts/previews/ui_components_preview.gd" id="14_preview"]
+[ext_resource type="Script" path="res://scripts/dev/ui_components_preview.gd" id="14_preview"]
 
 [node name="UIComponentsPreview" type="Control"]
 custom_minimum_size = Vector2(1280, 800)
