@@ -10,7 +10,7 @@ metadata={
 
 [deps]
 
-source_file="res://assets/shader/grass_overlay_test.svg"
+source_file="res://tests/fixtures/rendering/grass_overlay_test.svg"
 dest_files=["res://.godot/imported/grass_overlay_test.svg-7aaaf8b8e644f420b64234bcbddfe5c7.ctex"]
 
 [params]

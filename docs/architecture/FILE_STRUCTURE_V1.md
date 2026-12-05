@@ -92,10 +92,9 @@ Garumis mantienen su categoría separada de criaturas mientras su modelo de inte
 
 Inventario confirmado en esta rama:
 - `assets/shaders/`: ocho shaders del juego (`agua_marina`, `agua_marina_navegacion`, `bosque_superficie`, `nieve_pisadas`, `pradera_ondas`, `pradera_superficie`, `tierra_superficie`, `vegetacion_viento`) y sus archivos `.uid`.
-- `shaders/`: `grass_detail_test.gdshader` y su `.uid`; por nombre parece un recurso de prueba, pero su uso debe verificarse antes de clasificarlo como descartable.
-- `assets/shader/`: `grass_overlay_test.svg` y su metadata de importación. Es un SVG de prueba, no un shader Godot, por lo que no debe confundirse con las otras dos ubicaciones.
+- `tests/fixtures/rendering/`: `grass_detail_test.gdshader` con su `.uid`, y `grass_overlay_test.svg` con su `.import`. Son recursos de prueba, separados de los shaders y assets de producción.
 
-**Decisión provisional:** `assets/shaders/` es la ubicación natural para los shaders que forman parte de recursos del juego. Los archivos de prueba se quedan donde están hasta comprobar quién los referencia y si forman parte de alguna escena o herramienta. No se moverá ni eliminará ningún archivo por su nombre.
+**Decisión aplicada:** `assets/shaders/` queda como ubicación de los shaders que usan los recursos del juego. Los dos recursos de prueba aislados se agruparon en `tests/fixtures/rendering/`; se conservaron los archivos fuente, el UID del shader y la metadata de importación del SVG, actualizando `source_file` a la nueva ruta. No se eliminó ningún recurso.
 
 Antes de consolidar, revisar referencias en `.tscn`, `.tres`, scripts, materiales y archivos `.import`; conservar los UID y metadata de importación cuando correspondan.
 
@@ -145,6 +144,7 @@ El destino final se decide por responsabilidad y dependencias, no por el prefijo
 - `scenes/kingdom/reino_torres.tscn` y `reino_froslia.tscn` se trasladaron a `scenes/world/kingdoms/`.
 - Se actualizaron referencias explícitas en `ZoneManager`, la herramienta de edición de Torres, pruebas y workflow de CI.
 - El UID `uid://dwd4yfnicinhj` de la escena de Torres se conservó sin cambios.
+- `shaders/grass_detail_test.gdshader` y `assets/shader/grass_overlay_test.svg` se agruparon en `tests/fixtures/rendering/`, conservando el UID y la metadata de importación.
 - `documentacion/ARQUITECTURA_RENDER_GARLIA.md` se trasladó a `docs/architecture/ARQUITECTURA_RENDER_GARLIA.md`.
 ## 6. Orden de migración
 
