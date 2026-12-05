@@ -2,7 +2,7 @@ name: Garumi Encyclopedia G Shortcut
 
 on:
   push:
-    branches: [main, "feat/garumi-bond-combat"]
+    branches: [main, "feat/garumi-bond-combat", "work/design-and-architecture"]
     paths:
       - "scripts/ui/inventory.gd"
       - "scripts/ui/encyclopedia.gd"
