@@ -1423,23 +1423,10 @@ func _esperar_desfase_cambio_rutina(npc: Creature, firma: String) -> bool:
 	return true
 
 
-## Traduce la intención de una actividad a tipos de mobiliario disponibles.
-## Se usa para escoger un puesto físico y probar la regla sin escenas.
+## Compatibilidad: la regla pura vive en NPCScheduleRules.
+## Se conserva este punto de entrada para consumidores existentes.
 static func obtener_preferencias_mueble_actividad(actividad: String) -> Array[String]:
-	var texto := actividad.strip_edges().to_lower()
-	if texto.contains("dorm") or texto.contains("descans"):
-		return ["cama", "litera"]
-	if texto.contains("sentar"):
-		return ["silla", "asiento"]
-	if texto.contains("leer") or texto.contains("estudi") or texto.contains("investig") or texto.contains("observar") or texto.contains("nota") or texto.contains("informe"):
-		return ["mesa", "consulta", "estudio", "muestra"]
-	if texto.contains("hornear") or texto.contains("cocinar") or texto.contains("preparar") or texto.contains("forj") or texto.contains("repar") or texto.contains("herramient") or texto.contains("trabaj"):
-		return ["horno", "hogar", "banco", "mesa", "mostrador"]
-	if texto.contains("atender_puesto_comercio"):
-		return ["puesto"]
-	if texto.contains("comer") or texto.contains("servir") or texto.contains("atender") or texto.contains("convers") or texto.contains("reunir"):
-		return ["mesa", "mostrador"]
-	return []
+	return NPC_SCHEDULE_RULES.obtener_preferencias_mueble_actividad(actividad)
 
 
 ## Detiene un paseo interior y limpia sólo el estado que deja de ser válido.

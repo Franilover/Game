@@ -24,6 +24,25 @@ const MINUTO_INICIO_HORARIO_NOCTURNO := 21 * 60
 const MINUTO_FIN_HORARIO_NOCTURNO := 6 * 60
 
 
+## Traduce la intención de una actividad a tipos de mobiliario disponibles.
+## No consulta escenas ni estado del mundo; conserva el orden de preferencia.
+static func obtener_preferencias_mueble_actividad(actividad: String) -> Array[String]:
+	var texto := actividad.strip_edges().to_lower()
+	if texto.contains("dorm") or texto.contains("descans"):
+		return ["cama", "litera"]
+	if texto.contains("sentar"):
+		return ["silla", "asiento"]
+	if texto.contains("leer") or texto.contains("estudi") or texto.contains("investig") or texto.contains("observar") or texto.contains("nota") or texto.contains("informe"):
+		return ["mesa", "consulta", "estudio", "muestra"]
+	if texto.contains("hornear") or texto.contains("cocinar") or texto.contains("preparar") or texto.contains("forj") or texto.contains("repar") or texto.contains("herramient") or texto.contains("trabaj"):
+		return ["horno", "hogar", "banco", "mesa", "mostrador"]
+	if texto.contains("atender_puesto_comercio"):
+		return ["puesto"]
+	if texto.contains("comer") or texto.contains("servir") or texto.contains("atender") or texto.contains("convers") or texto.contains("reunir"):
+		return ["mesa", "mostrador"]
+	return []
+
+
 ## Devuelve si la hora pertenece al tramo nocturno que cruza medianoche.
 ## El inicio (21:00) está incluido y el fin (06:00) está excluido.
 static func es_horario_nocturno(minutos: int) -> bool:
