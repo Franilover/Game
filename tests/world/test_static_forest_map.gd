@@ -67,7 +67,7 @@ func _run() -> void:
 
 	# Contrato de interacción: las flores se recogen directamente y los
 	# árboles requieren hacha para iniciar la tala.
-	var flor := preload("res://scenes/world/world_prop.tscn").instantiate() as WorldProp
+	var flor := preload("res://scenes/world/entities/world_prop.tscn").instantiate() as WorldProp
 	add_child(flor)
 	flor.configurar_desde_game_data({
 		"tipo": "flor",
@@ -79,7 +79,7 @@ func _run() -> void:
 		_fail("Las flores no quedaron configuradas como recursos recolectables.")
 		return
 
-	var arbol := preload("res://scenes/world/world_prop.tscn").instantiate() as WorldProp
+	var arbol := preload("res://scenes/world/entities/world_prop.tscn").instantiate() as WorldProp
 	add_child(arbol)
 	arbol.configurar_desde_game_data({
 		"tipo": "arbol",
