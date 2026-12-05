@@ -100,11 +100,13 @@ var _config_personaje_multijugador: Dictionary = {}
 
 var _mundo_preparado: bool = false
 var _cargando_mundo: bool = false
+var _inicio_ready_usec: int = 0
 # Creación de personaje antes de entrar a cualquier partida.
 @onready var _character_creation: Control = $CharacterCreation
 
 
 func _ready() -> void:
+	_inicio_ready_usec = Time.get_ticks_usec()
 	# Diagnóstico de arranque: se registra antes de inicializar servicios o layouts.
 	call_deferred("_debug_ventana_inicio")
 	# El servidor dedicado reutiliza el runtime del mundo, no el menú ni una partida local.
@@ -273,9 +275,12 @@ func _ready() -> void:
 		multiplayer_button.disabled = true
 
 	_actualizar_estado_mundo()
+	var inicio_tema_usec := Time.get_ticks_usec()
 	PIXEL_UI_THEME.apply(self)
+	print("StartMenu: aplicación del tema → ", (Time.get_ticks_usec() - inicio_tema_usec) / 1000.0, " ms")
 	get_viewport().size_changed.connect(_configurar_layout_responsive)
 	_configurar_layout_responsive()
+	print("StartMenu: inicialización _ready → ", (Time.get_ticks_usec() - _inicio_ready_usec) / 1000.0, " ms")
 
 
 func _obtener_argumento_capitulo() -> String:
