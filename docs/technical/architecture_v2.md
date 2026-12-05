@@ -106,33 +106,41 @@ Herramientas de desarrollo, administración y diagnóstico.
 
 ---
 
-## 2. Estructura objetivo
+## 2. Estructura física vigente
 
-La arquitectura conceptual sigue separando Core, Infrastructure, State, Gameplay, World y Presentation/UI, pero la estructura física del proyecto no crea una carpeta para cada concepto pequeño.
+La arquitectura conceptual sigue separando responsabilidades, pero el repositorio no crea una carpeta física por cada capa conceptual. La estructura aplicada en esta rama es:
 
 ```
 scripts/
-├── characters/
-├── creatures/
-├── core/
-├── dev/
-├── gameplay/
-│   ├── combat/
-│   ├── inventory/
-│   └── player/
-├── infrastructure/
-├── state/
-├── ui/
-└── world/
+├── characters/       # Entity, Player y presentación/comportamiento del personaje
+├── creatures/        # criaturas, percepción, movimiento y decisión
+├── core/             # contratos y coordinación transversal
+├── dev/              # herramientas, profiling y diagnóstico
+├── gameplay/         # reglas jugables, agrupadas por sistema
+├── infrastructure/   # Supabase, repositorios, autenticación, red y persistencia
+├── shared/           # componentes transversales reutilizables
+├── state/            # estado runtime y serializable
+├── ui/               # controladores de presentación
+└── world/            # mundo, terreno, streaming y entidades
 ```
 
-Criterio: una carpeta física solo se mantiene cuando agrupa varias piezas relacionadas o representa un límite claro del sistema.
+Dentro de `gameplay/` y `world/` se mantienen subcarpetas solo cuando agrupan varios archivos relacionados. Los coordinadores generales del mundo permanecen directamente en `world/`; no se crea una carpeta para un único script.
 
-La separación conceptual sigue siendo:
+### Correspondencia entre capas conceptuales y carpetas
 
-Supabase → Infrastructure → State/World → Gameplay → Characters/Creatures → UI
+| Capa conceptual | Ubicación física actual |
+|---|---|
+| Core | `scripts/core/` |
+| Infrastructure | `scripts/infrastructure/` |
+| Domain / modelos | `scripts/characters/`, `scripts/creatures/`, `scripts/state/` y datos de `scripts/world/` |
+| Gameplay | `scripts/gameplay/` |
+| World | `scripts/world/` |
+| Presentation | `scripts/ui/` y controladores visuales de personajes |
+| Dev | `scripts/dev/` |
 
-No usamos `globals`, `domain`, `systems` o `presentation` como cajones genéricos.
+`Domain` y `Presentation` describen responsabilidades, no carpetas que deban existir por separado. No se reintroducen `globals/`, `domain/`, `systems/` ni `presentation/` como contenedores genéricos.
+
+La separación de datos sigue siendo estricta: Supabase es autoridad del canon y los catálogos; Infrastructure los consulta y adapta; State y los servicios runtime mantienen el estado de ejecución. Un snapshot o caché local no se convierte en una fuente canónica alternativa.
 
 ## 3. Entity
 
