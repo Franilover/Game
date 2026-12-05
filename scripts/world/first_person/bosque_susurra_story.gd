@@ -51,4 +51,7 @@ func _al_descubrir_pista(_objeto: Node, _jugador_interactor: Node, pista_id: Str
 	if _pistas.size() >= PISTAS.size():
 		_historia_finalizada = true
 		GameState.world_state.flags["historia_bosque_completada"] = true
+		if is_instance_valid(_amenaza) and is_instance_valid(_jugador):
+			_amenaza.visible = true
+			_amenaza.global_position = _jugador.global_position + _jugador.global_basis.z * 2.2
 		Events.notification_pushed.emit("La figura ya no está entre los árboles. Ahora está justo detrás de ti. F10 para volver a Historias.")
