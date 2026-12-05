@@ -33,6 +33,10 @@ var _entrada_hogar_desde_torres_pendiente: bool = false
 var _retorno_hogar_a_torres_pendiente: bool = false
 var _debug_registrado: bool = false
 var _sesion_exploracion_3d: Node = null
+var _retorno_aventura_admin_activo: bool = false
+var _retorno_aventura_admin_path: String = ""
+var _retorno_aventura_admin_tipo: String = ""
+var _retorno_aventura_admin_posicion: Vector2 = Vector2.ZERO
 var _supabase_client: GarliaSupabaseClient = null
 var _jugador_principal_saltus: Node2D = null
 var _saltus_player_visible_previo: bool = true
@@ -744,6 +748,45 @@ func _restaurar_posicion_jugador_hogar() -> void:
 		return
 	jugador.global_position = Vector2(x, y)
 
+
+## Guarda el origen únicamente cuando el viaje se inicia desde el panel administrativo.
+func preparar_retorno_aventura_admin() -> bool:
+	if not GarliaAuth.es_admin() or _transicionando or not is_instance_valid(zona_actual):
+		return false
+	var ruta_origen := zona_actual.scene_file_path
+	if ruta_origen.is_empty():
+		return false
+	_retorno_aventura_admin_path = ruta_origen
+	_retorno_aventura_admin_tipo = tipo_actual
+	var jugador := _obtener_jugador_principal()
+	_retorno_aventura_admin_posicion = jugador.global_position if is_instance_valid(jugador) else Vector2.ZERO
+	_retorno_aventura_admin_activo = true
+	return true
+
+func cancelar_retorno_aventura_admin() -> void:
+	_retorno_aventura_admin_activo = false
+	_retorno_aventura_admin_path = ""
+	_retorno_aventura_admin_tipo = ""
+
+func puede_volver_aventura_admin() -> bool:
+	return GarliaAuth.es_admin() and _retorno_aventura_admin_activo and not _transicionando and tipo_actual != _retorno_aventura_admin_tipo
+
+func volver_aventura_admin() -> bool:
+	if not puede_volver_aventura_admin() or not ResourceLoader.exists(_retorno_aventura_admin_path):
+		return false
+	var ruta := _retorno_aventura_admin_path
+	var tipo := _retorno_aventura_admin_tipo
+	var posicion := _retorno_aventura_admin_posicion
+	await _cambiar_zona(ruta, tipo)
+	if tipo_actual != tipo or not is_instance_valid(zona_actual):
+		return false
+	var jugador := _obtener_jugador_principal()
+	if is_instance_valid(jugador):
+		jugador.global_position = posicion
+		if jugador is CharacterBody2D:
+			(jugador as CharacterBody2D).velocity = Vector2.ZERO
+	cancelar_retorno_aventura_admin()
+	return true
 
 func obtener_tipo_actual() -> String:
 	return tipo_actual
