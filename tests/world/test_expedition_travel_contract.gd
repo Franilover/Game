@@ -4,12 +4,16 @@ const ZONE_MANAGER_SCRIPT = preload("res://scripts/world/zone_manager.gd")
 const BUILDING_SERVICE_UI_SCRIPT = preload("res://scripts/ui/services/building_service_ui.gd")
 const PLAYER_VISUAL_SCENE = preload("res://scenes/characters/player_visual.tscn")
 const PLAYER_VISUAL_CONTROLLER_SCRIPT = preload("res://scripts/characters/player_visual_controller.gd")
+const SALTUS_EXPEDITION_SCENE = preload("res://scenes/world/expeditions/expedicion_saltus.tscn")
 
 func _ready() -> void:
 	call_deferred("_run")
 
 
 func _run() -> void:
+	if not _probar_escena_y_jugador_saltus():
+		_fail("La escena Saltus no instancia un SaltusPlayer válido.")
+		return
 	if not _probar_animacion_lateral_saltus():
 		_fail("El spritesheet lateral de Saltus no avanza cuadros al caminar.")
 		return
@@ -364,6 +368,16 @@ func _run() -> void:
 	GameState.world_state.flags = flags_originales
 	print("ExpeditionTravelContract: PASS")
 	get_tree().quit(0)
+
+
+func _probar_escena_y_jugador_saltus() -> bool:
+	var escena := SALTUS_EXPEDITION_SCENE.instantiate()
+	if escena == null:
+		return false
+	var jugador := escena.get_node_or_null("Player")
+	var valido := jugador is SaltusPlayer
+	escena.free()
+	return valido
 
 
 func _probar_animacion_lateral_saltus() -> bool:
