@@ -12,10 +12,10 @@ La estructura actual queda deliberadamente pequeña:
 scripts/
 ├── characters/       Player, Entity y representación del personaje
 ├── creatures/        Creature y comportamiento de criaturas
-├── core/             infraestructura transversal del juego
-├── dev/              herramientas, debug y editor
+├── core/             contratos y coordinación transversal del juego
+├── dev/              herramientas, profiling, debug y editor
 ├── gameplay/         reglas y sistemas jugables
-├── infrastructure/   Supabase, autenticación, multiplayer y persistencia
+├── infrastructure/   Supabase, repositorios, autenticación, multiplayer y persistencia
 ├── state/            estados/runtime persistibles
 ├── ui/               interfaz
 └── world/            generación, terreno, streaming y entidades del mundo
@@ -34,6 +34,7 @@ Se eliminó como categoría general.
 - GameState → `scripts/core/game_state.gd`
 - SceneManager → `scripts/core/scene_manager.gd`
 - Auth / Multiplayer / Salas / WorldItems → `scripts/infrastructure/`
+- DonesRepository / SocialRepository / IUMRepository → `scripts/infrastructure/`
 
 ### domain
 
@@ -78,6 +79,8 @@ La UI ya tiene su propia categoría física: `scripts/ui/`.
 Se consolidaron en:
 
 `scripts/dev/`
+
+El servicio global de diagnóstico `GarliaDebug` también vive en `scripts/dev/`; su autoload conserva el nombre público y sólo cambia la ruta física.
 
 ## Gameplay
 
