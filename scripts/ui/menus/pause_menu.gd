@@ -4,8 +4,8 @@ class_name PauseMenu
 const PIXEL_UI_THEME = preload("res://scripts/ui/pixel_ui_theme.gd")
 const MENU_LAYOUT = preload("res://scripts/ui/menu_layout.gd")
 const MENU_MOTION = preload("res://scripts/ui/menu_motion.gd")
-const START_MENU_PATH := "res://scenes/ui/start_menu.tscn"
-const SETTINGS_SCENE = preload("res://scenes/ui/settings_panel.tscn")
+const START_MENU_PATH := "res://scenes/ui/menus/start_menu.tscn"
+const SETTINGS_SCENE = preload("res://scenes/ui/menus/settings_panel.tscn")
 
 @onready var volver_button: Button = $Panel/Margin/Column/VolverButton
 @onready var mundo_button: Button = $Panel/Margin/Column/MundoButton

@@ -3,7 +3,7 @@ extends Control
 class_name DeathMenu
 
 const PIXEL_UI_THEME = preload("res://scripts/ui/pixel_ui_theme.gd")
-const START_MENU_PATH := "res://scenes/ui/start_menu.tscn"
+const START_MENU_PATH := "res://scenes/ui/menus/start_menu.tscn"
 
 @onready var overlay: ColorRect = $Overlay
 @onready var panel: PanelContainer = $Panel
