@@ -4,7 +4,7 @@ class_name FirstPersonExplorationSession
 ## Mantiene vivo el runtime principal y sustituye temporalmente sólo su presentación.
 ## El Player 2D, el inventario, GameState y las interfaces siguen siendo los originales.
 
-const ESCENA_EXPLORACION_3D: PackedScene = preload("res://scenes/world/exploracion_3d.tscn")
+const ESCENA_EXPLORACION_3D: PackedScene = preload("res://scenes/world/first_person/exploracion_3d.tscn")
 
 var _activa: bool = false
 var _escena_3d: Node3D = null
