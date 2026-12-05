@@ -141,7 +141,9 @@ func _actualizar_visibilidad() -> void:
 		(_botones["tiempo"] as Button).disabled = not _puede_controlar_tiempo()
 	if _modo == "dialogos":
 		_al_mundo_actualizado_dialogos()
-	else:
+	elif _modo == "aventuras":
+		_actualizar_estado_aventuras()
+	elif _modo != "tiempo":
 		_cargar_lista()
 		if _modo == "edificios":
 			_mostrar_detalle()
