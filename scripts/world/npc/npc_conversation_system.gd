@@ -2619,6 +2619,73 @@ func _ocultar_burbujas() -> void:
 	_bubble_presenter.ocultar_burbujas()
 
 
+func _iniciar_actividad_del_acontecimiento() -> void:
+	var clave := str(_conversacion_activa.get("_clave_acontecimiento", _conversacion_activa.get("clave", "")))
+	var actividades: Dictionary = {
+		"elian_saira_paquete": {"destino": Vector2(-205.0, -78.0), "duracion": 4.0},
+		"bruna_darven_cartel": {"destino": Vector2(0.0, 0.0), "duracion": 6.0},
+		"narel_saira_noticia": {"destino": Vector2(-370.0, -482.0), "duracion": 7.0},
+		"elian_bruna_pan": {"destino": Vector2(0.0, 0.0), "duracion": 9.0},
+		"darven_narel_turno": {"destino": Vector2(690.0, -170.0), "duracion": 6.0},
+		"bruna_saira_cierre": {"destino": Vector2(-320.0, -122.0), "duracion": 7.0},
+		"elian_darven_merienda": {"destino": Vector2(-205.0, -78.0), "duracion": 10.0},
+		"narel_bruna_medidas": {"destino": Vector2(-320.0, -122.0), "duracion": 8.0}
+	}
+	var actividad_variant: Variant = actividades.get(clave, {})
+	if not actividad_variant is Dictionary or actividad_variant.is_empty():
+		return
+	var actividad: Dictionary = actividad_variant
+	var sistema := get_tree().get_first_node_in_group("npc_schedule_system")
+	if not is_instance_valid(sistema) or not sistema.has_method("iniciar_actividad_social"):
+		return
+	var npc_a := _npc_por_nombre.get(str(_conversacion_activa.get("npc_a", ""))) as Creature
+	var npc_b := _npc_por_nombre.get(str(_conversacion_activa.get("npc_b", ""))) as Creature
+	if not _npc_puede_conversar(npc_a) or not _npc_puede_conversar(npc_b):
+		return
+
+	var destino: Vector2 = actividad.get("destino", Vector2.ZERO)
+	var duracion := float(actividad.get("duracion", 5.0))
+	var desplazamiento := Vector2(24.0, 0.0)
+	var inicio_a: bool = sistema.call("iniciar_actividad_social", npc_a, destino + desplazamiento, duracion)
+	if not inicio_a:
+		return
+	var inicio_b: bool = sistema.call("iniciar_actividad_social", npc_b, destino - desplazamiento, duracion)
+	if not inicio_b:
+		if sistema.has_method("_finalizar_actividad_social"):
+			sistema.call("_finalizar_actividad_social", npc_a)
+		return
+
+	# La cámara espera hasta que ambos hayan llegado. Así no presenta el
+	# encuentro mientras los NPC todavía caminan hacia el lugar.
+	var movimiento_a := npc_a.get_node_or_null("CreatureMovement") as CreatureMovement
+	var movimiento_b := npc_b.get_node_or_null("CreatureMovement") as CreatureMovement
+	var espera := 0.0
+	while espera < 24.0:
+		if not is_instance_valid(npc_a) or not is_instance_valid(npc_b):
+			return
+		if not npc_a.get_meta("actividad_social_activa", false) or not npc_b.get_meta("actividad_social_activa", false):
+			return
+		var llego_a := is_instance_valid(movimiento_a) and movimiento_a.rutina_terminada()
+		var llego_b := is_instance_valid(movimiento_b) and movimiento_b.rutina_terminada()
+		if llego_a and llego_b:
+			break
+		await get_tree().create_timer(0.15).timeout
+		espera += 0.15
+	if espera >= 24.0 or not is_instance_valid(npc_a) or not is_instance_valid(npc_b):
+		return
+	if npc_a.global_position.distance_to(npc_b.global_position) > 110.0:
+		return
+	var zona := _zone_manager.obtener_zona_actual() as Node2D if is_instance_valid(_zone_manager) else null
+	if not is_instance_valid(zona):
+		return
+	cinematica_acontecimiento_solicitada.emit(
+		clave,
+		npc_a.get_nombre_visual(),
+		npc_b.get_nombre_visual(),
+		zona.to_global(destino)
+	)
+
+
 func _registrar_rutina_compartida() -> void:
 	var rutina_variant: Variant = _conversacion_activa.get("rutina_compartida", {})
 	if not rutina_variant is Dictionary or (rutina_variant as Dictionary).is_empty():
