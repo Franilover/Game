@@ -1,7 +1,7 @@
 extends Node
 
 const ZONE_MANAGER_SCRIPT = preload("res://scripts/world/zone_manager.gd")
-const TORRES_SCENE_PATH := "res://scenes/kingdom/reino_torres.tscn"
+const TORRES_SCENE_PATH := "res://scenes/world/kingdoms/reino_torres.tscn"
 
 
 func _ready() -> void:

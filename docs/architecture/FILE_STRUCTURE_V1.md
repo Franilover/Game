@@ -84,7 +84,7 @@ Las subcarpetas se crean cuando hay un grupo de archivos relacionado. No se debe
 
 ### Scenes
 
-Las escenas se agrupan por tipo de escena. Las escenas de reinos pertenecen conceptualmente al mundo; antes de moverlas se revisarán todas sus rutas, UID, instanciaciones y referencias externas.
+Las escenas se agrupan por tipo de escena. Las escenas de reinos están ubicadas en `scenes/world/kingdoms/`; el movimiento conservó el UID de Torres y actualizó las referencias explícitas de runtime, herramientas, pruebas y CI.
 
 Garumis mantienen su categoría separada de criaturas mientras su modelo de interacción y naturaleza de juego siga siendo distinto.
 
@@ -133,11 +133,20 @@ El destino final se decide por responsabilidad y dependencias, no por el prefijo
 | `scripts/ai/garumi_brain.gd` | `scripts/creatures/garumi_brain.gd` | Migrado conservando el UID; se actualizaron documentación y workflow |
 | `scripts/previews/` | `scripts/dev/` o mantener | Confirmar si son herramientas de editor o controladores de escenas de preview |
 | `scenes/SceneManager.tscn` | Mantener en raíz o agrupar en core | Revisar instanciaciones y contrato del autoload |
-| `scenes/kingdom/` | `scenes/world/kingdoms/` | Revisar referencias en escenas, scripts y recursos |
+
 | `scripts/world/npc_*.gd` | Mantener o redistribuir por responsabilidad | Revisar dependencias entre horario, navegación, diálogo y memoria |
 | `assets/shader/` + `assets/shaders/` + `shaders/` | Una ubicación coherente | Inventariar referencias y distinguir shaders de proyecto y assets |
 
-## 5. Migración aplicada\n\n- `scripts/ai/garumi_brain.gd` y su `.uid` se trasladaron a `scripts/creatures/garumi_brain.gd` y `.uid`.\n- `docs/garumis/ia-configuracion.md` y `.github/workflows/garumi-encyclopedia-test.yml` apuntan a la nueva ruta.\n- El UID `uid://boonuyc1xavn3` se conservó.\n\n## 6. Orden de migración
+## 5. Migración aplicada
+
+- `scripts/ai/garumi_brain.gd` y su `.uid` se trasladaron a `scripts/creatures/garumi_brain.gd` y `.uid`.
+- `docs/garumis/ia-configuracion.md` y `.github/workflows/garumi-encyclopedia-test.yml` apuntan a la nueva ruta.
+- El UID `uid://boonuyc1xavn3` se conservó.
+- `scenes/kingdom/reino_torres.tscn` y `reino_froslia.tscn` se trasladaron a `scenes/world/kingdoms/`.
+- Se actualizaron referencias explícitas en `ZoneManager`, la herramienta de edición de Torres, pruebas y workflow de CI.
+- El UID `uid://dwd4yfnicinhj` de la escena de Torres se conservó sin cambios.
+- `documentacion/ARQUITECTURA_RENDER_GARLIA.md` se trasladó a `docs/architecture/ARQUITECTURA_RENDER_GARLIA.md`.
+## 6. Orden de migración
 
 1. Congelar el árbol base de esta rama y registrar el commit de partida.
 2. Inventariar rutas, UID, autoloads, clases globales, referencias de escenas y cargas dinámicas.

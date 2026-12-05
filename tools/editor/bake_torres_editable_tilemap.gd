@@ -1,9 +1,9 @@
 @tool
 extends EditorScript
 ## Convierte el terreno actual de Reino Torres en capas TileMapDual editables.
-## Ejecutar desde el editor con scenes/kingdom/reino_torres.tscn abierto.
+## Ejecutar desde el editor con scenes/world/kingdoms/reino_torres.tscn abierto.
 
-const SCENE_PATH := "res://scenes/kingdom/reino_torres.tscn"
+const SCENE_PATH := "res://scenes/world/kingdoms/reino_torres.tscn"
 const TILE_SIZE := 32
 const ORIGIN := Vector2(-1200.0, -704.0)
 const COLUMNS := 75
@@ -47,7 +47,7 @@ const ROAD_NODES := [
 func _run() -> void:
 	var root := get_editor_interface().get_edited_scene_root() as Node2D
 	if root == null or root.scene_file_path != SCENE_PATH:
-		push_error("Abre scenes/kingdom/reino_torres.tscn antes de ejecutar este script.")
+		push_error("Abre scenes/world/kingdoms/reino_torres.tscn antes de ejecutar este script.")
 		return
 
 	for zone in ZONES:

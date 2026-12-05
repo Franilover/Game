@@ -1,6 +1,6 @@
 extends SceneTree
 
-const TORRES_SCENE: PackedScene = preload("res://scenes/kingdom/reino_torres.tscn")
+const TORRES_SCENE: PackedScene = preload("res://scenes/world/kingdoms/reino_torres.tscn")
 const EXPECTED_CELL_COUNT := 104 * 68
 const EXPECTED_ORIGIN := Vector2(-1664.0, -1088.0)
 const EXPECTED_ATLASES := {
