@@ -409,11 +409,10 @@ func _crear_tarjeta_personaje(personaje: Dictionary, rejilla: GridContainer) -> 
 	boton.custom_minimum_size = TAMANO_RETRATO
 	boton.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	boton.size_flags_vertical = Control.SIZE_FILL
-	# La selección no cambia el estado pressed del Button: algunos StyleBox
-	# tienen márgenes mínimos distintos y alteran la altura del GridContainer.
-	# Mantener los cuatro estados con la misma caja evita que un clic recalcule
-	# la geometría de la lista y desplace el viewport.
-	boton.toggle_mode = false
+	# La tarjeta conserva el estado pressed para mostrar la selección con
+	# button_pressed_style() del tema. Los StyleBox compartidos usan los mismos
+	# márgenes (5 px), así que el cambio visual no altera el tamaño del GridContainer.
+	boton.toggle_mode = true
 	boton.focus_mode = Control.FOCUS_NONE
 	boton.clip_contents = true
 	boton.text = ""
@@ -422,12 +421,6 @@ func _crear_tarjeta_personaje(personaje: Dictionary, rejilla: GridContainer) -> 
 	boton.add_theme_stylebox_override("focus", StyleBoxEmpty.new())
 	boton.pressed.connect(_seleccionar.bind(personaje_id, nombre))
 	PIXEL_UI_THEME.apply(boton, false)
-	var estilo_retrato := PIXEL_UI_THEME.button_surface_style()
-	if estilo_retrato != null:
-		boton.add_theme_stylebox_override("normal", estilo_retrato)
-		boton.add_theme_stylebox_override("hover", estilo_retrato)
-		boton.add_theme_stylebox_override("pressed", estilo_retrato)
-		boton.add_theme_stylebox_override("disabled", estilo_retrato)
 
 	# Resolver primero el recurso facial dedicado. Algunos registros visuales
 	# antiguos pueden traer en portrait_path el sprite corporal del personaje.
@@ -562,9 +555,7 @@ func _seleccionar(personaje_id: String, nombre: String) -> void:
 	# Seleccionar solo actualiza el panel derecho; no debe tocar el scroll.
 	_personaje_seleccionado_id = personaje_id
 	for boton in _botones:
-		var seleccionado := str(boton.get_meta("personaje_id", "")) == personaje_id
-		# Indicador de selección cromático; no activa pressed ni modifica márgenes.
-		boton.modulate = Color(1.08, 1.0, 0.84, 1.0) if seleccionado else Color.WHITE
+		boton.button_pressed = str(boton.get_meta("personaje_id", "")) == personaje_id
 
 	_limpiar_detalle()
 
