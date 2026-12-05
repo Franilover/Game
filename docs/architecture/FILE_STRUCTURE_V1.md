@@ -21,6 +21,9 @@ La estructura objetivo parte de la organización existente. No implica crear tod
 
 ```text
 /
+├── .github/
+│   └── workflows/            # Comprobaciones automáticas de Godot y calidad
+├── EXPORT/                  # Destino de export_presets.cfg (exportación desde el editor)
 ├── addons/                  # Plugins de terceros y herramientas de editor
 ├── assets/
 │   ├── art/                 # Arte fuente y exportado
@@ -29,6 +32,7 @@ La estructura objetivo parte de la organización existente. No implica crear tod
 │   ├── shaders/             # Shaders usados por recursos del juego
 │   └── tilesets/
 ├── data/                    # Snapshots y datos locales distribuibles; nunca canon alternativo
+├── dist/                    # Artefactos generados por tools/build_release.*
 ├── docs/
 │   ├── architecture/
 │   ├── contracts/
@@ -37,6 +41,7 @@ La estructura objetivo parte de la organización existente. No implica crear tod
 │   └── technical/
 ├── resources/               # Recursos .tres compartidos y datos serializados de Godot
 ├── scenes/
+│   ├── SceneManager.tscn     # Escena singleton/arranque; se mantiene aquí por ser única
 │   ├── characters/
 │   ├── creatures/
 │   ├── dev/

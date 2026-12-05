@@ -25,7 +25,7 @@ Supabase mantiene la autoridad sobre el canon, los catálogos y los datos persis
 
 ## Exportación
 
-Los scripts de exportación consultan el RPC `get_mundo_inicial()` para actualizar `data/world_initial.json`. Si no pueden obtener un snapshot válido, conservan el anterior. Los artefactos de exportación se generan en `dist/`.
+Los scripts de exportación consultan el RPC `get_mundo_inicial()` para actualizar `data/world_initial.json`. Si no pueden obtener un snapshot válido, conservan el anterior. Los scripts `tools/build_release.*` generan los paquetes de distribución en `dist/`; los presets de exportación del editor (`export_presets.cfg`) conservan `EXPORT/` como destino.
 
 Linux:
 
