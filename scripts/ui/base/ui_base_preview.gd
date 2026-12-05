@@ -27,38 +27,55 @@ func _draw() -> void:
 	draw_set_transform(origen, 0.0, Vector2(escala, escala))
 	draw_rect(Rect2(0.0, 0.0, 320.0, 180.0), Color("#26302c"), true)
 	draw_rect(Rect2(0.0, 0.0, 320.0, 180.0), Color("#111713"), false, 3.0)
-	# Fondo de escena neutro: el recuadro representa el área de juego.
+	# El recuadro central representa el área de juego.
 	draw_rect(Rect2(12.0, 12.0, 296.0, 156.0), Color("#34443a"), true)
 	draw_rect(Rect2(12.0, 12.0, 296.0, 156.0), Color("#52604a"), false, 1.0)
+
 	var perfil: Dictionary = UI_BASE_SETTINGS.obtener_perfil(_modo, _base)
 	var lateral := _modo == UI_BASE_SETTINGS.MODO_2D_LATERAL
 	var tercera_persona_3d := _modo == UI_BASE_SETTINGS.MODO_3D_NORMAL
+
+	# Dones: botón cuadrado fijo en la esquina superior izquierda.
+	_panel(Rect2(18.0, 18.0, 28.0, 28.0))
+	_texto(Vector2(25.0, 36.0), "D", 12)
+
+	# Calendario y dinero comparten la esquina superior derecha.
 	if bool(perfil.get("mostrar_hora", true)) and not lateral:
-		_panel(Rect2(18.0, 18.0, 56.0, 25.0))
-		_texto(Vector2(24.0, 29.0), "08:30", 8)
-		_texto(Vector2(24.0, 39.0), "DIA 2", 6)
+		_panel(Rect2(246.0, 17.0, 56.0, 25.0))
+		_texto(Vector2(252.0, 28.0), "08:30", 8)
+		_texto(Vector2(252.0, 37.0), "DIA 2", 6)
 	if bool(perfil.get("mostrar_dinero", true)) and not lateral:
-		_panel(Rect2(260.0, 18.0, 42.0, 17.0))
-		_texto(Vector2(267.0, 30.0), "125", 8)
+		_panel(Rect2(260.0, 46.0, 42.0, 17.0))
+		_texto(Vector2(267.0, 58.0), "125", 8)
+
+	# Las dos barras nuevas ocupan únicamente el hueco central entre Q y E.
+	# No se representan los antiguos valores numéricos ni el icono de Eterium.
 	if bool(perfil.get("mostrar_vida", true)):
-		_panel(Rect2(18.0, 140.0, 78.0, 22.0))
-		draw_rect(Rect2(24.0, 149.0, 64.0, 5.0), Color("#211b17"), true)
-		draw_rect(Rect2(24.0, 149.0, 48.0, 5.0), Color("#a64d42"), true)
-		_texto(Vector2(24.0, 147.0), "VIDA", 6)
+		_panel(Rect2(100.0, 135.0, 120.0, 9.0))
+		draw_rect(Rect2(103.0, 138.0, 114.0, 3.0), Color("#211b17"), true)
+		draw_rect(Rect2(103.0, 138.0, 86.0, 3.0), Color("#a64d42"), true)
 	if bool(perfil.get("mostrar_eterium", true)):
-		_panel(Rect2(114.0, 151.0, 92.0, 12.0))
-		draw_rect(Rect2(119.0, 155.0, 82.0, 4.0), Color("#1c1b25"), true)
-		draw_rect(Rect2(119.0, 155.0, 59.0, 4.0), Color("#899fc7"), true)
+		_panel(Rect2(100.0, 147.0, 120.0, 9.0))
+		draw_rect(Rect2(103.0, 150.0, 114.0, 3.0), Color("#1c1b25"), true)
+		draw_rect(Rect2(103.0, 150.0, 82.0, 3.0), Color("#899fc7"), true)
+
+	# Ranuras de mano a ambos lados de las barras.
+	_panel(Rect2(64.0, 132.0, 34.0, 34.0))
+	_panel(Rect2(222.0, 132.0, 34.0, 34.0))
+	_texto(Vector2(77.0, 153.0), "Q", 9)
+	_texto(Vector2(235.0, 153.0), "E", 9)
+
 	if tercera_persona_3d:
-		_texto(Vector2(152.0, 82.0), "+", 12)
+		_texto(Vector2(157.0, 86.0), "+", 12)
 		if bool(perfil.get("mostrar_marcadores", true)):
 			_texto(Vector2(196.0, 65.0), "RASTRO", 7)
 		if bool(perfil.get("mostrar_dash", true)):
-			_panel(Rect2(248.0, 140.0, 54.0, 18.0))
-			_texto(Vector2(258.0, 152.0), "DASH", 7)
+			_panel(Rect2(248.0, 137.0, 54.0, 18.0))
+			_texto(Vector2(258.0, 149.0), "DASH", 7)
 	else:
-		_panel(Rect2(116.0, 128.0, 88.0, 18.0))
-		_texto(Vector2(132.0, 140.0), "V  EXAMINAR", 7)
+		_panel(Rect2(116.0, 111.0, 88.0, 16.0))
+		_texto(Vector2(132.0, 122.0), "V  EXAMINAR", 7)
+
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
 
