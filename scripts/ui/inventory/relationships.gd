@@ -676,7 +676,9 @@ func _seleccionar(personaje_id: String, nombre: String) -> void:
 
 
 func _restaurar_scroll_despues_de_seleccionar(valor: int, personaje_id: String) -> void:
-	# Restaurar al final del mismo frame de entrada, antes de dibujar el salto.
+	# Dejar que ScrollContainer procese su ajuste automático y restaurar en
+	# el mismo ciclo de renderizado, sin esperar un segundo frame visible.
+	await get_tree().process_frame
 	call_deferred("_aplicar_scroll_seleccion", valor, personaje_id)
 
 
