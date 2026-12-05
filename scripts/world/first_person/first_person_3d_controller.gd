@@ -145,9 +145,9 @@ func _physics_process(delta: float) -> void:
 		return
 
 	var superficie_escalable := _consultar_superficie_escalable()
-	if Input.is_action_pressed("interact") and is_instance_valid(superficie_escalable):
+	if Input.is_key_pressed(KEY_CTRL) and is_instance_valid(superficie_escalable):
 		_escalando = true
-	elif not Input.is_action_pressed("interact"):
+	elif not Input.is_key_pressed(KEY_CTRL):
 		_escalando = false
 
 	if _escalando:
