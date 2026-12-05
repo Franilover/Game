@@ -3,7 +3,7 @@
 [ext_resource type="Script" uid="uid://db5flocb1cn4w" path="res://scripts/ui/hud/hud.gd" id="1_hud"]
 [ext_resource type="Texture2D" uid="uid://dkw2kwafs03sc" path="res://assets/art/UI/Heart..png" id="2_bo48s"]
 [ext_resource type="Texture2D" uid="uid://bkfsnyk1qt23q" path="res://assets/art/UI/Sprite-0008.png" id="3_8qguk"]
-[ext_resource type="PackedScene" path="res://scenes/ui/mobile_controls.tscn" id="4_mobile"]
+[ext_resource type="PackedScene" path="res://scenes/ui/mobile/mobile_controls.tscn" id="4_mobile"]
 
 [sub_resource type="StyleBoxFlat" id="StyleBox_bar_background"]
 bg_color = Color(0.075, 0.05, 0.035, 1)

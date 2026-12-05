@@ -1,6 +1,6 @@
 extends Node
 
-const MobileControlsScene = preload("res://scenes/ui/mobile_controls.tscn")
+const MobileControlsScene = preload("res://scenes/ui/mobile/mobile_controls.tscn")
 
 
 class MockDialogue extends Node:
