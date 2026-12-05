@@ -647,8 +647,8 @@ func _actualizar_admin_tab() -> void:
 	var boton_admin: Button = $Window/Margin/Column/TabButtons/Admin
 	var admin_tab := get_node_or_null("Window/Margin/Column/Tabs/Admin") as AdminInventory
 	var jugador := _player
-	var cuenta_autenticada := GarliaAuth.esta_autenticado()
-	var mostrar := cuenta_autenticada and not _modo_historia
+	var cuenta_autenticada: bool = bool(GarliaAuth.esta_autenticado())
+	var mostrar: bool = cuenta_autenticada and not _modo_historia
 	boton_admin.visible = mostrar
 	if not is_instance_valid(admin_tab):
 		push_warning("Inventario: no se encontró la pestaña Admin; se omite su actualización.")

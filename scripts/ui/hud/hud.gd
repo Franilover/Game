@@ -2,12 +2,12 @@ extends Control
 class_name HUD
 
 const PIXEL_UI_THEME = preload("res://scripts/ui/pixel_ui_theme.gd")
-const MISSION_PANEL_SCENE: PackedScene = preload("scenes/ui/hud_mission_panel.tscn")
-const INTERACTION_PANEL_SCENE: PackedScene = preload("scenes/ui/hud_interaction_panel.tscn")
-const DISCOVERY_NOTICE_SCENE: PackedScene = preload("scenes/ui/hud_discovery_notice.tscn")
-const CALENDAR_CLOCK_SCENE: PackedScene = preload("scenes/ui/hud_calendar_clock.tscn")
-const HAND_SLOT_SCENE: PackedScene = preload("scenes/ui/hud_hand_slot.tscn")
-const HAND_ITEM_SELECTOR_SCENE: PackedScene = preload("scenes/ui/hud_hand_item_selector.tscn")
+const MISSION_PANEL_SCENE: PackedScene = preload("res://scenes/ui/hud/hud_mission_panel.tscn")
+const INTERACTION_PANEL_SCENE: PackedScene = preload("res://scenes/ui/hud/hud_interaction_panel.tscn")
+const DISCOVERY_NOTICE_SCENE: PackedScene = preload("res://scenes/ui/hud/hud_discovery_notice.tscn")
+const CALENDAR_CLOCK_SCENE: PackedScene = preload("res://scenes/ui/hud/hud_calendar_clock.tscn")
+const HAND_SLOT_SCENE: PackedScene = preload("res://scenes/ui/hud/hud_hand_slot.tscn")
+const HAND_ITEM_SELECTOR_SCENE: PackedScene = preload("res://scenes/ui/hud/hud_hand_item_selector.tscn")
 const TEXTURED_PROGRESS_BAR = preload("res://scripts/ui/textured_progress_bar.gd")
 
 var player: Player = null

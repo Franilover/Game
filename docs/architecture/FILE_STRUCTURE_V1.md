@@ -271,3 +271,6 @@ La escena `scenes/world/main.tscn` serializa directamente los scripts de diálog
 
 Existe además una auditoría previa de `NPCScheduleSystem` en `docs/architecture/AUDIT_NPC_SCHEDULE_INITIAL.md`. Sus conclusiones sobre el acoplamiento de rutinas, interiores, navegación y estado social deben mantenerse como referencia; esta estructura no autoriza una extracción funcional ni una reescritura del sistema.
 
+### Correcciones de rutas y tipado detectadas por CI
+
+La validación headless detectó rutas antiguas en los preloads de componentes del HUD y del selector/quickbar de Dones, además de dos variables sin tipo inferible en la visibilidad de la pestaña Admin del inventario. Se actualizaron las rutas a sus ubicaciones actuales y se declararon explícitamente los booleanos, sin cambiar el comportamiento de la interfaz.

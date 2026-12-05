@@ -1,8 +1,8 @@
 extends Node
 class_name DonesSystemService
 
-const SELECTOR_SCRIPT: Script = preload("res://scripts/ui/dones_selector.gd")
-const QUICKBAR_SCRIPT: Script = preload("res://scripts/ui/dones_quickbar.gd")
+const SELECTOR_SCRIPT: Script = preload("res://scripts/ui/dones/dones_selector.gd")
+const QUICKBAR_SCRIPT: Script = preload("res://scripts/ui/dones/dones_quickbar.gd")
 const DON_VISUAL_SCRIPT: Script = preload("res://scripts/gameplay/dones/don_visual_effect.gd")
 ## Orquestador del runtime de Dones.
 ## El catálogo y el progreso proceden de Supabase; el estado temporal vive en el save local.
