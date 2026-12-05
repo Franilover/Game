@@ -2,9 +2,9 @@ extends Node
 
 const WorldStreamerScript = preload("res://scripts/world/world_streamer.gd")
 const WorldTerrainScript = preload("res://scripts/world/world_terrain.gd")
-const WorldTerrainVisualScript = preload("res://scripts/world/world_terrain_visual.gd")
-const WorldEntityManagerScript = preload("res://scripts/world/world_entity_manager.gd")
-const WorldEntitySpawnerScript = preload("res://scripts/world/world_entity_spawner.gd")
+const WorldTerrainVisualScript = preload("res://scripts/world/render/world_terrain_visual.gd")
+const WorldEntityManagerScript = preload("res://scripts/world/entities/world_entity_manager.gd")
+const WorldEntitySpawnerScript = preload("res://scripts/world/entities/world_entity_spawner.gd")
 
 var _terrain: WorldTerrain
 var _visual: WorldTerrainVisual
