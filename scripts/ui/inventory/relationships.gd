@@ -15,6 +15,7 @@ var _botones: Array[Button] = []
 var _personajes_por_id: Dictionary = {}
 var _relationship_system: Node = null
 var _personaje_seleccionado_id := ""
+var _firma_catalogo_personajes := ""
 
 
 func _ready() -> void:
@@ -114,7 +115,8 @@ func _crear_ui() -> void:
 	lista = VBoxContainer.new()
 	lista.name = "KingdomGroups"
 	lista.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	lista.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	# El contenido conserva su altura natural; no debe expandirse al viewport.
+	lista.size_flags_vertical = Control.SIZE_FILL
 	lista.add_theme_constant_override("separation", 10)
 	_lista_scroll.add_child(lista)
 
@@ -164,13 +166,20 @@ func _ajustar_columnas_retratos() -> void:
 
 
 func _actualizar() -> void:
+	# mundo_actualizado también se emite por cambios ajenos al roster.
+	# Reconstruir los grupos sin cambios destruye la geometría de los hijos
+	# y hace que ScrollContainer recalcule/recentre el viewport.
+	var personajes: Array[Dictionary] = WorldData.obtener_personajes_game()
+	var firma_nueva := _crear_firma_catalogo_personajes(personajes)
+	if firma_nueva == _firma_catalogo_personajes and not lista.get_children().is_empty():
+		return
+	_firma_catalogo_personajes = firma_nueva
 	var scroll_guardado := _lista_scroll.scroll_vertical if is_instance_valid(_lista_scroll) else 0
 	_limpiar()
 
 	# La lista visual depende del catálogo de personajes, no de que el
 	# servicio de relaciones haya terminado de cargar. Antes se retornaba
 	# aquí y se ocultaban todos los habitantes durante una carga social lenta.
-	var personajes: Array[Dictionary] = WorldData.obtener_personajes_game()
 	if personajes.is_empty():
 		estado.text = "Sin habitantes"
 		return
@@ -256,6 +265,22 @@ func _restaurar_scroll_lista_despues_del_layout(valor: int) -> void:
 	await get_tree().process_frame
 	if is_instance_valid(_lista_scroll):
 		_lista_scroll.scroll_vertical = valor
+
+
+func _crear_firma_catalogo_personajes(personajes: Array[Dictionary]) -> String:
+	# Solo incluye campos que cambian identidad, orden o contenido de las tarjetas.
+	# Amistad y otros estados dinámicos no fuerzan reconstrucciones.
+	var partes: PackedStringArray = []
+	for personaje in personajes:
+		partes.append("%s|%s|%s|%s|%s" % [
+			str(personaje.get("id", "")),
+			str(personaje.get("nombre", "")),
+			str(personaje.get("asset_key", "")),
+			str(personaje.get("sprite_key", "")),
+			_clave_reino_personaje(personaje)
+		])
+	partes.sort()
+	return "\u001f".join(partes)
 
 
 func _clave_reino_personaje(personaje: Dictionary) -> String:
