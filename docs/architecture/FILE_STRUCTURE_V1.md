@@ -147,8 +147,8 @@ El comportamiento NPC está distribuido entre `scripts/world`, `scripts/gameplay
 
 | Archivo actual | Responsabilidad observada | Dependencias / puntos de entrada | Criterio de ubicación |
 |---|---|---|---|
-| `scripts/gameplay/npc_mind.gd` | Estado mental, necesidades, rasgos, aprendizaje y evaluación de actividades | Autoload `NPCMind` declarado en `project.godot`; usa `GameState` y el guardado runtime | Mantener en gameplay/personajes; cualquier movimiento exige actualizar el autoload |
-| `scripts/gameplay/relationship_system.gd` | Relaciones, recuerdos y reglas sociales | Autoload `RelationshipSystem`; configurado desde `scripts/world/main.gd` mediante repositorio social, GameState y atmósfera | Mantener separado de UI; cualquier movimiento exige actualizar autoload y referencias |
+| `scripts/gameplay/social/npc_mind.gd` | Estado mental, necesidades, rasgos, aprendizaje y evaluación de actividades | Autoload `NPCMind` declarado en `project.godot`; usa `GameState` y el guardado runtime | Módulo de simulación social, separado de la navegación y de la UI |
+| `scripts/gameplay/social/relationship_system.gd` | Relaciones, recuerdos y reglas sociales | Autoload `RelationshipSystem`; configurado desde `scripts/world/main.gd` mediante repositorio social, GameState y atmósfera | Módulo social; consume el repositorio de `scripts/core/` y permanece separado de UI |
 | `scripts/gameplay/dialogue/npc_voice_profile.gd` | Adaptación de voz y variantes de intercambios | Preload desde `dialogue_system.gd` y `npc_conversation_system.gd` | Es lógica de expresión; revisar por separado de los datos de diálogo |
 | `scripts/gameplay/dialogue/dialogue_system.gd` | Presentación y flujo de diálogo con el jugador, acciones, respuestas y tienda contextual | Nodo `Systems/DialogueSystem` de la escena principal; configurado desde `main.gd`; carga UI de tiendas y perfil de voz | Su ubicación actual en gameplay mezcla reglas y presentación; no mover hasta separar responsabilidades o definir un destino único |
 | `scripts/world/npc/npc_navigation_system.gd` | Malla de navegación, geometría y cálculo de rutas | Nodo `Systems/NPCNavigationSystem`; usado por el sistema de horarios | Pertenece a `scripts/world/npc/`, junto con los sistemas de horarios y conversación |
@@ -214,6 +214,7 @@ Los componentes NPC que permanecen en `gameplay` y `ui` siguen ubicados por resp
 - El laboratorio de investigación y su `.uid` pasaron a `scripts/ui/research_lab/`, con su escena en `scenes/ui/research_lab/`; se actualizó la referencia de Torres, conservando el UID original.
 - Los controladores del mapa y relaciones, junto con sus `.uid`, pasaron a `scripts/ui/inventory/`; los controladores de administración del jugador y del inventario se agruparon en `scripts/ui/admin/`. Se actualizaron la escena principal, la escena de inventario y la prueba de scroll, conservando los UID originales.
 - Los controladores del centro de Historia, navegación y la introducción de Reserva Carmesí, junto con sus `.uid`, pasaron a `scripts/ui/story/`; se actualizaron las escenas narrativas, conservando los UID originales.
+- `npc_mind.gd` y `relationship_system.gd`, junto con sus `.uid`, se agruparon en `scripts/gameplay/social/`; se actualizaron los autoloads de `project.godot` y los preloads de `tests/persistence/test_npc_mind_core.gd`, conservando ambos UID y sin alterar la lógica social.
 - Las interfaces de tiendas y mercado de NPC, junto con sus `.uid`, se agruparon en `scripts/ui/commerce/`. Los controladores de servicios de edificios y Archivo Real, junto con sus `.uid`, pasaron a `scripts/ui/services/`; se actualizaron los preloads de Torres y se conservaron los UID originales.
 
 ## 6. Orden de migración
