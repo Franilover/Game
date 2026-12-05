@@ -105,7 +105,11 @@ func iniciar() -> void:
 	# Reanudar la última zona guardada. La regla de primera visita solo
 	# se usa en partidas antiguas que todavía no tienen zona persistida.
 	var zona_guardada := str(GameState.world_state.flags.get("zona_actual_tipo", "")).strip_edges()
-	if bool(GameState.world_state.flags.get("historia_iniciar_reserva_carmesi", false)):
+	if bool(GameState.world_state.flags.get("historia_bosque_iniciar", false)):
+		GameState.world_state.flags.erase("historia_bosque_iniciar")
+		await _cambiar_zona(MUNDO_ABIERTO_PATH, TIPO_MUNDO_ABIERTO)
+		call_deferred("entrar_historia_bosque")
+	elif bool(GameState.world_state.flags.get("historia_iniciar_reserva_carmesi", false)):
 		GameState.world_state.flags.erase("historia_iniciar_reserva_carmesi")
 		entrar_reserva_carmesi()
 	elif zona_guardada == TIPO_RESERVA_CARMESI:
@@ -839,6 +843,27 @@ func entrar_exploracion_3d() -> bool:
 	_sesion_exploracion_3d.name = "FirstPersonExplorationSession"
 	principal.add_child(_sesion_exploracion_3d)
 	var iniciado := bool(_sesion_exploracion_3d.call("iniciar"))
+	if not iniciado:
+		_sesion_exploracion_3d.queue_free()
+		_sesion_exploracion_3d = null
+	return iniciado
+
+## Inicia la historia de terror usando el mismo controlador y la sesión FPS compartida.
+func entrar_historia_bosque() -> bool:
+	if _transicionando or not is_instance_valid(zona_actual) or is_instance_valid(_sesion_exploracion_3d):
+		return false
+	var principal := get_tree().current_scene
+	if not is_instance_valid(principal):
+		return false
+	_sesion_exploracion_3d = FIRST_PERSON_SESSION_SCRIPT.new()
+	_sesion_exploracion_3d.name = "HistoriaBosqueSession"
+	principal.add_child(_sesion_exploracion_3d)
+	var iniciado := bool(_sesion_exploracion_3d.call(
+		"iniciar_escena",
+		"res://scenes/story/bosque_susurra.tscn",
+		"EL BOSQUE QUE ESCUCHA",
+		true
+	))
 	if not iniciado:
 		_sesion_exploracion_3d.queue_free()
 		_sesion_exploracion_3d = null
