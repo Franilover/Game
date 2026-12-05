@@ -72,6 +72,7 @@ var _arrastre_indice: int = -1
 var _arrastre_datos: Dictionary = {}
 var _abierto: bool = false
 var _modo_historia: bool = false
+var _admin_mode_habilitado: bool = false
 var _player: Player = null
 var _world_items: GarliaWorldItems = null
 var _dones_system: DonesSystemService = null
@@ -339,6 +340,7 @@ func _ready() -> void:
 		inventory_controller.mano_objeto_cambiado.connect(_al_cambio_mano_desde_controlador)
 
 	_inicializar_items()
+	call_deferred("_conectar_consola_admin")
 	_inicializar_hotbar()
 	_crear_slots()
 	_crear_slots_equipamiento()
@@ -643,19 +645,35 @@ func _guardar_notas_historia() -> void:
 	GameState.world_state.flags["historia_notas"] = _notas_texto.text
 
 
+func _conectar_consola_admin() -> void:
+	var consola := get_tree().get_first_node_in_group("admin_console")
+	if not is_instance_valid(consola) or not consola.has_signal("admin_mode_activated"):
+		return
+	var callback := Callable(self, "_al_activar_modo_admin")
+	if not consola.is_connected("admin_mode_activated", callback):
+		consola.connect("admin_mode_activated", callback)
+
+
+func _al_activar_modo_admin() -> void:
+	if not GarliaAuth.es_admin():
+		return
+	_admin_mode_habilitado = true
+	_actualizar_admin_tab()
+
+
 func _actualizar_admin_tab() -> void:
 	var boton_admin: Button = $Window/Margin/Column/TabButtons/Admin
 	var admin_tab := get_node_or_null("Window/Margin/Column/Tabs/Admin") as AdminInventory
 	var jugador := _player
-	var cuenta_autenticada: bool = bool(GarliaAuth.esta_autenticado())
-	var mostrar: bool = cuenta_autenticada and not _modo_historia
+	var mostrar: bool = _admin_mode_habilitado and GarliaAuth.es_admin() and not _modo_historia
 	boton_admin.visible = mostrar
 	if not is_instance_valid(admin_tab):
 		push_warning("Inventario: no se encontró la pestaña Admin; se omite su actualización.")
 		return
 	admin_tab.visible = mostrar
-	if not mostrar and $Window/Margin/Column/Tabs.current_tab == 4:
-		$Window/Margin/Column/Tabs.current_tab = 0
+	var tabs := $Window/Margin/Column/Tabs as TabContainer
+	if not mostrar and is_instance_valid(admin_tab) and tabs.current_tab == tabs.get_tab_idx(admin_tab):
+		tabs.current_tab = 0
 	if mostrar:
 		# Las cuentas normales entran a la pestaña en modo Dones; AdminInventory
 		# oculta internamente las demás herramientas y conserva el editor para admins.
