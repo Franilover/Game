@@ -27,7 +27,7 @@ const FOREST_MAP_SEED: int = 31415926
 const FLOWER_RESPAWN_DAYS: int = 3
 const TREE_RESPAWN_DAYS: int = 14
 
-const TERRAIN_VISUAL_SCRIPT := preload("res://scripts/world/world_terrain_visual.gd")
+const TERRAIN_VISUAL_SCRIPT := preload("res://scripts/world/render/world_terrain_visual.gd")
 const WORLD_SPRITE_OCCLUSION_SCRIPT := preload("res://scripts/world/world_sprite_occlusion.gd")
 
 var terrain_renderer: Node

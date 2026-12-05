@@ -2,7 +2,7 @@
 
 [ext_resource type="Script" path="res://scripts/world/world_generator.gd" id="1_world_generator"]
 [ext_resource type="Script" path="res://scripts/world/world_terrain.gd" id="2_world_terrain"]
-[ext_resource type="Script" path="res://scripts/world/world_terrain_visual.gd" id="3_world_terrain_visual"]
+[ext_resource type="Script" path="res://scripts/world/render/world_terrain_visual.gd" id="3_world_terrain_visual"]
 [ext_resource type="Script" path="res://scripts/world/world_streamer.gd" id="4_world_streamer"]
 [ext_resource type="Script" uid="uid://bcrdgcnddob75" path="res://scripts/world/world_entity_spawner.gd" id="5_world_spawner"]
 [ext_resource type="Script" path="res://scripts/world/world_entity_manager.gd" id="6_world_entity_manager"]

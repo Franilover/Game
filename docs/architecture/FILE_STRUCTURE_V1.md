@@ -144,6 +144,7 @@ El destino final se decide por responsabilidad y dependencias, no por el prefijo
 - `scenes/kingdom/reino_torres.tscn` y `reino_froslia.tscn` se trasladaron a `scenes/world/kingdoms/`.
 - `scenes/world/expedicion_bosque.tscn`, `expedicion_mar.tscn` y `expedicion_saltus.tscn` se trasladaron a `scenes/world/expeditions/`; se actualizaron sus rutas en `ZoneManager` y documentación.
 - `combat_system.gd` se trasladó a `scripts/gameplay/combat/`; `interaction_system.gd` y `watering_interactable.gd` a `scripts/gameplay/interaction/`. Se actualizaron escenas, consumidores, pruebas, documentación y triggers de CI, conservando los UID.
+- `world_terrain_visual.gd` se trasladó a `scripts/world/render/`; `editor_sprite_fit.gd` a `tools/editor/`. Se actualizaron las escenas de mundo y las referencias de mapas y pruebas, conservando sus UID.
 - Se actualizaron referencias explícitas en `ZoneManager`, la herramienta de edición de Torres, pruebas y workflow de CI.
 - El UID `uid://dwd4yfnicinhj` de la escena de Torres se conservó sin cambios.
 - `shaders/grass_detail_test.gdshader` y `assets/shader/grass_overlay_test.svg` se agruparon en `tests/fixtures/rendering/`, conservando el UID y la metadata de importación.

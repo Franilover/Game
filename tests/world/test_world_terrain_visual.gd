@@ -1,6 +1,6 @@
 extends SceneTree
 
-const VISUAL_SCRIPT = preload("res://scripts/world/world_terrain_visual.gd")
+const VISUAL_SCRIPT = preload("res://scripts/world/render/world_terrain_visual.gd")
 const EXPECTED_ZONE_COUNT := 10
 
 
