@@ -27,20 +27,30 @@ var _id_pendiente_borrar: String = ""
 var _id_pendiente_editar: String = ""
 
 
+var _aviso_carga: Label
+var _tween_carga: Tween
+var _transicion_en_curso: bool = false
+
+
 func _ready() -> void:
-	# SaveSelector se instancia dinamicamente dentro de StartMenu. Asegura
-	# que el Control raiz use el rectangulo de su padre antes de calcular margenes.
+	# SaveSelector se instancia dinámicamente dentro de StartMenu. Muestra
+	# respuesta visual antes de esperar el índice o construir las filas.
 	_normalizar_geometria_raiz()
 	mouse_filter = Control.MOUSE_FILTER_STOP
-	var aviso_carga := Label.new()
-	aviso_carga.name = "LoadingSaves"
-	aviso_carga.text = "Preparando mundos guardados..."
-	aviso_carga.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	list_container.add_child(aviso_carga)
+	_aviso_carga = Label.new()
+	_aviso_carga.name = "LoadingSaves"
+	_aviso_carga.text = "Preparando mundos guardados..."
+	_aviso_carga.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	list_container.add_child(_aviso_carga)
+	_animar_aviso_carga()
 	var inicio_lista_ms := Time.get_ticks_msec()
 	await GameState.precalentar_indice_metadata_partidas()
-	actualizar_lista()
+	await _actualizar_lista_progresiva()
 	print("SaveSelector: lista construida → ", list_container.get_child_count(), " entradas | ", Time.get_ticks_msec() - inicio_lista_ms, " ms")
+	_aviso_carga.queue_free()
+	_aviso_carga = null
+	if _tween_carga != null and _tween_carga.is_valid():
+		_tween_carga.kill()
 	_configurar_diseno_responsive()
 	PIXEL_UI_THEME.apply(self)
 	get_viewport().size_changed.connect(_configurar_diseno_responsive)
@@ -51,6 +61,35 @@ func _ready() -> void:
 		character_creation.confirmed.connect(_on_character_confirmed)
 	if not character_creation.cancelled.is_connected(_on_character_cancelled):
 		character_creation.cancelled.connect(_on_character_cancelled)
+
+
+func _animar_aviso_carga() -> void:
+	if not is_instance_valid(_aviso_carga):
+		return
+	_tween_carga = create_tween().set_loops()
+	_tween_carga.tween_property(_aviso_carga, "modulate:a", 0.48, 0.42)
+	_tween_carga.tween_property(_aviso_carga, "modulate:a", 1.0, 0.42)
+
+
+func _actualizar_lista_progresiva() -> void:
+	for child in list_container.get_children():
+		list_container.remove_child(child)
+		child.queue_free()
+	var partidas := GameState.obtener_partidas()
+	print("SaveSelector: obtención de metadatos → ", partidas.size())
+	if partidas.is_empty():
+		var vacio := Label.new()
+		vacio.text = "Sin partidas guardadas."
+		vacio.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		vacio.custom_minimum_size = Vector2(0, 44)
+		list_container.add_child(vacio)
+		return
+	for i in range(partidas.size()):
+		_crear_fila_partida(partidas[i])
+		# Limitar el trabajo por frame evita que una lista larga con botones,
+		# contenedores y estilos bloquee la animación de carga.
+		if i % 3 == 2:
+			await get_tree().process_frame
 
 
 func _normalizar_geometria_raiz() -> void:
@@ -140,14 +179,49 @@ func _crear_fila_partida(partida: Dictionary) -> void:
 
 
 func _jugar_partida(id: String) -> void:
-	if id.is_empty():
+	if id.is_empty() or _transicion_en_curso:
 		return
-
-	visible = false
-
+	_transicion_en_curso = true
+	_mostrar_transicion_partida()
+	# Garantiza que el indicador se dibuje antes de leer y preparar el save.
+	await get_tree().process_frame
+	await get_tree().process_frame
 	if not GameState.iniciar_partida(id):
+		_transicion_en_curso = false
 		visible = true
 		status_label.text = "No se pudo abrir la partida."
+		status_label.visible = true
+		return
+
+
+func _mostrar_transicion_partida() -> void:
+	var overlay := ColorRect.new()
+	overlay.name = "LoadingTransition"
+	overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	overlay.color = Color(0.025, 0.018, 0.014, 0.96)
+	overlay.mouse_filter = Control.MOUSE_FILTER_STOP
+	overlay.z_index = 5000
+	add_child(overlay)
+	var centro := CenterContainer.new()
+	centro.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	overlay.add_child(centro)
+	var contenido := VBoxContainer.new()
+	contenido.add_theme_constant_override("separation", 12)
+	contenido.alignment = BoxContainer.ALIGNMENT_CENTER
+	centro.add_child(contenido)
+	var titulo := Label.new()
+	titulo.text = "GARLIA"
+	titulo.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	titulo.add_theme_font_size_override("font_size", 24)
+	contenido.add_child(titulo)
+	var detalle := Label.new()
+	detalle.name = "LoadingDetail"
+	detalle.text = "Preparando tu mundo..."
+	detalle.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	contenido.add_child(detalle)
+	var tween := create_tween().set_loops()
+	tween.tween_property(detalle, "modulate:a", 0.45, 0.45)
+	tween.tween_property(detalle, "modulate:a", 1.0, 0.45)
 
 
 func _configurar_confirmacion_borrado() -> void:
