@@ -6,6 +6,7 @@ class_name DialoguePersonalityResolver
 ## del servicio social y las variantes entregadas por la línea de diálogo.
 
 static func resolver_texto_por_personalidad(
+	relationship_system: Node,
 	texto_base: String,
 	variantes_personalidad_variant: Variant,
 	variantes_relacion_variant: Variant,
