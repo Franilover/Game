@@ -274,6 +274,16 @@ func _iniciar_zonas() -> void:
 
 
 func _input(event: InputEvent) -> void:
+	if event is InputEventKey:
+		var tecla := event as InputEventKey
+		var codigo := tecla.keycode if tecla.keycode != KEY_NONE else tecla.physical_keycode
+		if tecla.pressed and not tecla.echo and tecla.ctrl_pressed and codigo == KEY_M and is_instance_valid(_zone_manager):
+			if _zone_manager.has_method("puede_volver_aventura_admin") and bool(_zone_manager.call("puede_volver_aventura_admin")):
+				get_viewport().set_input_as_handled()
+				var regreso_admin: Variant = await _zone_manager.call("volver_aventura_admin")
+				if bool(regreso_admin):
+					Events.notification_pushed.emit("Has regresado al lugar desde el que iniciaste la aventura.")
+				return
 	if _es_modo_historia() and event is InputEventKey:
 		var tecla_historia := event as InputEventKey
 		if tecla_historia.pressed and not tecla_historia.echo:
