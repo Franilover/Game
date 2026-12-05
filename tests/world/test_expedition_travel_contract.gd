@@ -410,7 +410,7 @@ func _probar_animacion_lateral_saltus() -> bool:
 	controlador.actualizar_animacion_frontal(0.05, 4, Vector2.RIGHT)
 	var capas_ocultas := not capa.visible
 	controlador.crear_estela_dash()
-	var estela_creada := visual.get_node_or_null("DashAfterimage") != null
+	var estela_creada := get_tree().current_scene.find_child("DashAfterimage", true, false) != null
 	controlador.actualizar_estado(0, Vector2.DOWN)
 	controlador.actualizar_animacion_frontal(0.0, 0, Vector2.DOWN)
 	var capas_restauradas := capa.visible
