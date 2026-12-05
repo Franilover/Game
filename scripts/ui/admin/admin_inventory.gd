@@ -2,6 +2,7 @@ extends Control
 class_name AdminInventory
 
 const PIXEL_UI_THEME: Script = preload("res://scripts/ui/pixel_ui_theme.gd")
+const STORY_CATALOG: Script = preload("res://scripts/ui/story/story_catalog.gd")
 
 var _jugador: Player = null
 var _world_entity_spawner: WorldEntitySpawner = null
@@ -368,7 +369,8 @@ func _crear_panel_aventuras() -> void:
 	_agregar_boton_aventura(lista, "Expedición del Mar", "mar", true)
 
 	_agregar_seccion_aventuras(lista, "HISTORIA")
-	_agregar_boton_aventura(lista, "Reserva Carmesí", "historia")
+	for historia in STORY_CATALOG.obtener_historias():
+		_agregar_boton_aventura(lista, str(historia.get("nombre", "Historia")), str(historia.get("id", "")))
 
 	_agregar_seccion_aventuras(lista, "MUNDOS Y REINOS")
 	_agregar_boton_aventura(lista, "Mundo Abierto", "mundo_abierto")
@@ -434,8 +436,10 @@ func _iniciar_aventura(destino: String) -> void:
 			resultado = await _zone_manager.call("iniciar_expedicion", "primera_expedicion") if _zone_manager.has_method("iniciar_expedicion") else false
 		"saltus":
 			resultado = await _zone_manager.call("iniciar_expedicion_saltus") if _zone_manager.has_method("iniciar_expedicion_saltus") else false
-		"historia":
+		"reserva_carmesi":
 			resultado = await _zone_manager.call("entrar_reserva_carmesi")
+		"bosque_que_escucha":
+			resultado = _zone_manager.call("entrar_historia_bosque") if _zone_manager.has_method("entrar_historia_bosque") else false
 		"mundo_abierto":
 			_zone_manager.call("entrar_mundo_abierto")
 			resultado = true
