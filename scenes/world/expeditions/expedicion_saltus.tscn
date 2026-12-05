@@ -503,19 +503,13 @@ default_color = Color(0.78, 0.88, 0.66, 0.52)
 [node name="Criaturas" type="Node2D" parent="." unique_id=1000000004]
 
 [node name="Zlish_1280" type="CharacterBody2D" parent="Criaturas" unique_id=1084581160]
-z_index = 110
+z_index = 1402
 z_as_relative = false
 position = Vector2(1280, 400)
 script = ExtResource("13_t1y3r")
 patrol_range = 105.0
-zlish_detection_range = null
-zlish_attack_damage = null
-zlish_attack_range = null
-zlish_attack_cooldown = null
 jump_interval_min = 2.0
 jump_interval_max = 4.0
-max_health = null
-max_mana = null
 
 [node name="Sprite2D" type="Sprite2D" parent="Criaturas/Zlish_1280" unique_id=1178936214]
 texture_filter = 1
@@ -528,19 +522,13 @@ position = Vector2(0, -10)
 shape = SubResource("CapsuleShape2D_uv1uq")
 
 [node name="Zlish_1580" type="CharacterBody2D" parent="Criaturas" unique_id=1603294761]
-z_index = 110
+z_index = 1402
 z_as_relative = false
 position = Vector2(1580, 400)
 script = ExtResource("13_t1y3r")
 patrol_range = 105.0
-zlish_detection_range = null
-zlish_attack_damage = null
-zlish_attack_range = null
-zlish_attack_cooldown = null
 jump_interval_min = 2.0
 jump_interval_max = 4.0
-max_health = null
-max_mana = null
 
 [node name="Sprite2D" type="Sprite2D" parent="Criaturas/Zlish_1580" unique_id=118559552]
 texture_filter = 1
@@ -553,19 +541,13 @@ position = Vector2(0, -10)
 shape = SubResource("CapsuleShape2D_1lulh")
 
 [node name="Zlish_2460" type="CharacterBody2D" parent="Criaturas" unique_id=573499053]
-z_index = 110
+z_index = 1402
 z_as_relative = false
 position = Vector2(2460, 400)
 script = ExtResource("13_t1y3r")
 patrol_range = 105.0
-zlish_detection_range = null
-zlish_attack_damage = null
-zlish_attack_range = null
-zlish_attack_cooldown = null
 jump_interval_min = 2.0
 jump_interval_max = 4.0
-max_health = null
-max_mana = null
 
 [node name="Sprite2D" type="Sprite2D" parent="Criaturas/Zlish_2460" unique_id=1939155608]
 texture_filter = 1
@@ -578,19 +560,13 @@ position = Vector2(0, -10)
 shape = SubResource("CapsuleShape2D_0qtvy")
 
 [node name="Zlish_3000" type="CharacterBody2D" parent="Criaturas" unique_id=730451917]
-z_index = 110
+z_index = 1922
 z_as_relative = false
 position = Vector2(3000, 920)
 script = ExtResource("13_t1y3r")
 patrol_range = 105.0
-zlish_detection_range = null
-zlish_attack_damage = null
-zlish_attack_range = null
-zlish_attack_cooldown = null
 jump_interval_min = 2.0
 jump_interval_max = 4.0
-max_health = null
-max_mana = null
 
 [node name="Sprite2D" type="Sprite2D" parent="Criaturas/Zlish_3000" unique_id=447165049]
 texture_filter = 1
@@ -603,17 +579,11 @@ position = Vector2(0, -10)
 shape = SubResource("CapsuleShape2D_t1y3r")
 
 [node name="Flaxis_2720" type="CharacterBody2D" parent="Criaturas" unique_id=347891667]
-z_index = 110
+z_index = 882
 z_as_relative = false
 position = Vector2(2720, -120)
 script = ExtResource("13_t1y3r")
 especie = "Flaxis"
-zlish_detection_range = null
-zlish_attack_damage = null
-zlish_attack_range = null
-zlish_attack_cooldown = null
-max_health = null
-max_mana = null
 
 [node name="Sprite2D" type="Sprite2D" parent="Criaturas/Flaxis_2720" unique_id=608388178]
 texture_filter = 1
@@ -623,17 +593,11 @@ texture = ExtResource("15_nlgpc")
 shape = SubResource("CapsuleShape2D_aeetj")
 
 [node name="Flaxis_3520" type="CharacterBody2D" parent="Criaturas" unique_id=1939064955]
-z_index = 110
+z_index = 722
 z_as_relative = false
 position = Vector2(3520, -280)
 script = ExtResource("13_t1y3r")
 especie = "Flaxis"
-zlish_detection_range = null
-zlish_attack_damage = null
-zlish_attack_range = null
-zlish_attack_cooldown = null
-max_health = null
-max_mana = null
 
 [node name="Sprite2D" type="Sprite2D" parent="Criaturas/Flaxis_3520" unique_id=1893618845]
 texture_filter = 1
@@ -643,17 +607,11 @@ texture = ExtResource("15_nlgpc")
 shape = SubResource("CapsuleShape2D_nlgpc")
 
 [node name="Flaxis_4250" type="CharacterBody2D" parent="Criaturas" unique_id=215127873]
-z_index = 110
+z_index = 582
 z_as_relative = false
 position = Vector2(4250, -420)
 script = ExtResource("13_t1y3r")
 especie = "Flaxis"
-zlish_detection_range = null
-zlish_attack_damage = null
-zlish_attack_range = null
-zlish_attack_cooldown = null
-max_health = null
-max_mana = null
 
 [node name="Sprite2D" type="Sprite2D" parent="Criaturas/Flaxis_4250" unique_id=537245584]
 texture_filter = 1
@@ -830,78 +788,6 @@ angular_velocity_min = -35.0
 angular_velocity_max = 35.0
 scale_amount_min = 0.25
 scale_amount_max = 0.55
-
-[node name="Tutorial" type="Node2D" parent="." unique_id=1000000008]
-
-[node name="Indicacion_SALTA" type="Label" parent="Tutorial" unique_id=2004565167]
-z_index = 150
-z_as_relative = false
-offset_left = 320.0
-offset_top = 330.0
-offset_right = 320.0
-offset_bottom = 330.0
-theme_override_colors/font_color = Color(0.94509804, 0.9098039, 0.78431374, 1)
-theme_override_colors/font_outline_color = Color(0.14901961, 0.22745098, 0.14117648, 1)
-theme_override_constants/outline_size = 5
-theme_override_font_sizes/font_size = 14
-text = "SALTA"
-horizontal_alignment = 1
-
-[node name="Indicacion_PARKOUR" type="Label" parent="Tutorial" unique_id=364807014]
-z_index = 150
-z_as_relative = false
-offset_left = 1040.0
-offset_top = 300.0
-offset_right = 1040.0
-offset_bottom = 300.0
-theme_override_colors/font_color = Color(0.94509804, 0.9098039, 0.78431374, 1)
-theme_override_colors/font_outline_color = Color(0.14901961, 0.22745098, 0.14117648, 1)
-theme_override_constants/outline_size = 5
-theme_override_font_sizes/font_size = 14
-text = "PARKOUR"
-horizontal_alignment = 1
-
-[node name="Indicacion_DASH" type="Label" parent="Tutorial" unique_id=1161644185]
-z_index = 150
-z_as_relative = false
-offset_left = 1500.0
-offset_top = 300.0
-offset_right = 1500.0
-offset_bottom = 300.0
-theme_override_colors/font_color = Color(0.94509804, 0.9098039, 0.78431374, 1)
-theme_override_colors/font_outline_color = Color(0.14901961, 0.22745098, 0.14117648, 1)
-theme_override_constants/outline_size = 5
-theme_override_font_sizes/font_size = 14
-text = "DASH"
-horizontal_alignment = 1
-
-[node name="Indicacion_FLOR_DETECTORA" type="Label" parent="Tutorial" unique_id=2119045026]
-z_index = 150
-z_as_relative = false
-offset_left = 1632.0
-offset_top = 365.0
-offset_right = 1632.0
-offset_bottom = 365.0
-theme_override_colors/font_color = Color(0.94509804, 0.9098039, 0.78431374, 1)
-theme_override_colors/font_outline_color = Color(0.14901961, 0.22745098, 0.14117648, 1)
-theme_override_constants/outline_size = 5
-theme_override_font_sizes/font_size = 14
-text = "FLOR DETECTORA"
-horizontal_alignment = 1
-
-[node name="Indicacion_CRIATURAS" type="Label" parent="Tutorial" unique_id=147763956]
-z_index = 150
-z_as_relative = false
-offset_left = 2500.0
-offset_top = 300.0
-offset_right = 2500.0
-offset_bottom = 300.0
-theme_override_colors/font_color = Color(0.94509804, 0.9098039, 0.78431374, 1)
-theme_override_colors/font_outline_color = Color(0.14901961, 0.22745098, 0.14117648, 1)
-theme_override_constants/outline_size = 5
-theme_override_font_sizes/font_size = 14
-text = "CRIATURAS"
-horizontal_alignment = 1
 
 [node name="Encuentro" type="Node2D" parent="." unique_id=1000000009]
 
