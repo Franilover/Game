@@ -9,6 +9,10 @@ func _ready() -> void:
 
 func _run() -> void:
 	var flags_originales: Dictionary = GameState.world_state.flags.duplicate(true)
+	var froslia_script := load("res://scripts/world/kingdoms/reino_froslia.gd") as Script
+	if froslia_script == null:
+		_fail("El script de Froslia no pudo cargarse desde su ruta actual.")
+		return
 	var entidades := Node2D.new()
 	entidades.name = "Entities"
 	add_child(entidades)
