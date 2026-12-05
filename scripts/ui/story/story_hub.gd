@@ -14,6 +14,8 @@ func _ready() -> void:
 	PIXEL_UI_THEME.apply(self)
 	if GameState.historia_reserva_tiene_progreso():
 		chapter_button.text = "CONTINUAR · LA RESERVA CARMESÍ"
+	if bool(GameState.world_state.flags.get("historia_bosque_completada", false)):
+		forest_button.text = "REVISITAR · EL BOSQUE QUE ESCUCHA"
 	chapter_button.grab_focus()
 
 
