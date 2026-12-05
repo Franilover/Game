@@ -1,6 +1,8 @@
 extends CanvasLayer
 class_name FirstPerson3DHUD
 
+const UI_BASE_SETTINGS = preload("res://scripts/ui/base/ui_base_settings.gd")
+
 ## Marcadores de proximidad y estado del dash en una capa 2D fija a la pantalla.
 
 @export_range(2.0, 20.0, 0.5) var distancia_marcadores: float = 9.0
@@ -13,6 +15,9 @@ var _marcadores: Dictionary = {}
 var _temporizador_busqueda: float = 0.0
 var _dash_label: Label
 var _dash_barra: ProgressBar
+var _perfil_local_ui: Dictionary = {}
+var _ui_mostrar_dash: bool = true
+var _ui_mostrar_marcadores: bool = true
 
 
 func configurar(camara: Camera3D, jugador: Node3D) -> void:
@@ -21,6 +26,7 @@ func configurar(camara: Camera3D, jugador: Node3D) -> void:
 
 
 func _ready() -> void:
+	add_to_group("ui_base_runtime")
 	_raiz = Control.new()
 	_raiz.name = "HUD"
 	_raiz.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -28,6 +34,7 @@ func _ready() -> void:
 	add_child(_raiz)
 	_crear_indicador_dash()
 	_actualizar_lista_marcadores()
+	aplicar_base_ui()
 
 
 func _process(delta: float) -> void:
@@ -114,6 +121,11 @@ func _crear_marcador(sprite: Sprite3D) -> Label:
 
 
 func _actualizar_marcadores() -> void:
+	if not _ui_mostrar_marcadores:
+		for marcador in _marcadores.values():
+			if is_instance_valid(marcador):
+				marcador.hide()
+		return
 	var tamano := get_viewport().get_visible_rect().size
 	for id in _marcadores.keys():
 		var sprite := instance_from_id(int(id)) as SpriteBase3D
@@ -134,9 +146,36 @@ func _actualizar_marcadores() -> void:
 
 
 func _actualizar_dash() -> void:
+	if not _ui_mostrar_dash:
+		_dash_label.hide()
+		_dash_barra.hide()
+		return
+	_dash_label.show()
+	_dash_barra.show()
 	if not is_instance_valid(_jugador):
 		return
 	var restante := float(_jugador.get("dash_cooldown_restante"))
 	var total := maxf(float(_jugador.get("dash_cooldown")), 0.001)
 	_dash_barra.value = clampf(1.0 - restante / total, 0.0, 1.0)
 	_dash_label.text = "DASH" if restante <= 0.0 else "DASH  %.1f" % restante
+
+
+func establecer_perfil_local(perfil: Dictionary) -> void:
+	_perfil_local_ui = perfil.duplicate(true)
+	aplicar_base_ui()
+
+
+func restablecer_perfil_local() -> void:
+	_perfil_local_ui.clear()
+	aplicar_base_ui()
+
+
+func aplicar_base_ui() -> void:
+	var perfil: Dictionary = UI_BASE_SETTINGS.obtener_perfil(UI_BASE_SETTINGS.MODO_3D_NORMAL)
+	for clave in _perfil_local_ui:
+		perfil[clave] = _perfil_local_ui[clave]
+	_ui_mostrar_dash = bool(perfil.get("mostrar_dash", true))
+	_ui_mostrar_marcadores = bool(perfil.get("mostrar_marcadores", true))
+	if not _ui_mostrar_dash:
+		_dash_label.hide()
+		_dash_barra.hide()
