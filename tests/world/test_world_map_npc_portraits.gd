@@ -1,6 +1,6 @@
 extends Node
 
-const WorldMapScript = preload("res://scripts/ui/world_map.gd")
+const WorldMapScript = preload("res://scripts/ui/inventory/world_map.gd")
 
 
 func _ready() -> void:
