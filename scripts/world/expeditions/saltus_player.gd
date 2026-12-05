@@ -30,6 +30,7 @@ var _air_dash_unlocked: bool = true
 var _air_dash_available: bool = true
 var _elapsed: float = 0.0
 var _estaba_en_suelo: bool = false
+var _presentacion_iniciada: bool = false
 var _impacto_aterrizaje_tween: Tween = null
 var _attack_cooldown_left: float = 0.0
 var _dash_ghost_timer: float = 0.0
@@ -345,9 +346,16 @@ func _actualizar_presentacion(direction: float, delta: float, dash_activo: bool 
 		# la colisión permanece anclada al CharacterBody2D.
 		var elevacion := clampf(absf(velocity.y) * 0.022, 0.0, 13.0)
 		sprite.position.y = -22.0 - elevacion
-		var estiramiento := clampf(absf(velocity.y) * 0.00012, 0.0, 0.075)
-		visual.scale = Vector2(1.0 - estiramiento * 0.45, 1.0 + estiramiento)
-	_estaba_en_suelo = en_suelo
+		if not dash_activo:
+			var estiramiento := clampf(absf(velocity.y) * 0.00012, 0.0, 0.075)
+			visual.scale = Vector2(1.0 - estiramiento * 0.45, 1.0 + estiramiento)
+	if not _presentacion_iniciada:
+		_estaba_en_suelo = en_suelo
+		_presentacion_iniciada = true
+	elif en_suelo and not _estaba_en_suelo:
+		_estaba_en_suelo = en_suelo
+	else:
+		_estaba_en_suelo = en_suelo
 	_visual_controller.actualizar_direccion(facing)
 	_visual_controller.actualizar_presentacion_plataforma(delta, direction, en_movimiento)
 
