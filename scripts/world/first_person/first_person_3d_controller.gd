@@ -8,6 +8,9 @@ class_name FirstPerson3DController
 @export_range(0.0005, 0.01, 0.0005) var sensibilidad: float = 0.002
 @export_range(40.0, 100.0, 1.0) var limite_vertical: float = 85.0
 @export var capturar_raton_al_iniciar: bool = true
+@export_range(3.0, 8.0, 0.1) var fuerza_salto: float = 5.2
+@export_range(0.0, 0.2, 0.01) var tolerancia_borde: float = 0.1
+@export_range(0.0, 0.2, 0.01) var buffer_salto: float = 0.12
 
 @export_category("Dash")
 @export_range(0.05, 0.5, 0.01) var dash_duracion: float = 0.16
@@ -22,9 +25,13 @@ var _hud: FirstPerson3DHUD = null
 var _dash_tiempo: float = 0.0
 var dash_cooldown_restante: float = 0.0
 var _direccion_dash: Vector3 = Vector3.ZERO
+var _tiempo_salto_buffer: float = 0.0
+var _tiempo_desde_suelo: float = 0.0
+var _gravedad: float = 9.8
 
 
 func _ready() -> void:
+	_gravedad = float(ProjectSettings.get_setting("physics/3d/default_gravity", 9.8))
 	if camara == null:
 		push_error("FirstPerson3DController: falta Camera3D como hija directa.")
 		return
@@ -108,13 +115,33 @@ func _iniciar_dash(entrada: Vector2) -> void:
 func _physics_process(delta: float) -> void:
 	dash_cooldown_restante = maxf(dash_cooldown_restante - delta, 0.0)
 	_dash_tiempo = maxf(_dash_tiempo - delta, 0.0)
+
+	if Input.is_action_just_pressed("jump"):
+		_tiempo_salto_buffer = buffer_salto
+	else:
+		_tiempo_salto_buffer = maxf(_tiempo_salto_buffer - delta, 0.0)
+
+	if is_on_floor():
+		_tiempo_desde_suelo = tolerancia_borde
+	else:
+		_tiempo_desde_suelo = maxf(_tiempo_desde_suelo - delta, 0.0)
+		velocity.y -= _gravedad * delta
+
 	if _hay_interfaz_abierta():
-		velocity = Vector3.ZERO
+		velocity.x = move_toward(velocity.x, 0.0, velocidad * 8.0 * delta)
+		velocity.z = move_toward(velocity.z, 0.0, velocidad * 8.0 * delta)
 		move_and_slide()
 		return
+
 	var entrada := Input.get_vector("move_left", "move_right", "move_up", "move_down")
 	if Input.is_action_just_pressed("dash"):
 		_iniciar_dash(entrada)
+
+	if _tiempo_salto_buffer > 0.0 and _tiempo_desde_suelo > 0.0:
+		velocity.y = fuerza_salto
+		_tiempo_salto_buffer = 0.0
+		_tiempo_desde_suelo = 0.0
+
 	if _dash_tiempo > 0.0:
 		velocity.x = _direccion_dash.x * velocidad * dash_multiplicador
 		velocity.z = _direccion_dash.z * velocidad * dash_multiplicador
@@ -126,5 +153,5 @@ func _physics_process(delta: float) -> void:
 		else:
 			velocity.x = move_toward(velocity.x, 0.0, velocidad * 8.0 * delta)
 			velocity.z = move_toward(velocity.z, 0.0, velocidad * 8.0 * delta)
-	velocity.y = 0.0
+
 	move_and_slide()
