@@ -46,8 +46,10 @@ La estructura objetivo parte de la organización existente. No implica crear tod
 │   ├── story/
 │   ├── ui/
 │   └── world/
+│       ├── entities/           # Escenas de objetos y props materializados
 │       ├── expeditions/
-│       ├── first_person/      # Escenas y componentes de exploración 2.5D/3D
+│       ├── first_person/        # Escenas y componentes de exploración 2.5D/3D
+│       ├── interiors/           # Escenas de hogares e interiores
 │       └── kingdoms/
 ├── scripts/
 │   ├── characters/          # Entidades y presentación/comportamiento del personaje
@@ -75,7 +77,6 @@ La estructura objetivo parte de la organización existente. No implica crear tod
 │       ├── kingdoms/
 │       ├── procedural/
 │       └── render/
-├── shaders/                 # Sólo si se confirma que contiene shaders globales del proyecto
 ├── supabase/                # Migraciones, configuración y contratos backend
 ├── tests/
 ├── tools/
@@ -135,16 +136,12 @@ El comportamiento NPC está distribuido entre `scripts/world`, `scripts/gameplay
 
 El destino final se decide por responsabilidad y dependencias, no por el prefijo `npc_`.
 
-## 4. Candidatos de auditoría, todavía no autorizados para mover
+## 4. Elementos retenidos tras auditoría
 
-| Ubicación actual | Candidato | Condición |
+| Ubicación actual | Decisión | Motivo |
 |---|---|---|
-| `scripts/ai/garumi_brain.gd` | `scripts/creatures/garumi_brain.gd` | Migrado conservando el UID; se actualizaron documentación y workflow |
-| `scripts/previews/` | `scripts/dev/` o mantener | Confirmar si son herramientas de editor o controladores de escenas de preview |
-| `scenes/SceneManager.tscn` | Mantener en raíz o agrupar en core | Revisar instanciaciones y contrato del autoload |
-
-| `scripts/world/npc_*.gd` | Mantener o redistribuir por responsabilidad | Revisar dependencias entre horario, navegación, diálogo y memoria |
-| `assets/shader/` + `assets/shaders/` + `shaders/` | Una ubicación coherente | Inventariar referencias y distinguir shaders de proyecto y assets |
+| `scenes/SceneManager.tscn` | Mantener en la raíz de `scenes/` | Es el único recurso de arranque/autoload en esa ubicación; no se crea una carpeta para un solo archivo |
+| `scripts/world/npc_*.gd` | Mantener en sus ubicaciones actuales | Sus responsabilidades y dependencias atraviesan gameplay, mundo, UI, autoloads y recursos serializados; moverlos en bloque no sería seguro sin separar primero el acoplamiento |
 
 ## 5. Migración aplicada
 
@@ -156,7 +153,7 @@ El destino final se decide por responsabilidad y dependencias, no por el prefijo
 - `combat_system.gd` se trasladó a `scripts/gameplay/combat/`; `interaction_system.gd` y `watering_interactable.gd` a `scripts/gameplay/interaction/`. Se actualizaron escenas, consumidores, pruebas, documentación y triggers de CI, conservando los UID.
 - `world_terrain_visual.gd` se trasladó a `scripts/world/render/`; `editor_sprite_fit.gd` a `tools/editor/`. Se actualizaron las escenas de mundo y las referencias de mapas y pruebas, conservando sus UID.
 - Los scripts exclusivos de expediciones (bosque, mar y Saltus) se agruparon en `scripts/world/expeditions/`; se actualizaron sus escenas, preloads, pruebas y herramientas, conservando sus UID.
-- `hogar_zone.gd` y `hogar_interior.gd`, junto con sus `.uid`, se agruparon en `scripts/world/interiors/`; se actualizaron las referencias de `scenes/world/interiors/hogar.tscn` y `tests/world/test_hogar_calendar_furniture.gd`.
+- `hogar_zone.gd` y `hogar_interior.gd`, junto con sus `.uid`, se agruparon en `scripts/world/interiors/`; la escena pasó a `scenes/world/interiors/hogar.tscn`, y se actualizaron `ZoneManager`, `tests/persistence/test_home_interior_persistence.gd` y `tests/world/test_hogar_calendar_furniture.gd`.
 - Los seis controladores de exploración en primera persona se agruparon en `scripts/world/first_person/`, y las seis escenas que forman ese conjunto en `scenes/world/first_person/`; se actualizaron referencias de escenas demo, componentes y sesión, conservando los UID de scripts.
 - `casa_prueba.gd`, una herramienta temporal de comprobación visual, se trasladó a `scripts/dev/` y `mundo_abierto.tscn` actualiza su referencia.
 - `cutscene_director.gd` y `cutscene_sequence.gd`, junto con sus `.uid`, se agruparon en `scripts/gameplay/cutscenes/`; se actualizaron `main.gd`, los cuatro recursos de secuencia y los filtros del workflow.
