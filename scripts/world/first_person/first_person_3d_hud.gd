@@ -91,7 +91,7 @@ func _actualizar_lista_marcadores() -> void:
 func _buscar_sprites(nodo: Node, salida: Array[SpriteBase3D]) -> void:
 	if not is_instance_valid(nodo):
 		return
-	if nodo is SpriteBase3D and not (nodo as SpriteBase3D).is_in_group("sin_marcador_hud"):
+	if nodo is SpriteBase3D and (nodo as SpriteBase3D).is_in_group("marcador_hud"):
 		salida.append(nodo as SpriteBase3D)
 	for hijo in nodo.get_children():
 		_buscar_sprites(hijo, salida)
