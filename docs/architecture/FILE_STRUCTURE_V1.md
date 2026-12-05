@@ -148,7 +148,7 @@ El destino final se decide por responsabilidad y dependencias, no por el prefijo
 ## 5. Migración aplicada
 
 - `scripts/ai/garumi_brain.gd` y su `.uid` se trasladaron a `scripts/creatures/garumi_brain.gd` y `.uid`.
-- `docs/garumis/ia-configuracion.md` y `.github/workflows/garumi-encyclopedia-test.yml` apuntan a la nueva ruta.
+- `docs/gameplay/garumis_ia_configuracion.md` y `.github/workflows/garumi-encyclopedia-test.yml` apuntan a la nueva ruta.
 - El UID `uid://boonuyc1xavn3` se conservó.
 - `scenes/kingdom/reino_torres.tscn` y `reino_froslia.tscn` se trasladaron a `scenes/world/kingdoms/`.
 - `scenes/world/expedicion_bosque.tscn`, `expedicion_mar.tscn` y `expedicion_saltus.tscn` se trasladaron a `scenes/world/expeditions/`; se actualizaron sus rutas en `ZoneManager` y documentación.
