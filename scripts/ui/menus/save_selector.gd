@@ -47,7 +47,8 @@ func _ready() -> void:
 	await GameState.precalentar_indice_metadata_partidas()
 	await _actualizar_lista_progresiva()
 	print("SaveSelector: lista construida → ", list_container.get_child_count(), " entradas | ", Time.get_ticks_msec() - inicio_lista_ms, " ms")
-	_aviso_carga.queue_free()
+	if is_instance_valid(_aviso_carga):
+		_aviso_carga.queue_free()
 	_aviso_carga = null
 	if is_instance_valid(_tween_carga):
 		_tween_carga.kill()
@@ -73,8 +74,11 @@ func _animar_aviso_carga() -> void:
 
 func _actualizar_lista_progresiva() -> void:
 	for child in list_container.get_children():
+		if child == _aviso_carga:
+			continue
 		list_container.remove_child(child)
-		child.queue_free()
+		if is_instance_valid(child):
+			child.queue_free()
 	var partidas := GameState.obtener_partidas()
 	print("SaveSelector: obtención de metadatos → ", partidas.size())
 	if partidas.is_empty():
