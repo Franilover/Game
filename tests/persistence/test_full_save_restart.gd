@@ -175,7 +175,7 @@ func _worker_read() -> void:
 	if not valid_save:
 		_fail("El proceso lector no puede validar el archivo creado en el proceso escritor.")
 		return
-	var menu_scene := load("res://scenes/ui/start_menu.tscn") as PackedScene
+	var menu_scene := load("res://scenes/ui/menus/start_menu.tscn") as PackedScene
 	if menu_scene == null:
 		_fail("No se pudo cargar el menú real.")
 		return
