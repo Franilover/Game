@@ -5,6 +5,7 @@ class_name FirstPerson3DTrainingCreature
 ## Sus puntos de vida son locales a esta escena: no alteran el catálogo ni el canon.
 
 const COMBAT_ITEM_RESOLVER = preload("res://scripts/gameplay/combat/combat_item_resolver.gd")
+const SHARED_SPRITE_ANIMATOR_SCRIPT: Script = preload("res://scripts/shared/animation/shared_sprite_animation_controller.gd")
 
 @export_range(1, 200, 1) var salud_maxima: int = 30
 @export_range(0.5, 5.0, 0.1) var velocidad_movimiento: float = 1.5
@@ -17,7 +18,7 @@ const ZLISH_IDLE_FRAMES := 11
 const ZLISH_IDLE_FPS := 5.0
 
 var salud: int = 30
-var _sprite_animation_time: float = 0.0
+var _sprite_animator: SharedSpriteAnimationController = SHARED_SPRITE_ANIMATOR_SCRIPT.new()
 var _jugador: Node3D
 var _origen: Vector3
 var _direccion_patrulla := Vector3.ZERO
@@ -36,6 +37,8 @@ func _ready() -> void:
 		sprite.hframes = ZLISH_IDLE_FRAMES
 		sprite.vframes = 1
 		sprite.frame = 0
+		_sprite_animator.configurar(sprite)
+		_sprite_animator.reproducir(ZLISH_IDLE_FPS, 0, ZLISH_IDLE_FRAMES, true)
 		sprite.set_meta("hud_nombre", "Criatura")
 	salud = salud_maxima
 	_gravedad = float(ProjectSettings.get_setting("physics/3d/default_gravity", 9.8))
@@ -46,8 +49,7 @@ func _ready() -> void:
 func _process(delta: float) -> void:
 	if _derrotada or not is_instance_valid(sprite):
 		return
-	_sprite_animation_time += maxf(delta, 0.0)
-	sprite.frame = int(floor(_sprite_animation_time * ZLISH_IDLE_FPS)) % ZLISH_IDLE_FRAMES
+	_sprite_animator.actualizar(delta)
 
 
 func _physics_process(delta: float) -> void:
