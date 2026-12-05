@@ -1,4 +1,4 @@
-[gd_scene load_steps=10 format=3]
+[gd_scene load_steps=11 format=3]
 
 [ext_resource type="PackedScene" path="res://scenes/world/first_person/first_person_player_3d.tscn" id="1_player"]
 [ext_resource type="PackedScene" path="res://scenes/world/first_person/first_person_floor_3d.tscn" id="2_floor"]
@@ -142,7 +142,7 @@ pixel_size = 0.06
 texture_filter = 0
 position = Vector3(16, 3.0, -20)
 
-[node name="PistaGrabadora" type="Area3D" parent="."]
+[node name="Grabadora" type="Area3D" parent="."]
 position = Vector3(-2.5, 0.7, -8)
 collision_layer = 4
 collision_mask = 0
@@ -151,10 +151,10 @@ script = ExtResource("5_interactable")
 titulo = "Grabadora"
 descripcion = "Una grabadora cubierta de barro reproduce una voz entre estática."
 
-[node name="CollisionShape3D" type="CollisionShape3D" parent="PistaGrabadora"]
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Grabadora"]
 shape = SubResource("Shape_pista")
 
-[node name="Sprite3D" type="Sprite3D" parent="PistaGrabadora" groups=["marcador_hud"]]
+[node name="Sprite3D" type="Sprite3D" parent="Grabadora" groups=["marcador_hud"]]
 texture = ExtResource("4_rock")
 billboard = 1
 shaded = false
@@ -163,7 +163,7 @@ texture_filter = 0
 position = Vector3(0, 0.25, 0)
 metadata/hud_nombre = "Grabadora"
 
-[node name="PistaHuellas" type="Area3D" parent="."]
+[node name="Huellas" type="Area3D" parent="."]
 position = Vector3(3.0, 0.7, -15)
 collision_layer = 4
 collision_mask = 0
@@ -172,10 +172,10 @@ script = ExtResource("5_interactable")
 titulo = "Huellas"
 descripcion = "Las marcas en el barro parecen demasiado recientes."
 
-[node name="CollisionShape3D" type="CollisionShape3D" parent="PistaHuellas"]
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Huellas"]
 shape = SubResource("Shape_pista")
 
-[node name="Sprite3D" type="Sprite3D" parent="PistaHuellas" groups=["marcador_hud"]]
+[node name="Sprite3D" type="Sprite3D" parent="Huellas" groups=["marcador_hud"]]
 texture = ExtResource("4_rock")
 billboard = 1
 shaded = false
@@ -184,7 +184,7 @@ texture_filter = 0
 position = Vector3(0, 0.2, 0)
 metadata/hud_nombre = "Huellas"
 
-[node name="PistaFotografia" type="Area3D" parent="."]
+[node name="Fotografia" type="Area3D" parent="."]
 position = Vector3(-1.5, 0.7, -23)
 collision_layer = 4
 collision_mask = 0
@@ -193,10 +193,10 @@ script = ExtResource("5_interactable")
 titulo = "Fotografía"
 descripcion = "Una fotografía húmeda muestra este mismo claro desde atrás."
 
-[node name="CollisionShape3D" type="CollisionShape3D" parent="PistaFotografia"]
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Fotografia"]
 shape = SubResource("Shape_pista")
 
-[node name="Sprite3D" type="Sprite3D" parent="PistaFotografia" groups=["marcador_hud"]]
+[node name="Sprite3D" type="Sprite3D" parent="Fotografia" groups=["marcador_hud"]]
 texture = ExtResource("4_rock")
 billboard = 1
 shaded = false
