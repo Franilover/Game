@@ -14,6 +14,8 @@ const WALK_FRONT_FPS := 8.0
 const WALK_FRONT_SHEET_PATH := "res://assets/art/kingdom/Torres/Personajes/customization/animaciones/Caminando_Frente-sheet.png"
 const WALK_BACK_SHEET_PATH := "res://assets/art/kingdom/Torres/Personajes/customization/animaciones/Caminando_Atras-sheet.png"
 const WALK_SIDE_SHEET_PATH := "res://assets/art/kingdom/Torres/Personajes/customization/animaciones/Caminando_Izquierda-sheet.png"
+const FALL_FRONT_PATH := "res://assets/art/kingdom/Torres/Personajes/customization/animaciones/callendo.png"
+const FALL_LEFT_PATH := "res://assets/art/kingdom/Torres/Personajes/customization/animaciones/callendo_izquierda.png"
 const RUN_ANIMATION_SPEED := 1.6
 
 var visual: Node2D = null
@@ -27,6 +29,9 @@ var sprite_walk_back: Texture2D = null
 var sprite_walk_front_sheet: Texture2D = null
 var sprite_walk_back_sheet: Texture2D = null
 var sprite_walk_side_sheet: Texture2D = null
+var sprite_fall_front: Texture2D = null
+var sprite_fall_left: Texture2D = null
+var _presentacion_caida_activa: bool = false
 var _walk_front_frame: int = 0
 var _walk_front_timer: float = 0.0
 var _walk_front_activo: bool = false
@@ -69,6 +74,8 @@ func configurar(
 	sprite_walk_front_sheet = SHARED_ASSET_LIBRARY.textura(WALK_FRONT_SHEET_PATH)
 	sprite_walk_back_sheet = SHARED_ASSET_LIBRARY.textura(WALK_BACK_SHEET_PATH)
 	sprite_walk_side_sheet = SHARED_ASSET_LIBRARY.textura(WALK_SIDE_SHEET_PATH)
+	sprite_fall_front = SHARED_ASSET_LIBRARY.textura(FALL_FRONT_PATH)
+	sprite_fall_left = SHARED_ASSET_LIBRARY.textura(FALL_LEFT_PATH)
 	if is_instance_valid(sprite):
 		sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 		if sprite.texture == null:
@@ -309,7 +316,9 @@ func _actualizar_sprite_direccional(estado: int, direccion: Vector2) -> void:
 func actualizar_presentacion_plataforma(
 	delta: float,
 	direccion_horizontal: float,
-	en_movimiento: bool
+	en_movimiento: bool,
+	en_caida: bool = false,
+	velocidad_horizontal: float = 0.0
 ) -> void:
 	if not is_instance_valid(sprite):
 		return
@@ -317,6 +326,34 @@ func actualizar_presentacion_plataforma(
 		facing = Vector2(signf(direccion_horizontal), 0.0)
 	elif absf(facing.x) < 0.5:
 		facing = Vector2.RIGHT
+
+	if en_caida:
+		var rumbo_horizontal := velocidad_horizontal if absf(velocidad_horizontal) > 8.0 else direccion_horizontal
+		var textura_caida := sprite_fall_front
+		var invertir_horizontal := false
+		if absf(rumbo_horizontal) > 0.05:
+			# El arte lateral está dibujado hacia la izquierda. Para la derecha
+			# reutilizamos exactamente el mismo PNG con flip_h.
+			textura_caida = sprite_fall_left
+			invertir_horizontal = rumbo_horizontal > 0.0
+		if textura_caida != null:
+			_presentacion_caida_activa = true
+			_walk_front_activo = false
+			_walk_front_frame = 0
+			_walk_front_timer = 0.0
+			sprite.texture = textura_caida
+			sprite.region_enabled = false
+			sprite.flip_h = invertir_horizontal
+			_establecer_capas_personaje_visibles(false)
+			CHARACTER_APPEARANCE_SCRIPT.actualizar_cabello_direccion(visual, facing)
+			_actualizar_posicion_equipo_visual(_obtener_direccion_equipo_render())
+			_actualizar_orientacion_armadura()
+			return
+
+	if _presentacion_caida_activa:
+		_presentacion_caida_activa = false
+		sprite.region_enabled = false
+		_establecer_capas_personaje_visibles(true)
 
 	# Saltus usa el spritesheet lateral de seis cuadros, igual que el resto
 	# del controlador visual. No debe quedarse en el PNG estático walk_left.
