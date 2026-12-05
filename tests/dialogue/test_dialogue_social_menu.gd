@@ -476,8 +476,21 @@ func _run() -> void:
 	var despedida_caminando := dialogo._obtener_reaccion_despedida_rutina()
 	if not despedida_caminando.contains("Voy a seguir hacia la plaza"):
 		errores.append("La despedida de un NPC que camina no reconoce que sólo está desplazándose.")
-	if not dialogo._obtener_frase_despedida_jugador_rutina().contains("sigue con tu camino"):
-		errores.append("La despedida del jugador sigue tratando como ocupado a un NPC que sólo camina.")
+	# La despedida dirigida al jugador procede de dialogo_game.respuestas_rutina.
+	npc.datos["dialogo"] = {
+		"respuestas_rutina": {
+			"despedida_jugador": {
+				"desplazamiento": "Puedes seguir con tu camino; no quiero detenerte."
+			}
+		}
+	}
+	var respuestas_despedida := dialogo._crear_respuestas_rutina()
+	var frase_despedida_jugador := ""
+	for respuesta_variant in respuestas_despedida:
+		if respuesta_variant is Dictionary and bool((respuesta_variant as Dictionary).get("despedida", false)):
+			frase_despedida_jugador = str((respuesta_variant as Dictionary).get("jugador", ""))
+	if not frase_despedida_jugador.contains("sigue con tu camino"):
+		errores.append("La despedida del jugador no utiliza la variante de desplazamiento definida en los datos del diálogo.")
 	if not dialogo._actividad_es_desplazamiento("caminar") or not dialogo._actividad_es_desplazamiento("caminando") or not dialogo._actividad_es_desplazamiento("paseando") or not dialogo._actividad_es_desplazamiento("recorriendo") or dialogo._actividad_impide_una_conversacion_larga("caminar"):
 		errores.append("Caminar se clasificó como una actividad que impide conversar.")
 	var saludo_en_transito := dialogo._obtener_texto_rutina_personaje("bruna", "rutina", "caminar", "la plaza", true, false, false)
