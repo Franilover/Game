@@ -82,7 +82,7 @@ func iniciar() -> bool:
 		jugador_3d.call("configurar_contexto_objetos", inventario, _jugador, _jugador.get("visual_controller"), world_items_actual)
 	_activa = true
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
-	Events.notification_pushed.emit("Desconocido 3D · WASD moverse · Espacio saltar · Shift dash · ratón mirar · F10 regresar.")
+	Events.notification_pushed.emit("Desconocido 3D · WASD moverse · Espacio saltar · Shift dash · E + W/S escalar · clic atacar · F10 regresar.")
 	return true
 
 
