@@ -1,6 +1,6 @@
 [gd_scene load_steps=2 format=3]
 
-[ext_resource type="Script" path="res://scripts/ui/research_lab.gd" id="1_script"]
+[ext_resource type="Script" path="res://scripts/ui/research_lab/research_lab.gd" id="1_script"]
 
 [node name="ResearchLab" type="CanvasLayer"]
 layer = 90
