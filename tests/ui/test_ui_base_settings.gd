@@ -2,6 +2,8 @@ extends Node
 
 const UI_BASE_SETTINGS = preload("res://scripts/ui/base/ui_base_settings.gd")
 const SETTINGS_SCENE: PackedScene = preload("res://scenes/ui/menus/settings_panel.tscn")
+const HUD_SCENE: PackedScene = preload("res://scenes/ui/hud/hud.tscn")
+const PREVIEW_SCRIPT: Script = preload("res://scripts/ui/base/ui_base_preview.gd")
 
 
 func _ready() -> void:
@@ -46,6 +48,24 @@ func _ejecutar() -> void:
 	if panel.find_child("UIBasePreview", true, false) == null:
 		_fallar("Falta la vista previa del HUD en Configuración.")
 		return
+	var hud := HUD_SCENE.instantiate() as Control
+	if not is_instance_valid(hud):
+		_fallar("No se pudo instanciar el HUD.")
+		return
+	_expect_node(hud, "HealthBar", true, "La barra visual de vida debe conservarse.")
+	_expect_node(hud, "EteriumBar", true, "La barra visual de Eterium debe conservarse.")
+	_expect_node(hud, "BottomLeft", false, "El contenedor antiguo de vida debe eliminarse.")
+	_expect_node(hud, "BottomRight", false, "El contenedor antiguo de Eterium debe eliminarse.")
+	_expect_node(hud, "HealthValue", false, "El indicador numérico antiguo de vida debe eliminarse.")
+	_expect_node(hud, "EteriumValue", false, "El indicador numérico antiguo de Eterium debe eliminarse.")
+	_expect_node(hud, "EteriumIcon", false, "El icono antiguo de Eterium debe eliminarse.")
+	hud.free()
+	var preview := PREVIEW_SCRIPT.new() as Control
+	if not is_instance_valid(preview):
+		_fallar("No se pudo instanciar la previsualización.")
+		return
+	preview.configurar(UI_BASE_SETTINGS.MODO_2D_DIRECCIONES, UI_BASE_SETTINGS.BASE_ORIGINAL)
+	preview.free()
 	print("UIBaseSettingsContract: PASS")
 	get_tree().quit(0)
 
@@ -53,3 +73,9 @@ func _ejecutar() -> void:
 func _fallar(mensaje: String) -> void:
 	push_error("UIBaseSettingsContract: FAIL: " + mensaje)
 	get_tree().quit(1)
+
+
+func _expect_node(raiz: Node, nombre: String, esperado: bool, mensaje: String) -> void:
+	var encontrado := raiz.find_child(nombre, true, false) != null
+	if encontrado != esperado:
+		_fallar(mensaje)
