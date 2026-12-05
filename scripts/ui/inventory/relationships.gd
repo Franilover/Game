@@ -16,6 +16,8 @@ var _personajes_por_id: Dictionary = {}
 var _relationship_system: Node = null
 var _personaje_seleccionado_id := ""
 var _firma_catalogo_personajes := ""
+var _scroll_antes_de_seleccionar := 0
+var _restaurar_scroll_tras_seleccion := false
 
 
 func _ready() -> void:
@@ -360,6 +362,7 @@ func _crear_tarjeta_personaje(personaje: Dictionary, rejilla: GridContainer) -> 
 	boton.set_meta("personaje_id", personaje_id)
 	boton.tooltip_text = ""
 	boton.add_theme_stylebox_override("focus", StyleBoxEmpty.new())
+	boton.button_down.connect(_guardar_scroll_antes_de_seleccionar)
 	boton.pressed.connect(_seleccionar.bind(personaje_id, nombre))
 	PIXEL_UI_THEME.apply(boton, false)
 
@@ -492,8 +495,18 @@ func _cargar_retrato_cara(asset_key: String, nombre: String, reino: String = "")
 	return null
 
 
+func _guardar_scroll_antes_de_seleccionar() -> void:
+	if is_instance_valid(_lista_scroll):
+		_scroll_antes_de_seleccionar = _lista_scroll.scroll_vertical
+		_restaurar_scroll_tras_seleccion = true
+
+
 func _seleccionar(personaje_id: String, nombre: String) -> void:
-	# Seleccionar solo actualiza el panel derecho; no debe tocar el scroll.
+	# La selección actualiza el panel derecho. Si Godot desplaza el ScrollContainer
+	# al pulsar un botón de una fila inferior, devolverlo a la posición previa.
+	var restaurar_scroll := _restaurar_scroll_tras_seleccion
+	var scroll_guardado := _scroll_antes_de_seleccionar
+	_restaurar_scroll_tras_seleccion = false
 	_personaje_seleccionado_id = personaje_id
 	for boton in _botones:
 		boton.button_pressed = str(boton.get_meta("personaje_id", "")) == personaje_id
@@ -648,6 +661,17 @@ func _seleccionar(personaje_id: String, nombre: String) -> void:
 	barra_amistad.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	PIXEL_UI_THEME.apply(barra_amistad, false)
 	contenido_amistad.add_child(barra_amistad)
+
+	if restaurar_scroll:
+		_restaurar_scroll_despues_de_seleccionar(scroll_guardado, personaje_id)
+
+
+func _restaurar_scroll_despues_de_seleccionar(valor: int, personaje_id: String) -> void:
+	# Esperar a que terminen el cambio de estado del botón y el layout de Godot.
+	await get_tree().process_frame
+	await get_tree().process_frame
+	if is_instance_valid(_lista_scroll) and _personaje_seleccionado_id == personaje_id:
+		_lista_scroll.scroll_vertical = valor
 
 
 func _amistad_a_valor_visual(amistad: float) -> float:
