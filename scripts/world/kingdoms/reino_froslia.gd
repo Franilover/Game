@@ -4,7 +4,7 @@ extends Node2D
 signal centro_expediciones_interactuado
 
 const CONTEXTUAL_ACTION_TARGET_SCRIPT: Script = preload("res://scripts/gameplay/interaction/contextual_action_target.gd")
-const BUILDING_SERVICE_UI_SCRIPT: Script = preload("res://scripts/ui/building_service_ui.gd")
+const BUILDING_SERVICE_UI_SCRIPT: Script = preload("res://scripts/ui/services/building_service_ui.gd")
 const SNOW_FOOTPRINTS_SCRIPT: Script = preload("res://scripts/world/kingdoms/froslia_snow_footprints.gd")
 const WORLD_SPRITE_OCCLUSION_SCRIPT: Script = preload("res://scripts/world/render/world_sprite_occlusion.gd")
 
