@@ -191,6 +191,28 @@ Los movimientos se hicieron a nivel de Git para conservar el historial y evitar 
 5. Auditar referencias residuales a rutas antiguas mediante una pasada completa del proyecto local/Godot.
 6. Mantener `architecture_v2.md` y este mapa sincronizados cuando cambie la estructura física; la sección de estructura v2 ya refleja la organización aplicada en esta rama.
 
+## Siguiente refactor: límites de responsabilidad
+
+La inspección estática de esta rama encontró varios controladores grandes. El tamaño por sí solo no justifica dividirlos: antes hay que conservar el orden de ejecución, las señales, las dependencias y los contratos con las escenas.
+
+| Archivo | Tamaño observado | Diagnóstico inicial | Dirección de refactor |
+|---|---:|---|---|
+| `gameplay/dialogue/dialogue_system.gd` | 4.569 líneas / 126 funciones | Mezcla ciclo de diálogo, entrada táctil, selección contextual, recuerdos, retratos y construcción visual | Separar primero presentación/entrada de la selección y preparación de diálogos; mantener un único coordinador público |
+| `world/npc/npc_conversation_system.gd` | 3.159 líneas / 79 funciones | Agrupa iniciativas, acercamientos, conversaciones de reuniones, reacciones y eventos comunitarios | Extraer módulos de iniciativas/reuniones y reacciones solo después de mapear sus estados compartidos |
+| `world/npc/npc_schedule_system.gd` | 3.190 líneas / 91 funciones | Combina selección de rutinas, movimiento, actividad interior, animaciones y agrupación social | Separar presentación/animación de la decisión de rutina y navegación; no duplicar el estado de cada NPC |
+| `world/main.gd` | 2.397 líneas / 78 funciones | Coordina arranque, zonas, materialización de NPC, cámara y configuración de sistemas | Mantenerlo como composition root; extraer configuración por subsistema sin trasladar reglas de dominio |
+| `creatures/creature_ai.gd` | 3.343 líneas / 141 funciones | Contiene ciclo de decisión, percepción, estados y respuestas ecológicas; ya existen componentes auxiliares de percepción, selección y decisión | Consolidar responsabilidades con los componentes existentes antes de crear otros; evitar una segunda IA paralela |
+
+### Orden y límites
+
+1. **P1 — Diálogo:** mapear quién es dueño de la selección de datos, el estado de conversación y la vista. No mover datos canónicos ni duplicar lógica contextual.
+2. **P1 — NPC:** separar decisión de rutina, navegación y presentación; conservar el calendario y las reservas de actividad como una sola fuente runtime.
+3. **P1 — CreatureAI:** revisar qué responsabilidades ya están delegadas a `CreaturePerception`, `CreatureTargetSelector`, `CreatureStateDecision` y `CreatureUtilityAI`; evitar una migración cosmética.
+4. **P2 — Main:** reducir coordinación solo cuando los puntos de entrada estén identificados y los nodos de escena mantengan sus contratos.
+5. Cada extracción debe ser un commit pequeño, conservar UID cuando corresponda y comprobar referencias de scripts, escenas, recursos, autoloads y cargas dinámicas. La validación estática no sustituye una importación y ejecución en Godot.
+
+**No se dividieron estos archivos en esta pasada.** La revisión confirma oportunidades, pero no demuestra todavía límites seguros de extracción; hacer cortes a ciegas podría alterar rutinas NPC, diálogos, IA o rendimiento.
+
 ## Criterio
 
 Una carpeta debe existir porque ayuda a responder inmediatamente:
