@@ -9,6 +9,7 @@ const CALENDAR_CLOCK_SCENE: PackedScene = preload("res://scenes/ui/hud/hud_calen
 const HAND_SLOT_SCENE: PackedScene = preload("res://scenes/ui/hud/hud_hand_slot.tscn")
 const HAND_ITEM_SELECTOR_SCENE: PackedScene = preload("res://scenes/ui/hud/hud_hand_item_selector.tscn")
 const TEXTURED_PROGRESS_BAR = preload("res://scripts/ui/textured_progress_bar.gd")
+const UI_BASE_SETTINGS = preload("res://scripts/ui/base/ui_base_settings.gd")
 
 var player: Player = null
 var world_context: WorldContext = null
@@ -32,6 +33,9 @@ var _modo_historia: bool = false
 var _eterium_ui_elapsed: float = 0.0
 var _hud_status_elapsed: float = 0.0
 var _saltus_hud_mode: bool = false
+var _modo_presentacion_override: String = ""
+var _perfil_local_ui: Dictionary = {}
+var _ui_mostrar_dash: bool = true
 
 var mostrar_contexto_mundo: bool = false
 var _boton_hitboxes_debug: Button = null
@@ -142,6 +146,57 @@ func establecer_modo_cinematica(activo: bool) -> void:
 	visible = not activo
 
 
+func obtener_modo_presentacion() -> String:
+	return _modo_presentacion_override
+
+
+func establecer_modo_presentacion(modo: String) -> void:
+	_modo_presentacion_override = modo
+	aplicar_base_ui()
+
+
+func establecer_perfil_local(perfil: Dictionary) -> void:
+	_perfil_local_ui = perfil.duplicate(true)
+	aplicar_base_ui()
+
+
+func restablecer_perfil_local() -> void:
+	_perfil_local_ui.clear()
+	aplicar_base_ui()
+
+
+func aplicar_base_ui() -> void:
+	if not is_inside_tree():
+		return
+	var modo := _modo_presentacion_override
+	if modo.is_empty():
+		var gestor := get_tree().get_first_node_in_group("zone_manager")
+		var tipo_zona := str(gestor.call("obtener_tipo_actual")) if is_instance_valid(gestor) and gestor.has_method("obtener_tipo_actual") else ""
+		modo = UI_BASE_SETTINGS.MODO_2D_LATERAL if tipo_zona == "expedicion:saltus" else UI_BASE_SETTINGS.MODO_2D_DIRECCIONES
+	var perfil: Dictionary = UI_BASE_SETTINGS.obtener_perfil(modo)
+	for clave in _perfil_local_ui:
+		perfil[clave] = _perfil_local_ui[clave]
+	_ui_mostrar_dash = bool(perfil.get("mostrar_dash", true))
+	if is_instance_valid(health_bar):
+		health_bar.visible = bool(perfil.get("mostrar_vida", true))
+	if is_instance_valid(health_value):
+		health_value.visible = bool(perfil.get("mostrar_vida", true))
+	if is_instance_valid(eterium_bar):
+		eterium_bar.visible = bool(perfil.get("mostrar_eterium", true))
+	if is_instance_valid(eterium_value):
+		eterium_value.visible = bool(perfil.get("mostrar_eterium", true))
+	var icono_eterium := get_node_or_null("BottomRight/EteriumIcon") as CanvasItem
+	if is_instance_valid(icono_eterium):
+		icono_eterium.visible = bool(perfil.get("mostrar_eterium", true))
+	if is_instance_valid(_clock_panel):
+		_clock_panel.visible = bool(perfil.get("mostrar_hora", true))
+	if is_instance_valid(_coin_button):
+		_coin_button.visible = bool(perfil.get("mostrar_dinero", true))
+	if not _ui_mostrar_dash and is_instance_valid(_dash_recharge_indicator):
+		_dash_recharge_indicator.hide()
+
+
+
 func _desconectar_senales_player() -> void:
 	if not is_instance_valid(player):
 		return
@@ -154,6 +209,7 @@ func _desconectar_senales_player() -> void:
 
 func _ready() -> void:
 	add_to_group("hud")
+	add_to_group("ui_base_runtime")
 
 	_configurar_referencias_ui()
 	_crear_indicador_recarga_dash()
@@ -197,6 +253,7 @@ func _ready() -> void:
 		if not Events.is_connected("notification_pushed", callback_aviso):
 			Events.connect("notification_pushed", callback_aviso)
 
+	aplicar_base_ui()
 	print("HUD: iniciado.")
 
 func _desconectar_senal_game_state() -> void:
@@ -330,6 +387,9 @@ func _crear_indicador_recarga_dash() -> void:
 
 func _actualizar_indicador_recarga_dash(delta: float) -> void:
 	if not is_instance_valid(_dash_recharge_indicator):
+		return
+	if not _ui_mostrar_dash:
+		_dash_recharge_indicator.visible = false
 		return
 	if not is_instance_valid(player) or not player.is_alive:
 		_dash_recharge_indicator.visible = false
@@ -1648,6 +1708,7 @@ func _actualizar_modo_lateral_saltus() -> void:
 		_coin_button.visible = not modo_lateral
 	if not modo_lateral:
 		_actualizar_layout_hud_superior()
+	aplicar_base_ui()
 
 
 func _preparar_reloj_calendario() -> void:
