@@ -1338,9 +1338,10 @@ func _morir_jugador() -> void:
 
 func _cancelar_animacion_muerte() -> void:
 	if is_instance_valid(_death_tween):
-		if _death_tween.is_running():
-			_death_tween.kill()
-		_death_tween = null
+		# kill() también cancela tweens creados este mismo frame que aún no
+		# comenzaron a ejecutarse; is_running() todavía puede ser false ahí.
+		_death_tween.kill()
+	_death_tween = null
 
 
 func reaparecer_en_red(posicion: Vector2) -> void:
