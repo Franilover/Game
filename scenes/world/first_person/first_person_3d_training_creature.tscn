@@ -19,6 +19,7 @@ shape = SubResource("Capsule_Criatura")
 [node name="Sprite3D" type="Sprite3D" parent="."]
 position = Vector3(0, 0.9, 0)
 texture = ExtResource("2_sprite")
+hframes = 11
 billboard = 1
 shaded = false
 pixel_size = 0.025
