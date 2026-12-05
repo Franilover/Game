@@ -49,12 +49,12 @@ func configurar(
 	_area.add_child(shape)
 	add_child(_area)
 
-	# La instancia del ataque conserva la dirección recibida en su rotación.
-	# Compensamos el centro visual en el espacio local para que el hitbox siga
-	# centrado sobre el sprite sin desplazarlo al rotar alrededor del actor.
+	# El hitbox se ancla al centro de colisión de la entidad, no al centro
+	# visual del sprite (que suele estar elevado sobre el cuerpo).
+	# La compensación mantiene ese anclaje al rotar el ataque.
 	var angulo := direccion.angle()
 	rotation = angulo
-	_area.position = _obtener_centro_sprite_local(atacante).rotated(-angulo)
+	_area.position = _obtener_centro_colision_local(atacante).rotated(-angulo)
 	_area.rotation = 0.0
 	shape.position = Vector2(8.0 + alcance * 0.5, 0.0)
 
@@ -62,17 +62,13 @@ func configurar(
 	_area.body_entered.connect(_al_entrar_cuerpo)
 
 
-func _obtener_centro_sprite_local(actor: Node) -> Vector2:
+func _obtener_centro_colision_local(actor: Node) -> Vector2:
 	if not is_instance_valid(actor):
 		return Vector2.ZERO
-	var sprite := actor.get_node_or_null("Visual/Sprite2D") as Sprite2D
-	if sprite == null:
-		sprite = actor.get_node_or_null("Sprite2D") as Sprite2D
-	if sprite == null:
+	var colision := actor.get_node_or_null("CollisionShape2D") as CollisionShape2D
+	if colision == null:
 		return Vector2.ZERO
-	var actor_2d := actor as Node2D
-	return actor_2d.to_local(sprite.global_position)
-
+	return colision.position
 
 func _physics_process(_delta: float) -> void:
 	if not CombatTargeting.es_atacante_valido(atacante):
