@@ -552,17 +552,6 @@ jobs:
             exit 1
           fi
 
-      - name: Run combat temporal contract regression test
-        shell: bash
-        run: |
-          set -euo pipefail
-          output="$(godot --headless --path . res://tests/combat/test_combat_temporal_contract.tscn 2>&1)" || { printf '%s\n' "$output"; exit 1; }
-          printf '%s\n' "$output"
-          if grep -E '(^| )ERROR:|SCRIPT ERROR:|CombatTemporalContract: FAIL:' <<<"$output"; then
-            echo "Combat temporal contract test reported script or assertion errors."
-            exit 1
-          fi
-
       - name: Run combat item resolver regression test
         shell: bash
         run: |
@@ -1125,6 +1114,18 @@ jobs:
             echo "Player locomotion regression test reported errors."
             exit 1
           fi
+
+      - name: Run combat temporal contract regression test
+        shell: bash
+        run: |
+          set -euo pipefail
+          output="$(timeout 45s godot --headless --path . res://tests/combat/test_combat_temporal_contract.tscn 2>&1)" || { printf '%s\n' "$output"; exit 1; }
+          printf '%s\n' "$output"
+          if grep -E '(^| )ERROR:|SCRIPT ERROR:|CombatTemporalContract: FAIL:' <<<"$output"; then
+            echo "Combat temporal contract test reported script or assertion errors."
+            exit 1
+          fi
+
 
       - name: Run expedition travel and return contract test
         shell: bash
