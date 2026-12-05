@@ -1,7 +1,7 @@
 extends CanvasLayer
 ## Interfaz de transferencia entre el inventario del jugador y un cofre privado.
 
-const SLOT_SCENE: PackedScene = preload("res://scenes/ui/inventory_slot.tscn")
+const SLOT_SCENE: PackedScene = preload("res://scenes/ui/inventory/inventory_slot.tscn")
 const PIXEL_UI_THEME = preload("res://scripts/ui/pixel_ui_theme.gd")
 
 var _interior: Node = null

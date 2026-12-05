@@ -1,6 +1,6 @@
 extends Node
 
-const INVENTORY_SCENE: PackedScene = preload("res://scenes/ui/inventory.tscn")
+const INVENTORY_SCENE: PackedScene = preload("res://scenes/ui/inventory/inventory.tscn")
 
 
 func _ready() -> void:

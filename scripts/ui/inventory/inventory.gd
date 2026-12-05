@@ -13,12 +13,12 @@ const ICONOS_DATOS_VISUALES: Dictionary = {
 }
 
 const SLOT_SCENE: PackedScene = preload(
-	"res://scenes/ui/inventory_slot.tscn"
+	"res://scenes/ui/inventory/inventory_slot.tscn"
 )
 const EQUIPMENT_SLOT_SCENE: PackedScene = preload(
-	"res://scenes/ui/inventory_equipment_slot.tscn"
+	"res://scenes/ui/inventory/inventory_equipment_slot.tscn"
 )
-const INVENTORY_GROUP_SCENE: PackedScene = preload("res://scenes/ui/inventory_group.tscn")
+const INVENTORY_GROUP_SCENE: PackedScene = preload("res://scenes/ui/inventory/inventory_group.tscn")
 
 const HOTBAR_SLOT_COUNT: int = 6
 

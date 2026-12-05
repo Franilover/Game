@@ -49,6 +49,7 @@ La estructura objetivo parte de la organización existente. No implica crear tod
 │   ├── previews/
 │   ├── story/
 │   ├── ui/
+│   │   └── inventory/        # Panel, ranuras, equipo, hotbar y cofres
 │   └── world/
 │       ├── entities/           # Escenas de objetos y props materializados
 │       ├── expeditions/
@@ -74,6 +75,7 @@ La estructura objetivo parte de la organización existente. No implica crear tod
 │   │   └── assets/
 │   ├── state/               # Estado runtime y serializable
 │   ├── ui/                  # Controladores de presentación
+│   │   └── inventory/       # Controladores de inventario y hotbar
 │   └── world/               # Mundo, terreno, streaming, navegación y generación
 │       ├── climate/            # Reloj, simulación y presentación del clima
 │       ├── entities/           # Gestión y materialización de entidades
@@ -165,6 +167,7 @@ Los componentes NPC que permanecen en `gameplay` y `ui` siguen ubicados por resp
 - `hogar_zone.gd` y `hogar_interior.gd`, junto con sus `.uid`, se agruparon en `scripts/world/interiors/`; la escena pasó a `scenes/world/interiors/hogar.tscn`, y se actualizaron `ZoneManager`, `tests/persistence/test_home_interior_persistence.gd` y `tests/world/test_hogar_calendar_furniture.gd`.
 - Los seis controladores de exploración en primera persona se agruparon en `scripts/world/first_person/`, y las seis escenas que forman ese conjunto en `scenes/world/first_person/`; se actualizaron referencias de escenas demo, componentes y sesión, conservando los UID de scripts.
 - `casa_prueba.gd`, una herramienta temporal de comprobación visual, se trasladó a `scripts/dev/` y `mundo_abierto.tscn` actualiza su referencia.
+- `inventory.gd`, `inventory_slot.gd`, `inventory_equipment_slot.gd`, `hotbar.gd` y `hogar_chest_inventory.gd`, junto con sus `.uid`, se agruparon en `scripts/ui/inventory/`; las escenas correspondientes se agruparon en `scenes/ui/inventory/` y se actualizaron sus referencias en la escena principal, el interior del hogar y las pruebas.
 - `dialogue_system.gd` y `npc_voice_profile.gd`, junto con sus `.uid`, se agruparon en `scripts/gameplay/dialogue/`; se actualizaron la escena principal, la conversación NPC y las pruebas de diálogo.
 - `cutscene_director.gd` y `cutscene_sequence.gd`, junto con sus `.uid`, se agruparon en `scripts/gameplay/cutscenes/`; se actualizaron `main.gd`, los cuatro recursos de secuencia y los filtros del workflow.
 - `world_atmosphere.gd`, `world_climate_system.gd` y `world_climate_visuals.gd`, junto con sus `.uid`, se agruparon en `scripts/world/climate/`; se actualizaron sus recursos externos en `scenes/world/main.tscn` y los preloads de `tests/world/test_world_climate_system.gd`.

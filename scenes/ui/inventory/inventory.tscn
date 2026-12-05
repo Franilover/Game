@@ -1,6 +1,6 @@
 [gd_scene format=3 uid="uid://bi6oqlrfq4scs"]
 
-[ext_resource type="Script" uid="uid://b8n60h62a5dd" path="res://scripts/ui/inventory.gd" id="1_inventory"]
+[ext_resource type="Script" uid="uid://b8n60h62a5dd" path="res://scripts/ui/inventory/inventory.gd" id="1_inventory"]
 [ext_resource type="Script" path="res://scripts/ui/world_map.gd" id="4_world_map"]
 [ext_resource type="Script" path="res://scripts/ui/relationships.gd" id="5_relationships"]
 [ext_resource type="Script" path="res://scripts/ui/admin_inventory.gd" id="6_admin_inventory"]

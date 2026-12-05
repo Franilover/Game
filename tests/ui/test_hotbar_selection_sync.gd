@@ -1,7 +1,7 @@
 extends Node
 
-const InventoryScene = preload("res://scenes/ui/inventory.tscn")
-const HotbarScene = preload("res://scenes/ui/hotbar.tscn")
+const InventoryScene = preload("res://scenes/ui/inventory/inventory.tscn")
+const HotbarScene = preload("res://scenes/ui/inventory/hotbar.tscn")
 
 
 func _ready() -> void:
