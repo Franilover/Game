@@ -24,7 +24,6 @@ La estructura objetivo parte de la organización existente. No implica crear tod
 ├── addons/                  # Plugins de terceros y herramientas de editor
 ├── assets/
 │   ├── art/                 # Arte fuente y exportado
-│   ├── audio/               # Música y efectos
 │   ├── fonts/
 │   ├── materials/
 │   ├── shaders/             # Shaders usados por recursos del juego
@@ -153,6 +152,7 @@ El destino final se decide por responsabilidad y dependencias, no por el prefijo
 - `combat_system.gd` se trasladó a `scripts/gameplay/combat/`; `interaction_system.gd` y `watering_interactable.gd` a `scripts/gameplay/interaction/`. Se actualizaron escenas, consumidores, pruebas, documentación y triggers de CI, conservando los UID.
 - `world_terrain_visual.gd` se trasladó a `scripts/world/render/`; `editor_sprite_fit.gd` a `tools/editor/`. Se actualizaron las escenas de mundo y las referencias de mapas y pruebas, conservando sus UID.
 - Los scripts exclusivos de expediciones (bosque, mar y Saltus) se agruparon en `scripts/world/expeditions/`; se actualizaron sus escenas, preloads, pruebas y herramientas, conservando sus UID.
+- `building_interior_style.gd` y su `.uid` se agruparon con los controladores de interiores en `scripts/world/interiors/`.
 - `hogar_zone.gd` y `hogar_interior.gd`, junto con sus `.uid`, se agruparon en `scripts/world/interiors/`; la escena pasó a `scenes/world/interiors/hogar.tscn`, y se actualizaron `ZoneManager`, `tests/persistence/test_home_interior_persistence.gd` y `tests/world/test_hogar_calendar_furniture.gd`.
 - Los seis controladores de exploración en primera persona se agruparon en `scripts/world/first_person/`, y las seis escenas que forman ese conjunto en `scenes/world/first_person/`; se actualizaron referencias de escenas demo, componentes y sesión, conservando los UID de scripts.
 - `casa_prueba.gd`, una herramienta temporal de comprobación visual, se trasladó a `scripts/dev/` y `mundo_abierto.tscn` actualiza su referencia.
