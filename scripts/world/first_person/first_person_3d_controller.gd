@@ -14,6 +14,8 @@ class_name FirstPerson3DController
 @export_range(10.0, 40.0, 1.0) var velocidad_caida_maxima: float = 22.0
 @export_range(0.0, 0.2, 0.01) var tolerancia_borde: float = 0.1
 @export_range(0.0, 0.2, 0.01) var buffer_salto: float = 0.12
+@export_range(1.0, 5.0, 0.1) var velocidad_escalada: float = 2.6
+@export_range(-30.0, -5.0, 0.5) var altura_reaparicion: float = -12.0
 
 @export_category("Dash")
 @export_range(0.05, 0.5, 0.01) var dash_duracion: float = 0.16
@@ -31,9 +33,13 @@ var _direccion_dash: Vector3 = Vector3.ZERO
 var _tiempo_salto_buffer: float = 0.0
 var _tiempo_desde_suelo: float = 0.0
 var _gravedad: float = 9.8
+var _escalando: bool = false
+var _posicion_reaparicion: Vector3 = Vector3.ZERO
 
 
 func _ready() -> void:
+	add_to_group("first_person_player")
+	_posicion_reaparicion = global_position
 	_gravedad = float(ProjectSettings.get_setting("physics/3d/default_gravity", 9.8)) * multiplicador_gravedad
 	if camara == null:
 		push_error("FirstPerson3DController: falta Camera3D como hija directa.")
@@ -119,6 +125,38 @@ func _physics_process(delta: float) -> void:
 	dash_cooldown_restante = maxf(dash_cooldown_restante - delta, 0.0)
 	_dash_tiempo = maxf(_dash_tiempo - delta, 0.0)
 
+	if global_position.y < altura_reaparicion:
+		global_position = _posicion_reaparicion
+		velocity = Vector3.ZERO
+		_dash_tiempo = 0.0
+		_escalando = false
+
+	if _hay_interfaz_abierta():
+		_escalando = false
+		velocity.x = move_toward(velocity.x, 0.0, velocidad * 8.0 * delta)
+		velocity.z = move_toward(velocity.z, 0.0, velocidad * 8.0 * delta)
+		if not is_on_floor():
+			velocity.y -= _gravedad * delta
+		move_and_slide()
+		return
+
+	var superficie_escalable := _consultar_superficie_escalable()
+	if Input.is_action_pressed("interact") and is_instance_valid(superficie_escalable):
+		_escalando = true
+	elif not Input.is_action_pressed("interact"):
+		_escalando = false
+
+	if _escalando:
+		if Input.is_action_just_pressed("jump"):
+			_escalando = false
+			velocity = Vector3.ZERO
+			velocity.y = fuerza_salto
+		else:
+			var vertical_escalada := Input.get_action_strength("move_up") - Input.get_action_strength("move_down")
+			velocity = Vector3(0.0, vertical_escalada * velocidad_escalada, 0.0)
+			move_and_slide()
+			return
+
 	if Input.is_action_just_pressed("jump"):
 		_tiempo_salto_buffer = buffer_salto
 	else:
@@ -134,12 +172,6 @@ func _physics_process(delta: float) -> void:
 		if velocity.y < 0.0:
 			aceleracion_vertical *= multiplicador_caida
 		velocity.y = maxf(velocity.y - aceleracion_vertical * delta, -velocidad_caida_maxima)
-
-	if _hay_interfaz_abierta():
-		velocity.x = move_toward(velocity.x, 0.0, velocidad * 8.0 * delta)
-		velocity.z = move_toward(velocity.z, 0.0, velocidad * 8.0 * delta)
-		move_and_slide()
-		return
 
 	var entrada := Input.get_vector("move_left", "move_right", "move_up", "move_down")
 	if Input.is_action_just_pressed("dash"):
@@ -163,3 +195,19 @@ func _physics_process(delta: float) -> void:
 			velocity.z = move_toward(velocity.z, 0.0, velocidad * 8.0 * delta)
 
 	move_and_slide()
+
+
+func _consultar_superficie_escalable() -> Node3D:
+	if not is_instance_valid(camara) or not is_inside_tree():
+		return null
+	var inicio := camara.global_position
+	var fin := inicio + (-camara.global_basis.z) * 1.6
+	var consulta := PhysicsRayQueryParameters3D.create(inicio, fin)
+	consulta.collide_with_areas = false
+	consulta.collide_with_bodies = true
+	consulta.exclude = [get_rid()]
+	var impacto := get_world_3d().direct_space_state.intersect_ray(consulta)
+	var collider: Variant = impacto.get("collider")
+	if collider is Node3D and (collider as Node3D).is_in_group("escalable_3d"):
+		return collider as Node3D
+	return null
