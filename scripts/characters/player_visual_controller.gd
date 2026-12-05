@@ -138,15 +138,17 @@ func registrar_dash(direccion: Vector2) -> void:
 	if not is_instance_valid(visual):
 		return
 	var rumbo := _normalizar_direccion(direccion)
+	facing = rumbo
 	if is_instance_valid(_dash_visual_tween):
 		_dash_visual_tween.kill()
 	var escala_base := visual.scale
 	var inclinacion := clampf(-rumbo.y * 0.07, -0.07, 0.07)
+	var escala_dash := Vector2(1.18, 0.86) if absf(rumbo.x) >= absf(rumbo.y) else Vector2(0.86, 1.18)
 	_dash_visual_tween = visual.create_tween()
 	_dash_visual_tween.set_parallel(true)
 	_dash_visual_tween.tween_property(
 		visual, "scale",
-		escala_base * Vector2(1.18, 0.86), 0.045
+		escala_base * escala_dash, 0.045
 	).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 	_dash_visual_tween.tween_property(visual, "rotation", inclinacion, 0.045)
 	_dash_visual_tween.chain().tween_property(visual, "scale", escala_base, 0.11)
