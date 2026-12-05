@@ -56,7 +56,7 @@ func _run() -> void:
 		_fail("Los campos del catálogo no sobrevivieron a la caché.")
 		return
 
-	var creation_scene := load("res://scenes/ui/character_creation.tscn") as PackedScene
+	var creation_scene := load("res://scenes/ui/character_creation/character_creation.tscn") as PackedScene
 	if creation_scene == null:
 		_fail("No se pudo cargar CharacterCreation.")
 		return
