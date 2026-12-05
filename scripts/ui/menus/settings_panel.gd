@@ -78,9 +78,17 @@ func _construir_interfaz() -> void:
 	margen.add_theme_constant_override("margin_bottom", 20)
 	_panel.add_child(margen)
 
+	var scroll_general := ScrollContainer.new()
+	scroll_general.name = "SettingsContentScroll"
+	scroll_general.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	scroll_general.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	scroll_general.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	margen.add_child(scroll_general)
+
 	var columna := VBoxContainer.new()
+	columna.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	columna.add_theme_constant_override("separation", 10)
-	margen.add_child(columna)
+	scroll_general.add_child(columna)
 
 	var titulo_panel := _crear_seccion_button(columna, "SettingsTitlePanel", 8)
 	var titulo := Label.new()
