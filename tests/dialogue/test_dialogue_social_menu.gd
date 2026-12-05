@@ -489,14 +489,12 @@ func _run() -> void:
 		}
 	}
 	var datos_dialogo_fixture := npc.get_dialogue_data()
-	print("DialogueSocialMenu debug: fuente_valida=", is_instance_valid(dialogo._fuente), " | fuente_es_npc=", dialogo._fuente == npc, " | world_data=", npc._world_data_dependency, " | datos=", datos_dialogo_fixture)
 	var respuestas_despedida := dialogo._crear_respuestas_rutina()
-	print("DialogueSocialMenu debug: respuestas_rutina=", respuestas_despedida)
 	var frase_despedida_jugador := ""
 	for respuesta_variant in respuestas_despedida:
 		if respuesta_variant is Dictionary and bool((respuesta_variant as Dictionary).get("despedida", false)):
 			frase_despedida_jugador = str((respuesta_variant as Dictionary).get("jugador", ""))
-	if not frase_despedida_jugador.contains("sigue con tu camino"):
+	if not frase_despedida_jugador.contains("seguir con tu camino"):
 		errores.append("La despedida del jugador no utiliza la variante de desplazamiento definida en los datos del diálogo.")
 	if not dialogo._actividad_es_desplazamiento("caminar") or not dialogo._actividad_es_desplazamiento("caminando") or not dialogo._actividad_es_desplazamiento("paseando") or not dialogo._actividad_es_desplazamiento("recorriendo") or dialogo._actividad_impide_una_conversacion_larga("caminar"):
 		errores.append("Caminar se clasificó como una actividad que impide conversar.")
