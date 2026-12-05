@@ -1,10 +1,10 @@
 extends Node
 
 const CreatureScene = preload("res://scenes/creatures/creature.tscn")
-const NPCScheduleScript = preload("res://scripts/world/npc_schedule_system.gd")
-const NPCConversationScript = preload("res://scripts/world/npc_conversation_system.gd")
+const NPCScheduleScript = preload("res://scripts/world/npc/npc_schedule_system.gd")
+const NPCConversationScript = preload("res://scripts/world/npc/npc_conversation_system.gd")
 const WorldAtmosphereScript = preload("res://scripts/world/world_atmosphere.gd")
-const NPCNavigationScript = preload("res://scripts/world/npc_navigation_system.gd")
+const NPCNavigationScript = preload("res://scripts/world/npc/npc_navigation_system.gd")
 
 
 class ZoneManagerPrueba extends Node:

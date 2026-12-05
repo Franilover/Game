@@ -1,8 +1,8 @@
 extends Node
 class_name NPCScheduleSystem
 
-const NPC_SCHEDULE_RULES = preload("res://scripts/world/npc_schedule_rules.gd")
-const NPC_NAVIGATION_SCRIPT = preload("res://scripts/world/npc_navigation_system.gd")
+const NPC_SCHEDULE_RULES = preload("res://scripts/world/npc/npc_schedule_rules.gd")
+const NPC_NAVIGATION_SCRIPT = preload("res://scripts/world/npc/npc_navigation_system.gd")
 
 const INTERVALO_ACTUALIZACION := 0.5
 const RADIO_COLISION_NPC := NPC_NAVIGATION_SCRIPT.RADIO_COLISION_NPC

@@ -1,6 +1,6 @@
 extends Node
 
-const NavigationScript = preload("res://scripts/world/npc_navigation_system.gd")
+const NavigationScript = preload("res://scripts/world/npc/npc_navigation_system.gd")
 
 var _malla_construida := false
 

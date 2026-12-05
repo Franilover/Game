@@ -3,7 +3,7 @@
 **Fecha:** 2026-11-19  
 **Rama de trabajo:** `work/design-and-architecture`  
 **Rama base protegida:** `feat/npc-relational-memory-decay`  
-**Archivo:** `scripts/world/npc_schedule_system.gd`  
+**Archivo:** `scripts/world/npc/npc_schedule_system.gd`  
 **Estado:** análisis estático; no se han extraído bloques en esta pasada.
 
 ## 1. Tamaño y responsabilidad
@@ -68,7 +68,7 @@ No se extrajeron más responsabilidades ni se modificó Supabase.
 
 ## 7. Primera extracción segura: reglas puras de horario
 
-En la rama `work/design-and-architecture` se extrajeron dos funciones sin estado a `scripts/world/npc_schedule_rules.gd`:
+En la rama `work/design-and-architecture` se extrajeron dos funciones sin estado a `scripts/world/npc/npc_schedule_rules.gd`:
 
 - `hora_a_minutos(valor)`: interpreta `HH:MM` y devuelve `-1` si la hora no es válida.
 - `coincide_dia(dias, dia)`: conserva la compatibilidad con arrays numéricos enteros, decimales y cadenas numéricas recibidas desde WorldData.

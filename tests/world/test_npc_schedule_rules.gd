@@ -1,7 +1,7 @@
 extends Node
 
-const Rules = preload("res://scripts/world/npc_schedule_rules.gd")
-const ScheduleSystem = preload("res://scripts/world/npc_schedule_system.gd")
+const Rules = preload("res://scripts/world/npc/npc_schedule_rules.gd")
+const ScheduleSystem = preload("res://scripts/world/npc/npc_schedule_system.gd")
 
 
 func _ready() -> void:
