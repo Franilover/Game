@@ -1,7 +1,7 @@
 extends Node2D
 class_name MarineExpedition
 
-const BOAT_VISUAL_SCRIPT = preload("res://scripts/world/marine_boat_visual.gd")
+const BOAT_VISUAL_SCRIPT = preload("res://scripts/world/expeditions/marine_boat_visual.gd")
 const WATER_NAVIGATION_SHADER = preload("res://assets/shaders/agua_marina_navegacion.gdshader")
 const MARINO_TEXTURE_PATH := "res://assets/tilesets/Marino.png"
 const BIOMA_CANONICO_ID := "4c7ac11b-98d2-4ef8-862c-6739f5b3ccec"

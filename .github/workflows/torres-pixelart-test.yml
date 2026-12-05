@@ -4,6 +4,8 @@ on:
   push:
     branches: [main, "feat/garumi-triple-combat-supabase-attacks"]
     paths:
+      - "scripts/world/expeditions/**"
+      - "tools/editor/**"
       - "assets/tilesets/Torres_Cesped.png"
       - "scripts/world/reino_torres.gd"
       - "scripts/world/zone_manager.gd"
@@ -17,6 +19,8 @@ on:
   pull_request:
     branches: [main]
     paths:
+      - "scripts/world/expeditions/**"
+      - "tools/editor/**"
       - "assets/tilesets/Torres_Cesped.png"
       - "scripts/world/reino_torres.gd"
       - "scripts/world/torres_pixel_art.gd"

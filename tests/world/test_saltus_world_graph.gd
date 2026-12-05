@@ -1,8 +1,8 @@
 extends SceneTree
 
-const GraphScript = preload("res://scripts/world/saltus_world_graph.gd")
-const RoomScript = preload("res://scripts/world/saltus_room_definition.gd")
-const ConnectionScript = preload("res://scripts/world/saltus_world_connection.gd")
+const GraphScript = preload("res://scripts/world/expeditions/saltus_world_graph.gd")
+const RoomScript = preload("res://scripts/world/expeditions/saltus_room_definition.gd")
+const ConnectionScript = preload("res://scripts/world/expeditions/saltus_world_connection.gd")
 
 
 func _initialize() -> void:

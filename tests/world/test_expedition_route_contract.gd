@@ -1,6 +1,6 @@
 extends Node
 
-const ROUTE_SCRIPT = preload("res://scripts/world/expedition_route_controller.gd")
+const ROUTE_SCRIPT = preload("res://scripts/world/expeditions/expedition_route_controller.gd")
 
 func _ready() -> void:
 	call_deferred("_run")

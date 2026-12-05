@@ -4,7 +4,7 @@ extends EditorScript
 ## Abrir expedicion_saltus.tscn antes de ejecutar este EditorScript.
 
 const SCENE_PATH := "res://scenes/world/expedicion_saltus.tscn"
-const EXPEDITION_SCRIPT_PATH := "res://scripts/world/saltus_expedition.gd"
+const EXPEDITION_SCRIPT_PATH := "res://scripts/world/expeditions/saltus_expedition.gd"
 
 # Nombres de los contenedores usados por versiones anteriores del constructor.
 const CATEGORIES := [

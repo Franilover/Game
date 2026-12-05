@@ -7,7 +7,7 @@ func _ready() -> void:
 
 func _run() -> void:
 	var bosque := Node2D.new()
-	bosque.set_script(load("res://scripts/world/static_forest_map.gd"))
+	bosque.set_script(load("res://scripts/world/expeditions/static_forest_map.gd"))
 	add_child(bosque)
 
 	# La construcción del bosque y el flush de TileMapDual son asíncronos.
