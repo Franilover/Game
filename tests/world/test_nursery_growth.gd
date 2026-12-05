@@ -1,6 +1,6 @@
 extends Node
 
-const WATERING_SCRIPT = preload("res://scripts/gameplay/watering_interactable.gd")
+const WATERING_SCRIPT = preload("res://scripts/gameplay/interaction/watering_interactable.gd")
 
 
 class MockWorldClock extends Node:

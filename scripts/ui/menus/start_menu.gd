@@ -3,7 +3,7 @@ extends Control
 const PIXEL_UI_THEME = preload("res://scripts/ui/pixel_ui_theme.gd")
 const MENU_LAYOUT = preload("res://scripts/ui/menu_layout.gd")
 const SETTINGS_SCENE = preload("res://scenes/ui/menus/settings_panel.tscn")
-const COMMUNITY_SERVER_MANAGER_SCENE = preload("res://scenes/ui/community_server_manager.tscn")
+const COMMUNITY_SERVER_MANAGER_SCENE = preload("res://scenes/ui/multiplayer/community_server_manager.tscn")
 const SAVE_SELECTOR_SCENE: PackedScene = preload("res://scenes/ui/menus/save_selector.tscn")
 
 
