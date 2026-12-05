@@ -480,7 +480,8 @@ func _run() -> void:
 	npc.datos["dialogo"] = {
 		"respuestas_rutina": {
 			"despedida_jugador": {
-				"desplazamiento": "Puedes seguir con tu camino; no quiero detenerte."
+				"desplazamiento": "Puedes seguir con tu camino; no quiero detenerte.",
+				"dentro_edificio": "Puedes seguir por aquí; no quiero interrumpir tu recorrido."
 			}
 		}
 	}
@@ -545,8 +546,13 @@ func _run() -> void:
 	var despedida_en_edificio := dialogo._obtener_reaccion_despedida_rutina()
 	if despedida_en_edificio.contains("plaza") or despedida_en_edificio.contains("Voy a seguir hacia"):
 		errores.append("La despedida de un NPC que camina dentro del edificio anunció un destino exterior.")
-	if not dialogo._obtener_frase_despedida_jugador_rutina().contains("por aquí"):
-		errores.append("La despedida del jugador no reconoce que el NPC camina dentro del edificio.")
+	var respuestas_despedida_edificio := dialogo._crear_respuestas_rutina()
+	var frase_despedida_edificio := ""
+	for respuesta_variant in respuestas_despedida_edificio:
+		if respuesta_variant is Dictionary and bool((respuesta_variant as Dictionary).get("despedida", false)):
+			frase_despedida_edificio = str((respuesta_variant as Dictionary).get("jugador", ""))
+	if not frase_despedida_edificio.contains("por aquí"):
+		errores.append("La despedida del jugador no utiliza la variante interior definida en los datos del diálogo.")
 
 	# Las opciones sociales no deben presentar caminar o pasear como trabajo.
 	npc.nombre_individual = "Bruna"
