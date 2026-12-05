@@ -17,7 +17,7 @@ size = Vector3(3, 0.5, 3)
 size = Vector3(44, 6, 1)
 
 [sub_resource type="BoxMesh" id="Mesh_RocaEscalable"]
-size = Vector3(0.8, 4, 1.2)
+size = Vector3(0.8, 6, 1.2)
 
 [sub_resource type="BoxShape3D" id="Shape_RocaEscalable"]
 size = Vector3(0.8, 4, 1.2)
@@ -89,7 +89,7 @@ scale = Vector3(0.0227, 1, 44)
 shape = SubResource("Shape_Perimetro")
 
 [node name="RocaEscalable" type="StaticBody3D" parent="." groups=["escalable_3d"]]
-position = Vector3(10, 2, -4)
+position = Vector3(10, 3, -4)
 
 [node name="MeshInstance3D" type="MeshInstance3D" parent="RocaEscalable"]
 mesh = SubResource("Mesh_RocaEscalable")
