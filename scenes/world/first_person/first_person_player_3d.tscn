@@ -1,6 +1,6 @@
 [gd_scene load_steps=3 format=3]
 
-[ext_resource type="Script" path="res://scripts/world/first_person_3d_controller.gd" id="1_controller"]
+[ext_resource type="Script" path="res://scripts/world/first_person/first_person_3d_controller.gd" id="1_controller"]
 
 [sub_resource type="CapsuleShape3D" id="Capsule_player"]
 radius = 0.28

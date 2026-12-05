@@ -7,7 +7,7 @@ class_name FirstPerson3DFloor
 const TILE_SIZE: int = 32
 const CELDAS_POR_EJE: int = 20
 const VIEWPORT_SIZE: int = TILE_SIZE * CELDAS_POR_EJE
-const WorldTerrainVisualScript = preload("res://scripts/world/world_terrain_visual.gd")
+const WorldTerrainVisualScript = preload("res://scripts/world/render/world_terrain_visual.gd")
 
 @onready var mesh_instance: MeshInstance3D = $MeshInstance3D
 
