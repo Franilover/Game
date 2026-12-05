@@ -75,6 +75,7 @@ La estructura objetivo parte de la organización existente. No implica crear tod
 │       ├── first_person/       # Controladores y componentes de exploración 2.5D/3D
 │       ├── interiors/          # Interiores de hogares y edificios
 │       ├── kingdoms/
+│       ├── npc/                 # Horarios, navegación y conversaciones del mundo
 │       ├── procedural/
 │       └── render/
 ├── supabase/                # Migraciones, configuración y contratos backend
@@ -120,9 +121,9 @@ El comportamiento NPC está distribuido entre `scripts/world`, `scripts/gameplay
 | `scripts/gameplay/npc_voice_profile.gd` | Adaptación de voz y variantes de intercambios | Preload desde `dialogue_system.gd` y `npc_conversation_system.gd` | Es lógica de expresión; revisar por separado de los datos de diálogo |
 | `scripts/gameplay/dialogue_system.gd` | Presentación y flujo de diálogo con el jugador, acciones, respuestas y tienda contextual | Nodo `Systems/DialogueSystem` de la escena principal; configurado desde `main.gd`; carga UI de tiendas y perfil de voz | Su ubicación actual en gameplay mezcla reglas y presentación; no mover hasta separar responsabilidades o definir un destino único |
 | `scripts/world/npc/npc_navigation_system.gd` | Malla de navegación, geometría y cálculo de rutas | Nodo `Systems/NPCNavigationSystem`; usado por el sistema de horarios | Pertenece a `scripts/world/npc/`, junto con los sistemas de horarios y conversación |
-| `scripts/world/npc/npc_schedule_rules.gd` | Funciones puras para horarios y validación de días/horas | Preload desde `npc_schedule_system.gd`; el sistema principal también consulta ubicaciones y hogares estáticos | Pertenece a world; revisar por separado qué reglas son código y qué horarios deben venir de Supabase |
-| `scripts/world/npc/npc_schedule_system.gd` | Rutinas, destinos, hogares, coordinación de movimiento y actualización periódica | Nodo `Systems/NPCScheduleSystem`; preload desde `main.gd`; depende de navegación, relaciones, atmósfera y zona | Pertenece a world; no mover sin actualizar escena y preload de main |
-| `scripts/world/npc/npc_conversation_system.gd` | Encuentros ambientales, conversaciones entre NPC y activación de acontecimientos narrativos | Nodo `Systems/NPCConversationSystem`; configurado y conectado desde `main.gd`; usa perfil de voz y relaciones | Responsabilidad mixta world/social; mantener aislado hasta definir el límite entre simulación y contenido |
+| `scripts/world/npc/npc_schedule_rules.gd` | Funciones puras para horarios y validación de días/horas | Preload desde `npc_schedule_system.gd`; el sistema principal también consulta ubicaciones y hogares estáticos | Pertenece a `scripts/world/npc/`; las reglas siguen separadas de los datos de horarios que deben venir de Supabase |
+| `scripts/world/npc/npc_schedule_system.gd` | Rutinas, destinos, hogares, coordinación de movimiento y actualización periódica | Nodo `Systems/NPCScheduleSystem`; preload desde `main.gd`; depende de navegación, relaciones, atmósfera y zona | Pertenece a `scripts/world/npc/`; su escena y preload de `main.gd` ya apuntan a la ruta agrupada |
+| `scripts/world/npc/npc_conversation_system.gd` | Encuentros ambientales, conversaciones entre NPC y activación de acontecimientos narrativos | Nodo `Systems/NPCConversationSystem`; configurado y conectado desde `main.gd`; usa perfil de voz y relaciones | Responsabilidad mixta world/social; permanece junto al módulo de simulación, separado del contenido y del perfil de voz |
 | `scripts/ui/relationships.gd` | Vista de relaciones y selección de habitantes | UI; consume `WorldData` y el servicio de relaciones configurado externamente | Debe permanecer en ui; no trasladar reglas sociales a este controlador |
 
 **Dependencias de escena y arranque confirmadas:**
@@ -132,9 +133,9 @@ El comportamiento NPC está distribuido entre `scripts/world`, `scripts/gameplay
 - `npc_schedule_system.gd` precarga tanto las reglas de horario como el script de navegación.
 - El sistema de conversación y el de diálogo precargan el perfil de voz desde gameplay.
 
-**Decisión provisional:** el grupo se trasladó físicamente a `scripts/world/npc/` después de revisar la escena principal, las referencias serializadas, las pruebas y los workflows. El movimiento no extrae funciones ni altera la simulación. Sigue siendo necesario separar en una tarea independiente las decisiones sobre qué horarios, ubicaciones y expresiones son contenido que debe proceder de Supabase. Las posiciones y hogares que hoy aparecen como constantes en el sistema de horarios no se convertirán automáticamente en canon ni se migrarán a la base de datos como parte de esta reorganización.
+**Límite de alcance:** el grupo se trasladó físicamente a `scripts/world/npc/` después de revisar la escena principal, las referencias serializadas, las pruebas y los workflows. El movimiento no extrae funciones ni altera la simulación. Sigue siendo necesario separar en una tarea independiente las decisiones sobre qué horarios, ubicaciones y expresiones son contenido que debe proceder de Supabase. Las posiciones y hogares que hoy aparecen como constantes en el sistema de horarios no se convertirán automáticamente en canon ni se migrarán a la base de datos como parte de esta reorganización.
 
-El destino final se decide por responsabilidad y dependencias, no por el prefijo `npc_`.
+Los componentes NPC que permanecen en `gameplay` y `ui` siguen ubicados por responsabilidad y dependencias, no por el prefijo `npc_`.
 
 ## 4. Elementos retenidos tras auditoría
 
