@@ -1,8 +1,8 @@
 extends Node
 class_name SaltusWorldGraph
 
-const ROOM_SCRIPT = preload("res://scripts/world/saltus_room_definition.gd")
-const CONNECTION_SCRIPT = preload("res://scripts/world/saltus_world_connection.gd")
+const ROOM_SCRIPT = preload("res://scripts/world/expeditions/saltus_room_definition.gd")
+const CONNECTION_SCRIPT = preload("res://scripts/world/expeditions/saltus_world_connection.gd")
 
 ## Logical navigation graph for a seamless world. It does not load or unload rooms.
 signal room_discovered(room_id: StringName)
