@@ -85,15 +85,8 @@ func ajustar_burbuja_a_pantalla(npc: Creature, panel: PanelContainer, viewport: 
 	panel.position = npc.to_local(origen_mundo)
 
 
-## Después de cada acontecimiento, los participantes realizan una acción
-## breve relacionada con lo que acaban de hablar.
-
 func ocultar_burbujas() -> void:
 	for burbuja_variant in _burbujas.values():
 		var burbuja := burbuja_variant as PanelContainer
 		if is_instance_valid(burbuja):
 			burbuja.visible = false
-
-
-## Programa un encuentro recurrente únicamente cuando la conversación
-## original lo propuso explícitamente.
