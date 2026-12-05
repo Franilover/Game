@@ -87,12 +87,13 @@ La estructura objetivo parte de la organización existente. No implica crear tod
 │   ├── ui/                  # Controladores de presentación
 │   │   ├── admin/              # Herramientas de administración del jugador y el inventario
 │   │   ├── character_creation/ # Controlador del formulario de personaje
+│   │   ├── commerce/            # Tiendas y mercado de NPC
 │   │   ├── crafting/           # Controlador de la interfaz de fabricación
 │   │   ├── dones/              # Selector, quickbar y panel administrativo de Dones
 │   │   ├── eterium/            # Menú radial de acciones y habilidades de Eterium
 │   │   ├── garumis/            # Controladores del Garudex y vínculos
 │   │   ├── hud/                # Controlador central del HUD
-│   │   ├── inventory/          # Inventario, mapa, relaciones, cofres y administración
+│   │   ├── inventory/          # Inventario, mapa, relaciones y cofres
 │   │   ├── ium_lab/            # Controlador del simulador de IUMs
 │   │   ├── menus/              # Controladores de pantallas de menú
 │   │   ├── mobile/             # Controles táctiles
@@ -213,6 +214,7 @@ Los componentes NPC que permanecen en `gameplay` y `ui` siguen ubicados por resp
 - El laboratorio de investigación y su `.uid` pasaron a `scripts/ui/research_lab/`, con su escena en `scenes/ui/research_lab/`; se actualizó la referencia de Torres, conservando el UID original.
 - Los controladores del mapa y relaciones, junto con sus `.uid`, pasaron a `scripts/ui/inventory/`; los controladores de administración del jugador y del inventario se agruparon en `scripts/ui/admin/`. Se actualizaron la escena principal, la escena de inventario y la prueba de scroll, conservando los UID originales.
 - Los controladores del centro de Historia, navegación y la introducción de Reserva Carmesí, junto con sus `.uid`, pasaron a `scripts/ui/story/`; se actualizaron las escenas narrativas, conservando los UID originales.
+- Las interfaces de tiendas y mercado de NPC, junto con sus `.uid`, se agruparon en `scripts/ui/commerce/`. Los controladores de servicios de edificios y Archivo Real, junto con sus `.uid`, pasaron a `scripts/ui/services/`; se actualizaron los preloads de Torres y se conservaron los UID originales.
 
 ## 6. Orden de migración
 
