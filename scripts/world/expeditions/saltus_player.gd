@@ -143,14 +143,6 @@ func _physics_process(delta: float) -> void:
 	var aim_vertical := Input.get_axis("move_up", "move_down")
 	var dash_aim := Vector2(direction, aim_vertical).normalized()
 
-	if _wall_jump_remaining > 0.0:
-		_procesar_salto_pared(delta)
-		_actualizar_presentacion(direction, delta)
-		return
-	if _wall_grabbed and _procesar_agarre_pared(delta):
-		_actualizar_presentacion(direction, delta)
-		return
-
 	if _dash_time_left > 0.0:
 		_dash_time_left = maxf(0.0, _dash_time_left - delta)
 		_dash_ghost_timer -= delta
@@ -166,7 +158,7 @@ func _physics_process(delta: float) -> void:
 
 	if _dash_requested:
 		_dash_requested = false
-		if _dash_cooldown_left <= 0.0 and (is_on_floor() or _air_dash_available):
+		if _puede_iniciar_dash(is_on_floor()):
 			if not is_on_floor():
 				_air_dash_available = false
 			if dash_aim.length_squared() > 0.01:
@@ -184,6 +176,14 @@ func _physics_process(delta: float) -> void:
 			move_and_slide()
 			_actualizar_presentacion(_dash_direction.x, delta, true)
 			return
+
+	if _wall_jump_remaining > 0.0:
+		_procesar_salto_pared(delta)
+		_actualizar_presentacion(direction, delta)
+		return
+	if _wall_grabbed and _procesar_agarre_pared(delta):
+		_actualizar_presentacion(direction, delta)
+		return
 
 	var speed := move_speed
 	if Input.is_action_pressed("run"):
@@ -322,6 +322,12 @@ func _procesar_salto_pared(delta: float) -> void:
 	if _wall_jump_remaining <= 0.0:
 		velocity = Vector2.ZERO
 		_wall_jump_total = 0.0
+
+
+func _puede_iniciar_dash(en_suelo: bool) -> bool:
+	if _dash_cooldown_left > 0.0:
+		return false
+	return en_suelo or (_air_dash_unlocked and _air_dash_available)
 
 
 func _actualizar_presentacion(direction: float, delta: float, dash_activo: bool = false) -> void:
