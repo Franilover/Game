@@ -189,7 +189,7 @@ Los movimientos se hicieron a nivel de Git para conservar el historial y evitar 
 3. Revisar GameStateFacade y GameState para decidir cuándo puede desaparecer la fachada.
 4. Revisar los dos shaders de prueba y los recursos de TileMapDual de desarrollo antes de eliminarlos.
 5. Auditar referencias residuales a rutas antiguas mediante una pasada completa del proyecto local/Godot.
-6. Actualizar `architecture_v2.md` para que describa esta estructura simplificada y no la estructura anterior demasiado fragmentada.
+6. Mantener `architecture_v2.md` y este mapa sincronizados cuando cambie la estructura física; la sección de estructura v2 ya refleja la organización aplicada en esta rama.
 
 ## Criterio
 
