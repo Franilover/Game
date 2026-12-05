@@ -359,7 +359,10 @@ func _actualizar_presentacion(direction: float, delta: float, dash_activo: bool 
 		_presentacion_iniciada = true
 	_estaba_en_suelo = en_suelo
 	_visual_controller.actualizar_direccion(facing)
-	_visual_controller.actualizar_presentacion_plataforma(delta, direction, en_movimiento)
+	var en_caida := not en_suelo and velocity.y > 35.0 and not dash_activo
+	_visual_controller.actualizar_presentacion_plataforma(
+		delta, direction, en_movimiento, en_caida, velocity.x
+	)
 
 
 func _crear_estela_dash() -> void:
