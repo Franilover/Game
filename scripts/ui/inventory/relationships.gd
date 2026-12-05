@@ -117,8 +117,7 @@ func _crear_ui() -> void:
 	_lista_scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_lista_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_lista_scroll.clip_contents = true
-	_lista_scroll.mouse_filter = Control.MOUSE_FILTER_STOP
-	_lista_scroll.gui_input.connect(_al_input_scroll_lista)
+	_lista_scroll.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_lista_scroll.resized.connect(_al_viewport_lista_redimensionado)
 	area_lista.add_child(_lista_scroll)
 
@@ -288,18 +287,22 @@ func _al_viewport_lista_redimensionado() -> void:
 	call_deferred("_ajustar_columnas_retratos")
 
 
-func _al_input_scroll_lista(event: InputEvent) -> void:
-	if not (event is InputEventMouseButton):
+func _input(event: InputEvent) -> void:
+	# Capturar la rueda desde el controlador raíz para que también funcione
+	# encima de retratos y paneles internos sin depender de su mouse_filter.
+	if not is_instance_valid(_lista_scroll) or not (event is InputEventMouseButton):
 		return
 	var rueda := event as InputEventMouseButton
 	if not rueda.pressed:
 		return
+	if not Rect2(Vector2.ZERO, _lista_scroll.size).has_point(_lista_scroll.get_local_mouse_position()):
+		return
 	if rueda.button_index == MOUSE_BUTTON_WHEEL_DOWN:
 		_mover_scroll_lista(48.0)
-		_lista_scroll.accept_event()
+		get_viewport().set_input_as_handled()
 	elif rueda.button_index == MOUSE_BUTTON_WHEEL_UP:
 		_mover_scroll_lista(-48.0)
-		_lista_scroll.accept_event()
+		get_viewport().set_input_as_handled()
 
 
 func _mover_scroll_lista(delta: float) -> void:
