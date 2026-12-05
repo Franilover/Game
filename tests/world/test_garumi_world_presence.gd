@@ -1,10 +1,10 @@
 extends Node
 
 const WORLD_DATA_SCRIPT = preload("res://scripts/world/world_data.gd")
-const SPAWN_RULES_SCRIPT = preload("res://scripts/world/world_spawn_rules.gd")
+const SPAWN_RULES_SCRIPT = preload("res://scripts/world/entities/world_spawn_rules.gd")
 const GARUMI_SCENE: PackedScene = preload("res://scenes/creatures/garumi.tscn")
-const ENTITY_MANAGER_SCRIPT = preload("res://scripts/world/world_entity_manager.gd")
-const SPAWNER_SCRIPT = preload("res://scripts/world/world_entity_spawner.gd")
+const ENTITY_MANAGER_SCRIPT = preload("res://scripts/world/entities/world_entity_manager.gd")
+const SPAWNER_SCRIPT = preload("res://scripts/world/entities/world_entity_spawner.gd")
 
 var _failed := false
 
