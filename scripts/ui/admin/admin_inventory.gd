@@ -433,8 +433,9 @@ func _iniciar_aventura(destino: String) -> void:
 		_estado_aventuras_admin.text = "No se encontró ZoneManager."
 		return
 	_cerrar_inventario_para_viajar()
-	if _zone_manager.has_method("preparar_retorno_aventura_admin"):
-		_zone_manager.call("preparar_retorno_aventura_admin")
+	if not _zone_manager.has_method("preparar_retorno_aventura_admin") or not bool(_zone_manager.call("preparar_retorno_aventura_admin")):
+		_estado_aventuras_admin.text = "No se pudo guardar el lugar de retorno. No se inició el viaje."
+		return
 	var resultado: Variant = null
 	match destino:
 		"desconocido_3d":
@@ -444,8 +445,7 @@ func _iniciar_aventura(destino: String) -> void:
 		"saltus":
 			resultado = await _zone_manager.call("iniciar_expedicion_saltus") if _zone_manager.has_method("iniciar_expedicion_saltus") else false
 		"historia":
-			_zone_manager.call("entrar_reserva_carmesi")
-			resultado = true
+			resultado = await _zone_manager.call("entrar_reserva_carmesi")
 		"mundo_abierto":
 			_zone_manager.call("entrar_mundo_abierto")
 			resultado = true
