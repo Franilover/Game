@@ -6,6 +6,8 @@ signal closed
 const PIXEL_UI_THEME = preload("res://scripts/ui/pixel_ui_theme.gd")
 const MENU_LAYOUT = preload("res://scripts/ui/menu_layout.gd")
 const MENU_MOTION = preload("res://scripts/ui/menu_motion.gd")
+const UI_BASE_SETTINGS = preload("res://scripts/ui/base/ui_base_settings.gd")
+const UI_BASE_PREVIEW_SCRIPT = preload("res://scripts/ui/base/ui_base_preview.gd")
 const CONTROLES := [
 	{"label": "Moverse", "keys": "W · A · S · D / FLECHAS"},
 	{"label": "Correr", "keys": "CTRL"},
@@ -29,6 +31,11 @@ var _panel: Panel
 var _center: CenterContainer
 var _overlay: ColorRect
 var _cerrando := false
+var _ui_modos: Array[Dictionary] = []
+var _ui_bases: Array[Dictionary] = []
+var _ui_modo_selector: OptionButton = null
+var _ui_base_selector: OptionButton = null
+var _ui_preview: Control = null
 
 
 func _ready() -> void:
@@ -104,6 +111,8 @@ func _construir_interfaz() -> void:
 	selector_tema.item_selected.connect(_on_tema_seleccionado.bind(temas))
 	tema_fila.add_child(selector_tema)
 
+	_construir_selector_bases_ui(columna)
+
 	var volumen_panel := _crear_seccion_button(columna, "SettingsVolumePanel", 10)
 	volumen_panel.add_theme_constant_override("separation", 8)
 	_agregar_control_volumen(volumen_panel, "Volumen general", "Master")
@@ -135,6 +144,111 @@ func _construir_interfaz() -> void:
 	columna.add_child(cerrar)
 
 
+func _construir_selector_bases_ui(contenedor: VBoxContainer) -> void:
+	var seccion := _crear_seccion_button(contenedor, "SettingsUIBasesPanel", 8)
+	var titulo := Label.new()
+	titulo.text = "BASES DE INTERFAZ"
+	titulo.add_theme_font_size_override("font_size", 15)
+	seccion.add_child(titulo)
+	_ui_modos = UI_BASE_SETTINGS.obtener_modos()
+	var fila_modo := HBoxContainer.new()
+	fila_modo.add_theme_constant_override("separation", 10)
+	seccion.add_child(fila_modo)
+	var etiqueta_modo := Label.new()
+	etiqueta_modo.text = "Modo de juego"
+	etiqueta_modo.custom_minimum_size.x = 118.0
+	etiqueta_modo.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	fila_modo.add_child(etiqueta_modo)
+	_ui_modo_selector = OptionButton.new()
+	_ui_modo_selector.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	for modo in _ui_modos:
+		_ui_modo_selector.add_item(str(modo.get("nombre", "Modo")))
+		_ui_modo_selector.set_item_metadata(_ui_modo_selector.item_count - 1, str(modo.get("id", "")))
+	_ui_modo_selector.item_selected.connect(_al_seleccionar_modo_ui)
+	fila_modo.add_child(_ui_modo_selector)
+	var fila_base := HBoxContainer.new()
+	fila_base.add_theme_constant_override("separation", 10)
+	seccion.add_child(fila_base)
+	var etiqueta_base := Label.new()
+	etiqueta_base.text = "Diseño"
+	etiqueta_base.custom_minimum_size.x = 118.0
+	etiqueta_base.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	fila_base.add_child(etiqueta_base)
+	_ui_base_selector = OptionButton.new()
+	_ui_base_selector.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_ui_base_selector.item_selected.connect(_al_seleccionar_base_ui)
+	fila_base.add_child(_ui_base_selector)
+	var preview_titulo := Label.new()
+	preview_titulo.text = "VISTA PREVIA DEL HUD"
+	preview_titulo.add_theme_font_size_override("font_size", 10)
+	seccion.add_child(preview_titulo)
+	_ui_preview = UI_BASE_PREVIEW_SCRIPT.new() as Control
+	_ui_preview.name = "UIBasePreview"
+	_ui_preview.custom_minimum_size = Vector2(0.0, 112.0)
+	_ui_preview.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	seccion.add_child(_ui_preview)
+	var nota := Label.new()
+	nota.text = "Cada modo guarda su diseño por separado. La vista previa es orientativa."
+	nota.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	nota.add_theme_font_size_override("font_size", 10)
+	seccion.add_child(nota)
+	if not _ui_modos.is_empty():
+		_actualizar_selector_bases_ui()
+
+
+func _al_seleccionar_modo_ui(indice: int) -> void:
+	if indice < 0 or indice >= _ui_modos.size():
+		return
+	_actualizar_selector_bases_ui()
+
+
+func _actualizar_selector_bases_ui() -> void:
+	if not is_instance_valid(_ui_modo_selector) or not is_instance_valid(_ui_base_selector):
+		return
+	var indice_modo := _ui_modo_selector.selected
+	if indice_modo < 0 or indice_modo >= _ui_modos.size():
+		indice_modo = 0
+		_ui_modo_selector.select(indice_modo)
+	var modo := str(_ui_modos[indice_modo].get("id", ""))
+	_ui_bases = UI_BASE_SETTINGS.obtener_bases(modo)
+	_ui_base_selector.clear()
+	var base_guardada := UI_BASE_SETTINGS.obtener_base(modo)
+	var indice_base := 0
+	for i in range(_ui_bases.size()):
+		var base: Dictionary = _ui_bases[i]
+		_ui_base_selector.add_item(str(base.get("nombre", "Diseño")))
+		_ui_base_selector.set_item_metadata(i, str(base.get("id", "")))
+		if str(base.get("id", "")) == base_guardada:
+			indice_base = i
+	if not _ui_bases.is_empty():
+		_ui_base_selector.select(indice_base)
+		_actualizar_preview_base_ui(modo, str(_ui_bases[indice_base].get("id", UI_BASE_SETTINGS.BASE_ORIGINAL)))
+
+
+func _al_seleccionar_base_ui(indice: int) -> void:
+	if indice < 0 or indice >= _ui_bases.size() or not is_instance_valid(_ui_modo_selector):
+		return
+	var indice_modo := _ui_modo_selector.selected
+	if indice_modo < 0 or indice_modo >= _ui_modos.size():
+		return
+	var modo := str(_ui_modos[indice_modo].get("id", ""))
+	var base := str(_ui_base_selector.get_item_metadata(indice))
+	if not UI_BASE_SETTINGS.establecer_base(modo, base):
+		return
+	_actualizar_preview_base_ui(modo, base)
+	_aplicar_bases_ui_en_runtime()
+
+
+func _actualizar_preview_base_ui(modo: String, base: String) -> void:
+	if is_instance_valid(_ui_preview) and _ui_preview.has_method("configurar"):
+		_ui_preview.call("configurar", modo, base)
+
+
+func _aplicar_bases_ui_en_runtime() -> void:
+	for interfaz in get_tree().get_nodes_in_group("ui_base_runtime"):
+		if is_instance_valid(interfaz) and interfaz.has_method("aplicar_base_ui"):
+			interfaz.call("aplicar_base_ui")
+
 func _on_tema_seleccionado(indice: int, temas: PackedStringArray) -> void:
 	if indice < 0 or indice >= temas.size():
 		return
@@ -163,7 +277,7 @@ func _crear_seccion_button(contenedor: VBoxContainer, nombre: String, padding: i
 
 
 func _aplicar_fondos_button() -> void:
-	for nombre in ["SettingsTitlePanel", "SettingsThemePanel", "SettingsVolumePanel", "SettingsControlsPanel"]:
+	for nombre in ["SettingsTitlePanel", "SettingsThemePanel", "SettingsUIBasesPanel", "SettingsVolumePanel", "SettingsControlsPanel"]:
 		var panel := find_child(nombre, true, false) as PanelContainer
 		if panel == null:
 			continue
