@@ -400,8 +400,22 @@ func _probar_animacion_lateral_saltus() -> bool:
 	var avanzo := sprite.region_rect.position.x != primer_cuadro
 	controlador.actualizar_presentacion_plataforma(0.0, 0.0, false)
 	var detuvo := not sprite.region_enabled
+
+	# Las acciones deben ocultar las capas animadas y conservar una sola silueta.
+	var capa := Sprite2D.new()
+	capa.name = "CapaPruebaDash"
+	capa.add_to_group("character_customization_layer")
+	visual.add_child(capa)
+	controlador.actualizar_estado(4, Vector2.RIGHT)
+	controlador.actualizar_animacion_frontal(0.05, 4, Vector2.RIGHT)
+	var capas_ocultas := not capa.visible
+	controlador.crear_estela_dash()
+	var estela_creada := visual.get_node_or_null("DashAfterimage") != null
+	controlador.actualizar_estado(0, Vector2.DOWN)
+	controlador.actualizar_animacion_frontal(0.0, 0, Vector2.DOWN)
+	var capas_restauradas := capa.visible
 	visual.queue_free()
-	return avanzo and detuvo
+	return avanzo and detuvo and capas_ocultas and estela_creada and capas_restauradas
 
 
 func _fail(message: String) -> void:
