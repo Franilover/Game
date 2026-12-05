@@ -334,7 +334,7 @@ func _actualizar_presentacion(direction: float, delta: float, dash_activo: bool 
 	if en_suelo:
 		var rebote := sin(_elapsed * 15.0) * 1.3 if absf(velocity.x) > 18.0 and not dash_activo else 0.0
 		sprite.position.y = -22.0 + rebote
-		if not _estaba_en_suelo:
+		if _presentacion_iniciada and not _estaba_en_suelo:
 			_visual_controller.registrar_aterrizaje()
 			if is_instance_valid(_impacto_aterrizaje_tween):
 				_impacto_aterrizaje_tween.kill()
@@ -350,12 +350,8 @@ func _actualizar_presentacion(direction: float, delta: float, dash_activo: bool 
 			var estiramiento := clampf(absf(velocity.y) * 0.00012, 0.0, 0.075)
 			visual.scale = Vector2(1.0 - estiramiento * 0.45, 1.0 + estiramiento)
 	if not _presentacion_iniciada:
-		_estaba_en_suelo = en_suelo
 		_presentacion_iniciada = true
-	elif en_suelo and not _estaba_en_suelo:
-		_estaba_en_suelo = en_suelo
-	else:
-		_estaba_en_suelo = en_suelo
+	_estaba_en_suelo = en_suelo
 	_visual_controller.actualizar_direccion(facing)
 	_visual_controller.actualizar_presentacion_plataforma(delta, direction, en_movimiento)
 
