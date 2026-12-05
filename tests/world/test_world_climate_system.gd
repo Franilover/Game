@@ -1,7 +1,7 @@
 extends Node
 
-const ATMOSPHERE_SCRIPT = preload("res://scripts/world/world_atmosphere.gd")
-const CLIMATE_SCRIPT = preload("res://scripts/world/world_climate_system.gd")
+const ATMOSPHERE_SCRIPT = preload("res://scripts/world/climate/world_atmosphere.gd")
+const CLIMATE_SCRIPT = preload("res://scripts/world/climate/world_climate_system.gd")
 
 
 class MockWorldData extends Node:
