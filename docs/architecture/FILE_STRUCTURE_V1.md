@@ -64,6 +64,7 @@ La estructura objetivo parte de la organización existente. No implica crear tod
 │   ├── ui/                  # Controladores de presentación
 │   └── world/               # Mundo, terreno, streaming, navegación y generación
 │       ├── expeditions/
+│       ├── kingdoms/
 │       ├── procedural/
 │       └── render/
 ├── shaders/                 # Sólo si se confirma que contiene shaders globales del proyecto
@@ -147,6 +148,7 @@ El destino final se decide por responsabilidad y dependencias, no por el prefijo
 - `combat_system.gd` se trasladó a `scripts/gameplay/combat/`; `interaction_system.gd` y `watering_interactable.gd` a `scripts/gameplay/interaction/`. Se actualizaron escenas, consumidores, pruebas, documentación y triggers de CI, conservando los UID.
 - `world_terrain_visual.gd` se trasladó a `scripts/world/render/`; `editor_sprite_fit.gd` a `tools/editor/`. Se actualizaron las escenas de mundo y las referencias de mapas y pruebas, conservando sus UID.
 - Los scripts exclusivos de expediciones (bosque, mar y Saltus) se agruparon en `scripts/world/expeditions/`; se actualizaron sus escenas, preloads, pruebas y herramientas, conservando sus UID.
+- Los controladores y recursos de reino se agruparon en `scripts/world/kingdoms/`; `torres_muralla_editor.gd` se movió a `tools/editor/` y `world_sprite_occlusion.gd` a `scripts/world/render/`. Se conservaron UID y se actualizaron escenas, preloads, pruebas y CI.
 - Se actualizaron referencias explícitas en `ZoneManager`, la herramienta de edición de Torres, pruebas y workflow de CI.
 - El UID `uid://dwd4yfnicinhj` de la escena de Torres se conservó sin cambios.
 - `shaders/grass_detail_test.gdshader` y `assets/shader/grass_overlay_test.svg` se agruparon en `tests/fixtures/rendering/`, conservando el UID y la metadata de importación.

@@ -4,13 +4,12 @@ on:
   push:
     branches: [main, "feat/garumi-triple-combat-supabase-attacks"]
     paths:
+      - "scripts/world/kingdoms/**"
       - "scripts/world/expeditions/**"
       - "tools/editor/**"
       - "assets/tilesets/Torres_Cesped.png"
-      - "scripts/world/reino_torres.gd"
       - "scripts/world/zone_manager.gd"
       - "scripts/world/main.gd"
-      - "scripts/world/torres_pixel_art.gd"
       - "scenes/world/kingdoms/reino_torres.tscn"
       - "tests/world/test_torres_cesped_tilemap.gd"
       - "tests/world/test_zone_manager_torres_fallback.gd"
@@ -19,11 +18,10 @@ on:
   pull_request:
     branches: [main]
     paths:
+      - "scripts/world/kingdoms/**"
       - "scripts/world/expeditions/**"
       - "tools/editor/**"
       - "assets/tilesets/Torres_Cesped.png"
-      - "scripts/world/reino_torres.gd"
-      - "scripts/world/torres_pixel_art.gd"
       - "scenes/world/kingdoms/reino_torres.tscn"
       - "tests/world/test_torres_cesped_tilemap.gd"
       - ".github/workflows/torres-pixelart-test.yml"

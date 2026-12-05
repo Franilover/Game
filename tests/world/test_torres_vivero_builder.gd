@@ -1,7 +1,7 @@
 extends Node
 
-const BUILDER = preload("res://scripts/world/torres_vivero_builder.gd")
-const WATERING_SCRIPT = preload("res://scripts/gameplay/watering_interactable.gd")
+const BUILDER = preload("res://scripts/world/kingdoms/torres_vivero_builder.gd")
+const WATERING_SCRIPT = preload("res://scripts/gameplay/interaction/watering_interactable.gd")
 
 
 func _ready() -> void:

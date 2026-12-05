@@ -1,7 +1,7 @@
 [gd_scene format=4 uid="uid://dwd4yfnicinhj"]
 
 [ext_resource type="Material" uid="uid://cmbcfxlkxxnwq" path="res://addons/TileMapDual/ghost_material.tres" id="2_kixsf"]
-[ext_resource type="Script" uid="uid://bpu8c76t82ih2" path="res://scripts/world/reino_torres.gd" id="2_reino"]
+[ext_resource type="Script" uid="uid://bpu8c76t82ih2" path="res://scripts/world/kingdoms/reino_torres.gd" id="2_reino"]
 [ext_resource type="Texture2D" uid="uid://uauvarvrj8u7" path="res://assets/tilesets/Pradera.png" id="3_yrcbl"]
 [ext_resource type="Script" uid="uid://cnorbhdwg6btn" path="res://addons/TileMapDual/tile_map_dual.gd" id="4_7dy5d"]
 [ext_resource type="Texture2D" uid="uid://chwqofuh14evd" path="res://assets/tilesets/Tierra.png" id="5_h2dg4"]
@@ -36,7 +36,7 @@
 [ext_resource type="Texture2D" uid="uid://16ofeofya1i4" path="res://assets/art/kingdom/Torres/Edificios/Clinica.png" id="official_52"]
 [ext_resource type="Texture2D" uid="uid://b4j8v0jocqw07" path="res://assets/art/props/Árbol.png" id="official_tree"]
 [ext_resource type="Material" path="res://assets/materials/vegetacion_viento.tres" id="wind_material"]
-[ext_resource type="Script" uid="uid://d2mahswqov3q8" path="res://scripts/world/torres_muralla_editor.gd" id="torres_wall_editor"]
+[ext_resource type="Script" uid="uid://d2mahswqov3q8" path="res://tools/editor/torres_muralla_editor.gd" id="torres_wall_editor"]
 
 [sub_resource type="RectangleShape2D" id="HouseCollision"]
 size = Vector2(78, 58)

@@ -2,8 +2,8 @@
 extends Node
 
 
-const WORLD_TERRAIN_SCRIPT := preload("res://scripts/world/world_terrain_visual.gd")
-const TORRES_TILEMAP_LAYOUT := preload("res://scripts/world/torres_tilemap_layout.gd")
+const WORLD_TERRAIN_SCRIPT := preload("res://scripts/world/render/world_terrain_visual.gd")
+const TORRES_TILEMAP_LAYOUT := preload("res://scripts/world/kingdoms/torres_tilemap_layout.gd")
 const WALL_POSITION := Vector2(-1664, -1088)
 const TILE_SIZE := 32
 const EXPECTED_TERRAIN_CELLS := TORRES_TILEMAP_LAYOUT.COLUMNS * TORRES_TILEMAP_LAYOUT.ROWS

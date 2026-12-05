@@ -4,8 +4,8 @@ signal salida_solicitada
 signal destino_viaje_solicitado(destino_id: String)
 
 const TORRES_ART_ROOT := "res://assets/art/kingdom/torres"
-const TORRES_PIXEL_ART := preload("res://scripts/world/torres_pixel_art.gd")
-const WORLD_SPRITE_OCCLUSION_SCRIPT := preload("res://scripts/world/world_sprite_occlusion.gd")
+const TORRES_PIXEL_ART := preload("res://scripts/world/kingdoms/torres_pixel_art.gd")
+const WORLD_SPRITE_OCCLUSION_SCRIPT := preload("res://scripts/world/render/world_sprite_occlusion.gd")
 const VEGETACION_VIENTO_MATERIAL: Material = preload("res://assets/materials/vegetacion_viento.tres")
 const ARBOL_PROP_TEXTURE: Texture2D = preload("res://assets/art/props/Árbol.png")
 const MUEBLE_CAMA: Texture2D = preload("res://assets/art/kingdom/Torres/Edificios/Muebles/cama.png")
@@ -33,9 +33,9 @@ const RESEARCH_LAB_UI_SCENE: PackedScene = preload("res://scenes/ui/research_lab
 const ROYAL_ARCHIVE_UI_SCRIPT: Script = preload("res://scripts/ui/royal_archive.gd")
 const BUILDING_SERVICE_UI_SCRIPT: Script = preload("res://scripts/ui/building_service_ui.gd")
 const TAMANO_PIXEL_MUNDO := 8.0
-const TORRES_TILEMAP_LAYOUT = preload("res://scripts/world/torres_tilemap_layout.gd")
+const TORRES_TILEMAP_LAYOUT = preload("res://scripts/world/kingdoms/torres_tilemap_layout.gd")
 const BUILDING_INTERIOR_STYLE_SCRIPT: Script = preload("res://scripts/world/building_interior_style.gd")
-const TORRES_VIVERO_BUILDER: Script = preload("res://scripts/world/torres_vivero_builder.gd")
+const TORRES_VIVERO_BUILDER: Script = preload("res://scripts/world/kingdoms/torres_vivero_builder.gd")
 const POSICIONES_NPC_CASTILLO_INTERIOR: Array[Vector2] = [
 	Vector2(-210.0, -140.0), Vector2(-150.0, -140.0),
 	Vector2(-90.0, -140.0), Vector2(90.0, -140.0),

@@ -3,7 +3,7 @@ extends RefCounted
 ## La escena y los interiores siguen siendo responsabilidad de ReinoTorres.
 
 const WATERING_INTERACTABLE_SCRIPT: Script = preload(
-	"res://scripts/gameplay/watering_interactable.gd"
+	"res://scripts/gameplay/interaction/watering_interactable.gd"
 )
 const TILE_SIZE := 32
 const ATLAS_COORDINATES: Array[Vector2i] = [

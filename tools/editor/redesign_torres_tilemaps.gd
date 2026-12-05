@@ -4,7 +4,7 @@ extends EditorScript
 ## Ejecutar desde el editor con scenes/kingdom/reino_torres.tscn abierto.
 
 const SCENE_PATH := "res://scenes/kingdom/reino_torres.tscn"
-const LAYOUT := preload("res://scripts/world/torres_tilemap_layout.gd")
+const LAYOUT := preload("res://scripts/world/kingdoms/torres_tilemap_layout.gd")
 
 
 func _run() -> void:
