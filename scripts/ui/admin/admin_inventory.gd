@@ -369,6 +369,7 @@ func _crear_panel_aventuras() -> void:
 	_agregar_seccion_aventuras(lista, "HISTORIA")
 	for historia in STORY_CATALOG.obtener_historias():
 		_agregar_boton_aventura(lista, str(historia.get("nombre", "Historia")), str(historia.get("id", "")))
+	_agregar_boton_aventura(lista, "Omnisia", "omnisia")
 
 	_agregar_seccion_aventuras(lista, "MUNDOS Y REINOS")
 	_agregar_boton_aventura(lista, "Mundo Abierto", "mundo_abierto")
@@ -460,6 +461,8 @@ func _iniciar_aventura(destino: String) -> void:
 				resultado = bool(await _zone_manager.call("iniciar_expedicion_saltus"))
 		"reserva_carmesi":
 			resultado = bool(await _zone_manager.call("entrar_reserva_carmesi")) if _zone_manager.has_method("entrar_reserva_carmesi") else false
+		"omnisia":
+			resultado = bool(await _zone_manager.call("entrar_omnisia")) if _zone_manager.has_method("entrar_omnisia") else false
 		"bosque_que_escucha":
 			resultado = bool(_zone_manager.call("entrar_historia_bosque", false)) if _zone_manager.has_method("entrar_historia_bosque") else false
 		"mundo_abierto":
