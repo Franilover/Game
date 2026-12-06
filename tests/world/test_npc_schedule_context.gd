@@ -408,6 +408,24 @@ func _comprobar_deteccion_ubicaciones(errores: Array[String]) -> void:
 	var plaza := NPCScheduleScript.detectar_ubicacion_cercana(Vector2.ZERO)
 	if str(plaza.get("clave", "")) != "plaza":
 		errores.append("La plaza no se detectó desde su área central.")
+
+	# Bruna y Narel tienen entradas cercanas. Un pequeño cambio de posición
+	# no debe hacer que la ubicación observada oscile entre ambas puertas.
+	var posicion_transicion := Vector2(-917.0, -296.0)
+	var deteccion_transicion := NPCScheduleScript.detectar_ubicacion_cercana(posicion_transicion)
+	var deteccion_estable := NPCScheduleScript.estabilizar_deteccion_ubicacion(
+		posicion_transicion, deteccion_transicion, "casa_bruna"
+	)
+	if str(deteccion_estable.get("clave", "")) != "casa_bruna":
+		errores.append("La detección debe conservar brevemente la entrada anterior ante pequeñas oscilaciones.")
+	var posicion_salida := Vector2(-900.0, -296.0)
+	var deteccion_salida := NPCScheduleScript.estabilizar_deteccion_ubicacion(
+		posicion_salida,
+		NPCScheduleScript.detectar_ubicacion_cercana(posicion_salida),
+		"casa_bruna"
+	)
+	if str(deteccion_salida.get("clave", "")) != "casa_narel":
+		errores.append("La estabilización no debe retener una ubicación después de alejarse de su entrada.")
 	var lugar_desconocido := NPCScheduleScript.detectar_ubicacion_cercana(Vector2(9000.0, 9000.0))
 	if not lugar_desconocido.is_empty():
 		errores.append("Una posición lejana se asignó falsamente a un lugar conocido.")
