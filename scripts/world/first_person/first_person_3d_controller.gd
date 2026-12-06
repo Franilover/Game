@@ -13,6 +13,8 @@ const UI_BASE_SETTINGS = preload("res://scripts/ui/base/ui_base_settings.gd")
 @export_range(3.0, 8.0, 0.1) var fuerza_salto: float = 5.8
 @export_range(1.0, 2.5, 0.05) var multiplicador_gravedad: float = 1.7
 @export_range(1.0, 1.8, 0.05) var multiplicador_caida: float = 1.25
+@export_range(0.2, 1.0, 0.05) var multiplicador_gravedad_apice: float = 0.75
+@export_range(0.3, 2.5, 0.1) var velocidad_apice_salto: float = 1.2
 @export_range(10.0, 40.0, 1.0) var velocidad_caida_maxima: float = 22.0
 @export_range(0.0, 0.2, 0.01) var tolerancia_borde: float = 0.1
 @export_range(0.0, 0.2, 0.01) var buffer_salto: float = 0.12
@@ -136,6 +138,12 @@ func _hay_interfaz_abierta(refrescar_modales: bool = false) -> bool:
 	return _modal_ui_abierto_cache
 
 
+static func calcular_multiplicador_gravedad_salto(velocidad_vertical: float, velocidad_apice: float, factor: float) -> float:
+	if velocidad_vertical > 0.0 and velocidad_vertical < maxf(velocidad_apice, 0.0):
+		return clampf(factor, 0.2, 1.0)
+	return 1.0
+
+
 static func calcular_fov_objetivo(fov_base: float, dash_activo: bool, incremento: float) -> float:
 	return clampf(fov_base + (maxf(incremento, 0.0) if dash_activo else 0.0), 1.0, 179.0)
 
@@ -214,6 +222,12 @@ func _physics_process(delta: float) -> void:
 		var aceleracion_vertical := _gravedad
 		if velocity.y < 0.0:
 			aceleracion_vertical *= multiplicador_caida
+		else:
+			aceleracion_vertical *= calcular_multiplicador_gravedad_salto(
+				velocity.y,
+				velocidad_apice_salto,
+				multiplicador_gravedad_apice
+			)
 		velocity.y = maxf(velocity.y - aceleracion_vertical * delta, -velocidad_caida_maxima)
 
 	var entrada := Input.get_vector("move_left", "move_right", "move_up", "move_down")
