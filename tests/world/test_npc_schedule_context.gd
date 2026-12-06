@@ -58,6 +58,7 @@ func _run() -> void:
 	_comprobar_memoria_diaria(agenda, npc_a, errores)
 	_comprobar_seleccion_rutina_y_copia(agenda, npc_a, errores)
 	_comprobar_destinos_rutina(npc_a, errores)
+	_comprobar_deteccion_ubicaciones(errores)
 	_comprobar_busqueda_muebles(errores)
 	_comprobar_interrupcion_cinematica(agenda, npc_a, errores)
 	_comprobar_cancelacion_acercamiento_sin_contexto(agenda, npc_b, errores)
@@ -230,6 +231,26 @@ func _comprobar_destinos_rutina(npc: Creature, errores: Array[String]) -> void:
 	if not is_equal_approx(destino_npc_adicional.length(), 118.0):
 		errores.append("Los NPC sin posición propia deben distribuirse en el perímetro de la plaza.")
 
+
+
+func _comprobar_deteccion_ubicaciones(errores: Array[String]) -> void:
+	var puerta_panaderia := Vector2(-360.0, -58.0)
+	var panaderia := NPCScheduleScript.detectar_ubicacion_cercana(puerta_panaderia)
+	if str(panaderia.get("clave", "")) != "panaderia":
+		errores.append("La detección física no reconoce la llegada al umbral de la panadería.")
+	if str(panaderia.get("tipo", "")) != "exterior_edificio":
+		errores.append("La llegada a una puerta no se clasificó como ubicación exterior.")
+	var panaderia_interior := NPCScheduleScript.detectar_ubicacion_cercana(
+		Vector2(9000.0, 9000.0), "panaderia"
+	)
+	if str(panaderia_interior.get("clave", "")) != "panaderia" or str(panaderia_interior.get("tipo", "")) != "interior":
+		errores.append("La detección interior debe priorizar el identificador real del edificio.")
+	var plaza := NPCScheduleScript.detectar_ubicacion_cercana(Vector2.ZERO)
+	if str(plaza.get("clave", "")) != "plaza":
+		errores.append("La plaza no se detectó desde su área central.")
+	var lugar_desconocido := NPCScheduleScript.detectar_ubicacion_cercana(Vector2(9000.0, 9000.0))
+	if not lugar_desconocido.is_empty():
+		errores.append("Una posición lejana se asignó falsamente a un lugar conocido.")
 
 func _comprobar_busqueda_muebles(errores: Array[String]) -> void:
 	var contenedor := Node2D.new()
