@@ -35,6 +35,7 @@ var _eterium_ui_elapsed: float = 0.0
 var _hud_status_elapsed: float = 0.0
 var _saltus_hud_mode: bool = false
 var _modo_presentacion_override: String = ""
+var _modo_ui_aplicado: String = ""
 var _perfil_local_ui: Dictionary = {}
 var _ui_mostrar_dash: bool = true
 
@@ -167,15 +168,10 @@ func restablecer_perfil_local() -> void:
 func aplicar_base_ui() -> void:
 	if not is_inside_tree():
 		return
-	var modo := _modo_presentacion_override
-	# El modo Terror es una regla global del juego y prevalece sobre perfiles
-	# locales o modos de presentación heredados de la escena anterior.
-	if UI_BASE_SETTINGS.obtener_modo_activo() == UI_BASE_SETTINGS.MODO_3D_TERROR:
-		modo = UI_BASE_SETTINGS.MODO_3D_TERROR
-	elif modo.is_empty():
-		var gestor := get_tree().get_first_node_in_group("zone_manager")
-		var tipo_zona := str(gestor.call("obtener_tipo_actual")) if is_instance_valid(gestor) and gestor.has_method("obtener_tipo_actual") else ""
-		modo = UI_BASE_SETTINGS.MODO_2D_LATERAL if tipo_zona == "expedicion:saltus" else UI_BASE_SETTINGS.MODO_2D_DIRECCIONES
+	# El tipo de HUD siempre se deduce de la escena/zona actual.
+	# Los overrides heredados no pueden forzar un HUD 2D en una sesión 3D.
+	var modo := UI_BASE_SETTINGS.obtener_modo_presentacion_actual()
+	_modo_ui_aplicado = modo
 	var perfil: Dictionary = UI_BASE_SETTINGS.obtener_perfil(modo)
 	for clave in _perfil_local_ui:
 		perfil[clave] = _perfil_local_ui[clave]
@@ -302,6 +298,9 @@ func _process(delta: float) -> void:
 	_hud_status_elapsed += delta
 	if _hud_status_elapsed >= 0.2:
 		_hud_status_elapsed = 0.0
+		var modo_contextual := UI_BASE_SETTINGS.obtener_modo_presentacion_actual()
+		if modo_contextual != _modo_ui_aplicado:
+			aplicar_base_ui()
 		_actualizar_modo_lateral_saltus()
 		_actualizar_reloj_calendario()
 		_actualizar_boton_monedas()
