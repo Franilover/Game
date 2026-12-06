@@ -571,7 +571,7 @@ func _cargar_spritesheets_caminata_npc(sprite_key: String) -> void:
 		var ruta := obtener_ruta_spritesheet_npc(sprite_key, direccion)
 		if ruta.is_empty():
 			continue
-		var textura := SHARED_ASSET_LIBRARY.textura(ruta)
+		var textura: Texture2D = SHARED_ASSET_LIBRARY.textura(ruta)
 		if textura == null:
 			continue
 		var columnas := int(floor(float(textura.get_width()) / float(NPC_WALK_FRAME_SIZE.x)))
