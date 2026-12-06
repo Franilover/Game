@@ -25,6 +25,19 @@ func _ready() -> void:
 
 func _run() -> void:
 	var errores: Array[String] = []
+	if NPCScheduleScript.obtener_duracion_actividad_interior("dormir") != 180:
+		errores.append("Dormir debe mantener una actividad prolongada.")
+	if NPCScheduleScript.obtener_duracion_actividad_interior("leer") != 18:
+		errores.append("Leer debe usar una duración intermedia.")
+	if NPCScheduleScript.obtener_duracion_actividad_interior("comer") != 12:
+		errores.append("Comer debe usar una duración breve.")
+	if not NPCScheduleScript.actividad_interior_terminada(1435, 5, 10):
+		errores.append("La duración de una actividad debe cruzar medianoche correctamente.")
+	if NPCScheduleScript.actividad_interior_terminada(100, 105, 10):
+		errores.append("Una actividad no debe terminar antes de cumplir su duración.")
+	if NPCScheduleScript.actividad_interior_terminada(-1, 105, 10):
+		errores.append("La duración debe rechazar minutos de inicio inválidos.")
+
 	var minuto_dia_final := NPCScheduleScript.calcular_minuto_absoluto_mundo(1, 60, 1430, 60)
 	var minuto_anio_siguiente := NPCScheduleScript.calcular_minuto_absoluto_mundo(2, 1, 10, 60)
 	if minuto_anio_siguiente - minuto_dia_final != 20:
