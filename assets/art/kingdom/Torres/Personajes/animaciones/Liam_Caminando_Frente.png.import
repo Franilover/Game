@@ -2,7 +2,8 @@
 
 importer="texture"
 type="CompressedTexture2D"
-path="res://.godot/imported/Liam_Caminando_Frente.png-f5ef7ab67417579d2c355e5809114c66.ctex"
+uid="uid://bd5sqcnj11ofj"
+path="res://.godot/imported/Liam_Caminando_Frente.png-b328890636af6d2a238ac12d6294b397.ctex"
 metadata={
 "vram_texture": false
 }
@@ -10,7 +11,7 @@ metadata={
 [deps]
 
 source_file="res://assets/art/kingdom/Torres/Personajes/animaciones/Liam_Caminando_Frente.png"
-dest_files=["res://.godot/imported/Liam_Caminando_Frente.png-f5ef7ab67417579d2c355e5809114c66.ctex"]
+dest_files=["res://.godot/imported/Liam_Caminando_Frente.png-b328890636af6d2a238ac12d6294b397.ctex"]
 
 [params]
 

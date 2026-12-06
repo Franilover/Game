@@ -2,7 +2,8 @@
 
 importer="texture"
 type="CompressedTexture2D"
-path="res://.godot/imported/Ivo_Caminando_Frente.png-b9161a54a09d353454ef90a5aee757fb.ctex"
+uid="uid://cdmawwf5th2ln"
+path="res://.godot/imported/Ivo_Caminando_Frente.png-fe136bfa3de83c69928ae2e69e79d513.ctex"
 metadata={
 "vram_texture": false
 }
@@ -10,7 +11,7 @@ metadata={
 [deps]
 
 source_file="res://assets/art/kingdom/Torres/Personajes/animaciones/Ivo_Caminando_Frente.png"
-dest_files=["res://.godot/imported/Ivo_Caminando_Frente.png-b9161a54a09d353454ef90a5aee757fb.ctex"]
+dest_files=["res://.godot/imported/Ivo_Caminando_Frente.png-fe136bfa3de83c69928ae2e69e79d513.ctex"]
 
 [params]
 
