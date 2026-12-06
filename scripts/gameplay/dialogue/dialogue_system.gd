@@ -7,7 +7,6 @@ const GARLIA_SHOP_UI_SCRIPT = preload("res://scripts/ui/commerce/shop_ui.gd")
 const NPC_VOICE_PROFILE = preload("res://scripts/gameplay/dialogue/npc_voice_profile.gd")
 const DIALOGUE_PORTRAIT_RESOLVER = preload("res://scripts/gameplay/dialogue/dialogue_portrait_resolver.gd")
 const DIALOGUE_PERSONALITY_RESOLVER = preload("res://scripts/gameplay/dialogue/dialogue_personality_resolver.gd")
-const FONDO_FLOTANTE: Texture2D = preload("res://assets/art/UI/Menus/background_flotante.png")
 
 
 signal dialogue_started(speaker: String)
@@ -132,7 +131,7 @@ func _crear_estilo_fondo(
 
 
 func _crear_estilo_fondo_flotante() -> StyleBoxTexture:
-	return _crear_estilo_fondo(FONDO_FLOTANTE, 8.0, 10.0)
+	return _crear_estilo_fondo(PIXEL_UI_THEME.theme_texture("background_flotante.png"), 8.0, 10.0)
 
 
 func _crear_estilo_fondo_button() -> StyleBox:
