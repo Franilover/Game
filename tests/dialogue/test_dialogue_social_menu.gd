@@ -146,6 +146,25 @@ func _run() -> void:
 
 	# La resolución de hablantes conserva la prioridad del NPC que inició el diálogo.
 	npc.nombre_individual = "Mara"
+	var respuesta_social_mara := dialogo._resolver_respuesta_npc(
+		{"respuesta_variantes_personalidad": {}, "respuesta_variantes_relacion": {}},
+		"Podemos quedarnos aquí. No hay ninguna prisa."
+	)
+	if respuesta_social_mara != "Si quieres, nos quedamos aquí. No tenemos apuro.":
+		errores.append("Las respuestas elegidas desde el menú social no aplican el perfil de voz de Mara.")
+	dialogo._lineas = [{"texto": "Una última frase para leer."}]
+	dialogo._indice_linea = 0
+	dialogo._respuestas.clear()
+	dialogo._acciones.clear()
+	dialogo._menu_social_actual = ""
+	if not dialogo._puede_cerrar_automaticamente():
+		errores.append("Un diálogo final sin decisiones no quedó habilitado para cierre automático.")
+	dialogo._menu_social_actual = "hablar"
+	if dialogo._puede_cerrar_automaticamente():
+		errores.append("El temporizador podría cerrar un selector social que sigue abierto.")
+	dialogo._menu_social_actual = ""
+	if dialogo._obtener_tiempo_lectura_cierre() < DialogueSystemScript.TIEMPO_LECTURA_CIERRE_MINIMO:
+		errores.append("La última línea no conserva un tiempo mínimo de lectura.")
 	if DialoguePortraitResolverScript.buscar_npc_hablante(get_tree(), npc, "") != npc:
 		errores.append("El resolver de retratos no conserva la fuente para un hablante vacío.")
 	if DialoguePortraitResolverScript.buscar_npc_hablante(get_tree(), npc, "Mara") != npc:
