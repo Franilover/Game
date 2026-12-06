@@ -385,7 +385,8 @@ func _construir_existencias_edificio(detalle: VBoxContainer, edificio_id: String
 	titulo_mochila.text = "Materiales en tu inventario"
 	titulo_mochila.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	detalle.add_child(titulo_mochila)
-	var encontro_material := false
+	# Agrupa pilas separadas del mismo material para evitar filas duplicadas.
+	var materiales_mochila: Dictionary = {}
 	for indice in range(_inventario.runtime.state.items.size()):
 		var objeto_jugador: Dictionary = _inventario.runtime.state.items[indice]
 		if objeto_jugador.is_empty() or bool(objeto_jugador.get("es_ejemplar", false)):
@@ -396,55 +397,92 @@ func _construir_existencias_edificio(detalle: VBoxContainer, edificio_id: String
 		var canonico := _world_items.buscar_item_por_id(item_id)
 		if canonico.is_empty() or int(canonico.get("max_stack", 1)) <= 1:
 			continue
-		encontro_material = true
+		var cantidad_pila := int(objeto_jugador.get("cantidad", 1))
+		if cantidad_pila <= 0:
+			continue
+		if not materiales_mochila.has(item_id):
+			materiales_mochila[item_id] = {
+				"nombre": str(objeto_jugador.get("nombre", canonico.get("nombre", item_id))),
+				"cantidad": 0,
+				"indices": []
+			}
+		var grupo: Dictionary = materiales_mochila[item_id]
+		grupo["cantidad"] = int(grupo.get("cantidad", 0)) + cantidad_pila
+		var indices: Array = grupo.get("indices", [])
+		indices.append(indice)
+		grupo["indices"] = indices
+		materiales_mochila[item_id] = grupo
+
+	var ids_mochila: Array[String] = []
+	for clave in materiales_mochila.keys():
+		ids_mochila.append(str(clave))
+	ids_mochila.sort()
+	for item_id in ids_mochila:
+		var grupo: Dictionary = materiales_mochila[item_id]
+		var cantidad_total := int(grupo.get("cantidad", 0))
+		if cantidad_total <= 0:
+			continue
 		var fila := HBoxContainer.new()
 		fila.add_theme_constant_override("separation", 6)
 		detalle.add_child(fila)
 		var nombre := Label.new()
-		nombre.text = "%s · %d" % [
-			str(objeto_jugador.get("nombre", canonico.get("nombre", item_id))),
-			int(objeto_jugador.get("cantidad", 1))
-		]
+		nombre.text = "%s · %d" % [str(grupo.get("nombre", item_id)), cantidad_total]
 		nombre.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		fila.add_child(nombre)
 		var depositar := Button.new()
-		depositar.text = "Guardar 1"
-		depositar.disabled = int(objeto_jugador.get("cantidad", 1)) <= 0
-		depositar.pressed.connect(_depositar_existencia_edificio.bind(edificio_id, indice, item_id))
+		depositar.text = "Guardar todo"
+		depositar.disabled = false
+		depositar.pressed.connect(_depositar_existencias_edificio.bind(edificio_id, item_id))
 		fila.add_child(depositar)
 		PIXEL_UI_THEME.apply(depositar, false)
-	if not encontro_material:
+	if ids_mochila.is_empty():
 		var sin_materiales := Label.new()
 		sin_materiales.text = "No tienes materiales apilables para guardar."
 		sin_materiales.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		detalle.add_child(sin_materiales)
 
 
-func _depositar_existencia_edificio(edificio_id: String, indice: int, item_id: String) -> void:
+func _depositar_existencias_edificio(edificio_id: String, item_id: String) -> void:
 	if not is_instance_valid(_inventario) or not is_instance_valid(_world_items):
 		return
-	if indice < 0 or indice >= _inventario.runtime.state.items.size():
+	var canonico := _world_items.buscar_item_por_id(item_id)
+	if canonico.is_empty() or int(canonico.get("max_stack", 1)) <= 1:
+		_mostrar_estado("El material ya no pertenece al catálogo apilable.")
 		_actualizar()
 		return
-	var objeto: Dictionary = _inventario.runtime.state.items[indice]
-	var identidad := str(objeto.get("item_id", objeto.get("id", ""))).strip_edges()
-	var canonico := _world_items.buscar_item_por_id(item_id)
-	if identidad != item_id or canonico.is_empty() or bool(objeto.get("es_ejemplar", false)):
-		_mostrar_estado("El objeto cambió o no pertenece al catálogo de materiales.")
+	# Captura índices actuales y elimina de mayor a menor para que cada
+	# eliminación no desplace los índices que todavía faltan procesar.
+	var indices: Array[int] = []
+	var cantidad_total := 0
+	for indice in range(_inventario.runtime.state.items.size()):
+		var objeto: Dictionary = _inventario.runtime.state.items[indice]
+		var identidad := str(objeto.get("item_id", objeto.get("id", ""))).strip_edges()
+		if identidad != item_id or bool(objeto.get("es_ejemplar", false)):
+			continue
+		var cantidad := int(objeto.get("cantidad", 1))
+		if cantidad <= 0:
+			continue
+		indices.append(indice)
+		cantidad_total += cantidad
+	if cantidad_total <= 0:
 		_actualizar()
 		return
 	var snapshot: Array = _inventario.runtime.state.items.duplicate(true)
-	if not GameState.ajustar_existencias_edificio(edificio_id, item_id, 1):
+	if not GameState.ajustar_existencias_edificio(edificio_id, item_id, cantidad_total):
 		_mostrar_estado("No se pudo guardar el material.")
 		_actualizar()
 		return
-	if not _inventario.quitar_cantidad_desde_ui(indice, 1):
-		GameState.ajustar_existencias_edificio(edificio_id, item_id, -1)
-		_inventario.runtime.establecer_items(snapshot)
-		_inventario.inventario_cambio.emit()
-		_mostrar_estado("No se pudo completar la transferencia; se revirtió.")
-		_actualizar()
-		return
+	indices.reverse()
+	for indice in indices:
+		var objeto: Dictionary = _inventario.runtime.state.items[indice]
+		var cantidad := int(objeto.get("cantidad", 1))
+		if not _inventario.quitar_cantidad_desde_ui(indice, cantidad):
+			GameState.ajustar_existencias_edificio(edificio_id, item_id, -cantidad_total)
+			_inventario.runtime.establecer_items(snapshot)
+			_inventario.inventario_cambio.emit()
+			_mostrar_estado("No se pudo completar la transferencia; se revirtió.")
+			_actualizar()
+			return
 	GameState.call_deferred("_ejecutar_guardado_rapido")
 	_actualizar()
 
