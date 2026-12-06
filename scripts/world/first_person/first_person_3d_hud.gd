@@ -2,6 +2,7 @@ extends CanvasLayer
 class_name FirstPerson3DHUD
 
 const UI_BASE_SETTINGS = preload("res://scripts/ui/base/ui_base_settings.gd")
+const TEXTURED_PROGRESS_BAR = preload("res://scripts/ui/textured_progress_bar.gd")
 
 ## Marcadores de proximidad y estado del dash en una capa 2D fija a la pantalla.
 
@@ -13,8 +14,7 @@ var _jugador: Node3D
 var _raiz: Control
 var _marcadores: Dictionary = {}
 var _temporizador_busqueda: float = 0.0
-var _dash_label: Label
-var _dash_barra: ProgressBar
+var _dash_barra: Control
 var _perfil_local_ui: Dictionary = {}
 var _ui_mostrar_dash: bool = true
 var _ui_mostrar_marcadores: bool = true
@@ -49,29 +49,24 @@ func _process(delta: float) -> void:
 
 
 func _crear_indicador_dash() -> void:
-	_dash_label = Label.new()
-	_dash_label.name = "DashLabel"
-	_dash_label.text = "DASH"
-	_dash_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	_dash_label.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
-	_dash_label.position = Vector2(-166.0, -58.0)
-	_dash_label.size = Vector2(150.0, 22.0)
-	_dash_label.add_theme_color_override("font_color", Color(1.0, 1.0, 1.0, 0.95))
-	_dash_label.add_theme_color_override("font_outline_color", Color(0.0, 0.0, 0.0, 1.0))
-	_dash_label.add_theme_constant_override("outline_size", 3)
-	_raiz.add_child(_dash_label)
-
-	_dash_barra = ProgressBar.new()
+	_dash_barra = TEXTURED_PROGRESS_BAR.new()
 	_dash_barra.name = "DashRecarga"
-	_dash_barra.min_value = 0.0
-	_dash_barra.max_value = 1.0
-	_dash_barra.value = 1.0
-	_dash_barra.show_percentage = false
-	_dash_barra.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
-	_dash_barra.position = Vector2(-126.0, -34.0)
-	_dash_barra.size = Vector2(110.0, 7.0)
+	_dash_barra.configurar(
+		preload("res://assets/art/UI/Menus/bar_fill_stamina.png"),
+		preload("res://assets/art/UI/Menus/bar_frame.png"),
+		Vector2(108.0, 12.0)
+	)
+	_dash_barra.set_anchors_preset(Control.PRESET_TOP_LEFT)
+	_dash_barra.anchor_left = 0.5
+	_dash_barra.anchor_right = 0.5
+	_dash_barra.anchor_top = 0.0
+	_dash_barra.anchor_bottom = 0.0
+	_dash_barra.offset_left = -54.0
+	_dash_barra.offset_right = 54.0
+	_dash_barra.offset_top = 20.0
+	_dash_barra.offset_bottom = 32.0
+	_dash_barra.visible = false
 	_raiz.add_child(_dash_barra)
-
 
 func _actualizar_lista_marcadores() -> void:
 	if not is_instance_valid(_camara) or not is_instance_valid(_jugador):
@@ -146,19 +141,18 @@ func _actualizar_marcadores() -> void:
 
 
 func _actualizar_dash() -> void:
-	if not _ui_mostrar_dash:
-		_dash_label.hide()
+	if not _ui_mostrar_dash or not is_instance_valid(_jugador):
 		_dash_barra.hide()
 		return
-	_dash_label.show()
-	_dash_barra.show()
-	if not is_instance_valid(_jugador):
-		return
-	var restante := float(_jugador.get("dash_cooldown_restante"))
+	var restante := maxf(float(_jugador.get("dash_cooldown_restante")), 0.0)
 	var total := maxf(float(_jugador.get("dash_cooldown")), 0.001)
-	_dash_barra.value = clampf(1.0 - restante / total, 0.0, 1.0)
-	_dash_label.text = "DASH" if restante <= 0.0 else "DASH  %.1f" % restante
-
+	# Oculto mientras está disponible; aparece solo después de gastar el dash.
+	if restante <= 0.0001:
+		_dash_barra.hide()
+		_dash_barra.actualizar_progreso(1.0)
+		return
+	_dash_barra.show()
+	_dash_barra.actualizar_progreso(1.0 - restante / total)
 
 func establecer_perfil_local(perfil: Dictionary) -> void:
 	_perfil_local_ui = perfil.duplicate(true)
@@ -177,5 +171,4 @@ func aplicar_base_ui() -> void:
 	_ui_mostrar_dash = bool(perfil.get("mostrar_dash", true))
 	_ui_mostrar_marcadores = bool(perfil.get("mostrar_marcadores", true))
 	if not _ui_mostrar_dash:
-		_dash_label.hide()
 		_dash_barra.hide()
