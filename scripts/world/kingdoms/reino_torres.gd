@@ -1588,6 +1588,51 @@ func _obtener_entrada_por_id(entrada_id: String) -> Dictionary:
 	return {}
 
 
+## Oculta a un habitante al llegar físicamente a un refugio durante una invasión.
+## Si el jugador entra después en ese edificio, el flujo interior existente lo materializa allí.
+func refugiar_npc_en_edificio(npc: Node, entrada_id: String) -> bool:
+	if not is_instance_valid(npc) or not npc is Creature or not npc.is_in_group("torres_game_npc"):
+		return false
+	var entrada := _obtener_entrada_por_id(entrada_id)
+	if entrada.is_empty():
+		return false
+	var movimiento := npc.get_node_or_null("CreatureMovement") as CreatureMovement
+	if is_instance_valid(movimiento):
+		movimiento.detener_por_rutina()
+	npc.set_meta("rutina_en_edificio", true)
+	npc.set_meta("rutina_edificio_id", entrada_id)
+	npc.set_meta("rutina_en_transito", false)
+	npc.remove_meta("viajando")
+	if _interior_activo and _entrada_interior_id == entrada_id:
+		_ubicar_npcs_del_edificio_en_interior(entrada)
+	else:
+		desactivar_colision_npc_exterior(npc)
+		npc.visible = false
+		npc.remove_from_group("interactable")
+	return true
+
+
+## Al terminar la emergencia, devuelve al habitante al exterior y permite que
+## su horario normal se calcule desde su posición real.
+func liberar_npc_de_refugio(npc: Node) -> void:
+	if not is_instance_valid(npc) or not npc is Creature:
+		return
+	var entrada_id := str(npc.get_meta("rutina_edificio_id", ""))
+	var entrada := _obtener_entrada_por_id(entrada_id)
+	if is_instance_valid(_capa_interior) and _capa_interior.is_ancestor_of(npc):
+		_devolver_npc_al_exterior(npc)
+	elif not entrada.is_empty():
+		npc.global_position = _obtener_posicion_entrada_global(entrada) + Vector2(0.0, 28.0)
+		restaurar_colision_npc(npc)
+		restaurar_formas_colision_npc(npc)
+		npc.visible = not _interior_activo
+		if npc.visible:
+			npc.add_to_group("interactable")
+	npc.remove_meta("rutina_en_edificio")
+	npc.remove_meta("rutina_edificio_id")
+	npc.set_meta("rutina_en_transito", false)
+
+
 func sincronizar_npcs_del_interior() -> void:
 	if not _interior_activo:
 		return
