@@ -548,8 +548,9 @@ func iniciar_evacuacion_invasion(
 		npc.set_meta("invasion_evacuando", true)
 		npc.set_meta("invasion_refugio_alcanzado", true)
 		return true
+	var posicion_npc_local := _zona.to_local(npc.global_position)
 	var refugio := seleccionar_refugio_invasion(
-		npc.global_position,
+		posicion_npc_local,
 		candidatos_refugio,
 		hay_amenaza_interior,
 		str(npc.get_nombre_visual()).to_lower(),
