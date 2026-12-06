@@ -148,6 +148,23 @@ static func actualizar_vista_acontecimiento_diario(
 
 
 
+## Sólo guarda temas que tengan contenido conversacional legible.
+## Las claves internas sirven para identificar eventos, nunca como tema recordable.
+static func obtener_tema_memoria_conversacional(conversacion: Dictionary) -> String:
+	for campo in ["tema_memoria", "_tema_social", "tema"]:
+		var valor := str(conversacion.get(campo, "")).strip_edges()
+		if not valor.is_empty():
+			return valor
+	var motivo_variant: Variant = conversacion.get("motivo", {})
+	if motivo_variant is Dictionary:
+		var motivo := motivo_variant as Dictionary
+		for campo in ["titulo", "descripcion"]:
+			var valor := str(motivo.get(campo, "")).strip_edges()
+			if not valor.is_empty():
+				return valor
+	return ""
+
+
 ## La clave de la rutina vive en el registro de progreso, no necesariamente
 ## dentro de cada objeto de rutina recibido desde datos guardados.
 static func obtener_clave_rutina_compartida(conversacion: Dictionary) -> String:
@@ -3312,16 +3329,7 @@ func _registrar_memoria_conversacional_npc() -> void:
 	if nombres.size() < 2:
 		return
 
-	var tema := str(_conversacion_activa.get(
-		"tema_memoria",
-		_conversacion_activa.get("_tema_social", _conversacion_activa.get("tema", ""))
-	)).strip_edges()
-	if tema.is_empty():
-		var motivo_variant: Variant = _conversacion_activa.get("motivo", {})
-		if motivo_variant is Dictionary:
-			tema = str((motivo_variant as Dictionary).get("titulo", (motivo_variant as Dictionary).get("descripcion", ""))).strip_edges()
-	if tema.is_empty():
-		tema = str(_conversacion_activa.get("clave", "")).strip_edges()
+	var tema := obtener_tema_memoria_conversacional(_conversacion_activa)
 	if tema.is_empty():
 		return
 
