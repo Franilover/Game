@@ -195,8 +195,10 @@ func _physics_process(delta: float) -> void:
 		velocity.y = maxf(velocity.y - aceleracion_vertical * delta, -velocidad_caida_maxima)
 
 	var entrada := Input.get_vector("move_left", "move_right", "move_up", "move_down")
-	_corriendo = _modo_terror and Input.is_key_pressed(KEY_CTRL) and entrada.length_squared() > 0.0001 and energia_actual > 0.0
-	_actualizar_energia(delta, _corriendo)
+	var solicitar_carrera := _modo_terror and Input.is_key_pressed(KEY_CTRL) and entrada.length_squared() > 0.0001
+	_corriendo = solicitar_carrera and energia_actual > 0.0
+	# Si la energía se agota, mantener CTRL no la recarga: hay que soltarlo.
+	_actualizar_energia(delta, solicitar_carrera)
 	if not _modo_terror and Input.is_action_just_pressed("dash"):
 		_iniciar_dash(entrada)
 
