@@ -10,7 +10,7 @@ const UI_BASE_SETTINGS = preload("res://scripts/ui/base/ui_base_settings.gd")
 const UI_BASE_PREVIEW_SCRIPT = preload("res://scripts/ui/base/ui_base_preview.gd")
 const CONTROLES := [
 	{"label": "Moverse", "keys": "W · A · S · D / FLECHAS"},
-	{"label": "Correr", "keys": "CTRL"},
+	{"label": "Correr", "keys": "ALT · CTRL (3D Terror)"},
 	{"label": "Dash", "keys": "SHIFT"},
 	{"label": "Recuperar Eterium / Curarse / Meditar", "keys": "ESPACIO"},
 	{"label": "Acción principal", "keys": "CLIC IZQUIERDO"},
