@@ -3513,7 +3513,9 @@ func _crear_botones_respuesta() -> void:
 			continue
 		var boton := Button.new()
 		boton.text = str(opcion.get("texto", "Responder"))
-		boton.custom_minimum_size = Vector2(0, 34)
+		# Las respuestas deben seguir siendo cómodas al tacto, incluso
+		# cuando el diálogo se muestra en modo compacto.
+		boton.custom_minimum_size = Vector2(0, 42 if _dialogue_compacto else 36)
 		boton.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		boton.add_theme_font_size_override("font_size", 11)
 		var bloqueado := bool(opcion.get("bloqueado", false))
@@ -4515,7 +4517,8 @@ func _adaptar_panel_dialogo(tamano_viewport: Vector2 = Vector2.ZERO) -> void:
 		var marco_retrato := 92.0 if compacto else (132.0 if movil else 188.0)
 		_portrait_frame.custom_minimum_size = Vector2(marco_retrato, marco_retrato)
 	if _dialogue_social_column != null:
-		var social_size := 36.0 if compacto else (40.0 if movil else 48.0)
+		# Mantener un área táctil útil sin agrandar los controles de escritorio.
+		var social_size := 44.0 if compacto else (44.0 if movil else 48.0)
 		_dialogue_social_column.custom_minimum_size = Vector2(social_size, 0.0)
 		for boton in [_boton_regalo, _boton_preguntar_item, _boton_tienda_mercado]:
 			if boton != null:
@@ -4538,7 +4541,11 @@ func _adaptar_panel_dialogo(tamano_viewport: Vector2 = Vector2.ZERO) -> void:
 		_selector_items.offset_right = selector_ancho * 0.5
 		_selector_items.offset_bottom = selector_alto * 0.5
 		_selector_items.custom_minimum_size = Vector2(selector_ancho, selector_alto)
+	if _respuestas_container != null:
+		_respuestas_container.columns = 1 if compacto else 2
+		_respuestas_container.add_theme_constant_override("h_separation", 6 if movil else 8)
+		_respuestas_container.add_theme_constant_override("v_separation", 8 if movil else 6)
 	if _selector_items_grid != null:
-		_selector_items_grid.columns = 1 if ancho < 360.0 else 2
+		_selector_items_grid.columns = 1 if compacto else (2 if ancho < 620.0 else 3)
 	if _selector_conversacion_grid != null:
-		_selector_conversacion_grid.columns = 1 if ancho < 380.0 else 2
+		_selector_conversacion_grid.columns = 1 if ancho < 520.0 else 2
