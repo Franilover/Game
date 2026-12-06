@@ -6,6 +6,7 @@ const DialoguePortraitResolverScript = preload("res://scripts/gameplay/dialogue/
 const DialoguePersonalityResolverScript = preload("res://scripts/gameplay/dialogue/dialogue_personality_resolver.gd")
 const NPCVoiceProfileScript = preload("res://scripts/gameplay/dialogue/npc_voice_profile.gd")
 const NPCConversationSystemScript = preload("res://scripts/world/npc/npc_conversation_system.gd")
+const RelationshipSystemScript = preload("res://scripts/gameplay/social/relationship_system.gd")
 const CutsceneDirectorScript = preload("res://scripts/gameplay/cutscenes/cutscene_director.gd")
 const PlayerScene = preload("res://scenes/characters/player.tscn")
 
@@ -135,6 +136,28 @@ func _run() -> void:
 	})
 	if not tema_sin_contenido.is_empty():
 		errores.append("Una clave técnica no debe convertirse en tema recordado por los NPC.")
+
+	# Un tema recurrente actualizado in situ debe ganar a uno más nuevo por índice.
+	var recuerdos_temas := [
+		{"tipo": "tema_conversacion", "con_personaje": "npc_b", "tema": "El vivero", "momento": "2026-12-01T10:00:00"},
+		{"tipo": "tema_conversacion", "con_personaje": "npc_b", "tema": "La reparación", "momento": "2026-12-05T10:00:00"},
+		{"tipo": "tema_conversacion", "con_personaje": "npc_b", "tema": "El vivero", "momento": "2026-12-06T10:00:00"},
+		{"tipo": "tema_conversacion", "con_personaje": "npc_c", "tema": "Otro NPC", "momento": "2026-12-07T10:00:00"}
+	]
+	var tema_mas_reciente := RelationshipSystemScript.seleccionar_ultimo_tema_conversacion(
+		recuerdos_temas, "NPC_B"
+	)
+	if str(tema_mas_reciente.get("tema", "")) != "El vivero":
+		errores.append("La recuperación debe elegir el tema con fecha más reciente, aunque su índice sea antiguo.")
+	var temas_sin_fecha := [
+		{"tipo": "tema_conversacion", "con_personaje": "npc_b", "tema": "Primero"},
+		{"tipo": "tema_conversacion", "con_personaje": "npc_b", "tema": "Último"}
+	]
+	var tema_legacy := RelationshipSystemScript.seleccionar_ultimo_tema_conversacion(
+		temas_sin_fecha, "npc_b"
+	)
+	if str(tema_legacy.get("tema", "")) != "Último":
+		errores.append("Los recuerdos antiguos sin fecha deben conservar el orden previo como respaldo.")
 
 	# Las reuniones nocturnas sólo se incorporan al historial al completarse.
 	var reuniones_iniciales := {
