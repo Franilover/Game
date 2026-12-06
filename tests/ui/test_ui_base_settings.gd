@@ -66,6 +66,15 @@ func _ejecutar() -> void:
 	if panel.find_child("UIBasePreview", true, false) == null:
 		_fallar("Falta la vista previa del HUD.")
 		return
+	var texto_controles := ""
+	for nodo_control in panel.find_children("*", "Label", true, false):
+		texto_controles += str((nodo_control as Label).text) + "\n"
+	if texto_controles.contains("ALT") or texto_controles.contains("Usar dones del compañero") or texto_controles.contains("Cambiar compañero"):
+		_fallar("Configuración muestra controles que no están activos.")
+		return
+	if not texto_controles.contains("Correr en Terror / escalar"):
+		_fallar("Configuración debe mostrar Ctrl como control contextual de correr/escalar.")
+		return
 	var hud := HUD_SCENE.instantiate() as Control
 	if not is_instance_valid(hud):
 		_fallar("No se pudo instanciar el HUD.")
