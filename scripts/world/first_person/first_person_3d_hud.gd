@@ -87,8 +87,8 @@ func _crear_indicador_stamina() -> void:
 	_stamina_barra.anchor_bottom = 1.0
 	_stamina_barra.offset_left = -80.0
 	_stamina_barra.offset_right = 80.0
-	_stamina_barra.offset_top = -48.0
-	_stamina_barra.offset_bottom = -36.0
+	_stamina_barra.offset_top = -24.0
+	_stamina_barra.offset_bottom = -12.0
 	_stamina_barra.visible = false
 	_raiz.add_child(_stamina_barra)
 
