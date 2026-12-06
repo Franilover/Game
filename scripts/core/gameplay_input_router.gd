@@ -22,6 +22,7 @@ var _debug_console: Node = null
 
 const TIEMPO_CONSUMO_ALIMENTO := 1.0
 const TEXTURED_PROGRESS_BAR = preload("res://scripts/ui/textured_progress_bar.gd")
+const PIXEL_UI_THEME = preload("res://scripts/ui/pixel_ui_theme.gd")
 var _mano_consumo_activa: String = ""
 var _accion_consumo_activa: String = ""
 var _tiempo_consumo: float = 0.0
@@ -95,8 +96,8 @@ func _crear_indicador_consumo() -> void:
 	contenedor.add_child(_etiqueta_consumo)
 	_barra_consumo = TEXTURED_PROGRESS_BAR.new()
 	_barra_consumo.configurar(
-		preload("res://assets/art/UI/Menus/bar_fill_stamina.png"),
-		preload("res://assets/art/UI/Menus/bar_frame.png"),
+		PIXEL_UI_THEME.theme_texture("bar_fill_stamina.png"),
+		PIXEL_UI_THEME.theme_texture("bar_frame.png"),
 		Vector2(160.0, 16.0)
 	)
 	_barra_consumo.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
