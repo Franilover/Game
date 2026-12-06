@@ -130,6 +130,18 @@ static func actualizar_vistas_diarias(
 	return resultado
 
 
+static func calcular_progreso_rutina_compartida(
+	rutina: Dictionary,
+	anterior: Dictionary,
+	numero_dia: int
+) -> Dictionary:
+	var resultado := rutina.duplicate(true)
+	var intervalo := maxi(1, int(resultado.get("intervalo_dias", 7)))
+	resultado["proximo_dia"] = numero_dia + (1 if anterior.is_empty() else intervalo)
+	resultado["veces_realizada"] = maxi(0, int(anterior.get("veces_realizada", 0))) + 1
+	return resultado
+
+
 static func seleccionar_reaccion_proximidad(
 	amistad: float,
 	afecto: float,
@@ -2915,8 +2927,7 @@ func _registrar_rutina_compartida() -> void:
 	rutina["npc_b_id"] = npc_b.get_personaje_game_id()
 	rutina["npc_a"] = str(_conversacion_activa.get("npc_a", "")).to_lower()
 	rutina["npc_b"] = str(_conversacion_activa.get("npc_b", "")).to_lower()
-	rutina["proximo_dia"] = numero_dia + (1 if anterior.is_empty() else maxi(1, int(rutina.get("intervalo_dias", 7))))
-	rutina["veces_realizada"] = int(anterior.get("veces_realizada", 0)) + 1
+	rutina = calcular_progreso_rutina_compartida(rutina, anterior, numero_dia)
 	rutinas[clave] = rutina
 	_progreso_parejas["_rutinas_compartidas"] = rutinas
 	if is_instance_valid(_game_state) and _game_state.has_method("guardar_conversaciones_npc"):
