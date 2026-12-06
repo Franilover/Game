@@ -1,18 +1,80 @@
 extends RefCounted
-## Catálogo único de historias para los menús normal y administrativo.
+## Catálogo declarativo de historias.
+## Añadir una historia requiere una entrada aquí y sus recursos, no una rama nueva
+## en StoryHub. Los métodos opcionales de GameState se declaran por nombre.
+
+const HISTORIAS: Array[Dictionary] = [
+	{
+		"id": "reserva_carmesi",
+		"nombre": "Reserva Carmesí",
+		"capitulo": "CAPÍTULO 01",
+		"descripcion": "Una reserva aislada guarda algo que no debería despertar.",
+		"escena_inicio": "res://scenes/story/reserva_carmesi_intro.tscn",
+		"escena_reanudar": "res://scenes/world/main.tscn",
+		"metodo_tiene_progreso": "historia_reserva_tiene_progreso",
+		"metodo_preparar_reanudacion": "preparar_historia_reserva_carmesi",
+		"flag_completada": "",
+		"flag_inicio": "",
+	},
+	{
+		"id": "bosque_que_escucha",
+		"nombre": "El Bosque que Escucha",
+		"capitulo": "CAPÍTULO 02",
+		"descripcion": "Una señal perdida conduce a un bosque que parece reconocerte.",
+		"escena_inicio": "res://scenes/world/main.tscn",
+		"escena_reanudar": "res://scenes/world/main.tscn",
+		"metodo_tiene_progreso": "",
+		"metodo_preparar_reanudacion": "",
+		"flag_completada": "historia_bosque_completada",
+		"flag_inicio": "historia_bosque_iniciar",
+	},
+]
+
 
 static func obtener_historias() -> Array[Dictionary]:
-	return [
-		{
-			"id": "reserva_carmesi",
-			"nombre": "Reserva Carmesí",
-			"capitulo": "CAPÍTULO 01",
-			"descripcion": "Una reserva aislada guarda algo que no debería despertar.",
-		},
-		{
-			"id": "bosque_que_escucha",
-			"nombre": "El Bosque que Escucha",
-			"capitulo": "CAPÍTULO 02",
-			"descripcion": "Una señal perdida conduce a un bosque que parece reconocerte.",
-		},
-	]
+	var resultado: Array[Dictionary] = []
+	for historia in HISTORIAS:
+		resultado.append(historia.duplicate(true))
+	return resultado
+
+
+static func obtener_historia(id: String) -> Dictionary:
+	for historia in HISTORIAS:
+		if str(historia.get("id", "")) == id:
+			return historia.duplicate(true)
+	return {}
+
+
+static func tiene_progreso(historia: Dictionary, estado_juego: Object) -> bool:
+	var metodo := str(historia.get("metodo_tiene_progreso", ""))
+	if not metodo.is_empty() and estado_juego.has_method(metodo):
+		return bool(estado_juego.call(metodo))
+	var flag := str(historia.get("flag_completada", ""))
+	if flag.is_empty():
+		return false
+	var mundo: Variant = estado_juego.get("world_state")
+	if mundo == null:
+		return false
+	var flags: Variant = mundo.get("flags")
+	return flags is Dictionary and bool(flags.get(flag, false))
+
+
+static func validar_catalogo() -> Array[String]:
+	var errores: Array[String] = []
+	var ids: Dictionary = {}
+	for historia in HISTORIAS:
+		var id := str(historia.get("id", "")).strip_edges()
+		if id.is_empty():
+			errores.append("Hay una historia sin id.")
+		elif ids.has(id):
+			errores.append("El id de historia está duplicado: " + id)
+		else:
+			ids[id] = true
+		for campo in ["nombre", "escena_inicio"]:
+			if str(historia.get(campo, "")).strip_edges().is_empty():
+				errores.append("%s no define %s." % [id, campo])
+		for campo_escena in ["escena_inicio", "escena_reanudar"]:
+			var ruta := str(historia.get(campo_escena, "")).strip_edges()
+			if not ruta.is_empty() and not ResourceLoader.exists(ruta):
+				errores.append("%s apunta a una escena inexistente: %s" % [id, ruta])
+	return errores
