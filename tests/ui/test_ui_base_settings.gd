@@ -12,8 +12,8 @@ func _ready() -> void:
 
 func _ejecutar() -> void:
 	var modos := UI_BASE_SETTINGS.obtener_modos()
-	if modos.size() != 3:
-		_fallar("El catálogo debe exponer los tres modos de juego.")
+	if modos.size() != 4:
+		_fallar("El catálogo debe exponer los cuatro modos de juego, incluido 3D Terror.")
 		return
 	for modo_info in modos:
 		var modo := str(modo_info.get("id", ""))
@@ -23,8 +23,11 @@ func _ejecutar() -> void:
 			return
 		var perfil_original := UI_BASE_SETTINGS.obtener_perfil(modo, UI_BASE_SETTINGS.BASE_ORIGINAL)
 		var perfil_minimo := UI_BASE_SETTINGS.obtener_perfil(modo, UI_BASE_SETTINGS.BASE_MINIMA)
-		if not bool(perfil_original.get("mostrar_eterium", false)) or bool(perfil_minimo.get("mostrar_eterium", true)):
-			_fallar("Los perfiles Original/Mínima no conservan la visibilidad esperada de Eterium.")
+		if modo != UI_BASE_SETTINGS.MODO_3D_TERROR and not bool(perfil_original.get("mostrar_eterium", false)):
+			_fallar("Los perfiles originales deben conservar Eterium fuera del modo 3D Terror.")
+			return
+		if bool(perfil_minimo.get("mostrar_eterium", true)):
+			_fallar("La base mínima debe ocultar Eterium.")
 			return
 		if not UI_BASE_SETTINGS.establecer_base(modo, UI_BASE_SETTINGS.BASE_MINIMA):
 			_fallar("No se pudo persistir la base para %s." % modo)
@@ -33,6 +36,15 @@ func _ejecutar() -> void:
 			_fallar("La base seleccionada no se recuperó desde ConfigFile para %s." % modo)
 			return
 		UI_BASE_SETTINGS.establecer_base(modo, UI_BASE_SETTINGS.BASE_ORIGINAL)
+	var perfil_terror: Dictionary = UI_BASE_SETTINGS.obtener_perfil(UI_BASE_SETTINGS.MODO_3D_TERROR, UI_BASE_SETTINGS.BASE_ORIGINAL)
+	if bool(perfil_terror.get("mostrar_eterium", true)) or not bool(perfil_terror.get("mostrar_stamina", false)) or bool(perfil_terror.get("mostrar_dash", true)) or bool(perfil_terror.get("mostrar_hora", true)) or not bool(perfil_terror.get("modo_terror", false)):
+		_fallar("3D Terror debe ocultar Eterium, dash y hora, y mostrar energía.")
+		return
+	var modo_activo_anterior := UI_BASE_SETTINGS.obtener_modo_activo()
+	if not UI_BASE_SETTINGS.establecer_modo_activo(UI_BASE_SETTINGS.MODO_3D_TERROR) or UI_BASE_SETTINGS.obtener_modo_activo() != UI_BASE_SETTINGS.MODO_3D_TERROR:
+		_fallar("El modo 3D Terror debe poder activarse y persistirse.")
+		return
+	UI_BASE_SETTINGS.establecer_modo_activo(modo_activo_anterior)
 	var panel := SETTINGS_SCENE.instantiate() as Control
 	if not is_instance_valid(panel):
 		_fallar("No se pudo instanciar SettingsPanel.")
@@ -94,6 +106,14 @@ func _ejecutar() -> void:
 		return
 	if preview_sin_monedas.contains("mostrar_dinero") or preview_sin_monedas.contains("125"):
 		_fallar("La previsualización no debe mostrar monedas.")
+		return
+	var terror_controller_code := FileAccess.get_file_as_string("res://scripts/world/first_person/first_person_3d_controller.gd")
+	if not terror_controller_code.contains("Input.is_key_pressed(KEY_CTRL) and entrada.length_squared()") or not terror_controller_code.contains("gasto_energia_correr * delta") or not terror_controller_code.contains("recuperacion_energia * delta") or not terror_controller_code.contains("if not _modo_terror and Input.is_action_just_pressed(\"dash\")") or not terror_controller_code.contains("if _modo_terror or dash_cooldown_restante > 0.0"):
+		_fallar("3D Terror debe correr con Ctrl, consumir y recuperar energía, y bloquear el dash.")
+		return
+	var terror_hud_code := FileAccess.get_file_as_string("res://scripts/world/first_person/first_person_3d_hud.gd")
+	if not terror_hud_code.contains("EnergiaTerror") or not terror_hud_code.contains("_ui_modo_terror") or not terror_hud_code.contains("actualizar_energia"):
+		_fallar("El HUD 3D Terror debe mostrar la barra fija de energía.")
 		return
 	var hud_code := FileAccess.get_file_as_string("res://scripts/ui/hud/hud.gd")
 	if not hud_code.contains("const DONES_TEMPORALMENTE_DESACTIVADOS := true") or not hud_code.contains("codigo_dones in [KEY_1, KEY_2, KEY_3, KEY_R]"):
