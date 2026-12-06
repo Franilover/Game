@@ -41,7 +41,8 @@ func _obtener_etiqueta_progreso(historia: Dictionary) -> String:
 	if not STORY_CATALOG.tiene_progreso(historia, GameState):
 		return ""
 	var flag_completada := str(historia.get("flag_completada", ""))
-	if not flag_completada.is_empty() and bool(GameState.world_state.flags.get(flag_completada, false)):
+	var completada := bool(GameState.world_state.flags.get(flag_completada, false))
+	if not flag_completada.is_empty() and completada:
 		return "REVISITAR"
 	return "CONTINUAR"
 
