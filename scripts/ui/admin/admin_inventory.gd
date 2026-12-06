@@ -1241,6 +1241,18 @@ func _crear_celda_sprite(contenedor: GridContainer, nombre: String, textura: Tex
 		imagen.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		imagen.texture = textura
 		boton.add_child(imagen)
+	else:
+		# Un asset ausente nunca debe convertirse en una tarjeta vacía: las
+		# iniciales mantienen identificable al habitante hasta corregir el arte.
+		var iniciales := Label.new()
+		iniciales.name = "SpriteFallback"
+		iniciales.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		iniciales.text = nombre.substr(0, 2).to_upper()
+		iniciales.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		iniciales.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		iniciales.add_theme_font_size_override("font_size", 16)
+		iniciales.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		boton.add_child(iniciales)
 
 
 func _obtener_sprite_criatura(nombre: String) -> Texture2D:
