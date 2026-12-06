@@ -633,6 +633,8 @@ func iniciar_evacuacion_invasion(
 	npc.set_meta("invasion_refugio_clave", str(refugio.get("clave", "")))
 	npc.set_meta("invasion_refugio_entrada_id", str(refugio.get("entrada_id", "")))
 	npc.set_meta("invasion_destino_global", destino_global)
+	npc.set_meta("invasion_ultima_posicion", npc.global_position)
+	npc.set_meta("invasion_ultimo_progreso_ms", Time.get_ticks_msec())
 	npc.set_meta("rutina_en_transito", true)
 	movimiento.detener_por_rutina()
 	movimiento.establecer_ruta(ruta)
@@ -659,8 +661,23 @@ func _actualizar_evacuacion_invasion(npc: Creature) -> void:
 	var movimiento := npc.get_node_or_null("CreatureMovement") as CreatureMovement
 	if not is_instance_valid(movimiento):
 		return
+	var ahora_ms := Time.get_ticks_msec()
+	var ultima_posicion_variant: Variant = npc.get_meta("invasion_ultima_posicion", npc.global_position)
+	var ultima_posicion := ultima_posicion_variant as Vector2 if ultima_posicion_variant is Vector2 else npc.global_position
+	var ultimo_progreso_ms := int(npc.get_meta("invasion_ultimo_progreso_ms", ahora_ms))
+	if npc.global_position.distance_to(ultima_posicion) >= 8.0:
+		npc.set_meta("invasion_ultima_posicion", npc.global_position)
+		npc.set_meta("invasion_ultimo_progreso_ms", ahora_ms)
+		npc.remove_meta("invasion_reintentos")
+		npc.remove_meta("invasion_reintento_ms")
+	elif not movimiento.rutina_terminada() and ruta_sin_progreso(
+		npc.global_position, ultima_posicion, ahora_ms, ultimo_progreso_ms, 8.0, 3500
+	):
+		# Un NPC puede quedarse bloqueado sin que la ruta se marque como
+		# terminada. Forzar una replanificación controlada evita que permanezca
+		# eternamente intentando caminar contra el mismo obstáculo.
+		movimiento.establecer_ruta(PackedVector2Array())
 	if movimiento.rutina_terminada():
-		var ahora_ms := Time.get_ticks_msec()
 		var siguiente_reintento := int(npc.get_meta("invasion_reintento_ms", 0))
 		if ahora_ms < siguiente_reintento:
 			return
@@ -674,8 +691,8 @@ func _actualizar_evacuacion_invasion(npc: Creature) -> void:
 		if not ruta_reintentada.is_empty():
 			movimiento.establecer_ruta(ruta_reintentada)
 			npc.set_meta("rutina_en_transito", true)
-			npc.remove_meta("invasion_reintentos")
-			npc.remove_meta("invasion_reintento_ms")
+			npc.set_meta("invasion_ultima_posicion", npc.global_position)
+			npc.set_meta("invasion_ultimo_progreso_ms", ahora_ms)
 
 
 ## Libera a todos los habitantes cuando el evento termina; sus horarios se
@@ -692,7 +709,7 @@ func finalizar_evacuacion_invasion() -> void:
 			movimiento.detener_por_rutina()
 		if is_instance_valid(_zona) and _zona.has_method("liberar_npc_de_refugio"):
 			_zona.call("liberar_npc_de_refugio", npc)
-		for clave in ["invasion_evacuando", "invasion_refugio_alcanzado", "invasion_refugio_clave", "invasion_refugio_entrada_id", "invasion_destino_global", "invasion_reintentos", "invasion_reintento_ms"]:
+		for clave in ["invasion_evacuando", "invasion_refugio_alcanzado", "invasion_refugio_clave", "invasion_refugio_entrada_id", "invasion_destino_global", "invasion_reintentos", "invasion_reintento_ms", "invasion_ultima_posicion", "invasion_ultimo_progreso_ms"]:
 			npc.remove_meta(clave)
 		npc.set_meta("rutina_en_transito", false)
 		npc.set_meta("rutina_firma", "")
