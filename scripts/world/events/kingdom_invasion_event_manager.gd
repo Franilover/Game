@@ -266,7 +266,11 @@ func _obtener_refugios_locales(reino: Node2D) -> Array[Dictionary]:
 		var posicion: Variant = reino.call("obtener_destino_rutina_local", clave)
 		if not posicion is Vector2 or (posicion as Vector2) == Vector2.ZERO:
 			continue
-		var tipo := "hogar" if str(entrada.get("tipo", "")) == "vivienda" else "comercio"
+		var tipo := "edificio"
+		if str(entrada.get("tipo", "")) == "vivienda":
+			tipo = "hogar"
+		elif id in ["panaderia", "posada", "herbolario", "vivero", "forja", "casa_comercio", "carpinteria", "reparaciones", "taberna"]:
+			tipo = "comercio"
 		if id == "castillo":
 			tipo = "castillo"
 		resultado.append({
