@@ -250,7 +250,13 @@ func _evacuacionar_habitantes(hay_amenaza_interior: bool) -> void:
 		var npc := npc_variant as Creature
 		if bool(npc.get_meta("invasion_evacuando", false)):
 			continue
-		_npc_schedule.call("iniciar_evacuacion_invasion", npc, refugios, hay_amenaza_interior)
+		var amenaza_cercana := hay_amenaza_interior
+		if not amenaza_cercana:
+			for criatura_evento in _criaturas_evento:
+				if is_instance_valid(criatura_evento) and criatura_evento.is_alive and criatura_evento.global_position.distance_to(npc.global_position) <= 220.0:
+					amenaza_cercana = true
+					break
+		_npc_schedule.call("iniciar_evacuacion_invasion", npc, refugios, amenaza_cercana)
 
 
 func _obtener_refugios_locales(reino: Node2D) -> Array[Dictionary]:
