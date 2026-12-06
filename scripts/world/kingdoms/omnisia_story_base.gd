@@ -1,5 +1,10 @@
 extends Node2D
 class_name OmnisiaStoryBase
+
+signal hito_activado(identificador: String)
+signal capitulo_completado(identificador: String)
+
+var _capitulo_id := ""
 ## Base reutilizable para capítulos lineales de Omnisia.
 ## Centraliza módulos arquitectónicos, colisiones y utilería reutilizada.
 
@@ -14,6 +19,125 @@ const POSTE: Texture2D = preload("res://assets/art/kingdom/Torres/Edificios/Post
 
 const MODULO_ANCHO := 32.0
 const MODULO_ALTO := 48.0
+
+
+func configurar_capitulo(
+	identificador: String,
+	titulo: String,
+	objetivo: String,
+	hitos: Array[String] = []
+) -> void:
+	_capitulo_id = identificador.strip_edges()
+	if _capitulo_id.is_empty():
+		return
+	var historia: Dictionary = _obtener_estado_historia()
+	var capitulos: Dictionary = historia.get("capitulos", {})
+	var capitulo: Dictionary = capitulos.get(_capitulo_id, {})
+	if capitulo.is_empty():
+		var hitos_iniciales: Dictionary = {}
+		for hito in hitos:
+			hitos_iniciales[hito] = false
+		capitulo = {
+			"titulo": titulo,
+			"objetivo": objetivo,
+			"estado": "iniciado",
+			"hitos": hitos_iniciales
+		}
+	else:
+		capitulo["titulo"] = titulo
+		capitulo["objetivo"] = objetivo
+		var hitos_guardados: Dictionary = capitulo.get("hitos", {})
+		for hito in hitos:
+			if not hitos_guardados.has(hito):
+				hitos_guardados[hito] = false
+		capitulo["hitos"] = hitos_guardados
+	capitulos[_capitulo_id] = capitulo
+	historia["capitulo_actual"] = _capitulo_id
+	historia["capitulos"] = capitulos
+	GameState.world_state.flags["omnisia_historia_estado"] = historia
+
+
+func registrar_hito(identificador: String) -> bool:
+	if _capitulo_id.is_empty() or identificador.is_empty():
+		return false
+	var historia: Dictionary = _obtener_estado_historia()
+	var capitulos: Dictionary = historia.get("capitulos", {})
+	var capitulo: Dictionary = capitulos.get(_capitulo_id, {})
+	if capitulo.is_empty() or str(capitulo.get("estado", "")) == "completado":
+		return false
+	var hitos: Dictionary = capitulo.get("hitos", {})
+	if bool(hitos.get(identificador, false)):
+		return false
+	hitos[identificador] = true
+	capitulo["hitos"] = hitos
+	capitulos[_capitulo_id] = capitulo
+	historia["capitulos"] = capitulos
+	GameState.world_state.flags["omnisia_historia_estado"] = historia
+	hito_activado.emit(identificador)
+	return true
+
+
+func hito_esta_completado(identificador: String) -> bool:
+	var historia: Dictionary = _obtener_estado_historia()
+	var capitulos: Dictionary = historia.get("capitulos", {})
+	var capitulo: Dictionary = capitulos.get(_capitulo_id, {})
+	var hitos: Dictionary = capitulo.get("hitos", {})
+	return bool(hitos.get(identificador, false))
+
+
+func completar_capitulo() -> bool:
+	if _capitulo_id.is_empty():
+		return false
+	var historia: Dictionary = _obtener_estado_historia()
+	var capitulos: Dictionary = historia.get("capitulos", {})
+	var capitulo: Dictionary = capitulos.get(_capitulo_id, {})
+	if capitulo.is_empty() or str(capitulo.get("estado", "")) == "completado":
+		return false
+	capitulo["estado"] = "completado"
+	capitulos[_capitulo_id] = capitulo
+	historia["capitulos"] = capitulos
+	GameState.world_state.flags["omnisia_historia_estado"] = historia
+	capitulo_completado.emit(_capitulo_id)
+	return true
+
+
+func obtener_estado_capitulo() -> Dictionary:
+	var historia: Dictionary = _obtener_estado_historia()
+	var capitulos: Dictionary = historia.get("capitulos", {})
+	var capitulo: Dictionary = capitulos.get(_capitulo_id, {})
+	return capitulo.duplicate(true)
+
+
+func _obtener_estado_historia() -> Dictionary:
+	if not is_instance_valid(GameState):
+		return {}
+	var estado: Variant = GameState.world_state.flags.get("omnisia_historia_estado", {})
+	return (estado as Dictionary).duplicate(true) if estado is Dictionary else {}
+
+
+func crear_hito_area(identificador: String, posicion: Vector2, tamano: Vector2 = Vector2(96, 96)) -> Area2D:
+	var marcador := Marker2D.new()
+	marcador.name = "Hito_" + identificador
+	marcador.position = posicion
+	add_child(marcador)
+	var area := Area2D.new()
+	area.name = "Activador_" + identificador
+	area.position = posicion
+	area.collision_layer = 0
+	area.collision_mask = 1
+	var forma := RectangleShape2D.new()
+	forma.size = tamano
+	var colision := CollisionShape2D.new()
+	colision.shape = forma
+	area.add_child(colision)
+	area.body_entered.connect(_al_entrar_hito.bind(identificador))
+	add_child(area)
+	return area
+
+
+func _al_entrar_hito(cuerpo: Node2D, identificador: String) -> void:
+	if is_instance_valid(cuerpo) and cuerpo.is_in_group("player"):
+		registrar_hito(identificador)
 
 
 func crear_edificio_abandonado(
