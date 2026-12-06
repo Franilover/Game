@@ -75,6 +75,10 @@ func establecer_seleccionado(activo: bool) -> void:
 		add_theme_stylebox_override("pressed", pressed)
 
 
+func refresh_ui_theme() -> void:
+	establecer_seleccionado(_seleccionado_actual)
+
+
 func obtener_datos() -> Dictionary:
 	return datos.duplicate(true)
 
