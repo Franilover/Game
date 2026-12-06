@@ -9,6 +9,7 @@ var _capitulo_id := ""
 ## Centraliza módulos arquitectónicos, colisiones y utilería reutilizada.
 
 const MODULO_MURO: Texture2D = preload("res://assets/art/kingdom/Omnisia/edificios/Base.png")
+const EDIFICIO_ROTO: Texture2D = preload("res://assets/art/kingdom/Omnisia/edificios/Edificio_roto.png")
 const CASA_TORRES: Texture2D = preload("res://assets/art/kingdom/Torres/Edificios/Casa.png")
 const PUERTA_TORRES: Texture2D = preload("res://assets/art/kingdom/Torres/Edificios/Muebles/Puerta.png")
 const ARBOL: Texture2D = preload("res://assets/art/props/Árbol.png")
@@ -143,7 +144,7 @@ func _al_entrar_hito(cuerpo: Node2D, identificador: String) -> void:
 func crear_edificio_abandonado(
 	identificador: String,
 	posicion: Vector2,
-	escala: float = 2.2,
+	escala: float = 3.0,
 	tinte: Color = Color(0.62, 0.59, 0.55, 1.0)
 ) -> Node2D:
 	var edificio := Node2D.new()
@@ -164,6 +165,38 @@ func crear_edificio_abandonado(
 	colision.position = Vector2(0.0, 8.0 * escala)
 	var forma := RectangleShape2D.new()
 	forma.size = Vector2(42.0 * escala, 28.0 * escala)
+	var forma_colision := CollisionShape2D.new()
+	forma_colision.shape = forma
+	colision.add_child(forma_colision)
+	edificio.add_child(colision)
+	return edificio
+
+
+
+func crear_edificio_roto(
+	identificador: String,
+	posicion: Vector2,
+	escala: float = 3.0,
+	tinte: Color = Color(0.68, 0.64, 0.58, 1.0)
+) -> Node2D:
+	var edificio := Node2D.new()
+	edificio.name = identificador
+	edificio.position = posicion
+	add_child(edificio)
+
+	var fachada := Sprite2D.new()
+	fachada.name = "FachadaDerruida"
+	fachada.texture = EDIFICIO_ROTO
+	fachada.scale = Vector2.ONE * escala
+	fachada.modulate = tinte
+	fachada.z_index = 4
+	edificio.add_child(fachada)
+
+	var colision := StaticBody2D.new()
+	colision.name = "ColisionEdificio"
+	colision.position = Vector2(0.0, 9.0 * escala)
+	var forma := RectangleShape2D.new()
+	forma.size = Vector2(32.0 * escala, 20.0 * escala)
 	var forma_colision := CollisionShape2D.new()
 	forma_colision.shape = forma
 	colision.add_child(forma_colision)
@@ -193,10 +226,10 @@ func crear_muro_ruina(
 			bloque.name = "Modulo_%02d" % indice
 			bloque.texture = MODULO_MURO
 			bloque.position = Vector2(
-				(columna - (columnas - 1) * 0.5) * MODULO_ANCHO * escala,
-				(fila - (filas - 1) * 0.5) * MODULO_ALTO * escala
+				(columna - (columnas - 1) * 0.5) * MODULO_ANCHO * escala * 1.5,
+				(fila - (filas - 1) * 0.5) * MODULO_ALTO * escala * 1.5
 			)
-			bloque.scale = Vector2.ONE * escala
+			bloque.scale = Vector2.ONE * escala * 1.5
 			bloque.modulate = Color(0.78, 0.76, 0.72, 1.0)
 			bloque.z_index = 3
 			muro.add_child(bloque)
@@ -205,7 +238,7 @@ func crear_muro_ruina(
 			cuerpo.name = "Colision_%02d" % indice
 			cuerpo.position = bloque.position
 			var forma := RectangleShape2D.new()
-			forma.size = Vector2(27.0 * escala, 39.0 * escala)
+			forma.size = Vector2(27.0 * escala * 1.5, 39.0 * escala * 1.5)
 			var colision := CollisionShape2D.new()
 			colision.shape = forma
 			cuerpo.add_child(colision)
