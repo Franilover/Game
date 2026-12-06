@@ -124,6 +124,7 @@ jobs:
             run_scene "res://tests/world/test_npc_schedule_rules.tscn"
             run_scene "res://tests/world/test_npc_navigation_system.tscn"
             run_scene "res://tests/world/test_npc_schedule_context.tscn"
+            run_scene "res://tests/world/test_npc_building_entry_collision.tscn"
             run_scene "res://tests/persistence/test_npc_mind_core.tscn" 60
           fi
           if $run_all || grep -qE '^(scripts/world/(kingdoms|expeditions)/|scripts/world/zone_manager.gd|tests/world/(test_expedition_travel_contract|test_zone_manager_torres_fallback|test_zone_spawn_resume_contract)\.(gd|tscn))' <<<"$changed_files"; then
