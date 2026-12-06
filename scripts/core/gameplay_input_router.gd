@@ -111,6 +111,14 @@ func _crear_indicador_consumo() -> void:
 	contenedor.visible = false
 
 
+func refresh_ui_theme() -> void:
+	if is_instance_valid(_barra_consumo):
+		_barra_consumo.actualizar_texturas(
+			PIXEL_UI_THEME.theme_texture("bar_fill_stamina.png"),
+			PIXEL_UI_THEME.theme_texture("bar_frame.png")
+		)
+
+
 func _iniciar_consumo(mano: String, accion: String, boton: int = MOUSE_BUTTON_NONE) -> void:
 	if _mano_consumo_activa == mano:
 		return
