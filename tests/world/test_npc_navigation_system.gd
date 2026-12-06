@@ -11,6 +11,7 @@ func _ready() -> void:
 
 func _run() -> void:
 	var errores: Array[String] = []
+	var frames_inicio := Engine.get_process_frames()
 	var zona := Node2D.new()
 	zona.name = "TorresTestZone"
 	add_child(zona)
@@ -28,6 +29,8 @@ func _run() -> void:
 
 	if not _malla_construida or not navegacion.esta_lista():
 		errores.append("La malla de Torres no terminó de construirse.")
+	elif Engine.get_process_frames() - frames_inicio < 2:
+		errores.append("La construcción de la malla no distribuyó sus consultas entre varios frames.")
 	else:
 		var origen := zona.to_global(Vector2(-1500.0, -1000.0))
 		var destino := zona.to_global(Vector2(-1400.0, -1000.0))
