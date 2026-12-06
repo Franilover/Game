@@ -841,12 +841,21 @@ func entrar_exploracion_3d() -> bool:
 		return false
 	_sesion_exploracion_3d = FIRST_PERSON_SESSION_SCRIPT.new()
 	_sesion_exploracion_3d.name = "FirstPersonExplorationSession"
+	_sesion_exploracion_3d.connect(
+		"sesion_finalizada",
+		Callable(self, "_al_finalizar_sesion_exploracion")
+	)
 	principal.add_child(_sesion_exploracion_3d)
 	var iniciado := bool(_sesion_exploracion_3d.call("iniciar"))
 	if not iniciado:
 		_sesion_exploracion_3d.queue_free()
 		_sesion_exploracion_3d = null
 	return iniciado
+
+func _al_finalizar_sesion_exploracion(sesion: Node, _vuelve_a_historias: bool) -> void:
+	if _sesion_exploracion_3d == sesion:
+		_sesion_exploracion_3d = null
+
 
 ## Inicia la historia de terror usando el mismo controlador y la sesión FPS compartida.
 func entrar_historia_bosque(volver_a_historias: bool = true) -> bool:
@@ -857,6 +866,10 @@ func entrar_historia_bosque(volver_a_historias: bool = true) -> bool:
 		return false
 	_sesion_exploracion_3d = FIRST_PERSON_SESSION_SCRIPT.new()
 	_sesion_exploracion_3d.name = "HistoriaBosqueSession"
+	_sesion_exploracion_3d.connect(
+		"sesion_finalizada",
+		Callable(self, "_al_finalizar_sesion_exploracion")
+	)
 	principal.add_child(_sesion_exploracion_3d)
 	var iniciado := bool(_sesion_exploracion_3d.call(
 		"iniciar_escena",
