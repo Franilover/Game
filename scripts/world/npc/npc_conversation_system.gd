@@ -529,7 +529,7 @@ func intentar_intervenir_conversacion(npc_interactuado: Creature, jugador: Node2
 	var datos_dialogo := {
 		"clave": "intervencion_social_%s_%s_%d" % [nombre, otro_nombre, int(Time.get_unix_time_from_system())],
 		"lineas": [
-			{"hablante": nombre_visible, "texto": "Justo estábamos terminando una idea. ¿Qué te parece lo que alcanzaste a escuchar?"},
+			{"hablante": nombre_visible, "texto": "Llegaste justo mientras hablábamos. ¿Qué te parece lo que alcanzaste a escuchar?"},
 		],
 		"respuestas": respuestas,
 		"_iniciativa_npc": true
