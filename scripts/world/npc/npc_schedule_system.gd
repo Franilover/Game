@@ -3619,3 +3619,72 @@ func _seleccionar_rutina(rutinas_variant: Variant, dia_semana: int, minutos: int
 			print("NPCScheduleSystem: SELECTOR SIN COINCIDENCIA | npc=", nombre_npc, " dia=", dia_semana, " minuto=", minutos, " total=", (rutinas_variant as Array).size(), " | ", str(diagnostico_rechazos))
 			set_meta("ultimo_diagnostico_selector", firma_fallo)
 	return mejor
+
+
+## Selección determinista de refugio durante una emergencia.
+## Cada candidato debe incluir clave, posicion, seguro y ruta_segura.
+## Si hay criaturas dentro del reino, se prioriza el refugio seguro más cercano;
+## de lo contrario se usa el castillo sólo si está cerca y el trayecto es seguro.
+static func seleccionar_refugio_invasion(
+	posicion_npc: Vector2,
+	candidatos: Array[Dictionary],
+	hay_amenaza_interior: bool = false,
+	identidad_npc: String = "",
+	distancia_castillo_maxima: float = 420.0
+) -> Dictionary:
+	var validos: Array[Dictionary] = []
+	for candidato in candidatos:
+		var posicion: Variant = candidato.get("posicion", null)
+		if not posicion is Vector2:
+			continue
+		if not bool(candidato.get("seguro", false)) or not bool(candidato.get("ruta_segura", false)):
+			continue
+		if str(candidato.get("clave", "")).strip_edges().is_empty():
+			continue
+		validos.append(candidato)
+	if validos.is_empty():
+		return {}
+
+	var mejor: Dictionary = {}
+	var mejor_distancia := INF
+	if not hay_amenaza_interior:
+		for candidato in validos:
+			if str(candidato.get("tipo", "")) != "castillo":
+				continue
+			var distancia_castillo := posicion_npc.distance_to(candidato["posicion"])
+			if distancia_castillo <= maxf(distancia_castillo_maxima, 0.0):
+				return candidato.duplicate(true)
+
+	# Si el castillo queda lejos, el NPC busca primero su propia vivienda;
+	# si no está disponible, una tienda/comercio y finalmente cualquier refugio.
+	if not hay_amenaza_interior:
+		var hogar := str(candidatos_hogar_por_identidad(identidad_npc))
+		for candidato in validos:
+			var clave := str(candidato.get("clave", ""))
+			if not hogar.is_empty() and clave == hogar:
+				return candidato.duplicate(true)
+		for candidato in validos:
+			if str(candidato.get("tipo", "")) in ["comercio", "tienda"]:
+				var distancia_comercio := posicion_npc.distance_to(candidato["posicion"])
+				if distancia_comercio < mejor_distancia:
+					mejor_distancia = distancia_comercio
+					mejor = candidato
+			if not mejor.is_empty():
+				return mejor.duplicate(true)
+
+	# Con amenaza dentro, no se cruza el reino hacia un refugio preferente:
+	# se toma el edificio seguro más próximo a la posición física actual.
+	mejor_distancia = INF
+	for candidato in validos:
+		var distancia := posicion_npc.distance_to(candidato["posicion"])
+		if distancia < mejor_distancia:
+			mejor_distancia = distancia
+			mejor = candidato
+	return mejor.duplicate(true)
+
+
+static func candidatos_hogar_por_identidad(identidad_npc: String) -> String:
+	var nombre := identidad_npc.strip_edges().to_lower()
+	if nombre.is_empty():
+		return ""
+	return str(HOGARES_NPC.get(nombre, ""))
