@@ -246,6 +246,9 @@ static func actividad_social_bloqueada(npc: Creature) -> bool:
 		or (npc.get_meta("cinematica_npc_activa", false) == true)
 	)
 
+static func rutina_permite_objetivo_social(rutina_actual: String) -> bool:
+	return rutina_actual.strip_edges().to_lower().begins_with("dia_libre")
+
 
 static func puesto_interior_ocupado(
 	npc: Creature,
@@ -2487,8 +2490,9 @@ func _actualizar_objetivo_social_npc(npc: Creature, delta: float, minutos: int) 
 		return false
 	if not mind.has_method("obtener_necesidades") or not mind.has_method("establecer_objetivo"):
 		return false
-	if (npc.get_meta("_conversacion_ambiental_activa", false) == true):
-		return false
+	if actividad_social_bloqueada(npc):
+		# Un diálogo o una cinemática pausa el objetivo sin consumir su tiempo.
+		return true
 
 	var personaje_id := npc.get_personaje_game_id().strip_edges()
 	if personaje_id.is_empty():
@@ -2502,10 +2506,12 @@ func _actualizar_objetivo_social_npc(npc: Creature, delta: float, minutos: int) 
 		if not objetivo.is_empty():
 			_cancelar_objetivo_social_npc(npc, mind, personaje_id)
 		return false
+	var rutina_actual := str(npc.get_meta("rutina_actual", "")).strip_edges().to_lower()
+	if not rutina_permite_objetivo_social(rutina_actual):
+		if not objetivo.is_empty():
+			_cancelar_objetivo_social_npc(npc, mind, personaje_id)
+		return false
 	if objetivo.is_empty():
-		var rutina_actual := str(npc.get_meta("rutina_actual", "")).strip_edges().to_lower()
-		if not rutina_actual.begins_with("dia_libre"):
-			return false
 		if str(npc.get_meta("npc_social_siguiente_intento", "")) == _clave_fecha_actual():
 			return false
 		var necesidades: Dictionary = mind.call("obtener_necesidades", personaje_id)
