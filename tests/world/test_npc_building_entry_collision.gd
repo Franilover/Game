@@ -5,6 +5,11 @@ const ReinoTorresScript = preload("res://scripts/world/kingdoms/reino_torres.gd"
 const CreatureScript = preload("res://scripts/creatures/creature.gd")
 
 
+class ReinoTorresSinInicializar extends "res://scripts/world/kingdoms/reino_torres.gd":
+	func _ready() -> void:
+		pass
+
+
 func _ready() -> void:
 	call_deferred("_run")
 
@@ -20,7 +25,7 @@ func _run() -> void:
 		Vector2(-10.0, -5.0), Vector2(135.0, 70.0)
 	]:
 		errores.append("Las posiciones normales de interiores cambiaron.")
-	var zona := ReinoTorresScript.new() as Node2D
+	var zona := ReinoTorresSinInicializar.new() as Node2D
 	add_child(zona)
 	var sistema := NPCScheduleScript.new() as NPCScheduleSystem
 	sistema._zona = zona
