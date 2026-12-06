@@ -72,8 +72,9 @@ func _run() -> void:
 			var consulta := PhysicsRayQueryParameters3D.create(inicio, fin)
 			consulta.collision_mask = jugador.collision_mask
 			var impacto := bosque.get_world_3d().direct_space_state.intersect_ray(consulta)
+			var cuerpo_prueba := arboleda.get_node_or_null("Arbol01_Colision")
 			valido = _comprobar(
-				str(impacto.get("collider", "")).contains("Arbol01_Colision"),
+				impacto.get("collider") == cuerpo_prueba,
 				"El raycast físico del jugador no detecta la colisión de Arbol01."
 			) and valido
 
