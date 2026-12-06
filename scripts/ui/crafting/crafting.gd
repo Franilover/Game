@@ -178,7 +178,8 @@ func _crear_tarjeta_receta(receta: Dictionary, rejilla: GridContainer) -> void:
 	var panel := Button.new()
 	# Mantener las tarjetas cuadradas como los slots del inventario.
 	# GridContainer organiza las columnas; cada tarjeta conserva su tamaño.
-	panel.custom_minimum_size = Vector2(64, 64)
+	var lado_tarjeta := 76.0 if DisplayServer.is_touchscreen_available() or get_viewport_rect().size.x < 760.0 else 64.0
+	panel.custom_minimum_size = Vector2.ONE * lado_tarjeta
 	panel.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	panel.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 	panel.name = "CraftingRecipeButton"
@@ -206,11 +207,12 @@ func _crear_tarjeta_receta(receta: Dictionary, rejilla: GridContainer) -> void:
 	if textura_resultado != null:
 		var icono := TextureRect.new()
 		icono.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-		icono.offset_left = 5
-		icono.offset_top = 5
-		icono.offset_right = -5
-		icono.offset_bottom = -5
-		icono.custom_minimum_size = Vector2(54, 54)
+		var margen_icono := 6.0 if lado_tarjeta > 64.0 else 5.0
+		icono.offset_left = margen_icono
+		icono.offset_top = margen_icono
+		icono.offset_right = -margen_icono
+		icono.offset_bottom = -margen_icono
+		icono.custom_minimum_size = Vector2.ONE * (lado_tarjeta - margen_icono * 2.0)
 		icono.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		icono.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 		icono.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -223,12 +225,19 @@ func _crear_tarjeta_receta(receta: Dictionary, rejilla: GridContainer) -> void:
 func _ajustar_columnas_recetas() -> void:
 	if not is_instance_valid(_lista):
 		return
-	# Mantener una rejilla horizontal estable desde el primer frame.
-	# No calcular columnas a partir de size.x: durante la creación/layout
-	# inicial puede valer 0 y dejar temporalmente una sola columna vertical.
+	var ancho := _lista.size.x
+	if ancho <= 0.0:
+		return
+	var tactil := DisplayServer.is_touchscreen_available() or get_viewport_rect().size.x < 760.0
+	var lado_tarjeta := 76.0 if tactil else 64.0
+	var separacion := 6.0 if tactil else 4.0
+	var columnas := clampi(floori((ancho + separacion) / (lado_tarjeta + separacion)), 2 if tactil and ancho >= 170.0 else 1, 6)
 	for rejilla_variant in _lista.find_children("RecipeGrid", "GridContainer", true, false):
 		var rejilla := rejilla_variant as GridContainer
-		rejilla.columns = 3
+		rejilla.columns = columnas
+		for tarjeta_variant in rejilla.get_children():
+			if tarjeta_variant is Button:
+				(tarjeta_variant as Button).custom_minimum_size = Vector2.ONE * lado_tarjeta
 
 
 func _seleccionar_receta(receta: Dictionary, tarjeta: Button) -> void:
