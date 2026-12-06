@@ -342,7 +342,13 @@ func _aplicar_seguro_atasco(direccion: Vector2, delta: float) -> Vector2:
 
 	var avance := posicion_actual.distance_to(_ultima_posicion_seguro)
 	_ultima_posicion_seguro = posicion_actual
-	var umbral_progreso := maxf(move_speed * maxf(delta, 0.0) * FACTOR_PROGRESO_NPC, 0.05)
+	# El umbral sigue la velocidad real, no la velocidad máxima configurada.
+	# Así el frenado de llegada no se confunde con un atasco.
+	var velocidad_observada := maxf(creature.velocity.length(), move_speed * 0.1)
+	var umbral_progreso := maxf(
+		velocidad_observada * maxf(delta, 0.0) * FACTOR_PROGRESO_NPC,
+		0.01
+	)
 	if avance >= umbral_progreso:
 		_tiempo_sin_progreso = 0.0
 		_direccion_base_atasco = Vector2.ZERO
