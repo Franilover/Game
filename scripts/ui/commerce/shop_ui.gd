@@ -97,6 +97,8 @@ func _ready() -> void:
 	add_to_group("modal_ui")
 	_bloquear_jugador()
 	_construir_interfaz()
+	if not get_viewport().size_changed.is_connected(_ajustar_menu_al_viewport):
+		get_viewport().size_changed.connect(_ajustar_menu_al_viewport)
 	call_deferred("_ajustar_menu_al_viewport")
 	if is_instance_valid(_world_items) and not _world_items.catalogo_cargado.is_connected(_al_catalogo_cargado):
 		_world_items.catalogo_cargado.connect(_al_catalogo_cargado)
@@ -106,8 +108,26 @@ func _ready() -> void:
 
 
 func _ajustar_menu_al_viewport() -> void:
-	if is_instance_valid(_panel) and _panel.is_inside_tree():
-		MENU_LAYOUT.vigilar_panel_centrado(_panel, 16.0)
+	if not is_instance_valid(_panel) or not _panel.is_inside_tree():
+		return
+	var viewport_size := get_viewport_rect().size
+	var compacto := viewport_size.x < 600.0
+	_panel.custom_minimum_size = Vector2(
+		minf(620.0, maxf(280.0, viewport_size.x - 24.0)),
+		minf(420.0, maxf(260.0, viewport_size.y - 24.0))
+	)
+	var margen := _panel.get_child(0) as MarginContainer if _panel.get_child_count() > 0 else null
+	if is_instance_valid(margen):
+		var horizontal := 8 if compacto else 16
+		margen.add_theme_constant_override("margin_left", horizontal)
+		margen.add_theme_constant_override("margin_right", horizontal)
+		margen.add_theme_constant_override("margin_top", 8 if compacto else 12)
+		margen.add_theme_constant_override("margin_bottom", 8 if compacto else 12)
+	for boton_nombre in ["ShopTalkButton", "ShopCloseButton"]:
+		var boton := _panel.find_child(boton_nombre, true, false) as Button
+		if is_instance_valid(boton):
+			boton.custom_minimum_size = Vector2(76.0 if compacto else (104.0 if boton_nombre == "ShopTalkButton" else 92.0), 42.0 if compacto else 36.0)
+	MENU_LAYOUT.vigilar_panel_centrado(_panel, 12.0)
 
 
 func _bloquear_jugador() -> void:
@@ -268,25 +288,26 @@ func _actualizar_catalogo() -> void:
 
 
 func _crear_fila_producto(producto: Dictionary) -> void:
-	var fila := HBoxContainer.new()
+	var compacto := get_viewport_rect().size.x < 600.0
+	var fila: Control = VBoxContainer.new() if compacto else HBoxContainer.new()
 	fila.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	fila.add_theme_constant_override("separation", 10)
+	fila.add_theme_constant_override("separation", 5 if compacto else 10)
 	_lista.add_child(fila)
 
-	# Cada producto se presenta como un botón pixel art seleccionable.
-	# La compra conserva su botón independiente para evitar compras accidentales.
+	# En móvil el producto ocupa una fila completa y las acciones quedan debajo,
+	# evitando comprimir nombre, precio y compra en tres columnas estrechas.
 	var producto_boton := Button.new()
 	producto_boton.name = "ShopProductButton"
 	producto_boton.toggle_mode = true
 	producto_boton.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	producto_boton.custom_minimum_size = Vector2(0.0, 72.0)
+	producto_boton.custom_minimum_size = Vector2(0.0, 64.0 if compacto else 72.0)
 	producto_boton.text = str(producto.get("nombre", "Objeto"))
 	producto_boton.icon = ITEM_ICON_RESOLVER.obtener_icono(producto)
 	producto_boton.icon_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	producto_boton.expand_icon = true
 	producto_boton.alignment = HORIZONTAL_ALIGNMENT_LEFT
 	producto_boton.add_theme_font_size_override("font_size", 12)
-	producto_boton.tooltip_text = str(producto.get("descripcion", ""))
+	producto_boton.tooltip_text = ""
 	producto_boton.pressed.connect(func() -> void:
 		for otro in _lista.find_children("ShopProductButton", "Button", true, false):
 			if otro != producto_boton:
@@ -298,21 +319,27 @@ func _crear_fila_producto(producto: Dictionary) -> void:
 	fila.add_child(producto_boton)
 	PIXEL_UI_THEME.apply(producto_boton, false)
 
+	var acciones: Control = HBoxContainer.new() if compacto else fila
+	if compacto:
+		acciones.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		acciones.add_theme_constant_override("separation", 8)
+		fila.add_child(acciones)
 	var precio := Label.new()
 	precio.text = "¤ %d" % int(producto.get("precio_tienda", 1))
-	precio.custom_minimum_size = Vector2(84.0, 0.0)
+	precio.custom_minimum_size = Vector2(84.0 if not compacto else 0.0, 42.0)
+	precio.size_flags_horizontal = Control.SIZE_EXPAND_FILL if compacto else Control.SIZE_SHRINK_CENTER
 	precio.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	precio.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	fila.add_child(precio)
+	acciones.add_child(precio)
 
 	var comprar := Button.new()
 	comprar.name = "ShopBuyButton"
 	comprar.text = "Comprar"
-	comprar.custom_minimum_size = Vector2(104.0, 42.0)
+	comprar.custom_minimum_size = Vector2(104.0 if not compacto else 116.0, 44.0)
 	comprar.pressed.connect(func() -> void:
 		_comprar_producto(producto)
 	)
-	fila.add_child(comprar)
+	acciones.add_child(comprar)
 	PIXEL_UI_THEME.apply(comprar, false)
 
 
