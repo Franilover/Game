@@ -31,6 +31,14 @@ func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 
 
+static func validar_escena_exploracion(escena: Node3D) -> bool:
+	if not is_instance_valid(escena):
+		return false
+	var jugador := escena.get_node_or_null("Jugador") as Node3D
+	var camara := escena.get_node_or_null("Jugador/Camera3D") as Camera3D
+	return is_instance_valid(jugador) and is_instance_valid(camara)
+
+
 func iniciar() -> bool:
 	return iniciar_escena("res://scenes/world/first_person/exploracion_3d.tscn", "Desconocido 3D", false)
 
@@ -61,9 +69,7 @@ func iniciar_escena(ruta_escena: String, nombre_experiencia: String, volver_a_hi
 
 	# Validar el contrato de la experiencia antes de ocultar o suspender el mundo
 	# actual. Una escena incompleta no debe dejar al jugador sin cámara ni control.
-	var jugador_3d := nueva_escena.get_node_or_null("Jugador") as Node3D
-	var camara_3d := nueva_escena.get_node_or_null("Jugador/Camera3D") as Camera3D
-	if not is_instance_valid(jugador_3d) or not is_instance_valid(camara_3d):
+	if not validar_escena_exploracion(nueva_escena):
 		push_error(
 			"FirstPersonExplorationSession: '%s' debe contener Jugador (Node3D) y Jugador/Camera3D."
 			% ruta_escena
