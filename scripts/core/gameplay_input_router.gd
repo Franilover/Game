@@ -204,6 +204,10 @@ func _intentar_iniciar_consumo(mano: String, accion: String, boton: int = MOUSE_
 
 
 func _procesar_entrada_dones(event: InputEventKey) -> bool:
+	if event.pressed and not event.echo:
+		var codigo_dones := event.physical_keycode if event.physical_keycode != KEY_NONE else event.keycode
+		if codigo_dones in [KEY_1, KEY_2, KEY_3, KEY_R]:
+			return true
 	if not event.pressed or event.echo or esta_bloqueado():
 		return false
 	var dones := get_node_or_null("/root/DonesSystem")
