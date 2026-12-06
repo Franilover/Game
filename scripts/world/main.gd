@@ -31,10 +31,12 @@ var _creature_scene: PackedScene = null
 var _world_atmosphere: WorldAtmosphere = null
 @onready var _world_climate_visuals: WorldClimateVisuals = $UI/FogOverlay
 var _world_generator: WorldGenerator = null
+var _invasion_event_manager: KingdomInvasionEventManager = null
 @onready var _world_context: WorldContext = $Systems/WorldContext
 @onready var _world_items: GarliaWorldItems = $Systems/WorldItems
 const ZONE_MANAGER_SCRIPT = preload("res://scripts/world/zone_manager.gd")
 const NPC_SCHEDULE_SYSTEM_SCRIPT = preload("res://scripts/world/npc/npc_schedule_system.gd")
+const INVASION_EVENT_MANAGER_SCRIPT = preload("res://scripts/world/events/kingdom_invasion_event_manager.gd")
 const HABITANTES_LOCALES: Array[Dictionary] = [
 	{
 		"clave":"mara", "nombre":"Mara", "sprite":"Mara", "hogar":"vivienda_oeste_01",
@@ -2263,10 +2265,27 @@ func _configurar_admin() -> void:
 			_admin_player_editor,
 			_world_items
 	)
+	if not is_instance_valid(_invasion_event_manager):
+		_invasion_event_manager = INVASION_EVENT_MANAGER_SCRIPT.new() as KingdomInvasionEventManager
+		_invasion_event_manager.name = "KingdomInvasionEventManager"
+		add_child(_invasion_event_manager)
+		_invasion_event_manager.configurar(
+			_zone_manager,
+			_world_atmosphere,
+			_npc_schedule_system,
+			$Entities,
+			_player,
+			_inventory,
+			_combat_system,
+			_dialogue_system,
+			_world_context,
+			_world_items
+		)
 	var admin_tab := _inventory.get_node_or_null("Window/Margin/Column/Tabs/Admin") as AdminInventory
 	if admin_tab != null:
 		admin_tab.configurar_tiempo(_world_atmosphere)
 		admin_tab.configurar_aldeanos(RelationshipSystem, _zone_manager)
+		admin_tab.configurar_eventos_invasion(_invasion_event_manager)
 
 func _configurar_pantalla() -> void:
 	_registrar_diagnostico_ventana("antes de _configurar_pantalla")
