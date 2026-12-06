@@ -3212,6 +3212,9 @@ func _registrar_reunion_castillo_completada() -> void:
 		diario, clave_dia, clave, parejas
 	)
 	_vistas_por_dia["reunion_castillo"] = clave_dia
+	# El intervalo entre reuniones empieza al terminar la escena, no mientras
+	# los habitantes todavía están conversando.
+	_ultima_conversacion_reunion = _tiempo_sistema
 	if is_instance_valid(_game_state) and _game_state.has_method("guardar_conversaciones_npc"):
 		_game_state.call("guardar_conversaciones_npc", _progreso_parejas)
 	if _conversacion_activa.get("cinematica", false):
