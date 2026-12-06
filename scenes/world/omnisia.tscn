@@ -8,7 +8,7 @@
 script = ExtResource("1_route")
 
 [node name="PlayerSpawn" type="Marker2D" parent="."]
-position = Vector2(160, 224)
+position = Vector2(160, 0)
 
 [node name="Landmarks" type="Node2D" parent="."]
 
