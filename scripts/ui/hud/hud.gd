@@ -169,9 +169,12 @@ func aplicar_base_ui() -> void:
 		return
 	var modo := _modo_presentacion_override
 	if modo.is_empty():
-		var gestor := get_tree().get_first_node_in_group("zone_manager")
-		var tipo_zona := str(gestor.call("obtener_tipo_actual")) if is_instance_valid(gestor) and gestor.has_method("obtener_tipo_actual") else ""
-		modo = UI_BASE_SETTINGS.MODO_2D_LATERAL if tipo_zona == "expedicion:saltus" else UI_BASE_SETTINGS.MODO_2D_DIRECCIONES
+		if UI_BASE_SETTINGS.obtener_modo_activo() == UI_BASE_SETTINGS.MODO_3D_TERROR:
+			modo = UI_BASE_SETTINGS.MODO_3D_TERROR
+		else:
+			var gestor := get_tree().get_first_node_in_group("zone_manager")
+			var tipo_zona := str(gestor.call("obtener_tipo_actual")) if is_instance_valid(gestor) and gestor.has_method("obtener_tipo_actual") else ""
+			modo = UI_BASE_SETTINGS.MODO_2D_LATERAL if tipo_zona == "expedicion:saltus" else UI_BASE_SETTINGS.MODO_2D_DIRECCIONES
 	var perfil: Dictionary = UI_BASE_SETTINGS.obtener_perfil(modo)
 	for clave in _perfil_local_ui:
 		perfil[clave] = _perfil_local_ui[clave]
