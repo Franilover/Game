@@ -51,7 +51,7 @@ func _run() -> void:
 	) and valido
 	sin_jugador.free()
 
-	var sesion := SESSION_SCRIPT.new()
+	var sesion: Node = SESSION_SCRIPT.new()
 	valido = _comprobar(
 		sesion.has_signal("sesion_finalizada"),
 		"La sesión debe notificar a ZoneManager cuando libera la experiencia."
