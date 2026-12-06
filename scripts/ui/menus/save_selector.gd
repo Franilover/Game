@@ -32,6 +32,7 @@ var _aviso_carga: Label
 var _tween_carga: Tween
 var _tween_transicion: Tween
 var _transicion_en_curso: bool = false
+var _id_partida_en_carga: String = ""
 
 
 func _ready() -> void:
@@ -228,6 +229,7 @@ func _jugar_partida(id: String) -> void:
 	if id.is_empty() or _transicion_en_curso:
 		return
 	_transicion_en_curso = true
+	_id_partida_en_carga = id
 	_mostrar_transicion_partida()
 	# Garantiza que el indicador se dibuje antes de leer y preparar el save.
 	await get_tree().process_frame
@@ -281,26 +283,21 @@ func _mostrar_transicion_partida() -> void:
 
 	var tema := PIXEL_UI_THEME.current_theme().to_lower()
 	var titulo := Label.new()
+	titulo.text = _nombre_partida(_id_partida_en_carga)
 	titulo.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	titulo.add_theme_font_size_override("font_size", 24)
-	var texto_carga := "Cargando tu partida..."
 	match tema:
 		"omnisia":
-			titulo.text = "OMNISIA"
-			texto_carga = "Sincronizando el Eterium..."
 			oscurecer.color = Color(0.015, 0.055, 0.075, 0.48)
 		"froslia":
-			titulo.text = "FROSLIA"
-			texto_carga = "La escarcha está tomando forma..."
 			oscurecer.color = Color(0.035, 0.075, 0.11, 0.48)
 		_:
-			titulo.text = "GARLIA"
 			oscurecer.color = Color(0.055, 0.035, 0.02, 0.42)
 	contenido.add_child(titulo)
 
 	var detalle := Label.new()
 	detalle.name = "LoadingDetail"
-	detalle.text = texto_carga
+	detalle.text = "Cargando mundo..."
 	detalle.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	contenido.add_child(detalle)
 	PIXEL_UI_THEME.apply(overlay)
