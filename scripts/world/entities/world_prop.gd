@@ -543,6 +543,7 @@ func aplicar_estado_regenerable(estado_visible: bool, ruta_textura: String, perm
 func activar_como_proxy() -> void:
 	visible = true
 	_actualizar_estado_interaccion()
+	_configurar_colision_arbol()
 	_actualizar_profundidad()
 	queue_redraw()
 
@@ -555,6 +556,7 @@ func desactivar_como_proxy() -> void:
 	remove_from_group("world_cave")
 	remove_from_group("world_structure")
 	visible = false
+	_configurar_colision_arbol()
 
 
 func configurar_desde_game_data(datos_game: Dictionary) -> void:
