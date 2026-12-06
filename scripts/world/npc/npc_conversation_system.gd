@@ -41,6 +41,30 @@ static func es_conversacion_historia(conversacion: Dictionary) -> bool:
 static func es_conversacion_opcional(conversacion: Dictionary) -> bool:
 	return not es_conversacion_historia(conversacion)
 
+## Selecciona una reacción discreta según el vínculo real con el jugador.
+## La función es pura para poder probarla sin cargar una partida.
+static func seleccionar_reaccion_proximidad(
+	amistad: float,
+	afecto: float,
+	tension: float,
+	identidad: String,
+	esta_dasheando: bool = false
+) -> String:
+	if esta_dasheando:
+		return "sobresalto"
+	if tension >= 4.0 and amistad < 3.0 and afecto < 2.0:
+		return "evitar_mirada"
+	if amistad + afecto >= 8.0 and tension < 2.0:
+		return "asentir"
+	match identidad.strip_edges().to_lower():
+		"elian", "darven", "mara":
+			return "asentir" if amistad >= 2.0 or afecto >= 2.0 else "mirada_rapida"
+		"bruna", "saira", "narel":
+			return "mirada_rapida"
+		"ivo", "nima":
+			return "asentir" if afecto >= 3.0 else "mirada_rapida"
+	return "mirada_rapida"
+
 ## Ventanas opcionales de activación para una etapa de historia.
 ## Si no se declara una ventana, la historia conserva su activación por proximidad.
 static func cumple_activacion_historia(conversacion: Dictionary, tiempo: Dictionary) -> bool:
@@ -356,6 +380,8 @@ var _saludos_espontaneos: Dictionary = {}
 var _reacciones_evento_vistas: Dictionary = {}
 var _reacciones_jugador: Dictionary = {}
 var _temporizador_reaccion_jugador := 0.0
+var _posicion_jugador_reaccion_anterior := Vector2.ZERO
+var _tiene_posicion_jugador_reaccion := false
 
 
 func configurar(
@@ -1543,17 +1569,24 @@ func _procesar_reacciones_evento_comunitario(tipo_evento: String) -> void:
 ## La reacción es breve, individual y tiene enfriamiento propio por NPC.
 func _actualizar_reacciones_al_jugador(delta: float, jugador: Node2D, dialogo: Variant) -> void:
 	if not is_instance_valid(jugador) or not jugador.is_inside_tree():
+		_tiene_posicion_jugador_reaccion = false
 		return
 	if is_instance_valid(dialogo) and dialogo.esta_abierto():
+		_posicion_jugador_reaccion_anterior = jugador.global_position
+		_tiene_posicion_jugador_reaccion = true
 		return
 	_temporizador_reaccion_jugador += maxf(delta, 0.0)
 	if _temporizador_reaccion_jugador < 0.12:
 		return
 	_temporizador_reaccion_jugador = 0.0
 
-	# actualizar() recibe Node2D por contrato, pero el jugador real es
-	# CharacterBody2D. Consultar velocity sólo después de comprobar el tipo
-	# evita acceder a una propiedad inexistente si se reutiliza este servicio.
+	var posicion_actual := jugador.global_position
+	var posicion_anterior := posicion_actual
+	if _tiene_posicion_jugador_reaccion:
+		posicion_anterior = _posicion_jugador_reaccion_anterior
+	_posicion_jugador_reaccion_anterior = posicion_actual
+	_tiene_posicion_jugador_reaccion = true
+
 	var velocidad_jugador := 0.0
 	if jugador is CharacterBody2D:
 		velocidad_jugador = (jugador as CharacterBody2D).velocity.length()
@@ -1561,33 +1594,54 @@ func _actualizar_reacciones_al_jugador(delta: float, jugador: Node2D, dialogo: V
 	if jugador is Player:
 		estado_jugador = int((jugador as Player).state)
 	var esta_dasheando := estado_jugador == Player.State.DASH
-	# Caminar normalmente no provoca reacciones; correr o usar dash sí.
-	if not esta_dasheando and velocidad_jugador < 112.0:
+	var esta_corriendo := velocidad_jugador >= 112.0
+	var acercamiento_lento := velocidad_jugador >= 18.0 and not esta_corriendo and not esta_dasheando
+	if not esta_dasheando and not esta_corriendo and not acercamiento_lento:
 		return
 
-	var distancia_reaccion := 112.0 if esta_dasheando else 88.0
 	var npcs := _obtener_npcs_torres()
 	for npc in npcs:
 		if not _npc_puede_reaccionar_evento(npc):
 			continue
-		if npc.global_position.distance_to(jugador.global_position) > distancia_reaccion:
+		var distancia_actual := npc.global_position.distance_to(posicion_actual)
+		var distancia_anterior := npc.global_position.distance_to(posicion_anterior)
+		var reaccion_rapida := esta_dasheando or esta_corriendo
+		var se_acerca := acercamiento_lento and distancia_anterior - distancia_actual >= 1.5
+		var distancia_limite := 112.0 if esta_dasheando else (88.0 if esta_corriendo else 68.0)
+		if distancia_actual > distancia_limite or (not reaccion_rapida and not se_acerca):
 			continue
+
 		var id := npc.get_personaje_game_id().strip_edges()
 		if id.is_empty():
 			id = npc.get_nombre_visual().strip_edges().to_lower()
 		var ultimo := float(_reacciones_jugador.get(id, -1000.0))
-		if _tiempo_sistema - ultimo < 14.0:
+		var enfriamiento := 14.0 if reaccion_rapida else 28.0
+		if _tiempo_sistema - ultimo < enfriamiento:
 			continue
-		var gesto := "sobresalto" if esta_dasheando else "mirada_rapida"
-		# Cada habitante conserva un matiz reconocible sin alterar su personalidad
-		# ni inventar cambios de relación con el jugador.
-		if not esta_dasheando and posmod(hash(id), 3) == 0:
-			gesto = "sobresalto"
+
+		var amistad := 0.0
+		var afecto := 0.0
+		var tension := 0.0
+		if is_instance_valid(_relationship_system) and not id.is_empty():
+			var relacion := _relationship_system.obtener_relacion(id)
+			amistad = float(relacion.get("amistad", 0.0))
+			afecto = float(relacion.get("afecto", 0.0))
+			tension = float(relacion.get("tension", 0.0))
+		var gesto := seleccionar_reaccion_proximidad(
+			amistad, afecto, tension, npc.get_nombre_visual(), esta_dasheando
+		)
+		if npc.has_method("mirar_hacia"):
+			if gesto == "evitar_mirada":
+				npc.call("mirar_hacia", npc.global_position + (npc.global_position - posicion_actual))
+			else:
+				npc.call("mirar_hacia", posicion_actual)
 		if _iniciar_reaccion_visual(npc, gesto):
 			_reacciones_jugador[id] = _tiempo_sistema
 			if _reacciones_jugador.size() > 64:
 				_reacciones_jugador.clear()
 				_reacciones_jugador[id] = _tiempo_sistema
+			# Una sola reacción por pulso evita que la plaza responda en coro.
+			return
 
 
 func _npc_puede_reaccionar_evento(npc: Creature) -> bool:
@@ -1628,6 +1682,12 @@ func _iniciar_reaccion_visual(npc: Creature, gesto: String) -> bool:
 		"mirada_rapida":
 			tween.tween_property(sprite, "scale", escala_base * Vector2(1.035, 0.965), 0.12)
 			tween.tween_property(sprite, "scale", escala_base, 0.22)
+		"asentir":
+			tween.tween_property(sprite, "scale:y", escala_base.y * 0.965, 0.13)
+			tween.tween_property(sprite, "scale:y", escala_base.y, 0.16)
+		"evitar_mirada":
+			tween.tween_property(sprite, "scale", escala_base * Vector2(0.985, 1.015), 0.16)
+			tween.tween_property(sprite, "scale", escala_base, 0.20)
 		"aplaudir":
 			tween.tween_property(sprite, "scale", escala_base * Vector2(1.04, 0.96), 0.14)
 			tween.tween_property(sprite, "scale", escala_base, 0.14)
