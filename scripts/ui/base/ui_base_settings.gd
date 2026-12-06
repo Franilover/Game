@@ -56,7 +56,7 @@ static func obtener_perfil(modo: String, base: String = "") -> Dictionary:
 		"mostrar_vida": true,
 		"mostrar_eterium": true,
 		"mostrar_hora": modo != MODO_2D_LATERAL,
-		"mostrar_dinero": modo != MODO_2D_LATERAL,
+		"mostrar_dinero": false,
 		"mostrar_dash": true,
 		"mostrar_marcadores": true,
 	}
