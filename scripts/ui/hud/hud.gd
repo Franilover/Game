@@ -335,6 +335,23 @@ func _unhandled_input(event: InputEvent) -> void:
 			get_viewport().set_input_as_handled()
 
 
+func refresh_ui_theme() -> void:
+	PIXEL_UI_THEME.apply(self, true, true)
+	if is_instance_valid(interaction_prompt):
+		var interaction_style := PIXEL_UI_THEME.button_surface_style()
+		if interaction_style != null:
+			interaction_prompt.add_theme_stylebox_override("panel", interaction_style)
+	if is_instance_valid(_dash_recharge_indicator):
+		_dash_recharge_indicator.actualizar_texturas(
+			PIXEL_UI_THEME.theme_texture("bar_fill_stamina.png"),
+			PIXEL_UI_THEME.theme_texture("bar_frame.png")
+		)
+	if is_instance_valid(_clock_panel):
+		var clock_style := PIXEL_UI_THEME.button_surface_style()
+		if clock_style != null:
+			_clock_panel.add_theme_stylebox_override("panel", clock_style)
+
+
 func _preparar_barra_dash() -> void:
 	if not is_instance_valid(_stamina_bar_node):
 		return
