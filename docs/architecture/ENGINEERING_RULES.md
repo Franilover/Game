@@ -263,3 +263,19 @@ Las pruebas, plantillas y documentación respaldan la calidad del juego; no sust
 - Los métodos especiales de persistencia siguen perteneciendo a GameState o al repositorio de partidas correspondiente; el catálogo solo declara qué método se consulta o prepara.
 - Una historia nueva debe validar que sus escenas existen y que sus identificadores no están duplicados. El contrato automatizado es `tests/ui/test_story_catalog_contract.tscn`.
 - Esta convención no convierte todas las historias en el mismo tipo de juego: cada historia conserva sus escenas, presentación y reglas propias, reutilizando los sistemas compartidos disponibles.
+
+### Receta para incorporar una historia
+
+1. Crear sus escenas y recursos propios sin copiar los sistemas compartidos.
+2. Añadir una entrada a `HISTORIAS` en `story_catalog.gd`:
+   - `id`, `nombre`, `capitulo` y `descripcion`.
+   - `escena_inicio` obligatoria.
+   - `escena_reanudar` cuando la historia tenga un destino de reanudación distinto.
+   - `metodo_tiene_progreso` y `metodo_preparar_reanudacion` solo si necesita un repositorio/flujo de partida propio.
+   - `flag_inicio` si ZoneManager u otro runtime debe consumir una señal de inicio.
+   - `flag_completada` si la lista debe marcarla como revisitable al finalizar.
+3. Si se declara un método de GameState, implementarlo allí y conservarlo como autoridad del estado de partida.
+4. Ejecutar `tests/ui/test_story_catalog_contract.tscn`; el contrato comprueba IDs, escenas y métodos declarados.
+5. No modificar `story_hub.gd` para añadir la historia. Si requiere un flujo nuevo, primero definir un contrato reutilizable en el sistema responsable.
+
+El catálogo no almacena progreso ni reemplaza los repositorios de guardado. Solo declara cómo encontrar la escena y consultar/preparar el estado que ya posee el sistema responsable.
