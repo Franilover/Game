@@ -23,6 +23,20 @@ func _ready() -> void:
 		GameState.garumis_amigos_actualizados.connect(actualizar)
 	actualizar()
 	PIXEL_UI_THEME.apply(self, false)
+	_aplicar_marcos_garumis()
+
+
+func refresh_ui_theme() -> void:
+	PIXEL_UI_THEME.apply(self, false, true)
+	_aplicar_marcos_garumis()
+
+
+func _aplicar_marcos_garumis() -> void:
+	var estilo_marco: StyleBox = PIXEL_UI_THEME.slot_style(false)
+	if estilo_marco == null:
+		return
+	for nodo in find_children("GarumiSpriteFrame", "PanelContainer", true, false):
+		(nodo as PanelContainer).add_theme_stylebox_override("panel", estilo_marco)
 
 
 func _crear_interfaz() -> void:
@@ -150,6 +164,7 @@ func _agregar_fila(contenedor: GridContainer, registro: Dictionary, estado_regis
 	var sprite := _crear_sprite_fila(registro)
 	if sprite != null:
 		var marco_sprite := PanelContainer.new()
+		marco_sprite.name = "GarumiSpriteFrame"
 		marco_sprite.custom_minimum_size = Vector2(88, 88)
 		marco_sprite.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 		var estilo_marco: StyleBox = PIXEL_UI_THEME.slot_style(false)
