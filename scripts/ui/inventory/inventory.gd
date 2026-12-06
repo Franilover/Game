@@ -679,8 +679,7 @@ func _actualizar_admin_tab() -> void:
 	boton_admin.visible = mostrar
 	admin_tab.visible = mostrar
 	if mostrar:
-		# Las cuentas normales entran a la pestaña en modo Dones; AdminInventory
-		# oculta internamente las demás herramientas y conserva el editor para admins.
+		# El espacio administrativo se habilita únicamente con el rol Supabase.
 		admin_tab.abrir(jugador)
 
 
