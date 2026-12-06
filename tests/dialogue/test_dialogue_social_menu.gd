@@ -165,6 +165,20 @@ func _run() -> void:
 	dialogo._menu_social_actual = ""
 	if dialogo._obtener_tiempo_lectura_cierre() < DialogueSystemScript.TIEMPO_LECTURA_CIERRE_MINIMO:
 		errores.append("La última línea no conserva un tiempo mínimo de lectura.")
+	dialogo._abierto = true
+	dialogo._texto_completo = "Una frase final."
+	dialogo._indice_caracter = dialogo._texto_completo.length()
+	dialogo._indice_linea = 0
+	dialogo._lineas = [{"texto": dialogo._texto_completo}]
+	dialogo._selector_conversacion = PanelContainer.new()
+	dialogo.add_child(dialogo._selector_conversacion)
+	dialogo._selector_conversacion.visible = true
+	dialogo._avanzar()
+	if dialogo._indice_linea != 0 or not dialogo._abierto:
+		errores.append("La acción de teclado avanzó o cerró el diálogo detrás del selector de temas.")
+	dialogo._selector_conversacion.queue_free()
+	dialogo._selector_conversacion = null
+	dialogo._abierto = false
 	if DialoguePortraitResolverScript.buscar_npc_hablante(get_tree(), npc, "") != npc:
 		errores.append("El resolver de retratos no conserva la fuente para un hablante vacío.")
 	if DialoguePortraitResolverScript.buscar_npc_hablante(get_tree(), npc, "Mara") != npc:
