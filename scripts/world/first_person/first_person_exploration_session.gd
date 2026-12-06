@@ -1,6 +1,8 @@
 extends Node
 class_name FirstPersonExplorationSession
 
+signal sesion_finalizada(sesion: Node, vuelve_a_historias: bool)
+
 ## Mantiene vivo el runtime principal y sustituye temporalmente sólo su presentación.
 ## El Player 2D, el inventario, GameState y las interfaces siguen siendo los originales.
 
@@ -202,9 +204,15 @@ func salir() -> void:
 	_interaccion = null
 	_input_router = null
 	Events.notification_pushed.emit("Has regresado al lugar desde el que entraste.")
-	if _volver_menu_historia:
-		_volver_menu_historia = false
+	var volver_a_historias := _volver_menu_historia
+	_volver_menu_historia = false
+	sesion_finalizada.emit(self, volver_a_historias)
+	if volver_a_historias:
 		call_deferred("_volver_al_hub_historia")
+	else:
+		# ZoneManager libera su referencia al recibir la señal. Liberar también
+		# el nodo evita bloquear futuras entradas a otras experiencias 3D.
+		call_deferred("queue_free")
 
 
 func _volver_al_hub_historia() -> void:
