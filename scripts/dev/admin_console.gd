@@ -1,7 +1,6 @@
 extends CanvasLayer
 class_name AdminConsole
 
-signal admin_mode_activated
 
 func _garlia_debug() -> Node:
 	return Engine.get_main_loop().root.get_node_or_null("GarliaDebug")
@@ -831,12 +830,6 @@ func _ejecutar_comando(comando: String) -> void:
 		argumentos = comando.substr(separador + 1).strip_edges()
 
 	match nombre_comando:
-		"/admin":
-			if argumentos.is_empty():
-				_comando_admin()
-			else:
-				_agregar_linea("[color=#d88]/admin no acepta argumentos.[/color]")
-
 		"/help":
 			_comando_help()
 
@@ -857,7 +850,10 @@ func _ejecutar_comando(comando: String) -> void:
 				_comando_tp(argumentos)
 
 		"/player":
-			_comando_player(argumentos)
+			if GarliaAuth.es_admin():
+				_comando_player(argumentos)
+			else:
+				_agregar_linea("[color=#d88]Necesitas una cuenta autenticada con rol Admin en Supabase.[/color]")
 
 		_:
 			_agregar_linea(
@@ -868,30 +864,10 @@ func _ejecutar_comando(comando: String) -> void:
 			)
 
 
-func _comando_admin() -> void:
-	if not GarliaAuth.es_admin():
-		_agregar_linea("[color=#d88]Necesitas una cuenta con rol Admin para habilitar esta pestaña.[/color]")
-		return
-	admin_mode_activated.emit()
-	_agregar_linea("[color=#9c9]Panel administrativo habilitado. Ya puedes abrir la pestaña Admin del inventario.[/color]")
-
-
-func _puede_usar_capacidad(clave: String) -> bool:
-	var datos_variant: Variant = GameState.obtener_configuracion_personaje_admin()
-	if not datos_variant is Dictionary:
-		_agregar_linea("[color=#d88]Necesitas rol Admin para usar este comando.[/color]")
-		return false
-
-	var datos := datos_variant as Dictionary
-	if str(datos.get("rol", "explorador")).to_lower() != "admin":
-		_agregar_linea("[color=#d88]Necesitas rol Admin para usar este comando.[/color]")
-		return false
-
-	var capacidades_variant: Variant = datos.get("capacidades", [])
-	if capacidades_variant is Array and clave in (capacidades_variant as Array):
+func _puede_usar_capacidad(_clave: String) -> bool:
+	if GarliaAuth.es_admin():
 		return true
-
-	_agregar_linea("[color=#d88]Tu rol Admin no tiene la capacidad: " + clave + ".[/color]")
+	_agregar_linea("[color=#d88]Necesitas una cuenta autenticada con rol Admin en Supabase.[/color]")
 	return false
 
 
