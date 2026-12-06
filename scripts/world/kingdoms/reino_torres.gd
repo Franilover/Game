@@ -1587,9 +1587,7 @@ func _ubicar_npcs_del_edificio_en_interior(entrada: Dictionary) -> void:
 	# El castillo reúne a muchos más habitantes que una vivienda normal.
 	# Los distribuimos alrededor del perímetro, dejando libre el centro y las
 	# dos mesas para que puedan circular y conversar sin formar una pila.
-	# Las claves de rutina y los IDs de puerta no siempre tienen el mismo
-	# nombre (por ejemplo, casa_elian -> casa_oriente_a).
-	var ubicacion_rutina_esperada := str(UBICACION_RUTINA_POR_ENTRADA.get(entrada_id, ""))
+	# Sólo los NPC que ya alcanzaron el umbral pueden materializarse aquí.
 	var indice := 0
 	for npc in get_tree().get_nodes_in_group("torres_game_npc"):
 		if not is_instance_valid(npc) or not npc is Node2D:
