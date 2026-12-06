@@ -38,6 +38,12 @@ func _ready() -> void:
 	_actualizar()
 
 
+func refresh_ui_theme() -> void:
+	PIXEL_UI_THEME.apply(self, true, true)
+	_preparar_slots()
+	_actualizar_seleccion()
+
+
 func _unhandled_input(
 	event: InputEvent
 ) -> void:
