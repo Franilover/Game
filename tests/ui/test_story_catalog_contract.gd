@@ -1,6 +1,7 @@
 extends Node
 
 const STORY_CATALOG: Script = preload("res://scripts/ui/story/story_catalog.gd")
+const STORY_HUB: Script = preload("res://scripts/ui/story/story_hub.gd")
 
 
 class MockGameState:
@@ -73,6 +74,18 @@ func _run() -> void:
 	valido = _comprobar(
 		str(reserva.get("metodo_preparar_reanudacion", "")) == "preparar_historia_reserva_carmesi",
 		"Reserva Carmesí perdió su preparación de reanudación."
+	) and valido
+
+	var flags_rollback := {"historia_bosque_iniciar": false, "otro_flag": "conservar"}
+	STORY_HUB._restaurar_flag_inicio(flags_rollback, "historia_bosque_iniciar", true, false)
+	valido = _comprobar(
+		flags_rollback.get("historia_bosque_iniciar", true) == false,
+		"Un fallo al abrir una historia debe restaurar el valor previo del flag."
+	) and valido
+	STORY_HUB._restaurar_flag_inicio(flags_rollback, "flag_temporal", false, null)
+	valido = _comprobar(
+		not flags_rollback.has("flag_temporal") and flags_rollback.get("otro_flag") == "conservar",
+		"El rollback debe borrar solo el flag temporal creado por el intento fallido."
 	) and valido
 
 	var bosque: Dictionary = STORY_CATALOG.obtener_historia("bosque_que_escucha")
