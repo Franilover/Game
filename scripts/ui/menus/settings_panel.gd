@@ -300,13 +300,15 @@ func _obtener_audio_settings() -> Node:
 
 
 func _agregar_control_volumen(contenedor: VBoxContainer, titulo: String, bus: String) -> void:
+	var compacto := get_viewport_rect().size.x < 560.0
 	var fila := HBoxContainer.new()
-	fila.add_theme_constant_override("separation", 10)
+	fila.add_theme_constant_override("separation", 6 if compacto else 10)
+	fila.custom_minimum_size.y = 40.0 if DisplayServer.is_touchscreen_available() else 32.0
 	contenedor.add_child(fila)
 
 	var etiqueta := Label.new()
 	etiqueta.text = titulo
-	etiqueta.custom_minimum_size.x = 150.0 if get_viewport_rect().size.x >= 560.0 else 96.0
+	etiqueta.custom_minimum_size.x = 150.0 if not compacto else 76.0
 	etiqueta.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	etiqueta.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	fila.add_child(etiqueta)
@@ -316,13 +318,13 @@ func _agregar_control_volumen(contenedor: VBoxContainer, titulo: String, bus: St
 	deslizador.max_value = 100.0
 	deslizador.step = 1.0
 	deslizador.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	deslizador.custom_minimum_size.x = 160.0 if get_viewport_rect().size.x >= 560.0 else 70.0
+	deslizador.custom_minimum_size = Vector2(160.0, 32.0) if not compacto else Vector2(64.0, 36.0)
 	var audio_settings := _obtener_audio_settings()
 	deslizador.value = float(audio_settings.call("obtener_volumen", bus)) * 100.0 if audio_settings != null else 100.0
 	fila.add_child(deslizador)
 
 	var porcentaje := Label.new()
-	porcentaje.custom_minimum_size.x = 36 if get_viewport_rect().size.x < 560.0 else 42
+	porcentaje.custom_minimum_size.x = 32 if compacto else 42
 	porcentaje.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	porcentaje.text = str(roundi(deslizador.value)) + "%"
 	fila.add_child(porcentaje)
