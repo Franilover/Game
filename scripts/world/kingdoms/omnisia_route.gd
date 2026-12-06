@@ -88,10 +88,15 @@ func construir_ruta() -> void:
 
 func _construir_barrio_abandonado() -> void:
 	# Fachadas reutilizadas del arte de Torres, apagadas y desgastadas.
-	crear_edificio_abandonado("CasaNorte_01", Vector2(260, -220), 2.15, Color(0.57, 0.55, 0.52, 1.0))
-	crear_edificio_abandonado("CasaNorte_02", Vector2(610, -225), 2.05, Color(0.52, 0.52, 0.50, 1.0))
-	crear_edificio_abandonado("CasaSur_01", Vector2(390, 220), 2.2, Color(0.60, 0.56, 0.51, 1.0))
-	crear_edificio_abandonado("CasaSur_02", Vector2(790, 220), 2.0, Color(0.53, 0.54, 0.52, 1.0))
+	crear_edificio_abandonado("CasaNorte_01", Vector2(260, -220), 3.0, Color(0.57, 0.55, 0.52, 1.0))
+	crear_edificio_abandonado("CasaNorte_02", Vector2(610, -225), 3.0, Color(0.52, 0.52, 0.50, 1.0))
+	crear_edificio_abandonado("CasaSur_01", Vector2(390, 220), 3.1, Color(0.60, 0.56, 0.51, 1.0))
+	crear_edificio_abandonado("CasaSur_02", Vector2(790, 220), 3.0, Color(0.53, 0.54, 0.52, 1.0))
+
+	# Fachadas derruidas con el sprite específico de Omnisia.
+	crear_edificio_roto("EdificioRoto_Norte_01", Vector2(900, -225), 3.2)
+	crear_edificio_roto("EdificioRoto_Sur_01", Vector2(650, 235), 3.0, Color(0.62, 0.59, 0.54, 1.0))
+	crear_edificio_roto("EdificioRoto_Plaza_01", Vector2(1450, 210), 3.2, Color(0.66, 0.62, 0.56, 1.0))
 
 	# El sprite Base.png funciona como módulo de mampostería para muros rotos,
 	# esquinas y restos de fachadas; los huecos dibujan derrumbes irregulares.
