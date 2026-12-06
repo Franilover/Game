@@ -166,6 +166,10 @@ func iniciar_invasion(especie: String, cantidad: int = 3, automatica: bool = fal
 		var separacion := Vector2(float(indice % 3) * 24.0, float(indice / 3) * 24.0)
 		criatura.global_position = punto_entrada + separacion
 		_criaturas_evento.append(criatura)
+		if nombre.to_lower() == "flaxis" and _jugador is Node2D:
+			var ia_entrada := criatura.get_node_or_null("AIController") as CreatureAI
+			if is_instance_valid(ia_entrada):
+				ia_entrada.iniciar_entrada_invasion_aerea(_jugador as Node2D)
 	if _criaturas_evento.is_empty():
 		_especie_actual = ""
 		return {"ok": false, "mensaje": "No se pudo materializar ninguna criatura."}
