@@ -431,6 +431,16 @@ func _iniciar_aventura(destino: String) -> void:
 		return
 	_viaje_admin_en_curso = true
 
+	# Salir de una expedición o sesión 3D previa antes de capturar el retorno.
+	# Así no se deja al jugador 2D oculto ni se intenta recargar una expedición
+	# como si fuera una zona base.
+	if _zone_manager.has_method("normalizar_origen_aventura_admin"):
+		var origen_normalizado: bool = await _zone_manager.call("normalizar_origen_aventura_admin")
+		if not origen_normalizado:
+			_estado_aventuras_admin.text = "No se pudo preparar la zona actual para el viaje."
+			_viaje_admin_en_curso = false
+			return
+
 	# Capturar primero el origen. Si falla, el panel permanece abierto y el
 	# administrador puede leer el motivo sin perder el contexto.
 	if not _zone_manager.has_method("preparar_retorno_aventura_admin") or not bool(_zone_manager.call("preparar_retorno_aventura_admin")):
