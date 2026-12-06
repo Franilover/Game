@@ -71,18 +71,20 @@ func _run() -> void:
 
 	npc_b.global_position = npc_a.global_position + Vector2(18.0, 0.0)
 
-	# La corrección final sólo desplaza parejas realmente superpuestas.
+	# El planificador no debe separar NPC escribiendo sus posiciones:
+	# incluso una corrección corta se percibe como un salto. La cesión de paso
+	# se prueba arriba en CreatureMovement, durante el desplazamiento real.
 	npc_a.set_physics_process(false)
 	npc_b.set_physics_process(false)
 	npc_a.velocity = Vector2.ZERO
 	npc_b.velocity = Vector2.ZERO
 	npc_a.global_position = Vector2(200.0, 200.0)
 	npc_b.global_position = Vector2(210.0, 200.0)
+	var posicion_a_antes := npc_a.global_position
+	var posicion_b_antes := npc_b.global_position
 	agenda._separar_npcs_superpuestos()
-	var distancia_corregida := npc_a.global_position.distance_to(npc_b.global_position)
-	var distancia_minima_esperada := NPCScheduleScript.RADIO_COLISION_NPC * 2.0
-	if distancia_corregida < distancia_minima_esperada - 0.01:
-		errores.append("La corrección final no separó dos NPC superpuestos.")
+	if npc_a.global_position != posicion_a_antes or npc_b.global_position != posicion_b_antes:
+		errores.append("El planificador teletransportó NPC para corregir una superposición.")
 	npc_a.global_position = Vector2.ZERO
 	npc_b.global_position = Vector2(18.0, 0.0)
 
