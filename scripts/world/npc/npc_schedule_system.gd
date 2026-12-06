@@ -167,6 +167,38 @@ static func obtener_espera_reintento_ruta_ms(intentos: int, identidad: String = 
 	var desfase := posmod(hash(identidad + "|ruta|" + str(intentos)), 601)
 	return esperas[indice] + desfase
 
+## Los encuentros sociales pueden esperar un obstáculo temporal, pero no deben
+## reservar indefinidamente a la otra persona si el trayecto es imposible.
+static func obtener_espera_reintento_social_ms(intentos: int, identidad: String = "") -> int:
+	var esperas: Array[int] = [1800, 3600, 6000, 9000]
+	var indice := clampi(intentos - 1, 0, esperas.size() - 1)
+	var desfase := posmod(hash(identidad + "|social|" + str(intentos)), 701)
+	return esperas[indice] + desfase
+
+
+func _programar_reintento_objetivo_social(npc: Creature, ahora_ms: int) -> bool:
+	if not is_instance_valid(npc):
+		return false
+	var intentos := int(npc.get_meta("npc_objetivo_social_intentos_ruta", 0)) + 1
+	npc.set_meta("npc_objetivo_social_intentos_ruta", intentos)
+	var identidad := npc.get_personaje_game_id().strip_edges()
+	if identidad.is_empty():
+		identidad = npc.get_nombre_visual().strip_edges().to_lower()
+	npc.set_meta(
+		"npc_objetivo_social_reintento_ms",
+		ahora_ms + obtener_espera_reintento_social_ms(intentos, identidad)
+	)
+	npc.set_meta("npc_objetivo_social_ruta_fallida", true)
+	return intentos < 5
+
+
+func _limpiar_reintento_objetivo_social(npc: Creature) -> void:
+	if not is_instance_valid(npc):
+		return
+	npc.remove_meta("npc_objetivo_social_intentos_ruta")
+	npc.remove_meta("npc_objetivo_social_reintento_ms")
+	npc.set_meta("npc_objetivo_social_ruta_fallida", false)
+
 
 func _programar_reintento_ruta(npc: Creature, ahora_ms: int, firma: String) -> void:
 	if not is_instance_valid(npc):
@@ -2542,6 +2574,10 @@ func _actualizar_objetivo_social_npc(npc: Creature, delta: float, minutos: int) 
 		_cancelar_objetivo_social_npc(npc, mind, personaje_id)
 		return false
 	var distancia := npc.global_position.distance_to(pareja_actual.global_position)
+	var ahora_ms := Time.get_ticks_msec()
+	var reintento_social_ms := int(npc.get_meta("npc_objetivo_social_reintento_ms", 0))
+	if npc.get_meta("npc_objetivo_social_ruta_fallida", false) == true and ahora_ms < reintento_social_ms:
+		return true
 	if movimiento.rutina_terminada():
 		npc.set_meta("rutina_en_transito", false)
 		npc.set_meta("npc_objetivo_social_en_curso", false)
@@ -2554,28 +2590,38 @@ func _actualizar_objetivo_social_npc(npc: Creature, delta: float, minutos: int) 
 			var posicion_guardada: Vector2 = posicion_guardada_variant if posicion_guardada_variant is Vector2 else npc.global_position
 			var ultimo_progreso_ms := int(npc.get_meta("npc_objetivo_social_ultimo_progreso_ms", ahora_ms))
 			if npc.global_position.distance_to(posicion_guardada) >= 8.0:
+				_limpiar_reintento_objetivo_social(npc)
 				npc.set_meta("npc_objetivo_social_ultima_posicion", npc.global_position)
 				npc.set_meta("npc_objetivo_social_ultimo_progreso_ms", ahora_ms)
 			elif ruta_sin_progreso(npc.global_position, posicion_guardada, ahora_ms, ultimo_progreso_ms):
 				# La vigilancia de rutinas normales no se ejecuta mientras el
 				# objetivo social tiene prioridad. Recalcular aquí evita que un
 				# encuentro quede reservado indefinidamente ante un obstáculo.
-				var ruta_recalculada := _crear_ruta(
-					npc.global_position,
-					_obtener_punto_encuentro_social(npc, pareja_actual)
-				)
+				var punto_recalculado := _obtener_punto_encuentro_social(npc, pareja_actual)
+				var ruta_recalculada := _crear_ruta(npc.global_position, punto_recalculado) if punto_recalculado.is_finite() else PackedVector2Array()
 				if ruta_recalculada.is_empty():
-					_cancelar_objetivo_social_npc(npc, mind, personaje_id)
-					return false
+					if not _programar_reintento_objetivo_social(npc, ahora_ms):
+						_cancelar_objetivo_social_npc(npc, mind, personaje_id)
+						return false
+					npc.set_meta("rutina_en_transito", false)
+					npc.set_meta("npc_objetivo_social_en_curso", false)
+					return true
+				_limpiar_reintento_objetivo_social(npc)
 				movimiento.establecer_ruta(ruta_recalculada)
+				npc.set_meta("rutina_en_transito", true)
 				npc.set_meta("npc_objetivo_social_en_curso", true)
 				npc.set_meta("npc_objetivo_social_ultima_posicion", npc.global_position)
 				npc.set_meta("npc_objetivo_social_ultimo_progreso_ms", ahora_ms)
 			return true
-		var ruta := _crear_ruta(npc.global_position, _obtener_punto_encuentro_social(npc, pareja_actual))
+		var punto_encuentro := _obtener_punto_encuentro_social(npc, pareja_actual)
+		var ruta := _crear_ruta(npc.global_position, punto_encuentro) if punto_encuentro.is_finite() else PackedVector2Array()
 		if ruta.is_empty():
-			_cancelar_objetivo_social_npc(npc, mind, personaje_id)
-			return false
+			if not _programar_reintento_objetivo_social(npc, ahora_ms):
+				_cancelar_objetivo_social_npc(npc, mind, personaje_id)
+				return false
+			npc.set_meta("rutina_en_transito", false)
+			return true
+		_limpiar_reintento_objetivo_social(npc)
 		npc.set_meta("rutina_en_transito", true)
 		npc.set_meta("npc_objetivo_social_en_curso", true)
 		npc.set_meta("npc_objetivo_social_ultima_posicion", npc.global_position)
@@ -2963,7 +3009,7 @@ func _obtener_punto_encuentro_social(npc: Creature, pareja: Creature) -> Vector2
 		var ruta := _crear_ruta(npc.global_position, punto)
 		if not ruta.is_empty():
 			return punto
-	return pareja.global_position
+	return Vector2(INF, INF)
 
 
 func _buscar_npc_por_id_social(personaje_id: String) -> Creature:
@@ -3068,6 +3114,7 @@ func _finalizar_objetivo_social_npc(
 	npc.remove_meta("npc_objetivo_social_en_curso")
 	npc.remove_meta("npc_objetivo_social_ultima_posicion")
 	npc.remove_meta("npc_objetivo_social_ultimo_progreso_ms")
+	_limpiar_reintento_objetivo_social(npc)
 	npc.set_meta("rutina_en_transito", false)
 	npc.set_meta("rutina_firma", "")
 	npc.set_meta("npc_social_siguiente_intento", _clave_fecha_actual())
