@@ -13,6 +13,13 @@ func _run() -> void:
 	add_child(bosque)
 	await get_tree().process_frame
 
+	var entorno := bosque.get_node_or_null("WorldEnvironment") as WorldEnvironment
+	valido = _comprobar(
+		is_instance_valid(entorno) and is_instance_valid(entorno.environment)
+		and entorno.environment.fog_enabled and entorno.environment.fog_depth_enabled
+		and entorno.environment.fog_depth_end <= 18.0,
+		"La historia debe limitar la visibilidad con niebla de profundidad."
+	) and valido
 	var arboleda := bosque.get_node_or_null("Arboleda") as Node3D
 	valido = _comprobar(is_instance_valid(arboleda), "La historia debe contener Arboleda.") and valido
 	if not is_instance_valid(arboleda):
