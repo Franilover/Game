@@ -172,6 +172,11 @@ func _al_mundo_remoto(
 		mundo_remoto
 	)
 
+	# El catálogo social se reconcilia antes de cualquier salida temprana.
+	# La firma del snapshot puede coincidir con la del mundo local aunque los
+	# índices de personajes se hayan inicializado desde un cache parcial.
+	_actualizar_rutinas_personajes_game_en_vivo(mundo_remoto)
+
 	# Siempre guardamos una versión remota nueva para que
 	# el siguiente arranque pueda usarla incluso offline.
 	if firma != _firma_actual:
@@ -193,12 +198,6 @@ func _al_mundo_remoto(
 		# modo, un cache antiguo con ia_config={} deja mudas sus habilidades.
 		if _partida_activa():
 			_actualizar_configuracion_ia_en_vivo(mundo_remoto)
-
-		# El catálogo de habitantes también alimenta las interfaces de Admin
-		# y Relaciones. Debe sincronizarse aunque la actualización del mundo
-		# esté bloqueada por una transición o la escena no sea el mapa 2D.
-		# El método valida el snapshot completo antes de aceptar altas y bajas.
-		_actualizar_rutinas_personajes_game_en_vivo(mundo_remoto)
 
 		_mundo_pendiente = mundo_remoto.duplicate(true)
 
@@ -292,55 +291,46 @@ func _actualizar_rutinas_personajes_game_en_vivo(mundo_remoto: Dictionary) -> vo
 			return
 		personajes_remotos[personaje_id] = personaje_remoto
 
-	var indices_actuales: Dictionary = {}
-	for indice in range(_personajes_game.size()):
-		var id_actual := str(_personajes_game[indice].get("id", "")).strip_edges()
+	var actuales_por_id: Dictionary = {}
+	for personaje_actual in _personajes_game:
+		var id_actual := str(personaje_actual.get("id", "")).strip_edges()
 		if not id_actual.is_empty():
-			indices_actuales[id_actual] = indice
+			actuales_por_id[id_actual] = personaje_actual
 
 	var personajes_actualizados: Array[Dictionary] = []
 	var cambio := personajes_remotos.size() != _personajes_game.size()
-	# El snapshot es la lista completa de personajes. Conservamos los campos
-	# locales ya cargados de cada registro, pero aceptamos altas y bajas y
-	# sincronizamos los horarios/ubicaciones que sí se actualizan en caliente.
+	var cantidad_omnisia := 0
+
+	# Reconstruir desde la lista completa remota evita depender de que el
+	# snapshot tenga una firma distinta para reparar un índice parcial.
+	# Los campos locales no publicados por el snapshot se conservan.
 	for personaje_id_variant in personajes_remotos.keys():
 		var personaje_id := str(personaje_id_variant)
 		var personaje_remoto: Dictionary = personajes_remotos[personaje_id]
-		if not indices_actuales.has(personaje_id):
-			personajes_actualizados.append(personaje_remoto.duplicate(true))
+		var personaje_actual: Dictionary = {}
+		if actuales_por_id.has(personaje_id):
+			personaje_actual = (actuales_por_id[personaje_id] as Dictionary).duplicate(true)
+		var combinado := personaje_actual.duplicate(true)
+		combinado.merge(personaje_remoto, true)
+		if personaje_actual.is_empty() or JSON.stringify(combinado) != JSON.stringify(personaje_actual):
 			cambio = true
-			continue
-
-		var indice := int(indices_actuales[personaje_id])
-		var personaje_actual := _personajes_game[indice].duplicate(true)
-		var rutinas_remotas_variant: Variant = personaje_remoto.get("rutinas", [])
-		var rutinas_remotas: Array = rutinas_remotas_variant.duplicate(true) if rutinas_remotas_variant is Array else []
-		var rutinas_actuales_variant: Variant = personaje_actual.get("rutinas", [])
-		var rutinas_actuales: Array = rutinas_actuales_variant if rutinas_actuales_variant is Array else []
-		var ubicacion_remota := str(personaje_remoto.get("ubicacion_clave", personaje_actual.get("ubicacion_clave", "")))
-		var reino_remoto := str(personaje_remoto.get("reino_clave", personaje_actual.get("reino_clave", "")))
-		var reino_game_id_remoto := str(personaje_remoto.get("reino_game_id", personaje_actual.get("reino_game_id", "")))
-		if (
-			rutinas_actuales != rutinas_remotas
-			or str(personaje_actual.get("ubicacion_clave", "")) != ubicacion_remota
-			or str(personaje_actual.get("reino_clave", "")) != reino_remoto
-			or str(personaje_actual.get("reino_game_id", "")) != reino_game_id_remoto
-		):
-			personaje_actual["rutinas"] = rutinas_remotas
-			personaje_actual["ubicacion_clave"] = ubicacion_remota
-			personaje_actual["reino_clave"] = reino_remoto
-			personaje_actual["reino_game_id"] = reino_game_id_remoto
-			cambio = true
-		personajes_actualizados.append(personaje_actual)
+		personajes_actualizados.append(combinado)
+		if str(combinado.get("reino_game_id", "")).strip_edges() == "c32fb9f8-a9bf-4fbf-ad91-3aa851c96c5a":
+			cantidad_omnisia += 1
 
 	if not cambio:
 		return
 
 	_personajes_game = personajes_actualizados
 	mundo["personajes_game"] = _personajes_game.duplicate(true)
-	print("WorldData: catálogo de personajes sincronizado en vivo → ", _personajes_game.size(), " habitantes.")
+	print(
+		"WorldData: catálogo de personajes reconciliado → ",
+		_personajes_game.size(),
+		" habitantes; Omnisia = ",
+		cantidad_omnisia,
+		"."
+	)
 	mundo_actualizado.emit()
-
 
 func _recopilar_configuraciones_ia(valor: Variant, salida: Dictionary) -> void:
 	if valor is Dictionary:
