@@ -2,15 +2,15 @@
 
 importer="texture"
 type="CompressedTexture2D"
-path="res://.godot/imported/Ellan_Caminando_Frente.png.png-95507144b87e3aff6dedf114901f1201.ctex"
+path="res://.godot/imported/Ellan_Caminando_Frente.png-95507144b87e3aff6dedf114901f1201.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/art/kingdom/Torres/Personajes/animaciones/Ellan_Caminando_Frente.png.png"
-dest_files=["res://.godot/imported/Ellan_Caminando_Frente.png.png-95507144b87e3aff6dedf114901f1201.ctex"]
+source_file="res://assets/art/kingdom/Torres/Personajes/animaciones/Ellan_Caminando_Frente.png"
+dest_files=["res://.godot/imported/Ellan_Caminando_Frente.png-95507144b87e3aff6dedf114901f1201.ctex"]
 
 [params]
 
