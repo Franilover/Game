@@ -439,6 +439,7 @@ func _probar_animacion_lateral_saltus() -> bool:
 	controlador.actualizar_estado(0, Vector2.DOWN)
 	controlador.actualizar_animacion_frontal(0.0, 0, Vector2.DOWN)
 	var capas_restauradas := capa.visible
+	print("SaltusAnimationChecks: avanzo=", avanzo, " detuvo=", detuvo, " caida_frontal=", caida_frontal, " caida_izquierda=", caida_izquierda, " caida_derecha=", caida_derecha, " recupero_capas=", recupero_capas, " capas_ocultas=", capas_ocultas, " estela=", estela_creada, " capas_restauradas=", capas_restauradas)
 	visual.queue_free()
 	return avanzo and detuvo and caida_frontal and caida_izquierda and caida_derecha and recupero_capas and capas_ocultas and estela_creada and capas_restauradas
 
