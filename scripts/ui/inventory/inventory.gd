@@ -5,11 +5,11 @@ const PIXEL_UI_THEME = preload("res://scripts/ui/pixel_ui_theme.gd")
 const MENU_LAYOUT = preload("res://scripts/ui/menu_layout.gd")
 const MENU_MOTION = preload("res://scripts/ui/menu_motion.gd")
 
-const ICONOS_DATOS_VISUALES: Dictionary = {
-	"slot_life": preload("res://assets/art/UI/Menus/slot_life.png"),
-	"slot_damage": preload("res://assets/art/UI/Menus/slot_damage.png"),
-	"slot_area": preload("res://assets/art/UI/Menus/slot_area.png"),
-	"slot_eterium": preload("res://assets/art/UI/Menus/slot_eterium.png")
+var ICONOS_DATOS_VISUALES: Dictionary = {
+	"slot_life": PIXEL_UI_THEME.theme_texture("slot_life.png"),
+	"slot_damage": PIXEL_UI_THEME.theme_texture("slot_damage.png"),
+	"slot_area": PIXEL_UI_THEME.theme_texture("slot_area.png"),
+	"slot_eterium": PIXEL_UI_THEME.theme_texture("slot_eterium.png")
 }
 
 const SLOT_SCENE: PackedScene = preload(
