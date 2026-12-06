@@ -409,6 +409,26 @@ func _reintentar_recetas(mensaje: String) -> void:
 		cargar_recetas()
 
 
+## Sólo devuelve recetas cuyo metadata declara explícitamente edificio y actividad.
+## No deduce recetas por nombre/categoría ni inventa equivalencias de canon.
+func buscar_receta_para_actividad(edificio_id: String, actividad_clave: String) -> Dictionary:
+	var edificio := edificio_id.strip_edges().to_lower()
+	var actividad := actividad_clave.strip_edges().to_lower()
+	if edificio.is_empty() or actividad.is_empty() or not recetas_disponibles:
+		return {}
+	for receta in recetas:
+		var propiedades_variant: Variant = receta.get("propiedades", {})
+		if not propiedades_variant is Dictionary:
+			continue
+		var propiedades := propiedades_variant as Dictionary
+		if str(propiedades.get("edificio_id", "")).strip_edges().to_lower() != edificio:
+			continue
+		if str(propiedades.get("actividad_clave", "")).strip_edges().to_lower() != actividad:
+			continue
+		return receta.duplicate(true)
+	return {}
+
+
 func obtener_recetas() -> Array[Dictionary]:
 	return recetas.duplicate(true)
 
