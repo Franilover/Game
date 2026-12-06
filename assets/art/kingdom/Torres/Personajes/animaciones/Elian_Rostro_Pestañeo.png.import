@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://ulic0aqa0mkp"
-path="res://.godot/imported/panel_background.png-cff0b622467a8cc7264a313aa774e072.ctex"
+uid="uid://bdj5sg77sb8aj"
+path="res://.godot/imported/Elian_Rostro_Pestañeo.png-7fa31c33112263c36556246d56d7d491.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/art/UI/Menus/panel_background.png"
-dest_files=["res://.godot/imported/panel_background.png-cff0b622467a8cc7264a313aa774e072.ctex"]
+source_file="res://assets/art/kingdom/Torres/Personajes/animaciones/Elian_Rostro_Pestañeo.png"
+dest_files=["res://.godot/imported/Elian_Rostro_Pestañeo.png-7fa31c33112263c36556246d56d7d491.ctex"]
 
 [params]
 
