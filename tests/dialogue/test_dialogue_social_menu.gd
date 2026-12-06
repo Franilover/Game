@@ -146,6 +146,7 @@ func _run() -> void:
 
 	# La resolución de hablantes conserva la prioridad del NPC que inició el diálogo.
 	npc.nombre_individual = "Mara"
+	dialogo._fuente = npc
 	var respuesta_social_mara := dialogo._resolver_respuesta_npc(
 		{"respuesta_variantes_personalidad": {}, "respuesta_variantes_relacion": {}},
 		"Podemos quedarnos aquí. No hay ninguna prisa."
@@ -281,8 +282,11 @@ func _run() -> void:
 	dialogo_prueba_cierre._acciones.clear()
 	dialogo_prueba_cierre._abierto = true
 	dialogo_prueba_cierre._actualizar_boton_accion()
-	if dialogo_prueba_cierre.esta_abierto() or boton_cierre_prueba.visible:
-		errores.append("Una conversación sin despedida ni opciones no se cerró automáticamente.")
+	if not dialogo_prueba_cierre.esta_abierto() or boton_cierre_prueba.visible:
+		errores.append("La última frase se cerró antes de dar tiempo para leerla.")
+	dialogo_prueba_cierre._process(dialogo_prueba_cierre._obtener_tiempo_lectura_cierre() + 0.1)
+	if dialogo_prueba_cierre.esta_abierto():
+		errores.append("Una conversación sin despedida ni opciones no se cerró al terminar su tiempo de lectura.")
 	# Una acción desconocida o fallida no puede dejar el diálogo bloqueado.
 	var accion_desconocida: Array[Dictionary] = [{"tipo": "accion_no_registrada"}]
 	dialogo_prueba_cierre._acciones = accion_desconocida
