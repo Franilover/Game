@@ -26,7 +26,7 @@ func _ready() -> void:
 		errores.append("Las claves con extensión PNG deben resolver la misma hoja frontal.")
 	if CREATURE_SCRIPT.obtener_ruta_spritesheet_npc("Ellan.png", "down") != CREATURE_SCRIPT.obtener_ruta_spritesheet_npc("Elian", "down"):
 		errores.append("El alias Ellan debe resolver la hoja frontal de Elian.")
-	for personaje in ["Bruna", "Darven", "Elian", "Liam", "Narel", "Saira"]:
+	for personaje in ["Bruna", "Darven", "Elian", "Ivo", "Liam", "Narel", "Saira"]:
 		var ruta_frente := CREATURE_SCRIPT.obtener_ruta_spritesheet_npc(personaje, "down")
 		if ruta_frente.is_empty():
 			errores.append("%s debe encontrar su nueva hoja de caminata frontal." % personaje)
@@ -41,8 +41,6 @@ func _ready() -> void:
 		if hoja_frente.get_width() != TAMANO_FRAME.x * 8 or hoja_frente.get_height() != TAMANO_FRAME.y:
 			errores.append("%s debe conservar ocho cuadros frontales de 32x48." % personaje)
 
-	if CREATURE_SCRIPT.obtener_ruta_spritesheet_npc("Ivo", "down") != "":
-		errores.append("Ivo no debe anunciar una hoja frontal que no existe.")
 	if CREATURE_SCRIPT.obtener_ruta_spritesheet_npc("Mara", "down") != "":
 		errores.append("Mara no debe anunciar una hoja frontal que no existe.")
 
