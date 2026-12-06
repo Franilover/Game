@@ -885,6 +885,10 @@ func _inicializar_runtime_de_zona() -> void:
 			tipo_zona_actual
 		)
 
+	# El spawn final de reinos/interiores y los retornos de expedición se
+	# aplican después de configurar HUD, cámara y dependencias.
+	sincronizar_camara_con_jugador()
+
 
 ## Los habitantes de Froslia se materializan desde personajes_game y desde
 ## la configuración espacial/visual guardada en reinos_game.propiedades.
@@ -1487,32 +1491,33 @@ func _configurar_camara() -> void:
 	_camera.drag_horizontal_enabled = false
 	_camera.drag_vertical_enabled = false
 	var tipo_zona: String = str(_zone_manager.obtener_tipo_actual()) if is_instance_valid(_zone_manager) else ""
-	if tipo_zona == "reino_torres":
-		# Límites del mapa ampliado: origen (-1664, -1088), tamaño 3328 × 2176.
-		# Se aplican al iniciar y al cambiar de zona para mantener la cámara
-		# dentro del nuevo perímetro sin cortar los bordes del reino.
-		_camera.limit_left = -1664
-		_camera.limit_right = 1664
-		_camera.limit_top = -1088
-		_camera.limit_bottom = 1088
-		_camera.limit_enabled = true
-	elif tipo_zona == "expedicion:bosque":
-		_camera.limit_left = 0
-		_camera.limit_right = 5120
-		_camera.limit_top = -1024
-		_camera.limit_bottom = 1024
-		_camera.limit_enabled = true
-	elif tipo_zona == "historia:reserva_carmesi":
-		_camera.limit_left = -640
-		_camera.limit_right = 6400
-		_camera.limit_top = -1760
-		_camera.limit_bottom = 1760
-		_camera.limit_enabled = true
-	else:
-		_camera.limit_enabled = false
+	# Una sola fuente de límites para que Froslia, Hogar y las expediciones
+	# no pierdan sus límites al reconstruir la cámara tras un viaje.
+	_actualizar_limites_camara_zona(tipo_zona)
 	_camera.make_current()
 
 	_seguir_jugador()
+
+
+## Reenfoca la cámara después de aplicar el spawn o un punto de retorno.
+## Las zonas fijas asignan la posición del jugador después de configurar
+## dependencias; sin este segundo ajuste la cámara conserva el origen anterior.
+func sincronizar_camara_con_jugador() -> void:
+	if is_instance_valid(_zone_manager) and _zone_manager.obtener_tipo_actual() == "expedicion:saltus":
+		return
+	if not is_instance_valid(_player):
+		_player = get_node_or_null("Entities/Player") as Player
+	if not is_instance_valid(_player):
+		return
+	if not is_instance_valid(_camera):
+		_camera = get_node_or_null("GameCamera") as Camera2D
+	if not is_instance_valid(_camera):
+		return
+	_camera.enabled = true
+	_camera.make_current()
+	_camera.reset_smoothing()
+	_camera.global_position = _player.global_position
+	_ultima_posicion_camara = _player.global_position
 
 
 func _activar_camara_saltus(zona: Node = null) -> void:
