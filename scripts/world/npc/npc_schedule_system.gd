@@ -2239,9 +2239,11 @@ func _aplicar_variacion_tiempo_libre(
 				not ubicacion_anterior.is_empty()
 				and ubicacion_anterior == str(npc.get_meta("npc_mind_ubicacion", "")).strip_edges().to_lower()
 				and estancia_real >= 20.0
+				and str(npc.get_meta("ubicacion_real_experiencia_registrada", "")) != ubicacion_anterior
 				and mind.has_method("registrar_resultado_lugar")
 			):
 				mind.call("registrar_resultado_lugar", personaje_id, ubicacion_anterior, resultado)
+				npc.set_meta("ubicacion_real_experiencia_registrada", ubicacion_anterior)
 
 		var resultado_eleccion: Dictionary = mind.call("elegir_actividad", personaje_id, opciones)
 		var actividad_elegida := str(resultado_eleccion.get("actividad", ""))
@@ -2331,6 +2333,7 @@ func _actualizar_deteccion_ubicacion(npc: Creature) -> void:
 	if anterior != clave:
 		npc.set_meta("ubicacion_real_clave", clave)
 		npc.set_meta("ubicacion_real_desde_ms", Time.get_ticks_msec())
+		npc.remove_meta("ubicacion_real_experiencia_registrada")
 	npc.set_meta("ubicacion_real_tipo", str(deteccion.get("tipo", "")))
 	npc.set_meta("ubicacion_real_confianza", float(deteccion.get("confianza", 0.0)))
 	var desde_ms := int(npc.get_meta("ubicacion_real_desde_ms", Time.get_ticks_msec()))
