@@ -1966,6 +1966,10 @@ func _actualizar_rutina_interior(npc: Creature, edificio_id: String, minutos: in
 	if (npc.get_meta("animacion_panaderia_activa", false) == true):
 		return
 	if (npc.get_meta("rutina_paseo_interior_activo", false) == true):
+		var actividad_paseo := resolver_actividad_paseo_interior(
+			str(npc.get_meta("rutina_paseo_interior_actividad", "")),
+			actividad
+		)
 		if npc.get_meta("rutina_puesto_interior_en_uso", false) == true:
 			var inicio_actividad := int(npc.get_meta("rutina_puesto_interior_inicio_minuto", minutos))
 			var duracion_actividad := int(npc.get_meta("rutina_puesto_interior_duracion_minutos", 15))
@@ -1978,7 +1982,6 @@ func _actualizar_rutina_interior(npc: Creature, edificio_id: String, minutos: in
 			_detener_paseo_interior(npc)
 			npc.set_meta("rutina_paseo_interior_siguiente", posmod(minutos + 1, 1440))
 			return
-		var actividad_paseo := str(npc.get_meta("rutina_paseo_interior_actividad", ""))
 		if actividad_paseo != actividad.strip_edges().to_lower():
 			# Un cambio de tarea dentro del mismo edificio invalida el destino
 			# anterior: vuelve a elegir puesto con las preferencias actuales.
@@ -2127,6 +2130,15 @@ func _actualizar_rutina_interior(npc: Creature, edificio_id: String, minutos: in
 	npc.set_meta("rutina_paseo_interior_activo", true)
 	npc.set_meta("rutina_paseo_interior_actividad", actividad.strip_edges().to_lower())
 	npc.set_meta("rutina_en_transito", true)
+
+
+## Recupera la actividad reservada antes de completar su producción.
+## Si la metadata se perdió durante una restauración, usa la actividad vigente.
+static func resolver_actividad_paseo_interior(actividad_guardada: String, actividad_programada: String) -> String:
+	var guardada := actividad_guardada.strip_edges().to_lower()
+	if not guardada.is_empty():
+		return guardada
+	return actividad_programada.strip_edges().to_lower()
 
 
 func _registrar_produccion_actividad_interior(
