@@ -130,6 +130,23 @@ static func actualizar_vistas_diarias(
 	return resultado
 
 
+## El bloqueo diario sólo se activa si el inicio dejó una conversación válida.
+## Evita consumir el intento cuando una apertura falla antes de mostrar el encuentro.
+static func actualizar_vista_acontecimiento_diario(
+	vistas: Dictionary,
+	conversacion: Dictionary,
+	clave_dia: String
+) -> Dictionary:
+	var resultado := vistas.duplicate(true)
+	if not conversacion.get("_acontecimiento_diario", false):
+		return resultado
+	if clave_dia.is_empty() or str(conversacion.get("_dia_acontecimiento", "")) != clave_dia:
+		return resultado
+	if str(conversacion.get("_clave_acontecimiento", "")).strip_edges().is_empty():
+		return resultado
+	return actualizar_vistas_diarias(resultado, clave_dia, "acontecimiento_diario")
+
+
 static func calcular_progreso_rutina_compartida(
 	rutina: Dictionary,
 	anterior: Dictionary,
@@ -2120,7 +2137,11 @@ func _buscar_acontecimiento_diario(
 		evento["clave"] = "diario_%s_%s" % [clave, clave_dia.replace(":", "_")]
 		evento["_acontecimiento_diario"] = true
 		_iniciar_conversacion(evento)
-		_vistas_por_dia["acontecimiento_diario"] = true
+		_vistas_por_dia = actualizar_vista_acontecimiento_diario(
+			_vistas_por_dia,
+			_conversacion_activa,
+			clave_dia
+		)
 		return
 
 
