@@ -1,6 +1,8 @@
 extends CharacterBody3D
 class_name FirstPerson3DController
 
+const UI_BASE_SETTINGS = preload("res://scripts/ui/base/ui_base_settings.gd")
+
 ## Controlador FPS para escenas 2.5D: escenario 3D y arte pixel art 2D.
 
 @export_category("Movimiento")
@@ -16,6 +18,12 @@ class_name FirstPerson3DController
 @export_range(0.0, 0.2, 0.01) var buffer_salto: float = 0.12
 @export_range(1.0, 5.0, 0.1) var velocidad_escalada: float = 2.6
 @export_range(-30.0, -5.0, 0.5) var altura_reaparicion: float = -12.0
+
+@export_category("Modo 3D Terror")
+@export_range(1.0, 3.0, 0.05) var multiplicador_correr_terror: float = 1.5
+@export_range(1.0, 60.0, 1.0) var gasto_energia_correr: float = 24.0
+@export_range(1.0, 60.0, 1.0) var recuperacion_energia: float = 20.0
+@export_range(10.0, 200.0, 5.0) var energia_maxima: float = 100.0
 
 @export_category("Dash")
 @export_range(0.05, 0.5, 0.01) var dash_duracion: float = 0.16
@@ -35,10 +43,16 @@ var _tiempo_desde_suelo: float = 0.0
 var _gravedad: float = 9.8
 var _escalando: bool = false
 var _posicion_reaparicion: Vector3 = Vector3.ZERO
+var energia_actual: float = 100.0
+var _modo_terror: bool = false
+var _corriendo: bool = false
 
 
 func _ready() -> void:
 	add_to_group("first_person_player")
+	add_to_group("ui_base_runtime")
+	energia_actual = energia_maxima
+	aplicar_base_ui()
 	_posicion_reaparicion = global_position
 	_gravedad = float(ProjectSettings.get_setting("physics/3d/default_gravity", 9.8)) * multiplicador_gravedad
 	if camara == null:
@@ -113,7 +127,7 @@ func _hay_interfaz_abierta() -> bool:
 
 
 func _iniciar_dash(entrada: Vector2) -> void:
-	if dash_cooldown_restante > 0.0:
+	if _modo_terror or dash_cooldown_restante > 0.0:
 		return
 	if entrada.length_squared() > 0.0001:
 		_direccion_dash = (global_basis * Vector3(entrada.x, 0.0, entrada.y)).normalized()
@@ -126,8 +140,12 @@ func _iniciar_dash(entrada: Vector2) -> void:
 
 
 func _physics_process(delta: float) -> void:
-	dash_cooldown_restante = maxf(dash_cooldown_restante - delta, 0.0)
-	_dash_tiempo = maxf(_dash_tiempo - delta, 0.0)
+	if _modo_terror:
+		dash_cooldown_restante = 0.0
+		_dash_tiempo = 0.0
+	else:
+		dash_cooldown_restante = maxf(dash_cooldown_restante - delta, 0.0)
+		_dash_tiempo = maxf(_dash_tiempo - delta, 0.0)
 
 	if global_position.y < altura_reaparicion:
 		global_position = _posicion_reaparicion
@@ -145,10 +163,8 @@ func _physics_process(delta: float) -> void:
 		return
 
 	var superficie_escalable := _consultar_superficie_escalable()
-	if Input.is_key_pressed(KEY_CTRL) and is_instance_valid(superficie_escalable):
-		_escalando = true
-	elif not Input.is_key_pressed(KEY_CTRL):
-		_escalando = false
+	# CTRL conserva la escalada si hay una superficie válida; en suelo libre se usa para correr.
+	_escalando = Input.is_key_pressed(KEY_CTRL) and is_instance_valid(superficie_escalable)
 
 	if _escalando:
 		if Input.is_action_just_pressed("jump"):
@@ -156,6 +172,7 @@ func _physics_process(delta: float) -> void:
 			velocity = Vector3.ZERO
 			velocity.y = fuerza_salto
 		else:
+			_actualizar_energia(delta, false)
 			var vertical_escalada := Input.get_action_strength("move_up") - Input.get_action_strength("move_down")
 			velocity = Vector3(0.0, vertical_escalada * velocidad_escalada, 0.0)
 			move_and_slide()
@@ -178,7 +195,9 @@ func _physics_process(delta: float) -> void:
 		velocity.y = maxf(velocity.y - aceleracion_vertical * delta, -velocidad_caida_maxima)
 
 	var entrada := Input.get_vector("move_left", "move_right", "move_up", "move_down")
-	if Input.is_action_just_pressed("dash"):
+	_corriendo = _modo_terror and Input.is_action_pressed("run") and entrada.length_squared() > 0.0001 and energia_actual > 0.0
+	_actualizar_energia(delta, _corriendo)
+	if not _modo_terror and Input.is_action_just_pressed("dash"):
 		_iniciar_dash(entrada)
 
 	if _tiempo_salto_buffer > 0.0 and _tiempo_desde_suelo > 0.0:
@@ -191,14 +210,38 @@ func _physics_process(delta: float) -> void:
 		velocity.z = _direccion_dash.z * velocidad * dash_multiplicador
 	else:
 		var direccion := (global_basis * Vector3(entrada.x, 0.0, entrada.y)).normalized()
+		var multiplicador_velocidad := multiplicador_correr_terror if _corriendo else 1.0
 		if entrada.length_squared() > 0.0001:
-			velocity.x = direccion.x * velocidad
-			velocity.z = direccion.z * velocidad
+			velocity.x = direccion.x * velocidad * multiplicador_velocidad
+			velocity.z = direccion.z * velocidad * multiplicador_velocidad
 		else:
 			velocity.x = move_toward(velocity.x, 0.0, velocidad * 8.0 * delta)
 			velocity.z = move_toward(velocity.z, 0.0, velocidad * 8.0 * delta)
 
 	move_and_slide()
+
+
+func aplicar_base_ui() -> void:
+	var modo_anterior := _modo_terror
+	_modo_terror = UI_BASE_SETTINGS.obtener_modo_activo() == UI_BASE_SETTINGS.MODO_3D_TERROR
+	if _modo_terror:
+		_dash_tiempo = 0.0
+		dash_cooldown_restante = 0.0
+		energia_actual = clampf(energia_actual, 0.0, energia_maxima)
+	elif modo_anterior:
+		_corriendo = false
+
+
+func _actualizar_energia(delta: float, consumiendo: bool) -> void:
+	if not _modo_terror:
+		return
+	var anterior := energia_actual
+	if consumiendo:
+		energia_actual = maxf(0.0, energia_actual - gasto_energia_correr * delta)
+	else:
+		energia_actual = minf(energia_maxima, energia_actual + recuperacion_energia * delta)
+	if not is_equal_approx(anterior, energia_actual) and is_instance_valid(_hud) and _hud.has_method("actualizar_energia"):
+		_hud.call("actualizar_energia", energia_actual, energia_maxima)
 
 
 func _consultar_superficie_escalable() -> Node3D:
