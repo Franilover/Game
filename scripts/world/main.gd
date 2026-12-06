@@ -530,6 +530,8 @@ func _al_cambio_de_zona(tipo: String, _zona: Node) -> void:
 		GarliaWorldNetwork.preparar_cambio_zona_servidor()
 	_world_generator = _zone_manager.obtener_world_generator()
 	_world_entity_spawner = null
+	if is_instance_valid(_player) and _player.has_method("invalidar_cache_terreno"):
+		_player.call("invalidar_cache_terreno")
 	if tipo == "expedicion:saltus":
 		_activar_camara_saltus(_zona)
 		if is_instance_valid(_world_atmosphere):
