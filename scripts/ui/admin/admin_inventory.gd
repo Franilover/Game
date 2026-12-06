@@ -909,6 +909,7 @@ func _cargar_aldeanos() -> void:
 		titulo.add_theme_font_size_override("font_size", 12)
 		contenido.add_child(titulo)
 		var cuadricula := GridContainer.new()
+		cuadricula.name = "KingdomCharacterGrid"
 		cuadricula.columns = 4
 		cuadricula.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		cuadricula.add_theme_constant_override("h_separation", 5)
