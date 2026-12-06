@@ -1915,6 +1915,7 @@ func _detener_paseo_interior(npc: Creature, limpiar_siguiente: bool = false) -> 
 	npc.remove_meta("rutina_puesto_interior_en_uso")
 	npc.remove_meta("rutina_puesto_interior_inicio_minuto")
 	npc.remove_meta("rutina_puesto_interior_duracion_minutos")
+	npc.remove_meta("rutina_puesto_interior_mueble_posicion")
 	npc.remove_meta("rutina_puesto_interior_ultima_posicion")
 	npc.remove_meta("rutina_puesto_interior_ultimo_progreso_ms")
 	if limpiar_siguiente:
@@ -2021,6 +2022,7 @@ func _actualizar_rutina_interior(npc: Creature, edificio_id: String, minutos: in
 	# Primero busca un puesto junto al mueble que corresponde a la tarea.
 	# Si el edificio no tiene ese mueble, conserva los puntos de paseo generales.
 	var puntos: Array[Vector2] = []
+	var posiciones_muebles_por_puesto: Array[Vector2] = []
 	var hora_de_dormir := NPC_SCHEDULE_RULES.es_horario_nocturno(minutos)
 	var postura := ""
 	if actividad.to_lower().contains("dorm") or (actividad.to_lower().contains("descans") and hora_de_dormir):
@@ -2044,15 +2046,19 @@ func _actualizar_rutina_interior(npc: Creature, edificio_id: String, minutos: in
 			if nombre_mueble.contains("cama") or nombre_mueble.contains("litera"):
 				puesto = mueble.position + Vector2(semiancho + 12.0, 0.0)
 			puntos.append(puesto)
+			posiciones_muebles_por_puesto.append(mueble.position)
 	if puntos.is_empty():
 		puntos = [
 			Vector2(-42.0, 12.0), Vector2(42.0, 12.0),
 			Vector2(0.0, -18.0), Vector2(0.0, 38.0)
 		]
+		for _punto_respaldo in puntos:
+			posiciones_muebles_por_puesto.append(Vector2(INF, INF))
 	# Cada personaje usa un orden distinto y no todos parten al mismo tiempo.
 	var nombre := npc.get_nombre_visual().strip_edges().to_lower()
 	var indice := posmod(hash(nombre + "|" + edificio_id + "|" + str(minutos / 5)), puntos.size())
 	var destino_local := Vector2.ZERO
+	var mueble_seleccionado_local := Vector2(INF, INF)
 	var destino_disponible := false
 	var ruta_seleccionada := PackedVector2Array()
 	var contenedor := npc.get_parent() as Node2D
@@ -2070,6 +2076,7 @@ func _actualizar_rutina_interior(npc: Creature, edificio_id: String, minutos: in
 			continue
 		if npc.global_position.distance_to(candidato_global) <= DISTANCIA_LLEGADA:
 			destino_local = candidato
+			mueble_seleccionado_local = posiciones_muebles_por_puesto[ posmod(indice + desplazamiento_punto, puntos.size()) ]
 			destino_disponible = true
 			break
 		# No usar una ruta directa de un solo segmento: el mueble, las paredes
@@ -2084,6 +2091,7 @@ func _actualizar_rutina_interior(npc: Creature, edificio_id: String, minutos: in
 		if ruta_candidata.is_empty():
 			continue
 		destino_local = candidato
+		mueble_seleccionado_local = posiciones_muebles_por_puesto[ posmod(indice + desplazamiento_punto, puntos.size()) ]
 		ruta_seleccionada = ruta_candidata
 		destino_disponible = true
 		break
@@ -2099,6 +2107,10 @@ func _actualizar_rutina_interior(npc: Creature, edificio_id: String, minutos: in
 		return
 	movimiento.establecer_ruta(ruta_seleccionada)
 	npc.set_meta("rutina_puesto_interior_reservado", destino_global)
+	if mueble_seleccionado_local.is_finite():
+		npc.set_meta("rutina_puesto_interior_mueble_posicion", mueble_seleccionado_local)
+	else:
+		npc.remove_meta("rutina_puesto_interior_mueble_posicion")
 	npc.set_meta("rutina_puesto_interior_ultima_posicion", npc.global_position)
 	npc.set_meta("rutina_puesto_interior_ultimo_progreso_ms", Time.get_ticks_msec())
 	npc.set_meta("rutina_paseo_interior_activo", true)
@@ -2137,7 +2149,16 @@ func _actualizar_animacion_actividad_interior(npc: Creature) -> void:
 		var padre := npc.get_parent()
 		var tokens := ["cama", "litera"] if postura == "dormir" else ["silla", "asiento"]
 		var muebles_objetivo := _obtener_muebles_por_tokens(padre, tokens)
-		var mueble_objetivo: Sprite2D = muebles_objetivo[0] if not muebles_objetivo.is_empty() else null
+		var mueble_objetivo: Sprite2D = null
+		var posicion_mueble_reservado: Variant = npc.get_meta("rutina_puesto_interior_mueble_posicion", null)
+		for mueble_candidato in muebles_objetivo:
+			if not is_instance_valid(mueble_candidato):
+				continue
+			if posicion_mueble_reservado is Vector2 and mueble_candidato.position.distance_to(posicion_mueble_reservado as Vector2) <= 1.0:
+				mueble_objetivo = mueble_candidato
+				break
+		if not is_instance_valid(mueble_objetivo) and not muebles_objetivo.is_empty():
+			mueble_objetivo = muebles_objetivo[0]
 		var destino_sprite := sprite.position
 		if is_instance_valid(mueble_objetivo):
 			destino_sprite = mueble_objetivo.position - npc.position
