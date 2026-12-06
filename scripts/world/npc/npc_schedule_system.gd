@@ -3669,8 +3669,8 @@ static func seleccionar_refugio_invasion(
 				if distancia_comercio < mejor_distancia:
 					mejor_distancia = distancia_comercio
 					mejor = candidato
-			if not mejor.is_empty():
-				return mejor.duplicate(true)
+		if not mejor.is_empty():
+			return mejor.duplicate(true)
 
 	# Con amenaza dentro, no se cruza el reino hacia un refugio preferente:
 	# se toma el edificio seguro más próximo a la posición física actual.
