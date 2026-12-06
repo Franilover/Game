@@ -128,6 +128,7 @@ var _world_atmosphere: WorldAtmosphere = null
 var _zone_manager: Node = null
 var _relationship_system: RelationshipSystemService = null
 var _npc_navigation_system: NPCNavigationSystem = null
+var _world_items: GarliaWorldItems = null
 var _zona: Node2D = null
 var _tiempo_actualizacion := 0.0
 var _ultimo_aviso_evento_comunitario := ""
@@ -353,12 +354,14 @@ func configurar(
 	atmosfera: WorldAtmosphere,
 	zone_manager: Node,
 	relationship_system: RelationshipSystemService = null,
-	navigation_system: NPCNavigationSystem = null
+	navigation_system: NPCNavigationSystem = null,
+	world_items: GarliaWorldItems = null
 ) -> void:
 	_world_atmosphere = atmosfera
 	_zone_manager = zone_manager
 	_relationship_system = relationship_system
 	_npc_navigation_system = navigation_system
+	_world_items = world_items
 	if is_instance_valid(_npc_navigation_system):
 		if not _npc_navigation_system.malla_reconstruida.is_connected(_reiniciar_rutas_npc_tras_reconstruccion):
 			_npc_navigation_system.malla_reconstruida.connect(_reiniciar_rutas_npc_tras_reconstruccion)
@@ -1968,8 +1971,9 @@ func _actualizar_rutina_interior(npc: Creature, edificio_id: String, minutos: in
 			var duracion_actividad := int(npc.get_meta("rutina_puesto_interior_duracion_minutos", 15))
 			if not actividad_interior_terminada(inicio_actividad, minutos, duracion_actividad):
 				return
-			# La acción terminó: libera el mueble y deja que la agenda elija
-			# la siguiente tarea sin mover al NPC de forma artificial.
+			# Si una receta canónica declara esta estación y actividad, confirmar
+			# el resultado en las existencias del edificio antes de liberar el puesto.
+			_registrar_produccion_actividad_interior(npc, edificio_id, actividad_paseo, minutos)
 			_detener_animacion_actividad_interior(npc)
 			_detener_paseo_interior(npc)
 			npc.set_meta("rutina_paseo_interior_siguiente", posmod(minutos + 1, 1440))
@@ -2123,6 +2127,32 @@ func _actualizar_rutina_interior(npc: Creature, edificio_id: String, minutos: in
 	npc.set_meta("rutina_paseo_interior_activo", true)
 	npc.set_meta("rutina_paseo_interior_actividad", actividad.strip_edges().to_lower())
 	npc.set_meta("rutina_en_transito", true)
+
+
+func _registrar_produccion_actividad_interior(
+	npc: Creature,
+	edificio_id: String,
+	actividad: String,
+	minutos: int
+) -> void:
+	if not is_instance_valid(npc) or not is_instance_valid(_world_items):
+		return
+	if edificio_id != "panaderia" and edificio_id != "forja":
+		return
+	var receta := _world_items.buscar_receta_para_actividad(edificio_id, actividad)
+	if receta.is_empty():
+		return
+	var game_state := get_node_or_null("/root/GameState")
+	if not is_instance_valid(game_state) or not game_state.has_method("ejecutar_receta_en_existencias_edificio"):
+		return
+	var completada := bool(game_state.call("ejecutar_receta_en_existencias_edificio", edificio_id, receta))
+	npc.set_meta("rutina_ultima_produccion", {
+		"edificio_id": edificio_id,
+		"actividad_clave": actividad,
+		"receta_id": str(receta.get("id", "")),
+		"minuto": posmod(minutos, 1440),
+		"completada": completada
+	})
 
 
 ## Animaciones discretas según la tarea actual. No sustituyen sprites ni
