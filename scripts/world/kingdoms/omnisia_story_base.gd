@@ -213,6 +213,19 @@ func crear_muro_ruina(
 	return muro
 
 
+func crear_puerta_caida(identificador: String, posicion: Vector2, escala: float = 1.8) -> Sprite2D:
+	var puerta := Sprite2D.new()
+	puerta.name = identificador
+	puerta.texture = PUERTA_TORRES
+	puerta.position = posicion
+	puerta.scale = Vector2.ONE * escala
+	puerta.rotation = -0.72
+	puerta.modulate = Color(0.58, 0.48, 0.39, 1.0)
+	puerta.z_index = 5
+	add_child(puerta)
+	return puerta
+
+
 func crear_escombro(
 	identificador: String,
 	textura: Texture2D,
@@ -241,6 +254,15 @@ func crear_arbol_reclamado(identificador: String, posicion: Vector2, escala: flo
 	arbol.modulate = Color(0.58, 0.63, 0.52, 1.0)
 	arbol.z_index = 2
 	add_child(arbol)
+	var cuerpo := StaticBody2D.new()
+	cuerpo.name = "ColisionTronco"
+	cuerpo.position = Vector2(0.0, 7.0 * escala)
+	var forma := RectangleShape2D.new()
+	forma.size = Vector2(8.0 * escala, 6.0 * escala)
+	var colision := CollisionShape2D.new()
+	colision.shape = forma
+	cuerpo.add_child(colision)
+	arbol.add_child(cuerpo)
 	return arbol
 
 
