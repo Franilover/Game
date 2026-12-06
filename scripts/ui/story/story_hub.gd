@@ -84,12 +84,22 @@ func _abrir_historia(id: String) -> void:
 	var flag_inicio := str(historia.get("flag_inicio", ""))
 	var flag_inicio_existia := not flag_inicio.is_empty() and GameState.world_state.flags.has(flag_inicio)
 	var valor_flag_inicio_previo: Variant = GameState.world_state.flags.get(flag_inicio) if flag_inicio_existia else null
+	var capitulo_omnisia := str(historia.get("historia_padre", "")) == "omnisia"
+	var flag_capitulo_omnisia := "omnisia_capitulo_seleccionado"
+	var capitulo_previo: Variant = GameState.world_state.flags.get(flag_capitulo_omnisia)
+	if capitulo_omnisia:
+		GameState.world_state.flags[flag_capitulo_omnisia] = id
 	if not tiene_progreso and not flag_inicio.is_empty():
 		GameState.world_state.flags[flag_inicio] = true
 
 	var error := get_tree().change_scene_to_file(escena)
 	if error != OK:
 		_restaurar_flag_inicio(GameState.world_state.flags, flag_inicio, flag_inicio_existia, valor_flag_inicio_previo)
+		if capitulo_omnisia:
+			if capitulo_previo == null:
+				GameState.world_state.flags.erase(flag_capitulo_omnisia)
+			else:
+				GameState.world_state.flags[flag_capitulo_omnisia] = capitulo_previo
 		push_error("Historia '%s': no se pudo abrir la escena '%s'. Error: %s" % [id, escena, error])
 
 
