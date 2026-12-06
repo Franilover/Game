@@ -163,9 +163,9 @@ func _process(delta: float) -> void:
 			var guardado_historia := guardar_progreso_historia()
 			_autosave_timer = 0.0 if guardado_historia else maxf(AUTOSAVE_INTERVAL - 1.0, 0.0)
 		elif not active_save_id.is_empty():
-			# La captura ocurre en el hilo principal; JSON y disco se procesan
-			# fuera del hilo de renderizado.
-			guardar_partida_en_segundo_plano()
+			# Pasar por el coordinador conserva la solicitud si otro worker ya
+			# está escribiendo; el snapshot más reciente se captura al terminar.
+			guardar_progreso_actual("autosave periódico")
 			_autosave_timer = 0.0
 
 
