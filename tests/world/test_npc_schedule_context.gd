@@ -36,6 +36,27 @@ func _run() -> void:
 	if NPCScheduleScript.calcular_minuto_absoluto_mundo(1, 61, 0, 60) != -1:
 		errores.append("El reloj absoluto debe rechazar días fuera del calendario cargado.")
 
+
+	var refugios: Array[Dictionary] = [
+		{"clave":"castillo", "tipo":"castillo", "posicion":Vector2(100.0, 0.0), "seguro":true, "ruta_segura":true},
+		{"clave":"vivienda_oeste_01", "tipo":"hogar", "posicion":Vector2(260.0, 0.0), "seguro":true, "ruta_segura":true},
+		{"clave":"panaderia", "tipo":"comercio", "posicion":Vector2(40.0, 0.0), "seguro":true, "ruta_segura":true},
+		{"clave":"forja", "tipo":"comercio", "posicion":Vector2(20.0, 0.0), "seguro":false, "ruta_segura":true}
+	]
+	var refugio_castillo := NPCScheduleScript.seleccionar_refugio_invasion(Vector2.ZERO, refugios, false, "mara")
+	if str(refugio_castillo.get("clave", "")) != "castillo":
+		errores.append("Con ruta segura y cerca, el castillo debe ser el primer refugio.")
+	var refugio_hogar := NPCScheduleScript.seleccionar_refugio_invasion(Vector2(-900.0, 0.0), refugios, false, "mara", 300.0)
+	if str(refugio_hogar.get("clave", "")) != "vivienda_oeste_01":
+		errores.append("Si el castillo queda lejos, el NPC debe preferir su propia vivienda.")
+	var refugio_interior := NPCScheduleScript.seleccionar_refugio_invasion(Vector2.ZERO, refugios, true, "mara")
+	if str(refugio_interior.get("clave", "")) != "panaderia":
+		errores.append("Con amenaza dentro del reino, debe elegirse el refugio seguro más cercano.")
+	var refugios_bloqueados: Array[Dictionary] = [
+		{"clave":"castillo", "tipo":"castillo", "posicion":Vector2(10.0, 0.0), "seguro":true, "ruta_segura":false}
+	]
+	if not NPCScheduleScript.seleccionar_refugio_invasion(Vector2.ZERO, refugios_bloqueados).is_empty():
+		errores.append("Nunca debe enviarse un NPC por una ruta marcada como peligrosa.")
 	var destino_origen := NPCScheduleScript.resolver_destino_reintento(Vector2.ZERO, Vector2(80.0, 40.0))
 	if destino_origen != Vector2.ZERO:
 		errores.append("La recuperación de rutas debe conservar Vector2.ZERO como destino válido.")
