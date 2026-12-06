@@ -11,7 +11,8 @@ const GLOBAL_FLAGS := [
 	"estado_zona_actual",
 	"tiempo_mundo",
 	"reino_torres_visitado",
-	"reinos_desbloqueados"
+	"reinos_desbloqueados",
+	"existencias_edificios"
 ]
 
 var _elapsed_save: float = 0.0
