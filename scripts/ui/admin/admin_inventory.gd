@@ -63,6 +63,7 @@ var _filtro_reino_edificios: String = "Torres"
 var _panel_dones_admin: Control = null
 var _panel_aventuras_admin: VBoxContainer = null
 var _estado_aventuras_admin: Label = null
+var _viaje_admin_en_curso: bool = false
 
 
 func _ready() -> void:
@@ -421,42 +422,82 @@ func _cerrar_inventario_para_viajar() -> void:
 
 
 func _iniciar_aventura(destino: String) -> void:
+	if not GarliaAuth.es_admin():
+		return
+	if _viaje_admin_en_curso:
+		return
 	if not is_instance_valid(_zone_manager):
 		_estado_aventuras_admin.text = "No se encontró ZoneManager."
 		return
-	_cerrar_inventario_para_viajar()
+	_viaje_admin_en_curso = true
+
+	# Capturar primero el origen. Si falla, el panel permanece abierto y el
+	# administrador puede leer el motivo sin perder el contexto.
 	if not _zone_manager.has_method("preparar_retorno_aventura_admin") or not bool(_zone_manager.call("preparar_retorno_aventura_admin")):
 		_estado_aventuras_admin.text = "No se pudo guardar el lugar de retorno. No se inició el viaje."
+		_viaje_admin_en_curso = false
 		return
-	var resultado: Variant = null
+
+	_cerrar_inventario_para_viajar()
+	var resultado: bool = false
 	match destino:
 		"desconocido_3d":
-			resultado = _zone_manager.call("entrar_exploracion_3d") if _zone_manager.has_method("entrar_exploracion_3d") else false
+			resultado = bool(_zone_manager.call("entrar_exploracion_3d")) if _zone_manager.has_method("entrar_exploracion_3d") else false
 		"bosque":
-			resultado = await _zone_manager.call("iniciar_expedicion", "primera_expedicion") if _zone_manager.has_method("iniciar_expedicion") else false
+			resultado = bool(await _zone_manager.call("iniciar_expedicion", "primera_expedicion")) if _zone_manager.has_method("iniciar_expedicion") else false
 		"saltus":
-			resultado = await _zone_manager.call("iniciar_expedicion_saltus") if _zone_manager.has_method("iniciar_expedicion_saltus") else false
+			resultado = bool(await _zone_manager.call("iniciar_expedicion_saltus")) if _zone_manager.has_method("iniciar_expedicion_saltus") else false
 		"reserva_carmesi":
-			resultado = await _zone_manager.call("entrar_reserva_carmesi")
+			resultado = bool(await _zone_manager.call("entrar_reserva_carmesi")) if _zone_manager.has_method("entrar_reserva_carmesi") else false
 		"bosque_que_escucha":
-			resultado = _zone_manager.call("entrar_historia_bosque", false) if _zone_manager.has_method("entrar_historia_bosque") else false
+			resultado = bool(_zone_manager.call("entrar_historia_bosque", false)) if _zone_manager.has_method("entrar_historia_bosque") else false
 		"mundo_abierto":
 			_zone_manager.call("entrar_mundo_abierto")
-			resultado = true
+			resultado = await _esperar_tipo_zona_admin("mundo_abierto")
 		"torres":
 			_zone_manager.call("entrar_reino", "torres")
-			resultado = true
+			resultado = await _esperar_tipo_zona_admin("reino_torres")
 		"froslia":
 			_zone_manager.call("entrar_reino", "froslia")
-			resultado = true
+			resultado = await _esperar_tipo_zona_admin("reino:froslia")
 		_:
 			resultado = false
-	if bool(resultado):
-		_estado_aventuras_admin.text = "Destino solicitado: " + destino + "."
-	else:
-		if _zone_manager.has_method("cancelar_retorno_aventura_admin"):
-			_zone_manager.call("cancelar_retorno_aventura_admin")
-		_estado_aventuras_admin.text = "No se pudo iniciar '" + destino + "'. Revisa la consola para conocer el motivo."
+
+	_viaje_admin_en_curso = false
+	if resultado:
+		return
+
+	if _zone_manager.has_method("cancelar_retorno_aventura_admin"):
+		_zone_manager.call("cancelar_retorno_aventura_admin")
+		_mostrar_error_viaje_admin("No se pudo iniciar '" + destino + "'. Revisa la consola para conocer el motivo.")
+
+
+func _esperar_tipo_zona_admin(tipo_esperado: String) -> bool:
+	for _intento in range(240):
+		if not is_instance_valid(_zone_manager):
+			return false
+		if str(_zone_manager.call("obtener_tipo_actual")) == tipo_esperado:
+			var transicionando := bool(_zone_manager.call("esta_transicionando")) if _zone_manager.has_method("esta_transicionando") else false
+			if not transicionando:
+				return true
+		await get_tree().process_frame
+	return false
+
+
+func _mostrar_error_viaje_admin(mensaje: String) -> void:
+	if is_instance_valid(_inventario):
+		if _inventario.has_method("abrir"):
+			_inventario.call("abrir")
+		var tabs := _inventario.get_node_or_null("Window/Margin/Column/Tabs") as TabContainer
+		if is_instance_valid(tabs):
+			var indice := tabs.get_tab_idx_from_control(self)
+			if indice >= 0:
+				tabs.current_tab = indice
+			var boton := _inventario.get_node_or_null("Window/Margin/Column/TabButtons/Admin") as Button
+			if is_instance_valid(boton):
+				boton.button_pressed = true
+	if is_instance_valid(_estado_aventuras_admin):
+		_estado_aventuras_admin.text = mensaje
 
 
 func _limpiar_lista() -> void:
