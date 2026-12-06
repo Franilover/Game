@@ -69,9 +69,12 @@ func _draw() -> void:
 		_texto(Vector2(157.0, 86.0), "+", 12)
 		if bool(perfil.get("mostrar_marcadores", true)):
 			_texto(Vector2(196.0, 65.0), "RASTRO", 7)
+		# Estado de ejemplo durante la recarga, en la franja superior.
+		# En juego se oculta por completo cuando el dash vuelve a estar disponible.
 		if bool(perfil.get("mostrar_dash", true)):
-			_panel(Rect2(248.0, 137.0, 54.0, 18.0))
-			_texto(Vector2(258.0, 149.0), "DASH", 7)
+			_panel(Rect2(133.0, 20.0, 54.0, 12.0))
+			draw_rect(Rect2(136.0, 23.0, 48.0, 6.0), Color("#211b17"), true)
+			draw_rect(Rect2(136.0, 23.0, 29.0, 6.0), Color("#c6a66b"), true)
 	else:
 		_panel(Rect2(116.0, 111.0, 88.0, 16.0))
 		_texto(Vector2(132.0, 122.0), "V  EXAMINAR", 7)
