@@ -47,8 +47,8 @@ func _run() -> void:
 		errores.append("Elian puede corresponder con un saludo más cálido cuando existe cercanía.")
 	if NPCConversationScript.seleccionar_estilo_saludo("mara", 0.0, 0.0) != "discreto":
 		errores.append("Mara debe conservar un reconocimiento discreto cuando aún no hay confianza.")
-	if NPCConversationScript.seleccionar_estilo_saludo("narel", 0.0, 5.0) != "discreto":
-		errores.append("Narel no debe realizar un saludo expansivo sin cercanía.")
+	if NPCConversationScript.seleccionar_estilo_saludo("narel", 0.0, 5.0) != "ninguno":
+		errores.append("Narel debe poder omitir el saludo cuando existe tensión y no hay cercanía.")
 	if NPCConversationScript.seleccionar_estilo_saludo("darven", 0.0, 5.0) != "ninguno":
 		errores.append("Una relación muy deteriorada debe poder omitir el saludo.")
 
