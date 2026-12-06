@@ -1085,15 +1085,9 @@ func _aplicar_rutina(npc: Creature, dia_semana: int, minutos: int) -> void:
 							npc.set_meta("rutina_error_firma", firma_nueva)
 		return
 
-	var destino_local := _resolver_destino_rutina_local(
+	var destino_local := _resolver_destino_rutina_local_actual(
 		npc, rutina, ubicacion, esta_en_horario, edificio, variacion_posicion
 	)
-	# Las ubicaciones interiores se resuelven desde los marcadores editables
-	# de reino_torres.tscn, nunca desde coordenadas antiguas del horario.
-	if ubicacion != "plaza" and is_instance_valid(_zona) and _zona.has_method("obtener_destino_rutina_local"):
-		var destino_escena: Variant = _zona.call("obtener_destino_rutina_local", ubicacion)
-		if destino_escena is Vector2 and destino_escena != Vector2.ZERO:
-			destino_local = destino_escena
 	var destino_global := _zona.to_global(destino_local)
 	if clave_rutina.begins_with("encuentro_trio_"):
 		npc.remove_meta("rutina_paseo_exterior_activo")
@@ -1183,6 +1177,27 @@ static func _resolver_destino_rutina_local(
 		var angulo_perimetro := TAU * float(indice_perimetro) / 12.0
 		posicion_plaza = Vector2(cos(angulo_perimetro) * 118.0, sin(angulo_perimetro) * 118.0)
 	return destino_local + posicion_plaza + variacion_posicion
+
+
+## Variante de runtime: la escena de Torres es la fuente de verdad de las puertas.
+func _resolver_destino_rutina_local_actual(
+	npc: Creature,
+	rutina: Dictionary,
+	ubicacion: String,
+	esta_en_horario: bool,
+	edificio: Dictionary,
+	variacion_posicion: Vector2
+) -> Vector2:
+	var destino := _resolver_destino_rutina_local(
+		npc, rutina, ubicacion, esta_en_horario, edificio, variacion_posicion
+	)
+	if ubicacion == "plaza" or not is_instance_valid(_zona):
+		return destino
+	if _zona.has_method("obtener_destino_rutina_local"):
+		var destino_escena: Variant = _zona.call("obtener_destino_rutina_local", ubicacion)
+		if destino_escena is Vector2 and destino_escena != Vector2.ZERO:
+			return destino_escena
+	return destino
 
 
 ## Devuelve los sprites de mobiliario cuyo nombre coincide con los tokens dados.
@@ -2537,6 +2552,53 @@ func _obtener_opciones_ocio_npc(nombre: String) -> Dictionary:
 	return NPC_SCHEDULE_RULES.obtener_opciones_ocio_npc(nombre)
 
 
+## Detección física usando los mismos marcadores editables que la navegación.
+func _detectar_ubicacion_cercana_actual(posicion_local: Vector2, edificio_actual: String = "", radio_exterior: float = 96.0) -> Dictionary:
+	var edificio_id := edificio_actual.strip_edges().to_lower()
+	if not edificio_id.is_empty():
+		return detectar_ubicacion_cercana(posicion_local, edificio_id, radio_exterior)
+	var mejor_clave := ""
+	var mejor_distancia := INF
+	for clave_variant in ENTRADAS_INTERIORES:
+		var clave := str(clave_variant)
+		var puerta: Vector2 = obtener_destino_local_ubicacion(clave)
+		if is_instance_valid(_zona) and _zona.has_method("obtener_destino_rutina_local"):
+			var puerta_escena: Variant = _zona.call("obtener_destino_rutina_local", clave)
+			if puerta_escena is Vector2 and puerta_escena != Vector2.ZERO:
+				puerta = puerta_escena
+		var distancia := posicion_local.distance_to(puerta)
+		if distancia < mejor_distancia:
+			mejor_distancia = distancia
+			mejor_clave = clave
+	var limite := maxf(radio_exterior, 24.0)
+	if mejor_distancia <= limite:
+		return {"clave": mejor_clave, "tipo": "exterior_edificio", "distancia": mejor_distancia, "confianza": clampf(1.0 - mejor_distancia / limite, 0.0, 1.0)}
+	var distancia_plaza := posicion_local.distance_to(POSICIONES["plaza"])
+	var limite_plaza := maxf(limite, 190.0)
+	if distancia_plaza <= limite_plaza:
+		return {"clave": "plaza", "tipo": "espacio_publico", "distancia": distancia_plaza, "confianza": clampf(1.0 - distancia_plaza / limite_plaza, 0.0, 1.0)}
+	return {}
+
+
+func _estabilizar_deteccion_ubicacion_actual(posicion_local: Vector2, deteccion_actual: Dictionary, ubicacion_previa: String, margen: float = 18.0) -> Dictionary:
+	if deteccion_actual.is_empty():
+		return {}
+	var anterior := ubicacion_previa.strip_edges().to_lower()
+	var actual := str(deteccion_actual.get("clave", "")).strip_edges().to_lower()
+	if anterior.is_empty() or anterior == actual or not ENTRADAS_INTERIORES.has(anterior):
+		return deteccion_actual
+	var puerta: Vector2 = obtener_destino_local_ubicacion(anterior)
+	if is_instance_valid(_zona) and _zona.has_method("obtener_destino_rutina_local"):
+		var puerta_escena: Variant = _zona.call("obtener_destino_rutina_local", anterior)
+		if puerta_escena is Vector2 and puerta_escena != Vector2.ZERO:
+			puerta = puerta_escena
+	var distancia_anterior := posicion_local.distance_to(puerta)
+	const LIMITE := 96.0
+	if distancia_anterior > LIMITE or distancia_anterior > float(deteccion_actual.get("distancia", INF)) + maxf(margen, 0.0):
+		return deteccion_actual
+	return {"clave": anterior, "tipo": "exterior_edificio", "distancia": distancia_anterior, "confianza": clampf(1.0 - distancia_anterior / LIMITE, 0.0, 1.0)}
+
+
 ## Mantiene una ubicación observada independiente de la rutina asignada.
 ## Una estancia sólo empieza a contar cuando la posición confirma la llegada.
 func _actualizar_deteccion_ubicacion(npc: Creature) -> void:
@@ -2546,9 +2608,9 @@ func _actualizar_deteccion_ubicacion(npc: Creature) -> void:
 	if npc.get_meta("rutina_en_edificio", false) == true:
 		edificio_id = str(npc.get_meta("rutina_edificio_id", ""))
 	var posicion_local := _zona.to_local(npc.global_position)
-	var deteccion := detectar_ubicacion_cercana(posicion_local, edificio_id)
+	var deteccion := _detectar_ubicacion_cercana_actual(posicion_local, edificio_id)
 	if edificio_id.is_empty():
-		deteccion = estabilizar_deteccion_ubicacion(
+		deteccion = _estabilizar_deteccion_ubicacion_actual(
 			posicion_local,
 			deteccion,
 			str(npc.get_meta("ubicacion_real_clave", ""))
