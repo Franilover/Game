@@ -975,6 +975,113 @@ func _actualizar_guardado_en_segundo_plano(esperar: bool = false) -> void:
 			)
 
 
+## Calcula una fabricación sobre existencias aisladas. No modifica el estado recibido.
+## Usa la misma estructura de ingredientes/resultado que recetas_game e InventoryRuntime.
+static func calcular_existencias_tras_receta(existencias: Dictionary, receta: Dictionary) -> Dictionary:
+	var ingredientes_variant: Variant = receta.get("ingredientes", null)
+	var resultado_variant: Variant = receta.get("resultado", null)
+	if not ingredientes_variant is Array or not resultado_variant is Dictionary:
+		return {"valida": false, "existencias": existencias.duplicate(true)}
+	var resultado := resultado_variant as Dictionary
+	var item_resultado := str(resultado.get("item_id", "")).strip_edges()
+	var cantidad_resultado := int(resultado.get("cantidad", 0))
+	if item_resultado.is_empty() or cantidad_resultado <= 0:
+		return {"valida": false, "existencias": existencias.duplicate(true)}
+	var propuesta := existencias.duplicate(true)
+	for ingrediente_variant in ingredientes_variant:
+		if not ingrediente_variant is Dictionary:
+			return {"valida": false, "existencias": existencias.duplicate(true)}
+		var ingrediente := ingrediente_variant as Dictionary
+		var item_id := str(ingrediente.get("item_id", "")).strip_edges()
+		var cantidad := int(ingrediente.get("cantidad", 0))
+		if item_id.is_empty() or cantidad <= 0:
+			return {"valida": false, "existencias": existencias.duplicate(true)}
+		var disponible_variant: Variant = propuesta.get(item_id, 0)
+		if not (disponible_variant is int or disponible_variant is float):
+			return {"valida": false, "existencias": existencias.duplicate(true)}
+		var disponible := int(disponible_variant)
+		if disponible < cantidad or disponible < 0:
+			return {"valida": false, "existencias": existencias.duplicate(true)}
+		var restante := disponible - cantidad
+		if restante == 0:
+			propuesta.erase(item_id)
+		else:
+			propuesta[item_id] = restante
+	var cantidad_actual_variant: Variant = propuesta.get(item_resultado, 0)
+	if not (cantidad_actual_variant is int or cantidad_actual_variant is float):
+		return {"valida": false, "existencias": existencias.duplicate(true)}
+	var cantidad_final := int(cantidad_actual_variant) + cantidad_resultado
+	if cantidad_final < 0 or cantidad_final > 1000000:
+		return {"valida": false, "existencias": existencias.duplicate(true)}
+	propuesta[item_resultado] = cantidad_final
+	return {"valida": true, "existencias": propuesta}
+
+
+func obtener_existencias_edificio(edificio_id: String) -> Dictionary:
+	var clave := edificio_id.strip_edges().to_lower()
+	if clave.is_empty():
+		return {}
+	var todas_variant: Variant = world_state.flags.get("existencias_edificios", {})
+	if not todas_variant is Dictionary:
+		return {}
+	var stock_variant: Variant = (todas_variant as Dictionary).get(clave, {})
+	return (stock_variant as Dictionary).duplicate(true) if stock_variant is Dictionary else {}
+
+
+func ajustar_existencias_edificio(edificio_id: String, item_id: String, variacion: int) -> bool:
+	var edificio := edificio_id.strip_edges().to_lower()
+	var item := item_id.strip_edges()
+	if edificio.is_empty() or item.is_empty() or variacion == 0:
+		return false
+	var todas_variant: Variant = world_state.flags.get("existencias_edificios", {})
+	var todas: Dictionary = (todas_variant as Dictionary).duplicate(true) if todas_variant is Dictionary else {}
+	var stock_variant: Variant = todas.get(edificio, {})
+	var stock: Dictionary = (stock_variant as Dictionary).duplicate(true) if stock_variant is Dictionary else {}
+	var actual_variant: Variant = stock.get(item, 0)
+	if not (actual_variant is int or actual_variant is float):
+		return false
+	var nueva := int(actual_variant) + variacion
+	if nueva < 0 or nueva > 1000000:
+		return false
+	if nueva == 0:
+		stock.erase(item)
+	else:
+		stock[item] = nueva
+	todas[edificio] = stock
+	world_state.flags["existencias_edificios"] = todas
+	_notificar_cambio_existencias_edificio()
+	return true
+
+
+func ejecutar_receta_en_existencias_edificio(edificio_id: String, receta: Dictionary) -> bool:
+	var edificio := edificio_id.strip_edges().to_lower()
+	if edificio.is_empty() or receta.is_empty():
+		return false
+	var todas_variant: Variant = world_state.flags.get("existencias_edificios", {})
+	var todas: Dictionary = (todas_variant as Dictionary).duplicate(true) if todas_variant is Dictionary else {}
+	var stock_variant: Variant = todas.get(edificio, {})
+	var stock: Dictionary = (stock_variant as Dictionary).duplicate(true) if stock_variant is Dictionary else {}
+	var calculo := calcular_existencias_tras_receta(stock, receta)
+	if not bool(calculo.get("valida", false)):
+		return false
+	var nuevo_stock_variant: Variant = calculo.get("existencias", {})
+	if not nuevo_stock_variant is Dictionary:
+		return false
+	todas[edificio] = (nuevo_stock_variant as Dictionary).duplicate(true)
+	world_state.flags["existencias_edificios"] = todas
+	_notificar_cambio_existencias_edificio()
+	return true
+
+
+func _notificar_cambio_existencias_edificio() -> void:
+	if GarliaMultiplayer.es_servidor_dedicado():
+		var store := get_node_or_null("/root/GlobalWorldStore")
+		if is_instance_valid(store) and store.has_method("guardar_desde_runtime"):
+			store.call_deferred("guardar_desde_runtime")
+	else:
+		_al_cambio_guardable()
+
+
 ## Local worlds keep their runtime entity deltas in the private save.
 func capturar_estado_entidades_mundo_local(zona_tipo: String, entity_manager: Node) -> bool:
 	var tipo := zona_tipo.strip_edges()
