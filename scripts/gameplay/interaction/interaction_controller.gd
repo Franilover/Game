@@ -126,8 +126,52 @@ func buscar_objetivo(player: Node, distancia_base: float) -> Node:
 			mejor_orientacion = orientacion
 			mejor_objetivo = candidato
 
+	# Mantiene el objetivo actual cuando dos interacciones de igual prioridad
+	# están prácticamente a la misma distancia. Evita que el aviso del HUD
+	# parpadee entre objetos/NPC al moverse unos pocos píxeles.
+	if _debe_conservar_objetivo_actual(player, mejor_objetivo, mejor_prioridad, mejor_distancia_sq):
+		mejor_objetivo = objetivo_actual
+
 	establecer_objetivo(mejor_objetivo)
 	return objetivo_actual
+
+
+func _debe_conservar_objetivo_actual(
+	player: Node,
+	mejor_objetivo: Node,
+	mejor_prioridad: int,
+	mejor_distancia_sq: float
+) -> bool:
+	if mejor_objetivo == null or not is_instance_valid(mejor_objetivo):
+		return false
+	if objetivo_actual == null or not is_instance_valid(objetivo_actual):
+		return false
+	if objetivo_actual == mejor_objetivo or not objetivo_actual is Node2D:
+		return false
+	if not objetivo_actual.is_inside_tree() or objetivo_actual.is_queued_for_deletion():
+		return false
+	if objetivo_actual is CanvasItem and not (objetivo_actual as CanvasItem).is_visible_in_tree():
+		return false
+	if not es_objetivo_contextual(objetivo_actual):
+		return false
+	if objetivo_actual.has_method("can_interact") and not bool(objetivo_actual.call("can_interact", player)):
+		return false
+	var prioridad_actual := 0
+	if objetivo_actual.has_method("get_interaction_priority"):
+		prioridad_actual = int(objetivo_actual.call("get_interaction_priority"))
+	if prioridad_actual != mejor_prioridad:
+		return false
+	var distancia_actual_sq := (player as Node2D).global_position.distance_squared_to(
+		(objetivo_actual as Node2D).global_position
+	)
+	var distancia_maxima := 48.0
+	if objetivo_actual.has_method("get_interaction_distance"):
+		distancia_maxima = maxf(float(objetivo_actual.call("get_interaction_distance")), 0.0)
+	if distancia_actual_sq > distancia_maxima * distancia_maxima:
+		return false
+	# 12 px de tolerancia evita cambios por microajustes, pero no retiene
+	# un objetivo claramente más lejano ni uno de menor prioridad.
+	return distancia_actual_sq <= mejor_distancia_sq + 144.0
 
 func es_objetivo_contextual(candidato: Node) -> bool:
 	if candidato == null:
