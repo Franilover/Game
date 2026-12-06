@@ -1,6 +1,7 @@
 extends Node
 
 const SESSION_SCRIPT: Script = preload("res://scripts/world/first_person/first_person_exploration_session.gd")
+const CONTROLLER_SCRIPT: Script = preload("res://scripts/world/first_person/first_person_3d_controller.gd")
 const ZONE_MANAGER_SCRIPT: Script = preload("res://scripts/world/zone_manager.gd")
 const EXPLORATION_SCENE: PackedScene = preload("res://scenes/world/first_person/exploracion_3d.tscn")
 
@@ -122,6 +123,33 @@ func _run() -> void:
 	) and valido
 	sesion_estado.free()
 	raiz_estado.free()
+
+	# El controlador consulta el grupo de modales con una caché breve, pero
+	# debe poder forzar una actualización inmediata al recibir entrada.
+	var controlador := CONTROLLER_SCRIPT.new() as CharacterBody3D
+	controlador.set("capturar_raton_al_iniciar", false)
+	var camara_controlador := Camera3D.new()
+	camara_controlador.name = "Camera3D"
+	controlador.add_child(camara_controlador)
+	add_child(controlador)
+	var modal := Control.new()
+	modal.add_to_group("modal_ui")
+	add_child(modal)
+	valido = _comprobar(
+		bool(controlador.call("_hay_interfaz_abierta", true)),
+		"El controlador debe detectar inmediatamente un modal visible."
+	) and valido
+	modal.hide()
+	valido = _comprobar(
+		bool(controlador.call("_hay_interfaz_abierta")),
+		"La caché debe mantener el bloqueo durante el breve intervalo de consulta."
+	) and valido
+	valido = _comprobar(
+		not bool(controlador.call("_hay_interfaz_abierta", true)),
+		"El controlador debe actualizar inmediatamente la caché al cerrar un modal."
+	) and valido
+	modal.free()
+	controlador.free()
 
 	if valido:
 		print("FirstPersonExperienceContract: PASS")
