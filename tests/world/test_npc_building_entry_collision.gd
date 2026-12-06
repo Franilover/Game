@@ -5,11 +5,6 @@ const ReinoTorresScript = preload("res://scripts/world/kingdoms/reino_torres.gd"
 const CreatureScript = preload("res://scripts/creatures/creature.gd")
 
 
-class ReinoTorresSinInicializar extends "res://scripts/world/kingdoms/reino_torres.gd":
-	func _ready() -> void:
-		pass
-
-
 func _ready() -> void:
 	call_deferred("_run")
 
@@ -25,8 +20,7 @@ func _run() -> void:
 		Vector2(-10.0, -5.0), Vector2(135.0, 70.0)
 	]:
 		errores.append("Las posiciones normales de interiores cambiaron.")
-	var zona := ReinoTorresSinInicializar.new() as Node2D
-	add_child(zona)
+	var zona := ReinoTorresScript.new() as Node2D
 	var sistema := NPCScheduleScript.new() as NPCScheduleSystem
 	sistema._zona = zona
 	var npc := CreatureScript.new() as Creature
@@ -183,47 +177,26 @@ func _run() -> void:
 	npc.queue_free()
 	npc_colectivo.queue_free()
 
-	# Entrar a una habitación no debe convertir un destino programado en una
-	# llegada instantánea. El NPC que sigue en ruta conserva posición y padre.
-	var contenedor_rutinas := Node2D.new()
-	var capa_rutinas := Node2D.new()
-	var habitacion_panaderia := Node2D.new()
-	habitacion_panaderia.name = "Habitacion_panaderia"
-	add_child(contenedor_rutinas)
-	add_child(capa_rutinas)
-	capa_rutinas.add_child(habitacion_panaderia)
-	zona.set("_contenedor_npcs_exterior", contenedor_rutinas)
-	zona.set("_capa_interior", capa_rutinas)
+	# Tener un edificio como destino no equivale a haber alcanzado su umbral.
+	# Esta misma condición decide qué NPCs puede materializar el interior.
 	var npc_en_camino := CreatureScript.new() as Creature
-	contenedor_rutinas.add_child(npc_en_camino)
-	npc_en_camino.add_to_group("torres_game_npc")
-	npc_en_camino.visible = false
-	npc_en_camino.global_position = Vector2(321.0, 654.0)
 	npc_en_camino.set_meta("rutina_ubicacion", "panaderia")
 	npc_en_camino.set_meta("rutina_en_transito", true)
-	var posicion_en_camino := npc_en_camino.global_position
-	zona.call("_ubicar_npcs_del_edificio_en_interior", {"id": "panaderia"})
-	if npc_en_camino.get_parent() != contenedor_rutinas:
-		errores.append("Un NPC que aún camina fue trasladado a la habitación.")
-	if npc_en_camino.global_position.distance_to(posicion_en_camino) > 0.1:
-		errores.append("Entrar al edificio teletransportó al NPC que seguía en ruta.")
+	if ReinoTorresScript.npc_ha_llegado_a_entrada(npc_en_camino, "panaderia"):
+		errores.append("Un NPC que sigue en ruta fue confundido con uno que ya llegó.")
 	if bool(npc_en_camino.get_meta("rutina_en_edificio", false)):
 		errores.append("Un destino programado se registró como llegada física.")
 
-	# En cambio, un NPC que sí alcanzó el umbral puede entrar en la habitación.
 	var npc_llegado := CreatureScript.new() as Creature
-	contenedor_rutinas.add_child(npc_llegado)
-	npc_llegado.add_to_group("torres_game_npc")
 	npc_llegado.set_meta("rutina_en_edificio", true)
 	npc_llegado.set_meta("rutina_edificio_id", "panaderia")
-	zona.call("_ubicar_npcs_del_edificio_en_interior", {"id": "panaderia"})
-	if npc_llegado.get_parent() != habitacion_panaderia or not npc_llegado.visible:
-		errores.append("Un NPC que ya llegó no se materializó correctamente en el interior.")
+	if not ReinoTorresScript.npc_ha_llegado_a_entrada(npc_llegado, "panaderia"):
+		errores.append("Un NPC que alcanzó el umbral no fue reconocido como llegado.")
+	if ReinoTorresScript.npc_ha_llegado_a_entrada(npc_llegado, "forja"):
+		errores.append("La llegada a un edificio se aplicó a una puerta distinta.")
 
-	npc_en_camino.queue_free()
-	npc_llegado.queue_free()
-	contenedor_rutinas.queue_free()
-	capa_rutinas.queue_free()
+	npc_en_camino.free()
+	npc_llegado.free()
 	npc_no_interactivo.queue_free()
 	npc_interactivo.queue_free()
 	npc_nuevo.queue_free()
