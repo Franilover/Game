@@ -19,6 +19,10 @@ const UI_BASE_SETTINGS = preload("res://scripts/ui/base/ui_base_settings.gd")
 @export_range(0.0, 0.2, 0.01) var tolerancia_borde: float = 0.1
 @export_range(0.0, 0.2, 0.01) var buffer_salto: float = 0.12
 @export_range(0.2, 1.0, 0.05) var factor_salto_corto: float = 0.48
+@export_range(8.0, 60.0, 1.0) var aceleracion_suelo: float = 32.0
+@export_range(3.0, 30.0, 1.0) var aceleracion_aire: float = 10.0
+@export_range(8.0, 60.0, 1.0) var frenado_suelo: float = 36.0
+@export_range(0.0, 12.0, 0.5) var frenado_aire: float = 3.0
 @export_range(1.0, 5.0, 0.1) var velocidad_escalada: float = 2.6
 @export_range(-30.0, -5.0, 0.5) var altura_reaparicion: float = -12.0
 
@@ -171,6 +175,10 @@ static func calcular_intensidad_impacto_aterrizaje(velocidad_caida: float, umbra
 	return clampf((maxf(velocidad_caida, 0.0) - limite_inferior) / (limite_superior - limite_inferior), 0.0, 1.0)
 
 
+static func calcular_velocidad_horizontal(actual: Vector2, objetivo: Vector2, aceleracion: float, delta: float) -> Vector2:
+	return actual.move_toward(objetivo, maxf(aceleracion, 0.0) * maxf(delta, 0.0))
+
+
 func _iniciar_dash(entrada: Vector2) -> void:
 	if _modo_terror or dash_cooldown_restante > 0.0:
 		return
@@ -272,12 +280,16 @@ func _physics_process(delta: float) -> void:
 	else:
 		var direccion := (global_basis * Vector3(entrada.x, 0.0, entrada.y)).normalized()
 		var multiplicador_velocidad := multiplicador_correr_terror if _corriendo else 1.0
+		var objetivo_horizontal := Vector2(direccion.x, direccion.z) * velocidad * multiplicador_velocidad
+		var horizontal_actual := Vector2(velocity.x, velocity.z)
+		var aceleracion_horizontal := aceleracion_suelo if is_on_floor() else aceleracion_aire
 		if entrada.length_squared() > 0.0001:
-			velocity.x = direccion.x * velocidad * multiplicador_velocidad
-			velocity.z = direccion.z * velocidad * multiplicador_velocidad
+			horizontal_actual = calcular_velocidad_horizontal(horizontal_actual, objetivo_horizontal, aceleracion_horizontal, delta)
 		else:
-			velocity.x = move_toward(velocity.x, 0.0, velocidad * 8.0 * delta)
-			velocity.z = move_toward(velocity.z, 0.0, velocidad * 8.0 * delta)
+			var frenado := frenado_suelo if is_on_floor() else frenado_aire
+			horizontal_actual = calcular_velocidad_horizontal(horizontal_actual, Vector2.ZERO, frenado, delta)
+		velocity.x = horizontal_actual.x
+		velocity.z = horizontal_actual.y
 
 	var estaba_en_suelo := is_on_floor()
 	var velocidad_caida_antes := maxf(-velocity.y, 0.0)
