@@ -453,6 +453,8 @@ func _iniciar_aventura(destino: String) -> void:
 		"bosque":
 			if await _asegurar_reino_base_admin() and _zone_manager.has_method("iniciar_expedicion"):
 				resultado = bool(await _zone_manager.call("iniciar_expedicion", "primera_expedicion"))
+				if resultado:
+					resultado = await _esperar_tipo_zona_admin("expedicion:bosque")
 		"saltus":
 			if await _asegurar_reino_base_admin() and _zone_manager.has_method("iniciar_expedicion_saltus"):
 				resultado = bool(await _zone_manager.call("iniciar_expedicion_saltus"))
@@ -482,12 +484,19 @@ func _iniciar_aventura(destino: String) -> void:
 
 
 func _esperar_tipo_zona_admin(tipo_esperado: String) -> bool:
-	for _intento in range(240):
+	# El cambio de tipo ocurre antes de que el primer mundo procedural termine
+	# de preparar su runtime. No cerrar el viaje hasta que el generador esté listo.
+	for _intento in range(600):
 		if not is_instance_valid(_zone_manager):
 			return false
 		if str(_zone_manager.call("obtener_tipo_actual")) == tipo_esperado:
 			var transicionando := bool(_zone_manager.call("esta_transicionando")) if _zone_manager.has_method("esta_transicionando") else false
 			if not transicionando:
+				var world_generator: Node = _zone_manager.call("obtener_world_generator") if _zone_manager.has_method("obtener_world_generator") else null
+				if is_instance_valid(world_generator) and world_generator.has_method("is_world_ready"):
+					if not bool(world_generator.call("is_world_ready")):
+						await get_tree().process_frame
+						continue
 				return true
 		await get_tree().process_frame
 	return false
