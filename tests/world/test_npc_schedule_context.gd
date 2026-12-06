@@ -138,6 +138,12 @@ func _comprobar_contexto_compartido(
 func _comprobar_pausa_actividad_social(npc: Creature, errores: Array[String]) -> void:
 	if NPCScheduleScript.actividad_social_bloqueada(npc):
 		errores.append("Una actividad social normal no debe iniciar bloqueada.")
+	if not NPCScheduleScript.rutina_permite_objetivo_social("dia_libre_ocio"):
+		errores.append("Un NPC libre debe poder aceptar una iniciativa social.")
+	if NPCScheduleScript.rutina_permite_objetivo_social("trabajo_panaderia"):
+		errores.append("Una iniciativa social no debe interrumpir una rutina de trabajo.")
+	if NPCScheduleScript.rutina_permite_objetivo_social("reunion_nocturna_castillo"):
+		errores.append("Una iniciativa social no debe retener al NPC durante una reunión programada.")
 
 	for meta_clave in [
 		"_conversacion_ambiental_activa",
