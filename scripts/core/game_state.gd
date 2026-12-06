@@ -15,6 +15,7 @@ const GUARDADO_RAPIDO_ESPERA_S: float = 1.0
 # configuración remota pendiente bloquee indefinidamente la restauración vital
 # ni, por consecuencia, todos los guardados locales.
 const RESTAURACION_VITAL_TIMEOUT_S: float = 5.0
+const PERF_FRAME_LOG_INTERVAL_USEC: int = 2_000_000
 const MAIN_SCENE_PATH: String = "res://scenes/world/main.tscn"
 
 var player_state := PlayerState.new()
@@ -51,6 +52,7 @@ var _save_thread_captura_ms: float = 0.0
 var _save_thread_lectura_ms: float = 0.0
 var _save_thread_snapshot_ms: float = 0.0
 var _runtime_no_detectado_reportado: bool = false
+var _ultimo_perf_frame_log_usec: int = 0
 var _guardado_rapido_conectado: bool = false
 var _guardado_rapido_pendiente: bool = false
 var _esperando_configuracion_eterium_jugador: bool = false
@@ -124,7 +126,9 @@ func _process(delta: float) -> void:
 	_actualizar_guardado_en_segundo_plano()
 	# Diagnóstico temporal de congelaciones: sólo registra frames anormalmente largos.
 	# No realiza escaneos, asignaciones ni consultas adicionales en cada frame.
-	if delta >= 0.20:
+	var ahora_perf_usec := Time.get_ticks_usec()
+	if delta >= 0.20 and ahora_perf_usec - _ultimo_perf_frame_log_usec >= PERF_FRAME_LOG_INTERVAL_USEC:
+		_ultimo_perf_frame_log_usec = ahora_perf_usec
 		push_warning(
 			"PERF_FRAME: pausa/frame largo → %.0f ms | escena=%s | nodos=%d | objetos=%d"
 			% [
