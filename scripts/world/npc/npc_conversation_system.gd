@@ -142,6 +142,52 @@ static func calcular_progreso_rutina_compartida(
 	return resultado
 
 
+static func actualizar_registro_reunion_castillo(
+	diario: Dictionary,
+	clave_dia: String,
+	clave: String,
+	parejas_nuevas: Array
+) -> Dictionary:
+	var resultado := diario.duplicate(true)
+	if clave_dia.is_empty() or clave.is_empty():
+		return resultado
+	var eventos_variant: Variant = resultado.get("eventos_dia", {})
+	var eventos: Dictionary = eventos_variant.duplicate(true) if eventos_variant is Dictionary else {}
+	var claves: Array = []
+	var parejas: Array = []
+	if str(eventos.get("dia", "")) == clave_dia:
+		var claves_variant: Variant = eventos.get("claves", [])
+		if claves_variant is Array:
+			claves = (claves_variant as Array).duplicate()
+		var parejas_variant: Variant = eventos.get("parejas", [])
+		if parejas_variant is Array:
+			parejas = (parejas_variant as Array).duplicate()
+	if clave not in claves:
+		claves.append(clave)
+	for pareja_variant in parejas_nuevas:
+		var pareja := str(pareja_variant).strip_edges()
+		if not pareja.is_empty() and pareja not in parejas:
+			parejas.append(pareja)
+	var historial_variant: Variant = resultado.get("historial", [])
+	var historial: Array = historial_variant.duplicate(true) if historial_variant is Array else []
+	var ya_registrada := false
+	for registro_variant in historial:
+		if registro_variant is Dictionary:
+			var registro := registro_variant as Dictionary
+			if str(registro.get("dia", "")) == clave_dia and str(registro.get("clave", "")) == clave:
+				ya_registrada = true
+				break
+	if not ya_registrada:
+		historial.append({"dia": clave_dia, "clave": clave})
+	while historial.size() > 16:
+		historial.pop_front()
+	resultado["eventos_dia"] = {"dia": clave_dia, "claves": claves, "parejas": parejas}
+	resultado["ultimo_dia"] = clave_dia
+	resultado["ultimo_evento"] = clave
+	resultado["historial"] = historial
+	return resultado
+
+
 static func seleccionar_reaccion_proximidad(
 	amistad: float,
 	afecto: float,
@@ -1489,45 +1535,22 @@ func _registrar_conversacion_reunion_castillo(
 			return false
 	evento["_reunion_castillo"] = true
 	evento["clave"] = "reunion_%s_%s" % [clave, clave_dia.replace(":", "_")]
-	_iniciar_conversacion(evento)
-	_ultima_conversacion_reunion = _tiempo_sistema
-	_vistas_por_dia["reunion_castillo"] = clave_dia
-	historial.append({"dia": clave_dia, "clave": clave})
-	while historial.size() > 16:
-		historial.pop_front()
-	var eventos_variant: Variant = diario.get("eventos_dia", {})
-	var eventos: Dictionary = eventos_variant.duplicate(true) if eventos_variant is Dictionary else {}
-	var claves_eventos: Array = []
-	if str(eventos.get("dia", "")) == clave_dia:
-		var claves_variant: Variant = eventos.get("claves", [])
-		if claves_variant is Array:
-			claves_eventos = (claves_variant as Array).duplicate()
-	claves_eventos.append(clave)
-	var parejas_variant: Variant = eventos.get("parejas", [])
-	var parejas: Array = parejas_variant.duplicate() if parejas_variant is Array else []
 	var participantes_reunion: Array[Creature] = [npc_a, npc_b]
 	if is_instance_valid(npc_c):
 		participantes_reunion.append(npc_c)
+	var parejas_nuevas: Array[String] = []
 	for i in range(participantes_reunion.size()):
 		for j in range(i + 1, participantes_reunion.size()):
 			var clave_pareja := _clave_pareja_reunion(participantes_reunion[i], participantes_reunion[j])
-			if not clave_pareja.is_empty() and clave_pareja not in parejas:
-				parejas.append(clave_pareja)
-	diario["eventos_dia"] = {"dia": clave_dia, "claves": claves_eventos, "parejas": parejas}
-	diario["ultimo_dia"] = clave_dia
-	diario["ultimo_evento"] = clave
-	diario["historial"] = historial
-	_progreso_parejas["_reuniones_nocturnas"] = diario
-	if is_instance_valid(_game_state) and _game_state.has_method("guardar_conversaciones_npc"):
-		_game_state.call("guardar_conversaciones_npc", _progreso_parejas)
-	if evento.get("cinematica", false):
-		var centro := (npc_a.global_position + npc_b.global_position) * 0.5
-		cinematica_reunion_nocturna_solicitada.emit(
-			clave,
-			npc_a.get_nombre_visual(),
-			npc_b.get_nombre_visual(),
-			centro
-		)
+			if not clave_pareja.is_empty() and clave_pareja not in parejas_nuevas:
+				parejas_nuevas.append(clave_pareja)
+	evento["_reunion_castillo_clave_base"] = clave
+	evento["_reunion_castillo_dia"] = clave_dia
+	evento["_reunion_castillo_parejas"] = parejas_nuevas
+	_iniciar_conversacion(evento)
+	if _conversacion_activa.is_empty() or not _conversacion_activa.get("_reunion_castillo", false):
+		return false
+	_ultima_conversacion_reunion = _tiempo_sistema
 	return true
 
 
@@ -3174,6 +3197,36 @@ func _registrar_dinamica_social_conversacion() -> void:
 					_progreso_parejas[clave_social] = guardado[clave_social].duplicate(true)
 
 
+func _registrar_reunion_castillo_completada() -> void:
+	if not _conversacion_activa.get("_reunion_castillo", false):
+		return
+	var clave := str(_conversacion_activa.get("_reunion_castillo_clave_base", "")).strip_edges()
+	var clave_dia := str(_conversacion_activa.get("_reunion_castillo_dia", "")).strip_edges()
+	var parejas_variant: Variant = _conversacion_activa.get("_reunion_castillo_parejas", [])
+	var parejas: Array = parejas_variant if parejas_variant is Array else []
+	if clave.is_empty() or clave_dia.is_empty():
+		return
+	var diario_variant: Variant = _progreso_parejas.get("_reuniones_nocturnas", {})
+	var diario: Dictionary = diario_variant.duplicate(true) if diario_variant is Dictionary else {}
+	_progreso_parejas["_reuniones_nocturnas"] = actualizar_registro_reunion_castillo(
+		diario, clave_dia, clave, parejas
+	)
+	_vistas_por_dia["reunion_castillo"] = clave_dia
+	if is_instance_valid(_game_state) and _game_state.has_method("guardar_conversaciones_npc"):
+		_game_state.call("guardar_conversaciones_npc", _progreso_parejas)
+	if _conversacion_activa.get("cinematica", false):
+		var npc_a := _npc_por_nombre.get(str(_conversacion_activa.get("npc_a", ""))) as Creature
+		var npc_b := _npc_por_nombre.get(str(_conversacion_activa.get("npc_b", ""))) as Creature
+		if is_instance_valid(npc_a) and is_instance_valid(npc_b):
+			var centro := (npc_a.global_position + npc_b.global_position) * 0.5
+			cinematica_reunion_nocturna_solicitada.emit(
+				clave,
+				npc_a.get_nombre_visual(),
+				npc_b.get_nombre_visual(),
+				centro
+			)
+
+
 func _registrar_vista_diaria_pendiente() -> void:
 	var clave := str(_conversacion_activa.get("_vista_diaria_clave", "")).strip_edges()
 	var clave_dia := str(_conversacion_activa.get("_vista_diaria_dia", "")).strip_edges()
@@ -3256,6 +3309,7 @@ func _finalizar_conversacion(completada: bool = false) -> void:
 	if completada and not _conversacion_activa.is_empty() and not _conversacion_activa.get("_sin_dinamica_social", false):
 		_registrar_dinamica_social_conversacion()
 		_registrar_rutina_compartida()
+		_registrar_reunion_castillo_completada()
 	if completada and _conversacion_activa.get("_acontecimiento_diario", false):
 		_guardar_objeto_del_acontecimiento()
 		_iniciar_actividad_del_acontecimiento()
