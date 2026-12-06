@@ -877,9 +877,20 @@ func volver_aventura_admin() -> bool:
 	var ruta := _retorno_aventura_admin_path
 	var tipo := _retorno_aventura_admin_tipo
 	var posicion := _retorno_aventura_admin_posicion
+	var tipo_viaje_admin := tipo_actual
 	await _cambiar_zona(ruta, tipo)
 	if tipo_actual != tipo or not is_instance_valid(zona_actual):
 		return false
+
+	# Los lanzamientos desde Admin son pruebas temporales: no deben dejar una
+	# expedición marcada como activa al volver a la partida original.
+	if tipo_viaje_admin == TIPO_EXPEDICION_BOSQUE:
+		GameState.world_state.flags.erase("expedicion_estado")
+		_salida_reino_pendiente = false
+	elif tipo_viaje_admin == TIPO_EXPEDICION_SALTUS:
+		GameState.world_state.flags.erase("expedicion_saltus_estado")
+		_restaurar_jugador_principal_saltus(posicion)
+
 	var jugador := _obtener_jugador_principal()
 	if is_instance_valid(jugador):
 		jugador.global_position = posicion
