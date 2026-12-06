@@ -49,6 +49,27 @@ func _run() -> void:
 	if (diario_limitado.get("historial", []) as Array).size() != 12:
 		errores.append("El historial diario debe conservar su límite de doce acontecimientos.")
 
+	# Una historia se marca como vista sólo al completarse; una interrupción
+	# conserva intacto el registro para permitir un nuevo encuentro ese mismo día.
+	var vistas_anteriores := {"dia": "4:2", "historia_ya_vista": true}
+	var vistas_sin_completar := NPCConversationSystemScript.actualizar_vistas_diarias(
+		vistas_anteriores, "", "historia_nueva"
+	)
+	if vistas_sin_completar != vistas_anteriores:
+		errores.append("Una historia sin fecha válida no debe alterar las vistas diarias.")
+	var vistas_completadas := NPCConversationSystemScript.actualizar_vistas_diarias(
+		vistas_anteriores, "4:2", "historia_nueva"
+	)
+	if not vistas_completadas.get("historia_nueva", false):
+		errores.append("Una historia completada debe quedar marcada como vista.")
+	if vistas_completadas.get("historia_ya_vista", false) != true:
+		errores.append("Marcar una historia no debe borrar otras vistas del mismo día.")
+	var vistas_nuevo_dia := NPCConversationSystemScript.actualizar_vistas_diarias(
+		vistas_completadas, "4:3", "historia_siguiente"
+	)
+	if vistas_nuevo_dia.has("historia_nueva") or not vistas_nuevo_dia.get("historia_siguiente", false):
+		errores.append("El cambio de día debe reiniciar las vistas anteriores.")
+
 	var texto_base_personalidad := DialoguePersonalityResolverScript.resolver_texto_por_personalidad(
 		null,
 		"Texto base",
