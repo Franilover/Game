@@ -22,10 +22,9 @@ func _crear_lista_historias() -> void:
 		var capitulo := str(historia.get("capitulo", ""))
 		var boton := Button.new()
 		boton.text = "%s   ·   %s" % [capitulo, nombre] if not capitulo.is_empty() else nombre
-		if id == "reserva_carmesi" and GameState.historia_reserva_tiene_progreso():
-			boton.text = "CONTINUAR · " + nombre
-		elif id == "bosque_que_escucha" and bool(GameState.world_state.flags.get("historia_bosque_completada", false)):
-			boton.text = "REVISITAR · " + nombre
+		if STORY_CATALOG.tiene_progreso(historia, GameState):
+			var etiqueta := "REVISITAR" if not str(historia.get("flag_completada", "")).is_empty() and bool(GameState.world_state.flags.get(str(historia.get("flag_completada", "")), false)) else "CONTINUAR"
+			boton.text = etiqueta + " · " + nombre
 		boton.custom_minimum_size = Vector2(0, 72)
 		boton.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		boton.pressed.connect(_abrir_historia.bind(id))
@@ -34,25 +33,33 @@ func _crear_lista_historias() -> void:
 
 
 func _abrir_historia(id: String) -> void:
-	match id:
-		"reserva_carmesi":
-			if GameState.historia_reserva_tiene_progreso():
-				GameState.preparar_historia_reserva_carmesi(false)
-				var error := get_tree().change_scene_to_file("res://scenes/world/main.tscn")
-				if error != OK:
-					push_error("Historia: no se pudo reanudar La Reserva Carmesí. Error: %s" % error)
+	var historia: Dictionary = STORY_CATALOG.obtener_historia(id)
+	if historia.is_empty():
+		push_warning("Historia: no existe una definición para '%s'." % id)
+		return
+
+	var tiene_progreso := STORY_CATALOG.tiene_progreso(historia, GameState)
+	var escena := str(historia.get("escena_inicio", ""))
+	if tiene_progreso:
+		var escena_reanudar := str(historia.get("escena_reanudar", ""))
+		if not escena_reanudar.is_empty():
+			escena = escena_reanudar
+		var metodo_preparar := str(historia.get("metodo_preparar_reanudacion", ""))
+		if not metodo_preparar.is_empty():
+			if not GameState.has_method(metodo_preparar):
+				push_error("Historia '%s': falta el método de reanudación '%s'." % [id, metodo_preparar])
 				return
-			var error := get_tree().change_scene_to_file("res://scenes/story/reserva_carmesi_intro.tscn")
-			if error != OK:
-				push_error("Historia: no se pudo abrir La Reserva Carmesí. Error: %s" % error)
-		"bosque_que_escucha":
-			GameState.world_state.flags["historia_bosque_iniciar"] = true
-			var error := get_tree().change_scene_to_file("res://scenes/world/main.tscn")
-			if error != OK:
-				GameState.world_state.flags.erase("historia_bosque_iniciar")
-				push_error("Historia: no se pudo iniciar El Bosque que Escucha. Error: %s" % error)
-		_:
-			push_warning("Historia: no existe una ruta de inicio para '%s'." % id)
+			GameState.call(metodo_preparar, false)
+
+	var flag_inicio := str(historia.get("flag_inicio", ""))
+	if not tiene_progreso and not flag_inicio.is_empty():
+		GameState.world_state.flags[flag_inicio] = true
+
+	var error := get_tree().change_scene_to_file(escena)
+	if error != OK:
+		if not flag_inicio.is_empty():
+			GameState.world_state.flags.erase(flag_inicio)
+		push_error("Historia '%s': no se pudo abrir la escena '%s'. Error: %s" % [id, escena, error])
 
 
 func _volver_al_menu() -> void:
