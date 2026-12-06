@@ -872,6 +872,9 @@ func _puede_usar_capacidad(_clave: String) -> bool:
 
 
 func _comando_help() -> void:
+	if not GarliaAuth.es_admin():
+		_agregar_linea("[color=#888888]No hay comandos disponibles para esta cuenta.[/color]")
+		return
 	_agregar_linea(
 		"[color=#b4befe]"
 		+ "/summon <criatura>"
