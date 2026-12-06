@@ -32,6 +32,13 @@ func abrir(atmosfera: Node, mueble_origen: Node = null) -> void:
 	_actualizar_calendario()
 
 
+func refresh_ui_theme() -> void:
+	var raiz := get_node_or_null("CalendarRoot") as Control
+	if is_instance_valid(raiz):
+		PIXEL_UI_THEME.apply(raiz, false, true)
+		_actualizar_calendario()
+
+
 func _process(_delta: float) -> void:
 	if not is_instance_valid(_mueble_origen) or not _mueble_origen.is_visible_in_tree():
 		queue_free()
