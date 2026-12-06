@@ -103,6 +103,7 @@ func _construir_barrio_abandonado() -> void:
 	crear_arbol_reclamado("Arbol_Patio_02", Vector2(1330, 250), 2.0)
 	crear_poste_apagado("Farol_Apagado_01", Vector2(540, 45))
 	crear_poste_apagado("Farol_Apagado_02", Vector2(1080, -45))
+	crear_puerta_caida("PuertaDerribada_Plaza", Vector2(1180, 90), 1.8)
 
 	# Activadores persistentes: se registran al cruzar los puntos del recorrido.
 	crear_hito_area("entrada_barrio", Vector2(160, 0), Vector2(112, 144))
