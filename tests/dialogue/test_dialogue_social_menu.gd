@@ -70,6 +70,19 @@ func _run() -> void:
 	if vistas_nuevo_dia.has("historia_nueva") or not vistas_nuevo_dia.get("historia_siguiente", false):
 		errores.append("El cambio de día debe reiniciar las vistas anteriores.")
 
+	# Las rutinas compartidas sólo avanzan su contador al completar el encuentro.
+	var rutina_base := {"intervalo_dias": 5, "veces_realizada": 0, "proximo_dia": 10}
+	var rutina_primera := NPCConversationSystemScript.calcular_progreso_rutina_compartida(
+		rutina_base, {}, 12
+	)
+	if int(rutina_primera.get("veces_realizada", 0)) != 1 or int(rutina_primera.get("proximo_dia", 0)) != 13:
+		errores.append("La primera rutina completada debe contar una vez y volver a habilitarse al día siguiente.")
+	var rutina_siguiente := NPCConversationSystemScript.calcular_progreso_rutina_compartida(
+		rutina_base, {"veces_realizada": 3}, 20
+	)
+	if int(rutina_siguiente.get("veces_realizada", 0)) != 4 or int(rutina_siguiente.get("proximo_dia", 0)) != 25:
+		errores.append("Una rutina repetida debe respetar su intervalo y acumular sólo una realización.")
+
 	var texto_base_personalidad := DialoguePersonalityResolverScript.resolver_texto_por_personalidad(
 		null,
 		"Texto base",
