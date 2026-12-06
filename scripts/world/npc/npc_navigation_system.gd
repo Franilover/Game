@@ -17,6 +17,8 @@ const COSTE_OTRO_TERRENO := 1.55
 # Espera breve para agrupar varios cambios de posición/tamaño en una reconstrucción.
 const ESPERA_RECONSTRUCCION_NAVEGACION := 1.0
 const INTERVALO_ACTUALIZACION := 0.5
+# Limita el trabajo físico por frame para evitar picos al construir 7.072 celdas.
+const CELDAS_POR_LOTE := 256
 
 var _zona: Node2D = null
 var _terreno_visual: Node = null
@@ -158,6 +160,7 @@ func _construir_malla(zona: Node2D) -> void:
 	consulta.collide_with_areas = false
 
 	var espacio := zona.get_world_2d().direct_space_state
+	var celdas_procesadas := 0
 	for y in range(TAMANO_MALLA.y):
 		for x in range(TAMANO_MALLA.x):
 			var id := Vector2i(x, y)
@@ -172,6 +175,13 @@ func _construir_malla(zona: Node2D) -> void:
 				nueva_malla.set_point_solid(id, true)
 			else:
 				_aplicar_preferencia_terreno(nueva_malla, id, centro_global)
+			celdas_procesadas += 1
+			if celdas_procesadas >= CELDAS_POR_LOTE and not (x == TAMANO_MALLA.x - 1 and y == TAMANO_MALLA.y - 1):
+				celdas_procesadas = 0
+				await get_tree().physics_frame
+				if not is_instance_valid(zona) or zona != _zona:
+					_construyendo_malla = false
+					return
 
 	if not is_instance_valid(zona) or zona != _zona:
 		_construyendo_malla = false
