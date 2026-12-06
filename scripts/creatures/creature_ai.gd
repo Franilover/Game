@@ -3097,6 +3097,11 @@ func _robar_alimento_de_inventario(inventario: GarliaInventory) -> bool:
 			continue
 		if inventario.quitar_objeto(indice):
 			objeto_robado = alimento.duplicate(true)
+			var especie_invasion := str(criatura.get_meta("invasion_especie", "")).to_lower() if is_instance_valid(criatura) else ""
+			if especie_invasion == "zlish":
+				Events.notification_pushed.emit("Un Zlish te ha robado " + str(alimento.get("nombre", "un alimento")) + ".")
+			elif especie_invasion == "flaxis":
+				Events.notification_pushed.emit("Un Flaxis te ha arrebatado " + str(alimento.get("nombre", "un alimento")) + ".")
 			return true
 	return false
 
