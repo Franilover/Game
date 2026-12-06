@@ -180,6 +180,14 @@ layout_mode = 2
 theme_override_font_sizes/font_size = 12
 horizontal_alignment = 1
 
+[node name="AccountDescription" type="Label" parent="LoginOverlay/LoginCenter/LoginPanel/Margin/Content" unique_id=2002603303]
+custom_minimum_size = Vector2(0, 0)
+layout_mode = 2
+theme_override_font_sizes/font_size = 13
+autowrap_mode = 3
+horizontal_alignment = 1
+visible = false
+
 [node name="EmailLabel" type="Label" parent="LoginOverlay/LoginCenter/LoginPanel/Margin/Content" unique_id=648128192]
 layout_mode = 2
 text = "Correo"
