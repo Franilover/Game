@@ -660,10 +660,22 @@ func _actualizar_evacuacion_invasion(npc: Creature) -> void:
 	if not is_instance_valid(movimiento):
 		return
 	if movimiento.rutina_terminada():
+		var ahora_ms := Time.get_ticks_msec()
+		var siguiente_reintento := int(npc.get_meta("invasion_reintento_ms", 0))
+		if ahora_ms < siguiente_reintento:
+			return
+		var intentos := int(npc.get_meta("invasion_reintentos", 0)) + 1
+		var identidad := npc.get_personaje_game_id().strip_edges()
+		if identidad.is_empty():
+			identidad = npc.get_nombre_visual().strip_edges().to_lower()
+		npc.set_meta("invasion_reintentos", intentos)
+		npc.set_meta("invasion_reintento_ms", ahora_ms + obtener_espera_reintento_ruta_ms(intentos, identidad + "|invasion"))
 		var ruta_reintentada := _crear_ruta(npc.global_position, destino)
 		if not ruta_reintentada.is_empty():
 			movimiento.establecer_ruta(ruta_reintentada)
 			npc.set_meta("rutina_en_transito", true)
+			npc.remove_meta("invasion_reintentos")
+			npc.remove_meta("invasion_reintento_ms")
 
 
 ## Libera a todos los habitantes cuando el evento termina; sus horarios se
@@ -680,7 +692,7 @@ func finalizar_evacuacion_invasion() -> void:
 			movimiento.detener_por_rutina()
 		if is_instance_valid(_zona) and _zona.has_method("liberar_npc_de_refugio"):
 			_zona.call("liberar_npc_de_refugio", npc)
-		for clave in ["invasion_evacuando", "invasion_refugio_alcanzado", "invasion_refugio_clave", "invasion_refugio_entrada_id", "invasion_destino_global"]:
+		for clave in ["invasion_evacuando", "invasion_refugio_alcanzado", "invasion_refugio_clave", "invasion_refugio_entrada_id", "invasion_destino_global", "invasion_reintentos", "invasion_reintento_ms"]:
 			npc.remove_meta(clave)
 		npc.set_meta("rutina_en_transito", false)
 		npc.set_meta("rutina_firma", "")
