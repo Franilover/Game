@@ -434,7 +434,7 @@ func _iniciar_aventura(destino: String) -> void:
 		return
 	if destino.begins_with("omnisia:"):
 		var capitulo_id := destino.trim_prefix("omnisia:")
-		var capitulo := STORY_CATALOG.obtener_historia(capitulo_id)
+		var capitulo: Dictionary = STORY_CATALOG.obtener_historia(capitulo_id)
 		if capitulo.is_empty() or str(capitulo.get("historia_padre", "")) != "omnisia":
 			_estado_aventuras_admin.text = "El capítulo de Omnisia no existe en el catálogo compartido."
 			return
