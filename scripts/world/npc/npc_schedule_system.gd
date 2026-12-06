@@ -584,6 +584,11 @@ func iniciar_evacuacion_invasion(
 	hay_amenaza_interior: bool = false,
 	distancia_castillo_maxima: float = 420.0
 ) -> bool:
+	# El manager consulta a todos los habitantes en cada pulso. Sólo los que
+	# están realmente cerca de una criatura (o cuando la amenaza ya entró al
+	# núcleo del reino) deben abandonar su rutina; los demás siguen su día.
+	if not hay_amenaza_interior:
+		return false
 	if not is_instance_valid(npc) or not is_instance_valid(_zona) or not _navegacion_lista():
 		return false
 	if bool(npc.get_meta("rutina_en_edificio", false)):
