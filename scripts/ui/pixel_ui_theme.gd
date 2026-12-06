@@ -106,13 +106,16 @@ static func refresh_tree(root: Node) -> void:
 	current_theme()
 	# Regenerar estilos y actualizar controles ya instanciados al cambiar de tema.
 	_style_cache.clear()
-	if root is Control and root.has_meta("pixel_ui_theme_applied"):
+	if root is Control:
 		var root_control := root as Control
-		_apply_control(root_control, bool(root_control.get_meta("pixel_ui_theme_applied")), true)
+		if root_control.has_meta("pixel_ui_theme_applied"):
+			_apply_control(root_control, bool(root_control.get_meta("pixel_ui_theme_applied")), true)
+		_refrescar_recursos_tematicos(root_control)
 	for node in root.find_children("*", "Control", true, false):
 		var control := node as Control
 		if control.has_meta("pixel_ui_theme_applied"):
 			_apply_control(control, bool(control.get_meta("pixel_ui_theme_applied")), true)
+		_refrescar_recursos_tematicos(control)
 	# Algunos componentes conservan estilos/texturas manuales creados en _ready.
 	# Se les pide re-enlazarlos sin reconstruir ni cerrar la interfaz.
 	if root.has_method("refresh_ui_theme"):
@@ -120,6 +123,59 @@ static func refresh_tree(root: Node) -> void:
 	for node in root.find_children("*", "", true, false):
 		if node.has_method("refresh_ui_theme"):
 			node.call("refresh_ui_theme")
+
+
+static func _textura_del_tema_actual(textura: Texture2D) -> Texture2D:
+	if textura == null:
+		return null
+	var ruta := textura.resource_path
+	if ruta.is_empty() or not ruta.begins_with(UI_DIR):
+		return textura
+	var nombre := ruta.get_file()
+	if not BASE_THEME_ASSETS.has(nombre):
+		return textura
+	var reemplazo := theme_texture(nombre)
+	return reemplazo if reemplazo != null else textura
+
+
+static func _refrescar_recursos_tematicos(control: Control) -> void:
+	# Reemplazar texturas directas que fueron cargadas desde un tema anterior.
+	if control is TextureRect:
+		var rect := control as TextureRect
+		var textura_rect := _textura_del_tema_actual(rect.texture)
+		if textura_rect != rect.texture:
+			rect.texture = textura_rect
+	elif control is TextureButton:
+		var boton_textura := control as TextureButton
+		boton_textura.texture_normal = _textura_del_tema_actual(boton_textura.texture_normal)
+		boton_textura.texture_pressed = _textura_del_tema_actual(boton_textura.texture_pressed)
+		boton_textura.texture_hover = _textura_del_tema_actual(boton_textura.texture_hover)
+		boton_textura.texture_disabled = _textura_del_tema_actual(boton_textura.texture_disabled)
+		boton_textura.texture_focused = _textura_del_tema_actual(boton_textura.texture_focused)
+	elif control is TextureProgressBar:
+		var barra_textura := control as TextureProgressBar
+		barra_textura.texture_under = _textura_del_tema_actual(barra_textura.texture_under)
+		barra_textura.texture_over = _textura_del_tema_actual(barra_textura.texture_over)
+		barra_textura.texture_progress = _textura_del_tema_actual(barra_textura.texture_progress)
+	elif control is NinePatchRect:
+		var nueve_parches := control as NinePatchRect
+		nueve_parches.texture = _textura_del_tema_actual(nueve_parches.texture)
+
+	# También refrescar StyleBoxTexture asignados manualmente (inventario,
+	# comercio, calendario, Garudex, etc.) conservando sus márgenes y estados.
+	for nombre_estilo in ["panel", "normal", "hover", "pressed", "disabled", "focus", "background", "fill", "grabber_area", "grabber_area_highlight"]:
+		if not control.has_theme_stylebox_override(nombre_estilo):
+			continue
+		var estilo := control.get_theme_stylebox(nombre_estilo)
+		if not estilo is StyleBoxTexture:
+			continue
+		var estilo_textura := estilo as StyleBoxTexture
+		var textura_nueva := _textura_del_tema_actual(estilo_textura.texture)
+		if textura_nueva == estilo_textura.texture:
+			continue
+		var estilo_nuevo := estilo_textura.duplicate() as StyleBoxTexture
+		estilo_nuevo.texture = textura_nueva
+		control.add_theme_stylebox_override(nombre_estilo, estilo_nuevo)
 
 
 static func _obtener_estilo_foco() -> StyleBoxEmpty:
