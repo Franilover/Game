@@ -59,6 +59,7 @@ func _run() -> void:
 	_comprobar_seleccion_rutina_y_copia(agenda, npc_a, errores)
 	_comprobar_destinos_rutina(npc_a, errores)
 	_comprobar_deteccion_ubicaciones(errores)
+	_comprobar_destinos_reales_ubicaciones(errores)
 	_comprobar_busqueda_muebles(errores)
 	_comprobar_interrupcion_cinematica(agenda, npc_a, errores)
 	_comprobar_cancelacion_acercamiento_sin_contexto(agenda, npc_b, errores)
@@ -231,6 +232,24 @@ func _comprobar_destinos_rutina(npc: Creature, errores: Array[String]) -> void:
 	if not is_equal_approx(destino_npc_adicional.length(), 118.0):
 		errores.append("Los NPC sin posición propia deben distribuirse en el perímetro de la plaza.")
 
+
+
+func _comprobar_destinos_reales_ubicaciones(errores: Array[String]) -> void:
+	var destinos_esperados := {
+		"panaderia": Vector2(-360.0, -58.0),
+		"forja": Vector2(-500.0, 242.0),
+		"archivo_real": Vector2(-170.0, -217.0),
+		"plaza": Vector2.ZERO,
+		"vivienda_oeste_02": Vector2(-1000.0, -46.0)
+	}
+	for clave_variant in destinos_esperados:
+		var clave := str(clave_variant)
+		var destino: Vector2 = NPCScheduleScript.obtener_destino_local_ubicacion(clave)
+		if destino != destinos_esperados[clave]:
+			errores.append("El destino exterior de %s no coincide con el umbral real: %s." % [clave, str(destino)])
+	var desconocido := NPCScheduleScript.obtener_destino_local_ubicacion("lugar_inexistente")
+	if desconocido != Vector2.ZERO:
+		errores.append("Una ubicación desconocida debe devolver un punto neutro y validarse antes de usarlo.")
 
 
 func _comprobar_deteccion_ubicaciones(errores: Array[String]) -> void:
