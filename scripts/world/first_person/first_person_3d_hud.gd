@@ -229,7 +229,7 @@ func restablecer_perfil_local() -> void:
 
 func aplicar_base_ui() -> void:
 	var modo := UI_BASE_SETTINGS.MODO_3D_NORMAL
-	_ui_modo_terror = UI_BASE_SETTINGS.obtener_modo_activo() == UI_BASE_SETTINGS.MODO_3D_TERROR
+	_ui_modo_terror = UI_BASE_SETTINGS.obtener_modo_experiencia() == UI_BASE_SETTINGS.EXPERIENCIA_TERROR
 	if _ui_modo_terror:
 		modo = UI_BASE_SETTINGS.MODO_3D_TERROR
 	var perfil: Dictionary = UI_BASE_SETTINGS.obtener_perfil(modo)
