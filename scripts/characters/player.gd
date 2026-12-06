@@ -554,6 +554,12 @@ func _calcular_movimiento_normal(
 	return velocidad
 
 
+## Descarta referencias a renderers de zonas anteriores al viajar.
+func invalidar_cache_terreno() -> void:
+	_terrain_visual_ref = null
+	_terrain_query_timer = 0.0
+
+
 func _actualizar_multiplicador_terreno(delta: float) -> void:
 	_terrain_query_timer -= delta
 	if _terrain_query_timer > 0.0:
@@ -561,8 +567,10 @@ func _actualizar_multiplicador_terreno(delta: float) -> void:
 	_terrain_query_timer = 0.08
 
 	var zona := -1
-	if is_instance_valid(_terrain_visual_ref) and _terrain_visual_ref.has_method("obtener_zona_en_posicion"):
+	if is_instance_valid(_terrain_visual_ref) and _terrain_visual_ref.is_inside_tree() and _terrain_visual_ref.has_method("obtener_zona_en_posicion"):
 		zona = int(_terrain_visual_ref.call("obtener_zona_en_posicion", global_position))
+	else:
+		_terrain_visual_ref = null
 
 	# Puede haber más de un renderer activo al cambiar de zona. Elegir el que
 	# realmente contiene la celda evita consultar un mapa anterior o inactivo.
@@ -594,8 +602,10 @@ func _actualizar_pisadas(delta: float, direccion: Vector2) -> void:
 	_temporizador_pisadas = fmod(_temporizador_pisadas, intervalo)
 
 	var zona := -1
-	if is_instance_valid(_terrain_visual_ref) and _terrain_visual_ref.has_method("obtener_zona_en_posicion"):
+	if is_instance_valid(_terrain_visual_ref) and _terrain_visual_ref.is_inside_tree() and _terrain_visual_ref.has_method("obtener_zona_en_posicion"):
 		zona = int(_terrain_visual_ref.call("obtener_zona_en_posicion", global_position))
+	else:
+		_terrain_visual_ref = null
 	if zona < 0:
 		for renderer_variant in get_tree().get_nodes_in_group("world_terrain_visual"):
 			if not is_instance_valid(renderer_variant) or not renderer_variant.has_method("obtener_zona_en_posicion"):
