@@ -55,7 +55,7 @@ func _ready() -> void:
 	var seccion_admin := admin.find_child("Kingdom_omnisia", true, false) as Control
 	_expect(seccion_admin != null, "Admin > Aldeanos debe crear la sección Omnisia al llegar el catálogo remoto.")
 	if seccion_admin != null:
-		var grid_admin := seccion_admin.find_child("GridContainer", true, false) as GridContainer
+		var grid_admin := seccion_admin.find_child("KingdomCharacterGrid", true, false) as GridContainer
 		_expect(grid_admin != null, "Admin > Aldeanos debe crear la cuadrícula de Omnisia.")
 		if grid_admin != null:
 			_expect(grid_admin.get_child_count() == 4, "Admin > Aldeanos debe mostrar los cuatro habitantes de Omnisia.")
