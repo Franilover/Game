@@ -93,6 +93,37 @@ func _run() -> void:
 	gestor.free()
 	sesion_falsa.free()
 
+	var sesion_estado: Node = SESSION_SCRIPT.new()
+	add_child(sesion_estado)
+	var raiz_estado := Node.new()
+	var hijo_estado := Node.new()
+	add_child(raiz_estado)
+	raiz_estado.add_child(hijo_estado)
+	raiz_estado.set_process(true)
+	raiz_estado.set_physics_process(false)
+	raiz_estado.set_process_input(true)
+	raiz_estado.set_process_unhandled_input(false)
+	hijo_estado.set_process(false)
+	hijo_estado.set_physics_process(true)
+	hijo_estado.set_process_input(false)
+	hijo_estado.set_process_unhandled_input(true)
+	var snapshot: Array = sesion_estado.call("_suspender_subarbol", raiz_estado)
+	valido = _comprobar(
+		not raiz_estado.is_processing() and not raiz_estado.is_physics_processing()
+		and not hijo_estado.is_processing() and not hijo_estado.is_physics_processing(),
+		"La sesión debe suspender todos los nodos del jugador mientras usa la cámara 3D."
+	) and valido
+	sesion_estado.call("_restaurar_subarbol", snapshot)
+	valido = _comprobar(
+		raiz_estado.is_processing() and not raiz_estado.is_physics_processing()
+		and raiz_estado.is_processing_input() and not raiz_estado.is_processing_unhandled_input()
+		and not hijo_estado.is_processing() and hijo_estado.is_physics_processing()
+		and not hijo_estado.is_processing_input() and hijo_estado.is_processing_unhandled_input(),
+		"La sesión debe restaurar cada estado de procesamiento original sin asumir valores por defecto."
+	) and valido
+	sesion_estado.free()
+	raiz_estado.free()
+
 	if valido:
 		print("FirstPersonExperienceContract: PASS")
 	get_tree().quit(0 if valido else 1)
