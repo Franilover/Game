@@ -478,8 +478,14 @@ func _iniciar_aventura(destino: String) -> void:
 	if resultado:
 		return
 
-	if _zone_manager.has_method("cancelar_retorno_aventura_admin"):
+	# Si el destino ya cambió pero su generador agotó el tiempo de espera,
+	# conservar el retorno para que Admin nunca deje al personaje varado.
+	var retorno_disponible := _zone_manager.has_method("puede_volver_aventura_admin") and bool(_zone_manager.call("puede_volver_aventura_admin"))
+	if not retorno_disponible and _zone_manager.has_method("cancelar_retorno_aventura_admin"):
 		_zone_manager.call("cancelar_retorno_aventura_admin")
+	if retorno_disponible:
+		_mostrar_error_viaje_admin("La zona sigue cargando. Puedes esperar o regresar con Ctrl+M.")
+	else:
 		_mostrar_error_viaje_admin("No se pudo iniciar '" + destino + "'. Revisa la consola para conocer el motivo.")
 
 
