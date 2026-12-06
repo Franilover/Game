@@ -48,6 +48,11 @@ func _run() -> void:
 	]
 	if not NPCScheduleScript.seleccionar_objetivo_mirada(Vector2.ZERO, sin_transeuntes).is_empty():
 		errores.append("Un NPC no debe fijar la mirada en alguien que está quieto sin interactuar.")
+	var demasiado_cerca: Array[Dictionary] = [
+		{"id": "solapado", "posicion": Vector2(12.0, 0.0), "moviendo": true}
+	]
+	if not NPCScheduleScript.seleccionar_objetivo_mirada(Vector2.ZERO, demasiado_cerca).is_empty():
+		errores.append("La mirada ambiental no debe fijarse en un personaje que ya está prácticamente encima.")
 	if not NPCScheduleScript.ruta_sin_progreso(Vector2(10.0, 10.0), Vector2(10.0, 10.0), 5000, 1000):
 		errores.append("La vigilancia no detecta una ruta inmóvil tras superar el tiempo límite.")
 	if NPCScheduleScript.ruta_sin_progreso(Vector2(20.0, 10.0), Vector2(10.0, 10.0), 5000, 1000):
