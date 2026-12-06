@@ -286,7 +286,7 @@ El catálogo no almacena progreso ni reemplaza los repositorios de guardado. Sol
 - La escena declara un nodo `Jugador` que usa `FirstPerson3DController` y contiene `Camera3D` como hija directa. El contrato se valida antes de ocultar o suspender la zona 2D.
 - El controlador compartido conserva movimiento, escalada, dash, manos e interacción. Una experiencia puede añadir reglas y escenas propias, pero no reemplazar el controlador para resolver una variación de contenido.
 - Al salir, la sesión restaura la visibilidad y el procesamiento previo, emite `sesion_finalizada` y libera su instancia cuando no debe cambiar al hub de historias. ZoneManager limpia la referencia al recibir la señal; esto permite iniciar otra experiencia en la misma partida.
-- Los marcadores de proximidad se registran en el grupo `marcador_hud`. El HUD consulta el grupo y limita los marcadores a la escena activa; no debe recorrer manualmente todo el árbol en cada refresco.
+- Los marcadores de proximidad se registran en el grupo `marcador_hud` y pueden ser cualquier `SpriteBase3D` (incluidos `Sprite3D` y `AnimatedSprite3D`). El HUD consulta el grupo con una frecuencia limitada, mantiene una etiqueta por instancia y descarta etiquetas/sprites liberados; nunca debe recorrer manualmente todo el árbol en cada frame.
 - Los contratos automatizados son `tests/world/test_first_person_experience_contract.tscn`, `tests/world/test_first_person_hud_marker_contract.tscn` y `tests/world/test_bosque_susurra_tree_contract.tscn`. Este último verifica el anclaje por píxel opaco, la colisión física y el límite de niebla del bosque. Cualquier cambio de estructura de escena o ciclo de sesión debe actualizar estas pruebas.
 
 
