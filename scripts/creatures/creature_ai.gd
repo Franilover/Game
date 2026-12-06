@@ -2113,6 +2113,19 @@ func _procesar_ataque_dramarias() -> void:
 # FLAXIS
 # ============================================================
 
+## La entrada de una invasión Flaxis aprovecha su salto de ataque como una
+## acometida aérea rápida; después continúa con su IA nativa.
+func iniciar_entrada_invasion_aerea(destino: Node2D) -> void:
+	if perfil != Perfil.FLAXIS or not is_instance_valid(criatura) or not is_instance_valid(destino):
+		return
+	objetivo = destino
+	objetivo_detectado = true
+	ultima_posicion_objetivo = destino.global_position
+	_ataque_resuelto = false
+	_cambiar_estado(Estado.ATACANDO)
+	_iniciar_ataque_flaxis()
+
+
 func _iniciar_ataque_flaxis() -> void:
 	if objetivo == null or not is_instance_valid(objetivo):
 		_cambiar_estado(Estado.EXPLORANDO)
