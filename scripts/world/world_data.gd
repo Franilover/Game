@@ -945,6 +945,15 @@ func obtener_configuracion_visual_personaje_game(personaje_game_id: String) -> D
 
 	var reino_clave := str(personaje.get("reino_clave", "")).strip_edges()
 	var reino := buscar_reino_game_por_clave(reino_clave)
+	# Algunos registros sólo publican la FK. Resolver por ID también permite
+	# recuperar retratos y sprites sin exigir una clave descriptiva duplicada.
+	if reino.is_empty():
+		var reino_id := str(personaje.get("reino_game_id", personaje.get("reino_id", ""))).strip_edges()
+		if not reino_id.is_empty():
+			for reino_variant in _reinos_game:
+				if str(reino_variant.get("id", "")).strip_edges() == reino_id:
+					reino = reino_variant.duplicate(true)
+					break
 	if reino.is_empty():
 		return {}
 
