@@ -1624,7 +1624,7 @@ func liberar_npc_de_refugio(npc: Node) -> void:
 	elif not entrada.is_empty():
 		npc.global_position = _obtener_posicion_entrada_global(entrada) + Vector2(0.0, 28.0)
 		restaurar_colision_npc(npc)
-		restaurar_formas_colision_npc(npc)
+		_restaurar_formas_colision_npc(npc)
 		npc.visible = not _interior_activo
 		if npc.visible:
 			npc.add_to_group("interactable")
