@@ -4,7 +4,7 @@ class_name PixelUITheme
 # Texturas opcionales: si todavía no existen, Godot conserva los estilos actuales.
 const UI_DIR := "res://assets/art/UI/Menus/"
 const THEME_CONFIG_PATH := "user://ui_theme.cfg"
-const DEFAULT_THEME := "Omnisia"
+const DEFAULT_THEME := "Default"
 static var _current_theme := ""
 const SHARED_ASSET_LIBRARY: Script = preload("res://scripts/shared/assets/shared_asset_library.gd")
 static var _style_cache: Dictionary = {}
@@ -14,8 +14,9 @@ const PIXEL_TITLE_FONT: Font = preload("res://assets/fonts/Pixelgrafia.ttf")
 
 
 static func available_themes() -> PackedStringArray:
-	var themes := PackedStringArray(["Clásico"])
+	var themes := PackedStringArray()
 	_recopilar_temas(UI_DIR, "", themes)
+	themes.sort()
 	return themes
 
 
@@ -39,8 +40,14 @@ static func current_theme() -> String:
 	if config.load(THEME_CONFIG_PATH) == OK:
 		_current_theme = str(config.get_value("ui", "theme", DEFAULT_THEME))
 	var themes := available_themes()
+	# Compatibilidad con partidas que todavía guardan el nombre anterior.
+	var tema_anterior := _current_theme == "Clásico"
+	if tema_anterior:
+		_current_theme = DEFAULT_THEME
 	if not themes.has(_current_theme):
-		_current_theme = DEFAULT_THEME if themes.has(DEFAULT_THEME) else "Clásico"
+		_current_theme = DEFAULT_THEME if themes.has(DEFAULT_THEME) else (themes[0] if not themes.is_empty() else "")
+		_save_theme()
+	elif tema_anterior:
 		_save_theme()
 	return _current_theme
 
@@ -64,11 +71,16 @@ static func _save_theme() -> void:
 
 static func _texture_path(file_name: String) -> String:
 	var theme_name := current_theme()
-	if theme_name != "Clásico":
-		var theme_path := UI_DIR.path_join(theme_name).path_join(file_name)
-		if ResourceLoader.exists(theme_path):
-			return theme_path
-	return UI_DIR.path_join(file_name)
+	var theme_path := UI_DIR.path_join(theme_name).path_join(file_name)
+	if not theme_name.is_empty() and ResourceLoader.exists(theme_path):
+		return theme_path
+
+	# Los temas incompletos heredan únicamente del tema Default.
+	# Ya no se consultan sprites en la raíz de Menus: los recursos viven dentro de cada tema.
+	var default_path := UI_DIR.path_join(DEFAULT_THEME).path_join(file_name)
+	if ResourceLoader.exists(default_path):
+		return default_path
+	return ""
 
 
 static func apply(root: Control, use_pixel_titles: bool = true, force: bool = false) -> void:
@@ -118,6 +130,8 @@ static func button_fallback_style() -> StyleBoxFlat:
 
 static func _texture_style(file_name: String, margins: int = 8) -> StyleBoxTexture:
 	var ruta := _texture_path(file_name)
+	if ruta.is_empty():
+		return null
 	var clave := "%s:%d" % [ruta, margins]
 	var cache: Variant = _style_cache.get(clave)
 	if cache is StyleBoxTexture and is_instance_valid(cache):
