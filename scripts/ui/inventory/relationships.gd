@@ -322,6 +322,8 @@ func _clave_reino_personaje(personaje: Dictionary) -> String:
 					return "froslia"
 				if clave.contains("torres"):
 					return "torres"
+				if clave.contains("omnisia"):
+					return "omnisia"
 	return "sin_reino"
 
 
