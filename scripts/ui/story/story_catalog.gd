@@ -103,13 +103,34 @@ static func validar_catalogo(estado_juego: Object = null) -> Array[String]:
 			errores.append("El id de historia está duplicado: " + id)
 		else:
 			ids[id] = true
-		for campo in ["nombre", "escena_inicio"]:
-			if str(historia.get(campo, "")).strip_edges().is_empty():
-				errores.append("%s no define %s." % [id, campo])
-		for campo_escena in ["escena_inicio", "escena_reanudar"]:
-			var ruta := str(historia.get(campo_escena, "")).strip_edges()
-			if not ruta.is_empty() and not ResourceLoader.exists(ruta):
-				errores.append("%s apunta a una escena inexistente: %s" % [id, ruta])
+		if es_coleccion_capitulos(historia):
+			var capitulos: Array = historia.get("capitulos", [])
+			if capitulos.is_empty():
+				errores.append("%s no contiene capítulos." % id)
+			for capitulo_variant in capitulos:
+				if not capitulo_variant is Dictionary:
+					errores.append("%s contiene una entrada de capítulo inválida." % id)
+					continue
+				var capitulo := capitulo_variant as Dictionary
+				var capitulo_id := str(capitulo.get("id", "")).strip_edges()
+				if capitulo_id.is_empty() or ids.has(capitulo_id):
+					errores.append("%s contiene un id de capítulo vacío o duplicado: %s" % [id, capitulo_id])
+				else:
+					ids[capitulo_id] = true
+				for campo in ["nombre", "escena_inicio"]:
+					if str(capitulo.get(campo, "")).strip_edges().is_empty():
+						errores.append("%s no define %s." % [capitulo_id, campo])
+				var ruta_capitulo := str(capitulo.get("escena_inicio", "")).strip_edges()
+				if not ruta_capitulo.is_empty() and not ResourceLoader.exists(ruta_capitulo):
+					errores.append("%s apunta a una escena inexistente: %s" % [capitulo_id, ruta_capitulo])
+		else:
+			for campo in ["nombre", "escena_inicio"]:
+				if str(historia.get(campo, "")).strip_edges().is_empty():
+					errores.append("%s no define %s." % [id, campo])
+			for campo_escena in ["escena_inicio", "escena_reanudar"]:
+				var ruta := str(historia.get(campo_escena, "")).strip_edges()
+				if not ruta.is_empty() and not ResourceLoader.exists(ruta):
+					errores.append("%s apunta a una escena inexistente: %s" % [id, ruta])
 		if is_instance_valid(estado_juego):
 			for campo_metodo in ["metodo_tiene_progreso", "metodo_preparar_reanudacion"]:
 				var metodo := str(historia.get(campo_metodo, "")).strip_edges()
