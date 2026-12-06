@@ -1,0 +1,25 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/world/kingdoms/omnisia_route.gd" id="1_route"]
+
+[node name="Omnisia" type="Node2D"]
+
+[node name="Map" type="Node2D" parent="."]
+script = ExtResource("1_route")
+
+[node name="PlayerSpawn" type="Marker2D" parent="."]
+position = Vector2(160, 224)
+
+[node name="Landmarks" type="Node2D" parent="."]
+
+[node name="Umbral" type="Marker2D" parent="Landmarks"]
+position = Vector2(160, 224)
+
+[node name="PrimerClaro" type="Marker2D" parent="Landmarks"]
+position = Vector2(1088, 0)
+
+[node name="SantuarioInterior" type="Marker2D" parent="Landmarks"]
+position = Vector2(2080, 0)
+
+[node name="SalidaDelSendero" type="Marker2D" parent="Landmarks"]
+position = Vector2(2752, 0)
