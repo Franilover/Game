@@ -782,9 +782,10 @@ func normalizar_origen_aventura_admin() -> bool:
 		return false
 	if is_instance_valid(_sesion_exploracion_3d):
 		var sesion := _sesion_exploracion_3d
-		if not sesion.has_method("salir"):
+		var metodo_salida := "salir_para_viaje_admin" if sesion.has_method("salir_para_viaje_admin") else "salir"
+		if not sesion.has_method(metodo_salida):
 			return false
-		await sesion.call("salir")
+		await sesion.call(metodo_salida)
 		if is_instance_valid(_sesion_exploracion_3d):
 			return false
 	if tipo_actual == TIPO_EXPEDICION_SALTUS:
@@ -864,9 +865,10 @@ func volver_aventura_admin() -> bool:
 	# original (que podía dejar el retorno bloqueado).
 	if is_instance_valid(_sesion_exploracion_3d):
 		var sesion := _sesion_exploracion_3d
-		if not sesion.has_method("salir"):
+		var metodo_salida := "salir_para_viaje_admin" if sesion.has_method("salir_para_viaje_admin") else "salir"
+		if not sesion.has_method(metodo_salida):
 			return false
-		await sesion.call("salir")
+		await sesion.call(metodo_salida)
 		if is_instance_valid(_sesion_exploracion_3d):
 			return false
 		cancelar_retorno_aventura_admin()
