@@ -134,13 +134,18 @@ func _actualizar_stamina() -> void:
 func _actualizar_lista_marcadores() -> void:
 	if not is_instance_valid(_camara) or not is_instance_valid(_jugador):
 		return
-	var encontrados: Array[SpriteBase3D] = []
-	_buscar_sprites(_camara.get_tree().current_scene, encontrados)
+	var encontrados := _camara.get_tree().get_nodes_in_group("marcador_hud")
+	var escena_actual := _camara.get_tree().current_scene
 	var vigentes: Dictionary = {}
-	for sprite in encontrados:
+	for nodo in encontrados:
+		if not nodo is SpriteBase3D:
+			continue
+		var sprite := nodo as SpriteBase3D
 		if not is_instance_valid(sprite) or sprite.is_queued_for_deletion():
 			continue
-		if sprite.get_parent() == _jugador or _jugador.is_ancestor_of(sprite):
+		if not is_instance_valid(escena_actual) or not escena_actual.is_ancestor_of(sprite):
+			continue
+		if sprite == _jugador or _jugador.is_ancestor_of(sprite):
 			continue
 		vigentes[sprite.get_instance_id()] = sprite
 		if not _marcadores.has(sprite.get_instance_id()):
@@ -151,15 +156,6 @@ func _actualizar_lista_marcadores() -> void:
 			if is_instance_valid(marcador):
 				marcador.queue_free()
 			_marcadores.erase(id)
-
-
-func _buscar_sprites(nodo: Node, salida: Array[SpriteBase3D]) -> void:
-	if not is_instance_valid(nodo):
-		return
-	if nodo is SpriteBase3D and (nodo as SpriteBase3D).is_in_group("marcador_hud"):
-		salida.append(nodo as SpriteBase3D)
-	for hijo in nodo.get_children():
-		_buscar_sprites(hijo, salida)
 
 
 func _crear_marcador(sprite: Sprite3D) -> Label:
@@ -188,8 +184,11 @@ func _actualizar_marcadores() -> void:
 	for id in _marcadores.keys():
 		var sprite := instance_from_id(int(id)) as SpriteBase3D
 		var marcador: Label = _marcadores[id]
-		if not is_instance_valid(sprite) or not is_instance_valid(marcador):
-			marcador.visible = false
+		if not is_instance_valid(marcador):
+			_marcadores.erase(id)
+			continue
+		if not is_instance_valid(sprite):
+			marcador.hide()
 			continue
 		var distancia := _jugador.global_position.distance_to(sprite.global_position)
 		if not sprite.is_visible_in_tree() or distancia > distancia_marcadores or _camara.is_position_behind(sprite.global_position):
