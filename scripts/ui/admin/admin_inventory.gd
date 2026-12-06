@@ -920,24 +920,36 @@ func _cargar_aldeanos() -> void:
 		)
 		for personaje in habitantes:
 			var nombre := str(personaje.get("nombre", "Personaje"))
-			_crear_celda_sprite(cuadricula, nombre, _obtener_sprite_aldeano(personaje), personaje)
+			_crear_celda_sprite(cuadricula, nombre, _obtener_retrato_cara_aldeano(personaje), personaje)
 		_lista.add_child(seccion)
 
 
 func _clave_reino_aldeano(personaje: Dictionary) -> String:
-	for campo in ["reino_clave", "reino", "reino_id", "reino_nombre"]:
-		var valor := str(personaje.get(campo, "")).strip_edges()
-		if not valor.is_empty():
-			return valor.to_lower().replace(" ", "_")
-	var nacionalidad := str(personaje.get("nacionalidad", "")).strip_edges().to_lower()
-	if nacionalidad.contains("frosl"):
-		return "froslia"
-	if nacionalidad.contains("torres"):
-		return "torres"
+	for campo in ["reino_clave", "reino", "reino_nombre", "nacionalidad"]:
+		var valor := str(personaje.get(campo, "")).strip_edges().to_lower()
+		if valor.contains("omnisia"):
+			return "omnisia"
+		if valor.contains("frosl"):
+			return "froslia"
+		if valor.contains("torres"):
+			return "torres"
+	var reino_id := str(personaje.get("reino_id", "")).strip_edges()
+	if not reino_id.is_empty():
+		for reino in WorldData.obtener_reinos_game():
+			if str(reino.get("id", "")).strip_edges() == reino_id:
+				var clave := str(reino.get("clave", reino.get("nombre", ""))).strip_edges().to_lower()
+				if clave.contains("omnisia"):
+					return "omnisia"
+				if clave.contains("frosl"):
+					return "froslia"
+				if clave.contains("torres"):
+					return "torres"
 	return "sin_reino"
 
 
 func _nombre_reino_aldeano(clave: String) -> String:
+	if clave == "omnisia":
+		return "Omnisia"
 	if clave == "froslia":
 		return "Froslia"
 	if clave == "torres":
@@ -1053,7 +1065,7 @@ func _resumen_contenido_dialogos(registros: Array[Dictionary]) -> String:
 func _seleccionar_personaje_dialogos(personaje: Dictionary) -> void:
 	_seleccion = personaje.duplicate(true)
 	if is_instance_valid(_retrato_dialogo_admin):
-		_retrato_dialogo_admin.texture = _obtener_sprite_aldeano(_seleccion)
+		_retrato_dialogo_admin.texture = _obtener_retrato_cara_aldeano(_seleccion)
 		_retrato_dialogo_admin.visible = _retrato_dialogo_admin.texture != null
 		_retrato_dialogo_admin.custom_minimum_size = Vector2(0, 84)
 	if is_instance_valid(_nombre_retrato_dialogo_admin):
@@ -1067,8 +1079,29 @@ func _seleccionar_personaje_dialogos(personaje: Dictionary) -> void:
 	_mostrar_detalle()
 
 
+func _obtener_retrato_cara_aldeano(personaje: Dictionary) -> Texture2D:
+	var reino := _clave_reino_aldeano(personaje)
+	if reino == "sin_reino":
+		return _obtener_sprite_aldeano(personaje)
+	var claves: Array[String] = []
+	for campo in ["asset_key", "sprite_key", "nombre_individual", "nombre_personaje", "nombre_npc", "nombre"]:
+		var clave := str(personaje.get(campo, "")).strip_edges()
+		if not clave.is_empty() and not claves.has(clave):
+			claves.append(clave)
+	var directorio := "Omnisia/Personajes/heads/" if reino == "omnisia" else ("Froslia/Personajes/Heads/" if reino == "froslia" else "Torres/Personajes/heads/")
+	for clave in claves:
+		var ruta := "res://assets/art/kingdom/" + directorio + clave + ".png"
+		if ResourceLoader.exists(ruta):
+			var textura := ResourceLoader.load(ruta) as Texture2D
+			if textura != null:
+				return textura
+	return _obtener_sprite_aldeano(personaje)
+
+
 func _obtener_sprite_aldeano(personaje: Dictionary) -> Texture2D:
 	var personaje_id := str(personaje.get("id", "")).strip_edges()
+	var reino := _clave_reino_aldeano(personaje)
+	var directorio_reino := "Omnisia" if reino == "omnisia" else ("Froslia" if reino == "froslia" else "Torres")
 	if not personaje_id.is_empty():
 		var visual: Dictionary = WorldData.obtener_configuracion_visual_personaje_game(personaje_id)
 		for campo in ["sprite_path", "portrait_path"]:
@@ -1084,7 +1117,7 @@ func _obtener_sprite_aldeano(personaje: Dictionary) -> Texture2D:
 				# y buscamos el sprite equivalente en la carpeta vigente de Torres.
 				var nombre_archivo := ruta.get_file()
 				if not nombre_archivo.is_empty():
-					var textura_legacy := _cargar_sprite_personaje_torres(nombre_archivo.get_basename())
+					var textura_legacy := _cargar_sprite_personaje_reino(directorio_reino, nombre_archivo.get_basename())
 					if textura_legacy != null:
 						return textura_legacy
 
@@ -1094,19 +1127,20 @@ func _obtener_sprite_aldeano(personaje: Dictionary) -> Texture2D:
 		if not clave.is_empty() and not claves.has(clave):
 			claves.append(clave)
 	for clave in claves:
-		var textura := _cargar_sprite_personaje_torres(clave)
+		var textura := _cargar_sprite_personaje_reino(directorio_reino, clave)
 		if textura != null:
 			return textura
 
 	# El sprite base también se movió a la carpeta de personajes de Torres.
-	return _cargar_sprite_personaje_torres("Sprite-0004")
+	return _cargar_sprite_personaje_reino(directorio_reino, "Sprite-0004")
 
 
-func _cargar_sprite_personaje_torres(clave: String) -> Texture2D:
+func _cargar_sprite_personaje_reino(reino: String, clave: String) -> Texture2D:
 	var nombre := clave.strip_edges()
 	if nombre.is_empty() or nombre.contains("/") or nombre.contains("\\"):
 		return null
 	var directorios := [
+		"res://assets/art/kingdom/" + reino + "/Personajes/",
 		"res://assets/art/kingdom/Torres/Personajes/",
 		"res://assets/art/OLDcharacters/",
 		"res://assets/art/characters/"
@@ -1548,7 +1582,7 @@ func _mostrar_detalle_aldeano() -> void:
 	retrato.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	retrato.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	retrato.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	retrato.texture = _obtener_sprite_aldeano(_seleccion)
+	retrato.texture = _obtener_retrato_cara_aldeano(_seleccion)
 	_detalle.add_child(retrato)
 	var titulo := Label.new()
 	titulo.text = nombre
