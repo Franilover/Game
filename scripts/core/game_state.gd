@@ -126,10 +126,11 @@ func _process(delta: float) -> void:
 	_actualizar_guardado_en_segundo_plano()
 	# Diagnóstico temporal de congelaciones: sólo registra frames anormalmente largos.
 	# No realiza escaneos, asignaciones ni consultas adicionales en cada frame.
-	var ahora_perf_usec := Time.get_ticks_usec()
-	if delta >= 0.20 and ahora_perf_usec - _ultimo_perf_frame_log_usec >= PERF_FRAME_LOG_INTERVAL_USEC:
-		_ultimo_perf_frame_log_usec = ahora_perf_usec
-		push_warning(
+	if delta >= 0.20:
+		var ahora_perf_usec := Time.get_ticks_usec()
+		if ahora_perf_usec - _ultimo_perf_frame_log_usec >= PERF_FRAME_LOG_INTERVAL_USEC:
+			_ultimo_perf_frame_log_usec = ahora_perf_usec
+			push_warning(
 			"PERF_FRAME: pausa/frame largo → %.0f ms | escena=%s | nodos=%d | objetos=%d"
 			% [
 				delta * 1000.0,
