@@ -153,6 +153,19 @@ func _run() -> void:
 	) and valido
 
 	valido = _comprobar(
+		is_equal_approx(CONTROLLER_SCRIPT.calcular_intensidad_impacto_aterrizaje(3.0, 5.0, 22.0), 0.0),
+		"Los aterrizajes suaves no deben sacudir la cámara."
+	) and valido
+	valido = _comprobar(
+		is_equal_approx(CONTROLLER_SCRIPT.calcular_intensidad_impacto_aterrizaje(13.5, 5.0, 22.0), 0.5),
+		"La respuesta de aterrizaje debe escalar con la velocidad de caída."
+	) and valido
+	valido = _comprobar(
+		is_equal_approx(CONTROLLER_SCRIPT.calcular_intensidad_impacto_aterrizaje(30.0, 5.0, 22.0), 1.0),
+		"Los impactos fuertes deben limitarse a una intensidad segura."
+	) and valido
+
+	valido = _comprobar(
 		is_equal_approx(CONTROLLER_SCRIPT.calcular_multiplicador_gravedad_salto(0.6, 1.2, 0.75), 0.75),
 		"El salto debe suavizar la gravedad cerca del ápice."
 	) and valido
