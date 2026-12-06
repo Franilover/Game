@@ -43,6 +43,30 @@ static func es_conversacion_opcional(conversacion: Dictionary) -> bool:
 
 ## Selecciona una reacción discreta según el vínculo real con el jugador.
 ## La función es pura para poder probarla sin cargar una partida.
+static func seleccionar_estilo_saludo(
+	identidad: String,
+	cercania: float,
+	tension: float
+) -> String:
+	if tension >= 4.0 and cercania <= 0.0:
+		return "ninguno"
+	var id := identidad.strip_edges().to_lower()
+	match id:
+		"bruna":
+			return "breve"
+		"elian":
+			return "doble" if cercania >= 5.0 and tension < 2.0 else "breve"
+		"darven":
+			return "breve" if cercania < 6.0 else "doble"
+		"saira":
+			return "breve" if cercania < 7.0 else "doble"
+		"narel", "mara":
+			return "breve" if cercania >= 3.0 and tension < 2.0 else "discreto"
+		"ivo", "nima":
+			return "doble" if cercania >= 6.0 and tension < 2.0 else "breve"
+	return "doble" if cercania >= 5.0 and tension < 2.0 else "breve"
+
+
 static func seleccionar_reaccion_proximidad(
 	amistad: float,
 	afecto: float,
@@ -1755,20 +1779,20 @@ func _actualizar_saludos_espontaneos(delta: float) -> void:
 				+ float(relacion.get("afecto", 0.0))
 			)
 			var tension := float(relacion.get("tension", 0.0))
-			# Si existe una relación muy deteriorada, ambos pueden seguir de largo.
-			if tension >= 4.0 and cercania <= 0.0:
+			var estilo_a := seleccionar_estilo_saludo(npc_a.get_nombre_visual(), cercania, tension)
+			var estilo_b := seleccionar_estilo_saludo(npc_b.get_nombre_visual(), cercania, tension)
+			if estilo_a == "ninguno" and estilo_b == "ninguno":
 				_saludos_espontaneos[clave] = _tiempo_sistema
 				continue
 
-			var saludo_cercano := cercania >= 4.0 and tension < 2.0
-			# Un saludo visible empieza por reconocerse: ambos orientan el
-			# cuerpo hacia la otra persona sin cambiar su posición ni su ruta.
-			if npc_a.has_method("mirar_hacia"):
+			# Cada persona responde a su manera: una puede reconocer al otro
+			# mientras la otra apenas levanta la mirada o sigue con lo suyo.
+			if estilo_a != "ninguno" and npc_a.has_method("mirar_hacia"):
 				npc_a.call("mirar_hacia", npc_b.global_position)
-			if npc_b.has_method("mirar_hacia"):
+			if estilo_b != "ninguno" and npc_b.has_method("mirar_hacia"):
 				npc_b.call("mirar_hacia", npc_a.global_position)
-			var gesto_a := _iniciar_gesto_saludo(npc_a, saludo_cercano)
-			var gesto_b := _iniciar_gesto_saludo(npc_b, saludo_cercano)
+			var gesto_a := _iniciar_gesto_saludo(npc_a, estilo_a)
+			var gesto_b := _iniciar_gesto_saludo(npc_b, estilo_b)
 			if gesto_a or gesto_b:
 				_saludos_espontaneos[clave] = _tiempo_sistema
 				if _saludos_espontaneos.size() > 96:
@@ -1798,7 +1822,7 @@ func _npc_puede_saludar_espontaneamente(npc: Creature) -> bool:
 	return is_instance_valid(npc.get_node_or_null("Sprite2D"))
 
 
-func _iniciar_gesto_saludo(npc: Creature, saludo_cercano: bool) -> bool:
+func _iniciar_gesto_saludo(npc: Creature, estilo_saludo: String) -> bool:
 	if not _npc_puede_saludar_espontaneamente(npc):
 		return false
 	var sprite := npc.get_node_or_null("Sprite2D") as Sprite2D
@@ -1811,10 +1835,13 @@ func _iniciar_gesto_saludo(npc: Creature, saludo_cercano: bool) -> bool:
 	tween.set_ease(Tween.EASE_IN_OUT)
 	tween.tween_property(sprite, "scale:y", escala_base.y * 0.96, 0.13)
 	tween.tween_property(sprite, "scale:y", escala_base.y, 0.17)
-	if saludo_cercano:
+	if estilo_saludo == "doble":
 		tween.tween_interval(0.12)
 		tween.tween_property(sprite, "scale:y", escala_base.y * 0.975, 0.12)
 		tween.tween_property(sprite, "scale:y", escala_base.y, 0.17)
+	elif estilo_saludo == "discreto":
+		tween.tween_property(sprite, "scale", escala_base * Vector2(1.012, 0.99), 0.10)
+		tween.tween_property(sprite, "scale", escala_base, 0.16)
 	tween.tween_callback(_finalizar_gesto_saludo.bind(npc, sprite, escala_base))
 	npc.set_meta("saludo_espontaneo_tween", tween)
 	return true
