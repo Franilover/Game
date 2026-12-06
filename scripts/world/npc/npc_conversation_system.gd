@@ -3309,6 +3309,7 @@ func _finalizar_conversacion(completada: bool = false) -> void:
 	if completada and not _conversacion_activa.is_empty() and not _conversacion_activa.get("_sin_dinamica_social", false):
 		_registrar_dinamica_social_conversacion()
 		_registrar_rutina_compartida()
+	if completada and _conversacion_activa.get("_reunion_castillo", false):
 		_registrar_reunion_castillo_completada()
 	if completada and _conversacion_activa.get("_acontecimiento_diario", false):
 		_guardar_objeto_del_acontecimiento()
