@@ -59,7 +59,7 @@ static func tiene_progreso(historia: Dictionary, estado_juego: Object) -> bool:
 	return flags is Dictionary and bool(flags.get(flag, false))
 
 
-static func validar_catalogo() -> Array[String]:
+static func validar_catalogo(estado_juego: Object = null) -> Array[String]:
 	var errores: Array[String] = []
 	var ids: Dictionary = {}
 	for historia in HISTORIAS:
@@ -77,4 +77,9 @@ static func validar_catalogo() -> Array[String]:
 			var ruta := str(historia.get(campo_escena, "")).strip_edges()
 			if not ruta.is_empty() and not ResourceLoader.exists(ruta):
 				errores.append("%s apunta a una escena inexistente: %s" % [id, ruta])
+		if is_instance_valid(estado_juego):
+			for campo_metodo in ["metodo_tiene_progreso", "metodo_preparar_reanudacion"]:
+				var metodo := str(historia.get(campo_metodo, "")).strip_edges()
+				if not metodo.is_empty() and not estado_juego.has_method(metodo):
+					errores.append("%s declara un método inexistente en GameState: %s" % [id, metodo])
 	return errores
