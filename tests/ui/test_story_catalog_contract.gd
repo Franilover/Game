@@ -23,7 +23,10 @@ func _run() -> void:
 	valido = _comprobar(errores.is_empty(), "El catálogo debe validar escenas y métodos.") and valido
 
 	var historias: Array[Dictionary] = STORY_CATALOG.obtener_historias()
-	valido = _comprobar(historias.size() >= 2, "El catálogo debe conservar las historias existentes.") and valido
+	valido = _comprobar(
+		historias.size() >= 2,
+		"El catálogo debe conservar las historias existentes."
+	) and valido
 	for historia in historias:
 		var id := str(historia.get("id", ""))
 		var escena_inicio := str(historia.get("escena_inicio", ""))
