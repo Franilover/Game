@@ -1443,14 +1443,21 @@ static func _obtener_muebles_por_tokens(contenedor: Node, tokens: Array) -> Arra
 	var encontrados: Array[Sprite2D] = []
 	if not is_instance_valid(contenedor) or tokens.is_empty():
 		return encontrados
-	for hijo in contenedor.get_children():
-		if not hijo is Sprite2D:
+	# El orden de tokens expresa prioridad de estación; dentro de cada tipo
+	# se conserva el orden de hijos para que la selección siga siendo estable.
+	for token_variant in tokens:
+		var token := str(token_variant).strip_edges().to_lower()
+		if token.is_empty():
 			continue
-		var nombre_mueble := str(hijo.name).strip_edges().to_lower()
-		for token_variant in tokens:
-			if nombre_mueble.contains(str(token_variant)):
-				encontrados.append(hijo as Sprite2D)
-				break
+		for hijo in contenedor.get_children():
+			if not hijo is Sprite2D:
+				continue
+			var mueble := hijo as Sprite2D
+			if encontrados.has(mueble):
+				continue
+			var nombre_mueble := str(mueble.name).strip_edges().to_lower()
+			if nombre_mueble.contains(token):
+				encontrados.append(mueble)
 	return encontrados
 
 
