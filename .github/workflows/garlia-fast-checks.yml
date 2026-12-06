@@ -98,9 +98,10 @@ jobs:
             run_scene "res://tests/persistence/test_save_file_repository_contract.tscn"
             run_scene "res://tests/persistence/test_game_state_save_payload_contract.tscn"
           fi
-          if $run_all || grep -qE '^(scripts/world/(procedural|render|entities|first_person)/|scripts/world/world_|scripts/world/zone_manager.gd|tests/world/(test_world_streamer_prefetch|test_render_budget_backpressure|test_procedural_kernel|test_zone_spawn_resume|test_world_terrain_visual|test_static_forest_map|test_first_person_experience_contract))' <<<"$changed_files"; then
+          if $run_all || grep -qE '^(scripts/world/(procedural|render|entities|first_person)/|scripts/world/world_|scripts/world/zone_manager.gd|tests/world/(test_world_streamer_prefetch|test_render_budget_backpressure|test_procedural_kernel|test_zone_spawn_resume|test_world_terrain_visual|test_static_forest_map|test_first_person_experience_contract|test_first_person_hud_marker_contract))' <<<"$changed_files"; then
             run_scene "res://tests/world/test_world_streamer_prefetch.tscn"
             run_scene "res://tests/world/test_first_person_experience_contract.tscn"
+            run_scene "res://tests/world/test_first_person_hud_marker_contract.tscn"
             echo "::group::Render budget backpressure"
             output="$(timeout 45s godot --headless --path . --script res://tests/world/test_render_budget_backpressure.gd 2>&1)" || { printf '%s\n' "$output"; exit 1; }
             printf '%s\n' "$output"
