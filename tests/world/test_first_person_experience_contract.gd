@@ -152,6 +152,19 @@ func _run() -> void:
 		"El impulso de cámara no debe superar el límite de FOV."
 	) and valido
 
+	valido = _comprobar(
+		is_equal_approx(CONTROLLER_SCRIPT.calcular_multiplicador_gravedad_salto(0.6, 1.2, 0.75), 0.75),
+		"El salto debe suavizar la gravedad cerca del ápice."
+	) and valido
+	valido = _comprobar(
+		is_equal_approx(CONTROLLER_SCRIPT.calcular_multiplicador_gravedad_salto(2.0, 1.2, 0.75), 1.0),
+		"El impulso inicial del salto debe conservar su gravedad normal."
+	) and valido
+	valido = _comprobar(
+		is_equal_approx(CONTROLLER_SCRIPT.calcular_multiplicador_gravedad_salto(-0.5, 1.2, 0.75), 1.0),
+		"La caída debe usar su propia gravedad y no el efecto del ápice."
+	) and valido
+
 	# El controlador consulta el grupo de modales con una caché breve, pero
 	# debe poder forzar una actualización inmediata al recibir entrada.
 	var controlador := CONTROLLER_SCRIPT.new() as CharacterBody3D
