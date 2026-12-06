@@ -41,6 +41,23 @@ func _run() -> void:
 	if NPCConversationScript.seleccionar_reaccion_proximidad(10.0, 10.0, 0.0, "darven", true) != "sobresalto":
 		errores.append("Un dash debe conservar prioridad sobre el gesto social.")
 
+	var recuerdos_jugador: Array = [
+		{"tipo": "tema_conversacion", "momento": "2024-01-09T12:00:00"},
+		{"tipo": "dialogo", "momento": "2024-01-01T12:00:00"}
+	]
+	var ahora_recuerdo := float(Time.get_unix_time_from_datetime_string("2024-01-10T12:00:00"))
+	var dias_sin_hablar := NPCConversationScript.obtener_dias_desde_ultimo_dialogo(
+		recuerdos_jugador, ahora_recuerdo
+	)
+	if not is_equal_approx(dias_sin_hablar, 9.0):
+		errores.append("La memoria debe calcular la antigüedad desde el último diálogo, no desde cualquier recuerdo.")
+	if NPCConversationScript.seleccionar_reaccion_proximidad(10.0, 5.0, 0.0, "elian", false, dias_sin_hablar) != "mirada_rapida":
+		errores.append("Un vínculo cercano puede mostrar un reconocimiento prudente tras una larga ausencia.")
+	if NPCConversationScript.seleccionar_reaccion_proximidad(10.0, 5.0, 0.0, "elian", false, 2.0) != "asentir":
+		errores.append("Un vínculo cercano y reciente debe conservar un gesto familiar.")
+	if not is_equal_approx(NPCConversationScript.obtener_dias_desde_ultimo_dialogo([], ahora_recuerdo), -1.0):
+		errores.append("La ausencia de recuerdos debe distinguirse de una conversación antigua.")
+
 	if NPCConversationScript.seleccionar_estilo_saludo("bruna", 8.0, 0.0) != "breve":
 		errores.append("Bruna debe mantener un saludo breve incluso con vínculos cercanos.")
 	if NPCConversationScript.seleccionar_estilo_saludo("elian", 8.0, 0.0) != "doble":
