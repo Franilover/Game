@@ -69,6 +69,14 @@ func _run() -> void:
 	if not is_equal_approx(NPCConversationScript.obtener_dias_desde_ultimo_dialogo([], ahora_recuerdo), -1.0):
 		errores.append("La ausencia de recuerdos debe distinguirse de una conversación antigua.")
 
+	var momento_real := Time.get_datetime_string_from_system(true)
+	var dias_momento_real := NPCConversationScript.obtener_dias_desde_ultimo_dialogo(
+		[{"tipo": "dialogo", "momento": momento_real}],
+		float(Time.get_unix_time_from_system())
+	)
+	if dias_momento_real < 0.0 or dias_momento_real > 0.01:
+		errores.append("La memoria debe aceptar el formato horario real que guarda RelationshipSystem.")
+
 	if NPCConversationScript.seleccionar_estilo_saludo("bruna", 8.0, 0.0) != "breve":
 		errores.append("Bruna debe mantener un saludo breve incluso con vínculos cercanos.")
 	if NPCConversationScript.seleccionar_estilo_saludo("elian", 8.0, 0.0) != "doble":
