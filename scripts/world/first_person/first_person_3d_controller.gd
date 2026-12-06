@@ -35,6 +35,8 @@ const UI_BASE_SETTINGS = preload("res://scripts/ui/base/ui_base_settings.gd")
 var _rotacion_vertical: float = 0.0
 var _controlador_objetos: FirstPerson3DItemController = null
 var _hud: FirstPerson3DHUD = null
+var _temporizador_modal_ui: float = 0.0
+var _modal_ui_abierto_cache: bool = false
 var _dash_tiempo: float = 0.0
 var dash_cooldown_restante: float = 0.0
 var _direccion_dash: Vector3 = Vector3.ZERO
@@ -75,7 +77,7 @@ func configurar_contexto_objetos(inventario: Node, jugador: Node, resolvedor_vis
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if _hay_interfaz_abierta():
+	if _hay_interfaz_abierta(true):
 		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 		return
 
@@ -109,7 +111,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		camara.rotation.x = _rotacion_vertical
 
 
-func _hay_interfaz_abierta() -> bool:
+func _hay_interfaz_abierta(refrescar_modales: bool = false) -> bool:
 	if get_tree().paused:
 		return true
 	var escena_principal := get_tree().current_scene
@@ -120,10 +122,14 @@ func _hay_interfaz_abierta() -> bool:
 		var pausa := escena_principal.get_node_or_null("UI/PauseMenu")
 		if is_instance_valid(pausa) and bool(pausa.get("abierto")):
 			return true
-	for modal in get_tree().get_nodes_in_group("modal_ui"):
-		if is_instance_valid(modal) and (not modal is CanvasItem or (modal as CanvasItem).is_visible_in_tree()):
-			return true
-	return false
+	if refrescar_modales or _temporizador_modal_ui <= 0.0:
+		_temporizador_modal_ui = 0.1
+		_modal_ui_abierto_cache = false
+		for modal in get_tree().get_nodes_in_group("modal_ui"):
+			if is_instance_valid(modal) and (not modal is CanvasItem or (modal as CanvasItem).is_visible_in_tree()):
+				_modal_ui_abierto_cache = true
+				break
+	return _modal_ui_abierto_cache
 
 
 func _iniciar_dash(entrada: Vector2) -> void:
@@ -140,6 +146,7 @@ func _iniciar_dash(entrada: Vector2) -> void:
 
 
 func _physics_process(delta: float) -> void:
+	_temporizador_modal_ui = maxf(_temporizador_modal_ui - delta, 0.0)
 	if _modo_terror:
 		dash_cooldown_restante = 0.0
 		_dash_tiempo = 0.0
