@@ -71,10 +71,10 @@ func _ready() -> void:
 	_crear_ui()
 	PIXEL_UI_THEME.apply(self, false)
 	visible = false
-	if not WorldData.mundo_listo.is_connected(_al_mundo_actualizado_dialogos):
-		WorldData.mundo_listo.connect(_al_mundo_actualizado_dialogos)
-	if not WorldData.mundo_actualizado.is_connected(_al_mundo_actualizado_dialogos):
-		WorldData.mundo_actualizado.connect(_al_mundo_actualizado_dialogos)
+	if not WorldData.mundo_listo.is_connected(_al_catalogo_personajes_actualizado):
+		WorldData.mundo_listo.connect(_al_catalogo_personajes_actualizado)
+	if not WorldData.mundo_actualizado.is_connected(_al_catalogo_personajes_actualizado):
+		WorldData.mundo_actualizado.connect(_al_catalogo_personajes_actualizado)
 
 
 func configurar(jugador: Player, spawner: WorldEntitySpawner, inventario: GarliaInventory, world_items: GarliaWorldItems = null) -> void:
@@ -925,6 +925,10 @@ func _cargar_aldeanos() -> void:
 
 
 func _clave_reino_aldeano(personaje: Dictionary) -> String:
+	# El ID del reino es la relación estable del catálogo; no depender de que
+	# reinos_game ya haya terminado de indexarse para reconocer Omnisia.
+	if str(personaje.get("reino_game_id", "")).strip_edges() == "c32fb9f8-a9bf-4fbf-ad91-3aa851c96c5a":
+		return "omnisia"
 	for campo in ["reino_clave", "reino", "reino_nombre", "nacionalidad"]:
 		var valor := str(personaje.get(campo, "")).strip_edges().to_lower()
 		if valor.contains("omnisia"):
@@ -958,6 +962,23 @@ func _nombre_reino_aldeano(clave: String) -> String:
 		if str(reino.get("clave", "")).strip_edges().to_lower() == clave.to_lower() or str(reino.get("id", "")).strip_edges().to_lower() == clave.to_lower():
 			return str(reino.get("nombre", clave.capitalize()))
 	return clave.replace("_", " ").capitalize()
+
+
+func _al_catalogo_personajes_actualizado() -> void:
+	if not visible or _modo not in ["aldeanos", "dialogos"]:
+		return
+	if _modo == "dialogos":
+		_al_mundo_actualizado_dialogos()
+		return
+	var personaje_id := str(_seleccion.get("id", "")).strip_edges()
+	_cargar_lista()
+	if not personaje_id.is_empty():
+		var personaje := WorldData.obtener_personaje_game_por_id(personaje_id)
+		if not personaje.is_empty():
+			_seleccionar(personaje)
+			return
+	_seleccion.clear()
+	_mostrar_detalle()
 
 
 func _al_mundo_actualizado_dialogos() -> void:
