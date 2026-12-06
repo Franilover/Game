@@ -165,6 +165,19 @@ func _run() -> void:
 		"La caída debe usar su propia gravedad y no el efecto del ápice."
 	) and valido
 
+	valido = _comprobar(
+		CONTROLLER_SCRIPT.puede_consumir_salto_buffer(0.08, 0.05),
+		"El coyote time y el jump buffer deben permitir el salto en sus ventanas."
+	) and valido
+	valido = _comprobar(
+		not CONTROLLER_SCRIPT.puede_consumir_salto_buffer(0.0, 0.05),
+		"El salto no debe ejecutarse cuando ya expiró el buffer."
+	) and valido
+	valido = _comprobar(
+		not CONTROLLER_SCRIPT.puede_consumir_salto_buffer(0.08, 0.0),
+		"El salto no debe ejecutarse cuando expiró el coyote time."
+	) and valido
+
 	# El controlador consulta el grupo de modales con una caché breve, pero
 	# debe poder forzar una actualización inmediata al recibir entrada.
 	var controlador := CONTROLLER_SCRIPT.new() as CharacterBody3D
