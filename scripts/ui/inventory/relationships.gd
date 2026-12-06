@@ -18,6 +18,10 @@ var _personaje_seleccionado_id := ""
 var _firma_catalogo_personajes := ""
 var _scroll_antes_de_seleccionar := 0
 var _restaurar_scroll_tras_seleccion := false
+var _contenido_principal: BoxContainer
+var _area_lista: Control
+var _panel_detalle: PanelContainer
+var _margen_principal: MarginContainer
 
 
 func _ready() -> void:
@@ -40,6 +44,9 @@ func _ready() -> void:
 			senal_mundo_actualizado.connect(_al_catalogo_personajes_actualizado)
 
 	_actualizar()
+	if not get_viewport().size_changed.is_connected(_adaptar_layout):
+		get_viewport().size_changed.connect(_adaptar_layout)
+	call_deferred("_adaptar_layout")
 
 
 func _al_catalogo_personajes_actualizado() -> void:
@@ -93,6 +100,7 @@ func _al_relacion_cambiada(personaje_id: String, relacion: Dictionary) -> void:
 
 func _crear_ui() -> void:
 	var margen := MarginContainer.new()
+	_margen_principal = margen
 	margen.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	margen.add_theme_constant_override("margin_left", 18)
 	margen.add_theme_constant_override("margin_top", 12)
@@ -105,12 +113,14 @@ func _crear_ui() -> void:
 	margen.add_child(columna)
 
 	var contenido := HBoxContainer.new()
+	_contenido_principal = contenido
 	contenido.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	contenido.add_theme_constant_override("separation", 8)
 	columna.add_child(contenido)
 
 	# Mantener la proporción original entre la lista y el panel de detalle.
 	var area_lista := HBoxContainer.new()
+	_area_lista = area_lista
 	area_lista.custom_minimum_size = Vector2(190.0, 0.0)
 	area_lista.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	area_lista.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -140,6 +150,7 @@ func _crear_ui() -> void:
 	_lista_scroll.add_child(lista)
 
 	var panel_detalle := PanelContainer.new()
+	_panel_detalle = panel_detalle
 	panel_detalle.name = "DetailPanelRight"
 	panel_detalle.custom_minimum_size = Vector2(145.0, 0.0)
 	panel_detalle.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -167,6 +178,33 @@ func _crear_ui() -> void:
 	estado.add_theme_color_override("font_color", Color(0.55, 0.43, 0.29, 1.0))
 	estado.add_theme_font_size_override("font_size", 10)
 	columna.add_child(estado)
+	call_deferred("_ajustar_columnas_retratos")
+
+
+func _adaptar_layout() -> void:
+	if not is_instance_valid(_contenido_principal) or not is_instance_valid(_area_lista) or not is_instance_valid(_panel_detalle):
+		return
+	var ancho := get_viewport_rect().size.x
+	var compacto := ancho < 620.0
+	_contenido_principal.vertical = compacto
+	if is_instance_valid(_margen_principal):
+		var margen := 8 if ancho < 420.0 else (12 if compacto else 18)
+		for lado in ["margin_left", "margin_right"]:
+			_margen_principal.add_theme_constant_override(lado, margen)
+		_margen_principal.add_theme_constant_override("margin_top", 8 if compacto else 12)
+		_margen_principal.add_theme_constant_override("margin_bottom", 8 if compacto else 12)
+	if compacto:
+		_area_lista.custom_minimum_size = Vector2(0.0, 190.0)
+		_area_lista.size_flags_stretch_ratio = 1.0
+		_panel_detalle.custom_minimum_size = Vector2(0.0, 220.0)
+		_panel_detalle.size_flags_stretch_ratio = 1.0
+		_lista_scroll.custom_minimum_size = Vector2.ZERO
+	else:
+		_area_lista.custom_minimum_size = Vector2(190.0, 0.0)
+		_area_lista.size_flags_stretch_ratio = 1.35
+		_panel_detalle.custom_minimum_size = Vector2(145.0, 0.0)
+		_panel_detalle.size_flags_stretch_ratio = 0.8
+		_lista_scroll.custom_minimum_size = Vector2(190.0, 0.0)
 	call_deferred("_ajustar_columnas_retratos")
 
 
