@@ -1946,7 +1946,7 @@ func _actualizar_animacion_ocio_exterior(npc: Creature) -> void:
 ## Una mirada breve hacia alguien que pasa cerca. No inicia diálogo ni modifica
 ## la agenda; usa la orientación visual existente y respeta movimiento/conversación.
 func _actualizar_mirada_ocio_exterior(npc: Creature) -> void:
-	if not is_instance_valid(npc) or npc.velocity.length() > 4.0:
+	if not is_instance_valid(npc) or not npc.visible or npc.velocity.length() > 4.0:
 		return
 	var ahora_ms := Time.get_ticks_msec()
 	if npc.has_meta("mirada_ocio_hasta_ms"):
@@ -2098,9 +2098,10 @@ func _actualizar_paseo_ambiental_exterior(npc: Creature, minutos: int) -> void:
 		_limpiar_mirada_ocio_exterior(npc, false)
 		return
 	_actualizar_animacion_ocio_exterior(npc)
-	_actualizar_mirada_ocio_exterior(npc)
 	if str(npc.get_meta("rutina_actual", "")).begins_with("encuentro_trio_"):
+		_limpiar_mirada_ocio_exterior(npc, false)
 		return
+	_actualizar_mirada_ocio_exterior(npc)
 	var movimiento := npc.get_node_or_null("CreatureMovement") as CreatureMovement
 	if not is_instance_valid(movimiento):
 		return
