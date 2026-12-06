@@ -425,8 +425,50 @@ func buscar_receta_para_actividad(edificio_id: String, actividad_clave: String) 
 			continue
 		if str(propiedades.get("actividad_clave", "")).strip_edges().to_lower() != actividad:
 			continue
+		if not receta_compatible_con_existencias(receta, _items_por_id):
+			continue
 		return receta.duplicate(true)
 	return {}
+
+
+## El stock por edificio representa cantidades de materiales apilables.
+## Rechaza recetas con IDs ausentes o resultados únicos que requieren estado propio.
+static func receta_compatible_con_existencias(receta: Dictionary, catalogo_por_id: Dictionary) -> bool:
+	if receta.is_empty() or catalogo_por_id.is_empty():
+		return false
+	var ingredientes_variant: Variant = receta.get("ingredientes", null)
+	var resultado_variant: Variant = receta.get("resultado", null)
+	if not ingredientes_variant is Array or (ingredientes_variant as Array).is_empty():
+		return false
+	if not resultado_variant is Dictionary:
+		return false
+	var resultado := resultado_variant as Dictionary
+	if not _item_apilable_en_catalogo(
+		str(resultado.get("item_id", "")).strip_edges(),
+		int(resultado.get("cantidad", 0)),
+		catalogo_por_id
+	):
+		return false
+	for ingrediente_variant in ingredientes_variant as Array:
+		if not ingrediente_variant is Dictionary:
+			return false
+		var ingrediente := ingrediente_variant as Dictionary
+		if not _item_apilable_en_catalogo(
+			str(ingrediente.get("item_id", "")).strip_edges(),
+			int(ingrediente.get("cantidad", 0)),
+			catalogo_por_id
+		):
+			return false
+	return true
+
+
+static func _item_apilable_en_catalogo(item_id: String, cantidad: int, catalogo_por_id: Dictionary) -> bool:
+	if item_id.is_empty() or cantidad <= 0:
+		return false
+	var item_variant: Variant = catalogo_por_id.get(item_id, {})
+	if not item_variant is Dictionary:
+		return false
+	return int((item_variant as Dictionary).get("max_stack", 1)) > 1
 
 
 func obtener_recetas() -> Array[Dictionary]:
