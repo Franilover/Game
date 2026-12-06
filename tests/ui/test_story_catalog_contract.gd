@@ -16,7 +16,7 @@ func _ready() -> void:
 
 
 func _run() -> void:
-	var errores: Array[String] = STORY_CATALOG.validar_catalogo()
+	var errores: Array[String] = STORY_CATALOG.validar_catalogo(GameState)
 	if not errores.is_empty():
 		for mensaje in errores:
 			push_error("StoryCatalogContract: " + mensaje)
@@ -40,6 +40,10 @@ func _run() -> void:
 
 
 	var estado_simulado := MockGameState.new()
+	var errores_mock: Array[String] = STORY_CATALOG.validar_catalogo(estado_simulado)
+	if errores_mock.is_empty():
+		_fallar("El validador no detectó métodos de GameState inexistentes.")
+		return
 	if not STORY_CATALOG.tiene_progreso({"metodo_tiene_progreso": "progreso_disponible"}, estado_simulado):
 		_fallar("No se respeta el método de progreso declarado.")
 		return
