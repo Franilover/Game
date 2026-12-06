@@ -20,6 +20,20 @@ func _ready() -> void:
 		if posmod(textura.get_width(), TAMANO_FRAME.x) != 0 or posmod(textura.get_height(), TAMANO_FRAME.y) != 0:
 			errores.append("%s tiene dimensiones que no respetan la celda de 32x48." % personaje)
 
+	# Las nuevas hojas de caminata frontal deben cargarse para cada personaje
+	# que ya tiene arte frontal. Todas usan ocho celdas de 32x48.
+	for personaje in ["Bruna", "Darven", "Elian", "Liam", "Narel", "Saira"]:
+		var ruta_frente := CREATURE_SCRIPT.obtener_ruta_spritesheet_npc(personaje, "down")
+		if ruta_frente.is_empty():
+			errores.append("%s debe encontrar su nueva hoja de caminata frontal." % personaje)
+			continue
+		var hoja_frente := load(ruta_frente) as Texture2D
+		if hoja_frente == null:
+			errores.append("%s tiene una hoja frontal que no se puede cargar." % personaje)
+			continue
+		if hoja_frente.get_width() != TAMANO_FRAME.x * 8 or hoja_frente.get_height() != TAMANO_FRAME.y:
+			errores.append("%s debe conservar ocho cuadros frontales de 32x48." % personaje)
+
 	if CREATURE_SCRIPT.obtener_ruta_spritesheet_npc("PersonajeSinAnimacion", "left") != "":
 		errores.append("Un personaje sin spritesheet debe conservar la ruta vacía para usar su sprite fijo.")
 
@@ -47,6 +61,21 @@ func _ready() -> void:
 	npc.call("_actualizar_animacion_caminando_npc", 0.2)
 	if sprite.texture != hoja_izquierda or not sprite.flip_h:
 		errores.append("La caminata derecha debe reutilizar y espejar la hoja izquierda.")
+
+	var hoja_frontal_bruna := load(CREATURE_SCRIPT.obtener_ruta_spritesheet_npc("Bruna", "down")) as Texture2D
+	npc.velocity = Vector2.DOWN * 20.0
+	npc.call("_actualizar_animacion_caminando_npc", 0.2)
+	if sprite.texture != hoja_frontal_bruna:
+		errores.append("Al caminar hacia abajo debe usar la nueva hoja frontal de Bruna.")
+	if sprite.flip_h:
+		errores.append("La caminata frontal no debe espejarse horizontalmente.")
+	if sprite.frame == 0:
+		errores.append("La hoja frontal debe avanzar sus cuadros mientras el NPC camina.")
+
+	npc.velocity = Vector2.UP * 20.0
+	npc.call("_actualizar_animacion_caminando_npc", 0.2)
+	if sprite.texture != textura_base:
+		errores.append("Si no existe hoja trasera, debe conservar la pose estática al caminar hacia arriba.")
 
 	npc.velocity = Vector2.ZERO
 	npc.call("_actualizar_animacion_caminando_npc", 0.1)
