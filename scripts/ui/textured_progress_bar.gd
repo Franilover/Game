@@ -37,6 +37,13 @@ func configurar(textura_relleno: Texture2D, textura_marco: Texture2D, tamano: Ve
 	add_child(_marco)
 	actualizar_progreso(_progreso)
 
+func actualizar_texturas(textura_relleno: Texture2D, textura_marco: Texture2D) -> void:
+	if is_instance_valid(_relleno):
+		_relleno.texture = textura_relleno
+	if is_instance_valid(_marco):
+		_marco.texture = textura_marco
+
+
 func actualizar_progreso(valor: float) -> void:
 	_progreso = clampf(valor, 0.0, 1.0)
 	if is_instance_valid(_relleno):
