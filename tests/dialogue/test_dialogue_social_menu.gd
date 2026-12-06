@@ -106,6 +106,18 @@ func _run() -> void:
 	if int(rutina_siguiente.get("veces_realizada", 0)) != 4 or int(rutina_siguiente.get("proximo_dia", 0)) != 25:
 		errores.append("Una rutina repetida debe respetar su intervalo y acumular sólo una realización.")
 
+	var clave_rutina_desde_evento := NPCConversationSystemScript.obtener_clave_rutina_compartida({
+		"_rutina_compartida_clave": "paseo_bruna_elian",
+		"rutina_compartida": {"veces_realizada": 0}
+	})
+	if clave_rutina_desde_evento != "paseo_bruna_elian":
+		errores.append("La rutina debe recuperar su clave aunque el objeto de datos no la repita.")
+	var clave_rutina_legacy := NPCConversationSystemScript.obtener_clave_rutina_compartida({
+		"rutina_compartida": {"clave": "visita_saira_elian"}
+	})
+	if clave_rutina_legacy != "visita_saira_elian":
+		errores.append("Las rutinas antiguas deben conservar compatibilidad con su clave interna.")
+
 	# Las reuniones nocturnas sólo se incorporan al historial al completarse.
 	var reuniones_iniciales := {
 		"ultimo_dia": "5:2",
