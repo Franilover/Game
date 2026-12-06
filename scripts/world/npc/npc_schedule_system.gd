@@ -974,7 +974,7 @@ func _aplicar_rutina(npc: Creature, dia_semana: int, minutos: int) -> void:
 				)
 				if npc.global_position.distance_to(destino_reintento_global) <= DISTANCIA_LLEGADA:
 					npc.set_meta("rutina_en_transito", false)
-					npc.set_meta("rutina_ruta_fallida", false)
+					_limpiar_reintentos_ruta(npc)
 					if not edificio_id.is_empty():
 						_marcar_npc_dentro_edificio(npc, edificio_id)
 				else:
