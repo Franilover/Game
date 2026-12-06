@@ -76,6 +76,13 @@ func _ready() -> void:
 	if sprite.frame == 0:
 		errores.append("La hoja frontal debe avanzar sus cuadros mientras el NPC camina.")
 
+	# Las rutas reales tienen pequeñas correcciones diagonales al acercarse
+	# a puertas y puntos de rutina; deben seguir mostrando la vista frontal.
+	npc.velocity = Vector2(5.0, 20.0)
+	npc.call("_actualizar_animacion_caminando_npc", 0.2)
+	if sprite.texture != hoja_frontal_bruna:
+		errores.append("Una trayectoria diagonal predominantemente descendente debe mantener la hoja frontal.")
+
 	npc.velocity = Vector2.UP * 20.0
 	npc.call("_actualizar_animacion_caminando_npc", 0.2)
 	if sprite.texture != textura_base:
