@@ -370,7 +370,7 @@ func _obtener_reino_inicial_personaje() -> String:
 
 
 func _es_modo_historia() -> bool:
-	return is_instance_valid(_zone_manager) and _zone_manager.obtener_tipo_actual() == "historia:reserva_carmesi"
+	return is_instance_valid(_zone_manager) and _zone_manager.obtener_tipo_actual() in ["historia:reserva_carmesi", "historia:omnisia"]
 
 
 func _abrir_menu_viaje_reinos() -> void:
@@ -550,7 +550,7 @@ func _al_cambio_de_zona(tipo: String, _zona: Node) -> void:
 		_actualizar_limites_camara_zona(tipo)
 	if is_instance_valid(_world_climate_visuals):
 		_world_climate_visuals.establecer_perfil_climatico(str(CLIMATE_PROFILES_BY_ZONE.get(tipo, "")))
-	var es_modo_historia := tipo == "historia:reserva_carmesi"
+	var es_modo_historia := tipo in ["historia:reserva_carmesi", "historia:omnisia"]
 	if is_instance_valid(_inventory):
 		_inventory.establecer_modo_historia(es_modo_historia)
 	if is_instance_valid(_hud):
