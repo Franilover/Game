@@ -249,6 +249,25 @@ static func actividad_social_bloqueada(npc: Creature) -> bool:
 static func rutina_permite_objetivo_social(rutina_actual: String) -> bool:
 	return rutina_actual.strip_edges().to_lower().begins_with("dia_libre")
 
+static func seleccionar_objetivo_mirada(
+	posicion_actual: Vector2,
+	candidatos: Array[Dictionary],
+	radio: float = 128.0,
+	distancia_minima: float = 24.0
+) -> Dictionary:
+	var mejor: Dictionary = {}
+	var mejor_distancia := maxf(radio, distancia_minima)
+	for candidato in candidatos:
+		var posicion: Variant = candidato.get("posicion", null)
+		if not posicion is Vector2 or not bool(candidato.get("moviendo", false)):
+			continue
+		var distancia := posicion_actual.distance_to(posicion)
+		if distancia < maxf(distancia_minima, 0.0) or distancia > mejor_distancia:
+			continue
+		mejor_distancia = distancia
+		mejor = candidato
+	return mejor
+
 
 static func puesto_interior_ocupado(
 	npc: Creature,
@@ -1923,6 +1942,83 @@ func _actualizar_animacion_ocio_exterior(npc: Creature) -> void:
 	npc.set_meta("animacion_ocio_exterior_tween", tween)
 
 
+
+## Una mirada breve hacia alguien que pasa cerca. No inicia diálogo ni modifica
+## la agenda; usa la orientación visual existente y respeta movimiento/conversación.
+func _actualizar_mirada_ocio_exterior(npc: Creature) -> void:
+	if not is_instance_valid(npc) or npc.velocity.length() > 4.0:
+		return
+	var ahora_ms := Time.get_ticks_msec()
+	if npc.has_meta("mirada_ocio_hasta_ms"):
+		var objetivo_activo := npc.get_meta("mirada_ocio_objetivo", null) as Node2D
+		if ahora_ms < int(npc.get_meta("mirada_ocio_hasta_ms", 0)) and is_instance_valid(objetivo_activo):
+			if objetivo_activo.get_parent() == npc.get_parent():
+				npc.mirar_hacia(objetivo_activo.global_position)
+				return
+			_limpiar_mirada_ocio_exterior(npc, true)
+		else:
+			_limpiar_mirada_ocio_exterior(npc, true)
+	if ahora_ms < int(npc.get_meta("mirada_ocio_siguiente_ms", 0)):
+		return
+	var candidatos: Array[Dictionary] = []
+	for otro_variant in _obtener_npcs_torres():
+		if not otro_variant is Creature or otro_variant == npc or not is_instance_valid(otro_variant):
+			continue
+		var otro := otro_variant as Creature
+		if (
+			otro.get_parent() != npc.get_parent()
+			or not otro.is_alive
+			or not otro.visible
+			or otro.velocity.length() < 5.0
+			or otro.get_meta("rutina_en_edificio", false) == true
+			or otro.get_meta("cinematica_npc_activa", false) == true
+			or otro.get_meta("_conversacion_ambiental_activa", false) == true
+		):
+			continue
+		candidatos.append({
+			"id": str(otro.get_instance_id()),
+			"nodo": otro,
+			"posicion": otro.global_position,
+			"moviendo": true
+		})
+	var jugador: Node2D = _jugador_actualizacion if _actualizacion_en_curso else (get_tree().get_first_node_in_group("player") as Node2D)
+	if is_instance_valid(jugador) and jugador.get_parent() == npc.get_parent():
+		candidatos.append({
+			"id": "player",
+			"nodo": jugador,
+			"posicion": jugador.global_position,
+			"moviendo": true
+		})
+	var objetivo := seleccionar_objetivo_mirada(npc.global_position, candidatos, 116.0, 28.0)
+	if objetivo.is_empty():
+		return
+	var nodo_objetivo := objetivo.get("nodo", null) as Node2D
+	if not is_instance_valid(nodo_objetivo):
+		return
+	var identidad := npc.get_personaje_game_id().strip_edges()
+	if identidad.is_empty():
+		identidad = npc.get_nombre_visual().strip_edges().to_lower()
+	var contador := int(npc.get_meta("mirada_ocio_contador", 0)) + 1
+	npc.set_meta("mirada_ocio_contador", contador)
+	var desfase := posmod(hash(identidad + "|mirada|" + str(contador)), 1201)
+	var duracion := 1500 + posmod(hash(identidad + "|duracion|" + str(contador)), 1101)
+	npc.set_meta("mirada_ocio_direccion_base", npc.obtener_direccion_visual())
+	npc.set_meta("mirada_ocio_objetivo", nodo_objetivo)
+	npc.set_meta("mirada_ocio_hasta_ms", ahora_ms + duracion)
+	npc.set_meta("mirada_ocio_siguiente_ms", ahora_ms + 4200 + desfase)
+	npc.mirar_hacia(nodo_objetivo.global_position)
+
+
+func _limpiar_mirada_ocio_exterior(npc: Creature, restaurar_direccion: bool) -> void:
+	if not is_instance_valid(npc):
+		return
+	if restaurar_direccion:
+		var direccion: Variant = npc.get_meta("mirada_ocio_direccion_base", Vector2.DOWN)
+		if direccion is Vector2 and (direccion as Vector2).length_squared() > 0.01:
+			npc.mirar_hacia(npc.global_position + (direccion as Vector2) * 100.0)
+	for clave in ["mirada_ocio_objetivo", "mirada_ocio_hasta_ms", "mirada_ocio_direccion_base"]:
+		npc.remove_meta(clave)
+
 func _detener_animacion_ocio_exterior(npc: Creature) -> void:
 	if not is_instance_valid(npc) or not (npc.get_meta("animacion_ocio_exterior_activa", false) == true):
 		return
@@ -1981,9 +2077,11 @@ func _actualizar_paseo_ambiental_exterior(npc: Creature, minutos: int) -> void:
 		var dia_trabajo := posmod(int(tiempo_trabajo.get("dia", 1)) - 1, 5)
 		if dia_trabajo != 4:
 			_detener_animacion_ocio_exterior(npc)
+			_limpiar_mirada_ocio_exterior(npc, false)
 			return
 	if (npc.get_meta("rutina_en_edificio", false) == true):
 		_detener_animacion_ocio_exterior(npc)
+		_limpiar_mirada_ocio_exterior(npc, false)
 		return
 	if (
 		(npc.get_meta("rutina_en_transito", false) == true)
@@ -1993,11 +2091,14 @@ func _actualizar_paseo_ambiental_exterior(npc: Creature, minutos: int) -> void:
 		or (npc.get_meta("cinematica_npc_activa", false) == true)
 	):
 		_detener_animacion_ocio_exterior(npc)
+		_limpiar_mirada_ocio_exterior(npc, false)
 		return
 	if str(npc.get_meta("rutina_ubicacion", "")) != "plaza":
 		_detener_animacion_ocio_exterior(npc)
+		_limpiar_mirada_ocio_exterior(npc, false)
 		return
 	_actualizar_animacion_ocio_exterior(npc)
+	_actualizar_mirada_ocio_exterior(npc)
 	if str(npc.get_meta("rutina_actual", "")).begins_with("encuentro_trio_"):
 		return
 	var movimiento := npc.get_node_or_null("CreatureMovement") as CreatureMovement
