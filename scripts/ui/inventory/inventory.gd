@@ -673,14 +673,16 @@ func _actualizar_admin_tab() -> void:
 	var admin_tab := get_node_or_null("Window/Margin/Column/Tabs/Admin") as AdminInventory
 	var jugador := _player
 	var mostrar: bool = _admin_mode_habilitado and GarliaAuth.es_admin()
-	boton_admin.visible = mostrar
 	if not is_instance_valid(admin_tab):
+		boton_admin.visible = mostrar
 		push_warning("Inventario: no se encontró la pestaña Admin; se omite su actualización.")
 		return
-	admin_tab.visible = mostrar
 	var tabs := $Window/Margin/Column/Tabs as TabContainer
-	if not mostrar and is_instance_valid(admin_tab) and tabs.current_tab == tabs.get_tab_idx(admin_tab):
+	var indice_admin := tabs.get_tab_idx_from_control(admin_tab)
+	if not mostrar and indice_admin >= 0 and tabs.current_tab == indice_admin:
 		tabs.current_tab = 0
+	boton_admin.visible = mostrar
+	admin_tab.visible = mostrar
 	if mostrar:
 		# Las cuentas normales entran a la pestaña en modo Dones; AdminInventory
 		# oculta internamente las demás herramientas y conserva el editor para admins.
