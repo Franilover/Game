@@ -30,6 +30,7 @@ var _id_pendiente_editar: String = ""
 
 var _aviso_carga: Label
 var _tween_carga: Tween
+var _tween_transicion: Tween
 var _transicion_en_curso: bool = false
 
 
@@ -232,6 +233,7 @@ func _jugar_partida(id: String) -> void:
 	await get_tree().process_frame
 	await get_tree().process_frame
 	if not GameState.iniciar_partida(id):
+		_limpiar_transicion_partida()
 		_transicion_en_curso = false
 		visible = true
 		status_label.text = "No se pudo abrir la partida."
@@ -278,9 +280,18 @@ func _mostrar_transicion_partida() -> void:
 	detalle.text = "Cargando tu partida..."
 	detalle.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	contenido.add_child(detalle)
-	var tween := create_tween().set_loops()
-	tween.tween_property(detalle, "modulate:a", 0.45, 0.45)
-	tween.tween_property(detalle, "modulate:a", 1.0, 0.45)
+	_tween_transicion = create_tween().set_loops()
+	_tween_transicion.tween_property(detalle, "modulate:a", 0.45, 0.45)
+	_tween_transicion.tween_property(detalle, "modulate:a", 1.0, 0.45)
+
+
+func _limpiar_transicion_partida() -> void:
+	if is_instance_valid(_tween_transicion) and _tween_transicion.is_running():
+		_tween_transicion.kill()
+	_tween_transicion = null
+	var overlay := get_node_or_null("LoadingTransition")
+	if is_instance_valid(overlay):
+		overlay.queue_free()
 
 
 func _configurar_confirmacion_borrado() -> void:
