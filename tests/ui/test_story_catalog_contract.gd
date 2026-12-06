@@ -66,6 +66,23 @@ func _run() -> void:
 		"Modificar una definición obtenida alteró el catálogo original."
 	) and valido
 
+	var omnisia: Dictionary = STORY_CATALOG.obtener_historia("omnisia")
+	valido = _comprobar(
+		STORY_CATALOG.es_coleccion_capitulos(omnisia),
+		"Omnisia debe existir como una colección dentro del catálogo compartido."
+	) and valido
+	var capitulos_omnisia: Array[Dictionary] = STORY_CATALOG.obtener_capitulos("omnisia")
+	valido = _comprobar(
+		capitulos_omnisia.size() == 1 and str(capitulos_omnisia[0].get("id", "")) == "barrio_inerte",
+		"El primer capítulo de Omnisia debe estar definido una sola vez en el catálogo."
+	) and valido
+	var capitulo_omnisia: Dictionary = STORY_CATALOG.obtener_historia("barrio_inerte")
+	valido = _comprobar(
+		str(capitulo_omnisia.get("historia_padre", "")) == "omnisia"
+		and str(capitulo_omnisia.get("escena_inicio", "")) == "res://scenes/world/omnisia.tscn",
+		"El capítulo debe resolver su escena desde el catálogo compartido."
+	) and valido
+
 	var reserva: Dictionary = STORY_CATALOG.obtener_historia("reserva_carmesi")
 	valido = _comprobar(
 		str(reserva.get("metodo_tiene_progreso", "")) == "historia_reserva_tiene_progreso",
