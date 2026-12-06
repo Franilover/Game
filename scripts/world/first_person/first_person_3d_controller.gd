@@ -16,6 +16,7 @@ const UI_BASE_SETTINGS = preload("res://scripts/ui/base/ui_base_settings.gd")
 @export_range(10.0, 40.0, 1.0) var velocidad_caida_maxima: float = 22.0
 @export_range(0.0, 0.2, 0.01) var tolerancia_borde: float = 0.1
 @export_range(0.0, 0.2, 0.01) var buffer_salto: float = 0.12
+@export_range(0.2, 1.0, 0.05) var factor_salto_corto: float = 0.48
 @export_range(1.0, 5.0, 0.1) var velocidad_escalada: float = 2.6
 @export_range(-30.0, -5.0, 0.5) var altura_reaparicion: float = -12.0
 
@@ -132,6 +133,12 @@ func _hay_interfaz_abierta(refrescar_modales: bool = false) -> bool:
 	return _modal_ui_abierto_cache
 
 
+static func calcular_impulso_salto_al_soltar(velocidad_vertical: float, factor: float) -> float:
+	if velocidad_vertical <= 0.0:
+		return velocidad_vertical
+	return velocidad_vertical * clampf(factor, 0.2, 1.0)
+
+
 func _iniciar_dash(entrada: Vector2) -> void:
 	if _modo_terror or dash_cooldown_restante > 0.0:
 		return
@@ -213,6 +220,11 @@ func _physics_process(delta: float) -> void:
 		velocity.y = fuerza_salto
 		_tiempo_salto_buffer = 0.0
 		_tiempo_desde_suelo = 0.0
+
+	# Soltar el botón durante el ascenso recorta el impulso; mantenerlo conserva
+	# la altura completa. La regla es independiente de teclado o mando.
+	if Input.is_action_just_released("jump"):
+		velocity.y = calcular_impulso_salto_al_soltar(velocity.y, factor_salto_corto)
 
 	if _dash_tiempo > 0.0:
 		velocity.x = _direccion_dash.x * velocidad * dash_multiplicador
