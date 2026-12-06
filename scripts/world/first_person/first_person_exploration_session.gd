@@ -59,6 +59,18 @@ func iniciar_escena(ruta_escena: String, nombre_experiencia: String, volver_a_hi
 		push_error("FirstPersonExplorationSession: no se pudo instanciar la escena 3D.")
 		return false
 
+	# Validar el contrato de la experiencia antes de ocultar o suspender el mundo
+	# actual. Una escena incompleta no debe dejar al jugador sin cámara ni control.
+	var jugador_3d := nueva_escena.get_node_or_null("Jugador") as Node3D
+	var camara_3d := nueva_escena.get_node_or_null("Jugador/Camera3D") as Camera3D
+	if not is_instance_valid(jugador_3d) or not is_instance_valid(camara_3d):
+		push_error(
+			"FirstPersonExplorationSession: '%s' debe contener Jugador (Node3D) y Jugador/Camera3D."
+			% ruta_escena
+		)
+		nueva_escena.free()
+		return false
+
 	_zona = zona_actual
 	_jugador = jugador
 	_entidades_2d = entidades
@@ -95,7 +107,6 @@ func iniciar_escena(ruta_escena: String, nombre_experiencia: String, volver_a_hi
 	nueva_escena.name = "Exploracion3DActiva"
 	principal.add_child(nueva_escena)
 	_escena_3d = nueva_escena
-	var jugador_3d := nueva_escena.get_node_or_null("Jugador")
 	var inventario := principal.get_node_or_null("UI/Inventory")
 	var world_items_actual := principal.get_node_or_null("Systems/WorldItems")
 	if is_instance_valid(jugador_3d) and jugador_3d.has_method("configurar_contexto_objetos"):
