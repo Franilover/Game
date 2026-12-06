@@ -27,14 +27,23 @@ func _crear_lista_historias() -> void:
 		var capitulo := str(historia.get("capitulo", ""))
 		var boton := Button.new()
 		boton.text = "%s   ·   %s" % [capitulo, nombre] if not capitulo.is_empty() else nombre
-		if STORY_CATALOG.tiene_progreso(historia, GameState):
-			var etiqueta := "REVISITAR" if not str(historia.get("flag_completada", "")).is_empty() and bool(GameState.world_state.flags.get(str(historia.get("flag_completada", "")), false)) else "CONTINUAR"
-			boton.text = etiqueta + " · " + nombre
+		var etiqueta_progreso := _obtener_etiqueta_progreso(historia)
+		if not etiqueta_progreso.is_empty():
+			boton.text = etiqueta_progreso + " · " + nombre
 		boton.custom_minimum_size = Vector2(0, 72)
 		boton.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		boton.pressed.connect(_abrir_historia.bind(id))
 		PIXEL_UI_THEME.apply(boton, false)
 		lista_historias.add_child(boton)
+
+
+func _obtener_etiqueta_progreso(historia: Dictionary) -> String:
+	if not STORY_CATALOG.tiene_progreso(historia, GameState):
+		return ""
+	var flag_completada := str(historia.get("flag_completada", ""))
+	if not flag_completada.is_empty() and bool(GameState.world_state.flags.get(flag_completada, false)):
+		return "REVISITAR"
+	return "CONTINUAR"
 
 
 func _abrir_historia(id: String) -> void:
