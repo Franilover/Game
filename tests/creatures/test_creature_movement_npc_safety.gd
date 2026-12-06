@@ -143,6 +143,17 @@ func _run() -> void:
 	if absf(direccion_recuperacion.y) <= absf(direccion_recuperacion.x):
 		errores.append("El seguro de atasco no activa un rodeo lateral tras perder progreso.")
 
+	# Un NPC que avanza despacio al frenar no debe confundirse con uno atascado.
+	movimiento._seguro_inicializado = true
+	movimiento._ultima_posicion_seguro = npc_a.global_position
+	movimiento._tiempo_sin_progreso = 0.7
+	npc_a.velocity = Vector2(4.0, 0.0)
+	npc_a.global_position += Vector2(0.2, 0.0)
+	movimiento._aplicar_seguro_atasco(Vector2.RIGHT, 0.1)
+	if movimiento._tiempo_sin_progreso > 0.0:
+		errores.append("El seguro de atasco interrumpió un avance lento de frenado.")
+	npc_a.velocity = Vector2.ZERO
+
 	# La recuperación de atasco también debe servir a criaturas normales,
 	# no sólo a los NPC de Torres. Se fuerza un obstáculo delante del cuerpo.
 	npc_a.remove_from_group("torres_game_npc")
