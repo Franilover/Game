@@ -173,6 +173,11 @@ func _construir_selector_bases_ui(contenedor: VBoxContainer) -> void:
 	for modo in _ui_modos:
 		_ui_modo_selector.add_item(str(modo.get("nombre", "Modo")))
 		_ui_modo_selector.set_item_metadata(_ui_modo_selector.item_count - 1, str(modo.get("id", "")))
+	var modo_activo := UI_BASE_SETTINGS.obtener_modo_activo()
+	for i in range(_ui_modo_selector.item_count):
+		if str(_ui_modo_selector.get_item_metadata(i)) == modo_activo:
+			_ui_modo_selector.select(i)
+			break
 	_ui_modo_selector.item_selected.connect(_al_seleccionar_modo_ui)
 	fila_modo.add_child(_ui_modo_selector)
 	var fila_base := HBoxContainer.new()
@@ -209,7 +214,11 @@ func _construir_selector_bases_ui(contenedor: VBoxContainer) -> void:
 func _al_seleccionar_modo_ui(indice: int) -> void:
 	if indice < 0 or indice >= _ui_modos.size():
 		return
+	var modo := str(_ui_modos[indice].get("id", ""))
+	if not UI_BASE_SETTINGS.establecer_modo_activo(modo):
+		return
 	_actualizar_selector_bases_ui()
+	_aplicar_bases_ui_en_runtime()
 
 
 func _actualizar_selector_bases_ui() -> void:
