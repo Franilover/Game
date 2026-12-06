@@ -973,7 +973,7 @@ func _al_catalogo_personajes_actualizado() -> void:
 	var personaje_id := str(_seleccion.get("id", "")).strip_edges()
 	_cargar_lista()
 	if not personaje_id.is_empty():
-		var personaje := WorldData.obtener_personaje_game_por_id(personaje_id)
+		var personaje: Dictionary = WorldData.obtener_personaje_game_por_id(personaje_id)
 		if not personaje.is_empty():
 			_seleccionar(personaje)
 			return
