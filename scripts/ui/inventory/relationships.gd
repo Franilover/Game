@@ -313,7 +313,7 @@ func _clave_reino_personaje(personaje: Dictionary) -> String:
 			return "torres"
 		if valor.contains("omnisia"):
 			return "omnisia"
-	var reino_id := str(personaje.get("reino_id", "")).strip_edges()
+	var reino_id := str(personaje.get("reino_game_id", personaje.get("reino_id", ""))).strip_edges()
 	if not reino_id.is_empty():
 		for reino in WorldData.obtener_reinos_game():
 			if str(reino.get("id", "")).strip_edges() == reino_id:
