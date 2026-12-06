@@ -17,6 +17,21 @@ const HISTORIAS: Array[Dictionary] = [
 		"flag_inicio": "",
 	},
 	{
+		"id": "omnisia",
+		"nombre": "Omnisia",
+		"tipo": "coleccion_capitulos",
+		"capitulos": [
+			{
+				"id": "barrio_inerte",
+				"nombre": "El barrio inerte",
+				"capitulo": "CAPÍTULO 01",
+				"descripcion": "Recorre las calles vacías de una ciudad que la naturaleza comienza a recuperar.",
+				"escena_inicio": "res://scenes/world/omnisia.tscn",
+				"destino_admin": "omnisia"
+			}
+		]
+	},
+	{
 		"id": "bosque_que_escucha",
 		"nombre": "El Bosque que Escucha",
 		"capitulo": "CAPÍTULO 02",
@@ -42,7 +57,25 @@ static func obtener_historia(id: String) -> Dictionary:
 	for historia in HISTORIAS:
 		if str(historia.get("id", "")) == id:
 			return historia.duplicate(true)
+		for capitulo in historia.get("capitulos", []):
+			if capitulo is Dictionary and str(capitulo.get("id", "")) == id:
+				var resultado: Dictionary = capitulo.duplicate(true)
+				resultado["historia_padre"] = str(historia.get("id", ""))
+				return resultado
 	return {}
+
+
+static func obtener_capitulos(historia_id: String) -> Array[Dictionary]:
+	var historia := obtener_historia(historia_id)
+	var resultado: Array[Dictionary] = []
+	for capitulo in historia.get("capitulos", []):
+		if capitulo is Dictionary:
+			resultado.append((capitulo as Dictionary).duplicate(true))
+	return resultado
+
+
+static func es_coleccion_capitulos(historia: Dictionary) -> bool:
+	return str(historia.get("tipo", "")) == "coleccion_capitulos"
 
 
 static func tiene_progreso(historia: Dictionary, estado_juego: Object) -> bool:
