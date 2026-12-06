@@ -17,6 +17,7 @@ func _ready() -> void:
 	_comprobar_hora("12", -1, errores)
 	_comprobar_hora("12:30:45", 750, errores)
 	_comprobar_horario_nocturno(errores)
+	_comprobar_preferencias_mueble_estacion(errores)
 
 	_comprobar_seleccion_rutina(errores)
 	_comprobar_rutinas_dia_libre(errores)
@@ -70,6 +71,24 @@ func _comprobar_horario_nocturno(errores: Array[String]) -> void:
 		var esperado := bool(caso["esperado"])
 		if Rules.es_horario_nocturno(minutos) != esperado:
 			errores.append("es_horario_nocturno(%d) debe ser %s." % [minutos, str(esperado)])
+
+
+func _comprobar_preferencias_mueble_estacion(errores: Array[String]) -> void:
+	var forja := Rules.obtener_preferencias_mueble_actividad("revisar_herramientas")
+	if forja.is_empty() or forja[0] != "yunque":
+		errores.append("Revisar herramientas debe priorizar el yunque de la forja.")
+	var reparacion := Rules.obtener_preferencias_mueble_actividad("trabajar_en_la_forja")
+	if reparacion.is_empty() or reparacion[0] != "yunque":
+		errores.append("El trabajo de forja debe priorizar el yunque, no el horno.")
+	var horneado := Rules.obtener_preferencias_mueble_actividad("hornear_pan")
+	if horneado.is_empty() or horneado[0] != "horno":
+		errores.append("Hornear debe priorizar el horno de la panadería.")
+	var compra := Rules.obtener_preferencias_mueble_actividad("comprar_pan")
+	if compra.is_empty() or compra[0] != "mostrador":
+		errores.append("Comprar pan debe dirigir al NPC al mostrador de la panadería.")
+	var lectura := Rules.obtener_preferencias_mueble_actividad("leer_apuntes")
+	if lectura.is_empty() or lectura[0] != "mesa":
+		errores.append("La lectura debe conservar la prioridad de mesas.")
 
 
 func _comprobar_hora(valor: Variant, esperado: int, errores: Array[String]) -> void:
