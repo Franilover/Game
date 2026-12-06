@@ -124,6 +124,21 @@ func _run() -> void:
 	sesion_estado.free()
 	raiz_estado.free()
 
+	# El salto debe permitir controlar la altura soltando antes el botón,
+	# sin alterar una velocidad descendente ni permitir factores fuera de rango.
+	valido = _comprobar(
+		is_equal_approx(CONTROLLER_SCRIPT.calcular_impulso_salto_al_soltar(5.0, 0.45), 2.25),
+		"Soltar el salto durante el ascenso debe reducir su impulso."
+	) and valido
+	valido = _comprobar(
+		is_equal_approx(CONTROLLER_SCRIPT.calcular_impulso_salto_al_soltar(-3.0, 0.45), -3.0),
+		"Soltar el salto al caer no debe modificar la velocidad descendente."
+	) and valido
+	valido = _comprobar(
+		is_equal_approx(CONTROLLER_SCRIPT.calcular_impulso_salto_al_soltar(5.0, 2.0), 5.0),
+		"El factor de salto debe limitarse a un máximo seguro."
+	) and valido
+
 	# El controlador consulta el grupo de modales con una caché breve, pero
 	# debe poder forzar una actualización inmediata al recibir entrada.
 	var controlador := CONTROLLER_SCRIPT.new() as CharacterBody3D
