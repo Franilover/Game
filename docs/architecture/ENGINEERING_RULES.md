@@ -297,3 +297,10 @@ El catálogo no almacena progreso ni reemplaza los repositorios de guardado. Sol
 - La limpieza de vegetación interactiva del Bosque se realiza solo después de confirmar que la transición puede continuar; si falla la persistencia global, la zona actual y sus entidades externas deben permanecer intactas.
 - Toda ruta de destino debe ser no vacía y existir antes de intentar cargarla. Una transición rechazada debe liberar el bloqueo `_transicionando` y conservar la zona actual.
 - Los contratos de viaje, fallback de Torres y reanudación de spawn se ejecutan en CI cuando cambia ZoneManager.
+
+## 21. Coordinación de guardados periódicos
+
+- Los autosaves de partidas normales deben solicitarse mediante `GameState.guardar_progreso_actual`, no invocar directamente el worker.
+- El coordinador conserva una solicitud recibida durante una escritura activa y captura el estado actualizado al terminar el worker; no se debe descartar ni iniciar una segunda escritura concurrente.
+- Los guardados síncronos de cierre/suspensión mantienen su ruta explícita y deben esperar la transacción activa antes de confirmar el estado final.
+- Los cambios en este flujo deben preservar el payload/versionado y cubrirse con los contratos de `tests/persistence/`.
