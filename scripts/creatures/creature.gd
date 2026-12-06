@@ -393,6 +393,7 @@ func _cargar_sprite() -> void:
 		var textura_local: Texture2D = SHARED_ASSET_LIBRARY.textura(sprite_path)
 		if textura_local != null:
 			sprite.texture = textura_local
+			_configurar_sprites_direccionales_npc(sprite_path.get_file().get_basename(), sprite)
 			_normalizar_escala_sprite_personaje(sprite)
 			sprite.visible = true
 			set_meta("sprite_key_cargado", sprite_path)
@@ -611,7 +612,6 @@ func _actualizar_animacion_caminando_npc(delta: float) -> void:
 		sprite.frame = 0
 		sprite.flip_h = direccion == "right"
 		sprite.scale = Vector2.ONE
-		_establecer_region_spritesheet_npc(sprite)
 	else:
 		sprite.flip_h = direccion == "right"
 	var total := maxi(sprite.hframes * sprite.vframes, 1)
@@ -621,18 +621,6 @@ func _actualizar_animacion_caminando_npc(delta: float) -> void:
 		_npc_sheet_timer -= duracion_frame
 		_npc_sheet_frame = (_npc_sheet_frame + 1) % total
 		sprite.frame = _npc_sheet_frame
-
-
-func _establecer_region_spritesheet_npc(sprite: Sprite2D) -> void:
-	if sprite == null:
-		return
-	sprite.region_enabled = true
-	sprite.region_rect = Rect2(
-		float((_npc_sheet_frame % maxi(sprite.hframes, 1)) * NPC_WALK_FRAME_SIZE.x),
-		float(floor(float(_npc_sheet_frame) / float(maxi(sprite.hframes, 1))) * NPC_WALK_FRAME_SIZE.y),
-		float(NPC_WALK_FRAME_SIZE.x),
-		float(NPC_WALK_FRAME_SIZE.y)
-	)
 
 
 func _detener_animacion_spritesheet_npc(actualizar_pose: bool = true) -> void:
