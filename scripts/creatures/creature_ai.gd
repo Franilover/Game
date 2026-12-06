@@ -2195,12 +2195,15 @@ func _resolver_ataque_flaxis() -> void:
 		)
 
 		if distancia_impacto <= _obtener_distancia_contacto():
-			_aplicar_danio_objetivo(
+			var resultado_golpe: CombatAttackResult = _aplicar_danio_objetivo(
 				objetivo,
 				_obtener_danio_ataque(),
 				"CreatureAI/Flaxis"
 			)
-			if bool(criatura.get_meta("invasion_evento_activo", false)):
+			if (
+				bool(criatura.get_meta("invasion_evento_activo", false))
+				and resultado_golpe.contacto_registrado
+			):
 				_robar_alimento_de_inventario(inventory)
 
 			_iniciar_recuperacion(_obtener_enfriamiento_ataque())
