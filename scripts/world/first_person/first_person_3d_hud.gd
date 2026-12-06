@@ -158,7 +158,7 @@ func _actualizar_lista_marcadores() -> void:
 			_marcadores.erase(id)
 
 
-func _crear_marcador(sprite: Sprite3D) -> Label:
+func _crear_marcador(sprite: SpriteBase3D) -> Label:
 	var marcador := Label.new()
 	marcador.name = "Marcador_" + str(sprite.get_instance_id())
 	marcador.text = str(sprite.get_meta("hud_nombre", sprite.name))
