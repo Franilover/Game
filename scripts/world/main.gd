@@ -1164,6 +1164,10 @@ func _materializar_npcs_reino_torres() -> void:
 				npc_existente.datos["ubicacion_clave"] = ubicacion # Lugar de trabajo/respaldo, nunca el hogar.
 				npc_existente.datos["hogar_clave"] = NPC_SCHEDULE_SYSTEM_SCRIPT.obtener_clave_hogar(npc_existente.get_nombre_visual(), "plaza")
 				var hogar_existente := NPC_SCHEDULE_SYSTEM_SCRIPT.obtener_posicion_hogar(npc_existente.get_nombre_visual(), "plaza")
+				if zona.has_method("obtener_destino_rutina_local"):
+					var hogar_escena: Variant = zona.call("obtener_destino_rutina_local", str(npc_existente.datos.get("hogar_clave", "plaza")))
+					if hogar_escena is Vector2 and hogar_escena != Vector2.ZERO:
+						hogar_existente = hogar_escena
 				npc_existente.datos["posicion_hogar_local"] = hogar_existente
 				if not bool(npc_existente.get_meta("hogar_inicializado", false)):
 					npc_existente.global_position = zona.to_global(hogar_existente)
@@ -1234,6 +1238,10 @@ func _materializar_npcs_reino_torres() -> void:
 		var hogar_clave := NPC_SCHEDULE_SYSTEM_SCRIPT.obtener_clave_hogar(nombre, "plaza")
 		npc.datos["hogar_clave"] = hogar_clave
 		var posicion_hogar_local: Vector2 = NPC_SCHEDULE_SYSTEM_SCRIPT.obtener_posicion_inicial(hogar_clave) + desplazamiento_plaza
+		if zona.has_method("obtener_destino_rutina_local"):
+			var hogar_escena: Variant = zona.call("obtener_destino_rutina_local", hogar_clave)
+			if hogar_escena is Vector2 and hogar_escena != Vector2.ZERO:
+				posicion_hogar_local = hogar_escena + desplazamiento_plaza
 		npc.datos["posicion_hogar_local"] = posicion_hogar_local
 		npc.global_position = zona.to_global(posicion_hogar_local)
 		npc.set_meta("hogar_inicializado", true)
@@ -1387,7 +1395,12 @@ func _materializar_habitantes_sin_oficio(zona: Node2D) -> void:
 			npc.set_meta("identidad_protegida", true)
 		npc.set_meta("habitante_local_clave", clave)
 		npc.set_meta("hogar_inicializado", true)
-		var hogar_local := NPC_SCHEDULE_SYSTEM_SCRIPT.obtener_posicion_inicial(str(habitante.get("hogar", "plaza")))
+		var hogar_clave := str(habitante.get("hogar", "plaza"))
+		var hogar_local := NPC_SCHEDULE_SYSTEM_SCRIPT.obtener_posicion_inicial(hogar_clave)
+		if zona.has_method("obtener_destino_rutina_local"):
+			var hogar_escena: Variant = zona.call("obtener_destino_rutina_local", hogar_clave)
+			if hogar_escena is Vector2 and hogar_escena != Vector2.ZERO:
+				hogar_local = hogar_escena
 		npc.datos["posicion_hogar_local"] = hogar_local
 		npc.global_position = zona.to_global(hogar_local)
 		var ai := npc.get_node_or_null("AIController")
