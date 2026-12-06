@@ -116,8 +116,19 @@ func _run() -> void:
 	if absf(base_visual_arbol) > 1.0:
 		_fail("La base visible del árbol no coincide con su punto de apoyo en el suelo.")
 		return
-	if float(bosque.get("NIEBLA_FIN")) > 400.0:
-		_fail("La niebla del bosque permite ver demasiado lejos.")
+
+	# La niebla debe alcanzar también los props creados por el streamer,
+	# no sólo la vegetación que construye esta escena.
+	var jugador_niebla := Node2D.new()
+	jugador_niebla.add_to_group("player")
+	bosque.add_child(jugador_niebla)
+	var prop_lejano := Node2D.new()
+	prop_lejano.add_to_group("world_props")
+	prop_lejano.position = Vector2(400.0, 0.0)
+	bosque.add_child(prop_lejano)
+	bosque.call("_actualizar_niebla_distancia")
+	if prop_lejano.modulate.a > 0.01:
+		_fail("La niebla no está ocultando los props lejanos del mundo.")
 		return
 
 	var pradera := renderer.get_node_or_null("TerrainDual_Zone_00") as TileMapDual
