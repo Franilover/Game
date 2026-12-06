@@ -204,6 +204,9 @@ func _crear_fila_partida(partida: Dictionary) -> void:
 
 	list_container.add_child(ficha)
 	PIXEL_UI_THEME.apply(ficha)
+	var row_surface := PIXEL_UI_THEME.button_surface_style()
+	if row_surface != null:
+		ficha.add_theme_stylebox_override("panel", row_surface)
 
 
 func _formatear_tiempo_jugado(segundos: float) -> String:
