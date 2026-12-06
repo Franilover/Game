@@ -172,6 +172,14 @@ func _run() -> void:
 	)
 	if respuesta_social_mara != "Si quieres, nos quedamos aquí. No tenemos apuro.":
 		errores.append("Las respuestas elegidas desde el menú social no aplican el perfil de voz de Mara.")
+	var cumplido_mara := str(dialogo._crear_opcion_cumplido_social().get("respuesta", ""))
+	npc.nombre_individual = "Ivo"
+	var cumplido_ivo := str(dialogo._crear_opcion_cumplido_social().get("respuesta", ""))
+	npc.nombre_individual = "Nima"
+	var cumplido_nima := str(dialogo._crear_opcion_cumplido_social().get("respuesta", ""))
+	if cumplido_mara == cumplido_ivo or cumplido_ivo == cumplido_nima or cumplido_mara == cumplido_nima:
+		errores.append("Los cumplidos de Mara, Ivo y Nima siguen compartiendo una respuesta genérica.")
+	npc.nombre_individual = "Mara"
 	dialogo._lineas = [{"texto": "Una última frase para leer."}]
 	dialogo._indice_linea = 0
 	dialogo._respuestas.clear()
