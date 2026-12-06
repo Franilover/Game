@@ -2,15 +2,15 @@
 
 importer="texture"
 type="CompressedTexture2D"
-path="res://.godot/imported/Bruna_Caminando_Frente.png.png-5e6c73703ddea289d35e0b2268856134.ctex"
+path="res://.godot/imported/Bruna_Caminando_Frente.png-5e6c73703ddea289d35e0b2268856134.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/art/kingdom/Torres/Personajes/animaciones/Bruna_Caminando_Frente.png.png"
-dest_files=["res://.godot/imported/Bruna_Caminando_Frente.png.png-5e6c73703ddea289d35e0b2268856134.ctex"]
+source_file="res://assets/art/kingdom/Torres/Personajes/animaciones/Bruna_Caminando_Frente.png"
+dest_files=["res://.godot/imported/Bruna_Caminando_Frente.png-5e6c73703ddea289d35e0b2268856134.ctex"]
 
 [params]
 
