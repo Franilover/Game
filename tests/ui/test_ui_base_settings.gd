@@ -83,6 +83,15 @@ func _ejecutar() -> void:
 	if preview_code.contains("Rect2(248.0, 137.0, 54.0, 18.0)"):
 		_fallar("La previsualización no debe mostrar el dash en la esquina inferior.")
 		return
+	for modo_ui in [UI_BASE_SETTINGS.MODO_2D_DIRECCIONES, UI_BASE_SETTINGS.MODO_2D_LATERAL, UI_BASE_SETTINGS.MODO_3D_NORMAL]:
+		var perfil_ui: Dictionary = UI_BASE_SETTINGS.obtener_perfil(modo_ui, UI_BASE_SETTINGS.BASE_ORIGINAL)
+		if bool(perfil_ui.get("mostrar_dinero", true)):
+			_fallar("Las monedas deben estar ocultas en todos los modos de interfaz.")
+			return
+	var preview_sin_monedas := FileAccess.get_file_as_string("res://scripts/ui/base/ui_base_preview.gd")
+	if preview_sin_monedas.contains("mostrar_dinero") or preview_sin_monedas.contains("125"):
+		_fallar("La previsualización no debe mostrar monedas.")
+		return
 	print("UIBaseSettingsContract: PASS")
 	get_tree().quit(0)
 
