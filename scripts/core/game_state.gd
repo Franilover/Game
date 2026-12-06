@@ -131,14 +131,14 @@ func _process(delta: float) -> void:
 		if ahora_perf_usec - _ultimo_perf_frame_log_usec >= PERF_FRAME_LOG_INTERVAL_USEC:
 			_ultimo_perf_frame_log_usec = ahora_perf_usec
 			push_warning(
-			"PERF_FRAME: pausa/frame largo → %.0f ms | escena=%s | nodos=%d | objetos=%d"
-			% [
-				delta * 1000.0,
-				str(get_tree().current_scene.scene_file_path) if is_instance_valid(get_tree().current_scene) else "<sin escena>",
-				Performance.get_monitor(Performance.OBJECT_NODE_COUNT),
-				Performance.get_monitor(Performance.OBJECT_COUNT)
-			]
-		)
+				"PERF_FRAME: pausa/frame largo → %.0f ms | escena=%s | nodos=%d | objetos=%d"
+				% [
+					delta * 1000.0,
+					str(get_tree().current_scene.scene_file_path) if is_instance_valid(get_tree().current_scene) else "<sin escena>",
+					Performance.get_monitor(Performance.OBJECT_NODE_COUNT),
+					Performance.get_monitor(Performance.OBJECT_COUNT)
+				]
+			)
 	if not _hay_runtime_partida_activo():
 		if (_historia_reserva_activa or not active_save_id.is_empty()) and not _runtime_no_detectado_reportado:
 			var escena := get_tree().current_scene
