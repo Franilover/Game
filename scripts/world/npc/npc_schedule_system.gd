@@ -2199,7 +2199,7 @@ func _actualizar_animacion_actividad_interior(npc: Creature) -> void:
 
 
 
-func _actividad_usa_puesto_de_trabajo(actividad: String) -> bool:
+static func _actividad_usa_puesto_de_trabajo(actividad: String) -> bool:
 	var texto := actividad.strip_edges().to_lower()
 	for token in ["leer", "nota", "estudi", "investig", "hornear", "cocinar", "preparar", "forj", "herramient", "trabaj", "limpiar", "ordenar", "revisar", "organizar", "cuidar", "reparar", "comerci", "comprar", "atender"]:
 		if texto.contains(token):
@@ -2207,7 +2207,7 @@ func _actividad_usa_puesto_de_trabajo(actividad: String) -> bool:
 	return false
 
 
-func _buscar_mueble_reservado(npc: Creature, muebles: Array[Sprite2D]) -> Sprite2D:
+static func _buscar_mueble_reservado(npc: Creature, muebles: Array[Sprite2D]) -> Sprite2D:
 	if not is_instance_valid(npc):
 		return null
 	var posicion_reservada: Variant = npc.get_meta("rutina_puesto_interior_mueble_posicion", null)
