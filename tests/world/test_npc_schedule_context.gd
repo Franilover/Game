@@ -737,6 +737,7 @@ func _comprobar_interrupcion_cinematica(
 
 	movimiento.establecer_ruta(PackedVector2Array([npc.global_position + Vector2(100.0, 0.0)]))
 	npc.set_meta("rutina_paseo_interior_activo", true)
+	npc.set_meta("rutina_puesto_interior_reservado", npc.global_position + Vector2(100.0, 0.0))
 	npc.set_meta("rutina_paseo_interior_siguiente", 90)
 	npc.set_meta("rutina_en_transito", true)
 	npc.set_meta("cinematica_npc_activa", true)
@@ -746,6 +747,8 @@ func _comprobar_interrupcion_cinematica(
 		errores.append("Una cinemática dejó activo el desplazamiento de la rutina interior.")
 	if npc.has_meta("rutina_paseo_interior_activo") or bool(npc.get_meta("rutina_en_transito", true)):
 		errores.append("La interrupción cinematográfica no liberó el control de locomoción.")
+	if npc.has_meta("rutina_puesto_interior_reservado"):
+		errores.append("La interrupción cinematográfica dejó reservado el puesto anterior.")
 	if int(npc.get_meta("rutina_paseo_interior_siguiente", -1)) != 90:
 		errores.append("La interrupción cinematográfica perdió el siguiente horario del paseo.")
 
