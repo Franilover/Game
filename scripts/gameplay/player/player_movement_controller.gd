@@ -45,6 +45,20 @@ func calcular_velocidad(
 	return direction * maxf(move_speed, 0.0) * maxf(speed_multiplier, 0.0)
 
 
+## Suaviza la respuesta del movimiento 2D sin alterar el objetivo ni la entrada analógica.
+## La misma regla sirve para acelerar y frenar; el llamador elige la intensidad.
+static func calcular_velocidad_progresiva(
+	velocidad_actual: Vector2,
+	velocidad_objetivo: Vector2,
+	aceleracion: float,
+	delta: float
+) -> Vector2:
+	return velocidad_actual.move_toward(
+		velocidad_objetivo,
+		maxf(aceleracion, 0.0) * maxf(delta, 0.0)
+	)
+
+
 func actualizar_facing(direction: Vector2) -> bool:
 	if direction.length_squared() <= 0.01:
 		return false
