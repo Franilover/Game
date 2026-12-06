@@ -178,6 +178,10 @@ func aplicar_base_ui() -> void:
 	var perfil: Dictionary = UI_BASE_SETTINGS.obtener_perfil(modo)
 	for clave in _perfil_local_ui:
 		perfil[clave] = _perfil_local_ui[clave]
+	if modo == UI_BASE_SETTINGS.MODO_3D_TERROR:
+		perfil["mostrar_eterium"] = false
+		perfil["mostrar_hora"] = false
+		perfil["mostrar_dash"] = false
 	_ui_mostrar_dash = bool(perfil.get("mostrar_dash", true))
 	if is_instance_valid(health_bar):
 		health_bar.visible = bool(perfil.get("mostrar_vida", true))
