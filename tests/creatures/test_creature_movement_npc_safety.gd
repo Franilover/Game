@@ -51,6 +51,18 @@ func _run() -> void:
 	if direccion_lejos.distance_to(Vector2.RIGHT) > 0.01:
 		errores.append("Un NPC lejano está alterando el rumbo de separación.")
 
+	# Las rutas deben suavizar los giros: un cambio de rumbo no puede invertir
+	# la velocidad en un único frame como un movimiento instantáneo.
+	npc_b.global_position = npc_a.global_position + Vector2(1000.0, 0.0)
+	movimiento.establecer_ruta(PackedVector2Array([npc_a.global_position + Vector2(100.0, 0.0)]))
+	npc_a.velocity = Vector2(0.0, movimiento.move_speed)
+	movimiento._procesar_ruta_rutina(0.1)
+	if npc_a.velocity.x <= 0.0 or npc_a.velocity.y <= 0.0:
+		errores.append("El giro de una ruta no conserva inercia ni acelera progresivamente.")
+	movimiento.detener_por_rutina()
+	npc_a.global_position = Vector2.ZERO
+	npc_b.global_position = Vector2(1000.0, 0.0)
+
 	# El límite es exclusivo: a 34 px exactos no se aplica repulsión.
 	npc_b.global_position = npc_a.global_position + Vector2(34.0, 0.0)
 	var direccion_limite := movimiento._direccion_evitar_superposicion_npcs(Vector2.RIGHT)
