@@ -1189,22 +1189,48 @@ func registrar_tema_conversacion_npc(
 	})
 
 
+## Selecciona el tema por fecha real, no por posición en el array.
+## Los recuerdos recurrentes se actualizan in situ, por lo que su índice no
+## representa necesariamente cuándo se conversó por última vez.
+static func seleccionar_ultimo_tema_conversacion(recuerdos: Array, con_personaje: String) -> Dictionary:
+	var otro := con_personaje.strip_edges().to_lower()
+	if otro.is_empty():
+		return {}
+	var mejor: Dictionary = {}
+	var mejor_momento := -INF
+	var mejor_indice := -1
+	var ultimo_indice_sin_fecha := -1
+	for indice in range(recuerdos.size()):
+		if not recuerdos[indice] is Dictionary:
+			continue
+		var recuerdo := recuerdos[indice] as Dictionary
+		if (
+			str(recuerdo.get("tipo", "")) != "tema_conversacion"
+			or str(recuerdo.get("con_personaje", "")).strip_edges().to_lower() != otro
+		):
+			continue
+		ultimo_indice_sin_fecha = indice
+		var marca := str(recuerdo.get("momento", "")).strip_edges()
+		if marca.is_empty():
+			continue
+		var momento := float(Time.get_unix_time_from_datetime_string(marca))
+		if momento > mejor_momento or (is_equal_approx(momento, mejor_momento) and indice > mejor_indice):
+			mejor_momento = momento
+			mejor_indice = indice
+			mejor = recuerdo.duplicate(true)
+	if mejor_indice >= 0:
+		return mejor
+	if ultimo_indice_sin_fecha >= 0:
+		return (recuerdos[ultimo_indice_sin_fecha] as Dictionary).duplicate(true)
+	return {}
+
+
 func obtener_ultimo_tema_conversacion_npc(personaje_id: String, con_personaje: String) -> Dictionary:
 	var id := personaje_id.strip_edges()
 	var otro := con_personaje.strip_edges()
 	if id.is_empty() or otro.is_empty():
 		return {}
-	var recuerdos := obtener_recuerdos(id)
-	for indice in range(recuerdos.size() - 1, -1, -1):
-		if not recuerdos[indice] is Dictionary:
-			continue
-		var recuerdo := recuerdos[indice] as Dictionary
-		if (
-			str(recuerdo.get("tipo", "")) == "tema_conversacion"
-			and str(recuerdo.get("con_personaje", "")).to_lower() == otro.to_lower()
-		):
-			return recuerdo.duplicate(true)
-	return {}
+	return seleccionar_ultimo_tema_conversacion(obtener_recuerdos(id), otro)
 
 
 ## Registra un asunto concreto que un habitante quiere resolver con otra persona.
