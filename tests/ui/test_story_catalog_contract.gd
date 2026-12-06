@@ -16,75 +16,89 @@ func _ready() -> void:
 
 
 func _run() -> void:
+	var valido := true
 	var errores: Array[String] = STORY_CATALOG.validar_catalogo(GameState)
-	if not errores.is_empty():
-		for mensaje in errores:
-			push_error("StoryCatalogContract: " + mensaje)
-		_fallar()
-		return
+	for mensaje in errores:
+		push_error("StoryCatalogContract: " + mensaje)
+	valido = _comprobar(errores.is_empty(), "El catálogo debe validar escenas y métodos.") and valido
 
 	var historias: Array[Dictionary] = STORY_CATALOG.obtener_historias()
-	if historias.size() < 2:
-		_fallar("El catálogo debe conservar las historias existentes.")
-		return
-
+	valido = _comprobar(historias.size() >= 2, "El catálogo debe conservar las historias existentes.") and valido
 	for historia in historias:
 		var id := str(historia.get("id", ""))
 		var escena_inicio := str(historia.get("escena_inicio", ""))
-		if STORY_CATALOG.obtener_historia(id).is_empty():
-			_fallar("No se puede recuperar la definición de " + id)
-			return
-		if escena_inicio.is_empty() or not ResourceLoader.exists(escena_inicio):
-			_fallar("La historia %s no tiene una escena inicial válida." % id)
-			return
-
+		valido = _comprobar(
+			not STORY_CATALOG.obtener_historia(id).is_empty(),
+			"No se puede recuperar la definición de " + id
+		) and valido
+		valido = _comprobar(
+			not escena_inicio.is_empty() and ResourceLoader.exists(escena_inicio),
+			"La historia %s no tiene una escena inicial válida." % id
+		) and valido
 
 	var estado_simulado := MockGameState.new()
 	var errores_mock: Array[String] = STORY_CATALOG.validar_catalogo(estado_simulado)
-	if errores_mock.is_empty():
-		_fallar("El validador no detectó métodos de GameState inexistentes.")
-		return
-	if not STORY_CATALOG.tiene_progreso({"metodo_tiene_progreso": "progreso_disponible"}, estado_simulado):
-		_fallar("No se respeta el método de progreso declarado.")
-		return
-	if not STORY_CATALOG.tiene_progreso({"flag_completada": "historia_lista"}, estado_simulado):
-		_fallar("No se respeta el flag de finalización declarado.")
-		return
-	if STORY_CATALOG.tiene_progreso({"flag_completada": "flag_inexistente"}, estado_simulado):
-		_fallar("Un flag inexistente no debe marcar una historia como completada.")
-		return
+	valido = _comprobar(
+		not errores_mock.is_empty(),
+		"El validador no detectó métodos de GameState inexistentes."
+	) and valido
+	valido = _comprobar(
+		STORY_CATALOG.tiene_progreso({"metodo_tiene_progreso": "progreso_disponible"}, estado_simulado),
+		"No se respeta el método de progreso declarado."
+	) and valido
+	valido = _comprobar(
+		STORY_CATALOG.tiene_progreso({"flag_completada": "historia_lista"}, estado_simulado),
+		"No se respeta el flag de finalización declarado."
+	) and valido
+	valido = _comprobar(
+		not STORY_CATALOG.tiene_progreso({"flag_completada": "flag_inexistente"}, estado_simulado),
+		"Un flag inexistente no debe marcar una historia como completada."
+	) and valido
 
 	var copia: Dictionary = STORY_CATALOG.obtener_historia("reserva_carmesi")
 	copia["nombre"] = "Nombre alterado"
-	if str(STORY_CATALOG.obtener_historia("reserva_carmesi").get("nombre", "")) == "Nombre alterado":
-		_fallar("Modificar una definición obtenida alteró el catálogo original.")
-		return
+	valido = _comprobar(
+		str(STORY_CATALOG.obtener_historia("reserva_carmesi").get("nombre", "")) != "Nombre alterado",
+		"Modificar una definición obtenida alteró el catálogo original."
+	) and valido
 
 	var reserva: Dictionary = STORY_CATALOG.obtener_historia("reserva_carmesi")
-	if str(reserva.get("metodo_tiene_progreso", "")) != "historia_reserva_tiene_progreso":
-		_fallar("Reserva Carmesí perdió su comprobación de progreso independiente.")
-		return
-	if str(reserva.get("metodo_preparar_reanudacion", "")) != "preparar_historia_reserva_carmesi":
-		_fallar("Reserva Carmesí perdió su preparación de reanudación.")
-		return
+	valido = _comprobar(
+		str(reserva.get("metodo_tiene_progreso", "")) == "historia_reserva_tiene_progreso",
+		"Reserva Carmesí perdió su comprobación de progreso independiente."
+	) and valido
+	valido = _comprobar(
+		str(reserva.get("metodo_preparar_reanudacion", "")) == "preparar_historia_reserva_carmesi",
+		"Reserva Carmesí perdió su preparación de reanudación."
+	) and valido
 
 	var bosque: Dictionary = STORY_CATALOG.obtener_historia("bosque_que_escucha")
-	if str(bosque.get("flag_inicio", "")) != "historia_bosque_iniciar":
-		_fallar("El Bosque que Escucha perdió su flag de inicio.")
-		return
-	if str(bosque.get("flag_completada", "")) != "historia_bosque_completada":
-		_fallar("El Bosque que Escucha perdió su flag de finalización.")
-		return
+	valido = _comprobar(
+		str(bosque.get("flag_inicio", "")) == "historia_bosque_iniciar",
+		"El Bosque que Escucha perdió su flag de inicio."
+	) and valido
+	valido = _comprobar(
+		str(bosque.get("flag_completada", "")) == "historia_bosque_completada",
+		"El Bosque que Escucha perdió su flag de finalización."
+	) and valido
 
 	var hub_code := FileAccess.get_file_as_string("res://scripts/ui/story/story_hub.gd")
-	if hub_code.contains('match id:') or hub_code.contains('"reserva_carmesi":') or hub_code.contains('"bosque_que_escucha":'):
-		_fallar("StoryHub volvió a incorporar rutas específicas por historia.")
-		return
+	var contiene_rutas_especificas := (
+		hub_code.contains("match id:")
+		or hub_code.contains('"reserva_carmesi":')
+		or hub_code.contains('"bosque_que_escucha":')
+	)
+	valido = _comprobar(
+		not contiene_rutas_especificas,
+		"StoryHub volvió a incorporar rutas específicas por historia."
+	) and valido
 
-	print("StoryCatalogContract: PASS")
-	get_tree().quit(0)
+	if valido:
+		print("StoryCatalogContract: PASS")
+	get_tree().quit(0 if valido else 1)
 
 
-func _fallar(mensaje: String = "Falló el contrato del catálogo de historias.") -> void:
-	push_error("StoryCatalogContract: FAIL: " + mensaje)
-	get_tree().quit(1)
+func _comprobar(condicion: bool, mensaje: String) -> bool:
+	if not condicion:
+		push_error("StoryCatalogContract: FAIL: " + mensaje)
+	return condicion
