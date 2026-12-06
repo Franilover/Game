@@ -368,8 +368,16 @@ func _crear_panel_aventuras() -> void:
 
 	_agregar_seccion_aventuras(lista, "HISTORIA")
 	for historia in STORY_CATALOG.obtener_historias():
-		_agregar_boton_aventura(lista, str(historia.get("nombre", "Historia")), str(historia.get("id", "")))
-	_agregar_boton_aventura(lista, "Omnisia", "omnisia")
+		if STORY_CATALOG.es_coleccion_capitulos(historia):
+			_agregar_seccion_aventuras(lista, str(historia.get("nombre", "Historia")).to_upper())
+			for capitulo in STORY_CATALOG.obtener_capitulos(str(historia.get("id", ""))):
+				_agregar_boton_aventura(
+					lista,
+					str(capitulo.get("capitulo", "")) + " · " + str(capitulo.get("nombre", "Capítulo")),
+					"omnisia:" + str(capitulo.get("id", ""))
+				)
+		else:
+			_agregar_boton_aventura(lista, str(historia.get("nombre", "Historia")), str(historia.get("id", "")))
 
 	_agregar_seccion_aventuras(lista, "MUNDOS Y REINOS")
 	_agregar_boton_aventura(lista, "Mundo Abierto", "mundo_abierto")
@@ -424,6 +432,14 @@ func _iniciar_aventura(destino: String) -> void:
 		return
 	if _viaje_admin_en_curso:
 		return
+	if destino.begins_with("omnisia:"):
+		var capitulo_id := destino.trim_prefix("omnisia:")
+		var capitulo := STORY_CATALOG.obtener_historia(capitulo_id)
+		if capitulo.is_empty() or str(capitulo.get("historia_padre", "")) != "omnisia":
+			_estado_aventuras_admin.text = "El capítulo de Omnisia no existe en el catálogo compartido."
+			return
+		GameState.world_state.flags["omnisia_capitulo_seleccionado"] = capitulo_id
+		destino = "omnisia"
 	if not is_instance_valid(_zone_manager):
 		_estado_aventuras_admin.text = "No se encontró ZoneManager."
 		return
