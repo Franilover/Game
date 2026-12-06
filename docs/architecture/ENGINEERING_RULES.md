@@ -288,3 +288,12 @@ El catálogo no almacena progreso ni reemplaza los repositorios de guardado. Sol
 - Al salir, la sesión restaura la visibilidad y el procesamiento previo, emite `sesion_finalizada` y libera su instancia cuando no debe cambiar al hub de historias. ZoneManager limpia la referencia al recibir la señal; esto permite iniciar otra experiencia en la misma partida.
 - Los marcadores de proximidad se registran en el grupo `marcador_hud`. El HUD consulta el grupo y limita los marcadores a la escena activa; no debe recorrer manualmente todo el árbol en cada refresco.
 - Los contratos automatizados son `tests/world/test_first_person_experience_contract.tscn`, `tests/world/test_first_person_hud_marker_contract.tscn` y `tests/world/test_bosque_susurra_tree_contract.tscn`. Este último verifica el anclaje por píxel opaco, la colisión física y el límite de niebla del bosque. Cualquier cambio de estructura de escena o ciclo de sesión debe actualizar estas pruebas.
+
+
+## 20. Transiciones de zona transaccionales
+
+- `ZoneManager._cambiar_zona` debe validar y preparar la escena destino antes de retirar la zona activa.
+- Las operaciones que pueden cancelar la transición (por ejemplo, confirmar el estado del servidor) deben ejecutarse antes de limpiar entidades persistentes que viven fuera de la escena de zona.
+- La limpieza de vegetación interactiva del Bosque se realiza solo después de confirmar que la transición puede continuar; si falla la persistencia global, la zona actual y sus entidades externas deben permanecer intactas.
+- Toda ruta de destino debe ser no vacía y existir antes de intentar cargarla. Una transición rechazada debe liberar el bloqueo `_transicionando` y conservar la zona actual.
+- Los contratos de viaje, fallback de Torres y reanudación de spawn se ejecutan en CI cuando cambia ZoneManager.
