@@ -80,6 +80,7 @@ func _crear_interfaz() -> void:
 	PIXEL_UI_THEME.apply(cerrar, false)
 
 	var saldo_panel := PanelContainer.new()
+	saldo_panel.set_meta("ui_background_role", "button")
 	saldo_panel.size_flags_horizontal = Control.SIZE_SHRINK_END
 	var fondo_saldo := PIXEL_UI_THEME.button_surface_style()
 	if fondo_saldo != null:
