@@ -407,22 +407,19 @@ func _probar_animacion_lateral_saltus() -> bool:
 		visual.queue_free()
 		return false
 	var primer_cuadro := sprite.region_rect.position.x
-	var frame_inicial := int(controlador.get("_walk_front_frame"))
 	controlador.actualizar_presentacion_plataforma(0.20, -1.0, true)
-	var frame_final := int(controlador.get("_walk_front_frame"))
-	print("SaltusAnimationProbe: x=", primer_cuadro, "→", sprite.region_rect.position.x, " frame=", frame_inicial, "→", frame_final, " timer=", controlador.get("_walk_front_timer"), " texture_size=", sprite.texture.get_size())
 	var avanzo := sprite.region_rect.position.x != primer_cuadro
 	controlador.actualizar_presentacion_plataforma(0.0, 0.0, false)
 	var detuvo := not sprite.region_enabled
 
 	# Al caer verticalmente usa el sprite frontal recién subido.
 	controlador.actualizar_presentacion_plataforma(0.0, 0.0, false, true, 0.0)
-	var caida_frontal := sprite.texture != null and sprite.texture.resource_path.ends_with("/callendo.png") and not sprite.flip_h
+	var caida_frontal := sprite.texture == controlador.get("sprite_fall_front") and not sprite.flip_h
 	# Hacia la izquierda usa su arte específico; hacia la derecha lo espeja.
 	controlador.actualizar_presentacion_plataforma(0.0, -1.0, false, true, -30.0)
-	var caida_izquierda := sprite.texture != null and sprite.texture.resource_path.ends_with("/callendo_izquierda.png") and not sprite.flip_h
+	var caida_izquierda := sprite.texture == controlador.get("sprite_fall_left") and not sprite.flip_h
 	controlador.actualizar_presentacion_plataforma(0.0, 1.0, false, true, 30.0)
-	var caida_derecha := sprite.texture != null and sprite.texture.resource_path.ends_with("/callendo_izquierda.png") and sprite.flip_h
+	var caida_derecha := sprite.texture == controlador.get("sprite_fall_left") and sprite.flip_h
 	controlador.actualizar_presentacion_plataforma(0.0, 0.0, false, false, 0.0)
 	var recupero_capas := not sprite.region_enabled
 
@@ -439,7 +436,6 @@ func _probar_animacion_lateral_saltus() -> bool:
 	controlador.actualizar_estado(0, Vector2.DOWN)
 	controlador.actualizar_animacion_frontal(0.0, 0, Vector2.DOWN)
 	var capas_restauradas := capa.visible
-	print("SaltusAnimationChecks: avanzo=", avanzo, " detuvo=", detuvo, " caida_frontal=", caida_frontal, " caida_izquierda=", caida_izquierda, " caida_derecha=", caida_derecha, " recupero_capas=", recupero_capas, " capas_ocultas=", capas_ocultas, " estela=", estela_creada, " capas_restauradas=", capas_restauradas)
 	visual.queue_free()
 	return avanzo and detuvo and caida_frontal and caida_izquierda and caida_derecha and recupero_capas and capas_ocultas and estela_creada and capas_restauradas
 
