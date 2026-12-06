@@ -496,6 +496,9 @@ func actualizar(delta: float = INTERVALO_ACTUALIZACION) -> void:
 			continue
 		_actualizar_deteccion_ubicacion(npc)
 		_actualizar_mente_npc(npc, minutos, tiempo)
+		if bool(npc.get_meta("invasion_evacuando", false)):
+			_actualizar_evacuacion_invasion(npc)
+			continue
 		var es_hora_de_dormir := NPC_SCHEDULE_RULES.es_horario_nocturno(minutos)
 		if es_hora_de_dormir:
 			# Las conversaciones ambientales también podían retener al NPC antes
@@ -528,6 +531,110 @@ func actualizar(delta: float = INTERVALO_ACTUALIZACION) -> void:
 	if is_instance_valid(_zona) and _zona.has_method("sincronizar_npcs_del_interior"):
 		_zona.call("sincronizar_npcs_del_interior")
 	_actualizar_interaccion_panaderia()
+
+
+## Interrumpe una rutina y dirige al habitante hacia un refugio sin teletransportarlo.
+## Las posiciones de los candidatos son locales a la escena actual del reino.
+func iniciar_evacuacion_invasion(
+	npc: Creature,
+	candidatos_refugio: Array[Dictionary],
+	hay_amenaza_interior: bool = false,
+	distancia_castillo_maxima: float = 420.0
+) -> bool:
+	if not is_instance_valid(npc) or not is_instance_valid(_zona) or not _navegacion_lista():
+		return false
+	if bool(npc.get_meta("rutina_en_edificio", false)):
+		# Quien ya está dentro de un edificio permanece resguardado.
+		npc.set_meta("invasion_evacuando", true)
+		npc.set_meta("invasion_refugio_alcanzado", true)
+		return true
+	var refugio := seleccionar_refugio_invasion(
+		npc.global_position,
+		candidatos_refugio,
+		hay_amenaza_interior,
+		str(npc.get_nombre_visual()).to_lower(),
+		distancia_castillo_maxima
+	)
+	if refugio.is_empty():
+		return false
+	var destino_local: Variant = refugio.get("posicion", null)
+	if not destino_local is Vector2:
+		return false
+	var destino_global := _zona.to_global(destino_local)
+	var ruta := _crear_ruta(npc.global_position, destino_global)
+	if ruta.is_empty():
+		return false
+	var movimiento := npc.get_node_or_null("CreatureMovement") as CreatureMovement
+	if not is_instance_valid(movimiento):
+		return false
+	_finalizar_actividad_social(npc)
+	npc.remove_meta("acercamiento_social_activo")
+	npc.remove_meta("actividad_social_activa")
+	npc.remove_meta("npc_objetivo_social")
+	npc.remove_meta("npc_objetivo_social_reservado_por")
+	npc.remove_meta("rutina_paseo_interior_activo")
+	npc.set_meta("invasion_evacuando", true)
+	npc.set_meta("invasion_refugio_alcanzado", false)
+	npc.set_meta("invasion_refugio_clave", str(refugio.get("clave", "")))
+	npc.set_meta("invasion_destino_global", destino_global)
+	npc.set_meta("rutina_en_transito", true)
+	movimiento.detener_por_rutina()
+	movimiento.establecer_ruta(ruta)
+	return true
+
+
+func _actualizar_evacuacion_invasion(npc: Creature) -> void:
+	if not is_instance_valid(npc) or bool(npc.get_meta("invasion_refugio_alcanzado", false)):
+		return
+	var destino_variant: Variant = npc.get_meta("invasion_destino_global", null)
+	if not destino_variant is Vector2:
+		return
+	var destino := destino_variant as Vector2
+	if npc.global_position.distance_to(destino) <= DISTANCIA_LLEGADA:
+		var movimiento_llegada := npc.get_node_or_null("CreatureMovement") as CreatureMovement
+		if is_instance_valid(movimiento_llegada):
+			movimiento_llegada.detener_por_rutina()
+		npc.set_meta("rutina_en_transito", false)
+		npc.set_meta("invasion_refugio_alcanzado", true)
+		return
+	var movimiento := npc.get_node_or_null("CreatureMovement") as CreatureMovement
+	if not is_instance_valid(movimiento):
+		return
+	if movimiento.rutina_terminada():
+		var ruta_reintentada := _crear_ruta(npc.global_position, destino)
+		if not ruta_reintentada.is_empty():
+			movimiento.establecer_ruta(ruta_reintentada)
+			npc.set_meta("rutina_en_transito", true)
+
+
+## Libera a todos los habitantes cuando el evento termina; sus horarios se
+## recalculan desde su posición real, sin devolverlos a sus anclas por fuerza.
+func finalizar_evacuacion_invasion() -> void:
+	for npc_variant in _obtener_npcs_torres():
+		if not npc_variant is Creature or not is_instance_valid(npc_variant):
+			continue
+		var npc := npc_variant as Creature
+		if not bool(npc.get_meta("invasion_evacuando", false)):
+			continue
+		var movimiento := npc.get_node_or_null("CreatureMovement") as CreatureMovement
+		if is_instance_valid(movimiento):
+			movimiento.detener_por_rutina()
+		for clave in ["invasion_evacuando", "invasion_refugio_alcanzado", "invasion_refugio_clave", "invasion_destino_global"]:
+			npc.remove_meta(clave)
+		npc.set_meta("rutina_en_transito", false)
+		npc.set_meta("rutina_firma", "")
+	if not is_instance_valid(_world_atmosphere) or not is_instance_valid(_zone_manager) or not _navegacion_lista():
+		return
+	if str(_zone_manager.obtener_tipo_actual()) != "reino_torres":
+		return
+	var tiempo := _obtener_tiempo_actual()
+	if not bool(tiempo.get("calendario_cargado", false)):
+		return
+	var dia_semana := posmod(int(tiempo.get("dia", 1)) - 1, 5)
+	var minutos := clampi(int(floor(float(tiempo.get("hora_del_dia", 0.0)) * 60.0)), 0, 1439)
+	for npc_variant in _obtener_npcs_torres():
+		if npc_variant is Creature and is_instance_valid(npc_variant):
+			_aplicar_rutina(npc_variant as Creature, dia_semana, minutos)
 
 
 ## Reserva temporalmente el movimiento de un NPC para que pueda acercarse
