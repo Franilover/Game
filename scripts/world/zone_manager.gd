@@ -775,6 +775,25 @@ func _resolver_ruta_escena_tipo_zona(tipo: String) -> String:
 		_:
 			return ""
 
+## Devuelve el runtime a su zona base antes de iniciar otro viaje desde Admin.
+## Evita dejar el jugador principal suspendido al saltar desde Saltus o una sesión 3D.
+func normalizar_origen_aventura_admin() -> bool:
+	if not GarliaAuth.es_admin() or _transicionando:
+		return false
+	if is_instance_valid(_sesion_exploracion_3d):
+		var sesion := _sesion_exploracion_3d
+		if not sesion.has_method("salir"):
+			return false
+		await sesion.call("salir")
+		if is_instance_valid(_sesion_exploracion_3d):
+			return false
+	if tipo_actual == TIPO_EXPEDICION_SALTUS:
+		return await salir_expedicion_saltus()
+	if esta_en_expedicion():
+		return await salir_expedicion()
+	return is_instance_valid(zona_actual)
+
+
 ## Guarda el origen únicamente cuando el viaje se inicia desde el panel administrativo.
 func preparar_retorno_aventura_admin() -> bool:
 	if not GarliaAuth.es_admin() or _transicionando or not is_instance_valid(zona_actual):
