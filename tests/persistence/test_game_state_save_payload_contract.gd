@@ -168,6 +168,32 @@ func _run() -> void:
 	if bool(GameStateScript.calcular_existencias_tras_receta(stock_inicial, receta_invalida).get("valida", false)):
 		errores.append("Aceptó una receta con ingrediente sin item_id.")
 
+	# El API real publica el stock sólo tras validar una operación completa.
+	var flags_previos := game_state.world_state.flags.duplicate(true)
+	game_state.world_state.flags["existencias_edificios"] = {
+		"panaderia": {"harina": 5, "leña": 2}
+	}
+	if not game_state.ajustar_existencias_edificio("panaderia", "harina", 1):
+		errores.append("No pudo ingresar materiales al stock de un edificio.")
+	if game_state.ajustar_existencias_edificio("panaderia", "harina", -99):
+		errores.append("Permitió retirar más materiales de los disponibles.")
+	var stock_antes_fabricar := game_state.obtener_existencias_edificio("panaderia")
+	if not game_state.ejecutar_receta_en_existencias_edificio("panaderia", receta_valida):
+		errores.append("El API de edificio rechazó una receta con existencias suficientes.")
+	else:
+		var stock_producido := game_state.obtener_existencias_edificio("panaderia")
+		if int(stock_producido.get("harina", 0)) != 3 or int(stock_producido.get("leña", 0)) != 1 or int(stock_producido.get("pan", 0)) != 2:
+			errores.append("El API de edificio no confirmó el nuevo stock de forma exacta.")
+	if stock_antes_fabricar.get("harina", 0) != 6:
+		errores.append("La lectura del stock expuso una referencia mutable.")
+	var stock_antes_fallo := game_state.obtener_existencias_edificio("panaderia")
+	if game_state.ejecutar_receta_en_existencias_edificio("panaderia", receta_sin_materiales):
+		errores.append("El API confirmó una receta sin materiales.")
+	if game_state.obtener_existencias_edificio("panaderia") != stock_antes_fallo:
+		errores.append("Una receta fallida modificó el stock persistente.")
+	game_state.world_state.flags = flags_previos
+
+
 	game_state.free()
 	_finalizar(errores)
 
