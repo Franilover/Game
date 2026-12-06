@@ -2213,11 +2213,29 @@ func _npc_puede_conversar(npc: Creature) -> bool:
 
 func _iniciar_conversacion(conversacion: Dictionary) -> void:
 	_conversacion_activa = conversacion.duplicate(true)
+	var participantes: Array[Creature] = []
 	for clave_participante in ["npc_a", "npc_b", "npc_c"]:
 		var nombre_participante := str(_conversacion_activa.get(clave_participante, "")).strip_edges().to_lower()
 		var participante := _npc_por_nombre.get(nombre_participante) as Creature
 		if is_instance_valid(participante):
 			participante.set_meta("_conversacion_ambiental_activa", true)
+			participantes.append(participante)
+	# Al comenzar, cada participante reconoce a la persona más cercana.
+	# No se fuerza movimiento: sólo se actualiza la orientación visual.
+	for participante in participantes:
+		if not participante.has_method("mirar_hacia") or participantes.size() < 2:
+			continue
+		var interlocutor: Creature = null
+		var distancia_menor := INF
+		for candidato in participantes:
+			if candidato == participante:
+				continue
+			var distancia := participante.global_position.distance_squared_to(candidato.global_position)
+			if distancia < distancia_menor:
+				distancia_menor = distancia
+				interlocutor = candidato
+		if is_instance_valid(interlocutor):
+			participante.call("mirar_hacia", interlocutor.global_position)
 	_jugador_observando_conversacion = false
 	var tiempo := _world_atmosphere.obtener_tiempo()
 	var clave_progreso := str(_conversacion_activa.get("clave", ""))
