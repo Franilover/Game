@@ -109,6 +109,10 @@ func configurar_narrativa(dialogue_system: DialogueSystem, cutscene_director: Cu
 
 func configurar_eventos_invasion(manager: Node) -> void:
 	_invasion_manager = manager
+	if is_instance_valid(_invasion_manager) and _invasion_manager.has_signal("estado_actualizado"):
+		var callback := Callable(self, "_actualizar_estado_eventos")
+		if not _invasion_manager.is_connected("estado_actualizado", callback):
+			_invasion_manager.connect("estado_actualizado", callback)
 	_actualizar_estado_eventos()
 
 
@@ -338,7 +342,7 @@ func _cambiar_modo(modo: String) -> void:
 		_columna_lista_admin.visible = not es_dones and not es_aventuras and not es_eventos
 		_columna_lista_admin.size_flags_stretch_ratio = 0.5 if _modo == "edificios" else 0.22
 	if is_instance_valid(_panel_detalle_admin):
-		_panel_detalle_admin.visible = not es_dones and not es_aventuras
+		_panel_detalle_admin.visible = not es_dones and not es_aventuras and not es_eventos
 		_panel_detalle_admin.size_flags_stretch_ratio = 0.5 if _modo == "edificios" else 0.78
 	if is_instance_valid(_panel_dones_admin):
 		_panel_dones_admin.visible = es_dones
