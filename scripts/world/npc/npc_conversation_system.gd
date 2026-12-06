@@ -525,15 +525,7 @@ func intentar_intervenir_conversacion(npc_interactuado: Creature, jugador: Node2
 			otros_nombres.append(participante_nombre)
 	var otro_nombre := " y ".join(otros_nombres)
 	var nombre_visible := npc_interactuado.get_nombre_visual()
-	var nombres_otros_visibles := PackedStringArray()
-	for participante_nombre in [npc_a_nombre, npc_b_nombre, npc_c_nombre]:
-		if participante_nombre.is_empty() or participante_nombre == nombre:
-			continue
-		var participante := _npc_por_nombre.get(participante_nombre.to_lower()) as Creature
-		if is_instance_valid(participante):
-			nombres_otros_visibles.append(participante.get_nombre_visual())
-	var otro_nombre_visible := " y ".join(nombres_otros_visibles)
-	var respuestas: Array[Dictionary] = _crear_respuestas_intervencion(nombre, otro_nombre_visible)
+	var respuestas: Array[Dictionary] = _crear_respuestas_intervencion(nombre)
 	var datos_dialogo := {
 		"clave": "intervencion_social_%s_%s_%d" % [nombre, otro_nombre, int(Time.get_unix_time_from_system())],
 		"lineas": [
