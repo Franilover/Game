@@ -454,9 +454,11 @@ func _iniciar_aventura(destino: String) -> void:
 		"desconocido_3d":
 			resultado = bool(_zone_manager.call("entrar_exploracion_3d")) if _zone_manager.has_method("entrar_exploracion_3d") else false
 		"bosque":
-			resultado = bool(await _zone_manager.call("iniciar_expedicion", "primera_expedicion")) if _zone_manager.has_method("iniciar_expedicion") else false
+			if await _asegurar_reino_base_admin() and _zone_manager.has_method("iniciar_expedicion"):
+				resultado = bool(await _zone_manager.call("iniciar_expedicion", "primera_expedicion"))
 		"saltus":
-			resultado = bool(await _zone_manager.call("iniciar_expedicion_saltus")) if _zone_manager.has_method("iniciar_expedicion_saltus") else false
+			if await _asegurar_reino_base_admin() and _zone_manager.has_method("iniciar_expedicion_saltus"):
+				resultado = bool(await _zone_manager.call("iniciar_expedicion_saltus"))
 		"reserva_carmesi":
 			resultado = bool(await _zone_manager.call("entrar_reserva_carmesi")) if _zone_manager.has_method("entrar_reserva_carmesi") else false
 		"bosque_que_escucha":
@@ -492,6 +494,18 @@ func _esperar_tipo_zona_admin(tipo_esperado: String) -> bool:
 				return true
 		await get_tree().process_frame
 	return false
+
+
+func _asegurar_reino_base_admin() -> bool:
+	if not is_instance_valid(_zone_manager):
+		return false
+	var tipo_actual := str(_zone_manager.call("obtener_tipo_actual"))
+	if tipo_actual in ["reino_torres", "reino:froslia"]:
+		return true
+	if not _zone_manager.has_method("entrar_reino"):
+		return false
+	_zone_manager.call("entrar_reino", "torres")
+	return await _esperar_tipo_zona_admin("reino_torres")
 
 
 func _mostrar_error_viaje_admin(mensaje: String) -> void:
