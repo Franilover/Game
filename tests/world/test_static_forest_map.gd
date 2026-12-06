@@ -98,6 +98,28 @@ func _run() -> void:
 		_fail("La escala canónica del árbol no se está aplicando.")
 		return
 
+	var sprite_arbol := arbol.get_node("Sprite") as Sprite2D
+	var cuerpo_arbol := arbol.get_node_or_null("TreeCollision") as StaticBody2D
+	var hitbox_arbol := arbol.get_node_or_null("TreeCollision/CollisionShape2D") as CollisionShape2D
+	if not is_instance_valid(cuerpo_arbol) or not is_instance_valid(hitbox_arbol):
+		_fail("El árbol no creó una hitbox física para bloquear al jugador.")
+		return
+	if hitbox_arbol.disabled or cuerpo_arbol.collision_layer != 1:
+		_fail("La hitbox del árbol está desactivada o fuera de la capa física del jugador.")
+		return
+	var imagen_arbol := sprite_arbol.texture.get_image()
+	var rect_arbol := imagen_arbol.get_used_rect()
+	var borde_inferior_arbol := float(rect_arbol.position.y + rect_arbol.size.y)
+	var base_visual_arbol := sprite_arbol.position.y + (
+		borde_inferior_arbol - float(sprite_arbol.texture.get_height()) * 0.5
+	) * absf(sprite_arbol.scale.y)
+	if absf(base_visual_arbol) > 1.0:
+		_fail("La base visible del árbol no coincide con su punto de apoyo en el suelo.")
+		return
+	if float(bosque.get("NIEBLA_FIN")) > 400.0:
+		_fail("La niebla del bosque permite ver demasiado lejos.")
+		return
+
 	var pradera := renderer.get_node_or_null("TerrainDual_Zone_00") as TileMapDual
 	var tierra := renderer.get_node_or_null("TerrainDual_Zone_01") as TileMapDual
 	var bosque_layer := renderer.get_node_or_null("TerrainDual_Zone_08") as TileMapDual
