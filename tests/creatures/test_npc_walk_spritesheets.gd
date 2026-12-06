@@ -6,7 +6,7 @@ const TAMANO_FRAME := Vector2i(32, 48)
 
 func _ready() -> void:
 	var errores: Array[String] = []
-	for personaje in ["Bruna", "Elian", "Ivo", "Saira"]:
+	for personaje in ["Bruna", "Darven", "Elian", "Ivo", "Liam", "Mara", "Narel", "Saira"]:
 		var ruta := CREATURE_SCRIPT.obtener_ruta_spritesheet_npc(personaje, "left")
 		if ruta.is_empty():
 			errores.append("%s debe encontrar su spritesheet de caminata izquierda." % personaje)
