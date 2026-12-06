@@ -340,6 +340,9 @@ func _cargar_sprite() -> void:
 	if sprite == null:
 		return
 	_sprite_animator.configurar(sprite)
+	# Una instancia reciclada no debe heredar el sheet del NPC anterior.
+	_detener_animacion_spritesheet_npc(false)
+	_npc_sheets_caminata.clear()
 	# Cada configuración parte de la escala neutra para no heredar ajustes
 	# de un habitante anterior cuando una instancia se reutiliza.
 	sprite.scale = Vector2.ONE
