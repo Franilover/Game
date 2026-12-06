@@ -28,6 +28,10 @@ func _ready() -> void:
 	var sprite := Sprite2D.new()
 	sprite.name = "Sprite2D"
 	npc.add_child(sprite)
+	var imagen_base := Image.create(32, 48, false, Image.FORMAT_RGBA8)
+	var textura_base := ImageTexture.create_from_image(imagen_base)
+	sprite.texture = textura_base
+	npc.set("_sprite_npc_base", textura_base)
 	npc.call("_cargar_spritesheets_caminata_npc", "Bruna")
 	npc.velocity = Vector2.LEFT * 20.0
 	npc.call("_actualizar_animacion_caminando_npc", 0.2)
@@ -46,7 +50,7 @@ func _ready() -> void:
 
 	npc.velocity = Vector2.ZERO
 	npc.call("_actualizar_animacion_caminando_npc", 0.1)
-	if sprite.hframes != 1 or sprite.vframes != 1 or sprite.texture == hoja_izquierda:
+	if sprite.hframes != 1 or sprite.vframes != 1 or sprite.texture != textura_base:
 		errores.append("Al detenerse debe restaurar la textura estática y sus cuadros.")
 
 	npc.free()
