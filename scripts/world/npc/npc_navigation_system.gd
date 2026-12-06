@@ -218,19 +218,54 @@ func crear_ruta(origen: Vector2, destino: Vector2) -> PackedVector2Array:
 	var puntos := _malla.get_point_path(inicio_id, destino_id)
 	if puntos.is_empty():
 		# AStar no devuelve puntos cuando origen y destino están en la misma
-		# celda. En ese caso aún puede faltar el pequeño tramo hasta el umbral.
-		if inicio_id == destino_id and origen.distance_to(destino) <= DISTANCIA_MAXIMA_UMBRAL:
-			return PackedVector2Array([_malla.get_point_position(destino_id)])
-		return PackedVector2Array()
+		# celda. Aun así, el tramo físico hasta el destino debe ser transitable.
+		if inicio_id != destino_id:
+			return PackedVector2Array()
+		if not _tramo_final_transitable(origen, destino):
+			return PackedVector2Array()
+		return PackedVector2Array([destino])
 
 	var ruta := PackedVector2Array()
 	for punto in puntos:
 		if ruta.is_empty() and origen.distance_to(punto) <= DISTANCIA_LLEGADA:
 			continue
 		ruta.append(punto)
-	if ruta.is_empty() and origen.distance_to(posicion_final) > DISTANCIA_LLEGADA:
+	if ruta.is_empty():
+		if origen.distance_to(destino) <= DISTANCIA_LLEGADA:
+			return PackedVector2Array()
 		ruta.append(posicion_final)
+
+	# La cuadrícula guía el recorrido, pero su última celda puede quedar hasta
+	# 36 px antes del umbral. No declarar llegada en ese punto: añadir el
+	# destino exacto sólo cuando el cuerpo completo puede recorrer el tramo.
+	var ultimo_punto := ruta[ruta.size() - 1]
+	if ultimo_punto.distance_to(destino) > 0.5:
+		if _tramo_final_transitable(ultimo_punto, destino):
+			ruta.append(destino)
 	return ruta
+
+
+## Comprueba el último tramo con el mismo radio corporal que la malla.
+## Así el NPC no termina una ruta en una celda cercana y aparece dentro
+## aunque nunca haya podido cruzar físicamente hasta la puerta.
+func _tramo_final_transitable(origen: Vector2, destino: Vector2) -> bool:
+	if not is_instance_valid(_zona):
+		return false
+	var desplazamiento := destino - origen
+	if desplazamiento.length_squared() <= 0.01:
+		return true
+	var forma := CircleShape2D.new()
+	forma.radius = RADIO_COLISION_NPC
+	var consulta := PhysicsShapeQueryParameters2D.new()
+	consulta.shape = forma
+	consulta.transform = Transform2D(0.0, origen + Vector2(0.0, -12.0))
+	consulta.motion = desplazamiento
+	consulta.collision_mask = 1
+	consulta.collide_with_bodies = true
+	consulta.collide_with_areas = false
+	var espacio := _zona.get_world_2d().direct_space_state
+	var fracciones := espacio.cast_motion(consulta)
+	return fracciones.size() < 2 or fracciones[0] >= 0.98
 
 
 func _posicion_a_celda(posicion: Vector2) -> Vector2i:
