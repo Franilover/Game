@@ -41,6 +41,10 @@ const SAVE_SELECTOR_SCENE: PackedScene = preload("res://scenes/ui/menus/save_sel
 	$LoginOverlay/LoginCenter/LoginPanel/Margin/Content/Message
 )
 
+@onready var account_description_label: Label = (
+	$LoginOverlay/LoginCenter/LoginPanel/Margin/Content/AccountDescription
+)
+
 @onready var login_button: Button = (
 	$LoginOverlay/LoginCenter/LoginPanel/Margin/Content/Buttons/LoginButton
 )
@@ -627,12 +631,14 @@ func _actualizar_panel_cuenta() -> void:
 			$LoginOverlay/LoginCenter/LoginPanel/Margin/Content/PasswordLabel
 		)
 
-		titulo.text = "Tu cuenta"
+		titulo.text = username
+		subtitulo.text = ""
+		subtitulo.visible = false
 
-		subtitulo.text = (
-			"Sesión iniciada como "
-			+ username
-		)
+		var perfil: Dictionary = GarliaAuth.obtener_perfil()
+		var descripcion: String = str(perfil.get("descripcion", "")).strip_edges()
+		account_description_label.text = descripcion
+		account_description_label.visible = not descripcion.is_empty()
 
 		email_label.visible = false
 		password_label.visible = false
@@ -640,11 +646,8 @@ func _actualizar_panel_cuenta() -> void:
 		email_input.visible = false
 		password_input.visible = false
 
-		message_label.text = (
-			"¡Bienvenido de nuevo, "
-			+ username
-			+ "!"
-		)
+		message_label.text = ""
+		message_label.visible = false
 
 		login_button.text = (
 			"Cerrar sesión"
@@ -679,6 +682,10 @@ func _actualizar_panel_cuenta() -> void:
 		subtitulo.text = (
 			"Usa tu cuenta de Garlia."
 		)
+		subtitulo.visible = true
+		account_description_label.text = ""
+		account_description_label.visible = false
+		message_label.visible = true
 
 		email_label.visible = true
 		password_label.visible = true
