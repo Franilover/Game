@@ -79,8 +79,9 @@ func _run() -> void:
 	var capitulo_omnisia: Dictionary = STORY_CATALOG.obtener_historia("barrio_inerte")
 	valido = _comprobar(
 		str(capitulo_omnisia.get("historia_padre", "")) == "omnisia"
-		and str(capitulo_omnisia.get("escena_inicio", "")) == "res://scenes/world/omnisia.tscn",
-		"El capítulo debe resolver su escena desde el catálogo compartido."
+		and str(capitulo_omnisia.get("escena_inicio", "")) == "res://scenes/world/main.tscn"
+		and str(capitulo_omnisia.get("flag_inicio", "")) == "historia_iniciar_omnisia",
+		"El capítulo debe iniciar Main con el jugador compartido y activar la entrada a Omnisia."
 	) and valido
 
 	var reserva: Dictionary = STORY_CATALOG.obtener_historia("reserva_carmesi")
