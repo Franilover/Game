@@ -402,7 +402,7 @@ func _probar_animacion_lateral_saltus() -> bool:
 	if sprite == null:
 		visual.queue_free()
 		return false
-	controlador.actualizar_presentacion_plataforma(0.13, -1.0, true)
+	controlador.actualizar_presentacion_plataforma(0.20, -1.0, true)
 	if not sprite.region_enabled or sprite.region_rect.size != Vector2(32.0, 48.0):
 		visual.queue_free()
 		return false
