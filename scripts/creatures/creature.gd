@@ -566,7 +566,10 @@ static func obtener_ruta_spritesheet_npc(sprite_key: String, direccion: String) 
 			return ""
 	for nombre in alias:
 		var ruta := "res://assets/art/kingdom/Torres/Personajes/animaciones/%s%s" % [nombre, sufijo]
-		if ResourceLoader.exists(ruta):
+		# Los PNG nuevos pueden existir en el proyecto antes de que el editor
+		# haya generado su registro de importación. Comprobar el archivo fuente
+		# evita descartar la hoja frontal por depender sólo del ResourceUID.
+		if FileAccess.file_exists(ruta) or ResourceLoader.exists(ruta):
 			return ruta
 	return ""
 
@@ -600,10 +603,15 @@ func _actualizar_animacion_caminando_npc(delta: float) -> void:
 		_detener_animacion_spritesheet_npc()
 		return
 	var direccion := "down"
-	if absf(velocity.x) > absf(velocity.y):
+	# Las rutas de NPC suelen terminar con una pequeña corrección diagonal.
+	# Dar prioridad al eje vertical cuando domina claramente evita que un
+	# desplazamiento hacia abajo casi vertical seleccione el perfil lateral.
+	var magnitud_x := absf(velocity.x)
+	var magnitud_y := absf(velocity.y)
+	if magnitud_y > 0.0 and magnitud_y >= magnitud_x * 0.72:
+		direccion = "down" if velocity.y > 0.0 else "up"
+	elif magnitud_x > 0.0:
 		direccion = "left" if velocity.x < 0.0 else "right"
-	elif velocity.y < 0.0:
-		direccion = "up"
 	var textura: Texture2D = _npc_sheets_caminata.get(direccion) as Texture2D
 	var usar_espejo := false
 	# Si sólo existe la hoja izquierda, reutilizarla para caminar a la derecha.
