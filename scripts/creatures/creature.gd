@@ -533,7 +533,12 @@ func _configurar_sprites_direccionales_npc(sprite_key: String, sprite: Sprite2D)
 ## Busca animaciones por personaje y dirección. Cada celda conserva el tamaño
 ## del jugador (32x48); si falta una dirección se mantiene la pose fija existente.
 static func obtener_ruta_spritesheet_npc(sprite_key: String, direccion: String) -> String:
+	# Las claves pueden venir de sprite_path (sin extensión) o de catálogos
+	# que guardan el nombre del PNG completo. Normalizar ambas evita buscar
+	# archivos como "Bruna.png_Caminando_Frente.png".
 	var clave := sprite_key.strip_edges()
+	if clave.to_lower().ends_with(".png"):
+		clave = clave.substr(0, clave.length() - 4)
 	var rumbo := direccion.strip_edges().to_lower()
 	if clave.is_empty() or clave.contains("/") or clave.contains("\\\\"):
 		return ""
