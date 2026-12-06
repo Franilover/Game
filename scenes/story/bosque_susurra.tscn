@@ -17,7 +17,6 @@ fog_enabled = true
 fog_light_color = Color(0.055, 0.085, 0.075, 1)
 fog_density = 0.085
 fog_sky_affect = 0.8
-fog_depth_enabled = true
 fog_depth_begin = 5.0
 fog_depth_end = 18.0
 fog_depth_curve = 1.5
