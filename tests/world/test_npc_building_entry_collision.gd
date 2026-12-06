@@ -21,6 +21,7 @@ func _run() -> void:
 	]:
 		errores.append("Las posiciones normales de interiores cambiaron.")
 	var zona := ReinoTorresScript.new() as Node2D
+	add_child(zona)
 	var sistema := NPCScheduleScript.new() as NPCScheduleSystem
 	sistema._zona = zona
 	var npc := CreatureScript.new() as Creature
