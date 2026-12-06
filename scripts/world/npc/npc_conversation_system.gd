@@ -2916,7 +2916,7 @@ func _registrar_rutina_compartida() -> void:
 	rutina["npc_a"] = str(_conversacion_activa.get("npc_a", "")).to_lower()
 	rutina["npc_b"] = str(_conversacion_activa.get("npc_b", "")).to_lower()
 	rutina["proximo_dia"] = numero_dia + (1 if anterior.is_empty() else maxi(1, int(rutina.get("intervalo_dias", 7))))
-	rutina["veces_realizada"] = int(anterior.get("veces_realizada", 0))
+	rutina["veces_realizada"] = int(anterior.get("veces_realizada", 0)) + 1
 	rutinas[clave] = rutina
 	_progreso_parejas["_rutinas_compartidas"] = rutinas
 	if is_instance_valid(_game_state) and _game_state.has_method("guardar_conversaciones_npc"):
@@ -3049,15 +3049,11 @@ func _buscar_rutina_compartida(jugador: Node2D, tiempo: Dictionary, clave_dia: S
 			"npc_b": str(rutina.get("npc_b", "")),
 			"lineas": (lineas_variant as Array).duplicate(true),
 			"solo_ambiental_local": true,
-			"_rutina_compartida_clave": clave
+			"rutina_compartida": rutina.duplicate(true),
+			"_rutina_compartida_clave": clave,
+			"_vista_diaria_clave": "rutina_compartida_" + clave,
+			"_vista_diaria_dia": clave_dia
 		})
-		rutina["veces_realizada"] = realizadas + 1
-		rutina["proximo_dia"] = numero_dia + maxi(1, int(rutina.get("intervalo_dias", 7)))
-		rutinas[clave] = rutina
-		_progreso_parejas["_rutinas_compartidas"] = rutinas
-		if is_instance_valid(_game_state) and _game_state.has_method("guardar_conversaciones_npc"):
-			_game_state.call("guardar_conversaciones_npc", _progreso_parejas)
-		_vistas_por_dia["rutina_compartida_" + clave] = true
 		return true
 	return false
 
