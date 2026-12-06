@@ -1701,6 +1701,12 @@ func _actualizar_saludos_espontaneos(delta: float) -> void:
 				continue
 
 			var saludo_cercano := cercania >= 4.0 and tension < 2.0
+			# Un saludo visible empieza por reconocerse: ambos orientan el
+			# cuerpo hacia la otra persona sin cambiar su posición ni su ruta.
+			if npc_a.has_method("mirar_hacia"):
+				npc_a.call("mirar_hacia", npc_b.global_position)
+			if npc_b.has_method("mirar_hacia"):
+				npc_b.call("mirar_hacia", npc_a.global_position)
 			var gesto_a := _iniciar_gesto_saludo(npc_a, saludo_cercano)
 			var gesto_b := _iniciar_gesto_saludo(npc_b, saludo_cercano)
 			if gesto_a or gesto_b:
