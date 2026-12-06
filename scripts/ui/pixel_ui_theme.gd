@@ -200,6 +200,10 @@ static func _apply_control(control: Control, use_pixel_titles: bool = true, forc
 		return
 	# El juego no usa tooltips emergentes: la información vive en sus paneles y etiquetas.
 	control.tooltip_text = ""
+	if control is TextureRect and control.has_meta("ui_theme_texture"):
+		var themed_texture := theme_texture(str(control.get_meta("ui_theme_texture")))
+		if themed_texture != null:
+			(control as TextureRect).texture = themed_texture
 	# Pixelgrafia queda reservada para encabezados; el resto usa la fuente Open Sans integrada en Godot.
 	var control_name := control.name.to_lower()
 	var is_title := control_name == "title" or control_name.ends_with("_title") or control_name.begins_with("title_") or control_name == "heading" or control_name.ends_with("_heading")
