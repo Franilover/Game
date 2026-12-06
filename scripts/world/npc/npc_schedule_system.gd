@@ -5,6 +5,7 @@ const NPC_SCHEDULE_RULES = preload("res://scripts/world/npc/npc_schedule_rules.g
 const NPC_NAVIGATION_SCRIPT = preload("res://scripts/world/npc/npc_navigation_system.gd")
 
 const INTERVALO_ACTUALIZACION := 0.5
+const MAX_MINUTOS_MENTE_POR_TICK := 60
 const RADIO_COLISION_NPC := NPC_NAVIGATION_SCRIPT.RADIO_COLISION_NPC
 const DISTANCIA_LLEGADA := NPC_NAVIGATION_SCRIPT.DISTANCIA_LLEGADA
 
@@ -2580,7 +2581,6 @@ func _actualizar_mente_npc(npc: Creature, minutos: int, tiempo: Dictionary) -> v
 	if minuto_actual < 0:
 		return
 
-	const MAX_MINUTOS_MENTE_POR_TICK := 60
 	if not npc.has_meta("npc_mind_minuto_absoluto_procesado"):
 		npc.set_meta("npc_mind_minuto_absoluto_procesado", minuto_actual)
 		return
