@@ -326,7 +326,14 @@ func _restaurar_jugador_principal_saltus(posicion: Vector2) -> void:
 		_jugador_principal_saltus.set_physics_process(_saltus_player_fisica_previa)
 		_jugador_principal_saltus.set_process_input(_saltus_player_input_previo)
 		_jugador_principal_saltus.set_process_unhandled_input(_saltus_player_unhandled_previo)
+	_sincronizar_camara_jugador_principal()
 	_jugador_principal_saltus = null
+
+
+func _sincronizar_camara_jugador_principal() -> void:
+	var principal := get_tree().current_scene
+	if is_instance_valid(principal) and principal.has_method("sincronizar_camara_con_jugador"):
+		principal.call("sincronizar_camara_con_jugador")
 
 
 ## Primera expedición: estado local y retorno a Torres.
@@ -898,6 +905,7 @@ func volver_aventura_admin() -> bool:
 		jugador.global_position = posicion
 		if jugador is CharacterBody2D:
 			(jugador as CharacterBody2D).velocity = Vector2.ZERO
+	_sincronizar_camara_jugador_principal()
 	cancelar_retorno_aventura_admin()
 	return true
 
