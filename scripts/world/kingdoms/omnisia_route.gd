@@ -51,6 +51,18 @@ func construir_ruta() -> void:
 		terrain_renderer.call("procesar_flush", 384)
 		await get_tree().process_frame
 	_crear_limites()
+	_crear_barrera_horizontal(2.0, 15.0, -5.5)
+	_crear_barrera_horizontal(2.0, 15.0, 5.5)
+	_crear_barrera_horizontal(15.0, 27.0, -2.5)
+	_crear_barrera_horizontal(15.0, 27.0, 2.5)
+	_crear_barrera_horizontal(27.0, 43.0, -7.5)
+	_crear_barrera_horizontal(27.0, 43.0, 7.5)
+	_crear_barrera_horizontal(43.0, 58.0, -2.5)
+	_crear_barrera_horizontal(43.0, 58.0, 2.5)
+	_crear_barrera_horizontal(58.0, 74.0, -7.5)
+	_crear_barrera_horizontal(58.0, 74.0, 7.5)
+	_crear_barrera_horizontal(74.0, 86.0, -2.5)
+	_crear_barrera_horizontal(74.0, 86.0, 2.5)
 	mapa_listo = true
 
 
@@ -68,6 +80,12 @@ func _crear_limites() -> void:
 	_crear_muro("LimiteEste", centro + Vector2(ancho * 0.5, 0), Vector2(48, alto))
 	_crear_muro("LimiteNorte", centro + Vector2(0, -alto * 0.5), Vector2(ancho, 48))
 	_crear_muro("LimiteSur", centro + Vector2(0, alto * 0.5), Vector2(ancho, 48))
+
+
+func _crear_barrera_horizontal(inicio_x: float, fin_x: float, y_celda: float) -> void:
+	var centro_x := (inicio_x + fin_x) * 0.5 * TILE_SIZE
+	var ancho := (fin_x - inicio_x) * TILE_SIZE
+	_crear_muro("BarreraRuta_%d" % int(y_celda * 10.0 + inicio_x), Vector2(centro_x, y_celda * TILE_SIZE), Vector2(ancho, 24.0))
 
 
 func _crear_muro(nombre: String, posicion: Vector2, tamano: Vector2) -> void:
