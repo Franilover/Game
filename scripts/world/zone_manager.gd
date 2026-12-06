@@ -12,6 +12,7 @@ const EXPEDICION_BOSQUE_PATH := "res://scenes/world/expeditions/expedicion_bosqu
 const EXPEDICION_SALTUS_PATH := "res://scenes/world/expeditions/expedicion_saltus.tscn"
 const EXPEDICION_MAR_PATH := "res://scenes/world/expeditions/expedicion_mar.tscn"
 const RESERVA_CARMESI_PATH := "res://scenes/world/reserva_carmesi.tscn"
+const OMNISIA_PATH := "res://scenes/world/omnisia.tscn"
 const HOGAR_PATH := "res://scenes/world/interiors/hogar.tscn"
 const REINO_TORRES_ESCENA_PATH := "res://scenes/world/kingdoms/reino_torres.tscn"
 const REINO_FROSLIA_ESCENA_PATH := "res://scenes/world/kingdoms/reino_froslia.tscn"
@@ -23,6 +24,7 @@ const TIPO_EXPEDICION_BOSQUE := "expedicion:bosque"
 const TIPO_EXPEDICION_SALTUS := "expedicion:saltus"
 const TIPO_EXPEDICION_MAR := "expedicion:mar"
 const TIPO_RESERVA_CARMESI := "historia:reserva_carmesi"
+const TIPO_OMNISIA := "historia:omnisia"
 const TIPO_HOGAR := "hogar"
 
 var tipo_actual: String = ""
@@ -777,6 +779,8 @@ func _resolver_ruta_escena_tipo_zona(tipo: String) -> String:
 			return EXPEDICION_MAR_PATH
 		TIPO_RESERVA_CARMESI:
 			return RESERVA_CARMESI_PATH
+		TIPO_OMNISIA:
+			return OMNISIA_PATH
 		TIPO_HOGAR:
 			return HOGAR_PATH
 		_:
@@ -1053,6 +1057,14 @@ func salir_expedicion_mar() -> bool:
 func entrar_reserva_carmesi() -> bool:
 	await _cambiar_zona(RESERVA_CARMESI_PATH, TIPO_RESERVA_CARMESI)
 	return tipo_actual == TIPO_RESERVA_CARMESI and is_instance_valid(zona_actual)
+
+
+## Omnisia es una ruta narrativa fija: no usa WorldGenerator ni streaming de mundo abierto.
+func entrar_omnisia() -> bool:
+	if not GarliaAuth.es_admin():
+		return false
+	await _cambiar_zona(OMNISIA_PATH, TIPO_OMNISIA)
+	return tipo_actual == TIPO_OMNISIA and is_instance_valid(zona_actual)
 
 
 func obtener_world_generator() -> WorldGenerator:
