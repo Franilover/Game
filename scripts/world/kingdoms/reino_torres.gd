@@ -1579,6 +1579,14 @@ func sincronizar_npcs_del_interior() -> void:
 		_ubicar_npcs_del_edificio_en_interior(entrada)
 
 
+static func npc_ha_llegado_a_entrada(npc: Node, entrada_id: String) -> bool:
+	return (
+		is_instance_valid(npc)
+		and bool(npc.get_meta("rutina_en_edificio", false))
+		and str(npc.get_meta("rutina_edificio_id", "")) == entrada_id
+	)
+
+
 func _ubicar_npcs_del_edificio_en_interior(entrada: Dictionary) -> void:
 	var entrada_id := str(entrada.get("id", ""))
 	var cuarto := _capa_interior.get_node_or_null("Habitacion_" + entrada_id) as Node2D
@@ -1592,10 +1600,7 @@ func _ubicar_npcs_del_edificio_en_interior(entrada: Dictionary) -> void:
 	for npc in get_tree().get_nodes_in_group("torres_game_npc"):
 		if not is_instance_valid(npc) or not npc is Node2D:
 			continue
-		var ya_asignado_a_esta_puerta := (
-			bool(npc.get_meta("rutina_en_edificio", false))
-			and str(npc.get_meta("rutina_edificio_id", "")) == entrada_id
-		)
+		var ya_asignado_a_esta_puerta := npc_ha_llegado_a_entrada(npc, entrada_id)
 		# Tener este edificio como destino no significa haber llegado. Si el
 		# jugador entra mientras el NPC sigue caminando, permanece en el mundo
 		# exterior (oculto junto al resto del exterior) y conserva su ruta y
