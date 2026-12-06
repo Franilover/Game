@@ -90,9 +90,10 @@ func _registrar_elemento_niebla(nodo: Node2D) -> void:
 	if not is_instance_valid(nodo) or _elementos_niebla.has(nodo):
 		return
 	_elementos_niebla.append(nodo)
-	if nodo is CanvasItem:
-		var visual := nodo as CanvasItem
-		_opacidad_niebla_original[nodo.get_instance_id()] = visual.modulate.a
+	if nodo is Sprite2D:
+		_opacidad_niebla_original[nodo.get_instance_id()] = (nodo as Sprite2D).self_modulate.a
+	elif nodo is CanvasItem:
+		_opacidad_niebla_original[nodo.get_instance_id()] = (nodo as CanvasItem).modulate.a
 
 
 func _actualizar_niebla_distancia() -> void:
@@ -107,7 +108,12 @@ func _actualizar_niebla_distancia() -> void:
 			continue
 		var distancia := elemento.global_position.distance_to(_jugador_niebla.global_position)
 		var factor := 1.0 - clampf((distancia - NIEBLA_INICIO) / (NIEBLA_FIN - NIEBLA_INICIO), 0.0, 1.0)
-		if elemento is CanvasItem:
+		if elemento is Sprite2D:
+			var sprite := elemento as Sprite2D
+			var color_sprite := sprite.self_modulate
+			color_sprite.a = float(_opacidad_niebla_original.get(elemento.get_instance_id(), 1.0)) * factor
+			sprite.self_modulate = color_sprite
+		elif elemento is CanvasItem:
 			var visual := elemento as CanvasItem
 			var color := visual.modulate
 			color.a = float(_opacidad_niebla_original.get(elemento.get_instance_id(), 1.0)) * factor
