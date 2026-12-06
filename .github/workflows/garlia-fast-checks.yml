@@ -113,6 +113,7 @@ jobs:
             run_scene "res://tests/world/test_first_person_experience_contract.tscn"
             run_scene "res://tests/world/test_first_person_hud_marker_contract.tscn"
             run_scene "res://tests/world/test_bosque_susurra_tree_contract.tscn"
+            run_scene "res://tests/world/test_omnisia_character_roster_contract.tscn"
             echo "::group::Render budget backpressure"
             output="$(timeout 45s godot --headless --path . --script res://tests/world/test_render_budget_backpressure.gd 2>&1)" || { printf '%s\n' "$output"; exit 1; }
             printf '%s\n' "$output"
