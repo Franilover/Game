@@ -224,6 +224,7 @@ func _volver_al_hub_historia() -> void:
 		var error := get_tree().change_scene_to_file("res://scenes/story/story_hub.tscn")
 		if error != OK:
 			push_error("Historia: no se pudo regresar al menú de Historias. Error: %s" % error)
+			queue_free()
 
 
 func _suspender_subarbol(raiz: Node) -> Array[Dictionary]:
