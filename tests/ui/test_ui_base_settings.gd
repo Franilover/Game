@@ -119,6 +119,12 @@ func _ejecutar() -> void:
 	if not terror_hud_code.contains("EnergiaTerror") or not terror_hud_code.contains("_ui_modo_terror") or not terror_hud_code.contains("actualizar_energia"):
 		_fallar("El HUD 3D Terror debe mostrar la barra fija de energía.")
 		return
+	if not hud_code.contains("modo = UI_BASE_SETTINGS.MODO_3D_TERROR") or not hud_code.contains("not escena_actual.is_ancestor_of(player)"):
+		_fallar("El modo Terror debe prevalecer sobre overrides y limpiar el dash del jugador anterior al cambiar de escena.")
+		return
+	if not terror_hud_code.contains("not escena_actual.is_ancestor_of(_jugador)") or not terror_hud_code.contains("func _exit_tree()"):
+		_fallar("El HUD 3D debe ocultar indicadores al abandonar su escena.")
+		return
 	var hud_code := FileAccess.get_file_as_string("res://scripts/ui/hud/hud.gd")
 	if not hud_code.contains("const DONES_TEMPORALMENTE_DESACTIVADOS := true") or not hud_code.contains("codigo_dones in [KEY_1, KEY_2, KEY_3, KEY_R]"):
 		_fallar("Los accesos de teclado a los dones deben quedar desactivados temporalmente.")
