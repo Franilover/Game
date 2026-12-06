@@ -531,6 +531,31 @@ func _comprobar_busqueda_muebles(errores: Array[String]) -> void:
 
 	if not NPCScheduleScript._obtener_muebles_por_tokens(contenedor, []).is_empty():
 		errores.append("Una búsqueda sin tokens no debe devolver mobiliario.")
+	if not NPCScheduleScript._actividad_usa_puesto_de_trabajo("leer_apuntes"):
+		errores.append("La lectura debe activar la interacción con un puesto de trabajo.")
+	if not NPCScheduleScript._actividad_usa_puesto_de_trabajo("trabajar_en_la_forja"):
+		errores.append("El trabajo debe activar la interacción con un puesto.")
+	if NPCScheduleScript._actividad_usa_puesto_de_trabajo("pasear"):
+		errores.append("Un paseo no debe intentar usar mobiliario de trabajo.")
+
+	var npc_prueba := CreatureScene.instantiate() as Creature
+	if is_instance_valid(npc_prueba):
+		contenedor.add_child(npc_prueba)
+		var mesa_cercana := Sprite2D.new()
+		mesa_cercana.name = "Mesa_A"
+		mesa_cercana.position = Vector2(20.0, 0.0)
+		var mesa_reservada := Sprite2D.new()
+		mesa_reservada.name = "Mesa_B"
+		mesa_reservada.position = Vector2(80.0, 0.0)
+		contenedor.add_child(mesa_cercana)
+		contenedor.add_child(mesa_reservada)
+		npc_prueba.set_meta("rutina_puesto_interior_mueble_posicion", mesa_reservada.position)
+		var mesas: Array[Sprite2D] = [mesa_cercana, mesa_reservada]
+		if NPCScheduleScript._buscar_mueble_reservado(npc_prueba, mesas) != mesa_reservada:
+			errores.append("La animación debe utilizar el mueble que el NPC reservó, no el primero de la habitación.")
+		npc_prueba.free()
+	else:
+		errores.append("No se pudo crear un NPC para probar el mueble reservado.")
 	contenedor.free()
 
 
