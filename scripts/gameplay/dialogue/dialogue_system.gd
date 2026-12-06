@@ -335,6 +335,25 @@ func esta_abierto() -> bool:
 	return _abierto
 
 
+## Revierte el estado provisional si el contenido no permite iniciar la charla.
+## Evita conservar una referencia al NPC cuando la apertura devuelve false.
+func _limpiar_apertura_fallida() -> void:
+	_fuente = null
+	_contexto_rutina_conversacion.clear()
+	_lineas.clear()
+	_acciones.clear()
+	_respuestas.clear()
+	_dialogo_en_transito = false
+	_usa_menu_social = false
+	_recuerdo_pendiente_mostrar.clear()
+	_personaje_recuerdo_pendiente = ""
+	_variante_pendiente_mostrar.clear()
+	_personaje_variante_pendiente = ""
+	_ciclo_variante_pendiente = ""
+	if is_instance_valid(_dialogue_background):
+		_dialogue_background.visible = false
+
+
 func abrir_desde(fuente: Creature) -> bool:
 
 	if fuente == null or not is_instance_valid(fuente):
@@ -370,13 +389,14 @@ func abrir(datos: Dictionary, fuente: Creature = null, iniciativa_directa: bool 
 	var datos_seleccionados := datos.duplicate(true) if iniciativa_directa else _seleccionar_dialogo(datos)
 	var lineas := _normalizar_lineas(datos_seleccionados)
 	if lineas.is_empty():
-		
+		_limpiar_apertura_fallida()
 		return false
 
 	if dialogue_panel == null:
 		_crear_interfaz()
 
 	if dialogue_panel == null:
+		_limpiar_apertura_fallida()
 		return false
 
 	_fuente = fuente
@@ -396,6 +416,7 @@ func abrir(datos: Dictionary, fuente: Creature = null, iniciativa_directa: bool 
 					datos_seleccionados = datos_actualizados
 					lineas = _normalizar_lineas(datos_seleccionados)
 					if lineas.is_empty():
+						_limpiar_apertura_fallida()
 						return false
 
 	var recuerdo_para_mencionar: Dictionary = {}
@@ -583,6 +604,11 @@ func cerrar() -> void:
 
 
 func _avanzar() -> void:
+	# El avance del teclado nunca debe saltarse un selector, inventario de
+	# interacción o tienda que esté abierto sobre la conversación.
+	for panel_secundario in [_selector_conversacion, _selector_items, _tienda_mercado]:
+		if panel_secundario != null and is_instance_valid(panel_secundario) and panel_secundario.visible:
+			return
 	if _indice_caracter < _texto_completo.length():
 		_indice_caracter = _texto_completo.length()
 		text_label.text = _texto_completo
