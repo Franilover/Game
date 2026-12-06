@@ -983,7 +983,8 @@ func _aplicar_rutina(npc: Creature, dia_semana: int, minutos: int) -> void:
 					if not ruta_reintento.is_empty():
 						movimiento_actual.establecer_ruta(ruta_reintento)
 						npc.set_meta("rutina_en_transito", true)
-						_limpiar_reintentos_ruta(npc)
+						npc.set_meta("rutina_ruta_fallida", false)
+						npc.remove_meta("rutina_ruta_reintento_ms")
 						npc.set_meta("rutina_ultima_posicion_vigilada", npc.global_position)
 						npc.set_meta("rutina_ultimo_progreso_ms", Time.get_ticks_msec())
 						npc.set_meta("rutina_error_firma", "")
