@@ -2,7 +2,7 @@
 
 [ext_resource type="Script" path="res://scripts/ui/menus/save_selector.gd" id="1_save_selector"]
 [ext_resource type="PackedScene" path="res://scenes/ui/character_creation/character_creation.tscn" id="2_character_creation"]
-[ext_resource type="Texture2D" path="res://assets/art/UI/Menus/background.png" id="3_menu_background"]
+[ext_resource type="Texture2D" path="res://assets/art/UI/Menus/Default/background.png" id="3_menu_background"]
 
 [node name="SaveSelector" type="Control"]
 layout_mode = 3
