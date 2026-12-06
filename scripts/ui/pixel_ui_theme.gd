@@ -179,7 +179,7 @@ static func _background_role_for(control: Control) -> String:
 	while current != null:
 		if current.has_meta("ui_background_role"):
 			var role := str(current.get_meta("ui_background_role")).strip_edges().to_lower()
-			if role in ["fixed", "priority", "floating"]:
+			if role in ["fixed", "priority", "floating", "button"]:
 				return role
 		current = current.get_parent()
 	# Los Panel simples se reservan para superficies de énfasis dentro de un menú fijo.
@@ -252,9 +252,11 @@ static func _apply_control(control: Control, use_pixel_titles: bool = true, forc
 				background_file = "background acento.png"
 			"floating":
 				background_file = "background_flotante.png"
+			"button":
+				background_file = "button_normal.png"
 		# El fondo flotante usa el mismo margen de nueve sectores que button_normal:
 		# conserva sus bordes y escala el centro sin deformar el marco.
-		var background_margins := 5 if background_role == "floating" else 0
+		var background_margins := 5 if background_role in ["floating", "button"] else 0
 		var panel_background := _texture_style(background_file, background_margins)
 		if panel_background != null:
 			control.add_theme_stylebox_override("panel", panel_background)
