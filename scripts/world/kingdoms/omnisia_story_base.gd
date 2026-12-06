@@ -256,9 +256,9 @@ func crear_arbol_reclamado(identificador: String, posicion: Vector2, escala: flo
 	add_child(arbol)
 	var cuerpo := StaticBody2D.new()
 	cuerpo.name = "ColisionTronco"
-	cuerpo.position = Vector2(0.0, 7.0 * escala)
+	cuerpo.position = Vector2(0.0, 7.0)
 	var forma := RectangleShape2D.new()
-	forma.size = Vector2(8.0 * escala, 6.0 * escala)
+	forma.size = Vector2(8.0, 6.0)
 	var colision := CollisionShape2D.new()
 	colision.shape = forma
 	cuerpo.add_child(colision)
