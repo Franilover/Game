@@ -205,6 +205,7 @@ func _run() -> void:
 	_comprobar_ubicacion_desconocida_limpia_estado(agenda, npc_a, errores)
 	_comprobar_destinos_reales_ubicaciones(errores)
 	_comprobar_busqueda_muebles(errores)
+	_comprobar_reservas_puestos_interiores(npc_a, npc_b, errores)
 	_comprobar_interrupcion_cinematica(agenda, npc_a, errores)
 	_comprobar_cancelacion_acercamiento_sin_contexto(agenda, npc_b, errores)
 	await _comprobar_retorno_a_rutina_con_contexto(agenda, npc_b, errores)
@@ -684,6 +685,44 @@ func _comprobar_seleccion_rutina_y_copia(
 		errores.append("Sin calendario mundial disponible no debe inventarse un evento comunitario.")
 	if str(npc.get_meta("evento_comunitario_actual", "x")) != "":
 		errores.append("La ausencia de evento debe limpiar la metadata de evento anterior.")
+
+
+func _comprobar_reservas_puestos_interiores(
+	npc_a: Creature,
+	npc_b: Creature,
+	errores: Array[String]
+) -> void:
+	var movimiento := npc_b.get_node_or_null("CreatureMovement") as CreatureMovement
+	if not is_instance_valid(movimiento):
+		errores.append("La prueba de reservas necesita CreatureMovement.")
+		return
+
+	npc_a.global_position = Vector2.ZERO
+	npc_b.global_position = Vector2(320.0, 0.0)
+	var puesto := Vector2(160.0, 0.0)
+	npc_b.set_meta("rutina_paseo_interior_activo", true)
+	npc_b.set_meta("rutina_puesto_interior_reservado", puesto)
+	movimiento.establecer_ruta(PackedVector2Array([puesto]))
+	if not NPCScheduleScript.reserva_puesto_interior_vigente(npc_b):
+		errores.append("Una reserva con ruta activa debe considerarse vigente.")
+	if not NPCScheduleScript.puesto_interior_ocupado(npc_a, [npc_b], puesto):
+		errores.append("Un puesto reservado durante el desplazamiento debe considerarse ocupado.")
+
+	movimiento.detener_por_rutina()
+	if NPCScheduleScript.reserva_puesto_interior_vigente(npc_b):
+		errores.append("Una reserva sin ruta y lejos del puesto debe considerarse caducada.")
+	if NPCScheduleScript.puesto_interior_ocupado(npc_a, [npc_b], puesto):
+		errores.append("Una reserva caducada no debe bloquear el puesto.")
+	if npc_b.has_meta("rutina_puesto_interior_reservado"):
+		errores.append("La consulta de ocupación debe limpiar la reserva caducada.")
+
+	# La presencia física sí ocupa el lugar, aunque el NPC no tenga una ruta.
+	npc_b.global_position = puesto
+	if not NPCScheduleScript.puesto_interior_ocupado(npc_a, [npc_b], puesto):
+		errores.append("Un NPC físicamente situado en el puesto debe seguir ocupándolo.")
+	npc_b.global_position = Vector2(320.0, 0.0)
+	npc_b.remove_meta("rutina_paseo_interior_activo")
+	npc_b.remove_meta("rutina_puesto_interior_reservado")
 
 
 func _comprobar_interrupcion_cinematica(
