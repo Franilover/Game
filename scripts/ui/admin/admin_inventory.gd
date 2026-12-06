@@ -64,6 +64,13 @@ var _panel_dones_admin: Control = null
 var _panel_aventuras_admin: VBoxContainer = null
 var _estado_aventuras_admin: Label = null
 var _viaje_admin_en_curso: bool = false
+var _invasion_manager: Node = null
+var _panel_eventos_invasion: VBoxContainer = null
+var _selector_especie_invasion: OptionButton = null
+var _cantidad_invasion: SpinBox = null
+var _estado_eventos_invasion: Label = null
+var _boton_iniciar_invasion: Button = null
+var _boton_finalizar_invasion: Button = null
 
 
 func _ready() -> void:
@@ -98,6 +105,11 @@ func configurar_narrativa(dialogue_system: DialogueSystem, cutscene_director: Cu
 	_dialogue_system = dialogue_system
 	_cutscene_director = cutscene_director
 	_npc_conversation_system = npc_conversation_system
+
+
+func configurar_eventos_invasion(manager: Node) -> void:
+	_invasion_manager = manager
+	_actualizar_estado_eventos()
 
 
 func configurar_tiempo(atmosfera: WorldAtmosphere) -> void:
@@ -142,6 +154,8 @@ func _actualizar_visibilidad() -> void:
 		_al_mundo_actualizado_dialogos()
 	elif _modo == "aventuras":
 		_actualizar_estado_aventuras()
+	elif _modo == "eventos":
+		_actualizar_estado_eventos()
 	elif _modo != "tiempo":
 		_cargar_lista()
 		if _modo == "edificios":
@@ -159,7 +173,7 @@ func _crear_ui() -> void:
 	encabezado.add_theme_constant_override("separation", 3)
 	titulo_columna.add_child(encabezado)
 
-	for entrada in [["criaturas", "Criaturas"], ["objetos", "Objetos"], ["aldeanos", "Aldeanos"], ["dialogos", "Diálogos"], ["dones", "Dones"], ["edificios", "Edificios"], ["aventuras", "Aventuras"], ["tiempo", "Tiempo"]]:
+	for entrada in [["criaturas", "Criaturas"], ["objetos", "Objetos"], ["aldeanos", "Aldeanos"], ["eventos", "Eventos"], ["dones", "Dones"], ["edificios", "Edificios"], ["aventuras", "Aventuras"], ["tiempo", "Tiempo"]]:
 		var boton := Button.new()
 		boton.text = str(entrada[1])
 		boton.toggle_mode = true
@@ -290,6 +304,7 @@ func _crear_ui() -> void:
 	_panel_dones_admin.visible = false
 	_contenido_catalogo.add_child(_panel_dones_admin)
 	_crear_panel_aventuras()
+	_crear_panel_eventos_invasion()
 
 	_cambiar_modo("criaturas")
 
@@ -303,7 +318,7 @@ func _cambiar_modo(modo: String) -> void:
 		_retrato_dialogo_admin.visible = modo == "dialogos" and _retrato_dialogo_admin.texture != null
 		_retrato_dialogo_admin.custom_minimum_size = Vector2(0, 84) if modo == "dialogos" else Vector2.ZERO
 	if is_instance_valid(_nombre_retrato_dialogo_admin):
-		_nombre_retrato_dialogo_admin.visible = modo == "dialogos" and not _nombre_retrato_dialogo_admin.text.is_empty()
+		_nombre_retrato_dialogo_admin.visible = false
 	for clave in _botones:
 		var boton: Button = _botones[clave]
 		boton.button_pressed = clave == _modo
@@ -318,8 +333,9 @@ func _cambiar_modo(modo: String) -> void:
 
 	var es_dones := _modo == "dones"
 	var es_aventuras := _modo == "aventuras"
+	var es_eventos := _modo == "eventos"
 	if is_instance_valid(_columna_lista_admin):
-		_columna_lista_admin.visible = not es_dones and not es_aventuras
+		_columna_lista_admin.visible = not es_dones and not es_aventuras and not es_eventos
 		_columna_lista_admin.size_flags_stretch_ratio = 0.5 if _modo == "edificios" else 0.22
 	if is_instance_valid(_panel_detalle_admin):
 		_panel_detalle_admin.visible = not es_dones and not es_aventuras
@@ -328,11 +344,16 @@ func _cambiar_modo(modo: String) -> void:
 		_panel_dones_admin.visible = es_dones
 	if is_instance_valid(_panel_aventuras_admin):
 		_panel_aventuras_admin.visible = es_aventuras
+	if is_instance_valid(_panel_eventos_invasion):
+		_panel_eventos_invasion.visible = es_eventos
 	if es_dones:
 		_panel_dones_admin.call("abrir", _jugador)
 		return
 	if es_aventuras:
 		_actualizar_estado_aventuras()
+		return
+	if es_eventos:
+		_actualizar_estado_eventos()
 		return
 
 	_seleccion.clear()
@@ -388,6 +409,101 @@ func _crear_panel_aventuras() -> void:
 	_estado_aventuras_admin.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_estado_aventuras_admin.text = "Selecciona un destino para iniciar la prueba."
 	_panel_aventuras_admin.add_child(_estado_aventuras_admin)
+
+
+func _crear_panel_eventos_invasion() -> void:
+	_panel_eventos_invasion = VBoxContainer.new()
+	_panel_eventos_invasion.name = "InvasionEventsAdminPanel"
+	_panel_eventos_invasion.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_panel_eventos_invasion.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_panel_eventos_invasion.add_theme_constant_override("separation", 7)
+	_panel_eventos_invasion.visible = false
+	_contenido_catalogo.add_child(_panel_eventos_invasion)
+
+	var titulo := Label.new()
+	titulo.text = "EVENTOS DEL REINO"
+	_panel_eventos_invasion.add_child(titulo)
+	var descripcion := Label.new()
+	descripcion.text = "Las invasiones también pueden comenzar automáticamente según el calendario del mundo."
+	descripcion.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_panel_eventos_invasion.add_child(descripcion)
+
+	var especie_label := Label.new()
+	especie_label.text = "Especie"
+	_panel_eventos_invasion.add_child(especie_label)
+	_selector_especie_invasion = OptionButton.new()
+	_selector_especie_invasion.add_item("Zlish")
+	_selector_especie_invasion.add_item("Flaxis")
+	PIXEL_UI_THEME.apply(_selector_especie_invasion, false)
+	_panel_eventos_invasion.add_child(_selector_especie_invasion)
+
+	var cantidad_label := Label.new()
+	cantidad_label.text = "Cantidad"
+	_panel_eventos_invasion.add_child(cantidad_label)
+	_cantidad_invasion = SpinBox.new()
+	_cantidad_invasion.min_value = 1
+	_cantidad_invasion.max_value = 12
+	_cantidad_invasion.value = 3
+	_cantidad_invasion.step = 1
+	_cantidad_invasion.custom_minimum_size = Vector2(0, 24)
+	_panel_eventos_invasion.add_child(_cantidad_invasion)
+
+	_boton_iniciar_invasion = Button.new()
+	_boton_iniciar_invasion.text = "Iniciar invasión"
+	_boton_iniciar_invasion.pressed.connect(_iniciar_invasion_admin)
+	PIXEL_UI_THEME.apply(_boton_iniciar_invasion, false)
+	_panel_eventos_invasion.add_child(_boton_iniciar_invasion)
+	_boton_finalizar_invasion = Button.new()
+	_boton_finalizar_invasion.text = "Finalizar invasión"
+	_boton_finalizar_invasion.pressed.connect(_finalizar_invasion_admin)
+	PIXEL_UI_THEME.apply(_boton_finalizar_invasion, false)
+	_panel_eventos_invasion.add_child(_boton_finalizar_invasion)
+	_estado_eventos_invasion = Label.new()
+	_estado_eventos_invasion.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_estado_eventos_invasion.text = "Preparando el sistema de eventos…"
+	_panel_eventos_invasion.add_child(_estado_eventos_invasion)
+	_actualizar_estado_eventos()
+
+
+func _iniciar_invasion_admin() -> void:
+	if not _es_admin() or not is_instance_valid(_invasion_manager):
+		return
+	var especie := "Zlish" if _selector_especie_invasion.selected == 0 else "Flaxis"
+	var resultado: Variant = _invasion_manager.call("iniciar_invasion", especie, int(_cantidad_invasion.value), false)
+	if resultado is Dictionary:
+		_estado_eventos_invasion.text = str(resultado.get("mensaje", "No se pudo iniciar el evento."))
+	_actualizar_estado_eventos()
+
+
+func _finalizar_invasion_admin() -> void:
+	if not _es_admin() or not is_instance_valid(_invasion_manager):
+		return
+	_invasion_manager.call("finalizar_invasion", "Finalizada desde el panel de administración.")
+	_actualizar_estado_eventos()
+
+
+func _actualizar_estado_eventos() -> void:
+	if not is_instance_valid(_estado_eventos_invasion):
+		return
+	if not is_instance_valid(_invasion_manager) or not _invasion_manager.has_method("obtener_estado"):
+		_estado_eventos_invasion.text = "El gestor de invasiones todavía no está disponible."
+		if is_instance_valid(_boton_iniciar_invasion):
+			_boton_iniciar_invasion.disabled = true
+		if is_instance_valid(_boton_finalizar_invasion):
+			_boton_finalizar_invasion.disabled = true
+		return
+	var estado: Variant = _invasion_manager.call("obtener_estado")
+	if not estado is Dictionary:
+		return
+	var activa := bool(estado.get("activa", false))
+	if activa:
+		_estado_eventos_invasion.text = "Invasión activa · %s · %d criaturas" % [str(estado.get("especie", "")), int(estado.get("criaturas_activas", 0))]
+	else:
+		_estado_eventos_invasion.text = "Sin invasiones activas. Las incursiones automáticas siguen habilitadas."
+	if is_instance_valid(_boton_iniciar_invasion):
+		_boton_iniciar_invasion.disabled = activa
+	if is_instance_valid(_boton_finalizar_invasion):
+		_boton_finalizar_invasion.disabled = not activa
 
 
 func _agregar_seccion_aventuras(contenedor: VBoxContainer, texto: String) -> void:
