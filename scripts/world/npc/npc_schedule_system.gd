@@ -245,6 +245,60 @@ static func obtener_clave_hogar(nombre_npc: String, ubicacion_respaldo: String =
 static func obtener_posicion_hogar(nombre_npc: String, ubicacion_respaldo: String = "plaza") -> Vector2:
 	return obtener_posicion_inicial(obtener_clave_hogar(nombre_npc, ubicacion_respaldo))
 
+## Identifica el lugar físico a partir de la posición local de Torres.
+## Para interiores se usa el identificador real del edificio; para exteriores,
+## la proximidad a una puerta o al área común. No confunde el destino planeado
+## con una llegada efectiva.
+static func detectar_ubicacion_cercana(
+	posicion_local: Vector2,
+	edificio_actual: String = "",
+	radio_exterior: float = 96.0
+) -> Dictionary:
+	var edificio_id := edificio_actual.strip_edges().to_lower()
+	if not edificio_id.is_empty():
+		for clave in ENTRADAS_INTERIORES:
+			var entrada: Dictionary = ENTRADAS_INTERIORES[clave]
+			if str(entrada.get("id", "")).strip_edges().to_lower() == edificio_id:
+				return {
+					"clave": str(clave),
+					"tipo": "interior",
+					"distancia": 0.0,
+					"confianza": 1.0
+				}
+		return {}
+
+	var mejor_clave := ""
+	var mejor_distancia := INF
+	for clave_variant in ENTRADAS_INTERIORES:
+		var clave := str(clave_variant)
+		var entrada: Dictionary = ENTRADAS_INTERIORES[clave]
+		var puerta: Vector2 = entrada.get("pos", Vector2.ZERO) + Vector2(0.0, 28.0)
+		var distancia := posicion_local.distance_to(puerta)
+		if distancia < mejor_distancia:
+			mejor_distancia = distancia
+			mejor_clave = clave
+	var limite := maxf(radio_exterior, 24.0)
+	if mejor_distancia <= limite:
+		return {
+			"clave": mejor_clave,
+			"tipo": "exterior_edificio",
+			"distancia": mejor_distancia,
+			"confianza": clampf(1.0 - mejor_distancia / limite, 0.0, 1.0)
+		}
+
+	var distancia_plaza := posicion_local.distance_to(POSICIONES["plaza"])
+	var limite_plaza := maxf(limite, 190.0)
+	if distancia_plaza <= limite_plaza:
+		return {
+			"clave": "plaza",
+			"tipo": "espacio_publico",
+			"distancia": distancia_plaza,
+			"confianza": clampf(1.0 - distancia_plaza / limite_plaza, 0.0, 1.0)
+		}
+	return {}
+
+
+
 
 func actualizar(delta: float = INTERVALO_ACTUALIZACION) -> void:
 	_tiempo_actualizacion += delta
@@ -292,6 +346,7 @@ func actualizar(delta: float = INTERVALO_ACTUALIZACION) -> void:
 		# confunda con una baja del catálogo, pero nunca debe reanudar rutinas.
 		if not npc.is_alive:
 			continue
+		_actualizar_deteccion_ubicacion(npc)
 		_actualizar_mente_npc(npc, minutos, tiempo)
 		var es_hora_de_dormir := NPC_SCHEDULE_RULES.es_horario_nocturno(minutos)
 		if es_hora_de_dormir:
@@ -2176,8 +2231,16 @@ func _aplicar_variacion_tiempo_libre(
 				var presion_final := float(necesidades_actuales.get(necesidad_anterior, presion_inicial))
 				resultado = clampf((presion_inicial - presion_final) / 25.0, -1.0, 1.0)
 				mind.call("registrar_resultado_actividad", personaje_id, actividad_anterior, resultado, str(npc.get_meta("npc_mind_contexto_habito", "general")), clave_dia)
-			var ubicacion_anterior := str(npc.get_meta("npc_mind_ubicacion", "")).strip_edges().to_lower()
-			if not ubicacion_anterior.is_empty() and mind.has_method("registrar_resultado_lugar"):
+			# Sólo aprender de un lugar observado tras permanecer allí un rato.
+			# Si la ruta falló o el NPC nunca llegó, no se atribuye esa experiencia.
+			var ubicacion_anterior := str(npc.get_meta("ubicacion_real_clave", "")).strip_edges().to_lower()
+			var estancia_real := float(npc.get_meta("ubicacion_real_duracion_segundos", 0.0))
+			if (
+				not ubicacion_anterior.is_empty()
+				and ubicacion_anterior == str(npc.get_meta("npc_mind_ubicacion", "")).strip_edges().to_lower()
+				and estancia_real >= 20.0
+				and mind.has_method("registrar_resultado_lugar")
+			):
 				mind.call("registrar_resultado_lugar", personaje_id, ubicacion_anterior, resultado)
 
 		var resultado_eleccion: Dictionary = mind.call("elegir_actividad", personaje_id, opciones)
@@ -2248,6 +2311,34 @@ func _obtener_minutos_hasta_siguiente_rutina(
 
 func _obtener_opciones_ocio_npc(nombre: String) -> Dictionary:
 	return NPC_SCHEDULE_RULES.obtener_opciones_ocio_npc(nombre)
+
+
+## Mantiene una ubicación observada independiente de la rutina asignada.
+## Una estancia sólo empieza a contar cuando la posición confirma la llegada.
+func _actualizar_deteccion_ubicacion(npc: Creature) -> void:
+	if not is_instance_valid(npc) or not is_instance_valid(_zona):
+		return
+	var edificio_id := ""
+	if npc.get_meta("rutina_en_edificio", false) == true:
+		edificio_id = str(npc.get_meta("rutina_edificio_id", ""))
+	var posicion_local := _zona.to_local(npc.global_position)
+	var deteccion := detectar_ubicacion_cercana(posicion_local, edificio_id)
+	var clave := str(deteccion.get("clave", ""))
+	if clave.is_empty():
+		npc.set_meta("ubicacion_real_confianza", 0.0)
+		return
+	var anterior := str(npc.get_meta("ubicacion_real_clave", ""))
+	if anterior != clave:
+		npc.set_meta("ubicacion_real_clave", clave)
+		npc.set_meta("ubicacion_real_desde_ms", Time.get_ticks_msec())
+	npc.set_meta("ubicacion_real_tipo", str(deteccion.get("tipo", "")))
+	npc.set_meta("ubicacion_real_confianza", float(deteccion.get("confianza", 0.0)))
+	var desde_ms := int(npc.get_meta("ubicacion_real_desde_ms", Time.get_ticks_msec()))
+	npc.set_meta(
+		"ubicacion_real_duracion_segundos",
+		maxf(0.0, float(Time.get_ticks_msec() - desde_ms) / 1000.0)
+	)
+
 
 func _actualizar_mente_npc(npc: Creature, minutos: int, tiempo: Dictionary) -> void:
 	var mind := get_node_or_null("/root/NPCMind")
