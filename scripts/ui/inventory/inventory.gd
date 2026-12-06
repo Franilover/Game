@@ -354,6 +354,17 @@ func _ready() -> void:
 
 
 
+func refresh_ui_theme() -> void:
+	PIXEL_UI_THEME.apply(self, false, true)
+	_aplicar_fondos_inventario()
+	for child in stats_row.get_children():
+		if child is Button:
+			var etiqueta := child as Button
+			etiqueta.add_theme_stylebox_override("normal", PIXEL_UI_THEME.button_surface_style())
+			etiqueta.add_theme_stylebox_override("hover", PIXEL_UI_THEME.button_hover_style())
+			etiqueta.add_theme_stylebox_override("pressed", PIXEL_UI_THEME.button_pressed_style())
+
+
 func _crear_selector_dones_inventario() -> void:
 	if DONES_TEMPORALMENTE_DESACTIVADOS:
 		return
