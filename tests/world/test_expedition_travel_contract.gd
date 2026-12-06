@@ -414,12 +414,12 @@ func _probar_animacion_lateral_saltus() -> bool:
 
 	# Al caer verticalmente usa el sprite frontal recién subido.
 	controlador.actualizar_presentacion_plataforma(0.0, 0.0, false, true, 0.0)
-	var caida_frontal := sprite.texture == controlador.get("sprite_fall_front") and not sprite.flip_h
+	var caida_frontal: bool = sprite.texture == controlador.get("sprite_fall_front") and not sprite.flip_h
 	# Hacia la izquierda usa su arte específico; hacia la derecha lo espeja.
 	controlador.actualizar_presentacion_plataforma(0.0, -1.0, false, true, -30.0)
-	var caida_izquierda := sprite.texture == controlador.get("sprite_fall_left") and not sprite.flip_h
+	var caida_izquierda: bool = sprite.texture == controlador.get("sprite_fall_left") and not sprite.flip_h
 	controlador.actualizar_presentacion_plataforma(0.0, 1.0, false, true, 30.0)
-	var caida_derecha := sprite.texture == controlador.get("sprite_fall_left") and sprite.flip_h
+	var caida_derecha: bool = sprite.texture == controlador.get("sprite_fall_left") and sprite.flip_h
 	controlador.actualizar_presentacion_plataforma(0.0, 0.0, false, false, 0.0)
 	var recupero_capas := not sprite.region_enabled
 
