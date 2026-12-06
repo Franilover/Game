@@ -138,6 +138,10 @@ func _hay_interfaz_abierta(refrescar_modales: bool = false) -> bool:
 	return _modal_ui_abierto_cache
 
 
+static func puede_consumir_salto_buffer(tiempo_buffer: float, tiempo_desde_suelo: float) -> bool:
+	return tiempo_buffer > 0.0 and tiempo_desde_suelo > 0.0
+
+
 static func calcular_multiplicador_gravedad_salto(velocidad_vertical: float, velocidad_apice: float, factor: float) -> float:
 	if velocidad_vertical > 0.0 and velocidad_vertical < maxf(velocidad_apice, 0.0):
 		return clampf(factor, 0.2, 1.0)
@@ -238,7 +242,7 @@ func _physics_process(delta: float) -> void:
 	if not _modo_terror and Input.is_action_just_pressed("dash"):
 		_iniciar_dash(entrada)
 
-	if _tiempo_salto_buffer > 0.0 and _tiempo_desde_suelo > 0.0:
+	if puede_consumir_salto_buffer(_tiempo_salto_buffer, _tiempo_desde_suelo):
 		velocity.y = fuerza_salto
 		_tiempo_salto_buffer = 0.0
 		_tiempo_desde_suelo = 0.0
