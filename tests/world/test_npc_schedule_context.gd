@@ -37,6 +37,12 @@ func _run() -> void:
 		errores.append("La vigilancia marca como atascado a un NPC que sí avanzó.")
 	if NPCScheduleScript.ruta_sin_progreso(Vector2(10.0, 10.0), Vector2(10.0, 10.0), 3000, 1000):
 		errores.append("La vigilancia interrumpe una ruta antes del tiempo de tolerancia.")
+	if not NPCScheduleScript.ha_llegado_a_destino(Vector2(100.0, 100.0), Vector2(106.0, 100.0)):
+		errores.append("La llegada física dentro del umbral debe reconocerse.")
+	if NPCScheduleScript.ha_llegado_a_destino(Vector2(100.0, 100.0), Vector2(125.0, 100.0)):
+		errores.append("Estar cerca de una puerta no equivale a haber llegado al umbral.")
+	if NPCScheduleScript.ha_llegado_a_destino(Vector2(100.0, 100.0), null):
+		errores.append("Un destino ausente nunca debe interpretarse como llegada.")
 	var agenda := NPCScheduleScript.new() as NPCScheduleSystem
 	var npc_a := CreatureScene.instantiate() as Creature
 	var npc_b := CreatureScene.instantiate() as Creature
