@@ -171,6 +171,12 @@ func _hay_interfaz_abierta() -> bool:
 	return false
 
 
+## Cierra la sesión desde el panel Admin sin redirigir al hub narrativo.
+func salir_para_viaje_admin() -> void:
+	_volver_menu_historia = false
+	await salir()
+
+
 func salir() -> void:
 	if not _activa:
 		return
