@@ -2667,7 +2667,7 @@ func iniciar_conversacion_social_autonoma(npc_a: Creature, npc_b: Creature, moti
 		"_social_autonoma": true,
 		"_tono_social": tono,
 		"_variante_social": indice_variante,
-		"_tema_social": detalle if not detalle.is_empty() else tipo
+		" _tema_social": detalle
 	})
 	return not _conversacion_activa.is_empty()
 
