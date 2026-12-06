@@ -76,18 +76,41 @@ static func seleccionar_estilo_saludo(
 	return "doble" if cercania >= 5.0 and tension < 2.0 else "breve"
 
 
+static func obtener_dias_desde_ultimo_dialogo(recuerdos: Array, ahora_unix: float) -> float:
+	for indice in range(recuerdos.size() - 1, -1, -1):
+		var recuerdo_variant: Variant = recuerdos[indice]
+		if not recuerdo_variant is Dictionary:
+			continue
+		var recuerdo := recuerdo_variant as Dictionary
+		if str(recuerdo.get("tipo", "")).strip_edges().to_lower() != "dialogo":
+			continue
+		var momento := str(recuerdo.get("momento", "")).strip_edges()
+		if momento.is_empty():
+			continue
+		var marca_unix := float(Time.get_unix_time_from_datetime_string(momento))
+		if marca_unix <= 0.0:
+			continue
+		return maxf(0.0, ahora_unix - marca_unix) / 86400.0
+	return -1.0
+
+
 static func seleccionar_reaccion_proximidad(
 	amistad: float,
 	afecto: float,
 	tension: float,
 	identidad: String,
-	esta_dasheando: bool = false
+	esta_dasheando: bool = false,
+	dias_desde_ultimo_dialogo: float = -1.0
 ) -> String:
 	if esta_dasheando:
 		return "sobresalto"
 	if tension >= 4.0 and amistad < 3.0 and afecto < 2.0:
 		return "evitar_mirada"
 	if amistad + afecto >= 8.0 and tension < 2.0:
+		# Un vínculo consolidado sigue existiendo, pero tras mucho tiempo sin
+		# hablar el reconocimiento vuelve a ser más prudente.
+		if dias_desde_ultimo_dialogo > 7.0:
+			return "mirada_rapida"
 		return "asentir"
 	match identidad.strip_edges().to_lower():
 		"elian", "darven", "mara":
@@ -1655,15 +1678,23 @@ func _actualizar_reacciones_al_jugador(delta: float, jugador: Node2D, dialogo: V
 		var amistad := 0.0
 		var afecto := 0.0
 		var tension := 0.0
+		var dias_sin_hablar := -1.0
 		if is_instance_valid(_relationship_system) and not id.is_empty():
 			var relacion := _relationship_system.obtener_relacion(id)
 			amistad = float(relacion.get("amistad", 0.0))
 			afecto = float(relacion.get("afecto", 0.0))
 			tension = float(relacion.get("tension", 0.0))
+			if _relationship_system.has_method("obtener_recuerdos"):
+				var recuerdos: Array = _relationship_system.obtener_recuerdos(id)
+				dias_sin_hablar = obtener_dias_desde_ultimo_dialogo(
+					recuerdos, float(Time.get_unix_time_from_system())
+				)
 		var gesto := seleccionar_reaccion_proximidad(
-			amistad, afecto, tension, npc.get_nombre_visual(), esta_dasheando
+			amistad, afecto, tension, npc.get_nombre_visual(), esta_dasheando, dias_sin_hablar
 		)
 		if npc.has_method("mirar_hacia"):
+			if not npc.has_meta("reaccion_evento_direccion_anterior") and npc.has_method("obtener_direccion_visual"):
+				npc.set_meta("reaccion_evento_direccion_anterior", npc.call("obtener_direccion_visual"))
 			if gesto == "evitar_mirada":
 				npc.call("mirar_hacia", npc.global_position + (npc.global_position - posicion_actual))
 			else:
@@ -1743,6 +1774,10 @@ func _finalizar_reaccion_visual(npc: Creature, sprite: Sprite2D, escala_base: Ve
 	if is_instance_valid(sprite):
 		sprite.scale = escala_base
 	if is_instance_valid(npc):
+		var direccion_anterior: Variant = npc.get_meta("reaccion_evento_direccion_anterior", Vector2.ZERO)
+		if direccion_anterior is Vector2 and (direccion_anterior as Vector2).length_squared() > 0.01 and npc.has_method("mirar_hacia"):
+			npc.call("mirar_hacia", npc.global_position + (direccion_anterior as Vector2))
+		npc.remove_meta("reaccion_evento_direccion_anterior")
 		npc.remove_meta("reaccion_evento_activa")
 		npc.remove_meta("reaccion_evento_tween")
 
