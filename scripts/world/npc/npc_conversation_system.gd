@@ -94,6 +94,27 @@ static func obtener_dias_desde_ultimo_dialogo(recuerdos: Array, ahora_unix: floa
 	return -1.0
 
 
+## Persiste un acontecimiento diario sólo cuando la conversación terminó.
+## Una interrupción no debe consumir contenido que el jugador aún no vio.
+static func actualizar_historial_acontecimiento_diario(
+	diario: Dictionary,
+	clave_dia: String,
+	clave: String
+) -> Dictionary:
+	var resultado := diario.duplicate(true)
+	if clave_dia.is_empty() or clave.is_empty() or str(resultado.get("ultimo_dia", "")) == clave_dia:
+		return resultado
+	var historial_variant: Variant = resultado.get("historial", [])
+	var historial: Array = historial_variant.duplicate(true) if historial_variant is Array else []
+	historial.append({"dia": clave_dia, "clave": clave})
+	while historial.size() > 12:
+		historial.pop_front()
+	resultado["ultimo_dia"] = clave_dia
+	resultado["ultimo_evento"] = clave
+	resultado["historial"] = historial
+	return resultado
+
+
 static func seleccionar_reaccion_proximidad(
 	amistad: float,
 	afecto: float,
@@ -2040,19 +2061,11 @@ func _buscar_acontecimiento_diario(
 
 		var evento := acontecimiento.duplicate(true)
 		evento["_clave_acontecimiento"] = clave
+		evento["_dia_acontecimiento"] = clave_dia
 		evento["clave"] = "diario_%s_%s" % [clave, clave_dia.replace(":", "_")]
 		evento["_acontecimiento_diario"] = true
 		_iniciar_conversacion(evento)
 		_vistas_por_dia["acontecimiento_diario"] = true
-		historial.append({"dia": clave_dia, "clave": clave})
-		while historial.size() > 12:
-			historial.pop_front()
-		diario["ultimo_dia"] = clave_dia
-		diario["ultimo_evento"] = clave
-		diario["historial"] = historial
-		_progreso_parejas["_acontecimientos_diarios"] = diario
-		if is_instance_valid(_game_state) and _game_state.has_method("guardar_conversaciones_npc"):
-			_game_state.call("guardar_conversaciones_npc", _progreso_parejas)
 		return
 
 
@@ -3133,6 +3146,22 @@ func _registrar_dinamica_social_conversacion() -> void:
 					_progreso_parejas[clave_social] = guardado[clave_social].duplicate(true)
 
 
+func _registrar_acontecimiento_diario() -> void:
+	if not _conversacion_activa.get("_acontecimiento_diario", false):
+		return
+	var clave := str(_conversacion_activa.get("_clave_acontecimiento", "")).strip_edges()
+	var clave_dia := str(_conversacion_activa.get("_dia_acontecimiento", "")).strip_edges()
+	if clave.is_empty() or clave_dia.is_empty():
+		return
+	var diario_variant: Variant = _progreso_parejas.get("_acontecimientos_diarios", {})
+	var diario: Dictionary = diario_variant if diario_variant is Dictionary else {}
+	_progreso_parejas["_acontecimientos_diarios"] = actualizar_historial_acontecimiento_diario(
+		diario, clave_dia, clave
+	)
+	if is_instance_valid(_game_state) and _game_state.has_method("guardar_conversaciones_npc"):
+		_game_state.call("guardar_conversaciones_npc", _progreso_parejas)
+
+
 func _registrar_memoria_conversacional_npc() -> void:
 	if not is_instance_valid(_relationship_system):
 		return
@@ -3183,6 +3212,7 @@ func _registrar_memoria_conversacional_npc() -> void:
 func _finalizar_conversacion(completada: bool = false) -> void:
 	if completada:
 		_registrar_memoria_conversacional_npc()
+		_registrar_acontecimiento_diario()
 	if completada and not _conversacion_activa.is_empty() and not _conversacion_activa.get("_sin_dinamica_social", false):
 		_registrar_dinamica_social_conversacion()
 		_registrar_rutina_compartida()
