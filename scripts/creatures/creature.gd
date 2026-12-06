@@ -567,11 +567,15 @@ static func obtener_ruta_spritesheet_npc(sprite_key: String, direccion: String) 
 
 
 func _cargar_spritesheets_caminata_npc(sprite_key: String) -> void:
-	for direccion in ["left", "up", "down"]:
+	for direccion in ["left", "right", "up", "down"]:
 		var ruta := obtener_ruta_spritesheet_npc(sprite_key, direccion)
 		if ruta.is_empty():
 			continue
-		var textura: Texture2D = SHARED_ASSET_LIBRARY.textura(ruta)
+		# Las hojas de animación son recursos propios del personaje; cargarlas
+		# directamente evita depender de la caché usada por sprites estáticos.
+		var textura: Texture2D = load(ruta) as Texture2D
+		if textura == null:
+			textura = SHARED_ASSET_LIBRARY.textura(ruta)
 		if textura == null:
 			continue
 		var columnas := int(floor(float(textura.get_width()) / float(NPC_WALK_FRAME_SIZE.x)))
@@ -595,8 +599,12 @@ func _actualizar_animacion_caminando_npc(delta: float) -> void:
 		direccion = "left" if velocity.x < 0.0 else "right"
 	elif velocity.y < 0.0:
 		direccion = "up"
-	var direccion_sheet := "left" if direccion == "right" else direccion
-	var textura: Texture2D = _npc_sheets_caminata.get(direccion_sheet) as Texture2D
+	var textura: Texture2D = _npc_sheets_caminata.get(direccion) as Texture2D
+	var usar_espejo := false
+	# Si sólo existe la hoja izquierda, reutilizarla para caminar a la derecha.
+	if textura == null and direccion == "right":
+		textura = _npc_sheets_caminata.get("left") as Texture2D
+		usar_espejo = textura != null
 	if textura == null:
 		_detener_animacion_spritesheet_npc()
 		return
@@ -613,10 +621,10 @@ func _actualizar_animacion_caminando_npc(delta: float) -> void:
 		sprite.hframes = maxi(int(floor(float(textura.get_width()) / float(NPC_WALK_FRAME_SIZE.x))), 1)
 		sprite.vframes = maxi(int(floor(float(textura.get_height()) / float(NPC_WALK_FRAME_SIZE.y))), 1)
 		sprite.frame = 0
-		sprite.flip_h = direccion == "right"
+		sprite.flip_h = usar_espejo
 		sprite.scale = Vector2.ONE
 	else:
-		sprite.flip_h = direccion == "right"
+		sprite.flip_h = usar_espejo
 	var total := maxi(sprite.hframes * sprite.vframes, 1)
 	var duracion_frame := 1.0 / NPC_WALK_FPS
 	_npc_sheet_timer += maxf(delta, 0.0)
@@ -1196,7 +1204,7 @@ func _detener_animacion_ataque() -> void:
 func _actualizar_animacion_caminando(delta: float) -> void:
 	if criatura_nombre.strip_edges().is_empty():
 		return
-	if _es_npc_con_spritesheet():
+	if _es_npc_con_spritesheet() or not _npc_sheets_caminata.is_empty():
 		_actualizar_animacion_caminando_npc(delta)
 		return
 	if _ataque_animando or velocity.length_squared() <= 0.25:
