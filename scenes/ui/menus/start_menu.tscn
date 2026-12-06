@@ -2,7 +2,6 @@
 
 [ext_resource type="Script" uid="uid://cmn23gd47tjqf" path="res://scripts/ui/menus/start_menu.gd" id="1_start_menu"]
 [ext_resource type="PackedScene" path="res://scenes/ui/character_creation/character_creation.tscn" id="2_character_creation"]
-[ext_resource type="Texture2D" path="res://assets/art/UI/Menus/Default/background.png" id="4_menu_background"]
 [ext_resource type="Script" uid="uid://tjtj2qdx8tme" path="res://scripts/ui/story/story_navigation.gd" id="5_story_navigation"]
 
 [node name="StartMenu" type="Control" unique_id=560386343]
@@ -23,7 +22,7 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
-texture = ExtResource("4_menu_background")
+metadata/ui_theme_texture = "background.png"
 expand_mode = 1
 stretch_mode = 6
 
