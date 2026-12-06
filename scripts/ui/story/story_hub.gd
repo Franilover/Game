@@ -49,7 +49,10 @@ func _abrir_historia(id: String) -> void:
 			if not GameState.has_method(metodo_preparar):
 				push_error("Historia '%s': falta el método de reanudación '%s'." % [id, metodo_preparar])
 				return
-			GameState.call(metodo_preparar, false)
+			var preparado: Variant = GameState.call(metodo_preparar, false)
+			if preparado is bool and not preparado:
+				push_error("Historia '%s': no se pudo preparar la reanudación." % id)
+				return
 
 	var flag_inicio := str(historia.get("flag_inicio", ""))
 	if not tiene_progreso and not flag_inicio.is_empty():
