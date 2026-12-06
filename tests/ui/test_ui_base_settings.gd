@@ -89,6 +89,9 @@ func _ejecutar() -> void:
 			_fallar("Las monedas deben estar ocultas en todos los modos de interfaz.")
 			return
 	var preview_sin_monedas := FileAccess.get_file_as_string("res://scripts/ui/base/ui_base_preview.gd")
+	if preview_sin_monedas.contains('"D"') or preview_sin_monedas.contains("Rect2(18.0, 18.0, 28.0, 28.0)"):
+		_fallar("La previsualización no debe mostrar la letra D ni el cuadro de acceso a Dones.")
+		return
 	if preview_sin_monedas.contains("mostrar_dinero") or preview_sin_monedas.contains("125"):
 		_fallar("La previsualización no debe mostrar monedas.")
 		return
