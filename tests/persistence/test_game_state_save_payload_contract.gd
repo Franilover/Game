@@ -132,6 +132,42 @@ func _run() -> void:
 		errores.append("Se aceptó equipamiento con fichas de tipo incorrecto.")
 
 
+	# El stock de edificio ejecuta recetas con el contrato de recetas_game,
+	# de forma atómica incluso si un ingrediente aparece más de una vez.
+	var stock_inicial := {"harina": 5, "leña": 2}
+	var receta_valida := {
+		"ingredientes": [
+			{"item_id": "harina", "cantidad": 2},
+			{"item_id": "harina", "cantidad": 1},
+			{"item_id": "leña", "cantidad": 1}
+		],
+		"resultado": {"item_id": "pan", "cantidad": 2}
+	}
+	var stock_calculado := GameStateScript.calcular_existencias_tras_receta(stock_inicial, receta_valida)
+	if not bool(stock_calculado.get("valida", false)):
+		errores.append("Rechazó una receta válida para existencias de edificio.")
+	else:
+		var stock_final: Dictionary = stock_calculado.get("existencias", {})
+		if int(stock_final.get("harina", 0)) != 2 or int(stock_final.get("leña", 0)) != 1 or int(stock_final.get("pan", 0)) != 2:
+			errores.append("La fabricación de edificio no consumió y produjo cantidades exactas.")
+	if stock_inicial != {"harina": 5, "leña": 2}:
+		errores.append("El cálculo de receta modificó el stock original antes de confirmarse.")
+
+	var receta_sin_materiales := {
+		"ingredientes": [{"item_id": "harina", "cantidad": 99}],
+		"resultado": {"item_id": "pan", "cantidad": 1}
+	}
+	var stock_rechazado := GameStateScript.calcular_existencias_tras_receta(stock_inicial, receta_sin_materiales)
+	if bool(stock_rechazado.get("valida", false)) or stock_rechazado.get("existencias", {}) != stock_inicial:
+		errores.append("Una receta sin materiales alteró las existencias del edificio.")
+
+	var receta_invalida := {
+		"ingredientes": [{"item_id": "", "cantidad": 1}],
+		"resultado": {"item_id": "pan", "cantidad": 1}
+	}
+	if bool(GameStateScript.calcular_existencias_tras_receta(stock_inicial, receta_invalida).get("valida", false)):
+		errores.append("Aceptó una receta con ingrediente sin item_id.")
+
 	game_state.free()
 	_finalizar(errores)
 
