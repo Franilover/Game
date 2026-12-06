@@ -75,6 +75,10 @@ func _ejecutar() -> void:
 	hud.free()
 	if not hud_correcto:
 		return
+	var settings_code := FileAccess.get_file_as_string("res://scripts/ui/menus/settings_panel.gd")
+	if not settings_code.contains("UI_BASE_SETTINGS.establecer_modo_activo(modo)") or not settings_code.contains("_aplicar_bases_ui_en_runtime()"):
+		_fallar("Cambiar el modo desde Configuración debe activar y aplicar sus reglas al runtime.")
+		return
 	var preview := PREVIEW_SCRIPT.new() as Control
 	if not is_instance_valid(preview):
 		_fallar("No se pudo instanciar la previsualización.")
