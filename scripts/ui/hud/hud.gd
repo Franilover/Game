@@ -182,7 +182,7 @@ func aplicar_base_ui() -> void:
 	if is_instance_valid(_clock_panel):
 		_clock_panel.visible = bool(perfil.get("mostrar_hora", true))
 	if is_instance_valid(_coin_button):
-		_coin_button.visible = bool(perfil.get("mostrar_dinero", true))
+		_coin_button.hide()
 	if not _ui_mostrar_dash and is_instance_valid(_dash_recharge_indicator):
 		_dash_recharge_indicator.hide()
 
