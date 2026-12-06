@@ -115,6 +115,21 @@ static func actualizar_historial_acontecimiento_diario(
 	return resultado
 
 
+## Las conversaciones que se interrumpen no cuentan como vistas del día.
+static func actualizar_vistas_diarias(
+	vistas: Dictionary,
+	clave_dia: String,
+	clave: String
+) -> Dictionary:
+	var resultado := vistas.duplicate(true)
+	if clave_dia.is_empty() or clave.is_empty():
+		return resultado
+	if str(resultado.get("dia", "")) != clave_dia:
+		resultado = {"dia": clave_dia}
+	resultado[clave] = true
+	return resultado
+
+
 static func seleccionar_reaccion_proximidad(
 	amistad: float,
 	afecto: float,
@@ -577,10 +592,11 @@ func intentar_observar_conversacion(npc_interactuado: Creature, jugador: Node2D,
 			continue
 		if jugador.global_position.distance_to(npc_a.global_position) > DISTANCIA_JUGADOR and jugador.global_position.distance_to(npc_b.global_position) > DISTANCIA_JUGADOR:
 			continue
-		_iniciar_conversacion(conversacion)
 		var tiempo := _world_atmosphere.obtener_tiempo()
-		_vistas_por_dia["dia"] = "%d:%d" % [int(tiempo.get("anio", 0)), int(tiempo.get("dia", 1))]
-		_vistas_por_dia[str(conversacion.get("clave", ""))] = true
+		var evento := conversacion.duplicate(true)
+		evento["_vista_diaria_clave"] = str(conversacion.get("clave", ""))
+		evento["_vista_diaria_dia"] = "%d:%d" % [int(tiempo.get("anio", 0)), int(tiempo.get("dia", 1))]
+		_iniciar_conversacion(evento)
 		return true
 	return false
 
@@ -1975,8 +1991,10 @@ func _buscar_conversacion(jugador: Node2D) -> void:
 			continue
 		if jugador.global_position.distance_to(local_a.global_position) > DISTANCIA_ACTIVACION_HISTORIA and jugador.global_position.distance_to(local_b.global_position) > DISTANCIA_ACTIVACION_HISTORIA:
 			continue
-		_iniciar_conversacion(conversacion_local)
-		_vistas_por_dia[clave_local] = true
+		var evento_local := conversacion_local.duplicate(true)
+		evento_local["_vista_diaria_clave"] = clave_local
+		evento_local["_vista_diaria_dia"] = clave_dia
+		_iniciar_conversacion(evento_local)
 		return
 
 	# Las cadenas narrativas principales conservan su condición de desbloqueo.
@@ -2015,8 +2033,10 @@ func _buscar_conversacion(jugador: Node2D) -> void:
 				continue
 			if jugador.global_position.distance_to(npc_a.global_position) > DISTANCIA_ACTIVACION_HISTORIA and jugador.global_position.distance_to(npc_b.global_position) > DISTANCIA_ACTIVACION_HISTORIA:
 				continue
-			_iniciar_conversacion(conversacion)
-			_vistas_por_dia[clave] = true
+			var evento_principal := conversacion.duplicate(true)
+			evento_principal["_vista_diaria_clave"] = clave
+			evento_principal["_vista_diaria_dia"] = clave_dia
+			_iniciar_conversacion(evento_principal)
 			return
 
 	_buscar_acontecimiento_diario(jugador, tiempo, clave_dia)
@@ -3146,6 +3166,14 @@ func _registrar_dinamica_social_conversacion() -> void:
 					_progreso_parejas[clave_social] = guardado[clave_social].duplicate(true)
 
 
+func _registrar_vista_diaria_pendiente() -> void:
+	var clave := str(_conversacion_activa.get("_vista_diaria_clave", "")).strip_edges()
+	var clave_dia := str(_conversacion_activa.get("_vista_diaria_dia", "")).strip_edges()
+	if clave.is_empty() or clave_dia.is_empty():
+		return
+	_vistas_por_dia = actualizar_vistas_diarias(_vistas_por_dia, clave_dia, clave)
+
+
 func _registrar_acontecimiento_diario() -> void:
 	if not _conversacion_activa.get("_acontecimiento_diario", false):
 		return
@@ -3211,8 +3239,12 @@ func _registrar_memoria_conversacional_npc() -> void:
 
 func _finalizar_conversacion(completada: bool = false) -> void:
 	if completada:
+		_registrar_vista_diaria_pendiente()
 		_registrar_memoria_conversacional_npc()
 		_registrar_acontecimiento_diario()
+	elif _conversacion_activa.get("_acontecimiento_diario", false):
+		# Una conversación diaria interrumpida puede intentarse de nuevo.
+		_vistas_por_dia.erase("acontecimiento_diario")
 	if completada and not _conversacion_activa.is_empty() and not _conversacion_activa.get("_sin_dinamica_social", false):
 		_registrar_dinamica_social_conversacion()
 		_registrar_rutina_compartida()
