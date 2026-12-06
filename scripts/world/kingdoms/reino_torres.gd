@@ -430,6 +430,23 @@ func _obtener_posicion_entrada_global(entrada: Dictionary) -> Vector2:
 	return to_global(entrada.get("pos", Vector2.ZERO))
 
 
+## Punto exterior de rutina derivado del marcador editable de la escena.
+## Mover una casa o su puerta actualiza así los destinos sin duplicar coordenadas.
+func obtener_destino_rutina_local(ubicacion_clave: String) -> Vector2:
+	var clave := ubicacion_clave.strip_edges().to_lower()
+	var entrada_id := ""
+	for id_entrada in UBICACION_RUTINA_POR_ENTRADA:
+		if str(UBICACION_RUTINA_POR_ENTRADA[id_entrada]).strip_edges().to_lower() == clave:
+			entrada_id = str(id_entrada)
+			break
+	if entrada_id.is_empty():
+		return Vector2.ZERO
+	var entrada := _obtener_entrada_por_id(entrada_id)
+	if entrada.is_empty():
+		return Vector2.ZERO
+	return to_local(_obtener_posicion_entrada_global(entrada)) + Vector2(0.0, 28.0)
+
+
 func obtener_posicion_mapa_npc(npc: Node) -> Variant:
 	if not is_instance_valid(npc):
 		return null
