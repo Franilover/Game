@@ -11,19 +11,25 @@ const GRASS := 0
 const DIRT := 1
 const FOREST := 8
 const TERRAIN_VISUAL_SCRIPT: Script = preload("res://scripts/world/render/world_terrain_visual.gd")
+const STORY_CATALOG: Script = preload("res://scripts/ui/story/story_catalog.gd")
 
 var terrain_renderer: Node
 var mapa_listo := false
 
 
 func _ready() -> void:
+	var capitulo_id := str(GameState.world_state.flags.get("omnisia_capitulo_seleccionado", "barrio_inerte"))
+	var capitulo := STORY_CATALOG.obtener_historia(capitulo_id)
+	if capitulo.is_empty() or str(capitulo.get("historia_padre", "")) != "omnisia":
+		capitulo_id = "barrio_inerte"
+		capitulo = STORY_CATALOG.obtener_historia(capitulo_id)
 	var hitos_capitulo: Array[String] = [
 		"entrada_barrio", "plaza_vieja", "calle_del_archivo", "continuacion"
 	]
 	configurar_capitulo(
-		"barrio_inerte",
-		"El barrio inerte",
-		"Avanzar por la ciudad abandonada hasta encontrar la salida del distrito.",
+		capitulo_id,
+		str(capitulo.get("nombre", "El barrio inerte")),
+		str(capitulo.get("descripcion", "Avanzar por la ciudad abandonada.")),
 		hitos_capitulo
 	)
 	hito_activado.connect(_al_activar_hito)
