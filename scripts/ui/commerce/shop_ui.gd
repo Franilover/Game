@@ -179,6 +179,7 @@ func _construir_interfaz() -> void:
 	PIXEL_UI_THEME.apply(cerrar, false)
 
 	var balance_panel := PanelContainer.new()
+	balance_panel.set_meta("ui_background_role", "button")
 	balance_panel.size_flags_horizontal = Control.SIZE_SHRINK_END
 	var fondo_balance := PIXEL_UI_THEME.button_surface_style()
 	if fondo_balance != null:
@@ -193,6 +194,7 @@ func _construir_interfaz() -> void:
 	_balance.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	balance_margen.add_child(_balance)
 	columna.add_child(balance_panel)
+	PIXEL_UI_THEME.apply(balance_panel, false)
 
 	var separador := HSeparator.new()
 	columna.add_child(separador)
