@@ -12,13 +12,16 @@ const ROSTER: Array[Dictionary] = [
 
 var _failed := false
 var _personajes_originales: Array[Dictionary] = []
+var _reinos_originales: Array[Dictionary] = []
 var _mundo_original: Dictionary = {}
 
 
 func _ready() -> void:
 	_personajes_originales = WorldData._personajes_game.duplicate(true)
+	_reinos_originales = WorldData._reinos_game.duplicate(true)
 	_mundo_original = WorldData.mundo.duplicate(true)
 	WorldData._personajes_game = []
+	WorldData._reinos_game = []
 	WorldData.mundo["personajes_game"] = []
 
 	var relaciones := RELATIONSHIPS_SCRIPT.new() as Control
@@ -32,9 +35,22 @@ func _ready() -> void:
 
 	# Simular la llegada del snapshot después de abrir ambas interfaces.
 	WorldData._personajes_game = ROSTER.duplicate(true)
+	WorldData._reinos_game = [{
+		"id": OMNISIA_ID,
+		"clave": "omnisia",
+		"propiedades": {
+			"habitantes": [{
+				"personaje_game_id": "ui-omnisia-cris",
+				"sprite_path": "res://assets/art/kingdom/Omnisia/Personajes/Cris.png"
+			}]
+		}
+	}]
 	WorldData.mundo["personajes_game"] = ROSTER.duplicate(true)
 	WorldData.mundo_actualizado.emit()
 	await get_tree().process_frame
+
+	var visual_cris := WorldData.obtener_configuracion_visual_personaje_game("ui-omnisia-cris")
+	_expect(str(visual_cris.get("sprite_path", "")).ends_with("/Cris.png"), "El resolver visual debe encontrar los habitantes por reino_game_id aunque falte reino_clave en el personaje.")
 
 	var seccion_admin := admin.find_child("Kingdom_omnisia", true, false) as Control
 	_expect(seccion_admin != null, "Admin > Aldeanos debe crear la sección Omnisia al llegar el catálogo remoto.")
@@ -55,6 +71,7 @@ func _ready() -> void:
 	admin.queue_free()
 	relaciones.queue_free()
 	WorldData._personajes_game = _personajes_originales
+	WorldData._reinos_game = _reinos_originales
 	WorldData.mundo = _mundo_original
 	if _failed:
 		get_tree().quit(1)
