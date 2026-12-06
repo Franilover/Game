@@ -24,6 +24,13 @@ func _run() -> void:
 	if bool(manager.get("_transicionando")):
 		_fail("Una transición inválida dejó bloqueado el ZoneManager.")
 		return
+	await manager.call("_cambiar_zona", "", "zona_vacia")
+	if not is_instance_valid(zona_previa) or manager.get("zona_actual") != zona_previa:
+		_fail("Una ruta vacía retiró la zona activa.")
+		return
+	if bool(manager.get("_transicionando")):
+		_fail("Una ruta vacía dejó bloqueado el ZoneManager.")
+		return
 	zona_previa.queue_free()
 	manager.set("zona_actual", null)
 	manager.set("tipo_actual", "")
