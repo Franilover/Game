@@ -1,0 +1,38 @@
+extends Node
+
+const SaveSelectorScript = preload("res://scripts/ui/menus/save_selector.gd")
+
+
+func _ready() -> void:
+	call_deferred("_run")
+
+
+func _run() -> void:
+	var errores: Array[String] = []
+	var selector := SaveSelectorScript.new() as Control
+	var casos := [
+		{"segundos": 0.0, "esperado": "Menos de 1 min"},
+		{"segundos": -30.0, "esperado": "Menos de 1 min"},
+		{"segundos": 65.0, "esperado": "1 min"},
+		{"segundos": 3660.0, "esperado": "1 h 1 min"},
+		{"segundos": 90000.0, "esperado": "1 d 1 h"}
+	]
+	for caso in casos:
+		var actual := str(selector.call("_formatear_tiempo_jugado", float(caso["segundos"])))
+		if actual != str(caso["esperado"]):
+			errores.append(
+				"Formato incorrecto para %s segundos: %s"
+				% [str(caso["segundos"]), actual]
+			)
+	selector.free()
+	_finalizar(errores)
+
+
+func _finalizar(errores: Array[String]) -> void:
+	if not errores.is_empty():
+		for error in errores:
+			push_error("SaveSelectorPresentationContract: FAIL: " + error)
+		get_tree().quit(1)
+		return
+	print("SaveSelectorPresentationContract: PASS")
+	get_tree().quit(0)
