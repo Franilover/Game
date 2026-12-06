@@ -154,19 +154,9 @@ func _construir_interfaz() -> void:
 
 func _construir_opciones_interfaz(contenedor: VBoxContainer) -> void:
 	var seccion := _crear_seccion_button(contenedor, "SettingsUIBasesPanel", 8)
-	var titulo := Label.new()
-	titulo.text = "INTERFAZ"
-	titulo.add_theme_font_size_override("font_size", 15)
-	seccion.add_child(titulo)
-
 	var fila_base := HBoxContainer.new()
 	fila_base.add_theme_constant_override("separation", 10)
 	seccion.add_child(fila_base)
-	var etiqueta_base := Label.new()
-	etiqueta_base.text = "Diseño"
-	etiqueta_base.custom_minimum_size.x = 118.0
-	etiqueta_base.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	fila_base.add_child(etiqueta_base)
 	_ui_base_selector = OptionButton.new()
 	_ui_base_selector.name = "UIBasePresetSelector"
 	_ui_base_selector.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -211,20 +201,11 @@ func _construir_opciones_interfaz(contenedor: VBoxContainer) -> void:
 		_ui_experiencia_selector.item_selected.connect(_al_seleccionar_experiencia)
 		fila_experiencia.add_child(_ui_experiencia_selector)
 
-	var preview_titulo := Label.new()
-	preview_titulo.text = "VISTA PREVIA DEL HUD"
-	preview_titulo.add_theme_font_size_override("font_size", 10)
-	seccion.add_child(preview_titulo)
 	_ui_preview = UI_BASE_PREVIEW_SCRIPT.new() as Control
 	_ui_preview.name = "UIBasePreview"
 	_ui_preview.custom_minimum_size = Vector2(0.0, 112.0)
 	_ui_preview.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	seccion.add_child(_ui_preview)
-	var nota := Label.new()
-	nota.text = "El tipo de HUD se adapta automáticamente a la zona. Minimalista solo cambia la información visible."
-	nota.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	nota.add_theme_font_size_override("font_size", 10)
-	seccion.add_child(nota)
 	_actualizar_preview_interfaz()
 
 
