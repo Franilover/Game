@@ -525,11 +525,19 @@ func intentar_intervenir_conversacion(npc_interactuado: Creature, jugador: Node2
 			otros_nombres.append(participante_nombre)
 	var otro_nombre := " y ".join(otros_nombres)
 	var nombre_visible := npc_interactuado.get_nombre_visual()
-	var respuestas: Array[Dictionary] = _crear_respuestas_intervencion(nombre)
+	var nombres_otros_visibles := PackedStringArray()
+	for participante_nombre in [npc_a_nombre, npc_b_nombre, npc_c_nombre]:
+		if participante_nombre.is_empty() or participante_nombre == nombre:
+			continue
+		var participante := _npc_por_nombre.get(participante_nombre.to_lower()) as Creature
+		if is_instance_valid(participante):
+			nombres_otros_visibles.append(participante.get_nombre_visual())
+	var otro_nombre_visible := " y ".join(nombres_otros_visibles)
+	var respuestas: Array[Dictionary] = _crear_respuestas_intervencion(nombre, otro_nombre_visible)
 	var datos_dialogo := {
 		"clave": "intervencion_social_%s_%s_%d" % [nombre, otro_nombre, int(Time.get_unix_time_from_system())],
 		"lineas": [
-			{"hablante": nombre_visible, "texto": "¡Ah, justo estábamos hablando de esto! ¿Tú qué opinas?"},
+			{"hablante": nombre_visible, "texto": "Justo estábamos terminando una idea. ¿Qué te parece lo que alcanzaste a escuchar?"},
 		],
 		"respuestas": respuestas,
 		"_iniciativa_npc": true
@@ -541,27 +549,28 @@ func intentar_intervenir_conversacion(npc_interactuado: Creature, jugador: Node2
 	return true
 
 
-func _crear_respuestas_intervencion(nombre_npc: String) -> Array[Dictionary]:
+func _crear_respuestas_intervencion(nombre_npc: String, otro_nombre: String = "") -> Array[Dictionary]:
 	var respuestas: Array[Dictionary] = []
+	var nombre := nombre_npc.strip_edges().to_lower()
 	var respuesta_interes := "Sí, es un tema que nos importa. Me alegra que te interese."
 	var respuesta_pregunta := "Lo estábamos comentando porque surgió mientras hablábamos. Podemos contarte más."
 	var respuesta_opinion := "Puede ser. Cada uno lo ve desde su experiencia, y está bien escucharlo."
 	var despedida := "Claro, no te preocupes. Ya seguiremos hablando. ¡Nos vemos!"
 
-	match nombre_npc:
+	match nombre:
 		"elian":
 			respuesta_interes = "¡Sí! A veces uno empieza hablando de una cosa y termina descubriendo otra. Me alegra que te unas."
-			respuesta_pregunta = "¡Buena pregunta! Darven y yo lo estábamos comentando porque nos pareció importante. Si quieres, luego te cuento el resto."
+			respuesta_pregunta = "Lo comentábamos porque nos pareció importante. Si quieres, te cuento cómo llegamos a ese tema."
 			respuesta_opinion = "No lo había pensado de esa manera. Está bien escuchar otra perspectiva; así la conversación se pone más interesante."
 			despedida = "¡Claro! No te preocupes, ya tendremos tiempo de conversar. ¡Nos vemos!"
 		"bruna":
 			respuesta_interes = "Es un asunto que merece atención. Si te interesa, puedes quedarte a escuchar."
-			respuesta_pregunta = "Lo mencionamos por algo que ocurrió hace poco. Prefiero explicar los detalles antes de sacar conclusiones."
+			respuesta_pregunta = "Surgió mientras hablábamos. Prefiero explicar los detalles antes de sacar conclusiones."
 			respuesta_opinion = "Puede que tengas razón. Habría que comprobarlo antes de decidir."
 			despedida = "De acuerdo. Nos vemos luego."
 		"darven":
 			respuesta_interes = "Es bueno que prestes atención. Estas cosas conviene hablarlas con calma."
-			respuesta_pregunta = "Lo comentábamos por una situación reciente. Puedo explicártela cuando terminemos aquí."
+			respuesta_pregunta = "Lo comentábamos por una situación reciente. Puedo explicarte lo que sabemos cuando terminemos aquí."
 			respuesta_opinion = "Es una posibilidad. La tendré en cuenta, aunque primero habrá que revisar los hechos."
 			despedida = "Está bien. Que tengas buen día."
 		"saira":
@@ -574,6 +583,21 @@ func _crear_respuestas_intervencion(nombre_npc: String) -> Array[Dictionary]:
 			respuesta_pregunta = "Estábamos comparando lo que sabemos con lo que todavía no hemos podido comprobar."
 			respuesta_opinion = "Es una observación válida. La anotaré como otra posibilidad, no como una conclusión."
 			despedida = "De acuerdo. Espero que podamos continuar esta conversación en otro momento."
+		"mara":
+			respuesta_interes = "Sí, claro. Si quieres, puedes quedarte un rato con nosotros."
+			respuesta_pregunta = "Estábamos hablando de algo que nos dejó pensando. Te podemos contar con calma."
+			respuesta_opinion = "Puede ser. No lo había mirado desde ese lado."
+			despedida = "Está bien. Gracias por acercarte. Nos vemos luego."
+		"ivo":
+			respuesta_interes = "Sí, quédate si quieres. Nos viene bien un rato de compañía."
+			respuesta_pregunta = "Salió el tema mientras hablábamos. No es nada urgente; te contamos."
+			respuesta_opinion = "No lo había pensado así. A veces ayuda escuchar otra forma de verlo."
+			despedida = "Ya, nos vemos después. Voy a tomarme un descanso."
+		"nima":
+			respuesta_interes = "Claro. Siempre sirve escuchar otra observación."
+			respuesta_pregunta = "Estábamos comparando lo que sabemos con lo que todavía no hemos podido comprobar."
+			respuesta_opinion = "Es una posibilidad. Habría que ver si los hechos la respaldan."
+			despedida = "De acuerdo. Seguiremos hablando en otro momento."
 
 	respuestas.append({
 		"clave": "intervencion_comentar",
