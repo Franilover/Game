@@ -14,6 +14,7 @@ var _historia_finalizada: bool = false
 
 
 func _ready() -> void:
+	_preparar_arboleda()
 	_amenaza = get_node_or_null("Amenaza")
 	_jugador = get_node_or_null("Jugador")
 	for pista_id in PISTAS:
@@ -22,6 +23,63 @@ func _ready() -> void:
 			pista.connect("activado", _al_descubrir_pista.bind(pista_id))
 	Events.notification_pushed.emit("EL BOSQUE QUE ESCUCHA · La señal se perdió hace veinte minutos. Encuentra de dónde viene.")
 	Events.notification_pushed.emit("Busca objetos extraños. V interactúa · F10 abandona la historia.")
+
+
+## Los árboles son sprites de escena, pero sus apoyos y colisiones son físicos.
+## El punto de apoyo se calcula usando el último píxel opaco del PNG para
+## evitar que el margen transparente de la textura los deje suspendidos.
+func _preparar_arboleda() -> void:
+	var arboleda := get_node_or_null("Arboleda") as Node3D
+	if not is_instance_valid(arboleda):
+		return
+
+	for nodo in arboleda.get_children():
+		if not nodo is Sprite3D:
+			continue
+		var arbol := nodo as Sprite3D
+		if not arbol.name.begins_with("Arbol") or not is_instance_valid(arbol.texture):
+			continue
+		_anclar_arbol_al_suelo(arbol)
+		_crear_colision_arbol(arboleda, arbol)
+
+
+func _anclar_arbol_al_suelo(arbol: Sprite3D) -> void:
+	var imagen := arbol.texture.get_image()
+	if imagen == null:
+		push_warning("BosqueSusurraStory: no se pudo leer la textura de " + arbol.name)
+		return
+	var rect_visible := imagen.get_used_rect()
+	if rect_visible.size.y <= 0:
+		return
+
+	var borde_inferior := float(rect_visible.position.y + rect_visible.size.y)
+	var centro_textura := float(arbol.texture.get_height()) * 0.5
+	var escala_vertical := absf(arbol.scale.y)
+	arbol.centered = true
+	arbol.position.y = (borde_inferior - centro_textura) * arbol.pixel_size * escala_vertical
+
+
+func _crear_colision_arbol(arboleda: Node3D, arbol: Sprite3D) -> void:
+	var nombre_cuerpo := arbol.name + "_Colision"
+	if arboleda.has_node(nombre_cuerpo):
+		return
+
+	var cuerpo := StaticBody3D.new()
+	cuerpo.name = nombre_cuerpo
+	cuerpo.position = Vector3(arbol.position.x, 0.0, arbol.position.z)
+	cuerpo.collision_layer = 1
+	cuerpo.collision_mask = 0
+
+	var forma := CapsuleShape3D.new()
+	forma.radius = 0.3
+	forma.height = 1.55
+
+	var colision := CollisionShape3D.new()
+	colision.name = "CollisionShape3D"
+	colision.position.y = forma.height * 0.5
+	colision.shape = forma
+	cuerpo.add_child(colision)
+	arboleda.add_child(cuerpo)
 
 
 func _process(delta: float) -> void:
