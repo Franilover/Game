@@ -225,7 +225,7 @@ func _physics_process(delta: float) -> void:
 
 func aplicar_base_ui() -> void:
 	var modo_anterior := _modo_terror
-	_modo_terror = UI_BASE_SETTINGS.obtener_modo_activo() == UI_BASE_SETTINGS.MODO_3D_TERROR
+	_modo_terror = UI_BASE_SETTINGS.obtener_modo_experiencia() == UI_BASE_SETTINGS.EXPERIENCIA_TERROR
 	if _modo_terror:
 		_dash_tiempo = 0.0
 		dash_cooldown_restante = 0.0
