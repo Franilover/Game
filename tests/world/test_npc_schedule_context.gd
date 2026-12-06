@@ -41,6 +41,17 @@ func _run() -> void:
 	if NPCConversationScript.seleccionar_reaccion_proximidad(10.0, 10.0, 0.0, "darven", true) != "sobresalto":
 		errores.append("Un dash debe conservar prioridad sobre el gesto social.")
 
+	if NPCConversationScript.seleccionar_estilo_saludo("bruna", 8.0, 0.0) != "breve":
+		errores.append("Bruna debe mantener un saludo breve incluso con vínculos cercanos.")
+	if NPCConversationScript.seleccionar_estilo_saludo("elian", 8.0, 0.0) != "doble":
+		errores.append("Elian puede corresponder con un saludo más cálido cuando existe cercanía.")
+	if NPCConversationScript.seleccionar_estilo_saludo("mara", 0.0, 0.0) != "discreto":
+		errores.append("Mara debe conservar un reconocimiento discreto cuando aún no hay confianza.")
+	if NPCConversationScript.seleccionar_estilo_saludo("narel", 0.0, 5.0) != "discreto":
+		errores.append("Narel no debe realizar un saludo expansivo sin cercanía.")
+	if NPCConversationScript.seleccionar_estilo_saludo("darven", 0.0, 5.0) != "ninguno":
+		errores.append("Una relación muy deteriorada debe poder omitir el saludo.")
+
 	var candidatos_mirada: Array[Dictionary] = [
 		{"id": "quieto", "posicion": Vector2(35.0, 0.0), "moviendo": false},
 		{"id": "lejos", "posicion": Vector2(180.0, 0.0), "moviendo": true},
