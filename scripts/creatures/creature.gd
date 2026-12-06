@@ -665,6 +665,24 @@ func establecer_modo_direcciones(cantidad_direcciones: int) -> void:
 	_usar_cuatro_direcciones = cantidad_direcciones >= 4
 	_actualizar_sprite_direccional_npc()
 
+## Orienta al habitante sin moverlo ni alterar su ruta. Se usa en saludos y
+## conversaciones ambientales cuando el NPC está detenido.
+func mirar_hacia(posicion_global: Vector2) -> void:
+	if not is_inside_tree() or not is_alive:
+		return
+	var direccion := posicion_global - global_position
+	if direccion.length_squared() <= 0.01:
+		return
+	if absf(direccion.x) > absf(direccion.y):
+		_npc_direccion_anterior = Vector2.RIGHT if direccion.x > 0.0 else Vector2.LEFT
+	else:
+		_npc_direccion_anterior = Vector2.DOWN if direccion.y > 0.0 else Vector2.UP
+	_actualizar_sprite_direccional_npc()
+
+
+func obtener_direccion_visual() -> Vector2:
+	return _npc_direccion_anterior
+
 
 func _actualizar_sprite_direccional_npc() -> void:
 	if _sprite_npc_base == null or _ataque_animando or _caminando_animando or _npc_sheet_actual != null:
