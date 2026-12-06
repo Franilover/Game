@@ -10,6 +10,7 @@ const HAND_SLOT_SCENE: PackedScene = preload("res://scenes/ui/hud/hud_hand_slot.
 const HAND_ITEM_SELECTOR_SCENE: PackedScene = preload("res://scenes/ui/hud/hud_hand_item_selector.tscn")
 const TEXTURED_PROGRESS_BAR = preload("res://scripts/ui/textured_progress_bar.gd")
 const UI_BASE_SETTINGS = preload("res://scripts/ui/base/ui_base_settings.gd")
+const DONES_TEMPORALMENTE_DESACTIVADOS := true
 
 var player: Player = null
 var world_context: WorldContext = null
@@ -1500,6 +1501,8 @@ func _al_pulsar_selector_mano(indice: int) -> void:
 
 
 func accion_controles_moviles(accion: String) -> void:
+	if DONES_TEMPORALMENTE_DESACTIVADOS and accion in ["toggle_garumi_selector", "garumi_slot_1", "garumi_slot_2", "garumi_slot_3"]:
+		return
 	match accion:
 		"abrir_selector_q":
 			_abrir_selector_mano("izquierda")
@@ -1540,6 +1543,11 @@ func _input(event: InputEvent) -> void:
 				return
 	if event is InputEventKey:
 		var hand_key := event as InputEventKey
+		if DONES_TEMPORALMENTE_DESACTIVADOS and hand_key.pressed and not hand_key.echo:
+			var codigo_dones := hand_key.physical_keycode if hand_key.physical_keycode != KEY_NONE else hand_key.keycode
+			if codigo_dones in [KEY_1, KEY_2, KEY_3, KEY_R]:
+				get_viewport().set_input_as_handled()
+				return
 		# Capturar Tab en _input para evitar que otro control consuma la entrada.
 		if hand_key.pressed and not hand_key.echo and hand_key.keycode == KEY_M and not hand_key.shift_pressed and not hand_key.ctrl_pressed:
 			var inventory_node := get_tree().get_first_node_in_group("inventory")
@@ -1807,6 +1815,8 @@ func _actualizar_layout_hud_superior() -> void:
 
 
 func _preparar_menu_garumis_movil() -> void:
+	if DONES_TEMPORALMENTE_DESACTIVADOS:
+		return
 	_garumi_mobile_menu = PanelContainer.new()
 	_garumi_mobile_menu.name = "MobileGarumiMenu"
 	_garumi_mobile_menu.visible = false
@@ -1846,6 +1856,8 @@ func _preparar_menu_garumis_movil() -> void:
 
 
 func _alternar_menu_garumis_movil() -> void:
+	if DONES_TEMPORALMENTE_DESACTIVADOS:
+		return
 	if not is_instance_valid(_garumi_mobile_menu) or _modo_historia:
 		return
 	if _garumi_mobile_menu.visible:
@@ -1900,6 +1912,8 @@ func _seleccionar_fuente_desde_menu_movil(garumi: Node) -> void:
 
 
 func _preparar_panel_garumis_vinculados() -> void:
+	if DONES_TEMPORALMENTE_DESACTIVADOS:
+		return
 	# Un único botón cuadrado, reutilizando exactamente la escena visual de Q/E.
 	_garumi_fuente_slot = HAND_SLOT_SCENE.instantiate() as Button
 	if not is_instance_valid(_garumi_fuente_slot):
@@ -2002,6 +2016,8 @@ func _procesar_hold_selector_garumi(delta: float) -> void:
 
 
 func _abrir_selector_garumi() -> void:
+	if DONES_TEMPORALMENTE_DESACTIVADOS:
+		return
 	if not is_instance_valid(_garumi_selector_panel):
 		return
 	_r_selector_abierto = true
@@ -2089,6 +2105,8 @@ func _buscar_textura_garumi(nodo: Node) -> Texture2D:
 	return null
 
 func _procesar_tecla_garumis(evento: InputEventKey) -> bool:
+	if DONES_TEMPORALMENTE_DESACTIVADOS:
+		return false
 	# 1, 2 y 3 activan dones de la fuente Garumi seleccionada.
 	for nodo_inventario in get_tree().get_nodes_in_group("inventory"):
 		if nodo_inventario is CanvasItem and (nodo_inventario as CanvasItem).visible:
