@@ -36,6 +36,7 @@ var _saltus_hud_mode: bool = false
 var _modo_presentacion_override: String = ""
 var _perfil_local_ui: Dictionary = {}
 var _ui_mostrar_dash: bool = true
+var _modo_ui_actual: String = UI_BASE_SETTINGS.MODO_2D_DIRECCIONES
 
 var mostrar_contexto_mundo: bool = false
 var _boton_hitboxes_debug: Button = null
@@ -174,6 +175,7 @@ func aplicar_base_ui() -> void:
 	var perfil: Dictionary = UI_BASE_SETTINGS.obtener_perfil(modo)
 	for clave in _perfil_local_ui:
 		perfil[clave] = _perfil_local_ui[clave]
+	_modo_ui_actual = modo
 	_ui_mostrar_dash = bool(perfil.get("mostrar_dash", true))
 	if is_instance_valid(health_bar):
 		health_bar.visible = bool(perfil.get("mostrar_vida", true))
@@ -373,13 +375,22 @@ func _crear_indicador_recarga_dash() -> void:
 	)
 	_dash_recharge_indicator.z_index = 10
 	_dash_recharge_indicator.visible = false
+	_dash_recharge_indicator.set_anchors_preset(Control.PRESET_TOP_LEFT)
+	_dash_recharge_indicator.anchor_left = 0.5
+	_dash_recharge_indicator.anchor_right = 0.5
+	_dash_recharge_indicator.anchor_top = 0.0
+	_dash_recharge_indicator.anchor_bottom = 0.0
+	_dash_recharge_indicator.offset_left = -54.0
+	_dash_recharge_indicator.offset_right = 54.0
+	_dash_recharge_indicator.offset_top = 20.0
+	_dash_recharge_indicator.offset_bottom = 32.0
 	add_child(_dash_recharge_indicator)
 
 
 func _actualizar_indicador_recarga_dash(delta: float) -> void:
 	if not is_instance_valid(_dash_recharge_indicator):
 		return
-	if not _ui_mostrar_dash:
+	if not _ui_mostrar_dash or _modo_ui_actual != UI_BASE_SETTINGS.MODO_3D_NORMAL:
 		_dash_recharge_indicator.visible = false
 		return
 	if not is_instance_valid(player) or not player.is_alive:
@@ -413,23 +424,10 @@ func _actualizar_indicador_recarga_dash(delta: float) -> void:
 	# PlayerStaminaController ya recupera la carga de forma continua durante 3 s.
 	# Mostrar su valor real evita una segunda interpolación que impedía completar la barra.
 	_dash_recharge_indicator.actualizar_progreso(actual / maximo)
-	var sprite := player.get_node_or_null("Visual/Sprite2D") as Sprite2D
-	if sprite == null or sprite.texture == null:
-		_dash_recharge_indicator.visible = false
-		return
+	# Fijo en la franja superior, a la altura de Dones y del reloj.
+	# Solo permanece visible mientras la carga está incompleta.
+	_dash_recharge_indicator.visible = recargando
 
-	# Tomar el borde superior real del sprite evita ubicar la barra según
-	# el origen físico del jugador (que suele estar a la altura de los pies).
-	var transformacion_sprite: Transform2D = sprite.get_global_transform_with_canvas()
-	var borde_superior: Vector2 = transformacion_sprite * Vector2(
-		0.0,
-		-float(sprite.texture.get_height()) * 0.5
-	)
-	# El sprite entrega coordenadas de pantalla; convertirlas al espacio local
-	# del HUD (CanvasLayer) evita que la barra termine en una esquina.
-	var transformacion_hud: Transform2D = get_global_transform_with_canvas()
-	var punto_local_hud: Vector2 = transformacion_hud.affine_inverse() * borde_superior
-	_dash_recharge_indicator.position = punto_local_hud + Vector2(-80.0, -4.0)
 
 
 func _preparar_aviso_evento_comunitario() -> void:
