@@ -128,6 +128,13 @@ static func button_fallback_style() -> StyleBoxFlat:
 	return _button_fallback
 
 
+static func theme_texture(file_name: String) -> Texture2D:
+	var ruta := _texture_path(file_name)
+	if ruta.is_empty():
+		return null
+	return SHARED_ASSET_LIBRARY.textura(ruta)
+
+
 static func _texture_style(file_name: String, margins: int = 8) -> StyleBoxTexture:
 	var ruta := _texture_path(file_name)
 	if ruta.is_empty():
@@ -137,7 +144,7 @@ static func _texture_style(file_name: String, margins: int = 8) -> StyleBoxTextu
 	if cache is StyleBoxTexture and is_instance_valid(cache):
 		return cache as StyleBoxTexture
 
-	var texture: Texture2D = SHARED_ASSET_LIBRARY.textura(ruta)
+	var texture: Texture2D = theme_texture(file_name)
 	if texture == null:
 		return null
 	var style := StyleBoxTexture.new()
