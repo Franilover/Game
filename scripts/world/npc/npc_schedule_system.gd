@@ -1438,7 +1438,7 @@ func _resolver_destino_rutina_local_actual(
 
 
 ## Devuelve los sprites de mobiliario cuyo nombre coincide con los tokens dados.
-## Mantiene el orden de los hijos para conservar la prioridad visual existente.
+## Prioriza el orden de los tokens y conserva el orden de hijos dentro de cada tipo.
 static func _obtener_muebles_por_tokens(contenedor: Node, tokens: Array) -> Array[Sprite2D]:
 	var encontrados: Array[Sprite2D] = []
 	if not is_instance_valid(contenedor) or tokens.is_empty():
