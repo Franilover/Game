@@ -140,12 +140,12 @@ func actualizar_lista() -> void:
 
 func _crear_fila_partida(partida: Dictionary) -> void:
 	var partida_id := str(partida.get("id", ""))
-	var ficha := Button.new()
+	# La fila es una superficie visual; las acciones quedan en botones
+	# independientes para evitar botones interactivos anidados.
+	var ficha := PanelContainer.new()
 	ficha.name = "SaveSlotButton"
-	ficha.text = ""
 	ficha.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	ficha.custom_minimum_size = Vector2(0, 68)
-	ficha.pressed.connect(_jugar_partida.bind(partida_id))
 
 	var margin := MarginContainer.new()
 	margin.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
