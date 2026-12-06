@@ -407,7 +407,10 @@ func _probar_animacion_lateral_saltus() -> bool:
 		visual.queue_free()
 		return false
 	var primer_cuadro := sprite.region_rect.position.x
-	controlador.actualizar_presentacion_plataforma(0.13, -1.0, true)
+	var frame_inicial := int(controlador.get("_walk_front_frame"))
+	controlador.actualizar_presentacion_plataforma(0.20, -1.0, true)
+	var frame_final := int(controlador.get("_walk_front_frame"))
+	print("SaltusAnimationProbe: x=", primer_cuadro, "→", sprite.region_rect.position.x, " frame=", frame_inicial, "→", frame_final, " timer=", controlador.get("_walk_front_timer"), " texture_size=", sprite.texture.get_size())
 	var avanzo := sprite.region_rect.position.x != primer_cuadro
 	controlador.actualizar_presentacion_plataforma(0.0, 0.0, false)
 	var detuvo := not sprite.region_enabled
