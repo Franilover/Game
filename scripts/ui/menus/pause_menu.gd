@@ -44,7 +44,9 @@ func _ready() -> void:
 	mundo_button.visible = false
 	configuracion_button.disabled = false
 	PIXEL_UI_THEME.apply(self)
-	MENU_LAYOUT.vigilar_panel_centrado($Panel, 16.0)
+	MENU_LAYOUT.vigilar_panel_centrado($Panel, 12.0)
+	get_viewport().size_changed.connect(_adaptar_panel_a_pantalla)
+	_adaptar_panel_a_pantalla()
 
 
 func _input(event: InputEvent) -> void:
@@ -159,3 +161,23 @@ func _volver_al_menu() -> void:
 	# Todos los cambios de escena pasan por el gestor central para evitar
 	# competir con una transición que ya esté en curso.
 	SceneManager.go_to(START_MENU_PATH)
+
+
+func _adaptar_panel_a_pantalla() -> void:
+	if not is_instance_valid($Panel):
+		return
+	var viewport_size := get_viewport_rect().size
+	if viewport_size.x <= 0.0 or viewport_size.y <= 0.0:
+		return
+	var ancho := minf(380.0, viewport_size.x - 24.0)
+	var alto := minf(380.0, viewport_size.y - 24.0)
+	$Panel.offset_left = -ancho * 0.5
+	$Panel.offset_right = ancho * 0.5
+	$Panel.offset_top = -alto * 0.5
+	$Panel.offset_bottom = alto * 0.5
+	var margen := 16 if viewport_size.x < 600.0 else 28
+	$Panel/Margin.add_theme_constant_override("margin_left", margen)
+	$Panel/Margin.add_theme_constant_override("margin_right", margen)
+	$Panel/Margin.add_theme_constant_override("margin_top", 18 if viewport_size.y < 500.0 else 26)
+	$Panel/Margin.add_theme_constant_override("margin_bottom", 18 if viewport_size.y < 500.0 else 26)
+	MENU_LAYOUT.vigilar_panel_centrado($Panel, 12.0)
