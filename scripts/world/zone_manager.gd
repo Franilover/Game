@@ -992,7 +992,7 @@ func _cambiar_zona(path: String, tipo: String) -> void:
 
 	var ruta_destino := path.strip_edges()
 	if ruta_destino.is_empty() or not ResourceLoader.exists(ruta_destino):
-		push_error("ZoneManager: la escena de destino no existe: '%s'." % ruta_destino)
+		push_warning("ZoneManager: se rechazó una escena de destino inexistente: '%s'." % ruta_destino)
 		return
 
 	_transicionando = true
