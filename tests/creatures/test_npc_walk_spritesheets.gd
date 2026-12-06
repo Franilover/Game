@@ -22,8 +22,34 @@ func _ready() -> void:
 
 	if CREATURE_SCRIPT.obtener_ruta_spritesheet_npc("PersonajeSinAnimacion", "left") != "":
 		errores.append("Un personaje sin spritesheet debe conservar la ruta vacía para usar su sprite fijo.")
-	if CREATURE_SCRIPT.obtener_ruta_spritesheet_npc("Bruna", "right") != "":
-		errores.append("La derecha debe reutilizar el sheet izquierdo mediante espejo, no exigir arte duplicado.")
+
+	# Prueba de ejecución real del animador: no basta con que el PNG exista.
+	var npc: Creature = CREATURE_SCRIPT.new() as Creature
+	var sprite := Sprite2D.new()
+	sprite.name = "Sprite2D"
+	npc.add_child(sprite)
+	npc.call("_cargar_spritesheets_caminata_npc", "Bruna")
+	npc.velocity = Vector2.LEFT * 20.0
+	npc.call("_actualizar_animacion_caminando_npc", 0.2)
+	var hoja_izquierda := load(CREATURE_SCRIPT.obtener_ruta_spritesheet_npc("Bruna", "left")) as Texture2D
+	if sprite.texture != hoja_izquierda:
+		errores.append("El NPC debe cambiar al spritesheet al comenzar a caminar.")
+	if sprite.hframes * sprite.vframes < 2:
+		errores.append("El NPC debe configurar varios cuadros de animación.")
+	if sprite.frame == 0:
+		errores.append("El cuadro de caminata debe avanzar con el tiempo.")
+
+	npc.velocity = Vector2.RIGHT * 20.0
+	npc.call("_actualizar_animacion_caminando_npc", 0.2)
+	if sprite.texture != hoja_izquierda or not sprite.flip_h:
+		errores.append("La caminata derecha debe reutilizar y espejar la hoja izquierda.")
+
+	npc.velocity = Vector2.ZERO
+	npc.call("_actualizar_animacion_caminando_npc", 0.1)
+	if sprite.hframes != 1 or sprite.vframes != 1 or sprite.texture == hoja_izquierda:
+		errores.append("Al detenerse debe restaurar la textura estática y sus cuadros.")
+
+	npc.free()
 
 	if errores.is_empty():
 		print("NPCWalkSpritesheets: PASS")
