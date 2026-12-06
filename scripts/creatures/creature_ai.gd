@@ -695,6 +695,11 @@ func _procesar_persiguiendo() -> void:
 
 	criatura.establecer_direccion_movimiento(direccion)
 
+	if perfil == Perfil.ZLISH and criatura != null and bool(criatura.get_meta("invasion_evento_activo", false)) and distancia <= _obtener_distancia_contacto():
+		# Durante una incursión el Zlish se acerca, se adhiere brevemente y roba comida;
+		# no entra en el estado de ataque ni aplica daño.
+		_cambiar_estado(Estado.ADHERIDO)
+		return
 	if (respuesta == "atacar" or (respuesta == "perseguir" and not seguimiento_ecologico)) and distancia <= _obtener_distancia_contacto():
 		_cambiar_estado(Estado.ATACANDO)
 
@@ -1341,7 +1346,7 @@ func _obtener_respuesta_para_objetivo(candidato: Node2D) -> String:
 			return "atacar"
 
 		Perfil.ZLISH:
-			return "huir"
+			return "perseguir" if criatura != null and bool(criatura.get_meta("invasion_evento_activo", false)) else "huir"
 
 		Perfil.FLAXIS:
 			return "atacar"
