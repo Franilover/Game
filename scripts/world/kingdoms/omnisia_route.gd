@@ -17,7 +17,19 @@ var mapa_listo := false
 
 
 func _ready() -> void:
+	configurar_capitulo(
+		"barrio_inerte",
+		"El barrio inerte",
+		"Avanzar por la ciudad abandonada hasta encontrar la salida del distrito.",
+		["entrada_barrio", "plaza_vieja", "calle_del_archivo", "continuacion"]
+	)
+	hito_activado.connect(_al_activar_hito)
 	construir_ruta()
+
+
+func _al_activar_hito(identificador: String) -> void:
+	if identificador == "continuacion":
+		completar_capitulo()
 
 
 func construir_ruta() -> void:
@@ -92,11 +104,11 @@ func _construir_barrio_abandonado() -> void:
 	crear_poste_apagado("Farol_Apagado_01", Vector2(540, 45))
 	crear_poste_apagado("Farol_Apagado_02", Vector2(1080, -45))
 
-	# Hitos para el sistema de capítulos y futuras escenas de diálogo.
-	crear_marcador_historia("PuntoEntradaBarrio", Vector2(160, 0))
-	crear_marcador_historia("PlazaVieja", Vector2(1120, 0))
-	crear_marcador_historia("CalleDelArchivo", Vector2(1280, 0))
-	crear_marcador_historia("ContinuacionCapitulo", Vector2(1856, 0))
+	# Activadores persistentes: se registran al cruzar los puntos del recorrido.
+	crear_hito_area("entrada_barrio", Vector2(160, 0), Vector2(112, 144))
+	crear_hito_area("plaza_vieja", Vector2(1120, 0), Vector2(160, 192))
+	crear_hito_area("calle_del_archivo", Vector2(1280, 0), Vector2(128, 160))
+	crear_hito_area("continuacion", Vector2(1856, 0), Vector2(112, 144))
 
 
 func _pintar_rect(inicio: Vector2i, fin: Vector2i, zona: int, bioma: String) -> void:
