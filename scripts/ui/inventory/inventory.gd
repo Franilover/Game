@@ -348,9 +348,11 @@ func _ready() -> void:
 	_limpiar_informacion()
 	PIXEL_UI_THEME.apply(self, false)
 	_aplicar_fondos_inventario()
-	# La ventana conserva su escala de diseño, pero se reduce al cambiar la
-	# resolución para no quedar recortada por los bordes del viewport.
-	MENU_LAYOUT.vigilar_panel_centrado($Window, 14.0)
+	# En pantallas táctiles priorizamos objetivos de toque legibles antes que
+	# conservar la escala ornamental de escritorio.
+	if not get_viewport().size_changed.is_connected(_configurar_layout_inventario):
+		get_viewport().size_changed.connect(_configurar_layout_inventario)
+	_configurar_layout_inventario()
 
 
 
@@ -1950,3 +1952,49 @@ func _emitir_objeto_activo() -> void:
 	active_item_changed.emit(
 		obtener_objeto_activo()
 	)
+
+func _configurar_layout_inventario() -> void:
+	if not is_instance_valid($Window):
+		return
+	var viewport_size := get_viewport_rect().size
+	if viewport_size.x <= 0.0 or viewport_size.y <= 0.0:
+		return
+	var tactil := DisplayServer.is_touchscreen_available() or viewport_size.x < 760.0
+	var ventana := $Window as Control
+	var barra := $Window/Margin/Column/TabButtons as HBoxContainer
+	var botones := [
+		$Window/Margin/Column/TabButtons/Inventario,
+		$Window/Margin/Column/TabButtons/Crafteo,
+		$Window/Margin/Column/TabButtons/Mapa,
+		$Window/Margin/Column/TabButtons/Relaciones,
+		$Window/Margin/Column/TabButtons/Admin,
+		$Window/Margin/Column/TabButtons/Notas,
+		$Window/Margin/Column/TabButtons/CloseButton
+	]
+	if tactil:
+		# La escena se diseñó con escala 1.5 para escritorio. En móvil se
+		# parte de escala natural para evitar reducir todavía más los botones.
+		ventana.set_meta("menu_base_scale", Vector2.ONE)
+		ventana.scale = Vector2.ONE
+		barra.add_theme_constant_override("separation", 3)
+		for nodo in botones:
+			var boton := nodo as Button
+			if not is_instance_valid(boton):
+				continue
+			boton.custom_minimum_size.y = 38.0
+			boton.add_theme_font_size_override("font_size", 12)
+		$Window/Margin.add_theme_constant_override("margin_left", 8)
+		$Window/Margin.add_theme_constant_override("margin_right", 8)
+		$Window/Margin.add_theme_constant_override("margin_top", 6)
+		$Window/Margin.add_theme_constant_override("margin_bottom", 6)
+	else:
+		ventana.set_meta("menu_base_scale", Vector2(1.5, 1.5))
+		ventana.scale = Vector2(1.5, 1.5)
+		barra.add_theme_constant_override("separation", 2)
+		for nodo in botones:
+			var boton := nodo as Button
+			if not is_instance_valid(boton):
+				continue
+			boton.custom_minimum_size.y = 26.0
+			boton.add_theme_font_size_override("font_size", 11)
+	MENU_LAYOUT.vigilar_panel_centrado(ventana, 10.0)
