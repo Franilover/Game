@@ -69,6 +69,20 @@ func _ejecutar() -> void:
 		return
 	preview.configurar(UI_BASE_SETTINGS.MODO_2D_DIRECCIONES, UI_BASE_SETTINGS.BASE_ORIGINAL)
 	preview.free()
+	var dash_code := FileAccess.get_file_as_string("res://scripts/ui/hud/hud.gd")
+	if not dash_code.contains("_modo_ui_actual != UI_BASE_SETTINGS.MODO_3D_NORMAL"):
+		_fallar("La recarga de dash debe limitarse al modo 3D.")
+		return
+	if not dash_code.contains("offset_top = 20.0") or not dash_code.contains("offset_bottom = 32.0"):
+		_fallar("La barra de dash debe ocupar la franja superior fija.")
+		return
+	if dash_code.contains("get_global_transform_with_canvas()"):
+		_fallar("La barra de dash no debe seguir al sprite del jugador.")
+		return
+	var preview_code := FileAccess.get_file_as_string("res://scripts/ui/base/ui_base_preview.gd")
+	if preview_code.contains("Rect2(248.0, 137.0, 54.0, 18.0)"):
+		_fallar("La previsualización no debe mostrar el dash en la esquina inferior.")
+		return
 	print("UIBaseSettingsContract: PASS")
 	get_tree().quit(0)
 
