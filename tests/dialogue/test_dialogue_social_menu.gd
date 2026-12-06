@@ -17,6 +17,38 @@ func _ready() -> void:
 func _run() -> void:
 	var errores: Array[String] = []
 
+	# Un acontecimiento ambiental sólo se consume después de completar el diálogo.
+	var diario_inicial := {
+		"ultimo_dia": "2:4",
+		"ultimo_evento": "evento_anterior",
+		"historial": [{"dia": "2:4", "clave": "evento_anterior"}]
+	}
+	var diario_interrumpido := NPCConversationSystemScript.actualizar_historial_acontecimiento_diario(
+		diario_inicial, "", "evento_nuevo"
+	)
+	if diario_interrumpido != diario_inicial:
+		errores.append("Un acontecimiento sin fecha válida no debe alterar el historial.")
+	var diario_completado := NPCConversationSystemScript.actualizar_historial_acontecimiento_diario(
+		diario_inicial, "2:5", "bruna_darven_cartel"
+	)
+	if str(diario_completado.get("ultimo_evento", "")) != "bruna_darven_cartel":
+		errores.append("Un acontecimiento completado debe quedar registrado.")
+	if (diario_completado.get("historial", []) as Array).size() != 2:
+		errores.append("El acontecimiento completado debe añadirse al historial sin borrar el anterior.")
+	var diario_duplicado := NPCConversationSystemScript.actualizar_historial_acontecimiento_diario(
+		diario_completado, "2:5", "otro_evento"
+	)
+	if str(diario_duplicado.get("ultimo_evento", "")) != "bruna_darven_cartel":
+		errores.append("El mismo día no debe reemplazar un acontecimiento ya completado.")
+	var historial_largo: Array = []
+	for indice in range(14):
+		historial_largo.append({"dia": "2:%d" % indice, "clave": "evento_%d" % indice})
+	var diario_limitado := NPCConversationSystemScript.actualizar_historial_acontecimiento_diario(
+		{"historial": historial_largo}, "3:1", "evento_final"
+	)
+	if (diario_limitado.get("historial", []) as Array).size() != 12:
+		errores.append("El historial diario debe conservar su límite de doce acontecimientos.")
+
 	var texto_base_personalidad := DialoguePersonalityResolverScript.resolver_texto_por_personalidad(
 		null,
 		"Texto base",
