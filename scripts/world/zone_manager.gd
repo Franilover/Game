@@ -890,6 +890,12 @@ func volver_aventura_admin() -> bool:
 	await _cambiar_zona(ruta, tipo)
 	if tipo_actual != tipo or not is_instance_valid(zona_actual):
 		return false
+	# En Mundo Abierto/Bosque, zona_cambiada se emite antes de que el primer
+	# chunk y el runtime del jugador estén listos. Esperar evita restaurar una
+	# posición sobre una escena que todavía está inicializándose.
+	if not await _esperar_zona_lista_para_jugador(tipo):
+		push_warning("ZoneManager: el retorno Admin agotó la espera de preparación de la zona '%s'." % tipo)
+		return false
 
 	# Los lanzamientos desde Admin son pruebas temporales: no deben dejar una
 	# expedición marcada como activa al volver a la partida original.
@@ -908,6 +914,21 @@ func volver_aventura_admin() -> bool:
 	_sincronizar_camara_jugador_principal()
 	cancelar_retorno_aventura_admin()
 	return true
+
+func _esperar_zona_lista_para_jugador(tipo_esperado: String) -> bool:
+	for _intento in range(600):
+		if tipo_actual != tipo_esperado or not is_instance_valid(zona_actual):
+			return false
+		if _transicionando:
+			await get_tree().process_frame
+			continue
+		var world_generator := obtener_world_generator()
+		if is_instance_valid(world_generator) and not world_generator.is_world_ready():
+			await get_tree().process_frame
+			continue
+		return true
+	return false
+
 
 func obtener_tipo_actual() -> String:
 	return tipo_actual
