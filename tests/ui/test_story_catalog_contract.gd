@@ -50,7 +50,7 @@ func _run() -> void:
 		_fallar("Un flag inexistente no debe marcar una historia como completada.")
 		return
 
-	var copia := STORY_CATALOG.obtener_historia("reserva_carmesi")
+	var copia: Dictionary = STORY_CATALOG.obtener_historia("reserva_carmesi")
 	copia["nombre"] = "Nombre alterado"
 	if str(STORY_CATALOG.obtener_historia("reserva_carmesi").get("nombre", "")) == "Nombre alterado":
 		_fallar("Modificar una definición obtenida alteró el catálogo original.")
