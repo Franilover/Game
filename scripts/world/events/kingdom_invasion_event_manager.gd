@@ -98,6 +98,9 @@ func _process(delta: float) -> void:
 	if _tiempo_revision < INTERVALO_REVISION:
 		return
 	_tiempo_revision = 0.0
+	if _evento_activo and not _es_torres():
+		finalizar_invasion("La zona cambió durante la invasión.")
+		return
 	if not _calendario_disponible():
 		return
 	var minuto_actual := _obtener_minuto_mundo()
@@ -274,8 +277,8 @@ func _obtener_punto_entrada() -> Vector2:
 		var entrada := entrada_variant as Dictionary
 		if str(entrada.get("id", "")) != "registro":
 			continue
-		if reino.has_method("obtener_posicion_entrada_global"):
-			var posicion: Variant = reino.call("obtener_posicion_entrada_global", entrada)
+		if reino.has_method("_obtener_posicion_entrada_global"):
+			var posicion: Variant = reino.call("_obtener_posicion_entrada_global", entrada)
 			if posicion is Vector2:
 				return posicion + Vector2(96.0, 0.0)
 	return Vector2.INF
