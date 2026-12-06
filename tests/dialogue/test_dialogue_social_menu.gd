@@ -83,6 +83,32 @@ func _run() -> void:
 	if int(rutina_siguiente.get("veces_realizada", 0)) != 4 or int(rutina_siguiente.get("proximo_dia", 0)) != 25:
 		errores.append("Una rutina repetida debe respetar su intervalo y acumular sólo una realización.")
 
+	# Las reuniones nocturnas sólo se incorporan al historial al completarse.
+	var reuniones_iniciales := {
+		"ultimo_dia": "5:2",
+		"ultimo_evento": "reunion_anterior",
+		"historial": [{"dia": "5:2", "clave": "reunion_anterior"}],
+		"eventos_dia": {"dia": "5:2", "claves": ["reunion_anterior"], "parejas": ["elian|bruna"]}
+	}
+	var reuniones_interrumpidas := NPCConversationSystemScript.actualizar_registro_reunion_castillo(
+		reuniones_iniciales, "", "reunion_nueva", ["bruna|darven"]
+	)
+	if reuniones_interrumpidas != reuniones_iniciales:
+		errores.append("Una reunión sin día válido no debe alterar el historial.")
+	var reuniones_completadas := NPCConversationSystemScript.actualizar_registro_reunion_castillo(
+		reuniones_iniciales, "5:3", "reunion_nueva", ["bruna|darven", "bruna|narel"]
+	)
+	var eventos_reunion: Dictionary = reuniones_completadas.get("eventos_dia", {})
+	if str(eventos_reunion.get("dia", "")) != "5:3" or not (eventos_reunion.get("claves", []) as Array).has("reunion_nueva"):
+		errores.append("Una reunión completada debe quedar registrada en el día correcto.")
+	if (eventos_reunion.get("parejas", []) as Array).size() != 2:
+		errores.append("Una reunión grupal debe registrar todos sus vínculos sin duplicarlos.")
+	var reuniones_duplicadas := NPCConversationSystemScript.actualizar_registro_reunion_castillo(
+		reuniones_completadas, "5:3", "reunion_nueva", ["bruna|darven"]
+	)
+	if (reuniones_duplicadas.get("historial", []) as Array).size() != (reuniones_completadas.get("historial", []) as Array).size():
+		errores.append("Reintentar el registro no debe duplicar una reunión completada.")
+
 	var texto_base_personalidad := DialoguePersonalityResolverScript.resolver_texto_por_personalidad(
 		null,
 		"Texto base",
