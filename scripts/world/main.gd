@@ -692,6 +692,12 @@ func _actualizar_limites_camara_zona(tipo: String) -> void:
 		_camera.limit_top = -1760
 		_camera.limit_bottom = 1760
 		_camera.limit_enabled = true
+	elif tipo == "historia:omnisia":
+		_camera.limit_left = 0
+		_camera.limit_right = 2848
+		_camera.limit_top = -608
+		_camera.limit_bottom = 608
+		_camera.limit_enabled = true
 	else:
 		_camera.limit_enabled = false
 
@@ -815,10 +821,10 @@ func _inicializar_runtime_de_zona() -> void:
 				var zona_hogar: Node = _zone_manager.obtener_zona_actual()
 				var spawn_hogar: Node2D = zona_hogar.get_node_or_null("PlayerSpawn") as Node2D if is_instance_valid(zona_hogar) else null
 				_player.global_position = spawn_hogar.global_position if is_instance_valid(spawn_hogar) else Vector2(0, 180)
-	elif tipo_zona_actual == "historia:reserva_carmesi":
-		var zona_reserva: Node = _zone_manager.obtener_zona_actual()
-		var spawn_reserva: Node2D = zona_reserva.get_node_or_null("PlayerSpawn") as Node2D if is_instance_valid(zona_reserva) else null
-		var spawn_historia := spawn_reserva.global_position if is_instance_valid(spawn_reserva) else Vector2.ZERO
+	elif tipo_zona_actual == "historia:reserva_carmesi" or tipo_zona_actual == "historia:omnisia":
+		var zona_historia: Node = _zone_manager.obtener_zona_actual()
+		var spawn_historia_nodo: Node2D = zona_historia.get_node_or_null("PlayerSpawn") as Node2D if is_instance_valid(zona_historia) else null
+		var spawn_historia := spawn_historia_nodo.global_position if is_instance_valid(spawn_historia_nodo) else Vector2.ZERO
 		_player.global_position = ZONE_MANAGER_SCRIPT.resolver_posicion_reanudacion(
 			tipo_zona_actual,
 			str(GameState.world_state.flags.get("zona_actual_tipo", "")),
