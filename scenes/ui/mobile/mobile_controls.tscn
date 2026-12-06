@@ -108,12 +108,6 @@ layout_mode = 0
 mouse_filter = 0
 text = "Misiones"
 
-[node name="Garumis" type="Button" parent="Actions"]
-custom_minimum_size = Vector2(48, 48)
-layout_mode = 0
-mouse_filter = 0
-text = "Garumis"
-
 [node name="Meditate" type="Button" parent="Actions"]
 custom_minimum_size = Vector2(48, 48)
 layout_mode = 0
