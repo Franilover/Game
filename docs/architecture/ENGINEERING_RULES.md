@@ -279,3 +279,12 @@ Las pruebas, plantillas y documentación respaldan la calidad del juego; no sust
 5. No modificar `story_hub.gd` para añadir la historia. Si requiere un flujo nuevo, primero definir un contrato reutilizable en el sistema responsable.
 
 El catálogo no almacena progreso ni reemplaza los repositorios de guardado. Solo declara cómo encontrar la escena y consultar/preparar el estado que ya posee el sistema responsable.
+
+## 19. Experiencias 3D en primera persona
+
+- Toda experiencia 3D que se integre temporalmente sobre Main reutiliza `FirstPersonExplorationSession`; no cambia la escena principal ni duplica el jugador, inventario o estado.
+- La escena declara un nodo `Jugador` que usa `FirstPerson3DController` y contiene `Camera3D` como hija directa. El contrato se valida antes de ocultar o suspender la zona 2D.
+- El controlador compartido conserva movimiento, escalada, dash, manos e interacción. Una experiencia puede añadir reglas y escenas propias, pero no reemplazar el controlador para resolver una variación de contenido.
+- Al salir, la sesión restaura la visibilidad y el procesamiento previo, emite `sesion_finalizada` y libera su instancia cuando no debe cambiar al hub de historias. ZoneManager limpia la referencia al recibir la señal; esto permite iniciar otra experiencia en la misma partida.
+- Los marcadores de proximidad se registran en el grupo `marcador_hud`. El HUD consulta el grupo y limita los marcadores a la escena activa; no debe recorrer manualmente todo el árbol en cada refresco.
+- Los contratos automatizados son `tests/world/test_first_person_experience_contract.tscn` y `tests/world/test_first_person_hud_marker_contract.tscn`. Cualquier cambio de estructura de escena o ciclo de sesión debe actualizar estas pruebas.
