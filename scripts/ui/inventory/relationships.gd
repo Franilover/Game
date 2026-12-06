@@ -512,7 +512,7 @@ func _cargar_retrato_cara(asset_key: String, nombre: String, reino: String = "")
 	var reino_personaje := reino.to_lower()
 	if reino_personaje.is_empty():
 		reino_personaje = "froslia" if get_tree().get_first_node_in_group("froslia_reino") != null else "torres"
-	var directorio := "Froslia/Personajes/Heads/" if reino_personaje == "froslia" else ("Omnisia/Personajes/" if reino_personaje == "omnisia" else "Torres/Personajes/heads/")
+	var directorio := "Froslia/Personajes/Heads/" if reino_personaje == "froslia" else ("Omnisia/Personajes/heads/" if reino_personaje == "omnisia" else "Torres/Personajes/heads/")
 	for clave in claves:
 		var ruta := "res://assets/art/kingdom/" + directorio + clave + ".png"
 		if ResourceLoader.exists(ruta):
