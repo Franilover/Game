@@ -73,7 +73,6 @@ var _arrastre_indice: int = -1
 var _arrastre_datos: Dictionary = {}
 var _abierto: bool = false
 var _modo_historia: bool = false
-var _admin_mode_habilitado: bool = false
 var _player: Player = null
 var _world_items: GarliaWorldItems = null
 var _dones_system: DonesSystemService = null
@@ -341,7 +340,6 @@ func _ready() -> void:
 		inventory_controller.mano_objeto_cambiado.connect(_al_cambio_mano_desde_controlador)
 
 	_inicializar_items()
-	call_deferred("_conectar_consola_admin")
 	_inicializar_hotbar()
 	_crear_slots()
 	_crear_slots_equipamiento()
@@ -351,6 +349,8 @@ func _ready() -> void:
 	equip_button.pressed.connect(_al_equipar_seleccionado)
 	place_button.pressed.connect(_al_colocar_seleccionado)
 	_inicializar_navegacion_tabs()
+	_conectar_estado_auth_admin()
+	_actualizar_admin_tab()
 	_cargar_notas_historia()
 	_limpiar_informacion()
 	PIXEL_UI_THEME.apply(self, false)
@@ -622,7 +622,7 @@ func _unhandled_input(event: InputEvent) -> void:
 func establecer_modo_historia(activo: bool) -> void:
 	_modo_historia = activo
 	var botones := $Window/Margin/Column/TabButtons
-	for nombre in ["Crafteo", "Mapa", "Relaciones", "Admin"]:
+	for nombre in ["Crafteo", "Mapa", "Relaciones"]:
 		var boton := botones.get_node_or_null(nombre) as Button
 		if is_instance_valid(boton):
 			boton.visible = not activo
@@ -652,19 +652,14 @@ func _guardar_notas_historia() -> void:
 	GameState.world_state.flags["historia_notas"] = _notas_texto.text
 
 
-func _conectar_consola_admin() -> void:
-	var consola := get_tree().get_first_node_in_group("admin_console")
-	if not is_instance_valid(consola) or not consola.has_signal("admin_mode_activated"):
-		return
-	var callback := Callable(self, "_al_activar_modo_admin")
-	if not consola.is_connected("admin_mode_activated", callback):
-		consola.connect("admin_mode_activated", callback)
+func _conectar_estado_auth_admin() -> void:
+	var callback := Callable(self, "_al_estado_auth_admin_cambiado")
+	for nombre_senal in ["login_succeeded", "session_restored", "session_restore_finished", "logged_out"]:
+		if GarliaAuth.has_signal(nombre_senal) and not GarliaAuth.is_connected(nombre_senal, callback):
+			GarliaAuth.connect(nombre_senal, callback)
 
 
-func _al_activar_modo_admin() -> void:
-	if not GarliaAuth.es_admin():
-		return
-	_admin_mode_habilitado = true
+func _al_estado_auth_admin_cambiado(_perfil: Dictionary = {}) -> void:
 	_actualizar_admin_tab()
 
 
@@ -672,7 +667,7 @@ func _actualizar_admin_tab() -> void:
 	var boton_admin: Button = $Window/Margin/Column/TabButtons/Admin
 	var admin_tab := get_node_or_null("Window/Margin/Column/Tabs/Admin") as AdminInventory
 	var jugador := _player
-	var mostrar: bool = _admin_mode_habilitado and GarliaAuth.es_admin()
+	var mostrar: bool = GarliaAuth.es_admin()
 	if not is_instance_valid(admin_tab):
 		boton_admin.visible = mostrar
 		push_warning("Inventario: no se encontró la pestaña Admin; se omite su actualización.")
