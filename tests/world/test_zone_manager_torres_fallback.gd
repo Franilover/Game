@@ -9,6 +9,19 @@ func _ready() -> void:
 
 
 func _run() -> void:
+	if not ZONE_MANAGER_SCRIPT.calcular_puede_volver_aventura_admin(true, true, false, "reino_torres", "reino_torres", true):
+		_fail("Una sesión 3D superpuesta no permitió regresar al origen admin.")
+		return
+	if ZONE_MANAGER_SCRIPT.calcular_puede_volver_aventura_admin(true, true, false, "reino_torres", "reino_torres", false):
+		_fail("Un viaje que no cambió de zona ni abrió sesión 3D habilitó un retorno falso.")
+		return
+	if ZONE_MANAGER_SCRIPT.calcular_puede_volver_aventura_admin(false, true, false, "reino:froslia", "reino_torres", false):
+		_fail("Una cuenta sin rol Admin pudo regresar mediante el flujo administrativo.")
+		return
+	if ZONE_MANAGER_SCRIPT.calcular_puede_volver_aventura_admin(true, true, true, "reino:froslia", "reino_torres", false):
+		_fail("El retorno administrativo se habilitó durante otra transición.")
+		return
+
 	var manager := ZONE_MANAGER_SCRIPT.new() as Node2D
 	add_child(manager)
 
