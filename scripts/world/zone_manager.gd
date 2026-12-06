@@ -801,11 +801,59 @@ func cancelar_retorno_aventura_admin() -> void:
 	_retorno_aventura_admin_path = ""
 	_retorno_aventura_admin_tipo = ""
 
+static func calcular_puede_volver_aventura_admin(
+	es_admin: bool,
+	retorno_activo: bool,
+	transicionando: bool,
+	tipo_actual: String,
+	tipo_origen: String,
+	sesion_3d_activa: bool
+) -> bool:
+	return (
+		es_admin
+		and retorno_activo
+		and not transicionando
+		and (sesion_3d_activa or tipo_actual != tipo_origen)
+	)
+
+
 func puede_volver_aventura_admin() -> bool:
-	return GarliaAuth.es_admin() and _retorno_aventura_admin_activo and not _transicionando and tipo_actual != _retorno_aventura_admin_tipo
+	return calcular_puede_volver_aventura_admin(
+		GarliaAuth.es_admin(),
+		_retorno_aventura_admin_activo,
+		_transicionando,
+		tipo_actual,
+		_retorno_aventura_admin_tipo,
+		is_instance_valid(_sesion_exploracion_3d)
+	)
+
+
+func esta_transicionando() -> bool:
+	return _transicionando
+
+
+func tiene_sesion_exploracion_3d() -> bool:
+	return is_instance_valid(_sesion_exploracion_3d)
+
 
 func volver_aventura_admin() -> bool:
-	if not puede_volver_aventura_admin() or not ResourceLoader.exists(_retorno_aventura_admin_path):
+	if not puede_volver_aventura_admin():
+		return false
+
+	# Las experiencias 3D son overlays: el tipo de zona 2D no cambia.
+	# En ese caso hay que cerrar la sesión compartida, no recargar la escena
+	# original (que podía dejar el retorno bloqueado).
+	if is_instance_valid(_sesion_exploracion_3d):
+		var sesion := _sesion_exploracion_3d
+		if not sesion.has_method("salir"):
+			return false
+		await sesion.call("salir")
+		if is_instance_valid(_sesion_exploracion_3d):
+			return false
+		cancelar_retorno_aventura_admin()
+		return true
+
+	if not ResourceLoader.exists(_retorno_aventura_admin_path):
 		return false
 	var ruta := _retorno_aventura_admin_path
 	var tipo := _retorno_aventura_admin_tipo
