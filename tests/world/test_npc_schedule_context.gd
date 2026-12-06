@@ -82,6 +82,7 @@ func _run() -> void:
 	await get_tree().process_frame
 
 	_comprobar_contexto_compartido(agenda, npc_a, npc_b, errores)
+	_comprobar_orientacion_social(npc_a, npc_b, errores)
 	_comprobar_pausa_actividad_social(npc_a, errores)
 	_comprobar_reservas_sociales(agenda, npc_a, npc_b, errores)
 	_comprobar_memoria_diaria(agenda, npc_a, errores)
@@ -133,6 +134,25 @@ func _comprobar_contexto_compartido(
 		errores.append("Fuera del tick debe consultarse el grupo actual de NPC.")
 	if not agenda._obtener_tiempo_actual().is_empty():
 		errores.append("Sin WorldAtmosphere, el contexto temporal externo debe devolver un diccionario vacío.")
+
+
+func _comprobar_orientacion_social(
+	npc_a: Creature,
+	npc_b: Creature,
+	errores: Array[String]
+) -> void:
+	npc_a.global_position = Vector2.ZERO
+	npc_b.global_position = Vector2(100.0, 0.0)
+	npc_a.mirar_hacia(npc_b.global_position)
+	npc_b.mirar_hacia(npc_a.global_position)
+	if npc_a.obtener_direccion_visual() != Vector2.RIGHT:
+		errores.append("El NPC que saluda debe orientar su vista hacia la persona cercana.")
+	if npc_b.obtener_direccion_visual() != Vector2.LEFT:
+		errores.append("La otra persona debe devolver la orientación del saludo.")
+	npc_b.global_position = Vector2(0.0, 100.0)
+	npc_a.mirar_hacia(npc_b.global_position)
+	if npc_a.obtener_direccion_visual() != Vector2.DOWN:
+		errores.append("La orientación social también debe reconocer encuentros verticales.")
 
 
 func _comprobar_pausa_actividad_social(npc: Creature, errores: Array[String]) -> void:
