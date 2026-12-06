@@ -3079,6 +3079,26 @@ func _procesar_ataque_rancrodeen(_delta: float) -> void:
 	criatura.establecer_direccion_movimiento(direccion)
 
 
+func _robar_alimento_de_inventario(inventario: GarliaInventory) -> bool:
+	if not is_instance_valid(inventario):
+		return false
+	for indice in range(inventario.items.size()):
+		var alimento := inventario.obtener_objeto(indice)
+		if alimento.is_empty():
+			continue
+		var categoria := str(alimento.get("categoria_clave", "")).strip_edges().to_lower()
+		if categoria != "alimentos_bebidas":
+			var categoria_variant: Variant = alimento.get("categoria", {})
+			if categoria_variant is Dictionary:
+				categoria = str((categoria_variant as Dictionary).get("clave", "")).strip_edges().to_lower()
+		if categoria != "alimentos_bebidas":
+			continue
+		if inventario.quitar_objeto(indice):
+			objeto_robado = alimento.duplicate(true)
+			return true
+	return false
+
+
 func _obtener_distancia_segura_huida() -> float:
 	if perfil == Perfil.ZLISH:
 		var distancia_config: Variant = configuracion_ia.get(
@@ -3318,6 +3338,9 @@ func _robar_objeto_zlish() -> void:
 
 	var inventario: GarliaInventory = inventory
 	if inventario == null:
+		return
+	if criatura != null and bool(criatura.get_meta("invasion_evento_activo", false)):
+		_robar_alimento_de_inventario(inventario)
 		return
 
 	var indice_hotbar: int = inventario.obtener_indice_hotbar_activo()
