@@ -253,3 +253,13 @@ Las pruebas, plantillas y documentación respaldan la calidad del juego; no sust
 | Priorizar pruebas de integración y flujos completos junto a pruebas unitarias | Acordada | Validación |
 | Automatizar lo determinista y reservar revisión manual para UX/presentación | Acordada | Validación |
 | Mejorar primero sistemas existentes; las pruebas acompañan y protegen ese trabajo | Acordada | Proyecto completo |
+
+
+## 18. Historias declarativas
+
+- El catálogo `scripts/ui/story/story_catalog.gd` es la fuente local de metadatos y rutas de entrada de las historias disponibles.
+- `StoryHub` construye la lista y ejecuta las rutas declaradas; no debe mantener un `match` con una rama por cada historia.
+- Una entrada declara como mínimo un id único, nombre y escena inicial. Si corresponde, declara escena de reanudación, método de consulta/preparación de progreso y flags de inicio/finalización.
+- Los métodos especiales de persistencia siguen perteneciendo a GameState o al repositorio de partidas correspondiente; el catálogo solo declara qué método se consulta o prepara.
+- Una historia nueva debe validar que sus escenas existen y que sus identificadores no están duplicados. El contrato automatizado es `tests/ui/test_story_catalog_contract.tscn`.
+- Esta convención no convierte todas las historias en el mismo tipo de juego: cada historia conserva sus escenas, presentación y reglas propias, reutilizando los sistemas compartidos disponibles.
