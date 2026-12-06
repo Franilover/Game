@@ -1540,6 +1540,14 @@ func registrar_npc_materializado(npc: Node) -> void:
 	if npc is CanvasItem:
 		(npc as CanvasItem).visible = false
 	npc.remove_from_group("interactable")
+	# Si el habitante aparece mientras el jugador está dentro del mismo
+	# edificio al que ya llegó como refugio, incorporarlo a esa habitación.
+	# En cualquier otro caso permanece oculto en el exterior hasta que el
+	# jugador salga, como el resto de entidades exteriores.
+	if npc_ha_llegado_a_entrada(npc, _entrada_interior_id):
+		var entrada_refugio := _obtener_entrada_por_id(_entrada_interior_id)
+		if not entrada_refugio.is_empty():
+			_ubicar_npcs_del_edificio_en_interior(entrada_refugio)
 
 
 func _ocultar_npcs_exteriores(npcs: Array) -> void:
