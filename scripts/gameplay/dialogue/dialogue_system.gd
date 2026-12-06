@@ -64,10 +64,14 @@ var _indice_caracter: int = 0
 var _temporizador_texto: float = 0.0
 var _intervalo_caracter: float = 0.006
 var _temporizador_lectura_transito: float = 0.0
+var _temporizador_cierre_automatico: float = 0.0
 const INTERVALO_CARACTER_NORMAL: float = 0.003
 const INTERVALO_CARACTER_CAMINANDO: float = 0.009
 const INTERVALO_CARACTER_CINEMATICA: float = 0.0015
 const TIEMPO_LECTURA_TRANSITO: float = 2.5
+const TIEMPO_LECTURA_CIERRE_MINIMO: float = 1.35
+const TIEMPO_LECTURA_CIERRE_MAXIMO: float = 4.0
+const FACTOR_LECTURA_CIERRE: float = 0.025
 var _ultimo_toque_dialogo_msec: int = -1000
 var _recuerdo_pendiente_mostrar: Dictionary = {}
 var _personaje_recuerdo_pendiente: String = ""
@@ -167,6 +171,12 @@ func _process(delta: float) -> void:
 			if _temporizador_lectura_transito >= TIEMPO_LECTURA_TRANSITO:
 				cerrar()
 			return
+		if _puede_cerrar_automaticamente():
+			_temporizador_cierre_automatico += delta
+			if _temporizador_cierre_automatico >= _obtener_tiempo_lectura_cierre():
+				cerrar()
+		else:
+			_temporizador_cierre_automatico = 0.0
 		return
 
 	# Acumula tiempo y revela varios caracteres por fotograma cuando hace falta.
@@ -541,6 +551,7 @@ func cerrar() -> void:
 	_texto_completo = ""
 	_indice_caracter = 0
 	_temporizador_texto = 0.0
+	_temporizador_cierre_automatico = 0.0
 
 	if is_instance_valid(_fuente):
 		_fuente.reanudar_movimiento_temporal()
@@ -754,6 +765,7 @@ func _mostrar_linea_actual() -> void:
 	_indice_caracter = 0
 	_temporizador_texto = 0.0
 	_temporizador_lectura_transito = 0.0
+	_temporizador_cierre_automatico = 0.0
 	_intervalo_caracter = INTERVALO_CARACTER_CINEMATICA if _estilo_cinematica_activo else (INTERVALO_CARACTER_CAMINANDO if _dialogo_requiere_lectura_lenta() else INTERVALO_CARACTER_NORMAL)
 	text_label.text = ""
 	_actualizar_boton_accion()
@@ -1928,11 +1940,11 @@ func _actualizar_boton_accion() -> void:
 			if cancel_button != null and is_instance_valid(cancel_button):
 				cancel_button.visible = false
 			return
-		# Sin respuestas ni despedida explícita, la conversación termina sola.
+		# Sin decisiones pendientes, el cierre se realiza tras un breve tiempo
+		# de lectura. Así la última frase no desaparece en el mismo fotograma.
 		action_button.visible = false
 		if cancel_button != null and is_instance_valid(cancel_button):
 			cancel_button.visible = false
-		cerrar()
 		return
 
 	# La elección se presenta al terminar la conversación, no entre líneas.
@@ -1961,6 +1973,24 @@ func _mostrar_cierre_dialogo() -> void:
 	_respuestas.clear()
 	_limpiar_botones_respuesta()
 	cerrar()
+
+
+## Las líneas finales sin decisiones permanecen visibles el tiempo suficiente
+## para leerse. Los menús y selectores activos nunca se cierran por temporizador.
+func _puede_cerrar_automaticamente() -> bool:
+	if _lineas.is_empty() or _indice_linea < _lineas.size() - 1:
+		return false
+	if not _respuestas.is_empty() or not _acciones.is_empty() or not _menu_social_actual.is_empty():
+		return false
+	for control in [_selector_conversacion, _selector_items, _tienda_mercado]:
+		if control != null and is_instance_valid(control) and control.visible:
+			return false
+	return true
+
+
+func _obtener_tiempo_lectura_cierre() -> float:
+	var duracion := float(_texto_completo.length()) * FACTOR_LECTURA_CIERRE
+	return clampf(duracion, TIEMPO_LECTURA_CIERRE_MINIMO, TIEMPO_LECTURA_CIERRE_MAXIMO)
 
 
 func _ejecutar_accion_dialogo() -> void:
@@ -2402,6 +2432,8 @@ func _crear_opciones_submenu_social(categoria: String) -> Array[Dictionary]:
 			"texto": titulo,
 			"jugador": texto_jugador,
 			"respuesta": respuesta,
+			"respuesta_variantes_personalidad": tema.get("respuesta_variantes_personalidad", tema.get("variantes_personalidad", {})),
+			"respuesta_variantes_relacion": tema.get("respuesta_variantes_relacion", tema.get("variantes_relacion", {})),
 			"evento": str(tema.get("evento", "interesarse")),
 			"importancia": _obtener_importancia_tema(tema)
 		}
@@ -3359,10 +3391,11 @@ func _seleccionar_tema_conversacion(opcion: Dictionary) -> void:
 		_actualizar_boton_accion()
 		return
 	var jugador := str(opcion.get("jugador", "")).strip_edges()
-	var respuesta := str(opcion.get("respuesta", "")).strip_edges()
-	if jugador.is_empty() or respuesta.is_empty():
+	var respuesta_base := str(opcion.get("respuesta", "")).strip_edges()
+	if jugador.is_empty() or respuesta_base.is_empty():
 		_recuperar_menu_social_o_cerrar()
 		return
+	var respuesta := _resolver_respuesta_npc(opcion, respuesta_base)
 	var personaje_id := _fuente.get_personaje_game_id().strip_edges()
 	var clave_tema := str(opcion.get("clave", "")).strip_edges()
 	if str(_fuente.get_meta("habitante_local_clave", "")) == "mara" and not bool(opcion.get("despedida", false)) and not clave_tema.is_empty():
@@ -3413,6 +3446,20 @@ func _seleccionar_tema_conversacion(opcion: Dictionary) -> void:
 	_indice_linea = 0
 	_mostrar_linea_actual()
 	_actualizar_boton_accion()
+
+
+## Todas las respuestas que pronuncia un NPC pasan por la misma resolución:
+## variantes sociales/personales y, al final, su perfil de voz propio.
+func _resolver_respuesta_npc(opcion: Dictionary, texto_base: String) -> String:
+	var npc_hablante: Creature = _fuente if is_instance_valid(_fuente) else null
+	var texto := _resolver_texto_por_personalidad(
+		texto_base,
+		opcion.get("respuesta_variantes_personalidad", {}),
+		opcion.get("respuesta_variantes_relacion", {}),
+		npc_hablante
+	)
+	var nombre := npc_hablante.get_nombre_visual() if is_instance_valid(npc_hablante) else ""
+	return NPC_VOICE_PROFILE.adaptar(texto, nombre)
 
 
 func _respuesta_es_utilizable(opcion: Dictionary) -> bool:
@@ -3501,11 +3548,7 @@ func _seleccionar_respuesta(indice: int) -> void:
 		return
 	var texto_jugador := str(opcion.get("jugador", opcion.get("texto_jugador", opcion.get("texto", "")))).strip_edges()
 	var texto_npc_base := str(opcion.get("respuesta", opcion.get("reaccion", ""))).strip_edges()
-	var texto_npc := _resolver_texto_por_personalidad(
-		texto_npc_base,
-		opcion.get("respuesta_variantes_personalidad", {}),
-		opcion.get("respuesta_variantes_relacion", {})
-	)
+	var texto_npc := _resolver_respuesta_npc(opcion, texto_npc_base)
 	if texto_jugador.is_empty() or texto_npc.is_empty():
 		_respuestas.remove_at(indice)
 		_limpiar_botones_respuesta()
