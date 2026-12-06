@@ -26,10 +26,12 @@ func _ready() -> void:
 		errores.append("Flaxis debe entrar más rápido que una criatura terrestre.")
 
 	var generica := Profiles.obtener_perfil("Criatura sin perfil")
-	if not bool(generica.get("ataca_personas", false)):
-		errores.append("Las especies sin perfil conservan el comportamiento hostil base del evento.")
+	if bool(generica.get("ataca_personas", true)):
+		errores.append("No se debe forzar el ataque en especies sin perfil propio.")
 	if bool(generica.get("roba_comida", true)):
 		errores.append("No se debe atribuir robo de comida a todas las especies.")
+	if not bool(generica.get("usar_ia_nativa", false)):
+		errores.append("Las especies sin perfil específico deben conservar su IA nativa.")
 
 	if not errores.is_empty():
 		for error in errores:
