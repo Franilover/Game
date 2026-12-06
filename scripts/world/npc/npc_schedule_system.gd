@@ -1891,6 +1891,8 @@ func _detener_paseo_interior(npc: Creature, limpiar_siguiente: bool = false) -> 
 	npc.remove_meta("rutina_paseo_interior_activo")
 	npc.remove_meta("rutina_paseo_interior_actividad")
 	npc.remove_meta("rutina_puesto_interior_reservado")
+	npc.remove_meta("rutina_puesto_interior_ultima_posicion")
+	npc.remove_meta("rutina_puesto_interior_ultimo_progreso_ms")
 	if limpiar_siguiente:
 		npc.remove_meta("rutina_paseo_interior_siguiente")
 	npc.set_meta("rutina_en_transito", false)
@@ -1955,6 +1957,19 @@ func _actualizar_rutina_interior(npc: Creature, edificio_id: String, minutos: in
 			var pausa := 3 + posmod(hash(npc.get_nombre_visual() + "|" + edificio_id + "|" + str(minutos / 5)), 8)
 			npc.set_meta("rutina_paseo_interior_siguiente", posmod(minutos + pausa, 1440))
 		else:
+			var ahora_ms := Time.get_ticks_msec()
+			var ultima_posicion: Variant = npc.get_meta("rutina_puesto_interior_ultima_posicion", npc.global_position)
+			var ultimo_progreso_ms := int(npc.get_meta("rutina_puesto_interior_ultimo_progreso_ms", ahora_ms))
+			if not ultima_posicion is Vector2:
+				ultima_posicion = npc.global_position
+			if (ultima_posicion as Vector2).distance_to(npc.global_position) >= 8.0:
+				npc.set_meta("rutina_puesto_interior_ultima_posicion", npc.global_position)
+				npc.set_meta("rutina_puesto_interior_ultimo_progreso_ms", ahora_ms)
+			elif ruta_sin_progreso(npc.global_position, ultima_posicion, ahora_ms, ultimo_progreso_ms):
+				# Una ruta interior bloqueada no debe retener el puesto ni al NPC.
+				_detener_paseo_interior(npc)
+				npc.set_meta("rutina_paseo_interior_siguiente", posmod(minutos + 2, 1440))
+				return
 			return
 	var siguiente := int(npc.get_meta("rutina_paseo_interior_siguiente", -1))
 	if siguiente < 0:
@@ -2044,6 +2059,8 @@ func _actualizar_rutina_interior(npc: Creature, edificio_id: String, minutos: in
 		return
 	movimiento.establecer_ruta(ruta_seleccionada)
 	npc.set_meta("rutina_puesto_interior_reservado", destino_global)
+	npc.set_meta("rutina_puesto_interior_ultima_posicion", npc.global_position)
+	npc.set_meta("rutina_puesto_interior_ultimo_progreso_ms", Time.get_ticks_msec())
 	npc.set_meta("rutina_paseo_interior_activo", true)
 	npc.set_meta("rutina_paseo_interior_actividad", actividad.strip_edges().to_lower())
 	npc.set_meta("rutina_en_transito", true)
