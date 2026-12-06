@@ -30,11 +30,18 @@ func _run() -> void:
 	) and valido
 	for historia in historias:
 		var id := str(historia.get("id", ""))
-		var escena_inicio := str(historia.get("escena_inicio", ""))
 		valido = _comprobar(
 			not STORY_CATALOG.obtener_historia(id).is_empty(),
 			"No se puede recuperar la definición de " + id
 		) and valido
+		if STORY_CATALOG.es_coleccion_capitulos(historia):
+			var capitulos: Array[Dictionary] = STORY_CATALOG.obtener_capitulos(id)
+			valido = _comprobar(
+				not capitulos.is_empty(),
+				"La colección %s debe contener capítulos." % id
+			) and valido
+			continue
+		var escena_inicio := str(historia.get("escena_inicio", ""))
 		valido = _comprobar(
 			not escena_inicio.is_empty() and ResourceLoader.exists(escena_inicio),
 			"La historia %s no tiene una escena inicial válida." % id
