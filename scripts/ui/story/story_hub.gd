@@ -22,19 +22,31 @@ func _crear_lista_historias() -> void:
 	for hijo in lista_historias.get_children():
 		hijo.queue_free()
 	for historia in STORY_CATALOG.obtener_historias():
-		var id := str(historia.get("id", ""))
-		var nombre := str(historia.get("nombre", "Historia"))
-		var capitulo := str(historia.get("capitulo", ""))
-		var boton := Button.new()
-		boton.text = "%s   ·   %s" % [capitulo, nombre] if not capitulo.is_empty() else nombre
-		var etiqueta_progreso := _obtener_etiqueta_progreso(historia)
-		if not etiqueta_progreso.is_empty():
-			boton.text = etiqueta_progreso + " · " + nombre
-		boton.custom_minimum_size = Vector2(0, 72)
-		boton.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		boton.pressed.connect(_abrir_historia.bind(id))
-		PIXEL_UI_THEME.apply(boton, false)
-		lista_historias.add_child(boton)
+		if STORY_CATALOG.es_coleccion_capitulos(historia):
+			var encabezado := Label.new()
+			encabezado.text = str(historia.get("nombre", "Historia"))
+			encabezado.add_theme_font_size_override("font_size", 20)
+			lista_historias.add_child(encabezado)
+			for capitulo in STORY_CATALOG.obtener_capitulos(str(historia.get("id", ""))):
+				_crear_boton_historia(capitulo)
+		else:
+			_crear_boton_historia(historia)
+
+
+func _crear_boton_historia(historia: Dictionary) -> void:
+	var id := str(historia.get("id", ""))
+	var nombre := str(historia.get("nombre", "Historia"))
+	var capitulo := str(historia.get("capitulo", ""))
+	var boton := Button.new()
+	boton.text = "%s   ·   %s" % [capitulo, nombre] if not capitulo.is_empty() else nombre
+	var etiqueta_progreso := _obtener_etiqueta_progreso(historia)
+	if not etiqueta_progreso.is_empty():
+		boton.text = etiqueta_progreso + " · " + nombre
+	boton.custom_minimum_size = Vector2(0, 72)
+	boton.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	boton.pressed.connect(_abrir_historia.bind(id))
+	PIXEL_UI_THEME.apply(boton, false)
+	lista_historias.add_child(boton)
 
 
 func _obtener_etiqueta_progreso(historia: Dictionary) -> String:
