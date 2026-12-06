@@ -166,6 +166,19 @@ func _run() -> void:
 	) and valido
 
 	valido = _comprobar(
+		CONTROLLER_SCRIPT.calcular_velocidad_horizontal(Vector2.ZERO, Vector2(4.0, 0.0), 10.0, 0.1).is_equal_approx(Vector2(1.0, 0.0)),
+		"La aceleración debe construir velocidad gradualmente."
+	) and valido
+	valido = _comprobar(
+		CONTROLLER_SCRIPT.calcular_velocidad_horizontal(Vector2(3.0, 0.0), Vector2.ZERO, 3.0, 0.1).is_equal_approx(Vector2(2.7, 0.0)),
+		"El frenado en el aire debe conservar parte del impulso."
+	) and valido
+	valido = _comprobar(
+		CONTROLLER_SCRIPT.calcular_velocidad_horizontal(Vector2(3.0, 0.0), Vector2.ZERO, 36.0, 0.1).is_equal_approx(Vector2.ZERO),
+		"El frenado en suelo debe detenerse con rapidez."
+	) and valido
+
+	valido = _comprobar(
 		is_equal_approx(CONTROLLER_SCRIPT.calcular_multiplicador_gravedad_salto(0.6, 1.2, 0.75), 0.75),
 		"El salto debe suavizar la gravedad cerca del ápice."
 	) and valido
