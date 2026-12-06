@@ -70,13 +70,18 @@ func _abrir_historia(id: String) -> void:
 				return
 
 	var flag_inicio := str(historia.get("flag_inicio", ""))
+	var flag_inicio_existia := not flag_inicio.is_empty() and GameState.world_state.flags.has(flag_inicio)
+	var valor_flag_inicio_previo: Variant = GameState.world_state.flags.get(flag_inicio) if flag_inicio_existia else null
 	if not tiene_progreso and not flag_inicio.is_empty():
 		GameState.world_state.flags[flag_inicio] = true
 
 	var error := get_tree().change_scene_to_file(escena)
 	if error != OK:
 		if not flag_inicio.is_empty():
-			GameState.world_state.flags.erase(flag_inicio)
+			if flag_inicio_existia:
+				GameState.world_state.flags[flag_inicio] = valor_flag_inicio_previo
+			else:
+				GameState.world_state.flags.erase(flag_inicio)
 		push_error("Historia '%s': no se pudo abrir la escena '%s'. Error: %s" % [id, escena, error])
 
 
