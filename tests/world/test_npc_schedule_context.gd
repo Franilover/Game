@@ -49,6 +49,17 @@ func _run() -> void:
 		errores.append("El backoff debe tener un límite para no abandonar la rutina indefinidamente.")
 	if espera_2 != NPCScheduleScript.obtener_espera_reintento_ruta_ms(2, "elian"):
 		errores.append("El desfase de reintento debe ser determinista para cada NPC.")
+	var espera_social_1 := NPCScheduleScript.obtener_espera_reintento_social_ms(1, "bruna")
+	var espera_social_2 := NPCScheduleScript.obtener_espera_reintento_social_ms(2, "bruna")
+	var espera_social_final := NPCScheduleScript.obtener_espera_reintento_social_ms(99, "bruna")
+	if espera_social_1 < 1800 or espera_social_1 > 2500:
+		errores.append("El primer reintento social debe permitir una recuperación breve.")
+	if espera_social_2 < 3600 or espera_social_2 > 4300:
+		errores.append("Los reintentos sociales deben espaciarse progresivamente.")
+	if espera_social_final < 9000 or espera_social_final > 9700:
+		errores.append("La espera social debe tener un límite.")
+	if espera_social_2 != NPCScheduleScript.obtener_espera_reintento_social_ms(2, "bruna"):
+		errores.append("El reintento social debe mantener un desfase determinista.")
 	if not NPCScheduleScript.ha_llegado_a_destino(Vector2(100.0, 100.0), Vector2(106.0, 100.0)):
 		errores.append("La llegada física dentro del umbral debe reconocerse.")
 	if NPCScheduleScript.ha_llegado_a_destino(Vector2(100.0, 100.0), Vector2(125.0, 100.0)):
