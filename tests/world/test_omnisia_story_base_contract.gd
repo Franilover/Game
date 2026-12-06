@@ -12,12 +12,13 @@ func _run() -> void:
 	var base := BASE_SCRIPT.new() as Node2D
 	add_child(base)
 
+	var hitos_capitulo: Array[String] = ["entrada", "plaza"]
 	base.call(
 		"configurar_capitulo",
 		"contrato_prueba",
 		"Capítulo de prueba",
 		"Objetivo de prueba",
-		["entrada", "plaza"]
+		hitos_capitulo
 	)
 	var estado: Dictionary = base.call("obtener_estado_capitulo")
 	if str(estado.get("estado", "")) != "iniciado":
