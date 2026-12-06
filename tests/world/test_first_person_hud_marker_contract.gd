@@ -28,6 +28,12 @@ func _run() -> void:
 	sprite.add_to_group("marcador_hud")
 	mundo.add_child(sprite)
 
+	var sprite_animado := AnimatedSprite3D.new()
+	sprite_animado.name = "PistaAnimadaPrueba"
+	sprite_animado.position = Vector3(1.0, 0.0, -5.0)
+	sprite_animado.add_to_group("marcador_hud")
+	mundo.add_child(sprite_animado)
+
 	var hud: Node = HUD_SCRIPT.new()
 	add_child(hud)
 	hud.set_process(false)
@@ -35,12 +41,12 @@ func _run() -> void:
 	hud.call("_actualizar_lista_marcadores")
 	var marcadores: Dictionary = hud.get("_marcadores")
 	valido = _comprobar(
-		marcadores.size() == 1,
-		"El HUD debe descubrir marcadores registrados en el grupo, sin recorrer manualmente la escena."
+		marcadores.size() == 2,
+		"El HUD debe descubrir Sprite3D y AnimatedSprite3D registrados en el grupo."
 	) and valido
 
 	hud.call("_actualizar_marcadores")
-	var etiqueta_distante: Label = marcadores.values()[0]
+	var etiqueta_distante: Label = marcadores[sprite.get_instance_id()]
 	valido = _comprobar(
 		not etiqueta_distante.visible,
 		"Los marcadores fuera del radio configurado deben permanecer ocultos."
@@ -66,8 +72,15 @@ func _run() -> void:
 	hud.call("_actualizar_lista_marcadores")
 	marcadores = hud.get("_marcadores")
 	valido = _comprobar(
+		marcadores.size() == 1 and marcadores.has(sprite_animado.get_instance_id()),
+		"El HUD debe retirar el marcador de un sprite eliminado y conservar los demás."
+	) and valido
+	sprite_animado.free()
+	hud.call("_actualizar_lista_marcadores")
+	marcadores = hud.get("_marcadores")
+	valido = _comprobar(
 		marcadores.is_empty(),
-		"El HUD debe retirar marcadores cuando desaparece su sprite."
+		"El HUD debe limpiar todos los marcadores cuando desaparecen sus sprites."
 	) and valido
 
 	if valido:
