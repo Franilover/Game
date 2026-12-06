@@ -159,6 +159,14 @@ static func ruta_sin_progreso(
 	)
 
 
+static func ha_llegado_a_destino(
+	posicion_actual: Vector2,
+	destino: Variant,
+	distancia: float = DISTANCIA_LLEGADA
+) -> bool:
+	return destino is Vector2 and posicion_actual.distance_to(destino) <= maxf(distancia, 0.0)
+
+
 static func actividad_social_bloqueada(npc: Creature) -> bool:
 	if not is_instance_valid(npc):
 		return true
@@ -863,9 +871,23 @@ func _aplicar_rutina(npc: Creature, dia_semana: int, minutos: int) -> void:
 		var movimiento_actual := npc.get_node_or_null("CreatureMovement") as CreatureMovement
 		if not esta_dentro and movimiento_actual != null:
 			if movimiento_actual.rutina_terminada():
-				npc.set_meta("rutina_en_transito", false)
-				if not edificio_id.is_empty():
-					_marcar_npc_dentro_edificio(npc, edificio_id)
+				var destino_alcanzado: Variant = npc.get_meta("rutina_destino_global", null)
+				if ha_llegado_a_destino(npc.global_position, destino_alcanzado):
+					npc.set_meta("rutina_en_transito", false)
+					npc.set_meta("rutina_ruta_fallida", false)
+					if not edificio_id.is_empty():
+						_marcar_npc_dentro_edificio(npc, edificio_id)
+				else:
+					# Una ruta puede terminar en la última celda libre cercana a
+					# una puerta. Eso no equivale a haber cruzado el umbral:
+					# conservar al NPC fuera y reintentar desde su posición real.
+					movimiento_actual.detener_por_rutina()
+					var ahora_llegada_ms := Time.get_ticks_msec()
+					npc.set_meta("rutina_en_transito", false)
+					npc.set_meta("rutina_ruta_fallida", true)
+					npc.set_meta("rutina_ruta_reintento_ms", ahora_llegada_ms + 3000)
+					npc.set_meta("rutina_ultima_posicion_vigilada", npc.global_position)
+					npc.set_meta("rutina_ultimo_progreso_ms", ahora_llegada_ms)
 			elif movimiento_actual.rutina_en_ejecucion():
 				npc.set_meta("rutina_en_transito", true)
 				# No contar el tiempo detenido por diálogos o cinemáticas como
