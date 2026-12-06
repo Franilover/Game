@@ -76,6 +76,7 @@ func iniciar_escena(ruta_escena: String, nombre_experiencia: String, volver_a_hi
 		)
 		nueva_escena.free()
 		return false
+	var jugador_3d := nueva_escena.get_node_or_null("Jugador") as Node3D
 
 	_zona = zona_actual
 	_jugador = jugador
