@@ -1,6 +1,7 @@
 extends Node
 
 const SESSION_SCRIPT: Script = preload("res://scripts/world/first_person/first_person_exploration_session.gd")
+const ZONE_MANAGER_SCRIPT: Script = preload("res://scripts/world/zone_manager.gd")
 const EXPLORATION_SCENE: PackedScene = preload("res://scenes/world/first_person/exploracion_3d.tscn")
 
 
@@ -78,6 +79,19 @@ func _run() -> void:
 		not is_instance_valid(sesion),
 		"Una sesión 3D normal debe liberar su nodo al regresar."
 	) and valido
+
+	var gestor: Node = ZONE_MANAGER_SCRIPT.new()
+	add_child(gestor)
+	var sesion_falsa := Node.new()
+	add_child(sesion_falsa)
+	gestor.set("_sesion_exploracion_3d", sesion_falsa)
+	gestor.call("_al_finalizar_sesion_exploracion", sesion_falsa, false)
+	valido = _comprobar(
+		gestor.get("_sesion_exploracion_3d") == null,
+		"ZoneManager debe liberar su referencia cuando finaliza una sesión."
+	) and valido
+	gestor.free()
+	sesion_falsa.free()
 
 	if valido:
 		print("FirstPersonExperienceContract: PASS")
