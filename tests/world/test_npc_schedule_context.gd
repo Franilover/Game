@@ -32,6 +32,15 @@ func _run() -> void:
 	if destino_respaldo != Vector2(80.0, 40.0):
 		errores.append("La recuperación de rutas no usa el destino alternativo cuando no hay uno guardado.")
 
+	if NPCConversationScript.seleccionar_reaccion_proximidad(10.0, 5.0, 0.0, "elian") != "asentir":
+		errores.append("Un vínculo cercano y sin tensión debe recibir un gesto de reconocimiento.")
+	if NPCConversationScript.seleccionar_reaccion_proximidad(0.0, 0.0, 5.0, "mara") != "evitar_mirada":
+		errores.append("Una relación muy tensa debe evitar un saludo cercano automático.")
+	if NPCConversationScript.seleccionar_reaccion_proximidad(0.0, 0.0, 0.0, "bruna") != "mirada_rapida":
+		errores.append("Una relación neutral debe recibir una reacción discreta.")
+	if NPCConversationScript.seleccionar_reaccion_proximidad(10.0, 10.0, 0.0, "darven", true) != "sobresalto":
+		errores.append("Un dash debe conservar prioridad sobre el gesto social.")
+
 	var candidatos_mirada: Array[Dictionary] = [
 		{"id": "quieto", "posicion": Vector2(35.0, 0.0), "moviendo": false},
 		{"id": "lejos", "posicion": Vector2(180.0, 0.0), "moviendo": true},
