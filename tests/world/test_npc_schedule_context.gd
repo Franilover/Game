@@ -26,6 +26,12 @@ func _ready() -> void:
 func _run() -> void:
 	var errores: Array[String] = []
 	_comprobar_interaccion_panaderia(errores)
+	if NPCScheduleScript.resolver_actividad_paseo_interior("trabajar", "dormir") != "trabajar":
+		errores.append("La producción debe conservar la actividad reservada del puesto interior.")
+	if NPCScheduleScript.resolver_actividad_paseo_interior("", "Atender_Panaderia") != "atender_panaderia":
+		errores.append("Si falta la actividad reservada, debe recuperarse la actividad programada normalizada.")
+	if NPCScheduleScript.resolver_actividad_paseo_interior("  ", "  ") != "":
+		errores.append("Una actividad realmente ausente debe permanecer vacía.")
 	if NPCScheduleScript.obtener_duracion_actividad_interior("dormir") != 180:
 		errores.append("Dormir debe mantener una actividad prolongada.")
 	if NPCScheduleScript.obtener_duracion_actividad_interior("leer") != 18:
