@@ -58,15 +58,14 @@ func _run() -> void:
 		"Los marcadores dentro del radio configurado deben mostrarse."
 	) and valido
 
-	if not marcadores.is_empty():
-		var etiqueta: Label = marcadores.values()[0]
-		etiqueta.free()
-		hud.call("_actualizar_marcadores")
-		marcadores = hud.get("_marcadores")
-		valido = _comprobar(
-			marcadores.is_empty(),
-			"El HUD debe descartar etiquetas que ya fueron liberadas."
-		) and valido
+	var etiqueta: Label = marcadores[sprite.get_instance_id()]
+	etiqueta.free()
+	hud.call("_actualizar_marcadores")
+	marcadores = hud.get("_marcadores")
+	valido = _comprobar(
+		marcadores.size() == 1 and marcadores.has(sprite_animado.get_instance_id()),
+		"El HUD debe descartar etiquetas liberadas sin perder los otros marcadores."
+	) and valido
 
 	sprite.free()
 	hud.call("_actualizar_lista_marcadores")
