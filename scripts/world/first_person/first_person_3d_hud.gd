@@ -42,6 +42,19 @@ func _ready() -> void:
 
 func _process(delta: float) -> void:
 	if not is_instance_valid(_camara) or not is_instance_valid(_jugador):
+		if is_instance_valid(_dash_barra):
+			_dash_barra.hide()
+		for marcador in _marcadores.values():
+			if is_instance_valid(marcador):
+				marcador.hide()
+		return
+	var escena_actual := get_tree().current_scene
+	if not is_instance_valid(escena_actual) or not escena_actual.is_ancestor_of(_jugador):
+		if is_instance_valid(_dash_barra):
+			_dash_barra.hide()
+		for marcador in _marcadores.values():
+			if is_instance_valid(marcador):
+				marcador.hide()
 		return
 	_temporizador_busqueda -= delta
 	if _temporizador_busqueda <= 0.0:
@@ -50,6 +63,18 @@ func _process(delta: float) -> void:
 	_actualizar_marcadores()
 	_actualizar_dash()
 	_actualizar_stamina()
+
+
+func _exit_tree() -> void:
+	# Evita dejar una barra de recarga visible durante una transición de escena.
+	if is_instance_valid(_dash_barra):
+		_dash_barra.hide()
+	if is_instance_valid(_stamina_barra):
+		_stamina_barra.hide()
+	for marcador in _marcadores.values():
+		if is_instance_valid(marcador):
+			marcador.hide()
+	_marcadores.clear()
 
 
 func _crear_indicador_dash() -> void:
