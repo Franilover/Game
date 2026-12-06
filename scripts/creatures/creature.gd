@@ -84,6 +84,13 @@ var _sprite_npc_lateral: Texture2D = null
 var _sprite_npc_espalda: Texture2D = null
 var _usar_cuatro_direcciones: bool = true
 var _npc_direccion_anterior := Vector2.DOWN
+const NPC_WALK_FRAME_SIZE := Vector2i(32, 48)
+const NPC_WALK_FPS := 8.0
+var _npc_sheets_caminata: Dictionary = {}
+var _npc_sheet_actual: Texture2D = null
+var _npc_sheet_frame := 0
+var _npc_sheet_timer := 0.0
+var _npc_sheet_direccion := ""
 var _proteccion_empuje_direccion: Vector2 = Vector2.ZERO
 var _proteccion_empuje_restante: float = 0.0
 var _proteccion_empuje_velocidad: float = 230.0
@@ -498,9 +505,12 @@ func _configurar_sprites_direccionales_npc(sprite_key: String, sprite: Sprite2D)
 	_sprite_npc_base = sprite.texture
 	_sprite_npc_lateral = null
 	_sprite_npc_espalda = null
+	_npc_sheets_caminata.clear()
+	_detener_animacion_spritesheet_npc(false)
 	_npc_direccion_anterior = Vector2.DOWN
 	if sprite_key.is_empty() or sprite_key.contains("/") or sprite_key.contains("\\"):
 		return
+	_cargar_spritesheets_caminata_npc(sprite_key)
 
 	var clave_lateral := sprite_key
 	var clave_espalda := sprite_key
@@ -516,6 +526,137 @@ func _configurar_sprites_direccionales_npc(sprite_key: String, sprite: Sprite2D)
 	_sprite_npc_espalda = _cargar_sprite_direccional_personaje(clave_espalda + "_Walking_Back.png")
 
 
+## Busca animaciones por personaje y dirección. Cada celda conserva el tamaño
+## del jugador (32x48); si falta una dirección se mantiene la pose fija existente.
+static func obtener_ruta_spritesheet_npc(sprite_key: String, direccion: String) -> String:
+	var clave := sprite_key.strip_edges()
+	var rumbo := direccion.strip_edges().to_lower()
+	if clave.is_empty() or clave.contains("/") or clave.contains("\\\\"):
+		return ""
+	var alias: Array[String] = [clave]
+	match clave.to_lower():
+		"elian":
+			alias.append("Ellan")
+			alias.append("Elian")
+			alias.append("ellan")
+		"bruna":
+			alias.append("Brunal")
+		"mara":
+			alias.append("Maral")
+	var sufijo := ""
+	match rumbo:
+		"left", "izquierda":
+			sufijo = "_Caminando_Izquierda.png"
+		"right", "derecha":
+			sufijo = "_Caminando_Derecha.png"
+		"up", "atras", "atrás":
+			sufijo = "_Caminando_Atras.png"
+		"down", "frente":
+			sufijo = "_Caminando_Frente.png"
+		_:
+			return ""
+	for nombre in alias:
+		var ruta := "res://assets/art/kingdom/Torres/Personajes/animaciones/%s%s" % [nombre, sufijo]
+		if ResourceLoader.exists(ruta):
+			return ruta
+	return ""
+
+
+func _cargar_spritesheets_caminata_npc(sprite_key: String) -> void:
+	for direccion in ["left", "up", "down"]:
+		var ruta := obtener_ruta_spritesheet_npc(sprite_key, direccion)
+		if ruta.is_empty():
+			continue
+		var textura := SHARED_ASSET_LIBRARY.textura(ruta)
+		if textura == null:
+			continue
+		var columnas := int(floor(float(textura.get_width()) / float(NPC_WALK_FRAME_SIZE.x)))
+		var filas := int(floor(float(textura.get_height()) / float(NPC_WALK_FRAME_SIZE.y)))
+		# Una imagen que no contiene al menos dos celdas completas no es animación.
+		if columnas * filas < 2:
+			continue
+		_npc_sheets_caminata[direccion] = textura
+
+
+func _es_npc_con_spritesheet() -> bool:
+	return is_in_group("torres_game_npc") or not get_personaje_game_id().is_empty()
+
+
+func _actualizar_animacion_caminando_npc(delta: float) -> void:
+	if _ataque_animando or velocity.length_squared() <= 0.25:
+		_detener_animacion_spritesheet_npc()
+		return
+	var direccion := "down"
+	if absf(velocity.x) > absf(velocity.y):
+		direccion = "left" if velocity.x < 0.0 else "right"
+	elif velocity.y < 0.0:
+		direccion = "up"
+	var direccion_sheet := "left" if direccion == "right" else direccion
+	var textura: Texture2D = _npc_sheets_caminata.get(direccion_sheet) as Texture2D
+	if textura == null:
+		_detener_animacion_spritesheet_npc()
+		return
+	var sprite := get_node_or_null("Sprite2D") as Sprite2D
+	if sprite == null:
+		return
+	if _npc_sheet_actual != textura or _npc_sheet_direccion != direccion:
+		_npc_sheet_actual = textura
+		_npc_sheet_direccion = direccion
+		_npc_sheet_frame = 0
+		_npc_sheet_timer = 0.0
+		sprite.texture = textura
+		sprite.region_enabled = false
+		sprite.hframes = maxi(int(floor(float(textura.get_width()) / float(NPC_WALK_FRAME_SIZE.x))), 1)
+		sprite.vframes = maxi(int(floor(float(textura.get_height()) / float(NPC_WALK_FRAME_SIZE.y))), 1)
+		sprite.frame = 0
+		sprite.flip_h = direccion == "right"
+		sprite.scale = Vector2.ONE
+		_establecer_region_spritesheet_npc(sprite)
+	else:
+		sprite.flip_h = direccion == "right"
+	var total := maxi(sprite.hframes * sprite.vframes, 1)
+	var duracion_frame := 1.0 / NPC_WALK_FPS
+	_npc_sheet_timer += maxf(delta, 0.0)
+	while _npc_sheet_timer >= duracion_frame:
+		_npc_sheet_timer -= duracion_frame
+		_npc_sheet_frame = (_npc_sheet_frame + 1) % total
+		sprite.frame = _npc_sheet_frame
+
+
+func _establecer_region_spritesheet_npc(sprite: Sprite2D) -> void:
+	if sprite == null:
+		return
+	sprite.region_enabled = true
+	sprite.region_rect = Rect2(
+		float((_npc_sheet_frame % maxi(sprite.hframes, 1)) * NPC_WALK_FRAME_SIZE.x),
+		float(floor(float(_npc_sheet_frame) / float(maxi(sprite.hframes, 1))) * NPC_WALK_FRAME_SIZE.y),
+		float(NPC_WALK_FRAME_SIZE.x),
+		float(NPC_WALK_FRAME_SIZE.y)
+	)
+
+
+func _detener_animacion_spritesheet_npc(actualizar_pose: bool = true) -> void:
+	if _npc_sheet_actual == null:
+		return
+	_npc_sheet_actual = null
+	_npc_sheet_direccion = ""
+	_npc_sheet_frame = 0
+	_npc_sheet_timer = 0.0
+	var sprite := get_node_or_null("Sprite2D") as Sprite2D
+	if sprite == null:
+		return
+	sprite.region_enabled = false
+	sprite.hframes = 1
+	sprite.vframes = 1
+	sprite.frame = 0
+	sprite.flip_h = false
+	if _sprite_npc_base != null:
+		sprite.texture = _sprite_npc_base
+		_normalizar_escala_sprite_personaje(sprite)
+	if actualizar_pose:
+		_actualizar_sprite_direccional_npc()
+
+
 func _cargar_sprite_direccional_personaje(nombre_archivo: String) -> Texture2D:
 	var ruta := "res://assets/art/kingdom/Torres/Personajes/" + nombre_archivo
 	return SHARED_ASSET_LIBRARY.textura(ruta)
@@ -527,7 +668,7 @@ func establecer_modo_direcciones(cantidad_direcciones: int) -> void:
 
 
 func _actualizar_sprite_direccional_npc() -> void:
-	if _sprite_npc_base == null or _ataque_animando or _caminando_animando:
+	if _sprite_npc_base == null or _ataque_animando or _caminando_animando or _npc_sheet_actual != null:
 		return
 	var sprite := get_node_or_null("Sprite2D") as Sprite2D
 	if sprite == null:
@@ -1063,6 +1204,9 @@ func _detener_animacion_ataque() -> void:
 
 func _actualizar_animacion_caminando(delta: float) -> void:
 	if criatura_nombre.strip_edges().is_empty():
+		return
+	if _es_npc_con_spritesheet():
+		_actualizar_animacion_caminando_npc(delta)
 		return
 	if _ataque_animando or velocity.length_squared() <= 0.25:
 		_detener_animacion_caminando()
