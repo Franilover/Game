@@ -15,6 +15,8 @@ signal configuracion_eterium_lista
 
 @export_category("Movimiento")
 @export var move_speed: float = 90.0
+@export_range(100.0, 2400.0, 50.0) var move_acceleration: float = 900.0
+@export_range(100.0, 3000.0, 50.0) var move_braking: float = 1400.0
 @export var run_multiplier: float = 1.5
 
 
@@ -502,10 +504,17 @@ func _aplicar_movimiento_normal(
 	estado_corriendo: bool,
 	delta: float
 ) -> void:
-	var velocidad := _calcular_movimiento_normal(
+	var velocidad_objetivo := _calcular_movimiento_normal(
 		direccion,
 		multiplicador_velocidad,
 		estado_corriendo
+	)
+	var aceleracion := move_acceleration if direccion.length_squared() > 0.01 else move_braking
+	var velocidad := PlayerMovementController.calcular_velocidad_progresiva(
+		velocity,
+		velocidad_objetivo,
+		aceleracion,
+		delta
 	)
 	# Recuperar el adaptador físico si una escena o extensión limpió su referencia.
 	if physics_movement_controller == null or not is_instance_valid(physics_movement_controller):
