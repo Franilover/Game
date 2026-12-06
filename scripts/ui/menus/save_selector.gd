@@ -170,9 +170,17 @@ func _crear_fila_partida(partida: Dictionary) -> void:
 
 	var title := Label.new()
 	title.text = str(partida.get("nombre", "Partida"))
+	title.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	title.add_theme_font_size_override("font_size", 16)
 	title.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	info.add_child(title)
+
+	var subtitle := Label.new()
+	subtitle.text = "Tiempo jugado: " + _formatear_tiempo_jugado(float(partida.get("play_time", 0.0)))
+	subtitle.add_theme_font_size_override("font_size", 11)
+	subtitle.add_theme_color_override("font_color", Color("#D9C7A5"))
+	subtitle.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	info.add_child(subtitle)
 
 	var edit := Button.new()
 	edit.text = "✎"
@@ -196,6 +204,20 @@ func _crear_fila_partida(partida: Dictionary) -> void:
 
 	list_container.add_child(ficha)
 	PIXEL_UI_THEME.apply(ficha)
+
+
+func _formatear_tiempo_jugado(segundos: float) -> String:
+	var minutos_totales := maxi(0, floori(maxf(segundos, 0.0) / 60.0))
+	if minutos_totales == 0:
+		return "Menos de 1 min"
+	var dias := minutos_totales / 1440
+	var horas := (minutos_totales % 1440) / 60
+	var minutos := minutos_totales % 60
+	if dias > 0:
+		return "%d d %d h" % [dias, horas]
+	if horas > 0:
+		return "%d h %d min" % [horas, minutos]
+	return "%d min" % minutos_totales
 
 
 func _jugar_partida(id: String) -> void:
