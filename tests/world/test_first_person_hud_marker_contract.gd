@@ -24,6 +24,7 @@ func _run() -> void:
 
 	var sprite := Sprite3D.new()
 	sprite.name = "PistaPrueba"
+	sprite.position = Vector3(0.0, 0.0, -10.0)
 	sprite.add_to_group("marcador_hud")
 	mundo.add_child(sprite)
 
@@ -36,6 +37,19 @@ func _run() -> void:
 	valido = _comprobar(
 		marcadores.size() == 1,
 		"El HUD debe descubrir marcadores registrados en el grupo, sin recorrer manualmente la escena."
+	) and valido
+
+	hud.call("_actualizar_marcadores")
+	var etiqueta_distante: Label = marcadores.values()[0]
+	valido = _comprobar(
+		not etiqueta_distante.visible,
+		"Los marcadores fuera del radio configurado deben permanecer ocultos."
+	) and valido
+	sprite.position = Vector3(0.0, 0.0, -5.0)
+	hud.call("_actualizar_marcadores")
+	valido = _comprobar(
+		etiqueta_distante.visible,
+		"Los marcadores dentro del radio configurado deben mostrarse."
 	) and valido
 
 	if not marcadores.is_empty():
