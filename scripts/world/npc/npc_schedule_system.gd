@@ -228,6 +228,18 @@ static func tiene_ubicacion(clave: String) -> bool:
 	return POSICIONES.has(clave.strip_edges().to_lower())
 
 
+## Devuelve el punto exterior real al que debe dirigirse una rutina.
+## Los edificios usan el umbral; los espacios abiertos conservan su ancla.
+static func obtener_destino_local_ubicacion(clave_ubicacion: String) -> Vector2:
+	var clave := clave_ubicacion.strip_edges().to_lower()
+	if ENTRADAS_INTERIORES.has(clave):
+		var entrada: Dictionary = ENTRADAS_INTERIORES[clave]
+		return entrada.get("pos", POSICIONES.get(clave, Vector2.ZERO)) + Vector2(0.0, 28.0)
+	return POSICIONES.get(clave, Vector2.ZERO)
+
+
+
+
 static func obtener_posicion_inicial(clave: String) -> Vector2:
 	var buscada := clave.strip_edges().to_lower()
 	var posicion: Variant = POSICIONES.get(buscada, POSICIONES["plaza"])
@@ -994,13 +1006,13 @@ static func _resolver_destino_rutina_local(
 	edificio: Dictionary,
 	variacion_posicion: Vector2
 ) -> Vector2:
-	var destino_local: Vector2 = POSICIONES[ubicacion]
+	var destino_local: Vector2 = obtener_destino_local_ubicacion(ubicacion)
 	var hogar_variant: Variant = npc.datos.get("posicion_hogar_local", null)
 	if not esta_en_horario and hogar_variant is Vector2:
 		destino_local = hogar_variant
 	elif not str(edificio.get("id", "")).is_empty():
-		# El destino queda fuera del umbral y de la colisión de fachada.
-		destino_local = edificio.get("pos", destino_local) + Vector2(0.0, 28.0)
+		# Mantener la misma coordenada que la validación de alcanzabilidad.
+		destino_local = obtener_destino_local_ubicacion(ubicacion)
 
 	if ubicacion != "plaza":
 		return destino_local
@@ -2116,7 +2128,10 @@ func _filtrar_opciones_ocio_alcanzables(npc: Creature, opciones: Array) -> Array
 	for opcion_variant in validas:
 		var opcion: Dictionary = opcion_variant
 		var ubicacion := str(opcion.get("ubicacion_clave", "plaza"))
-		var destino_local: Vector2 = POSICIONES[ubicacion]
+		# La prueba de alcance debe usar el mismo umbral que la rutina real.
+		# Comprobar el centro del edificio podía rechazar una puerta accesible
+		# o aceptar un punto interior bloqueado por la fachada.
+		var destino_local := obtener_destino_local_ubicacion(ubicacion)
 		var destino_global := _zona.to_global(destino_local)
 		if npc.global_position.distance_to(destino_global) <= DISTANCIA_LLEGADA:
 			alcanzables.append(opcion)
