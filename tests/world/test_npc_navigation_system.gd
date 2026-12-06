@@ -34,6 +34,8 @@ func _run() -> void:
 		var ruta := navegacion.crear_ruta(origen, destino)
 		if ruta.is_empty():
 			errores.append("La navegación no encontró una ruta entre dos puntos libres.")
+		elif ruta[-1].distance_to(destino) > 0.1:
+			errores.append("La ruta terminó en una celda cercana en vez del destino físico exacto.")
 			
 	navegacion.invalidar()
 	if navegacion.esta_lista():
