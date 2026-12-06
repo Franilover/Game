@@ -23,7 +23,7 @@ func _run() -> void:
 		_fallar()
 		return
 
-	var historias := STORY_CATALOG.obtener_historias()
+	var historias: Array[Dictionary] = STORY_CATALOG.obtener_historias()
 	if historias.size() < 2:
 		_fallar("El catálogo debe conservar las historias existentes.")
 		return
@@ -56,7 +56,7 @@ func _run() -> void:
 		_fallar("Modificar una definición obtenida alteró el catálogo original.")
 		return
 
-	var reserva := STORY_CATALOG.obtener_historia("reserva_carmesi")
+	var reserva: Dictionary = STORY_CATALOG.obtener_historia("reserva_carmesi")
 	if str(reserva.get("metodo_tiene_progreso", "")) != "historia_reserva_tiene_progreso":
 		_fallar("Reserva Carmesí perdió su comprobación de progreso independiente.")
 		return
@@ -64,7 +64,7 @@ func _run() -> void:
 		_fallar("Reserva Carmesí perdió su preparación de reanudación.")
 		return
 
-	var bosque := STORY_CATALOG.obtener_historia("bosque_que_escucha")
+	var bosque: Dictionary = STORY_CATALOG.obtener_historia("bosque_que_escucha")
 	if str(bosque.get("flag_inicio", "")) != "historia_bosque_iniciar":
 		_fallar("El Bosque que Escucha perdió su flag de inicio.")
 		return
