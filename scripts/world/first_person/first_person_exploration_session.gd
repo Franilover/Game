@@ -36,7 +36,10 @@ func _ready() -> void:
 static func validar_escena_exploracion(escena: Node3D) -> bool:
 	if not is_instance_valid(escena):
 		return false
-	var jugador := escena.get_node_or_null("Jugador") as Node3D
+	# Todas las experiencias deben reutilizar el controlador compartido:
+	# movimiento, inventario de manos, escalada, dash y entrada se mantienen
+	# coherentes entre historias y exploraciones.
+	var jugador := escena.get_node_or_null("Jugador") as FirstPerson3DController
 	var camara := escena.get_node_or_null("Jugador/Camera3D") as Camera3D
 	return is_instance_valid(jugador) and is_instance_valid(camara)
 
