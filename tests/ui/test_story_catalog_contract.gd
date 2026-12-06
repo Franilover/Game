@@ -3,6 +3,14 @@ extends Node
 const STORY_CATALOG: Script = preload("res://scripts/ui/story/story_catalog.gd")
 
 
+class MockGameState:
+	extends RefCounted
+	var world_state: Dictionary = {"flags": {"historia_lista": true}}
+
+	func progreso_disponible() -> bool:
+		return true
+
+
 func _ready() -> void:
 	call_deferred("_run")
 
@@ -29,6 +37,24 @@ func _run() -> void:
 		if escena_inicio.is_empty() or not ResourceLoader.exists(escena_inicio):
 			_fallar("La historia %s no tiene una escena inicial válida." % id)
 			return
+
+
+	var estado_simulado := MockGameState.new()
+	if not STORY_CATALOG.tiene_progreso({"metodo_tiene_progreso": "progreso_disponible"}, estado_simulado):
+		_fallar("No se respeta el método de progreso declarado.")
+		return
+	if not STORY_CATALOG.tiene_progreso({"flag_completada": "historia_lista"}, estado_simulado):
+		_fallar("No se respeta el flag de finalización declarado.")
+		return
+	if STORY_CATALOG.tiene_progreso({"flag_completada": "flag_inexistente"}, estado_simulado):
+		_fallar("Un flag inexistente no debe marcar una historia como completada.")
+		return
+
+	var copia := STORY_CATALOG.obtener_historia("reserva_carmesi")
+	copia["nombre"] = "Nombre alterado"
+	if str(STORY_CATALOG.obtener_historia("reserva_carmesi").get("nombre", "")) == "Nombre alterado":
+		_fallar("Modificar una definición obtenida alteró el catálogo original.")
+		return
 
 	var reserva := STORY_CATALOG.obtener_historia("reserva_carmesi")
 	if str(reserva.get("metodo_tiene_progreso", "")) != "historia_reserva_tiene_progreso":
