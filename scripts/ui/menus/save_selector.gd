@@ -1,7 +1,6 @@
 extends Control
 
 const PIXEL_UI_THEME = preload("res://scripts/ui/pixel_ui_theme.gd")
-const MENU_BACKGROUND: Texture2D = preload("res://assets/art/UI/Menus/background.png")
 
 @onready var list_container: VBoxContainer = $Panel/Margin/Column/Scroll/Partidas
 @onready var status_label: Label = $Panel/Margin/Column/Status
@@ -252,7 +251,7 @@ func _mostrar_transicion_partida() -> void:
 	var fondo := TextureRect.new()
 	fondo.name = "LoadingBackground"
 	fondo.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	fondo.texture = MENU_BACKGROUND
+	fondo.texture = PIXEL_UI_THEME.theme_texture("background.png")
 	fondo.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	fondo.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
 	fondo.mouse_filter = Control.MOUSE_FILTER_IGNORE
