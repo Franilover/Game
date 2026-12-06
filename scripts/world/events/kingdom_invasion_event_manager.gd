@@ -226,8 +226,10 @@ func _actualizar_evento(minuto_actual: int) -> void:
 		vivas += 1
 		if is_instance_valid(reino) and reino.to_local(criatura.global_position).length() <= 420.0:
 			amenaza_interior = true
-	if amenaza_interior:
-		_evacuacionar_habitantes(true)
+	# Revisa la proximidad individual en cada pulso del evento. Así los NPC
+	# que aún no estaban amenazados también reaccionan cuando una criatura se
+	# aproxima a su calle o vivienda, sin hacer comprobaciones cada frame.
+	_evacuacionar_habitantes(amenaza_interior)
 	if vivas == 0:
 		finalizar_invasion("Las criaturas fueron derrotadas o abandonaron el reino.")
 		return
