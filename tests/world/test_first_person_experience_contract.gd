@@ -139,6 +139,19 @@ func _run() -> void:
 		"El factor de salto debe limitarse a un máximo seguro."
 	) and valido
 
+	valido = _comprobar(
+		is_equal_approx(CONTROLLER_SCRIPT.calcular_fov_objetivo(75.0, true, 4.0), 79.0),
+		"El dash debe añadir un impulso de cámara sutil."
+	) and valido
+	valido = _comprobar(
+		is_equal_approx(CONTROLLER_SCRIPT.calcular_fov_objetivo(75.0, false, 4.0), 75.0),
+		"La cámara debe regresar al FOV base al terminar el dash."
+	) and valido
+	valido = _comprobar(
+		is_equal_approx(CONTROLLER_SCRIPT.calcular_fov_objetivo(178.0, true, 12.0), 179.0),
+		"El impulso de cámara no debe superar el límite de FOV."
+	) and valido
+
 	# El controlador consulta el grupo de modales con una caché breve, pero
 	# debe poder forzar una actualización inmediata al recibir entrada.
 	var controlador := CONTROLLER_SCRIPT.new() as CharacterBody3D
