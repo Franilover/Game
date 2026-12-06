@@ -31,6 +31,23 @@ func _run() -> void:
 	var destino_respaldo := NPCScheduleScript.resolver_destino_reintento(null, Vector2(80.0, 40.0))
 	if destino_respaldo != Vector2(80.0, 40.0):
 		errores.append("La recuperación de rutas no usa el destino alternativo cuando no hay uno guardado.")
+
+	var candidatos_mirada: Array[Dictionary] = [
+		{"id": "quieto", "posicion": Vector2(35.0, 0.0), "moviendo": false},
+		{"id": "lejos", "posicion": Vector2(180.0, 0.0), "moviendo": true},
+		{"id": "pasando", "posicion": Vector2(72.0, 0.0), "moviendo": true},
+		{"id": "cercano", "posicion": Vector2(42.0, 0.0), "moviendo": true}
+	]
+	var objetivo_mirada := NPCScheduleScript.seleccionar_objetivo_mirada(
+		Vector2.ZERO, candidatos_mirada, 116.0, 28.0
+	)
+	if str(objetivo_mirada.get("id", "")) != "cercano":
+		errores.append("La mirada ambiental debe elegir al transeúnte móvil más cercano dentro del radio.")
+	var sin_transeuntes: Array[Dictionary] = [
+		{"id": "quieto", "posicion": Vector2(40.0, 0.0), "moviendo": false}
+	]
+	if not NPCScheduleScript.seleccionar_objetivo_mirada(Vector2.ZERO, sin_transeuntes).is_empty():
+		errores.append("Un NPC no debe fijar la mirada en alguien que está quieto sin interactuar.")
 	if not NPCScheduleScript.ruta_sin_progreso(Vector2(10.0, 10.0), Vector2(10.0, 10.0), 5000, 1000):
 		errores.append("La vigilancia no detecta una ruta inmóvil tras superar el tiempo límite.")
 	if NPCScheduleScript.ruta_sin_progreso(Vector2(20.0, 10.0), Vector2(10.0, 10.0), 5000, 1000):
