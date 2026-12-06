@@ -5,13 +5,6 @@ const PIXEL_UI_THEME = preload("res://scripts/ui/pixel_ui_theme.gd")
 const MENU_LAYOUT = preload("res://scripts/ui/menu_layout.gd")
 const MENU_MOTION = preload("res://scripts/ui/menu_motion.gd")
 
-var ICONOS_DATOS_VISUALES: Dictionary = {
-	"slot_life": PIXEL_UI_THEME.theme_texture("slot_life.png"),
-	"slot_damage": PIXEL_UI_THEME.theme_texture("slot_damage.png"),
-	"slot_area": PIXEL_UI_THEME.theme_texture("slot_area.png"),
-	"slot_eterium": PIXEL_UI_THEME.theme_texture("slot_eterium.png")
-}
-
 const SLOT_SCENE: PackedScene = preload(
 	"res://scenes/ui/inventory/inventory_slot.tscn"
 )
@@ -1368,7 +1361,7 @@ func _obtener_efectos_consumible(objeto: Dictionary) -> Dictionary:
 
 
 func _agregar_dato_visual(nombre_sprite: String, valor: int) -> void:
-	var textura_variant: Variant = ICONOS_DATOS_VISUALES.get(nombre_sprite, null)
+	var textura_variant: Variant = PIXEL_UI_THEME.theme_texture(nombre_sprite + ".png")
 	if not textura_variant is Texture2D:
 		push_warning("Inventario: no existe el recurso importado para el sprite de dato " + nombre_sprite)
 		return
