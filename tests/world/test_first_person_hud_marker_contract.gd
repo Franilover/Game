@@ -27,7 +27,7 @@ func _run() -> void:
 	sprite.add_to_group("marcador_hud")
 	mundo.add_child(sprite)
 
-	var hud := HUD_SCRIPT.new()
+	var hud: Node = HUD_SCRIPT.new()
 	add_child(hud)
 	hud.call("configurar", camara, jugador)
 	hud.call("_actualizar_lista_marcadores")
