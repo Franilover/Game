@@ -169,9 +169,29 @@ func _debe_conservar_objetivo_actual(
 		distancia_maxima = maxf(float(objetivo_actual.call("get_interaction_distance")), 0.0)
 	if distancia_actual_sq > distancia_maxima * distancia_maxima:
 		return false
-	# 12 px de tolerancia evita cambios por microajustes, pero no retiene
-	# un objetivo claramente más lejano ni uno de menor prioridad.
-	return distancia_actual_sq <= mejor_distancia_sq + 144.0
+	return debe_conservar_objetivo(
+		prioridad_actual,
+		mejor_prioridad,
+		distancia_actual_sq,
+		mejor_distancia_sq
+	)
+
+
+static func debe_conservar_objetivo(
+	prioridad_actual: int,
+	prioridad_mejor: int,
+	distancia_actual_sq: float,
+	distancia_mejor_sq: float,
+	margen_px: float = 12.0
+) -> bool:
+	if prioridad_actual != prioridad_mejor:
+		return false
+	if not is_finite(distancia_actual_sq) or not is_finite(distancia_mejor_sq):
+		return false
+	if distancia_actual_sq < 0.0 or distancia_mejor_sq < 0.0:
+		return false
+	var margen_seguro := maxf(margen_px, 0.0)
+	return distancia_actual_sq <= distancia_mejor_sq + margen_seguro * margen_seguro
 
 func es_objetivo_contextual(candidato: Node) -> bool:
 	if candidato == null:
