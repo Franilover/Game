@@ -488,7 +488,7 @@ func _al_mundo_listo() -> void:
 	_mundo_preparado = true
 	_cargando_mundo = false
 
-	start_button.disabled = false
+	start_button.disabled = not GarliaAuth.es_admin()
 	start_button.text = "Aventura"
 
 	print(
@@ -509,7 +509,7 @@ func _al_error_mundo(
 
 	_mundo_preparado = false
 
-	start_button.disabled = false
+	start_button.disabled = not GarliaAuth.es_admin()
 	start_button.text = "Reintentar"
 
 	print(
@@ -520,6 +520,8 @@ func _al_error_mundo(
 
 
 func _iniciar_partida() -> void:
+	if not GarliaAuth.es_admin():
+		return
 	_abrir_selector_partidas()
 
 func _abrir_selector_partidas() -> void:
@@ -851,8 +853,10 @@ func _actualizar_estado_cuenta() -> void:
 		profile_button.text = "P"
 		profile_button.tooltip_text = ""
 
-	# El acceso multijugador permanece desactivado mientras se trabaja en esa función.
-	multiplayer_button.disabled = true
+	# Aventuras y Multijugador son accesos exclusivos de cuentas admin verificadas en Supabase.
+	var admin := GarliaAuth.es_admin()
+	start_button.disabled = not admin or not _mundo_preparado
+	multiplayer_button.disabled = not admin
 	multiplayer_button.tooltip_text = ""
 
 
@@ -908,6 +912,8 @@ func _on_character_confirmed(config: Dictionary, action: String) -> void:
 # ============================================================
 
 func _abrir_multijugador() -> void:
+	if not GarliaAuth.es_admin():
+		return
 	if not GarliaAuth.esta_autenticado():
 		multijugador_estado("Inicia sesión para entrar a servidores. El acceso como invitado se integrará en otra etapa.")
 		return
