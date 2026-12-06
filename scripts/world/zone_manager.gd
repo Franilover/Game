@@ -116,6 +116,11 @@ func iniciar() -> void:
 		entrar_reserva_carmesi()
 	elif zona_guardada == TIPO_RESERVA_CARMESI:
 		entrar_reserva_carmesi()
+	elif zona_guardada == TIPO_OMNISIA:
+		if GarliaAuth.es_admin():
+			entrar_omnisia()
+		else:
+			entrar_reino("torres")
 	elif zona_guardada == TIPO_HOGAR:
 		if GarliaMultiplayer.es_servidor_dedicado() or GarliaWorldNetwork.es_cliente_en_mundo_global():
 			# Una sesión global nunca debe intentar reanudar una parcela local.
