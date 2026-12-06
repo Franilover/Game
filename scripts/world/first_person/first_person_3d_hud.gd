@@ -191,8 +191,8 @@ func _actualizar_marcadores() -> void:
 		if not is_instance_valid(sprite):
 			marcador.hide()
 			continue
-		var distancia := _jugador.global_position.distance_to(sprite.global_position)
-		if not sprite.is_visible_in_tree() or distancia > distancia_marcadores or _camara.is_position_behind(sprite.global_position):
+		var distancia_cuadrada := _jugador.global_position.distance_squared_to(sprite.global_position)
+		if not sprite.is_visible_in_tree() or distancia_cuadrada > distancia_marcadores * distancia_marcadores or _camara.is_position_behind(sprite.global_position):
 			marcador.visible = false
 			continue
 		var posicion := _camara.unproject_position(sprite.global_position + Vector3.UP * 0.35)
