@@ -44,6 +44,21 @@ func _ejecutar() -> void:
 	for nombre in ["Cris", "Dorian", "James", "Tori"]:
 		_comprobar(nombres.has(nombre), "Falta el personaje " + nombre + " en el catálogo sincronizado.")
 
+	# Reproduce un índice parcial cuyo snapshot remoto ya tiene la misma firma:
+	# la reconciliación debe reparar el roster antes del retorno por firma.
+	WorldData._firma_actual = WorldData._calcular_firma(snapshot)
+	WorldData._personajes_game.clear()
+	_senal_recibida = false
+	WorldData._al_mundo_remoto(snapshot)
+	_comprobar(
+		WorldData.obtener_personajes_game().size() == 4,
+		"Un snapshot con firma idéntica debe reconstruir un catálogo parcial."
+	)
+	_comprobar(
+		_senal_recibida,
+		"La reparación del catálogo parcial debe notificar a Admin y Relaciones."
+	)
+
 	if WorldData.mundo_actualizado.is_connected(_al_mundo_actualizado):
 		WorldData.mundo_actualizado.disconnect(_al_mundo_actualizado)
 	WorldData._mundo_bloqueado = false
