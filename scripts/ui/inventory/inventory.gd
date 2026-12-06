@@ -21,6 +21,7 @@ const EQUIPMENT_SLOT_SCENE: PackedScene = preload(
 const INVENTORY_GROUP_SCENE: PackedScene = preload("res://scenes/ui/inventory/inventory_group.tscn")
 
 const HOTBAR_SLOT_COUNT: int = 6
+const DONES_TEMPORALMENTE_DESACTIVADOS := true
 
 var inventory_controller := InventoryController.new()
 
@@ -361,6 +362,8 @@ func _ready() -> void:
 
 
 func _crear_selector_dones_inventario() -> void:
+	if DONES_TEMPORALMENTE_DESACTIVADOS:
+		return
 	var right_panel := get_node_or_null("Window/Margin/Column/Tabs/Inventario/InventoryContent/RightPanel") as VBoxContainer
 	if not is_instance_valid(right_panel):
 		return
@@ -422,6 +425,8 @@ func _crear_selector_dones_inventario() -> void:
 
 
 func _al_seleccionar_afinidad_dones(indice: int) -> void:
+	if DONES_TEMPORALMENTE_DESACTIVADOS:
+		return
 	if not is_instance_valid(_dones_system) or indice < 0 or indice >= _ids_tipos_dones.size():
 		return
 	var tipo_id := _ids_tipos_dones[indice]
@@ -431,6 +436,8 @@ func _al_seleccionar_afinidad_dones(indice: int) -> void:
 
 
 func _al_pulsar_slot_don_inventario() -> void:
+	if DONES_TEMPORALMENTE_DESACTIVADOS:
+		return
 	if not is_instance_valid(_dones_system):
 		return
 	_mostrar_menu_don_equipado()
