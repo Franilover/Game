@@ -2590,7 +2590,6 @@ func _actualizar_objetivo_social_npc(npc: Creature, delta: float, minutos: int) 
 	if distancia > 78.0:
 		npc.set_meta("npc_objetivo_social_tiempo", 0.0)
 		npc.set_meta("npc_objetivo_social_en_curso", false)
-		var ahora_ms := Time.get_ticks_msec()
 		if (npc.get_meta("rutina_en_transito", false) == true):
 			var posicion_guardada_variant: Variant = npc.get_meta("npc_objetivo_social_ultima_posicion", npc.global_position)
 			var posicion_guardada: Vector2 = posicion_guardada_variant if posicion_guardada_variant is Vector2 else npc.global_position
