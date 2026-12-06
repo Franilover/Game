@@ -11,6 +11,8 @@ const SAVE_SELECTOR_SCENE: PackedScene = preload("res://scenes/ui/menus/save_sel
 	$Center/StartButton
 )
 
+@onready var historia_button: Button = $Center/HistoriaButton
+
 @onready var multiplayer_button: Button = (
 	$Center/MultiplayerButton
 )
