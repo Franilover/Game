@@ -3003,9 +3003,10 @@ func _buscar_encuentro_trio_mara_ivo_nima(jugador: Node2D, clave_dia: String) ->
 		"lineas": lineas,
 		"solo_ambiental_local": true,
 		"_sin_progreso_etapa": true,
-		"_cinematica_trio": true
+		"_cinematica_trio": true,
+		"_vista_diaria_clave": "encuentro_trio_mara_ivo_nima",
+		"_vista_diaria_dia": clave_dia
 	})
-	_vistas_por_dia["encuentro_trio_mara_ivo_nima"] = clave_dia
 	return true
 
 
