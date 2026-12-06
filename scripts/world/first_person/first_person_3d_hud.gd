@@ -152,9 +152,9 @@ func _actualizar_lista_marcadores() -> void:
 			_marcadores[sprite.get_instance_id()] = _crear_marcador(sprite)
 	for id in _marcadores.keys():
 		if not vigentes.has(id):
-			var marcador: Label = _marcadores[id]
-			if is_instance_valid(marcador):
-				marcador.queue_free()
+			var marcador_variant: Variant = _marcadores[id]
+			if is_instance_valid(marcador_variant) and marcador_variant is Label:
+				(marcador_variant as Label).queue_free()
 			_marcadores.erase(id)
 
 
@@ -183,10 +183,11 @@ func _actualizar_marcadores() -> void:
 	var tamano := get_viewport().get_visible_rect().size
 	for id in _marcadores.keys():
 		var sprite := instance_from_id(int(id)) as SpriteBase3D
-		var marcador: Label = _marcadores[id]
-		if not is_instance_valid(marcador):
+		var marcador_variant: Variant = _marcadores[id]
+		if not is_instance_valid(marcador_variant) or not marcador_variant is Label:
 			_marcadores.erase(id)
 			continue
+		var marcador := marcador_variant as Label
 		if not is_instance_valid(sprite):
 			marcador.hide()
 			continue
