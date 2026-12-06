@@ -29,6 +29,7 @@ func _run() -> void:
 
 	var hud: Node = HUD_SCRIPT.new()
 	add_child(hud)
+	hud.set_process(false)
 	hud.call("configurar", camara, jugador)
 	hud.call("_actualizar_lista_marcadores")
 	var marcadores: Dictionary = hud.get("_marcadores")
