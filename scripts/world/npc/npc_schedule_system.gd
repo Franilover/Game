@@ -411,6 +411,41 @@ static func detectar_ubicacion_cercana(
 	return {}
 
 
+## Evita que dos ubicaciones cercanas alternen por pequeñas variaciones de posición.
+## La ubicación anterior sólo se conserva mientras siga dentro de su radio físico;
+## nunca mantiene un lugar después de que el NPC realmente se aleja.
+static func estabilizar_deteccion_ubicacion(
+	posicion_local: Vector2,
+	deteccion_actual: Dictionary,
+	ubicacion_previa: String,
+	margen: float = 18.0
+) -> Dictionary:
+	if deteccion_actual.is_empty():
+		return {}
+	var anterior := ubicacion_previa.strip_edges().to_lower()
+	var actual := str(deteccion_actual.get("clave", "")).strip_edges().to_lower()
+	if anterior.is_empty() or anterior == actual:
+		return deteccion_actual
+	if not ENTRADAS_INTERIORES.has(anterior):
+		return deteccion_actual
+
+	var entrada: Dictionary = ENTRADAS_INTERIORES[anterior]
+	var puerta: Vector2 = entrada.get("pos", Vector2.ZERO) + Vector2(0.0, 28.0)
+	var distancia_anterior := posicion_local.distance_to(puerta)
+	var limite := 96.0
+	if distancia_anterior > limite:
+		return deteccion_actual
+	var distancia_actual := float(deteccion_actual.get("distancia", INF))
+	if distancia_anterior > distancia_actual + maxf(margen, 0.0):
+		return deteccion_actual
+	return {
+		"clave": anterior,
+		"tipo": "exterior_edificio",
+		"distancia": distancia_anterior,
+		"confianza": clampf(1.0 - distancia_anterior / limite, 0.0, 1.0)
+	}
+
+
 
 
 func actualizar(delta: float = INTERVALO_ACTUALIZACION) -> void:
