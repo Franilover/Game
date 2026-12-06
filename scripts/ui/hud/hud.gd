@@ -168,13 +168,14 @@ func aplicar_base_ui() -> void:
 	if not is_inside_tree():
 		return
 	var modo := _modo_presentacion_override
-	if modo.is_empty():
-		if UI_BASE_SETTINGS.obtener_modo_activo() == UI_BASE_SETTINGS.MODO_3D_TERROR:
-			modo = UI_BASE_SETTINGS.MODO_3D_TERROR
-		else:
-			var gestor := get_tree().get_first_node_in_group("zone_manager")
-			var tipo_zona := str(gestor.call("obtener_tipo_actual")) if is_instance_valid(gestor) and gestor.has_method("obtener_tipo_actual") else ""
-			modo = UI_BASE_SETTINGS.MODO_2D_LATERAL if tipo_zona == "expedicion:saltus" else UI_BASE_SETTINGS.MODO_2D_DIRECCIONES
+	# El modo Terror es una regla global del juego y prevalece sobre perfiles
+	# locales o modos de presentación heredados de la escena anterior.
+	if UI_BASE_SETTINGS.obtener_modo_activo() == UI_BASE_SETTINGS.MODO_3D_TERROR:
+		modo = UI_BASE_SETTINGS.MODO_3D_TERROR
+	elif modo.is_empty():
+		var gestor := get_tree().get_first_node_in_group("zone_manager")
+		var tipo_zona := str(gestor.call("obtener_tipo_actual")) if is_instance_valid(gestor) and gestor.has_method("obtener_tipo_actual") else ""
+		modo = UI_BASE_SETTINGS.MODO_2D_LATERAL if tipo_zona == "expedicion:saltus" else UI_BASE_SETTINGS.MODO_2D_DIRECCIONES
 	var perfil: Dictionary = UI_BASE_SETTINGS.obtener_perfil(modo)
 	for clave in _perfil_local_ui:
 		perfil[clave] = _perfil_local_ui[clave]
@@ -186,7 +187,9 @@ func aplicar_base_ui() -> void:
 	if is_instance_valid(health_bar):
 		health_bar.visible = bool(perfil.get("mostrar_vida", true))
 	if is_instance_valid(eterium_bar):
-		eterium_bar.visible = bool(perfil.get("mostrar_eterium", true))
+		eterium_bar.visible = bool(perfil.get("mostrar_eterium", true)) and modo != UI_BASE_SETTINGS.MODO_3D_TERROR
+	if modo == UI_BASE_SETTINGS.MODO_3D_TERROR and is_instance_valid(_eterium_bar_node):
+		_eterium_bar_node.hide()
 	if is_instance_valid(_clock_panel):
 		_clock_panel.visible = bool(perfil.get("mostrar_hora", true))
 	if is_instance_valid(_coin_button):
@@ -395,6 +398,15 @@ func _crear_indicador_recarga_dash() -> void:
 
 func _actualizar_indicador_recarga_dash(delta: float) -> void:
 	if not is_instance_valid(_dash_recharge_indicator):
+		return
+	# El indicador pertenece al jugador 2D que inició la recarga. Nunca debe
+	# sobrevivir al cambio a una escena 3D ni a un cambio de jugador.
+	if UI_BASE_SETTINGS.obtener_modo_activo() == UI_BASE_SETTINGS.MODO_3D_TERROR:
+		_dash_recharge_indicator.hide()
+		return
+	var escena_actual := get_tree().current_scene
+	if not is_instance_valid(escena_actual) or not is_instance_valid(player) or not escena_actual.is_ancestor_of(player):
+		_dash_recharge_indicator.hide()
 		return
 	if not _ui_mostrar_dash:
 		_dash_recharge_indicator.visible = false
