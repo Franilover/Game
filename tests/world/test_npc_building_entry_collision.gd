@@ -176,6 +176,48 @@ func _run() -> void:
 
 	npc.queue_free()
 	npc_colectivo.queue_free()
+
+	# Entrar a una habitación no debe convertir un destino programado en una
+	# llegada instantánea. El NPC que sigue en ruta conserva posición y padre.
+	var contenedor_rutinas := Node2D.new()
+	var capa_rutinas := Node2D.new()
+	var habitacion_panaderia := Node2D.new()
+	habitacion_panaderia.name = "Habitacion_panaderia"
+	add_child(contenedor_rutinas)
+	add_child(capa_rutinas)
+	capa_rutinas.add_child(habitacion_panaderia)
+	zona.set("_contenedor_npcs_exterior", contenedor_rutinas)
+	zona.set("_capa_interior", capa_rutinas)
+	var npc_en_camino := CreatureScript.new() as Creature
+	contenedor_rutinas.add_child(npc_en_camino)
+	npc_en_camino.add_to_group("torres_game_npc")
+	npc_en_camino.visible = false
+	npc_en_camino.global_position = Vector2(321.0, 654.0)
+	npc_en_camino.set_meta("rutina_ubicacion", "panaderia")
+	npc_en_camino.set_meta("rutina_en_transito", true)
+	var posicion_en_camino := npc_en_camino.global_position
+	zona.call("_ubicar_npcs_del_edificio_en_interior", {"id": "panaderia"})
+	if npc_en_camino.get_parent() != contenedor_rutinas:
+		errores.append("Un NPC que aún camina fue trasladado a la habitación.")
+	if npc_en_camino.global_position.distance_to(posicion_en_camino) > 0.1:
+		errores.append("Entrar al edificio teletransportó al NPC que seguía en ruta.")
+	if bool(npc_en_camino.get_meta("rutina_en_edificio", false)):
+		errores.append("Un destino programado se registró como llegada física.")
+
+	# En cambio, un NPC que sí alcanzó el umbral puede entrar en la habitación.
+	var npc_llegado := CreatureScript.new() as Creature
+	contenedor_rutinas.add_child(npc_llegado)
+	npc_llegado.add_to_group("torres_game_npc")
+	npc_llegado.set_meta("rutina_en_edificio", true)
+	npc_llegado.set_meta("rutina_edificio_id", "panaderia")
+	zona.call("_ubicar_npcs_del_edificio_en_interior", {"id": "panaderia"})
+	if npc_llegado.get_parent() != habitacion_panaderia or not npc_llegado.visible:
+		errores.append("Un NPC que ya llegó no se materializó correctamente en el interior.")
+
+	npc_en_camino.queue_free()
+	npc_llegado.queue_free()
+	contenedor_rutinas.queue_free()
+	capa_rutinas.queue_free()
 	npc_no_interactivo.queue_free()
 	npc_interactivo.queue_free()
 	npc_nuevo.queue_free()
