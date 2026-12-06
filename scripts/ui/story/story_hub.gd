@@ -77,11 +77,7 @@ func _abrir_historia(id: String) -> void:
 
 	var error := get_tree().change_scene_to_file(escena)
 	if error != OK:
-		if not flag_inicio.is_empty():
-			if flag_inicio_existia:
-				GameState.world_state.flags[flag_inicio] = valor_flag_inicio_previo
-			else:
-				GameState.world_state.flags.erase(flag_inicio)
+		_restaurar_flag_inicio(GameState.world_state.flags, flag_inicio, flag_inicio_existia, valor_flag_inicio_previo)
 		push_error("Historia '%s': no se pudo abrir la escena '%s'. Error: %s" % [id, escena, error])
 
 
@@ -89,3 +85,12 @@ func _volver_al_menu() -> void:
 	var error := get_tree().change_scene_to_file("res://scenes/ui/start_menu.tscn")
 	if error != OK:
 		push_error("Historia: no se pudo volver al menú principal. Error: %s" % error)
+
+
+static func _restaurar_flag_inicio(flags: Dictionary, flag_inicio: String, existia: bool, valor_previo: Variant) -> void:
+	if flag_inicio.is_empty():
+		return
+	if existia:
+		flags[flag_inicio] = valor_previo
+	else:
+		flags.erase(flag_inicio)
