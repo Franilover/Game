@@ -954,6 +954,7 @@ func _aplicar_rutina(npc: Creature, dia_semana: int, minutos: int) -> void:
 						push_warning("NPCScheduleSystem: ruta bloqueada para " + npc.get_nombre_visual() + " hacia " + ubicacion + "; se recalculará.")
 						npc.set_meta("rutina_atasco_firma", firma_nueva)
 				elif npc.global_position.distance_to(ultima_posicion) >= 8.0:
+					_limpiar_reintentos_ruta(npc)
 					npc.set_meta("rutina_ultima_posicion_vigilada", npc.global_position)
 					npc.set_meta("rutina_ultimo_progreso_ms", ahora_ms)
 				# Mantener activo el cuerpo que procesa el movimiento incluso si
