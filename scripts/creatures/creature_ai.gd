@@ -2182,6 +2182,8 @@ func _resolver_ataque_flaxis() -> void:
 				_obtener_danio_ataque(),
 				"CreatureAI/Flaxis"
 			)
+			if bool(criatura.get_meta("invasion_evento_activo", false)):
+				_robar_alimento_de_inventario(inventory)
 
 			_iniciar_recuperacion(_obtener_enfriamiento_ataque())
 			return
