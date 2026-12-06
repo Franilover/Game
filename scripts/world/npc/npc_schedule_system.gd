@@ -2578,6 +2578,22 @@ func _actualizar_paseo_ambiental_exterior(npc: Creature, minutos: int) -> void:
 	npc.set_meta("rutina_en_transito", true)
 
 
+static func debe_animar_interaccion_panaderia(
+	interior_activo: bool,
+	edificio_actual: String,
+	ivo_en_panaderia: bool,
+	elian_en_panaderia: bool,
+	ambos_visibles: bool
+) -> bool:
+	return (
+		interior_activo
+		and edificio_actual.strip_edges().to_lower() == "panaderia"
+		and ivo_en_panaderia
+		and elian_en_panaderia
+		and ambos_visibles
+	)
+
+
 func _actualizar_interaccion_panaderia() -> void:
 	# Ambos personajes se necesitan juntos; resolverlos en un solo recorrido.
 	var ivo: Creature
@@ -2593,13 +2609,29 @@ func _actualizar_interaccion_panaderia() -> void:
 			elian = candidato
 		if is_instance_valid(ivo) and is_instance_valid(elian):
 			break
-	var coinciden: bool = (
+	var interior_activo := is_instance_valid(_zona) and bool(_zona.get("_interior_activo"))
+	var edificio_actual := str(_zona.get("_entrada_interior_id")) if is_instance_valid(_zona) else ""
+	var ivo_en_panaderia := (
 		is_instance_valid(ivo)
-		and is_instance_valid(elian)
-		and (ivo.get_meta("rutina_en_edificio", false) == true)
-		and (elian.get_meta("rutina_en_edificio", false) == true)
+		and ivo.get_meta("rutina_en_edificio", false) == true
 		and str(ivo.get_meta("rutina_edificio_id", "")) == "panaderia"
+		and str(ivo.get_parent().name) == "Habitacion_panaderia"
+	)
+	var elian_en_panaderia := (
+		is_instance_valid(elian)
+		and elian.get_meta("rutina_en_edificio", false) == true
 		and str(elian.get_meta("rutina_edificio_id", "")) == "panaderia"
+		and str(elian.get_parent().name) == "Habitacion_panaderia"
+	)
+	var ambos_visibles := (
+		is_instance_valid(ivo) and ivo.is_visible_in_tree()
+		and is_instance_valid(elian) and elian.is_visible_in_tree()
+	)
+	var coinciden: bool = (
+		debe_animar_interaccion_panaderia(
+			interior_activo, edificio_actual,
+			ivo_en_panaderia, elian_en_panaderia, ambos_visibles
+		)
 		and not (ivo.get_meta("cinematica_npc_activa", false) == true)
 		and not (elian.get_meta("cinematica_npc_activa", false) == true)
 		and not (ivo.get_meta("_conversacion_ambiental_activa", false) == true)
