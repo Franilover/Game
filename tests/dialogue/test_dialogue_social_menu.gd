@@ -40,6 +40,25 @@ func _run() -> void:
 	if voz_darven != "¿Te apetece hablar?":
 		errores.append("El perfil común impuso un modismo que no corresponde a todas las voces.")
 
+	# Intervenir en una charla debe respetar quién está hablando y no inventar
+	# que el NPC está conversando con una persona concreta.
+	var sistema_conversaciones := NPCConversationSystemScript.new()
+	var respuestas_elian: Array[Dictionary] = sistema_conversaciones._crear_respuestas_intervencion("elian")
+	if respuestas_elian.size() != 4:
+		errores.append("La intervención social no ofrece las cuatro opciones esperadas.")
+	elif str(respuestas_elian[1].get("respuesta", "")).contains("Darven"):
+		errores.append("Elian menciona a Darven aunque no sabemos con quién está conversando.")
+	var respuestas_mara: Array[Dictionary] = sistema_conversaciones._crear_respuestas_intervencion("mara")
+	var respuestas_ivo: Array[Dictionary] = sistema_conversaciones._crear_respuestas_intervencion("ivo")
+	var respuestas_nima: Array[Dictionary] = sistema_conversaciones._crear_respuestas_intervencion("nima")
+	for conjunto in [respuestas_mara, respuestas_ivo, respuestas_nima]:
+		if conjunto.size() != 4 or str(conjunto[1].get("respuesta", "")).is_empty():
+			errores.append("Un NPC local no tiene respuestas completas al recibir una intervención.")
+			break
+	if str(respuestas_mara[1].get("respuesta", "")) == str(respuestas_ivo[1].get("respuesta", "")) or str(respuestas_ivo[1].get("respuesta", "")) == str(respuestas_nima[1].get("respuesta", "")):
+		errores.append("Mara, Ivo y Nima comparten una respuesta genérica al recibir preguntas.")
+	sistema_conversaciones.free()
+
 	# Las escenas de Ivo y Nima deben avanzar por consentimiento y hechos,
 	# no por amenazas o conflictos que ninguno de los dos ha provocado.
 	var conversaciones: Array = NPCConversationSystemScript.CONVERSACIONES_HABITANTES
