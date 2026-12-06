@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://odkcn3tdjayy"
-path="res://.godot/imported/BASEbkup.png-f0b51c9d23222ccf074fe78791a8a65e.ctex"
+uid="uid://cupqgd786gj5e"
+path="res://.godot/imported/Darven_Caminando_Izquierda.png-a89685acb6a5ac25b35099948ef542a9.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/art/kingdom/Torres/Personajes/BASEbkup.png"
-dest_files=["res://.godot/imported/BASEbkup.png-f0b51c9d23222ccf074fe78791a8a65e.ctex"]
+source_file="res://assets/art/kingdom/Torres/Personajes/animaciones/Darven_Caminando_Izquierda.png"
+dest_files=["res://.godot/imported/Darven_Caminando_Izquierda.png-a89685acb6a5ac25b35099948ef542a9.ctex"]
 
 [params]
 

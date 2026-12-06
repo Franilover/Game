@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://bkjime6ptnkmq"
-path="res://.godot/imported/Aurora.png-89c04360d1231be510d05297806dd6b3.ctex"
+uid="uid://bll2ksub3yy7l"
+path="res://.godot/imported/Narel_Caminando_Izquierda.png-741a7ffaa152372f03e76a14a5886bfb.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/art/kingdom/Torres/Personajes/Aurora.png"
-dest_files=["res://.godot/imported/Aurora.png-89c04360d1231be510d05297806dd6b3.ctex"]
+source_file="res://assets/art/kingdom/Torres/Personajes/animaciones/Narel_Caminando_Izquierda.png"
+dest_files=["res://.godot/imported/Narel_Caminando_Izquierda.png-741a7ffaa152372f03e76a14a5886bfb.ctex"]
 
 [params]
 

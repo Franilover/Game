@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://fhcsrf1a1eqo"
-path="res://.godot/imported/Base .png-a04147287bbb6b5ea7f3ebf2b93006e9.ctex"
+uid="uid://c507fl1ifw5ju"
+path="res://.godot/imported/Mara_Caminando_Izquierda.png-9904876e202d7a23385a796683feaf5c.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/art/kingdom/Torres/Personajes/Base .png"
-dest_files=["res://.godot/imported/Base .png-a04147287bbb6b5ea7f3ebf2b93006e9.ctex"]
+source_file="res://assets/art/kingdom/Torres/Personajes/animaciones/Mara_Caminando_Izquierda.png"
+dest_files=["res://.godot/imported/Mara_Caminando_Izquierda.png-9904876e202d7a23385a796683feaf5c.ctex"]
 
 [params]
 
