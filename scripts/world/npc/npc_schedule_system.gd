@@ -1948,11 +1948,15 @@ func _actualizar_rutina_interior(npc: Creature, edificio_id: String, minutos: in
 					var ruta_reanudada := _crear_ruta(npc.global_position, puesto_guardado)
 					if not ruta_reanudada.is_empty():
 						movimiento.establecer_ruta(ruta_reanudada)
+						npc.set_meta("rutina_puesto_interior_ultima_posicion", npc.global_position)
+						npc.set_meta("rutina_puesto_interior_ultimo_progreso_ms", Time.get_ticks_msec())
 						npc.set_meta("rutina_en_transito", true)
 						return
 			npc.remove_meta("rutina_paseo_interior_activo")
 			npc.remove_meta("rutina_paseo_interior_actividad")
 			npc.remove_meta("rutina_puesto_interior_reservado")
+			npc.remove_meta("rutina_puesto_interior_ultima_posicion")
+			npc.remove_meta("rutina_puesto_interior_ultimo_progreso_ms")
 			npc.set_meta("rutina_en_transito", false)
 			var pausa := 3 + posmod(hash(npc.get_nombre_visual() + "|" + edificio_id + "|" + str(minutos / 5)), 8)
 			npc.set_meta("rutina_paseo_interior_siguiente", posmod(minutos + pausa, 1440))
