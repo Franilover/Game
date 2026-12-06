@@ -545,8 +545,12 @@ func iniciar_evacuacion_invasion(
 		return false
 	if bool(npc.get_meta("rutina_en_edificio", false)):
 		# Quien ya está dentro de un edificio permanece resguardado.
+		var entrada_actual := str(npc.get_meta("rutina_edificio_id", ""))
+		if _zona.has_method("refugiar_npc_en_edificio"):
+			_zona.call("refugiar_npc_en_edificio", npc, entrada_actual)
 		npc.set_meta("invasion_evacuando", true)
 		npc.set_meta("invasion_refugio_alcanzado", true)
+		npc.set_meta("invasion_refugio_entrada_id", entrada_actual)
 		return true
 	var posicion_npc_local := _zona.to_local(npc.global_position)
 	var candidatos_ordenados: Array[Dictionary] = []
@@ -627,6 +631,7 @@ func iniciar_evacuacion_invasion(
 	npc.set_meta("invasion_evacuando", true)
 	npc.set_meta("invasion_refugio_alcanzado", false)
 	npc.set_meta("invasion_refugio_clave", str(refugio.get("clave", "")))
+	npc.set_meta("invasion_refugio_entrada_id", str(refugio.get("entrada_id", "")))
 	npc.set_meta("invasion_destino_global", destino_global)
 	npc.set_meta("rutina_en_transito", true)
 	movimiento.detener_por_rutina()
@@ -646,6 +651,9 @@ func _actualizar_evacuacion_invasion(npc: Creature) -> void:
 		if is_instance_valid(movimiento_llegada):
 			movimiento_llegada.detener_por_rutina()
 		npc.set_meta("rutina_en_transito", false)
+		var entrada_id := str(npc.get_meta("invasion_refugio_entrada_id", ""))
+		if not entrada_id.is_empty() and is_instance_valid(_zona) and _zona.has_method("refugiar_npc_en_edificio"):
+			_zona.call("refugiar_npc_en_edificio", npc, entrada_id)
 		npc.set_meta("invasion_refugio_alcanzado", true)
 		return
 	var movimiento := npc.get_node_or_null("CreatureMovement") as CreatureMovement
@@ -670,7 +678,9 @@ func finalizar_evacuacion_invasion() -> void:
 		var movimiento := npc.get_node_or_null("CreatureMovement") as CreatureMovement
 		if is_instance_valid(movimiento):
 			movimiento.detener_por_rutina()
-		for clave in ["invasion_evacuando", "invasion_refugio_alcanzado", "invasion_refugio_clave", "invasion_destino_global"]:
+		if is_instance_valid(_zona) and _zona.has_method("liberar_npc_de_refugio"):
+			_zona.call("liberar_npc_de_refugio", npc)
+		for clave in ["invasion_evacuando", "invasion_refugio_alcanzado", "invasion_refugio_clave", "invasion_refugio_entrada_id", "invasion_destino_global"]:
 			npc.remove_meta(clave)
 		npc.set_meta("rutina_en_transito", false)
 		npc.set_meta("rutina_firma", "")
