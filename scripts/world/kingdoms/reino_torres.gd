@@ -1673,6 +1673,9 @@ func _ubicar_npcs_del_edificio_en_interior(entrada: Dictionary) -> void:
 		# La sincronización puede ejecutarse cada ciclo de horarios. No reiniciar
 		# la posición ni interrumpir paseos de NPCs que ya están en esta sala.
 		if ya_asignado_a_esta_puerta and npc.get_parent() == cuarto:
+			# El NPC ya ocupa una plaza de la habitación. Contarlo evita que
+			# otro habitante que acaba de llegar reciba la misma coordenada.
+			indice += 1
 			continue
 		if npc.get_parent() != cuarto:
 			npc.reparent(cuarto, true)
