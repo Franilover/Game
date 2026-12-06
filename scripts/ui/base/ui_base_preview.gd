@@ -33,7 +33,8 @@ func _draw() -> void:
 
 	var perfil: Dictionary = UI_BASE_SETTINGS.obtener_perfil(_modo, _base)
 	var lateral := _modo == UI_BASE_SETTINGS.MODO_2D_LATERAL
-	var tercera_persona_3d := _modo == UI_BASE_SETTINGS.MODO_3D_NORMAL
+	var modo_terror := _modo == UI_BASE_SETTINGS.MODO_3D_TERROR
+	var tercera_persona_3d := _modo in [UI_BASE_SETTINGS.MODO_3D_NORMAL, UI_BASE_SETTINGS.MODO_3D_TERROR]
 
 	# La interfaz temporalmente no muestra el acceso ni el cuadro de Dones.
 
@@ -49,7 +50,12 @@ func _draw() -> void:
 		_panel(Rect2(100.0, 135.0, 120.0, 9.0))
 		draw_rect(Rect2(103.0, 138.0, 114.0, 3.0), Color("#211b17"), true)
 		draw_rect(Rect2(103.0, 138.0, 86.0, 3.0), Color("#a64d42"), true)
-	if bool(perfil.get("mostrar_eterium", true)):
+	if modo_terror and bool(perfil.get("mostrar_stamina", false)):
+		# En Terror, la energía ocupa el lugar de la antigua barra de Eterium.
+		_panel(Rect2(100.0, 147.0, 120.0, 9.0))
+		draw_rect(Rect2(103.0, 150.0, 114.0, 3.0), Color("#211b17"), true)
+		draw_rect(Rect2(103.0, 150.0, 82.0, 3.0), Color("#c6a66b"), true)
+	elif bool(perfil.get("mostrar_eterium", true)):
 		_panel(Rect2(100.0, 147.0, 120.0, 9.0))
 		draw_rect(Rect2(103.0, 150.0, 114.0, 3.0), Color("#1c1b25"), true)
 		draw_rect(Rect2(103.0, 150.0, 82.0, 3.0), Color("#899fc7"), true)
