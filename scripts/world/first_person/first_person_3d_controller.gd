@@ -30,6 +30,7 @@ const UI_BASE_SETTINGS = preload("res://scripts/ui/base/ui_base_settings.gd")
 @export_range(0.05, 0.5, 0.01) var dash_duracion: float = 0.16
 @export_range(0.2, 2.0, 0.05) var dash_cooldown: float = 0.8
 @export_range(1.2, 4.0, 0.1) var dash_multiplicador: float = 2.8
+@export_range(0.0, 12.0, 0.5) var impulso_fov_dash: float = 4.0
 
 @onready var camara: Camera3D = $Camera3D
 
@@ -49,6 +50,7 @@ var _posicion_reaparicion: Vector3 = Vector3.ZERO
 var energia_actual: float = 100.0
 var _modo_terror: bool = false
 var _corriendo: bool = false
+var _fov_base: float = 75.0
 
 
 func _ready() -> void:
@@ -61,6 +63,7 @@ func _ready() -> void:
 	if camara == null:
 		push_error("FirstPerson3DController: falta Camera3D como hija directa.")
 		return
+	_fov_base = camara.fov
 	if capturar_raton_al_iniciar:
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 	_controlador_objetos = FirstPerson3DItemController.new()
@@ -133,6 +136,10 @@ func _hay_interfaz_abierta(refrescar_modales: bool = false) -> bool:
 	return _modal_ui_abierto_cache
 
 
+static func calcular_fov_objetivo(fov_base: float, dash_activo: bool, incremento: float) -> float:
+	return clampf(fov_base + (maxf(incremento, 0.0) if dash_activo else 0.0), 1.0, 179.0)
+
+
 static func calcular_impulso_salto_al_soltar(velocidad_vertical: float, factor: float) -> float:
 	if velocidad_vertical <= 0.0:
 		return velocidad_vertical
@@ -160,6 +167,7 @@ func _physics_process(delta: float) -> void:
 	else:
 		dash_cooldown_restante = maxf(dash_cooldown_restante - delta, 0.0)
 		_dash_tiempo = maxf(_dash_tiempo - delta, 0.0)
+	_actualizar_fov_camara(delta)
 
 	if global_position.y < altura_reaparicion:
 		global_position = _posicion_reaparicion
@@ -251,6 +259,16 @@ func aplicar_base_ui() -> void:
 		energia_actual = clampf(energia_actual, 0.0, energia_maxima)
 	elif modo_anterior:
 		_corriendo = false
+
+
+func _actualizar_fov_camara(delta: float) -> void:
+	if not is_instance_valid(camara):
+		return
+	var objetivo := calcular_fov_objetivo(_fov_base, _dash_tiempo > 0.0, impulso_fov_dash)
+	# Interpolación exponencial independiente del framerate: breve impulso al
+	# acelerar y retorno suave al campo de visión original.
+	var suavizado := 1.0 - exp(-12.0 * maxf(delta, 0.0))
+	camara.fov = lerpf(camara.fov, objetivo, suavizado)
 
 
 func _actualizar_energia(delta: float, consumiendo: bool) -> void:
