@@ -36,6 +36,11 @@ const DISTANCIA_CEDER_PASO_NPC := 27.0
 const FACTOR_PROGRESO_NPC := 0.25
 const TIEMPO_REACCION_ATASCO_NPC := 0.8
 const DISTANCIA_PRUEBA_DESVIO_NPC := 8.0
+# Las rutinas aceleran y giran progresivamente; el desplazamiento por waypoints
+# no debe cambiar de rumbo como si el personaje se teletransportara entre ejes.
+const ACELERACION_RUTINA := 110.0
+const DISTANCIA_FRENADO_RUTINA := 36.0
+const VELOCIDAD_MINIMA_APROXIMACION := 0.22
 
 
 func configurar(
@@ -208,10 +213,25 @@ func _procesar_ruta_rutina(delta: float) -> void:
 			return
 		destino = _ruta_rutina[_indice_ruta_rutina]
 
+	var distancia_destino := creature.global_position.distance_to(destino)
 	var direccion := creature.global_position.direction_to(destino)
 	direccion = _direccion_evitar_superposicion_npcs(direccion)
 	direccion = _aplicar_seguro_atasco(direccion, delta)
-	creature.velocity = direccion * move_speed
+	var velocidad_objetivo := direccion * move_speed
+	var es_ultimo_punto := _indice_ruta_rutina >= _ruta_rutina.size() - 1
+	if es_ultimo_punto:
+		# Reducir la marcha sólo al final del recorrido, no en cada celda de
+		# AStar, para evitar que el NPC parezca caminar a tirones.
+		var factor_frenado := clampf(
+			distancia_destino / DISTANCIA_FRENADO_RUTINA,
+			VELOCIDAD_MINIMA_APROXIMACION,
+			1.0
+		)
+		velocidad_objetivo *= factor_frenado
+	creature.velocity = creature.velocity.move_toward(
+		velocidad_objetivo,
+		ACELERACION_RUTINA * maxf(delta, 0.0)
+	)
 	creature.move_and_slide()
 
 
