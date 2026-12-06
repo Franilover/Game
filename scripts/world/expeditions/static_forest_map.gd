@@ -36,6 +36,12 @@ var _props_regenerables: Dictionary = {}
 var _estados_regeneracion: Dictionary = {}
 var _atmosfera: Node = null
 var _dia_global_actual: int = 0
+var _jugador_niebla: Node2D = null
+var _elementos_niebla: Array[Node2D] = []
+var _opacidad_niebla_original: Dictionary = {}
+var _temporizador_niebla: float = 0.0
+const NIEBLA_INICIO: float = 560.0
+const NIEBLA_FIN: float = 820.0
 
 
 func _puntos_sendero_principal() -> Array[Vector2]:
@@ -70,6 +76,50 @@ func _ready() -> void:
 	_construir_mapa()
 	_crear_limites()
 	_crear_sistema_occlusion_bosque()
+
+
+func _process(delta: float) -> void:
+	_temporizador_niebla -= delta
+	if _temporizador_niebla > 0.0:
+		return
+	_temporizador_niebla = 0.12
+	_actualizar_niebla_distancia()
+
+
+func _registrar_elemento_niebla(nodo: Node2D) -> void:
+	if not is_instance_valid(nodo) or _elementos_niebla.has(nodo):
+		return
+	_elementos_niebla.append(nodo)
+	if nodo is CanvasItem:
+		var visual := nodo as CanvasItem
+		_opacidad_niebla_original[nodo.get_instance_id()] = visual.modulate.a
+
+
+func _actualizar_niebla_distancia() -> void:
+	if not is_instance_valid(_jugador_niebla):
+		_jugador_niebla = get_tree().get_first_node_in_group("player") as Node2D
+	if not is_instance_valid(_jugador_niebla):
+		return
+	for indice in range(_elementos_niebla.size() - 1, -1, -1):
+		var elemento := _elementos_niebla[indice]
+		if not is_instance_valid(elemento):
+			_elementos_niebla.remove_at(indice)
+			continue
+		var distancia := elemento.global_position.distance_to(_jugador_niebla.global_position)
+		var factor := 1.0 - clampf((distancia - NIEBLA_INICIO) / (NIEBLA_FIN - NIEBLA_INICIO), 0.0, 1.0)
+		if elemento is CanvasItem:
+			var visual := elemento as CanvasItem
+			var color := visual.modulate
+			color.a = float(_opacidad_niebla_original.get(elemento.get_instance_id(), 1.0)) * factor
+			visual.modulate = color
+		if elemento is WorldProp:
+			var colision_prop := elemento.get_node_or_null("TreeCollision/CollisionShape2D") as CollisionShape2D
+			if is_instance_valid(colision_prop):
+				colision_prop.set_deferred("disabled", factor <= 0.01 or not (elemento as WorldProp).interactuable)
+		elif elemento is StaticBody2D:
+			var colision_decorativa := elemento.get_node_or_null("CollisionShape2D") as CollisionShape2D
+			if is_instance_valid(colision_decorativa):
+				colision_decorativa.set_deferred("disabled", factor <= 0.01)
 
 
 func _crear_sistema_occlusion_bosque() -> void:
@@ -502,6 +552,7 @@ func _crear_prop_interactivo(
 	var ruta_original := _ruta_textura_prop(textura)
 	prop.set_meta("bosque_asset_original", ruta_original)
 	prop.global_position = posicion
+	_registrar_elemento_niebla(prop)
 	_props_regenerables[clave_instancia] = prop
 	if prop.has_signal("recolectado"):
 		var callback := Callable(self, "_al_recolectar_prop_bosque")
@@ -544,15 +595,32 @@ func _agregar_sprite_decorativo(nombre: String, textura: Texture2D, posicion: Ve
 	var sprite := Sprite2D.new()
 	sprite.name = nombre
 	sprite.texture = textura
-	sprite.position = posicion
 	sprite.scale = Vector2.ONE * escala
 	sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	sprite.centered = true
 	sprite.z_as_relative = false
+	var es_arbol := nombre.begins_with("Arbol")
+	# La coordenada recibida es la base del tronco; el sprite se dibuja hacia arriba.
+	sprite.position = posicion - (Vector2(0.0, float(textura.get_height()) * absf(escala) * 0.5) if es_arbol else Vector2.ZERO)
 	sprite.z_index = clampi(1000 + int(posicion.y), 1, 4096)
-	if nombre.begins_with("Arbol"):
+	if es_arbol:
 		sprite.add_to_group("world_sprite_occluders")
 	vegetation_root.add_child(sprite)
+	_registrar_elemento_niebla(sprite)
+	if es_arbol:
+		var cuerpo := StaticBody2D.new()
+		cuerpo.name = nombre + "_Collision"
+		cuerpo.position = posicion
+		cuerpo.collision_layer = 1
+		cuerpo.collision_mask = 1
+		var colision := CollisionShape2D.new()
+		var forma := RectangleShape2D.new()
+		forma.size = Vector2(16.0, 24.0) * absf(escala)
+		colision.shape = forma
+		colision.position = Vector2(0.0, -12.0 * absf(escala))
+		cuerpo.add_child(colision)
+		vegetation_root.add_child(cuerpo)
+		_registrar_elemento_niebla(cuerpo)
 	if sprite.is_in_group("world_sprite_occluders"):
 		for sistema in get_tree().get_nodes_in_group("world_sprite_occlusion_manager"):
 			if is_instance_valid(sistema) and sistema.has_method("registrar_sprite"):
