@@ -25,6 +25,17 @@ func _ready() -> void:
 
 func _run() -> void:
 	var errores: Array[String] = []
+	var minuto_dia_final := NPCScheduleScript.calcular_minuto_absoluto_mundo(1, 60, 1430, 60)
+	var minuto_anio_siguiente := NPCScheduleScript.calcular_minuto_absoluto_mundo(2, 1, 10, 60)
+	if minuto_anio_siguiente - minuto_dia_final != 20:
+		errores.append("La mente NPC debe contabilizar correctamente el cambio de año y día.")
+	var minuto_dia_siguiente := NPCScheduleScript.calcular_minuto_absoluto_mundo(1, 2, 15, 60)
+	var minuto_dia_anterior := NPCScheduleScript.calcular_minuto_absoluto_mundo(1, 1, 1430, 60)
+	if minuto_dia_siguiente - minuto_dia_anterior != 25:
+		errores.append("La mente NPC debe conservar el tiempo transcurrido al cruzar medianoche.")
+	if NPCScheduleScript.calcular_minuto_absoluto_mundo(1, 61, 0, 60) != -1:
+		errores.append("El reloj absoluto debe rechazar días fuera del calendario cargado.")
+
 	var destino_origen := NPCScheduleScript.resolver_destino_reintento(Vector2.ZERO, Vector2(80.0, 40.0))
 	if destino_origen != Vector2.ZERO:
 		errores.append("La recuperación de rutas debe conservar Vector2.ZERO como destino válido.")
