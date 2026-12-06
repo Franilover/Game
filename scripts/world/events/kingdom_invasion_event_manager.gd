@@ -110,9 +110,16 @@ func _process(delta: float) -> void:
 		_actualizar_evento(minuto_actual)
 		return
 	if _proxima_invasion_minuto < 0:
-		_programar_siguiente_invasion(minuto_actual)
+		if _es_torres():
+			_programar_siguiente_invasion(minuto_actual)
 		return
-	if minuto_actual >= _proxima_invasion_minuto and _es_torres():
+	if minuto_actual >= _proxima_invasion_minuto:
+		if not _es_torres():
+			# Las incursiones no se acumulan mientras el jugador está en otra zona.
+			# Se pospone el siguiente intento para evitar una aparición inmediata
+			# al regresar a Torres.
+			_programar_siguiente_invasion(minuto_actual)
+			return
 		var especie := ESPECIES_AUTOMATICAS[_rng.randi_range(0, ESPECIES_AUTOMATICAS.size() - 1)]
 		var cantidad := _rng.randi_range(CANTIDAD_AUTOMATICA_MINIMA, CANTIDAD_AUTOMATICA_MAXIMA)
 		var resultado := iniciar_invasion(especie, cantidad, true)
@@ -175,6 +182,10 @@ func iniciar_invasion(especie: String, cantidad: int = 3, automatica: bool = fal
 		return {"ok": false, "mensaje": "No se pudo materializar ninguna criatura."}
 	_evento_activo = true
 	_ultima_razon = "En curso"
+	if automatica:
+		# Reservar el siguiente ciclo ahora evita que, al terminar este evento,
+		# el minuto programado ya vencido dispare otra invasión inmediatamente.
+		_programar_siguiente_invasion(maxi(_inicio_minuto_mundo, 0))
 	Events.notification_pushed.emit("¡Una incursión de " + _especie_actual + " se acerca a Torres!")
 	_evacuacionar_habitantes(false)
 	invasion_iniciada.emit(_especie_actual, _criaturas_evento.size(), automatica)
@@ -320,7 +331,9 @@ func _es_torres() -> bool:
 
 
 func _calendario_disponible() -> bool:
-	return _es_torres() and is_instance_valid(_atmosfera)
+	# El reloj global también debe avanzar fuera de Torres para posponer
+	# vencimientos sin iniciar invasiones en otras zonas.
+	return is_instance_valid(_atmosfera)
 
 
 func _obtener_minuto_mundo() -> int:
