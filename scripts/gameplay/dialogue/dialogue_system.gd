@@ -2892,6 +2892,8 @@ func _crear_opciones_conversacion() -> Array[Dictionary]:
 					"texto": titulo,
 					"jugador": texto_jugador,
 					"respuesta": respuesta,
+					"respuesta_variantes_personalidad": tema.get("respuesta_variantes_personalidad", tema.get("variantes_personalidad", {})),
+					"respuesta_variantes_relacion": tema.get("respuesta_variantes_relacion", tema.get("variantes_relacion", {})),
 					"evento": str(tema.get("evento", "interesarse")),
 					"importancia": _obtener_importancia_tema(tema)
 				})
