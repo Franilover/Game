@@ -855,9 +855,10 @@ func _actualizar_estado_cuenta() -> void:
 		profile_button.text = "P"
 		profile_button.tooltip_text = ""
 
-	# Aventuras y Multijugador son accesos exclusivos de cuentas admin verificadas en Supabase.
+	# Historia y Multijugador son accesos exclusivos de cuentas admin verificadas en Supabase.
 	var admin: bool = GarliaAuth.es_admin()
-	start_button.disabled = not admin or not _mundo_preparado
+	start_button.disabled = not _mundo_preparado
+	historia_button.disabled = not admin
 	multiplayer_button.disabled = not admin
 	multiplayer_button.tooltip_text = ""
 
