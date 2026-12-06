@@ -49,6 +49,13 @@ func _run() -> void:
 	var refugio_hogar := NPCScheduleScript.seleccionar_refugio_invasion(Vector2(-900.0, 0.0), refugios, false, "mara", 300.0)
 	if str(refugio_hogar.get("clave", "")) != "vivienda_oeste_01":
 		errores.append("Si el castillo queda lejos, el NPC debe preferir su propia vivienda.")
+	var comercios_sin_hogar: Array[Dictionary] = [
+		{"clave":"carpinteria", "tipo":"comercio", "posicion":Vector2(90.0, 0.0), "seguro":true, "ruta_segura":true},
+		{"clave":"panaderia", "tipo":"comercio", "posicion":Vector2(35.0, 0.0), "seguro":true, "ruta_segura":true}
+	]
+	var refugio_comercio := NPCScheduleScript.seleccionar_refugio_invasion(Vector2.ZERO, comercios_sin_hogar, false, "habitante_sin_hogar", 10.0)
+	if str(refugio_comercio.get("clave", "")) != "panaderia":
+		errores.append("Sin vivienda propia, debe elegir el comercio seguro más cercano, no el primero de la lista.")
 	var refugio_interior := NPCScheduleScript.seleccionar_refugio_invasion(Vector2.ZERO, refugios, true, "mara")
 	if str(refugio_interior.get("clave", "")) != "panaderia":
 		errores.append("Con amenaza dentro del reino, debe elegirse el refugio seguro más cercano.")
