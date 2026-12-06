@@ -3,6 +3,7 @@ extends Control
 class_name DeathMenu
 
 const PIXEL_UI_THEME = preload("res://scripts/ui/pixel_ui_theme.gd")
+const MENU_LAYOUT = preload("res://scripts/ui/menu_layout.gd")
 const START_MENU_PATH := "res://scenes/ui/menus/start_menu.tscn"
 
 @onready var overlay: ColorRect = $Overlay
@@ -29,6 +30,7 @@ func _ready() -> void:
 	reaparecer_button.pressed.connect(_reaparecer)
 	menu_button.pressed.connect(_volver_al_menu)
 	PIXEL_UI_THEME.apply(self)
+	MENU_LAYOUT.vigilar_panel_centrado(panel, 12.0)
 
 
 
