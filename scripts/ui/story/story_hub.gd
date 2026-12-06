@@ -9,8 +9,13 @@ const STORY_CATALOG: Script = preload("res://scripts/ui/story/story_catalog.gd")
 
 func _ready() -> void:
 	PIXEL_UI_THEME.apply(self)
-	_crear_lista_historias()
 	back_button.pressed.connect(_volver_al_menu)
+	var errores_catalogo: Array[String] = STORY_CATALOG.validar_catalogo(GameState)
+	if not errores_catalogo.is_empty():
+		for mensaje in errores_catalogo:
+			push_error("StoryHub: " + mensaje)
+		return
+	_crear_lista_historias()
 
 
 func _crear_lista_historias() -> void:
