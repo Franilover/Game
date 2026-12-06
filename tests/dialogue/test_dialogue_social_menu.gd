@@ -70,6 +70,29 @@ func _run() -> void:
 	if vistas_nuevo_dia.has("historia_nueva") or not vistas_nuevo_dia.get("historia_siguiente", false):
 		errores.append("El cambio de día debe reiniciar las vistas anteriores.")
 
+	# Un acontecimiento sólo bloquea el intento diario si quedó abierto realmente.
+	var vistas_sin_evento := NPCConversationSystemScript.actualizar_vista_acontecimiento_diario(
+		vistas_anteriores,
+		{"_acontecimiento_diario": true, "_dia_acontecimiento": "4:2", "_clave_acontecimiento": "evento"},
+		"4:2"
+	)
+	if not vistas_sin_evento.get("acontecimiento_diario", false):
+		errores.append("Un acontecimiento iniciado debe bloquear duplicados durante el mismo día.")
+	var vistas_inicio_fallido := NPCConversationSystemScript.actualizar_vista_acontecimiento_diario(
+		vistas_anteriores,
+		{},
+		"4:2"
+	)
+	if vistas_inicio_fallido != vistas_anteriores:
+		errores.append("Un inicio fallido no debe consumir el intento diario del acontecimiento.")
+	var vistas_fecha_incorrecta := NPCConversationSystemScript.actualizar_vista_acontecimiento_diario(
+		vistas_anteriores,
+		{"_acontecimiento_diario": true, "_dia_acontecimiento": "4:1", "_clave_acontecimiento": "evento"},
+		"4:2"
+	)
+	if vistas_fecha_incorrecta != vistas_anteriores:
+		errores.append("Un acontecimiento de otro día no debe bloquear el día actual.")
+
 	# Las rutinas compartidas sólo avanzan su contador al completar el encuentro.
 	var rutina_base := {"intervalo_dias": 5, "veces_realizada": 0, "proximo_dia": 10}
 	var rutina_primera := NPCConversationSystemScript.calcular_progreso_rutina_compartida(
