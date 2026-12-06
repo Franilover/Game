@@ -2342,10 +2342,23 @@ func _actualizar_deteccion_ubicacion(npc: Creature) -> void:
 	var deteccion := detectar_ubicacion_cercana(posicion_local, edificio_id)
 	var clave := str(deteccion.get("clave", ""))
 	if clave.is_empty():
+		# No conservar como ubicación actual un lugar que el NPC ya abandonó.
+		# La última ubicación válida queda disponible para contexto/historial,
+		# pero la lectura física actual debe quedar explícitamente desconocida.
+		var ultima_clave := str(npc.get_meta("ubicacion_real_clave", "")).strip_edges()
+		if not ultima_clave.is_empty():
+			npc.set_meta("ubicacion_real_ultima_clave", ultima_clave)
+		npc.set_meta("ubicacion_real_clave", "")
+		npc.set_meta("ubicacion_real_tipo", "desconocida")
 		npc.set_meta("ubicacion_real_confianza", 0.0)
+		npc.set_meta("ubicacion_real_duracion_segundos", 0.0)
+		npc.remove_meta("ubicacion_real_desde_ms")
+		npc.remove_meta("ubicacion_real_experiencia_registrada")
 		return
 	var anterior := str(npc.get_meta("ubicacion_real_clave", ""))
 	if anterior != clave:
+		if not anterior.is_empty():
+			npc.set_meta("ubicacion_real_ultima_clave", anterior)
 		npc.set_meta("ubicacion_real_clave", clave)
 		npc.set_meta("ubicacion_real_desde_ms", Time.get_ticks_msec())
 		npc.remove_meta("ubicacion_real_experiencia_registrada")
