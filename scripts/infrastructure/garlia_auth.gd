@@ -80,8 +80,14 @@ func obtener_perfil() -> Dictionary:
 
 ## El rol se obtiene del perfil cargado desde Supabase.
 ## Esta comprobación solo sirve para habilitar la interfaz; el backend debe validar cada acción.
+static func perfil_tiene_rol_admin(perfil_cargado: Dictionary) -> bool:
+	return str(perfil_cargado.get("rol", "")).strip_edges().to_lower() == "admin"
+
+
 func es_admin() -> bool:
-	return esta_autenticado() and str(perfil.get("rol", "")).strip_edges().to_lower() == "admin"
+	# El rol se consulta en public.perfiles con el JWT de la sesión autenticada.
+	# Nunca se acepta un rol guardado en GameState ni en user_metadata editable.
+	return esta_autenticado() and perfil_tiene_rol_admin(perfil)
 
 
 func obtener_user_id() -> String:
