@@ -305,6 +305,10 @@ func _crear_firma_catalogo_personajes(personajes: Array[Dictionary]) -> String:
 
 
 func _clave_reino_personaje(personaje: Dictionary) -> String:
+	# Reconocimiento directo por FK para no depender del orden de carga
+	# del catálogo de reinos ni de campos descriptivos opcionales.
+	if str(personaje.get("reino_game_id", "")).strip_edges() == "c32fb9f8-a9bf-4fbf-ad91-3aa851c96c5a":
+		return "omnisia"
 	for campo in ["reino_clave", "reino", "reino_nombre", "nacionalidad"]:
 		var valor := str(personaje.get(campo, "")).strip_edges().to_lower()
 		if valor.contains("frosl"):
