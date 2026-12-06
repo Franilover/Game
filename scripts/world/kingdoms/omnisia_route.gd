@@ -17,11 +17,14 @@ var mapa_listo := false
 
 
 func _ready() -> void:
+	var hitos_capitulo: Array[String] = [
+		"entrada_barrio", "plaza_vieja", "calle_del_archivo", "continuacion"
+	]
 	configurar_capitulo(
 		"barrio_inerte",
 		"El barrio inerte",
 		"Avanzar por la ciudad abandonada hasta encontrar la salida del distrito.",
-		["entrada_barrio", "plaza_vieja", "calle_del_archivo", "continuacion"]
+		hitos_capitulo
 	)
 	hito_activado.connect(_al_activar_hito)
 	construir_ruta()
