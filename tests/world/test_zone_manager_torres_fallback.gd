@@ -59,8 +59,8 @@ func _run() -> void:
 	if zona.scene_file_path != TORRES_SCENE_PATH:
 		_fail("La zona activa no es la escena fija local de Torres.")
 		return
-	if zona.get_node_or_null("TorresCespedDual") == null:
-		_fail("Torres entró, pero no se construyó su césped TileMapDual.")
+	if zona.get_node_or_null("Casas") == null or zona.get_node_or_null("Edificios") == null:
+		_fail("Torres entró, pero faltan sus contenedores principales de construcción.")
 		return
 
 	print("PASS: Torres travel works without waiting for the remote realm catalog.")
