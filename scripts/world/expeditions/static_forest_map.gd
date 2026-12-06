@@ -40,8 +40,10 @@ var _jugador_niebla: Node2D = null
 var _elementos_niebla: Array[Node2D] = []
 var _opacidad_niebla_original: Dictionary = {}
 var _temporizador_niebla: float = 0.0
-const NIEBLA_INICIO: float = 560.0
-const NIEBLA_FIN: float = 820.0
+# La cámara muestra aproximadamente 480 px a cada lado; el bosque debe
+# ocultar la vegetación antes de que alcance el borde de la pantalla.
+const NIEBLA_INICIO: float = 220.0
+const NIEBLA_FIN: float = 360.0
 
 
 func _puntos_sendero_principal() -> Array[Vector2]:
@@ -96,7 +98,18 @@ func _registrar_elemento_niebla(nodo: Node2D) -> void:
 		_opacidad_niebla_original[nodo.get_instance_id()] = (nodo as CanvasItem).modulate.a
 
 
+func _registrar_entidades_dinamicas_niebla() -> void:
+	# No todos los props del bosque nacen en esta escena: WorldStreamer y
+	# WorldEntityFactory crean otros durante el recorrido. Incorporarlos por
+	# grupos evita que queden fuera de la niebla.
+	for grupo in ["world_props", "creatures"]:
+		for nodo in get_tree().get_nodes_in_group(grupo):
+			if nodo is Node2D:
+				_registrar_elemento_niebla(nodo as Node2D)
+
+
 func _actualizar_niebla_distancia() -> void:
+	_registrar_entidades_dinamicas_niebla()
 	if not is_instance_valid(_jugador_niebla):
 		_jugador_niebla = get_tree().get_first_node_in_group("player") as Node2D
 	if not is_instance_valid(_jugador_niebla):
@@ -534,6 +547,9 @@ func _crear_prop_interactivo(
 ) -> void:
 	var datos := datos_canonicos.duplicate(true)
 	datos["asset_path"] = _ruta_textura_prop(textura)
+	# props_game puede clasificar el árbol como decoración. Esta marca es
+	# runtime y no modifica el registro canónico de Supabase.
+	datos["es_arbol_runtime"] = nombre_instancia.begins_with("Arbol")
 	# La escala base procede de props_game; el factor sólo introduce una
 	# variación visual pequeña sin alterar el registro canónico.
 	datos["escala"] = float(datos.get("escala", 1.0)) * escala_visual
@@ -542,6 +558,8 @@ func _crear_prop_interactivo(
 		push_warning("StaticForestMap: no se pudo crear el prop interactivo " + nombre_instancia)
 		return
 	prop.name = nombre_instancia
+	if nombre_instancia.begins_with("Arbol"):
+		prop.set_meta("bosque_es_arbol", true)
 	if not manager.registrar_global(prop):
 		factory.reciclar_prop(prop)
 		push_warning("StaticForestMap: no se pudo registrar el prop interactivo " + nombre_instancia)
@@ -558,6 +576,7 @@ func _crear_prop_interactivo(
 	var ruta_original := _ruta_textura_prop(textura)
 	prop.set_meta("bosque_asset_original", ruta_original)
 	prop.global_position = posicion
+	prop.call("_configurar_colision_arbol")
 	_registrar_elemento_niebla(prop)
 	_props_regenerables[clave_instancia] = prop
 	if prop.has_signal("recolectado"):
