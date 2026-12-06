@@ -2536,6 +2536,19 @@ func _actualizar_deteccion_ubicacion(npc: Creature) -> void:
 	)
 
 
+static func calcular_minuto_absoluto_mundo(
+	anio: int,
+	dia: int,
+	minuto: int,
+	dias_por_anio: int,
+	minutos_por_dia: int = 1440
+) -> int:
+	if dias_por_anio <= 0 or minutos_por_dia <= 0 or dia < 1 or dia > dias_por_anio:
+		return -1
+	var dia_absoluto := anio * dias_por_anio + dia - 1
+	return dia_absoluto * minutos_por_dia + clampi(minuto, 0, minutos_por_dia - 1)
+
+
 func _actualizar_mente_npc(npc: Creature, minutos: int, tiempo: Dictionary) -> void:
 	var mind := get_node_or_null("/root/NPCMind")
 	if not is_instance_valid(mind) or not mind.has_method("procesar_intervalo"):
@@ -2550,38 +2563,44 @@ func _actualizar_mente_npc(npc: Creature, minutos: int, tiempo: Dictionary) -> v
 	if is_instance_valid(_relationship_system) and _relationship_system.has_method("obtener_personalidad"):
 		personalidad = _relationship_system.obtener_personalidad(personaje_id)
 	var rasgos: Dictionary = {}
-	for rasgo in ["sociabilidad", "curiosidad", "prudencia", "generosidad", "agresividad"]:
+	for rasgo in ["sociabilidad", "curiosidad", "prudencia", "generosidad", "agresividad", "independencia", "disciplina"]:
 		if personalidad.has(rasgo):
 			rasgos[rasgo] = float(personalidad[rasgo])
 	mind.call("registrar_personaje", personaje_id, {"rasgos": rasgos})
 
-	var fecha := "%s:%s:%s" % [
-		str(tiempo.get("anio", 0)),
-		str(tiempo.get("mes", 0)),
-		str(tiempo.get("dia", 1))
-	]
-	var fecha_anterior := str(npc.get_meta("npc_mind_fecha_procesada", ""))
-	if fecha_anterior.is_empty():
-		npc.set_meta("npc_mind_fecha_procesada", fecha)
-		npc.set_meta("npc_mind_minuto_procesado", minutos)
+	var dias_por_anio := int(_world_atmosphere.get("dias_por_anio")) if is_instance_valid(_world_atmosphere) else 0
+	var minutos_por_dia := maxi(1, roundi(float(tiempo.get("horas_por_dia", 24.0)) * 60.0))
+	var minuto_actual := calcular_minuto_absoluto_mundo(
+		int(tiempo.get("anio", 0)),
+		int(tiempo.get("dia", 1)),
+		minutos,
+		dias_por_anio,
+		minutos_por_dia
+	)
+	if minuto_actual < 0:
 		return
-	var minuto_anterior := int(npc.get_meta("npc_mind_minuto_procesado", minutos))
-	var delta_minutos := minutos - minuto_anterior
-	if fecha != fecha_anterior and delta_minutos < 0:
-		delta_minutos += 1440
-	if delta_minutos <= 0:
+
+	const MAX_MINUTOS_MENTE_POR_TICK := 60
+	if not npc.has_meta("npc_mind_minuto_absoluto_procesado"):
+		npc.set_meta("npc_mind_minuto_absoluto_procesado", minuto_actual)
 		return
-	# Limita cada lote a dos horas. Si el salto fue mayor, el siguiente tick
-	# continúa desde el minuto realmente procesado.
-	delta_minutos = mini(delta_minutos, 120)
+	var minuto_procesado := int(npc.get_meta("npc_mind_minuto_absoluto_procesado", minuto_actual))
+	var delta_minutos := minuto_actual - minuto_procesado
+	if delta_minutos < 0:
+		# El reloj retrocedió (por carga o ajuste manual). Reanclar evita
+		# acumular necesidades desde un futuro que ya no existe.
+		npc.set_meta("npc_mind_minuto_absoluto_procesado", minuto_actual)
+		return
 	if delta_minutos < 5:
 		return
 
+	# Conserva el cursor en el último minuto procesado. Si hubo un salto grande,
+	# el resto queda pendiente y se consume en lotes pequeños en ticks siguientes.
+	var minutos_a_procesar := mini(delta_minutos, MAX_MINUTOS_MENTE_POR_TICK)
 	var actividad := str(npc.get_meta("actividad_actual", npc.datos.get("actividad_actual", ""))).strip_edges().to_lower()
 	var satisfacciones := _obtener_satisfaccion_actividad(actividad)
-	mind.call("procesar_intervalo", personaje_id, float(delta_minutos) / 60.0, satisfacciones)
-	npc.set_meta("npc_mind_fecha_procesada", fecha)
-	npc.set_meta("npc_mind_minuto_procesado", posmod(minuto_anterior + delta_minutos, 1440))
+	mind.call("procesar_intervalo", personaje_id, float(minutos_a_procesar) / 60.0, satisfacciones)
+	npc.set_meta("npc_mind_minuto_absoluto_procesado", minuto_procesado + minutos_a_procesar)
 
 
 ## Genera y ejecuta objetivos sociales a partir de necesidades y vínculos.
