@@ -111,6 +111,13 @@ func iniciar() -> void:
 		GameState.world_state.flags.erase("historia_bosque_iniciar")
 		await _cambiar_zona(MUNDO_ABIERTO_PATH, TIPO_MUNDO_ABIERTO)
 		call_deferred("entrar_historia_bosque")
+	elif bool(GameState.world_state.flags.get("historia_iniciar_omnisia", false)):
+		GameState.world_state.flags.erase("historia_iniciar_omnisia")
+		if GarliaAuth.es_admin():
+			entrar_omnisia()
+		else:
+			push_warning("ZoneManager: se canceló el inicio de Omnisia porque la cuenta no tiene rol de administrador.")
+			entrar_reino("torres")
 	elif bool(GameState.world_state.flags.get("historia_iniciar_reserva_carmesi", false)):
 		GameState.world_state.flags.erase("historia_iniciar_reserva_carmesi")
 		entrar_reserva_carmesi()
