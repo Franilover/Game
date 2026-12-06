@@ -22,6 +22,10 @@ func _ready() -> void:
 
 	# Las nuevas hojas de caminata frontal deben cargarse para cada personaje
 	# que ya tiene arte frontal. Todas usan ocho celdas de 32x48.
+	if CREATURE_SCRIPT.obtener_ruta_spritesheet_npc("Bruna.png", "down") != CREATURE_SCRIPT.obtener_ruta_spritesheet_npc("Bruna", "down"):
+		errores.append("Las claves con extensión PNG deben resolver la misma hoja frontal.")
+	if CREATURE_SCRIPT.obtener_ruta_spritesheet_npc("Ellan.png", "down") != CREATURE_SCRIPT.obtener_ruta_spritesheet_npc("Elian", "down"):
+		errores.append("El alias Ellan debe resolver la hoja frontal de Elian.")
 	for personaje in ["Bruna", "Darven", "Elian", "Liam", "Narel", "Saira"]:
 		var ruta_frente := CREATURE_SCRIPT.obtener_ruta_spritesheet_npc(personaje, "down")
 		if ruta_frente.is_empty():
