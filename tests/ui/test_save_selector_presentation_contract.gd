@@ -10,7 +10,8 @@ func _ready() -> void:
 func _run() -> void:
 	var errores: Array[String] = []
 	var selector := SaveSelectorScript.new() as Control
-	add_child(selector)
+	# Se prueba el helper aislado: entrar al árbol ejecutaría _ready() y exigiría
+	# toda la jerarquía visual real del selector, ajena a este contrato.
 	var overlay := ColorRect.new()
 	overlay.name = "LoadingTransition"
 	selector.add_child(overlay)
@@ -31,7 +32,7 @@ func _run() -> void:
 				"Formato incorrecto para %s segundos: %s"
 				% [str(caso["segundos"]), actual]
 			)
-	selector.queue_free()
+	selector.free()
 	_finalizar(errores)
 
 
