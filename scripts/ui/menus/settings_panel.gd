@@ -10,7 +10,7 @@ const UI_BASE_SETTINGS = preload("res://scripts/ui/base/ui_base_settings.gd")
 const UI_BASE_PREVIEW_SCRIPT = preload("res://scripts/ui/base/ui_base_preview.gd")
 const CONTROLES := [
 	{"label": "Moverse", "keys": "W · A · S · D / FLECHAS"},
-	{"label": "Correr / escalar en pared (3D Terror)", "keys": "ALT · CTRL (3D Terror)"},
+	{"label": "Correr en Terror / escalar", "keys": "CTRL"},
 	{"label": "Dash", "keys": "SHIFT"},
 	{"label": "Recuperar Eterium / Curarse / Meditar", "keys": "ESPACIO"},
 	{"label": "Acción principal", "keys": "CLIC IZQUIERDO"},
@@ -18,8 +18,6 @@ const CONTROLES := [
 	{"label": "Selector de mano izquierda", "keys": "Q"},
 	{"label": "Selector de mano derecha", "keys": "E"},
 	{"label": "Seleccionar objeto en mano / Hotbar", "keys": "1 · 2 · 3 · 4 · 5 · 6"},
-	{"label": "Usar dones del compañero", "keys": "1 · 2 · 3"},
-	{"label": "Cambiar compañero / Abrir selector", "keys": "R / MANTENER R"},
 	{"label": "Misiones", "keys": "F"},
 	{"label": "Mapa", "keys": "M"},
 	{"label": "Viajar entre reinos", "keys": "CTRL + M"},
