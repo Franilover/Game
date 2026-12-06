@@ -13,9 +13,14 @@ func _run() -> void:
 	var escena := EXPLORATION_SCENE.instantiate() as Node3D
 	valido = _comprobar(
 		is_instance_valid(escena) and SESSION_SCRIPT.validar_escena_exploracion(escena),
-		"La escena 3D principal debe cumplir el contrato de jugador y cámara."
+		"La escena 3D principal debe cumplir el contrato de jugador compartido y cámara."
 	) and valido
 	if is_instance_valid(escena):
+		var jugador_real := escena.get_node_or_null("Jugador")
+		valido = _comprobar(
+			jugador_real is FirstPerson3DController,
+			"Las experiencias deben reutilizar FirstPerson3DController."
+		) and valido
 		escena.free()
 
 	var incompleta := Node3D.new()
@@ -27,6 +32,17 @@ func _run() -> void:
 		"Una escena sin Camera3D debe rechazarse."
 	) and valido
 	incompleta.free()
+
+	var controlador_ajeno := Node3D.new()
+	var jugador_ajeno := CharacterBody3D.new()
+	jugador_ajeno.name = "Jugador"
+	jugador_ajeno.add_child(Camera3D.new())
+	controlador_ajeno.add_child(jugador_ajeno)
+	valido = _comprobar(
+		not SESSION_SCRIPT.validar_escena_exploracion(controlador_ajeno),
+		"Una escena no debe sustituir el controlador compartido por otro CharacterBody3D."
+	) and valido
+	controlador_ajeno.free()
 
 	var sin_jugador := Node3D.new()
 	valido = _comprobar(
