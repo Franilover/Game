@@ -3,15 +3,15 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://2nmh03fen0mi"
-path="res://.godot/imported/input_frame.png-dd8adc1a04f46496bc434cbdc40e64cb.ctex"
+path="res://.godot/imported/input_frame.png-4d194da86d4d63f4f0382a03fa8395bb.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/art/UI/Menus/input_frame.png"
-dest_files=["res://.godot/imported/input_frame.png-dd8adc1a04f46496bc434cbdc40e64cb.ctex"]
+source_file="res://assets/art/UI/Menus/Default/input_frame.png"
+dest_files=["res://.godot/imported/input_frame.png-4d194da86d4d63f4f0382a03fa8395bb.ctex"]
 
 [params]
 

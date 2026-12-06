@@ -3,15 +3,15 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://bsjo44cv62v57"
-path="res://.godot/imported/bar_fill_eterium.png-ca70bcadda54a376bdf160c5bb515e2f.ctex"
+path="res://.godot/imported/bar_fill_eterium.png-96bdce829cbe107b1550c7001c904dc7.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/art/UI/Menus/bar_fill_eterium.png"
-dest_files=["res://.godot/imported/bar_fill_eterium.png-ca70bcadda54a376bdf160c5bb515e2f.ctex"]
+source_file="res://assets/art/UI/Menus/Default/bar_fill_eterium.png"
+dest_files=["res://.godot/imported/bar_fill_eterium.png-96bdce829cbe107b1550c7001c904dc7.ctex"]
 
 [params]
 

@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://dsxrtka5owbbl"
-path="res://.godot/imported/panel_separator.png-576d2b20ab7a6b016ea16cf9609a4ad8.ctex"
+uid="uid://xvepftbefce0"
+path="res://.godot/imported/background.png-c9d88046817699289ad90ed37b487715.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/art/UI/Menus/Omnisia/panel_separator.png"
-dest_files=["res://.godot/imported/panel_separator.png-576d2b20ab7a6b016ea16cf9609a4ad8.ctex"]
+source_file="res://assets/art/UI/Menus/Omnisia/background.png"
+dest_files=["res://.godot/imported/background.png-c9d88046817699289ad90ed37b487715.ctex"]
 
 [params]
 

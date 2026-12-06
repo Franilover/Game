@@ -3,15 +3,15 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://ddvncapt2gk7u"
-path="res://.godot/imported/slot_frame.png-dd0a103071905922527baa07567c69a2.ctex"
+path="res://.godot/imported/slot_frame.png-b06ccab4d21752079848c9402bbec4db.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/art/UI/Menus/slot_frame.png"
-dest_files=["res://.godot/imported/slot_frame.png-dd0a103071905922527baa07567c69a2.ctex"]
+source_file="res://assets/art/UI/Menus/Default/slot_frame.png"
+dest_files=["res://.godot/imported/slot_frame.png-b06ccab4d21752079848c9402bbec4db.ctex"]
 
 [params]
 

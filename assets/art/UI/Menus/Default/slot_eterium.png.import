@@ -3,15 +3,15 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://b2ef826682td2"
-path="res://.godot/imported/slot_eterium.png-5f6d47ba51c42dead0911100eb92f02c.ctex"
+path="res://.godot/imported/slot_eterium.png-0f50dc08590ad8827a9ba6f39947ba6a.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/art/UI/Menus/slot_eterium.png"
-dest_files=["res://.godot/imported/slot_eterium.png-5f6d47ba51c42dead0911100eb92f02c.ctex"]
+source_file="res://assets/art/UI/Menus/Default/slot_eterium.png"
+dest_files=["res://.godot/imported/slot_eterium.png-0f50dc08590ad8827a9ba6f39947ba6a.ctex"]
 
 [params]
 

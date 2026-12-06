@@ -3,15 +3,15 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://bcqkhnmajvumk"
-path="res://.godot/imported/bar_fill_stamina.png-a160ef4df0b31a6fd1b033ec52da79f3.ctex"
+path="res://.godot/imported/bar_fill_stamina.png-ea34232a3a98d3dfa889816d54a59391.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/art/UI/Menus/bar_fill_stamina.png"
-dest_files=["res://.godot/imported/bar_fill_stamina.png-a160ef4df0b31a6fd1b033ec52da79f3.ctex"]
+source_file="res://assets/art/UI/Menus/Default/bar_fill_stamina.png"
+dest_files=["res://.godot/imported/bar_fill_stamina.png-ea34232a3a98d3dfa889816d54a59391.ctex"]
 
 [params]
 
