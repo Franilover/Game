@@ -34,6 +34,10 @@ const UI_BASE_SETTINGS = preload("res://scripts/ui/base/ui_base_settings.gd")
 @export_range(1.2, 4.0, 0.1) var dash_multiplicador: float = 2.8
 @export_range(0.0, 12.0, 0.5) var impulso_fov_dash: float = 4.0
 
+@export_category("Aterrizaje")
+@export_range(2.0, 12.0, 0.5) var umbral_impacto_aterrizaje: float = 5.0
+@export_range(0.02, 0.2, 0.01) var desplazamiento_camara_aterrizaje: float = 0.09
+
 @onready var camara: Camera3D = $Camera3D
 
 var _rotacion_vertical: float = 0.0
@@ -53,6 +57,8 @@ var energia_actual: float = 100.0
 var _modo_terror: bool = false
 var _corriendo: bool = false
 var _fov_base: float = 75.0
+var _posicion_camara_base: Vector3 = Vector3.ZERO
+var _intensidad_aterrizaje: float = 0.0
 
 
 func _ready() -> void:
@@ -66,6 +72,7 @@ func _ready() -> void:
 		push_error("FirstPerson3DController: falta Camera3D como hija directa.")
 		return
 	_fov_base = camara.fov
+	_posicion_camara_base = camara.position
 	if capturar_raton_al_iniciar:
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 	_controlador_objetos = FirstPerson3DItemController.new()
@@ -158,6 +165,12 @@ static func calcular_impulso_salto_al_soltar(velocidad_vertical: float, factor: 
 	return velocidad_vertical * clampf(factor, 0.2, 1.0)
 
 
+static func calcular_intensidad_impacto_aterrizaje(velocidad_caida: float, umbral: float, maximo: float) -> float:
+	var limite_inferior := maxf(umbral, 0.0)
+	var limite_superior := maxf(maximo, limite_inferior + 0.01)
+	return clampf((maxf(velocidad_caida, 0.0) - limite_inferior) / (limite_superior - limite_inferior), 0.0, 1.0)
+
+
 func _iniciar_dash(entrada: Vector2) -> void:
 	if _modo_terror or dash_cooldown_restante > 0.0:
 		return
@@ -180,6 +193,7 @@ func _physics_process(delta: float) -> void:
 		dash_cooldown_restante = maxf(dash_cooldown_restante - delta, 0.0)
 		_dash_tiempo = maxf(_dash_tiempo - delta, 0.0)
 	_actualizar_fov_camara(delta)
+	_actualizar_feedback_aterrizaje(delta)
 
 	if global_position.y < altura_reaparicion:
 		global_position = _posicion_reaparicion
@@ -265,7 +279,15 @@ func _physics_process(delta: float) -> void:
 			velocity.x = move_toward(velocity.x, 0.0, velocidad * 8.0 * delta)
 			velocity.z = move_toward(velocity.z, 0.0, velocidad * 8.0 * delta)
 
+	var estaba_en_suelo := is_on_floor()
+	var velocidad_caida_antes := maxf(-velocity.y, 0.0)
 	move_and_slide()
+	if not estaba_en_suelo and is_on_floor():
+		_intensidad_aterrizaje = calcular_intensidad_impacto_aterrizaje(
+			velocidad_caida_antes,
+			umbral_impacto_aterrizaje,
+			velocidad_caida_maxima
+		)
 
 
 func aplicar_base_ui() -> void:
@@ -287,6 +309,16 @@ func _actualizar_fov_camara(delta: float) -> void:
 	# acelerar y retorno suave al campo de visión original.
 	var suavizado := 1.0 - exp(-12.0 * maxf(delta, 0.0))
 	camara.fov = lerpf(camara.fov, objetivo, suavizado)
+
+
+func _actualizar_feedback_aterrizaje(delta: float) -> void:
+	if not is_instance_valid(camara):
+		return
+	_intensidad_aterrizaje = move_toward(_intensidad_aterrizaje, 0.0, 5.5 * maxf(delta, 0.0))
+	var desplazamiento := _intensidad_aterrizaje * desplazamiento_camara_aterrizaje
+	var objetivo_y := _posicion_camara_base.y - desplazamiento
+	var suavizado := 1.0 - exp(-24.0 * maxf(delta, 0.0))
+	camara.position.y = lerpf(camara.position.y, objetivo_y, suavizado)
 
 
 func _actualizar_energia(delta: float, consumiendo: bool) -> void:
