@@ -5,6 +5,7 @@ class_name PixelUITheme
 const UI_DIR := "res://assets/art/UI/Menus/"
 const THEME_CONFIG_PATH := "user://ui_theme.cfg"
 const DEFAULT_THEME := "Default"
+const BASE_THEME_ASSETS := PackedStringArray(["background.png", "background_flotante.png", "bar_fill_eterium.png", "bar_fill_health.png", "bar_fill_stamina.png", "bar_frame.png", "button_disabled.png", "button_hover.png", "button_normal.png", "button_pressed.png", "input_frame.png", "slot_area.png", "slot_damage.png", "slot_eterium.png", "slot_frame.png", "slot_life.png", "slot_selected.png"])
 static var _current_theme := ""
 const SHARED_ASSET_LIBRARY: Script = preload("res://scripts/shared/assets/shared_asset_library.gd")
 static var _style_cache: Dictionary = {}
@@ -70,6 +71,8 @@ static func _save_theme() -> void:
 
 
 static func _texture_path(file_name: String) -> String:
+	if not BASE_THEME_ASSETS.has(file_name):
+		return ""
 	var theme_name := current_theme()
 	var theme_path := UI_DIR.path_join(theme_name).path_join(file_name)
 	if not theme_name.is_empty() and ResourceLoader.exists(theme_path):
@@ -186,12 +189,9 @@ static func _background_role_for(control: Control) -> String:
 	while current != null:
 		if current.has_meta("ui_background_role"):
 			var role := str(current.get_meta("ui_background_role")).strip_edges().to_lower()
-			if role in ["fixed", "priority", "floating", "button"]:
+			if role in ["fixed", "floating", "button"]:
 				return role
 		current = current.get_parent()
-	# Los Panel simples se reservan para superficies de énfasis dentro de un menú fijo.
-	if control is Panel and not (control is PanelContainer):
-		return "priority"
 	return "fixed"
 
 
@@ -255,8 +255,6 @@ static func _apply_control(control: Control, use_pixel_titles: bool = true, forc
 		var background_role := _background_role_for(control)
 		var background_file := "background.png"
 		match background_role:
-			"priority":
-				background_file = "background acento.png"
 			"floating":
 				background_file = "background_flotante.png"
 			"button":
@@ -278,11 +276,6 @@ static func _apply_control(control: Control, use_pixel_titles: bool = true, forc
 		var list_style := _texture_style("input_frame.png", 4)
 		if list_style != null:
 			control.add_theme_stylebox_override("panel", list_style)
-
-	if control is HSeparator or control is VSeparator:
-		var separator_style := _texture_style("panel_separator.png", 3)
-		if separator_style != null:
-			control.add_theme_stylebox_override("separator", separator_style)
 
 	if control is ProgressBar:
 		var bar_background := _texture_style("bar_frame.png", 3)
