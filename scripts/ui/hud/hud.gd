@@ -377,8 +377,8 @@ func _crear_indicador_recarga_dash() -> void:
 	_dash_recharge_indicator = TEXTURED_PROGRESS_BAR.new()
 	_dash_recharge_indicator.name = "DashRechargeAbovePlayer"
 	_dash_recharge_indicator.configurar(
-		preload("res://assets/art/UI/Menus/bar_fill_stamina.png"),
-		preload("res://assets/art/UI/Menus/bar_frame.png"),
+		PIXEL_UI_THEME.theme_texture("bar_fill_stamina.png"),
+		PIXEL_UI_THEME.theme_texture("bar_frame.png"),
 		Vector2(160.0, 16.0)
 	)
 	_dash_recharge_indicator.z_index = 10
