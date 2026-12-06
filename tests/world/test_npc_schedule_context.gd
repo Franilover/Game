@@ -214,6 +214,7 @@ func _run() -> void:
 	npc_b.add_to_group("torres_game_npc")
 	await get_tree().process_frame
 
+	_comprobar_evacuacion_solo_bajo_amenaza(agenda, npc_a, errores)
 	_comprobar_contexto_compartido(agenda, npc_a, npc_b, errores)
 	_comprobar_orientacion_social(npc_a, npc_b, errores)
 	_comprobar_pausa_actividad_social(npc_a, errores)
@@ -243,6 +244,20 @@ func _run() -> void:
 
 	print("NPCScheduleContext: PASS")
 	get_tree().quit(0)
+
+
+func _comprobar_evacuacion_solo_bajo_amenaza(
+	agenda: NPCScheduleSystem,
+	npc: Creature,
+	errores: Array[String]
+) -> void:
+	# Sin amenaza próxima, la consulta periódica no debe alterar la rutina
+	# ni marcar como evacuando a un habitante que está lejos de las criaturas.
+	var iniciada := agenda.iniciar_evacuacion_invasion(npc, [], false)
+	if iniciada:
+		errores.append("Un NPC sin amenaza cercana inició una evacuación.")
+	if bool(npc.get_meta("invasion_evacuando", false)):
+		errores.append("Un NPC fuera de peligro quedó marcado como evacuando.")
 
 
 func _comprobar_contexto_compartido(
