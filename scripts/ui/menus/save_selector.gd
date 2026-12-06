@@ -34,31 +34,14 @@ var _transicion_en_curso: bool = false
 
 
 func _ready() -> void:
-	# SaveSelector se instancia dinámicamente dentro de StartMenu. Muestra
-	# respuesta visual antes de esperar el índice o construir las filas.
+	# El fondo y los controles fijos deben estar listos antes de consultar
+	# metadatos. La carga de partidas nunca debe bloquear la primera vista.
 	_normalizar_geometria_raiz()
 	mouse_filter = Control.MOUSE_FILTER_STOP
-	_aviso_carga = Label.new()
-	_aviso_carga.name = "LoadingSaves"
-	_aviso_carga.text = "Cargando tu partida..."
-	_aviso_carga.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	list_container.add_child(_aviso_carga)
-	_animar_aviso_carga()
-	# Deja que Godot pinte el fondo y el indicador antes de consultar el índice.
-	await get_tree().process_frame
-	await get_tree().process_frame
-	var inicio_lista_ms := Time.get_ticks_msec()
-	await GameState.precalentar_indice_metadata_partidas()
-	await _actualizar_lista_progresiva()
-	print("SaveSelector: lista construida → ", list_container.get_child_count(), " entradas | ", Time.get_ticks_msec() - inicio_lista_ms, " ms")
-	if is_instance_valid(_aviso_carga):
-		_aviso_carga.queue_free()
-	_aviso_carga = null
-	if is_instance_valid(_tween_carga):
-		_tween_carga.kill()
 	_configurar_diseno_responsive()
 	PIXEL_UI_THEME.apply(self)
-	get_viewport().size_changed.connect(_configurar_diseno_responsive)
+	if not get_viewport().size_changed.is_connected(_configurar_diseno_responsive):
+		get_viewport().size_changed.connect(_configurar_diseno_responsive)
 	call_deferred("_normalizar_geometria_raiz")
 	call_deferred("_configurar_diseno_responsive")
 	_configurar_confirmacion_borrado()
@@ -66,6 +49,35 @@ func _ready() -> void:
 		character_creation.confirmed.connect(_on_character_confirmed)
 	if not character_creation.cancelled.is_connected(_on_character_cancelled):
 		character_creation.cancelled.connect(_on_character_cancelled)
+
+	# El indicador de carga pertenece solo a la lista; el resto del selector
+	# ya puede mostrarse y utilizarse desde este mismo frame.
+	_aviso_carga = Label.new()
+	_aviso_carga.name = "LoadingSaves"
+	_aviso_carga.text = "Cargando tu partida..."
+	_aviso_carga.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	list_container.add_child(_aviso_carga)
+	_animar_aviso_carga()
+	call_deferred("_cargar_partidas_en_segundo_plano")
+
+
+func _cargar_partidas_en_segundo_plano() -> void:
+	# Cede un frame para que el fondo, el tema y los botones se dibujen antes
+	# de iniciar la lectura del índice de partidas.
+	await get_tree().process_frame
+	if not is_inside_tree():
+		return
+	var inicio_lista_ms := Time.get_ticks_msec()
+	await GameState.precalentar_indice_metadata_partidas()
+	if not is_inside_tree():
+		return
+	await _actualizar_lista_progresiva()
+	print("SaveSelector: lista construida → ", list_container.get_child_count(), " entradas | ", Time.get_ticks_msec() - inicio_lista_ms, " ms")
+	if is_instance_valid(_aviso_carga):
+		_aviso_carga.queue_free()
+	_aviso_carga = null
+	if is_instance_valid(_tween_carga):
+		_tween_carga.kill()
 
 
 func _animar_aviso_carga() -> void:
