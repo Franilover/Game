@@ -1598,13 +1598,12 @@ func _ubicar_npcs_del_edificio_en_interior(entrada: Dictionary) -> void:
 			bool(npc.get_meta("rutina_en_edificio", false))
 			and str(npc.get_meta("rutina_edificio_id", "")) == entrada_id
 		)
-		var va_a_este_edificio := (
-			not ubicacion_rutina_esperada.is_empty()
-			and str(npc.get_meta("rutina_ubicacion", "")) == ubicacion_rutina_esperada
-		)
-		# Si el jugador entra antes de que termine la caminata, el NPC debe
-		# estar atendiendo dentro igualmente, no quedarse fuera de la sala.
-		if not ya_asignado_a_esta_puerta and not va_a_este_edificio:
+		# Tener este edificio como destino no significa haber llegado. Si el
+		# jugador entra mientras el NPC sigue caminando, permanece en el mundo
+		# exterior (oculto junto al resto del exterior) y conserva su ruta y
+		# posición. Sólo entra en la habitación tras alcanzar físicamente el
+		# umbral y quedar marcado por NPCScheduleSystem.
+		if not ya_asignado_a_esta_puerta:
 			continue
 		# La sincronización puede ejecutarse cada ciclo de horarios. No reiniciar
 		# la posición ni interrumpir paseos de NPCs que ya están en esta sala.
