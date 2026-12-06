@@ -26,7 +26,8 @@ const HISTORIAS: Array[Dictionary] = [
 				"nombre": "El barrio inerte",
 				"capitulo": "CAPÍTULO 01",
 				"descripcion": "Recorre las calles vacías de una ciudad que la naturaleza comienza a recuperar.",
-				"escena_inicio": "res://scenes/world/omnisia.tscn",
+				"escena_inicio": "res://scenes/world/main.tscn",
+				"flag_inicio": "historia_iniciar_omnisia",
 				"destino_admin": "omnisia"
 			}
 		]
