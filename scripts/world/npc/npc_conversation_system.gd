@@ -43,6 +43,15 @@ static func es_conversacion_opcional(conversacion: Dictionary) -> bool:
 
 ## Selecciona una reacción discreta según el vínculo real con el jugador.
 ## La función es pura para poder probarla sin cargar una partida.
+static func seleccionar_estilo_saludo_desde_relacion(identidad: String, relacion: Dictionary) -> String:
+	var cercania := (
+		float(relacion.get("amistad", 0.0))
+		+ float(relacion.get("confianza", 0.0))
+		+ float(relacion.get("afecto", 0.0))
+	)
+	return seleccionar_estilo_saludo(identidad, cercania, float(relacion.get("tension", 0.0)))
+
+
 static func seleccionar_estilo_saludo(
 	identidad: String,
 	cercania: float,
@@ -1770,17 +1779,15 @@ func _actualizar_saludos_espontaneos(delta: float) -> void:
 			if _tiempo_sistema - ultimo_saludo < ENFRIAMIENTO_SALUDO_ESPONTANEO:
 				continue
 
-			var relacion: Dictionary = {}
+			# Los vínculos son direccionales: A puede confiar en B más de lo
+			# que B confía en A. Cada habitante decide desde su propia relación.
+			var relacion_a: Dictionary = {}
+			var relacion_b: Dictionary = {}
 			if is_instance_valid(_relationship_system):
-				relacion = _relationship_system.obtener_relacion_entre_npc(id_a, id_b)
-			var cercania := (
-				float(relacion.get("amistad", 0.0))
-				+ float(relacion.get("confianza", 0.0))
-				+ float(relacion.get("afecto", 0.0))
-			)
-			var tension := float(relacion.get("tension", 0.0))
-			var estilo_a := seleccionar_estilo_saludo(npc_a.get_nombre_visual(), cercania, tension)
-			var estilo_b := seleccionar_estilo_saludo(npc_b.get_nombre_visual(), cercania, tension)
+				relacion_a = _relationship_system.obtener_relacion_entre_npc(id_a, id_b)
+				relacion_b = _relationship_system.obtener_relacion_entre_npc(id_b, id_a)
+			var estilo_a := seleccionar_estilo_saludo_desde_relacion(npc_a.get_nombre_visual(), relacion_a)
+			var estilo_b := seleccionar_estilo_saludo_desde_relacion(npc_b.get_nombre_visual(), relacion_b)
 			if estilo_a == "ninguno" and estilo_b == "ninguno":
 				_saludos_espontaneos[clave] = _tiempo_sistema
 				continue
