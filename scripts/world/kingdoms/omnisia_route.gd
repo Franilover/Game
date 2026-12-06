@@ -1,4 +1,4 @@
-extends OmnisiaStoryBase
+extends "res://scripts/world/kingdoms/omnisia_story_base.gd"
 ## Primer capítulo jugable de Omnisia: barrio urbano abandonado y ruta lineal.
 ## El terreno es fijo; los edificios y límites se construyen desde la base compartida.
 
