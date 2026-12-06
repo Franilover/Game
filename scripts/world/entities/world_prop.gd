@@ -18,6 +18,7 @@ var _recoleccion_en_curso := false
 var _recoleccion_token: int = 0
 const TIEMPO_RECOLECCION_HERRAMIENTA: float = 1.25
 var _progreso_recoleccion: float = 0.0
+static var _cache_anclaje_arbol: Dictionary = {}
 
 
 func _es_servidor_dedicado() -> bool:
@@ -60,10 +61,21 @@ func _normalizar_tipo_prop(valor: String) -> String:
 
 
 func _es_arbol() -> bool:
+	if bool(datos.get("es_arbol_runtime", false)) or bool(get_meta("bosque_es_arbol", false)):
+		return true
 	var tipo_dato := _normalizar_tipo_prop(str(datos.get("tipo", tipo)))
 	var clave := _normalizar_tipo_prop(str(datos.get("clave", datos.get("prop_id", ""))))
 	var nombre := _normalizar_tipo_prop(str(datos.get("nombre", "")))
-	return tipo_dato == "arbol" or clave == "arbol" or nombre == "arbol"
+	var asset_path := str(datos.get("asset_path", "")).to_lower()
+	return (
+		tipo_dato == "arbol"
+		or clave == "arbol"
+		or clave.begins_with("arbol_")
+		or nombre == "arbol"
+		or nombre.contains("arbol")
+		or asset_path.ends_with("/árbol.png")
+		or asset_path.ends_with("/arbol.png")
+	)
 
 
 func configurar(nuevo_tipo: String, nuevo_bioma: String, nueva_variante: int, nueva_semilla: int, nuevos_datos: Dictionary = {}) -> void:
@@ -579,6 +591,7 @@ func configurar_desde_game_data(datos_game: Dictionary) -> void:
 		add_to_group("world_structure")
 
 	_actualizar_sprite(asset_path)
+	_configurar_colision_arbol()
 	queue_redraw()
 
 
@@ -593,6 +606,7 @@ func ocultar_replica_red_cliente() -> void:
 	remove_from_group("world_resource")
 	remove_from_group("world_cave")
 	remove_from_group("world_structure")
+	_configurar_colision_arbol()
 
 
 func aplicar_estado_red(posicion: Vector2) -> void:
@@ -664,9 +678,22 @@ func _actualizar_sprite(asset_path: String) -> void:
 	var offset_x := float(datos.get("offset_x", 0.0))
 	var offset_y := float(datos.get("offset_y", 0.0))
 	if _es_arbol():
-		# WorldProp.global_position representa el punto de apoyo sobre el suelo.
-		# El arte del árbol se eleva desde ese punto para que nunca quede flotando.
-		offset_y -= float(textura.get_height()) * absf(sprite.scale.y) * 0.5
+		# La posición del prop es el punto de contacto con el suelo. Alineamos
+		# el último píxel opaco del PNG con ese punto, no el borde transparente
+		# de la imagen: varios árboles tienen margen alfa bajo las raíces.
+		var clave_textura := textura.resource_path
+		var borde_inferior := float(textura.get_height())
+		if not clave_textura.is_empty() and _cache_anclaje_arbol.has(clave_textura):
+			borde_inferior = float(_cache_anclaje_arbol[clave_textura])
+		else:
+			var imagen := textura.get_image()
+			if imagen != null:
+				var rect_visible := imagen.get_used_rect()
+				if rect_visible.size.y > 0:
+					borde_inferior = float(rect_visible.position.y + rect_visible.size.y)
+			if not clave_textura.is_empty():
+				_cache_anclaje_arbol[clave_textura] = borde_inferior
+		offset_y = (float(textura.get_height()) * 0.5 - borde_inferior) * absf(sprite.scale.y)
 	sprite.position = Vector2(offset_x, offset_y)
 	_configurar_colision_arbol()
 
@@ -692,9 +719,13 @@ func _configurar_colision_arbol() -> void:
 		cuerpo.add_child(colision)
 	var escala := maxf(float(datos.get("escala", 1.0)), 0.01)
 	var forma := RectangleShape2D.new()
-	forma.size = Vector2(16.0, 24.0) * escala
+	# El collider cubre el tronco desde el suelo hacia arriba. El jugador
+	# usa layer/mask 1 en player.tscn, así que esta capa bloquea su movimiento.
+	forma.size = Vector2(20.0, 22.0) * escala
 	colision.shape = forma
-	colision.position = Vector2(0.0, -12.0 * escala)
+	colision.position = Vector2(0.0, -11.0 * escala)
+	cuerpo.collision_layer = 1
+	cuerpo.collision_mask = 0
 	colision.set_deferred("disabled", not visible or not interactuable)
 
 
