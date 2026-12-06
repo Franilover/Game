@@ -19,6 +19,7 @@ func _ready() -> void:
 func _run() -> void:
 	var errores: Array[String] = []
 	_probar_intensidad_analogica(errores)
+	_probar_respuesta_progresiva_2d(errores)
 	_probar_politica_multiplicador_velocidad(errores)
 	_probar_limite_direccion_y_estado(errores)
 	_probar_coordinador(errores)
@@ -53,6 +54,35 @@ func _probar_intensidad_analogica(errores: Array[String]) -> void:
 		errores.append("El jugador perdió su orientación al dejar de moverse.")
 	if movement.state != MovementScript.State.IDLE:
 		errores.append("La ausencia de input no produjo estado IDLE.")
+
+
+func _probar_respuesta_progresiva_2d(errores: Array[String]) -> void:
+	var velocidad := MovementScript.calcular_velocidad_progresiva(
+		Vector2.ZERO,
+		Vector2(90.0, 0.0),
+		900.0,
+		1.0 / 60.0
+	)
+	if not velocidad.is_equal_approx(Vector2(15.0, 0.0)):
+		errores.append("El movimiento 2D no aceleró progresivamente desde reposo.")
+
+	velocidad = MovementScript.calcular_velocidad_progresiva(
+		Vector2(90.0, 0.0),
+		Vector2.ZERO,
+		1400.0,
+		1.0 / 60.0
+	)
+	if not velocidad.is_equal_approx(Vector2(90.0 - 1400.0 / 60.0, 0.0)):
+		errores.append("El frenado 2D no redujo la velocidad de forma gradual.")
+
+	velocidad = MovementScript.calcular_velocidad_progresiva(
+		Vector2(90.0, 0.0),
+		Vector2(-90.0, 0.0),
+		900.0,
+		1.0 / 60.0
+	)
+	if not velocidad.is_equal_approx(Vector2(75.0, 0.0)):
+		errores.append("El cambio de dirección 2D ignoró la inercia de movimiento.")
 
 
 func _probar_politica_multiplicador_velocidad(errores: Array[String]) -> void:
