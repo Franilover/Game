@@ -76,13 +76,23 @@ jobs:
           run_scene() {
             local scene="$1"
             local timeout_seconds="${2:-45}"
+            local allowed_error_pattern="${3:-}"
             echo "::group::${scene}"
             local output
             output="$(timeout "${timeout_seconds}s" godot --headless --path . "${scene}" 2>&1)" || { printf '%s\n' "$output"; exit 1; }
             printf '%s\n' "$output"
-            if grep -E '(^| )ERROR:|SCRIPT ERROR:|: FAIL:' <<<"$output"; then
-              echo "Smoke test reported errors: ${scene}"
-              exit 1
+            local error_lines
+            error_lines="$(grep -E '(^| )ERROR:|SCRIPT ERROR:|: FAIL:' <<<"$output" || true)"
+            if [[ -n "$error_lines" ]]; then
+              local unexpected_error_lines="$error_lines"
+              if [[ -n "$allowed_error_pattern" ]]; then
+                unexpected_error_lines="$(grep -Ev "$allowed_error_pattern" <<<"$error_lines" || true)"
+              fi
+              if [[ -n "$unexpected_error_lines" ]]; then
+                printf '%s\n' "$unexpected_error_lines"
+                echo "Smoke test reported unexpected errors: ${scene}"
+                exit 1
+              fi
             fi
             echo "::endgroup::"
           }
@@ -95,7 +105,7 @@ jobs:
             run_scene "res://tests/inventory/test_inventory_use_transaction.tscn"
           fi
           if $run_all || grep -qE '^(scripts/infrastructure/save_file_repository.gd|scripts/core/game_state.gd|scripts/state/|tests/persistence/)' <<<"$changed_files"; then
-            run_scene "res://tests/persistence/test_save_file_repository_contract.tscn"
+            run_scene "res://tests/persistence/test_save_file_repository_contract.tscn" 45 "ERROR: SaveFileRepository: la ruta de destino está ocupada por un directorio"
             run_scene "res://tests/persistence/test_game_state_save_payload_contract.tscn"
           fi
           if $run_all || grep -qE '^(scripts/world/(procedural|render|entities|first_person)/|scripts/world/world_|scripts/world/zone_manager.gd|tests/world/(test_world_streamer_prefetch|test_render_budget_backpressure|test_procedural_kernel|test_zone_spawn_resume|test_world_terrain_visual|test_static_forest_map|test_first_person_experience_contract|test_first_person_hud_marker_contract|test_bosque_susurra_tree_contract))' <<<"$changed_files"; then
