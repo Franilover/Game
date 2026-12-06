@@ -25,6 +25,7 @@ func _ready() -> void:
 
 func _run() -> void:
 	var errores: Array[String] = []
+	_comprobar_interaccion_panaderia(errores)
 	if NPCScheduleScript.obtener_duracion_actividad_interior("dormir") != 180:
 		errores.append("Dormir debe mantener una actividad prolongada.")
 	if NPCScheduleScript.obtener_duracion_actividad_interior("leer") != 18:
@@ -505,6 +506,19 @@ func _comprobar_ubicacion_desconocida_limpia_estado(
 		errores.append("La duración de estancia debe reiniciarse al perder la detección.")
 	agenda._zona = null
 	zona.queue_free()
+
+
+func _comprobar_interaccion_panaderia(errores: Array[String]) -> void:
+	if not NPCScheduleScript.debe_animar_interaccion_panaderia(true, "panaderia", true, true, true):
+		errores.append("La interacción de panadería debe activarse con ambos habitantes visibles dentro del local.")
+	if NPCScheduleScript.debe_animar_interaccion_panaderia(false, "panaderia", true, true, true):
+		errores.append("La interacción no debe animar NPC ocultos cuando el interior está cerrado.")
+	if NPCScheduleScript.debe_animar_interaccion_panaderia(true, "forja", true, true, true):
+		errores.append("La interacción de panadería no debe ejecutarse dentro de otro edificio.")
+	if NPCScheduleScript.debe_animar_interaccion_panaderia(true, "panaderia", true, false, true):
+		errores.append("La escena de compra compartida requiere que Elian e Ivo estén en la panadería.")
+	if NPCScheduleScript.debe_animar_interaccion_panaderia(true, "panaderia", true, true, false):
+		errores.append("La interacción no debe animar personajes que no están visibles en la habitación.")
 
 
 func _comprobar_busqueda_muebles(errores: Array[String]) -> void:
