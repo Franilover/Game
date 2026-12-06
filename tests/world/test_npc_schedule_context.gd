@@ -59,6 +59,7 @@ func _run() -> void:
 	_comprobar_seleccion_rutina_y_copia(agenda, npc_a, errores)
 	_comprobar_destinos_rutina(npc_a, errores)
 	_comprobar_deteccion_ubicaciones(errores)
+	_comprobar_ubicacion_desconocida_limpia_estado(agenda, npc_a, errores)
 	_comprobar_destinos_reales_ubicaciones(errores)
 	_comprobar_busqueda_muebles(errores)
 	_comprobar_interrupcion_cinematica(agenda, npc_a, errores)
@@ -270,6 +271,34 @@ func _comprobar_deteccion_ubicaciones(errores: Array[String]) -> void:
 	var lugar_desconocido := NPCScheduleScript.detectar_ubicacion_cercana(Vector2(9000.0, 9000.0))
 	if not lugar_desconocido.is_empty():
 		errores.append("Una posición lejana se asignó falsamente a un lugar conocido.")
+
+
+func _comprobar_ubicacion_desconocida_limpia_estado(
+	agenda: NPCScheduleSystem,
+	npc: Creature,
+	errores: Array[String]
+) -> void:
+	var zona := Node2D.new()
+	add_child(zona)
+	agenda._zona = zona
+	npc.global_position = Vector2(-360.0, -58.0)
+	agenda._actualizar_deteccion_ubicacion(npc)
+	if str(npc.get_meta("ubicacion_real_clave", "")) != "panaderia":
+		errores.append("La detección física debe registrar la ubicación observada válida.")
+
+	npc.global_position = Vector2(9000.0, 9000.0)
+	agenda._actualizar_deteccion_ubicacion(npc)
+	if str(npc.get_meta("ubicacion_real_clave", "x")) != "":
+		errores.append("Una ubicación desconocida no debe conservar el lugar anterior como ubicación actual.")
+	if str(npc.get_meta("ubicacion_real_ultima_clave", "")) != "panaderia":
+		errores.append("Al perder la detección debe conservarse por separado la última ubicación válida.")
+	if float(npc.get_meta("ubicacion_real_confianza", 1.0)) != 0.0:
+		errores.append("Una ubicación desconocida debe tener confianza cero.")
+	if float(npc.get_meta("ubicacion_real_duracion_segundos", -1.0)) != 0.0:
+		errores.append("La duración de estancia debe reiniciarse al perder la detección.")
+	agenda._zona = null
+	zona.queue_free()
+
 
 func _comprobar_busqueda_muebles(errores: Array[String]) -> void:
 	var contenedor := Node2D.new()
