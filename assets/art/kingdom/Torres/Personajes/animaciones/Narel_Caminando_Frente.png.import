@@ -2,15 +2,15 @@
 
 importer="texture"
 type="CompressedTexture2D"
-path="res://.godot/imported/Narel_Caminando_Frente.png.png-63a8b3220e85eb21537089b2ac381fc.ctex"
+path="res://.godot/imported/Narel_Caminando_Frente.png-63a8b3220e85eb21537089b2ac381fc.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/art/kingdom/Torres/Personajes/animaciones/Narel_Caminando_Frente.png.png"
-dest_files=["res://.godot/imported/Narel_Caminando_Frente.png.png-63a8b3220e85eb21537089b2ac381fc.ctex"]
+source_file="res://assets/art/kingdom/Torres/Personajes/animaciones/Narel_Caminando_Frente.png"
+dest_files=["res://.godot/imported/Narel_Caminando_Frente.png-63a8b3220e85eb21537089b2ac381fc.ctex"]
 
 [params]
 
