@@ -193,11 +193,12 @@ func _al_mundo_remoto(
 		# modo, un cache antiguo con ia_config={} deja mudas sus habilidades.
 		if _partida_activa():
 			_actualizar_configuracion_ia_en_vivo(mundo_remoto)
-			# Las rutinas de NPC son datos de simulación y deben sincronizarse
-			# durante la partida. Si quedan sólo en _mundo_pendiente, los NPC
-			# creados desde un cache antiguo reciben una lista vacía y nunca salen
-			# de sus casas, aunque Supabase ya tenga sus horarios.
-			_actualizar_rutinas_personajes_game_en_vivo(mundo_remoto)
+
+		# El catálogo de habitantes también alimenta las interfaces de Admin
+		# y Relaciones. Debe sincronizarse aunque la actualización del mundo
+		# esté bloqueada por una transición o la escena no sea el mapa 2D.
+		# El método valida el snapshot completo antes de aceptar altas y bajas.
+		_actualizar_rutinas_personajes_game_en_vivo(mundo_remoto)
 
 		_mundo_pendiente = mundo_remoto.duplicate(true)
 
