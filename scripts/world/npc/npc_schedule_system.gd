@@ -549,9 +549,20 @@ func iniciar_evacuacion_invasion(
 		npc.set_meta("invasion_refugio_alcanzado", true)
 		return true
 	var posicion_npc_local := _zona.to_local(npc.global_position)
+	var candidatos_con_ruta: Array[Dictionary] = []
+	for candidato_variant in candidatos_refugio:
+		if not candidato_variant is Dictionary:
+			continue
+		var candidato: Dictionary = (candidato_variant as Dictionary).duplicate(true)
+		var posicion_candidato: Variant = candidato.get("posicion", null)
+		if not posicion_candidato is Vector2:
+			continue
+		var ruta_candidata := _crear_ruta(npc.global_position, _zona.to_global(posicion_candidato))
+		candidato["ruta_segura"] = not ruta_candidata.is_empty()
+		candidatos_con_ruta.append(candidato)
 	var refugio := seleccionar_refugio_invasion(
 		posicion_npc_local,
-		candidatos_refugio,
+		candidatos_con_ruta,
 		hay_amenaza_interior,
 		str(npc.get_nombre_visual()).to_lower(),
 		distancia_castillo_maxima
