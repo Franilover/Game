@@ -101,15 +101,25 @@ static func apply(root: Control, use_pixel_titles: bool = true, force: bool = fa
 
 
 static func refresh_tree(root: Node) -> void:
+	if not is_instance_valid(root):
+		return
 	current_theme()
+	# Regenerar estilos y actualizar controles ya instanciados al cambiar de tema.
+	_style_cache.clear()
 	if root is Control and root.has_meta("pixel_ui_theme_applied"):
 		var root_control := root as Control
 		_apply_control(root_control, bool(root_control.get_meta("pixel_ui_theme_applied")), true)
 	for node in root.find_children("*", "Control", true, false):
 		var control := node as Control
-		if not control.has_meta("pixel_ui_theme_applied"):
-			continue
-		_apply_control(control, bool(control.get_meta("pixel_ui_theme_applied")), true)
+		if control.has_meta("pixel_ui_theme_applied"):
+			_apply_control(control, bool(control.get_meta("pixel_ui_theme_applied")), true)
+	# Algunos componentes conservan estilos/texturas manuales creados en _ready.
+	# Se les pide re-enlazarlos sin reconstruir ni cerrar la interfaz.
+	if root.has_method("refresh_ui_theme"):
+		root.call("refresh_ui_theme")
+	for node in root.find_children("*", "", true, false):
+		if node.has_method("refresh_ui_theme"):
+			node.call("refresh_ui_theme")
 
 
 static func _obtener_estilo_foco() -> StyleBoxEmpty:
