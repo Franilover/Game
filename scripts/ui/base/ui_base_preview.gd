@@ -35,9 +35,7 @@ func _draw() -> void:
 	var lateral := _modo == UI_BASE_SETTINGS.MODO_2D_LATERAL
 	var tercera_persona_3d := _modo == UI_BASE_SETTINGS.MODO_3D_NORMAL
 
-	# Dones: botón cuadrado fijo en la esquina superior izquierda.
-	_panel(Rect2(18.0, 18.0, 28.0, 28.0))
-	_texto(Vector2(25.0, 36.0), "D", 12)
+	# La interfaz temporalmente no muestra el acceso ni el cuadro de Dones.
 
 	# Calendario y dinero comparten la esquina superior derecha.
 	if bool(perfil.get("mostrar_hora", true)) and not lateral:
