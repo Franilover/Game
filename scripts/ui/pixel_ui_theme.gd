@@ -5,7 +5,7 @@ class_name PixelUITheme
 const UI_DIR := "res://assets/art/UI/Menus/"
 const THEME_CONFIG_PATH := "user://ui_theme.cfg"
 const DEFAULT_THEME := "Default"
-const BASE_THEME_ASSETS := PackedStringArray(["background.png", "background_flotante.png", "bar_fill_eterium.png", "bar_fill_health.png", "bar_fill_stamina.png", "bar_frame.png", "button_disabled.png", "button_hover.png", "button_normal.png", "button_pressed.png", "input_frame.png", "slot_area.png", "slot_damage.png", "slot_eterium.png", "slot_frame.png", "slot_life.png", "slot_selected.png"])
+const BASE_THEME_ASSETS := ["background.png", "background_flotante.png", "bar_fill_eterium.png", "bar_fill_health.png", "bar_fill_stamina.png", "bar_frame.png", "button_disabled.png", "button_hover.png", "button_normal.png", "button_pressed.png", "input_frame.png", "slot_area.png", "slot_damage.png", "slot_eterium.png", "slot_frame.png", "slot_life.png", "slot_selected.png"]
 static var _current_theme := ""
 const SHARED_ASSET_LIBRARY: Script = preload("res://scripts/shared/assets/shared_asset_library.gd")
 static var _style_cache: Dictionary = {}
