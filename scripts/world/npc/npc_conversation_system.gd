@@ -1775,7 +1775,13 @@ func _finalizar_reaccion_visual(npc: Creature, sprite: Sprite2D, escala_base: Ve
 		sprite.scale = escala_base
 	if is_instance_valid(npc):
 		var direccion_anterior: Variant = npc.get_meta("reaccion_evento_direccion_anterior", Vector2.ZERO)
-		if direccion_anterior is Vector2 and (direccion_anterior as Vector2).length_squared() > 0.01 and npc.has_method("mirar_hacia"):
+		if (
+			direccion_anterior is Vector2
+			and (direccion_anterior as Vector2).length_squared() > 0.01
+			and npc.has_method("mirar_hacia")
+			and npc.velocity.length() <= 5.0
+			and not npc.get_meta("rutina_en_transito", false)
+		):
 			npc.call("mirar_hacia", npc.global_position + (direccion_anterior as Vector2))
 		npc.remove_meta("reaccion_evento_direccion_anterior")
 		npc.remove_meta("reaccion_evento_activa")
