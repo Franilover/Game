@@ -311,6 +311,8 @@ func _clave_reino_personaje(personaje: Dictionary) -> String:
 			return "froslia"
 		if valor.contains("torres"):
 			return "torres"
+		if valor.contains("omnisia"):
+			return "omnisia"
 	var reino_id := str(personaje.get("reino_id", "")).strip_edges()
 	if not reino_id.is_empty():
 		for reino in WorldData.obtener_reinos_game():
@@ -328,6 +330,8 @@ func _nombre_reino(clave: String) -> String:
 		return "Froslia"
 	if clave == "torres":
 		return "Torres"
+	if clave == "omnisia":
+		return "Omnisia"
 	var reinos: Array[Dictionary] = WorldData.obtener_reinos_game()
 	for reino in reinos:
 		if str(reino.get("clave", "")).strip_edges().to_lower() == clave.to_lower() or str(reino.get("id", "")).strip_edges().to_lower() == clave.to_lower():
@@ -467,9 +471,11 @@ func _cargar_sprite_mapa(sprite_key: String, nombre: String, tiene_personaje: bo
 		claves.append(sprite_key)
 	if not nombre.is_empty() and not nombre.contains("/") and not nombre.contains("\\") and nombre not in claves:
 		claves.append(nombre)
+	var reino_actual := _reino_del_personaje_seleccionado(nombre)
+	var directorio := "Omnisia/Personajes/" if reino_actual == "omnisia" else ("Froslia/Personajes/" if reino_actual == "froslia" else "Torres/Personajes/")
 	for clave in claves:
 		for extension in [".png", ".PNG"]:
-			var ruta: String = "res://assets/art/kingdom/Torres/Personajes/" + clave + str(extension)
+			var ruta: String = "res://assets/art/kingdom/" + directorio + clave + str(extension)
 			if not ResourceLoader.exists(ruta):
 				continue
 			var recurso: Resource = load(ruta)
@@ -484,6 +490,19 @@ func _cargar_sprite_mapa(sprite_key: String, nombre: String, tiene_personaje: bo
 	return null
 
 
+
+func _reino_del_personaje_seleccionado(nombre: String) -> String:
+	if not _personaje_seleccionado_id.is_empty():
+		var datos: Dictionary = _personajes_por_id.get(_personaje_seleccionado_id, {})
+		var reino := str(datos.get("reino", "")).strip_edges().to_lower()
+		if not reino.is_empty():
+			return reino
+	for personaje in WorldData.obtener_personajes_game():
+		if str(personaje.get("nombre", "")).strip_edges().to_lower() == nombre.strip_edges().to_lower():
+			return _clave_reino_personaje(personaje)
+	return ""
+
+
 func _cargar_retrato_cara(asset_key: String, nombre: String, reino: String = "") -> Texture2D:
 	var claves: Array[String] = []
 	if not asset_key.is_empty():
@@ -493,7 +512,7 @@ func _cargar_retrato_cara(asset_key: String, nombre: String, reino: String = "")
 	var reino_personaje := reino.to_lower()
 	if reino_personaje.is_empty():
 		reino_personaje = "froslia" if get_tree().get_first_node_in_group("froslia_reino") != null else "torres"
-	var directorio := "Froslia/Personajes/Heads/" if reino_personaje == "froslia" else "Torres/Personajes/heads/"
+	var directorio := "Froslia/Personajes/Heads/" if reino_personaje == "froslia" else ("Omnisia/Personajes/" if reino_personaje == "omnisia" else "Torres/Personajes/heads/")
 	for clave in claves:
 		var ruta := "res://assets/art/kingdom/" + directorio + clave + ".png"
 		if ResourceLoader.exists(ruta):
