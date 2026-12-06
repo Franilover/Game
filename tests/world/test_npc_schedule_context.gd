@@ -528,6 +528,15 @@ func _comprobar_busqueda_muebles(errores: Array[String]) -> void:
 	var asientos := NPCScheduleScript._obtener_muebles_por_tokens(contenedor, ["silla", "asiento"])
 	if asientos.size() != 1 or asientos[0] != asiento:
 		errores.append("La búsqueda compartida debe reconocer los tokens de silla/asiento.")
+	var mesa := Sprite2D.new()
+	mesa.name = "Mesa_Trabajo"
+	var yunque := Sprite2D.new()
+	yunque.name = "Yunque_Forja"
+	contenedor.add_child(mesa)
+	contenedor.add_child(yunque)
+	var puestos_forja := NPCScheduleScript._obtener_muebles_por_tokens(contenedor, ["yunque", "mesa"])
+	if puestos_forja.size() != 2 or puestos_forja[0] != yunque or puestos_forja[1] != mesa:
+		errores.append("La prioridad de estación debe prevalecer sobre el orden visual de los muebles.")
 
 	if not NPCScheduleScript._obtener_muebles_por_tokens(contenedor, []).is_empty():
 		errores.append("Una búsqueda sin tokens no debe devolver mobiliario.")
