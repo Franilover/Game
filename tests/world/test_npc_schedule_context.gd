@@ -37,6 +37,18 @@ func _run() -> void:
 		errores.append("La vigilancia marca como atascado a un NPC que sí avanzó.")
 	if NPCScheduleScript.ruta_sin_progreso(Vector2(10.0, 10.0), Vector2(10.0, 10.0), 3000, 1000):
 		errores.append("La vigilancia interrumpe una ruta antes del tiempo de tolerancia.")
+	var espera_1 := NPCScheduleScript.obtener_espera_reintento_ruta_ms(1, "elian")
+	var espera_2 := NPCScheduleScript.obtener_espera_reintento_ruta_ms(2, "elian")
+	var espera_3 := NPCScheduleScript.obtener_espera_reintento_ruta_ms(3, "elian")
+	var espera_maxima := NPCScheduleScript.obtener_espera_reintento_ruta_ms(99, "elian")
+	if espera_1 < 1200 or espera_1 > 1800:
+		errores.append("El primer reintento debe ser breve y tener un desfase acotado.")
+	if espera_2 < 2400 or espera_2 > 3000 or espera_3 < 4800 or espera_3 > 5400:
+		errores.append("Los reintentos repetidos deben aplicar una espera progresiva.")
+	if espera_maxima < 12000 or espera_maxima > 12600:
+		errores.append("El backoff debe tener un límite para no abandonar la rutina indefinidamente.")
+	if espera_2 != NPCScheduleScript.obtener_espera_reintento_ruta_ms(2, "elian"):
+		errores.append("El desfase de reintento debe ser determinista para cada NPC.")
 	if not NPCScheduleScript.ha_llegado_a_destino(Vector2(100.0, 100.0), Vector2(106.0, 100.0)):
 		errores.append("La llegada física dentro del umbral debe reconocerse.")
 	if NPCScheduleScript.ha_llegado_a_destino(Vector2(100.0, 100.0), Vector2(125.0, 100.0)):
