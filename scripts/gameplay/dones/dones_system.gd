@@ -17,6 +17,7 @@ signal feedback(mensaje: String)
 signal selector_tipos_solicitado
 signal selector_general_solicitado
 
+const DONES_UI_TEMPORALMENTE_DESACTIVADOS := true
 const EFECTO_DANIO := "danio_directo"
 const EFECTO_CURACION := "curacion_directa"
 const EFECTO_RESTAURAR := "restaurar_eterium"
@@ -59,6 +60,8 @@ func _ready() -> void:
 
 
 func _montar_interfaz_runtime() -> void:
+	if DONES_UI_TEMPORALMENTE_DESACTIVADOS:
+		return
 	if not is_inside_tree():
 		return
 	var selector := SELECTOR_SCRIPT.new() as DonesSelectorView
@@ -150,6 +153,13 @@ func _process(delta: float) -> void:
 
 
 func _input(event: InputEvent) -> void:
+	if DONES_UI_TEMPORALMENTE_DESACTIVADOS:
+		if event is InputEventKey:
+			var tecla_dones := event as InputEventKey
+			var codigo_dones := tecla_dones.physical_keycode if tecla_dones.physical_keycode != KEY_NONE else tecla_dones.keycode
+			if tecla_dones.pressed and not tecla_dones.echo and codigo_dones in [KEY_1, KEY_2, KEY_3, KEY_R]:
+				get_viewport().set_input_as_handled()
+		return
 	if not event is InputEventKey:
 		return
 	var tecla := event as InputEventKey
@@ -410,7 +420,7 @@ func obtener_dones(categoria_id: String = "") -> Array[Dictionary]:
 
 
 func puede_recibir_entrada() -> bool:
-	return is_instance_valid(_player) and _catalogo_cargado
+	return not DONES_UI_TEMPORALMENTE_DESACTIVADOS and is_instance_valid(_player) and _catalogo_cargado
 
 
 func abrir_selector_tipos() -> void:
