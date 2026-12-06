@@ -1,6 +1,7 @@
 extends Control
 
 const PIXEL_UI_THEME = preload("res://scripts/ui/pixel_ui_theme.gd")
+const THEME_LOADING_MOTIF = preload("res://scripts/ui/theme_loading_motif.gd")
 
 @onready var list_container: VBoxContainer = $Panel/Margin/Column/Scroll/Partidas
 @onready var status_label: Label = $Panel/Margin/Column/Status
@@ -269,16 +270,40 @@ func _mostrar_transicion_partida() -> void:
 	contenido.add_theme_constant_override("separation", 12)
 	contenido.alignment = BoxContainer.ALIGNMENT_CENTER
 	centro.add_child(contenido)
+
+	# Motivo procedural pequeño: cada tema dibuja su propia secuencia pixelada.
+	# No carga spritesheets ni crea recursos por frame; solo redibuja 72x56 a 12 FPS.
+	var motivo := Control.new()
+	motivo.name = "ThemeLoadingMotif"
+	motivo.set_script(THEME_LOADING_MOTIF)
+	motivo.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	contenido.add_child(motivo)
+
+	var tema := PIXEL_UI_THEME.current_theme().to_lower()
 	var titulo := Label.new()
-	titulo.text = "GARLIA"
 	titulo.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	titulo.add_theme_font_size_override("font_size", 24)
+	var texto_carga := "Cargando tu partida..."
+	match tema:
+		"omnisia":
+			titulo.text = "OMNISIA"
+			texto_carga = "Sincronizando el Eterium..."
+			oscurecer.color = Color(0.015, 0.055, 0.075, 0.48)
+		"froslia":
+			titulo.text = "FROSLIA"
+			texto_carga = "La escarcha está tomando forma..."
+			oscurecer.color = Color(0.035, 0.075, 0.11, 0.48)
+		_:
+			titulo.text = "GARLIA"
+			oscurecer.color = Color(0.055, 0.035, 0.02, 0.42)
 	contenido.add_child(titulo)
+
 	var detalle := Label.new()
 	detalle.name = "LoadingDetail"
-	detalle.text = "Cargando tu partida..."
+	detalle.text = texto_carga
 	detalle.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	contenido.add_child(detalle)
+	PIXEL_UI_THEME.apply(overlay)
 	_tween_transicion = create_tween().set_loops()
 	_tween_transicion.tween_property(detalle, "modulate:a", 0.45, 0.45)
 	_tween_transicion.tween_property(detalle, "modulate:a", 1.0, 0.45)
