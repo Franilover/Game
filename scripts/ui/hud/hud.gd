@@ -350,6 +350,7 @@ func refresh_ui_theme() -> void:
 		var clock_style := PIXEL_UI_THEME.button_surface_style()
 		if clock_style != null:
 			_clock_panel.add_theme_stylebox_override("panel", clock_style)
+	_actualizar_estilo_huecos_manos()
 
 
 func _preparar_barra_dash() -> void:
