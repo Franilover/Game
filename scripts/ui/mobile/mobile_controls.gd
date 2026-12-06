@@ -14,7 +14,6 @@ const PIXEL_UI_THEME = preload("res://scripts/ui/pixel_ui_theme.gd")
 
 var _acciones_presionadas: Dictionary = {}
 var _botones: Dictionary = {}
-var _botones_hud: Dictionary = {}
 var _joystick_touch_index: int = -1
 var _joystick_vector := Vector2.ZERO
 var _joystick_radio: float = 54.0
@@ -43,19 +42,14 @@ func _ready() -> void:
 		"inventory": $Actions/Inventory,
 	}
 
-	_botones_hud = {
-		"toggle_garumi_selector": $Actions/Garumis,
-	}
 	for accion in _botones:
 		_configurar_boton(_botones[accion] as BaseButton, str(accion))
 		_estilizar_boton(_botones[accion] as Button, str(accion))
-	for accion in _botones_hud:
-		var boton_hud := _botones_hud[accion] as Button
-		boton_hud.pressed.connect(_solicitar_hud.bind(str(accion)))
-		_estilizar_boton(boton_hud, str(accion))
 	_estilizar_boton($Actions/Meditate, "meditate")
 	$Actions/Meditate.button_down.connect(_presionar_espacio)
 	$Actions/Meditate.button_up.connect(_soltar_espacio)
+	_estilizar_boton($Actions/Pause, "pause_menu")
+	$Actions/Pause.pressed.connect(_alternar_pausa)
 	get_viewport().size_changed.connect(_distribuir_controles)
 	_distribuir_controles()
 
@@ -88,13 +82,12 @@ func _estilizar_boton(boton: Button, accion: String) -> void:
 	if boton == null:
 		return
 	var nombres := {
-		"primary_action": "Mano I", "secondary_action": "Mano D",
-		"dash": "Dash", "inventory": "Bolsa",
-		"toggle_map": "Mapa", "toggle_missions": "Misiones", "toggle_garumi_selector": "Garumis",
-		"meditate": "Meditar", "pause_menu": "Pausa"
+		"primary_action": "Usar", "secondary_action": "Herram.",
+		"dash": "Rodar", "inventory": "Bolsa",
+		"meditate": "Eterium", "pause_menu": "Pausa"
 	}
 	boton.text = str(nombres.get(accion, "•"))
-	var texto_largo := accion in ["primary_action", "secondary_action", "inventory", "toggle_map", "toggle_missions", "toggle_garumi_selector", "meditate", "pause_menu", "dash"]
+	var texto_largo := accion in ["primary_action", "secondary_action", "inventory", "meditate", "pause_menu", "dash"]
 	boton.add_theme_font_size_override("font_size", 10 if texto_largo else 18)
 	boton.add_theme_color_override("font_color", Color("#FFF3D6"))
 	boton.add_theme_color_override("font_hover_color", Color("#FFFFFF"))
@@ -132,10 +125,9 @@ func _calcular_layout_movil(viewport_size: Vector2) -> Dictionary:
 	var knob_center := joystick_pos + Vector2.ONE * joystick_size * 0.5
 	layout["Movement/JoystickKnob"] = Rect2(knob_center - knob_size * 0.5 + _joystick_vector * joystick_size * 0.30, knob_size)
 
-	# La franja superior queda reservada para inventario y selector de Garumis.
-	layout["Actions/Inventory"] = Rect2(Vector2(margen, margen), Vector2.ONE * accion)
-	var x_garumis := right - pequeno
-	layout["Actions/Garumis"] = Rect2(Vector2(x_garumis, margen), Vector2.ONE * pequeno)
+	var boton_superior := clampf(accion * 0.72, 38.0, 48.0)
+	layout["Actions/Inventory"] = Rect2(Vector2(right - boton_superior * 2.0 - gap, margen), Vector2.ONE * boton_superior)
+	layout["Actions/Pause"] = Rect2(Vector2(right - boton_superior, margen), Vector2.ONE * boton_superior)
 
 	# Acciones esenciales: Dash arriba y las dos manos abajo.
 	# La interacción contextual ya tiene prioridad al usar cualquiera de las manos.
@@ -147,10 +139,9 @@ func _calcular_layout_movil(viewport_size: Vector2) -> Dictionary:
 	layout["Actions/Secondary"] = Rect2(Vector2(x_grupo, y_inferior), Vector2.ONE * accion)
 	layout["Actions/Primary"] = Rect2(Vector2(x_grupo + accion + gap, y_inferior), Vector2.ONE * accion)
 
-	# Meditar queda encima del joystick, separado de la cuadrícula de combate.
-	var x_meditar := margen + joystick_size + gap
-	var y_meditar := maxf(margen, joystick_pos.y - pequeno - gap - 8.0)
-	layout["Actions/Meditate"] = Rect2(Vector2(x_meditar, y_meditar), Vector2.ONE * pequeno)
+	# Eterium queda junto al joystick, fuera del centro de la pantalla.
+	var y_meditar := maxf(margen + boton_superior + gap, joystick_pos.y - pequeno - gap)
+	layout["Actions/Meditate"] = Rect2(Vector2(margen, y_meditar), Vector2.ONE * pequeno)
 	return layout
 
 
