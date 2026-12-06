@@ -271,7 +271,7 @@ func _crear_seccion_button(contenedor: VBoxContainer, nombre: String, padding: i
 
 
 func _aplicar_fondos_button() -> void:
-	for nombre in ["SettingsTitlePanel", "SettingsThemePanel", "SettingsUIBasesPanel", "SettingsVolumePanel", "SettingsControlsPanel"]:
+	for nombre in ["SettingsTitlePanel", "SettingsThemePanel", "SettingsUIBasesPanel", "SettingsAdminModesPanel", "SettingsVolumePanel", "SettingsControlsPanel"]:
 		var panel := find_child(nombre, true, false) as PanelContainer
 		if panel == null:
 			continue
