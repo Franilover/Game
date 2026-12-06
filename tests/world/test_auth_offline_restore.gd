@@ -1,6 +1,7 @@
 extends Node
 
 const MockAuthScript = preload("res://tests/world/mock_garlia_auth.gd")
+const GarliaAuthScript = preload("res://scripts/infrastructure/garlia_auth.gd")
 
 const TEST_SESSION_PATH := "user://contracts/auth_offline_restore.json"
 
@@ -14,6 +15,12 @@ func _ready() -> void:
 
 func _run() -> void:
 	var errores: Array[String] = []
+	if not GarliaAuthScript.perfil_tiene_rol_admin({"rol": "admin"}):
+		errores.append("Un perfil Supabase con rol admin no fue reconocido.")
+	if GarliaAuthScript.perfil_tiene_rol_admin({"rol": "user"}):
+		errores.append("Un perfil normal fue reconocido como administrador.")
+	if GarliaAuthScript.perfil_tiene_rol_admin({"rol": "admin_local"}):
+		errores.append("Un rol local no canónico fue reconocido como administrador.")
 	DirAccess.make_dir_recursive_absolute(
 		ProjectSettings.globalize_path("user://contracts")
 	)
