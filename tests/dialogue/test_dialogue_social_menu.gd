@@ -118,6 +118,24 @@ func _run() -> void:
 	if clave_rutina_legacy != "visita_saira_elian":
 		errores.append("Las rutinas antiguas deben conservar compatibilidad con su clave interna.")
 
+	var tema_explicito := NPCConversationSystemScript.obtener_tema_memoria_conversacional({
+		"tema_memoria": "El estado del vivero",
+		"clave": "evento_interno_042"
+	})
+	if tema_explicito != "El estado del vivero":
+		errores.append("La memoria conversacional debe priorizar el tema legible declarado.")
+	var tema_motivo := NPCConversationSystemScript.obtener_tema_memoria_conversacional({
+		"motivo": {"titulo": "Una reparación pendiente"},
+		"clave": "reunion_tecnica_003"
+	})
+	if tema_motivo != "Una reparación pendiente":
+		errores.append("La memoria debe poder recuperar el título del motivo.")
+	var tema_sin_contenido := NPCConversationSystemScript.obtener_tema_memoria_conversacional({
+		"clave": "social_autonoma_mara_ivo_buscar_compania_12"
+	})
+	if not tema_sin_contenido.is_empty():
+		errores.append("Una clave técnica no debe convertirse en tema recordado por los NPC.")
+
 	# Las reuniones nocturnas sólo se incorporan al historial al completarse.
 	var reuniones_iniciales := {
 		"ultimo_dia": "5:2",
