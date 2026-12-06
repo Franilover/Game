@@ -85,6 +85,7 @@ func _crear_interfaz() -> void:
 	columna.add_child(paneles)
 
 	var fondo_jugador := PanelContainer.new()
+	fondo_jugador.set_meta("ui_background_role", "button")
 	fondo_jugador.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	fondo_jugador.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	paneles.add_child(fondo_jugador)
@@ -108,6 +109,7 @@ func _crear_interfaz() -> void:
 	panel_jugador.add_child(rejilla_jugador)
 
 	var fondo_cofre := PanelContainer.new()
+	fondo_cofre.set_meta("ui_background_role", "button")
 	fondo_cofre.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	fondo_cofre.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	paneles.add_child(fondo_cofre)
