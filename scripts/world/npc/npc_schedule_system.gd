@@ -549,32 +549,71 @@ func iniciar_evacuacion_invasion(
 		npc.set_meta("invasion_refugio_alcanzado", true)
 		return true
 	var posicion_npc_local := _zona.to_local(npc.global_position)
-	var candidatos_con_ruta: Array[Dictionary] = []
-	for candidato_variant in candidatos_refugio:
-		if not candidato_variant is Dictionary:
-			continue
-		var candidato: Dictionary = (candidato_variant as Dictionary).duplicate(true)
-		var posicion_candidato: Variant = candidato.get("posicion", null)
-		if not posicion_candidato is Vector2:
-			continue
-		var ruta_candidata := _crear_ruta(npc.global_position, _zona.to_global(posicion_candidato))
-		candidato["ruta_segura"] = not ruta_candidata.is_empty()
-		candidatos_con_ruta.append(candidato)
-	var refugio := seleccionar_refugio_invasion(
-		posicion_npc_local,
-		candidatos_con_ruta,
-		hay_amenaza_interior,
-		str(npc.get_nombre_visual()).to_lower(),
-		distancia_castillo_maxima
+	var candidatos_ordenados: Array[Dictionary] = []
+	var claves_agregadas: Dictionary = {}
+	if not hay_amenaza_interior:
+		for candidato_variant in candidatos_refugio:
+			if not candidato_variant is Dictionary:
+				continue
+			var candidato := candidato_variant as Dictionary
+			if str(candidato.get("tipo", "")) == "castillo" and posicion_npc_local.distance_to(candidato.get("posicion", Vector2.INF)) <= maxf(distancia_castillo_maxima, 0.0):
+				candidatos_ordenados.append(candidato)
+				claves_agregadas[str(candidato.get("clave", ""))] = true
+		var clave_hogar := candidatos_hogar_por_identidad(npc.get_nombre_visual())
+		for candidato_variant in candidatos_refugio:
+			if not candidato_variant is Dictionary:
+				continue
+			var candidato := candidato_variant as Dictionary
+			var clave := str(candidato.get("clave", ""))
+			if clave == clave_hogar and not claves_agregadas.has(clave):
+				candidatos_ordenados.append(candidato)
+				claves_agregadas[clave] = true
+		var comercio_mas_cercano: Dictionary = {}
+		var distancia_comercio := INF
+		for candidato_variant in candidatos_refugio:
+			if not candidato_variant is Dictionary:
+				continue
+			var candidato := candidato_variant as Dictionary
+			if str(candidato.get("tipo", "")) not in ["comercio", "tienda"]:
+				continue
+			var posicion_comercio: Variant = candidato.get("posicion", null)
+			if not posicion_comercio is Vector2:
+				continue
+			var distancia := posicion_npc_local.distance_to(posicion_comercio)
+			if distancia < distancia_comercio:
+				distancia_comercio = distancia
+				comercio_mas_cercano = candidato
+		if not comercio_mas_cercano.is_empty():
+			var clave_comercio := str(comercio_mas_cercano.get("clave", ""))
+			if not claves_agregadas.has(clave_comercio):
+				candidatos_ordenados.append(comercio_mas_cercano)
+				claves_agregadas[clave_comercio] = true
+	var resto := candidatos_refugio.duplicate(true)
+	resto.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+		return posicion_npc_local.distance_to(a.get("posicion", Vector2.INF)) < posicion_npc_local.distance_to(b.get("posicion", Vector2.INF))
 	)
+	for candidato in resto:
+		var clave := str(candidato.get("clave", ""))
+		if not claves_agregadas.has(clave):
+			candidatos_ordenados.append(candidato)
+			claves_agregadas[clave] = true
+
+	var refugio: Dictionary = {}
+	var destino_global := Vector2.ZERO
+	var ruta := PackedVector2Array()
+	for candidato in candidatos_ordenados:
+		var posicion_candidato: Variant = candidato.get("posicion", null)
+		if not posicion_candidato is Vector2 or not bool(candidato.get("seguro", false)):
+			continue
+		var destino_prueba := _zona.to_global(posicion_candidato)
+		var ruta_prueba := _crear_ruta(npc.global_position, destino_prueba)
+		if ruta_prueba.is_empty():
+			continue
+		refugio = candidato.duplicate(true)
+		destino_global = destino_prueba
+		ruta = ruta_prueba
+		break
 	if refugio.is_empty():
-		return false
-	var destino_local: Variant = refugio.get("posicion", null)
-	if not destino_local is Vector2:
-		return false
-	var destino_global := _zona.to_global(destino_local)
-	var ruta := _crear_ruta(npc.global_position, destino_global)
-	if ruta.is_empty():
 		return false
 	var movimiento := npc.get_node_or_null("CreatureMovement") as CreatureMovement
 	if not is_instance_valid(movimiento):
