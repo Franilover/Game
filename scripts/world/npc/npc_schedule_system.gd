@@ -2611,13 +2611,13 @@ func _actualizar_interaccion_panaderia() -> void:
 			break
 	var interior_activo := is_instance_valid(_zona) and bool(_zona.get("_interior_activo"))
 	var edificio_actual := str(_zona.get("_entrada_interior_id")) if is_instance_valid(_zona) else ""
-	var ivo_en_panaderia := (
+	var ivo_en_panaderia: bool = (
 		is_instance_valid(ivo)
 		and ivo.get_meta("rutina_en_edificio", false) == true
 		and str(ivo.get_meta("rutina_edificio_id", "")) == "panaderia"
 		and str(ivo.get_parent().name) == "Habitacion_panaderia"
 	)
-	var elian_en_panaderia := (
+	var elian_en_panaderia: bool = (
 		is_instance_valid(elian)
 		and elian.get_meta("rutina_en_edificio", false) == true
 		and str(elian.get_meta("rutina_edificio_id", "")) == "panaderia"
