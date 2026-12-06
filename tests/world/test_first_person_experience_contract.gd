@@ -63,6 +63,13 @@ func _run() -> void:
 	sesion.set("_activa", true)
 	sesion.set("_escena_3d", escena_temporal)
 	var notificacion := {"recibida": false}
+	var gestor: Node = ZONE_MANAGER_SCRIPT.new()
+	add_child(gestor)
+	gestor.set("_sesion_exploracion_3d", sesion)
+	sesion.connect(
+		"sesion_finalizada",
+		Callable(gestor, "_al_finalizar_sesion_exploracion")
+	)
 	sesion.connect(
 		"sesion_finalizada",
 		func(nodo: Node, vuelve_a_historias: bool) -> void:
@@ -79,19 +86,11 @@ func _run() -> void:
 		not is_instance_valid(sesion),
 		"Una sesión 3D normal debe liberar su nodo al regresar."
 	) and valido
-
-	var gestor: Node = ZONE_MANAGER_SCRIPT.new()
-	add_child(gestor)
-	var sesion_falsa := Node.new()
-	add_child(sesion_falsa)
-	gestor.set("_sesion_exploracion_3d", sesion_falsa)
-	gestor.call("_al_finalizar_sesion_exploracion", sesion_falsa, false)
 	valido = _comprobar(
 		gestor.get("_sesion_exploracion_3d") == null,
-		"ZoneManager debe liberar su referencia cuando finaliza una sesión."
+		"ZoneManager debe liberar su referencia al recibir la señal real de cierre."
 	) and valido
 	gestor.free()
-	sesion_falsa.free()
 
 	var sesion_estado: Node = SESSION_SCRIPT.new()
 	add_child(sesion_estado)
