@@ -30,9 +30,9 @@ func _process(delta: float) -> void:
 func _draw() -> void:
 	var center := Vector2(round(size.x * 0.5), round(size.y * 0.5))
 	if _theme_name.contains("omnisia"):
-		_dibujar_omnisia(center)
-	elif _theme_name.contains("froslia"):
 		_dibujar_froslia(center)
+	elif _theme_name.contains("froslia"):
+		_dibujar_omnisia(center)
 	else:
 		_dibujar_default(center)
 
