@@ -123,7 +123,7 @@ func _hay_interfaz_abierta(refrescar_modales: bool = false) -> bool:
 		if is_instance_valid(pausa) and bool(pausa.get("abierto")):
 			return true
 	if refrescar_modales or _temporizador_modal_ui <= 0.0:
-		_temporizador_modal_ui = 0.1
+		_temporizador_modal_ui = 0.05
 		_modal_ui_abierto_cache = false
 		for modal in get_tree().get_nodes_in_group("modal_ui"):
 			if is_instance_valid(modal) and (not modal is CanvasItem or (modal as CanvasItem).is_visible_in_tree()):
