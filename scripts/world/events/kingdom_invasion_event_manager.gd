@@ -259,6 +259,7 @@ func _obtener_refugios_locales(reino: Node2D) -> Array[Dictionary]:
 			tipo = "castillo"
 		resultado.append({
 			"clave": clave,
+			"entrada_id": id,
 			"tipo": tipo,
 			"posicion": posicion,
 			"seguro": true,
