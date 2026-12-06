@@ -19,7 +19,7 @@ var mapa_listo := false
 
 func _ready() -> void:
 	var capitulo_id := str(GameState.world_state.flags.get("omnisia_capitulo_seleccionado", "barrio_inerte"))
-	var capitulo := STORY_CATALOG.obtener_historia(capitulo_id)
+	var capitulo: Dictionary = STORY_CATALOG.obtener_historia(capitulo_id)
 	if capitulo.is_empty() or str(capitulo.get("historia_padre", "")) != "omnisia":
 		capitulo_id = "barrio_inerte"
 		capitulo = STORY_CATALOG.obtener_historia(capitulo_id)
