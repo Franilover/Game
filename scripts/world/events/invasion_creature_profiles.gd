@@ -5,12 +5,12 @@ class_name InvasionCreatureProfiles
 ## ecológica permanente de la especie fuera de una invasión.
 
 const PERFIL_BASE: Dictionary = {
-	"ataca_personas": true,
+	"ataca_personas": false,
 	"roba_comida": false,
-	"asusta_habitantes": true,
+	"asusta_habitantes": false,
 	"vuela": false,
 	"multiplicador_velocidad": 1.0,
-	"prioridad_objetivo": "personas"
+	"prioridad_objetivo": "ia_nativa"
 }
 
 const PERFILES_POR_NOMBRE: Dictionary = {
@@ -20,7 +20,8 @@ const PERFILES_POR_NOMBRE: Dictionary = {
 		"asusta_habitantes": true,
 		"vuela": false,
 		"multiplicador_velocidad": 1.0,
-		"prioridad_objetivo": "comida"
+		"prioridad_objetivo": "comida",
+		"usar_ia_nativa": true
 	},
 	"flaxis": {
 		"ataca_personas": true,
