@@ -52,6 +52,13 @@ func _run() -> void:
 	if NPCConversationScript.seleccionar_estilo_saludo("darven", 0.0, 5.0) != "ninguno":
 		errores.append("Una relación muy deteriorada debe poder omitir el saludo.")
 
+	var relacion_a_favor := {"amistad": 3.0, "confianza": 2.0, "afecto": 1.0, "tension": 0.0}
+	var relacion_b_distante := {"amistad": 0.0, "confianza": 0.0, "afecto": 0.0, "tension": 0.0}
+	if NPCConversationScript.seleccionar_estilo_saludo_desde_relacion("elian", relacion_a_favor) != "doble":
+		errores.append("El saludo de A debe reflejar su propia cercanía hacia B.")
+	if NPCConversationScript.seleccionar_estilo_saludo_desde_relacion("elian", relacion_b_distante) != "breve":
+		errores.append("El saludo de B debe poder ser más distante que el de A.")
+
 	var candidatos_mirada: Array[Dictionary] = [
 		{"id": "quieto", "posicion": Vector2(35.0, 0.0), "moviendo": false},
 		{"id": "lejos", "posicion": Vector2(180.0, 0.0), "moviendo": true},
