@@ -129,14 +129,11 @@ func _actualizar_visibilidad() -> void:
 	if not admin:
 		_modo = "dones"
 
-	visible = admin or _modo == "dones"
+	# El contenedor completo y todos sus modos son exclusivos de cuentas admin.
+	visible = admin
 	for clave in _botones:
-		(_botones[clave] as Button).visible = admin or clave == "dones"
-	if not visible:
-		return
-
+		(_botones[clave] as Button).visible = admin
 	if not admin:
-		_cambiar_modo("dones")
 		return
 
 	if _botones.has("tiempo"):
