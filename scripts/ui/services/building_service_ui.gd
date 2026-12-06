@@ -165,7 +165,7 @@ func _actualizar() -> void:
 	_estado.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_estado.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 
-	if _tipo not in ["forja", "carpinteria", "vivero", "herbolario_elaboracion", "herbolario_procesamiento", "herbolario", "centro_expediciones"]:
+	if _tipo not in ["forja", "panaderia", "carpinteria", "vivero", "herbolario_elaboracion", "herbolario_procesamiento", "herbolario", "centro_expediciones"]:
 		var titulo := Label.new()
 		titulo.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		titulo.add_theme_font_size_override("font_size", 18)
@@ -192,6 +192,7 @@ func _actualizar() -> void:
 	match _tipo:
 		"cuartel": _construir_menu_cuartel()
 		"forja": _construir_forja()
+		"panaderia": _construir_panaderia()
 		"carpinteria": _construir_carpinteria()
 		"cuartel_licencia": _construir_cuartel_licencia()
 		"cuartel_armas": _construir_cuartel_armas()
@@ -316,6 +317,25 @@ func _construir_forja() -> void:
 	acciones.add_child(boton_bruna)
 	PIXEL_UI_THEME.apply(boton_bruna, false)
 	_construir_existencias_edificio(detalle, "forja")
+
+
+func _construir_panaderia() -> void:
+	_agregar_titulo_detalle(_contenido, "Panadería")
+	var recetas_disponibles := false
+	if is_instance_valid(_world_items) and _world_items.recetas_disponibles:
+		for receta in _world_items.obtener_recetas():
+			var propiedades_variant: Variant = receta.get("propiedades", {})
+			if not propiedades_variant is Dictionary:
+				continue
+			var propiedades := propiedades_variant as Dictionary
+			if str(propiedades.get("edificio_id", "")).strip_edges().to_lower() == "panaderia":
+				recetas_disponibles = true
+				break
+	if not recetas_disponibles:
+		_agregar_texto("No hay recetas canónicas asignadas a esta panadería todavía.")
+	else:
+		_agregar_texto("Las recetas compatibles se habilitarán cuando sus ingredientes estén disponibles.")
+	_construir_existencias_edificio(_contenido, "panaderia")
 
 
 func _construir_existencias_edificio(detalle: VBoxContainer, edificio_id: String) -> void:
