@@ -210,6 +210,9 @@ func aplicar_base_ui() -> void:
 	var perfil: Dictionary = UI_BASE_SETTINGS.obtener_perfil(modo)
 	for clave in _perfil_local_ui:
 		perfil[clave] = _perfil_local_ui[clave]
+	if _ui_modo_terror:
+		perfil["mostrar_stamina"] = true
+		perfil["mostrar_dash"] = false
 	_ui_mostrar_dash = bool(perfil.get("mostrar_dash", true)) and not _ui_modo_terror
 	_ui_mostrar_marcadores = bool(perfil.get("mostrar_marcadores", true))
 	if not _ui_mostrar_dash:
