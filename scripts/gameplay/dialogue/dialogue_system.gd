@@ -2844,6 +2844,12 @@ func _crear_opcion_cumplido_social() -> Dictionary:
 			respuesta = "¡Qué amable! En el comercio una escucha muchas opiniones; no todas son tan agradables como la tuya."
 		"narel":
 			respuesta = "Gracias. A veces me concentro tanto en investigar que olvido que alguien puede valorar el esfuerzo."
+		"mara":
+			respuesta = "Gracias. No siempre sé qué decir cuando me hacen un cumplido, pero me alegra que lo pienses."
+		"ivo":
+			respuesta = "Gracias. A veces me cuesta seguir el ritmo, así que se agradece que también veas lo que sí puedo hacer."
+		"nima":
+			respuesta = "Gracias. Me gusta que valores el esfuerzo, aunque todavía prefiero esperar a tener resultados antes de dar algo por terminado."
 	return _crear_opcion_social("cumplido", "Dar cumplido", "Quería decirte que valoro lo que haces. Se nota el esfuerzo que pones.", respuesta, "apoyar")
 
 
