@@ -10,6 +10,13 @@ func _ready() -> void:
 func _run() -> void:
 	var errores: Array[String] = []
 	var selector := SaveSelectorScript.new() as Control
+	add_child(selector)
+	var overlay := ColorRect.new()
+	overlay.name = "LoadingTransition"
+	selector.add_child(overlay)
+	selector.call("_limpiar_transicion_partida")
+	if not overlay.is_queued_for_deletion():
+		errores.append("La transición de carga no se libera tras un fallo.")
 	var casos := [
 		{"segundos": 0.0, "esperado": "Menos de 1 min"},
 		{"segundos": -30.0, "esperado": "Menos de 1 min"},
@@ -24,7 +31,7 @@ func _run() -> void:
 				"Formato incorrecto para %s segundos: %s"
 				% [str(caso["segundos"]), actual]
 			)
-	selector.free()
+	selector.queue_free()
 	_finalizar(errores)
 
 
