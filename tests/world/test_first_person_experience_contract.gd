@@ -56,7 +56,28 @@ func _run() -> void:
 		sesion.has_signal("sesion_finalizada"),
 		"La sesión debe notificar a ZoneManager cuando libera la experiencia."
 	) and valido
-	sesion.free()
+	add_child(sesion)
+	var escena_temporal := Node3D.new()
+	add_child(escena_temporal)
+	sesion.set("_activa", true)
+	sesion.set("_escena_3d", escena_temporal)
+	var notificacion := {"recibida": false}
+	sesion.connect(
+		"sesion_finalizada",
+		func(nodo: Node, vuelve_a_historias: bool) -> void:
+			notificacion["recibida"] = nodo == sesion and not vuelve_a_historias
+	)
+	await sesion.call("salir")
+	valido = _comprobar(
+		bool(notificacion["recibida"]),
+		"Al salir, la sesión debe notificar que terminó y no vuelve al hub."
+	) and valido
+	await get_tree().process_frame
+	await get_tree().process_frame
+	valido = _comprobar(
+		not is_instance_valid(sesion),
+		"Una sesión 3D normal debe liberar su nodo al regresar."
+	) and valido
 
 	if valido:
 		print("FirstPersonExperienceContract: PASS")
