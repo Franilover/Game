@@ -990,13 +990,16 @@ func _cambiar_zona(path: String, tipo: String) -> void:
 	if tipo_actual == tipo and is_instance_valid(zona_actual):
 		return
 
+	var ruta_destino := path.strip_edges()
+	if ruta_destino.is_empty() or not ResourceLoader.exists(ruta_destino):
+		push_error("ZoneManager: la escena de destino no existe: '%s'." % ruta_destino)
+		return
+
 	_transicionando = true
 	var inicio_carga_zona_ms := Time.get_ticks_msec()
-	# Validar y cargar la escena de destino antes de retirar la zona actual.
-	# Si el recurso falta, el jugador no queda atrapado en una escena vacía.
-	# Validar y cargar la escena de destino antes de retirar la zona actual.
-	# Si el recurso falta, el jugador no queda atrapado en una escena vacía.
-	var packed := load(path) as PackedScene
+	# Preparar el destino antes de retirar la zona actual para que un recurso
+	# inválido nunca deje al jugador dentro de un contenedor vacío.
+	var packed := load(ruta_destino) as PackedScene
 	print("ZoneManager: carga de recurso de zona → ", path, " | ", Time.get_ticks_msec() - inicio_carga_zona_ms, " ms")
 	if packed == null:
 		push_error("ZoneManager: no se pudo cargar la zona '%s'." % path)
@@ -1014,13 +1017,6 @@ func _cambiar_zona(path: String, tipo: String) -> void:
 		return
 
 	if is_instance_valid(zona_actual):
-		# La vegetación manual del Bosque vive en Main/Entities, fuera de la escena
-		# que la genera. Retirarla antes del snapshot evita que pase a otros reinos
-		# y que sus instancias temporales se guarden como props del mundo.
-		if tipo != TIPO_EXPEDICION_BOSQUE:
-			# También limpia restos de una sesión anterior si ya estamos en
-			# Torres/Froslia; el filtro interno sólo acepta claves del Bosque.
-			_limpiar_vegetacion_global_bosque()
 		# Las partidas locales conservan los cambios de criaturas y props por
 		# zona antes de destruir el WorldEntityManager. Los servidores dedicados
 		# usan GlobalWorldStore y los clientes reciben el estado del servidor.
@@ -1037,6 +1033,11 @@ func _cambiar_zona(path: String, tipo: String) -> void:
 				zona_preparada.free()
 				_transicionando = false
 				return
+		# La vegetación interactiva del Bosque vive en Main/Entities, fuera de
+		# la zona. Limpiarla sólo después de superar los pasos que pueden abortar
+		# evita perderla si falla la confirmación del estado global.
+		if tipo != TIPO_EXPEDICION_BOSQUE:
+			_limpiar_vegetacion_global_bosque()
 		if tipo_actual == TIPO_HOGAR and zona_actual.has_method("obtener_estado_guardado"):
 			var estado_hogar: Dictionary = zona_actual.call("obtener_estado_guardado")
 			var jugador_hogar := _obtener_jugador_principal()
