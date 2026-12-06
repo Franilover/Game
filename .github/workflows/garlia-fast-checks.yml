@@ -141,6 +141,7 @@ jobs:
           fi
           if $run_all || grep -qE '^(scripts/creatures/|tests/creatures/)' <<<"$changed_files"; then
             run_scene "res://tests/creatures/test_creature_ai_target_policy.tscn"
+            run_scene "res://tests/creatures/test_creature_movement_npc_safety.tscn"
             run_scene "res://tests/creatures/test_garumi_noncombat_contract.tscn"
             run_scene "res://tests/creatures/test_npc_walk_spritesheets.tscn"
           fi
