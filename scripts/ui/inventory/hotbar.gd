@@ -154,12 +154,16 @@ func _preparar_slots() -> void:
 		_crear_cantidad(slot)
 		_crear_numero(slot)
 
-		var estilo_normal := slot.get_theme_stylebox("normal")
+		var estilo_normal: StyleBox = PIXEL_UI_THEME.slot_style(false)
 		var estilo_seleccionado: StyleBox = PIXEL_UI_THEME.slot_style(true)
+		if estilo_normal == null:
+			estilo_normal = slot.get_theme_stylebox("normal")
 		if estilo_seleccionado == null:
 			estilo_seleccionado = slot.get_theme_stylebox("pressed")
 		slot.set_meta("normal_style", estilo_normal)
 		slot.set_meta("selected_style", estilo_seleccionado)
+		if estilo_normal != null:
+			slot.add_theme_stylebox_override("normal", estilo_normal)
 		if estilo_seleccionado != null:
 			slot.add_theme_stylebox_override("hover", estilo_seleccionado)
 			slot.add_theme_stylebox_override("pressed", estilo_seleccionado)
