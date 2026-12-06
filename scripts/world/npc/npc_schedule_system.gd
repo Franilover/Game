@@ -288,10 +288,29 @@ static func puesto_interior_ocupado(
 		if otro.global_position.distance_to(destino_global) < limite:
 			return true
 		if otro.has_meta("rutina_puesto_interior_reservado"):
+			if not reserva_puesto_interior_vigente(otro):
+				# Una ruta cancelada fuera de los puntos de actividad no debe
+				# dejar una reserva fantasma bloqueando el mueble indefinidamente.
+				otro.remove_meta("rutina_puesto_interior_reservado")
+				continue
 			var reserva_variant: Variant = otro.get_meta("rutina_puesto_interior_reservado")
 			if reserva_variant is Vector2 and (reserva_variant as Vector2).distance_to(destino_global) < limite:
 				return true
 	return false
+
+
+static func reserva_puesto_interior_vigente(npc: Creature) -> bool:
+	if not is_instance_valid(npc) or npc.is_queued_for_deletion():
+		return false
+	if npc.get_meta("rutina_paseo_interior_activo", false) != true:
+		return false
+	var reserva: Variant = npc.get_meta("rutina_puesto_interior_reservado", null)
+	if not reserva is Vector2:
+		return false
+	if npc.global_position.distance_to(reserva as Vector2) <= DISTANCIA_LLEGADA:
+		return true
+	var movimiento := npc.get_node_or_null("CreatureMovement") as CreatureMovement
+	return is_instance_valid(movimiento) and movimiento.rutina_en_ejecucion()
 
 
 func _obtener_npcs_torres() -> Array:
