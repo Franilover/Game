@@ -106,6 +106,24 @@ func _run() -> void:
 		errores.append("Mantuvo un reintento pendiente después de guardar correctamente.")
 	get_tree().paused = false
 
+	# El stock de los edificios pertenece al mundo compartido y debe sobrevivir
+	# al guardado global, separado del inventario privado del jugador.
+	if is_instance_valid(game_state):
+		var flags_originales: Dictionary = game_state.world_state.flags.duplicate(true)
+		game_state.world_state.flags["existencias_edificios"] = {
+			"panaderia": {"item_canonico_prueba": 7}
+		}
+		if not store.guardar_desde_runtime():
+			errores.append("No guardó el stock compartido de edificios.")
+		else:
+			var mundo_guardado := store._leer_json_dictionary(ruta)
+			var flags_guardados: Variant = mundo_guardado.get("flags", {})
+			var existencias_guardadas: Variant = (flags_guardados as Dictionary).get("existencias_edificios", {}) if flags_guardados is Dictionary else {}
+			var stock_panaderia: Variant = (existencias_guardadas as Dictionary).get("panaderia", {}) if existencias_guardadas is Dictionary else {}
+			if not stock_panaderia is Dictionary or int((stock_panaderia as Dictionary).get("item_canonico_prueba", 0)) != 7:
+				errores.append("El guardado global omitió las existencias de la panadería.")
+		game_state.world_state.flags = flags_originales
+
 	store.queue_free()
 	await get_tree().process_frame
 	_eliminar_archivo(ruta)
