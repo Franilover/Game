@@ -566,10 +566,11 @@ static func obtener_ruta_spritesheet_npc(sprite_key: String, direccion: String) 
 			return ""
 	for nombre in alias:
 		var ruta := "res://assets/art/kingdom/Torres/Personajes/animaciones/%s%s" % [nombre, sufijo]
-		# Los PNG nuevos pueden existir en el proyecto antes de que el editor
-		# haya generado su registro de importación. Comprobar el archivo fuente
-		# evita descartar la hoja frontal por depender sólo del ResourceUID.
-		if FileAccess.file_exists(ruta) or ResourceLoader.exists(ruta):
+		# No basta con que ResourceLoader conozca una ruta: algunos nombres
+		# pueden resolver a recursos inexistentes o sin importador registrado.
+		# La hoja sólo se anuncia si existe el PNG fuente; su .import asociado
+		# permite que Godot lo convierta en CompressedTexture2D al importar.
+		if FileAccess.file_exists(ruta):
 			return ruta
 	return ""
 
