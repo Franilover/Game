@@ -34,11 +34,21 @@ static func obtener_preferencias_mueble_actividad(actividad: String) -> Array[St
 		return ["silla", "asiento"]
 	if texto.contains("leer") or texto.contains("estudi") or texto.contains("investig") or texto.contains("observar") or texto.contains("nota") or texto.contains("informe"):
 		return ["mesa", "consulta", "estudio", "muestra"]
-	if texto.contains("hornear") or texto.contains("cocinar") or texto.contains("preparar") or texto.contains("forj") or texto.contains("repar") or texto.contains("herramient") or texto.contains("trabaj"):
-		return ["horno", "hogar", "banco", "mesa", "mostrador"]
+	# Las tareas de herrería deben buscar primero el yunque. Antes compartían
+	# la lista de panadería y podían acabar trabajando junto a un horno.
+	if texto.contains("forj") or texto.contains("herramient") or texto.contains("repar"):
+		return ["yunque", "banco", "mesa"]
+	# La elaboración y la atención de pedidos usan los muebles propios de la
+	# panadería; comprar pan prioriza el mostrador o la estantería.
+	if texto.contains("comprar_pan") or texto.contains("acomodar_pedidos") or texto.contains("servir"):
+		return ["mostrador", "estanteria_pan", "mesa"]
+	if texto.contains("hornear") or texto.contains("cocinar") or texto.contains("panader"):
+		return ["horno", "hogar", "mesa", "mostrador"]
+	if texto.contains("preparar") or texto.contains("trabaj"):
+		return ["banco", "mesa", "mostrador"]
 	if texto.contains("atender_puesto_comercio"):
 		return ["puesto"]
-	if texto.contains("comer") or texto.contains("servir") or texto.contains("atender") or texto.contains("convers") or texto.contains("reunir"):
+	if texto.contains("comer") or texto.contains("atender") or texto.contains("convers") or texto.contains("reunir"):
 		return ["mesa", "mostrador"]
 	return []
 
