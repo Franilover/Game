@@ -158,6 +158,44 @@ static func ruta_sin_progreso(
 		and ahora_ms - ultimo_progreso_ms >= maxi(espera_ms, 0)
 	)
 
+## Backoff determinista: una puerta bloqueada no debe provocar cálculos AStar
+## cada pocos segundos para siempre. El pequeño desfase evita que varios NPC
+## vuelvan a intentar el mismo destino en el mismo tick.
+static func obtener_espera_reintento_ruta_ms(intentos: int, identidad: String = "") -> int:
+	var esperas: Array[int] = [1200, 2400, 4800, 8000, 12000]
+	var indice := clampi(intentos - 1, 0, esperas.size() - 1)
+	var desfase := posmod(hash(identidad + "|ruta|" + str(intentos)), 601)
+	return esperas[indice] + desfase
+
+
+func _programar_reintento_ruta(npc: Creature, ahora_ms: int, firma: String) -> void:
+	if not is_instance_valid(npc):
+		return
+	var firma_anterior := str(npc.get_meta("rutina_reintento_firma", ""))
+	var intentos := int(npc.get_meta("rutina_ruta_intentos", 0))
+	if firma_anterior != firma:
+		intentos = 0
+	intentos += 1
+	var identidad := npc.get_personaje_game_id().strip_edges()
+	if identidad.is_empty():
+		identidad = npc.get_nombre_visual().strip_edges().to_lower()
+	npc.set_meta("rutina_reintento_firma", firma)
+	npc.set_meta("rutina_ruta_intentos", intentos)
+	npc.set_meta(
+		"rutina_ruta_reintento_ms",
+		ahora_ms + obtener_espera_reintento_ruta_ms(intentos, identidad)
+	)
+	npc.set_meta("rutina_ruta_fallida", true)
+
+
+func _limpiar_reintentos_ruta(npc: Creature) -> void:
+	if not is_instance_valid(npc):
+		return
+	npc.remove_meta("rutina_ruta_intentos")
+	npc.remove_meta("rutina_reintento_firma")
+	npc.remove_meta("rutina_ruta_reintento_ms")
+	npc.set_meta("rutina_ruta_fallida", false)
+
 
 static func ha_llegado_a_destino(
 	posicion_actual: Vector2,
@@ -612,8 +650,7 @@ func _reiniciar_rutas_npc_tras_reconstruccion() -> void:
 		if movimiento != null and en_transito:
 			movimiento.detener_por_rutina()
 		npc.set_meta("rutina_en_transito", false)
-		npc.set_meta("rutina_ruta_fallida", false)
-		npc.remove_meta("rutina_ruta_reintento_ms")
+		_limpiar_reintentos_ruta(npc)
 		npc.remove_meta("rutina_destino_global")
 		npc.remove_meta("rutina_ultima_posicion_vigilada")
 		npc.remove_meta("rutina_ultimo_progreso_ms")
@@ -835,6 +872,7 @@ func _aplicar_rutina(npc: Creature, dia_semana: int, minutos: int) -> void:
 			return
 		npc.remove_meta("rutina_paseo_exterior_activo")
 		npc.remove_meta("rutina_paseo_exterior_siguiente")
+		_limpiar_reintentos_ruta(npc)
 	var edificio_variant: Variant = ENTRADAS_INTERIORES.get(ubicacion, {})
 	var edificio: Dictionary = edificio_variant if edificio_variant is Dictionary else {}
 	var edificio_id := str(edificio.get("id", ""))
@@ -874,7 +912,7 @@ func _aplicar_rutina(npc: Creature, dia_semana: int, minutos: int) -> void:
 				var destino_alcanzado: Variant = npc.get_meta("rutina_destino_global", null)
 				if ha_llegado_a_destino(npc.global_position, destino_alcanzado):
 					npc.set_meta("rutina_en_transito", false)
-					npc.set_meta("rutina_ruta_fallida", false)
+					_limpiar_reintentos_ruta(npc)
 					if not edificio_id.is_empty():
 						_marcar_npc_dentro_edificio(npc, edificio_id)
 				else:
@@ -884,8 +922,7 @@ func _aplicar_rutina(npc: Creature, dia_semana: int, minutos: int) -> void:
 					movimiento_actual.detener_por_rutina()
 					var ahora_llegada_ms := Time.get_ticks_msec()
 					npc.set_meta("rutina_en_transito", false)
-					npc.set_meta("rutina_ruta_fallida", true)
-					npc.set_meta("rutina_ruta_reintento_ms", ahora_llegada_ms + 3000)
+					_programar_reintento_ruta(npc, ahora_llegada_ms, firma_nueva)
 					npc.set_meta("rutina_ultima_posicion_vigilada", npc.global_position)
 					npc.set_meta("rutina_ultimo_progreso_ms", ahora_llegada_ms)
 			elif movimiento_actual.rutina_en_ejecucion():
@@ -910,8 +947,7 @@ func _aplicar_rutina(npc: Creature, dia_semana: int, minutos: int) -> void:
 					# desde la posición actual tras una pausa breve.
 					movimiento_actual.detener_por_rutina()
 					npc.set_meta("rutina_en_transito", false)
-					npc.set_meta("rutina_ruta_fallida", true)
-					npc.set_meta("rutina_ruta_reintento_ms", ahora_ms + 1200)
+					_programar_reintento_ruta(npc, ahora_ms, firma_nueva)
 					npc.set_meta("rutina_ultimo_progreso_ms", ahora_ms)
 					npc.set_meta("rutina_ultima_posicion_vigilada", npc.global_position)
 					if str(npc.get_meta("rutina_atasco_firma", "")) != firma_nueva:
@@ -946,14 +982,12 @@ func _aplicar_rutina(npc: Creature, dia_semana: int, minutos: int) -> void:
 					if not ruta_reintento.is_empty():
 						movimiento_actual.establecer_ruta(ruta_reintento)
 						npc.set_meta("rutina_en_transito", true)
-						npc.set_meta("rutina_ruta_fallida", false)
-						npc.remove_meta("rutina_ruta_reintento_ms")
+						_limpiar_reintentos_ruta(npc)
 						npc.set_meta("rutina_ultima_posicion_vigilada", npc.global_position)
 						npc.set_meta("rutina_ultimo_progreso_ms", Time.get_ticks_msec())
 						npc.set_meta("rutina_error_firma", "")
 					else:
-						npc.set_meta("rutina_ruta_fallida", true)
-						npc.set_meta("rutina_ruta_reintento_ms", Time.get_ticks_msec() + 3000)
+						_programar_reintento_ruta(npc, Time.get_ticks_msec(), firma_nueva)
 						if str(npc.get_meta("rutina_error_firma", "")) != firma_nueva:
 							push_warning("NPCScheduleSystem: no se pudo reanudar la ruta de " + npc.get_nombre_visual() + " hacia " + ubicacion + "; se reintentará.")
 							npc.set_meta("rutina_error_firma", firma_nueva)
@@ -985,8 +1019,7 @@ func _aplicar_rutina(npc: Creature, dia_semana: int, minutos: int) -> void:
 				npc.set_meta("rutina_error_firma", firma_nueva)
 			movimiento.detener_por_rutina()
 			npc.set_meta("rutina_firma", firma_nueva)
-			npc.set_meta("rutina_ruta_fallida", true)
-			npc.set_meta("rutina_ruta_reintento_ms", Time.get_ticks_msec() + 3000)
+			_programar_reintento_ruta(npc, Time.get_ticks_msec(), firma_nueva)
 			npc.set_meta("rutina_en_transito", false)
 			return
 		npc.set_meta("rutina_error_firma", "")
