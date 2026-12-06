@@ -154,6 +154,12 @@ func iniciar_invasion(especie: String, cantidad: int = 3, automatica: bool = fal
 		criatura.set_meta("invasion_evento_activo", true)
 		criatura.set_meta("invasion_especie", nombre.to_lower())
 		criatura.set_meta("invasion_perfil", perfil.duplicate(true))
+		if nombre.to_lower() == "flaxis":
+			var ia_flaxis := criatura.get_node_or_null("AIController") as CreatureAI
+			if is_instance_valid(ia_flaxis):
+				var multiplicador := PERFIL_INVASION_SCRIPT.obtener_multiplicador_velocidad(nombre)
+				ia_flaxis.velocidad_persecucion *= multiplicador
+				ia_flaxis.velocidad_lanzamiento *= multiplicador
 		if not _entity_manager.registrar_global(criatura):
 			criatura.queue_free()
 			continue
