@@ -34,7 +34,6 @@ func _ready() -> void:
 	# pero no ocupan espacio en la interfaz táctil.
 	$Actions/Map.hide()
 	$Actions/Missions.hide()
-	$Actions/Pause.hide()
 	_botones = {
 		"primary_action": $Actions/Primary,
 		"secondary_action": $Actions/Secondary,
