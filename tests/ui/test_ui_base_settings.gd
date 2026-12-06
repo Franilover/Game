@@ -69,14 +69,14 @@ func _ejecutar() -> void:
 		return
 	preview.configurar(UI_BASE_SETTINGS.MODO_2D_DIRECCIONES, UI_BASE_SETTINGS.BASE_ORIGINAL)
 	preview.free()
-	var dash_code := FileAccess.get_file_as_string("res://scripts/ui/hud/hud.gd")
-	if not dash_code.contains("_modo_ui_actual != UI_BASE_SETTINGS.MODO_3D_NORMAL"):
-		_fallar("La recarga de dash debe limitarse al modo 3D.")
+	var dash_code := FileAccess.get_file_as_string("res://scripts/world/first_person/first_person_3d_hud.gd")
+	if not dash_code.contains("dash_cooldown_restante") or not dash_code.contains("if restante <= 0.0001"):
+		_fallar("La recarga debe mostrarse solo después de usar el dash y ocultarse al completarse.")
 		return
 	if not dash_code.contains("offset_top = 20.0") or not dash_code.contains("offset_bottom = 32.0"):
 		_fallar("La barra de dash debe ocupar la franja superior fija.")
 		return
-	if dash_code.contains("get_global_transform_with_canvas()"):
+	if dash_code.contains("_dash_label") or dash_code.contains("PRESET_BOTTOM_RIGHT"):
 		_fallar("La barra de dash no debe seguir al sprite del jugador.")
 		return
 	var preview_code := FileAccess.get_file_as_string("res://scripts/ui/base/ui_base_preview.gd")
