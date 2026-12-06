@@ -142,6 +142,7 @@ jobs:
             run_scene "res://tests/ui/test_admin_inventory_scroll.tscn"
             run_scene "res://tests/ui/test_ui_base_settings.tscn"
             run_scene "res://tests/ui/test_story_catalog_contract.tscn"
+            run_scene "res://tests/ui/test_save_selector_presentation_contract.tscn"
           fi
           if ! $run_all && [[ -z "$changed_files" ]]; then
             echo "No tracked files changed; import/compile check completed."
