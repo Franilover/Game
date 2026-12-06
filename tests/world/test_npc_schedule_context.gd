@@ -781,6 +781,18 @@ func _comprobar_interrupcion_cinematica(
 	if int(npc.get_meta("rutina_paseo_interior_siguiente", -1)) != 91:
 		errores.append("El cambio de actividad no actualizó el próximo intento de paseo.")
 
+	# Una ruta que no avanza debe liberar el puesto y programar un nuevo intento.
+	npc.set_meta("rutina_puesto_interior_reservado", npc.global_position + Vector2(100.0, 0.0))
+	npc.set_meta("rutina_puesto_interior_ultima_posicion", npc.global_position)
+	npc.set_meta("rutina_puesto_interior_ultimo_progreso_ms", Time.get_ticks_msec() - 4000)
+	agenda._actualizar_rutina_interior(npc, "panaderia", 92, "dormir")
+	if npc.has_meta("rutina_puesto_interior_reservado") or npc.has_meta("rutina_paseo_interior_activo"):
+		errores.append("Una ruta interior estancada no liberó su reserva.")
+	if movimiento.rutina_en_ejecucion():
+		errores.append("Una ruta interior estancada continuó ejecutándose después del watchdog.")
+	if int(npc.get_meta("rutina_paseo_interior_siguiente", -1)) != 94:
+		errores.append("Una ruta interior estancada no programó el reintento con demora.")
+
 	agenda._zona = null
 	npc.reparent(self, true)
 	zona.queue_free()
