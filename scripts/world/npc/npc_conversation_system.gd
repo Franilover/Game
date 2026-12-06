@@ -147,6 +147,19 @@ static func actualizar_vista_acontecimiento_diario(
 	return actualizar_vistas_diarias(resultado, clave_dia, "acontecimiento_diario")
 
 
+
+## La clave de la rutina vive en el registro de progreso, no necesariamente
+## dentro de cada objeto de rutina recibido desde datos guardados.
+static func obtener_clave_rutina_compartida(conversacion: Dictionary) -> String:
+	var clave_explicita := str(conversacion.get("_rutina_compartida_clave", "")).strip_edges()
+	if not clave_explicita.is_empty():
+		return clave_explicita
+	var rutina_variant: Variant = conversacion.get("rutina_compartida", {})
+	if rutina_variant is Dictionary:
+		return str((rutina_variant as Dictionary).get("clave", "")).strip_edges()
+	return ""
+
+
 static func calcular_progreso_rutina_compartida(
 	rutina: Dictionary,
 	anterior: Dictionary,
@@ -2955,7 +2968,12 @@ func _registrar_rutina_compartida() -> void:
 	if not rutina_variant is Dictionary or (rutina_variant as Dictionary).is_empty():
 		return
 	var rutina := (rutina_variant as Dictionary).duplicate(true)
-	var clave := str(rutina.get("clave", "")).strip_edges()
+	var clave := obtener_clave_rutina_compartida(_conversacion_activa)
+	if clave.is_empty():
+		clave = str(rutina.get("clave", "")).strip_edges()
+	if clave.is_empty():
+		return
+	rutina["clave"] = clave
 	var npc_a := _npc_por_nombre.get(str(_conversacion_activa.get("npc_a", "")).to_lower()) as Creature
 	var npc_b := _npc_por_nombre.get(str(_conversacion_activa.get("npc_b", "")).to_lower()) as Creature
 	if clave.is_empty() or not is_instance_valid(npc_a) or not is_instance_valid(npc_b):
