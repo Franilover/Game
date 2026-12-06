@@ -488,7 +488,7 @@ func _al_mundo_listo() -> void:
 	_mundo_preparado = true
 	_cargando_mundo = false
 
-	start_button.disabled = not GarliaAuth.es_admin()
+	start_button.disabled = false
 	start_button.text = "Aventura"
 
 	print(
@@ -509,7 +509,7 @@ func _al_error_mundo(
 
 	_mundo_preparado = false
 
-	start_button.disabled = not GarliaAuth.es_admin()
+	start_button.disabled = false
 	start_button.text = "Reintentar"
 
 	print(
@@ -520,8 +520,8 @@ func _al_error_mundo(
 
 
 func _iniciar_partida() -> void:
-	if not GarliaAuth.es_admin():
-		return
+	# Aventura es el acceso general al juego; Historia y sus destinos
+	# administrativos se filtran dentro del panel Admin.
 	_abrir_selector_partidas()
 
 func _abrir_selector_partidas() -> void:
