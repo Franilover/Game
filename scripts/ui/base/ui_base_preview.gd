@@ -44,9 +44,6 @@ func _draw() -> void:
 		_panel(Rect2(246.0, 17.0, 56.0, 25.0))
 		_texto(Vector2(252.0, 28.0), "08:30", 8)
 		_texto(Vector2(252.0, 37.0), "DIA 2", 6)
-	if bool(perfil.get("mostrar_dinero", true)) and not lateral:
-		_panel(Rect2(260.0, 46.0, 42.0, 17.0))
-		_texto(Vector2(267.0, 58.0), "125", 8)
 
 	# Las dos barras nuevas ocupan únicamente el hueco central entre Q y E.
 	# No se representan los antiguos valores numéricos ni el icono de Eterium.
