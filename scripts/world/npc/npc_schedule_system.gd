@@ -1088,6 +1088,12 @@ func _aplicar_rutina(npc: Creature, dia_semana: int, minutos: int) -> void:
 	var destino_local := _resolver_destino_rutina_local(
 		npc, rutina, ubicacion, esta_en_horario, edificio, variacion_posicion
 	)
+	# Las ubicaciones interiores se resuelven desde los marcadores editables
+	# de reino_torres.tscn, nunca desde coordenadas antiguas del horario.
+	if ubicacion != "plaza" and is_instance_valid(_zona) and _zona.has_method("obtener_destino_rutina_local"):
+		var destino_escena: Variant = _zona.call("obtener_destino_rutina_local", ubicacion)
+		if destino_escena is Vector2 and destino_escena != Vector2.ZERO:
+			destino_local = destino_escena
 	var destino_global := _zona.to_global(destino_local)
 	if clave_rutina.begins_with("encuentro_trio_"):
 		npc.remove_meta("rutina_paseo_exterior_activo")
