@@ -1,32 +1,36 @@
-# Bases reutilizables de interfaz
+# Preferencias de interfaz y modos de experiencia
 
-## Modos
+## Configuración para jugadores
 
-- `2d_direcciones`: mundo 2D de movimiento en todas direcciones.
-- `2d_lateral`: zonas 2D laterales, incluyendo Saltus.
-- `3d_normal`: sesiones de exploración 3D en primera persona.
-- `3d_terror`: primera persona con energía de carrera, sin Eterium, dash ni reloj.
+- **Original**: conserva la presentación habitual del HUD.
+- **Minimalista**: reduce la información secundaria y conserva los elementos esenciales.
+- La preferencia se guarda localmente en `user://ui_bases.cfg` y se aplica a todas las geometrías de HUD.
 
-## Bases iniciales
+## Modos de experiencia (solo Admin)
 
-- `original`: conserva la composición que ya tenía el juego. Las escenas y scripts originales no se duplican ni se reemplazan.
-- `minima`: mantiene vida e interacción; oculta Eterium, hora, monedas y el indicador de dash. En 3D conserva los marcadores de proximidad.
-- `3d_terror` usa siempre una barra fija de energía en la posición de Eterium. CTRL corre y consume energía; al soltarlo, la energía se recupera. Si CTRL se mantiene frente a una superficie escalable, conserva la función de escalar. El dash queda bloqueado.
+- `original`: reglas habituales del juego.
+- `terror`: en sesiones 3D, oculta Eterium y hora, mantiene una barra fija de energía en el lugar de Eterium, desactiva el dash y hace que CTRL permita correr consumiendo energía. Al soltar CTRL, la energía se recupera. La escalada con CTRL se conserva cuando hay una superficie escalable.
+- El catálogo `obtener_experiencias()` es el punto de extensión para futuros modos. El selector solo se crea si `GarliaAuth.es_admin()` confirma una sesión con rol Admin.
 
-El modo activo y las bases elegidas se guardan localmente en `user://ui_bases.cfg`, fuera del guardado de la partida. Cada modo conserva su diseño independiente; cambiar el modo desde Configuración aplica también sus reglas de juego.
+## Detección automática de HUD
+
+No existe un selector manual de 2D/3D. `obtener_modo_presentacion_actual()` resuelve el tipo de HUD con el contexto del runtime:
+
+- `first_person_player` dentro de la escena activa: 3D normal o 3D Terror según la experiencia.
+- `expedicion:saltus`: 2D lateral.
+- Otras zonas 2D: 2D de todas direcciones.
+
+La detección se actualiza al cambiar de zona. Las preferencias visuales y de experiencia se guardan fuera de la partida, en `user://ui_bases.cfg`.
 
 ## Fuentes visuales preservadas
 
 - 2D: `scenes/ui/hud/hud.tscn` y `scripts/ui/hud/hud.gd`.
-- 2D lateral: la misma base 2D, con el comportamiento contextual que ya utilizaba Saltus.
-- 3D normal: `FirstPerson3DHUD`, con marcadores de proximidad y recarga del dash.
-- 3D Terror: el mismo HUD compartido, con barra persistente de energía y sin indicador de dash ni reloj.
-
-El selector de Configuración dibuja una previsualización orientativa de la composición. Los diseños finales se podrán ampliar en el catálogo sin crear una escena nueva por zona.
+- 2D lateral: la misma base 2D, con el comportamiento contextual de Saltus.
+- 3D: `FirstPerson3DHUD`, con marcadores y estado del dash; Terror reemplaza el dash por energía.
 
 ## Perfiles locales por zona
 
-Añade `UIBaseScope` como nodo hijo de la escena o zona que necesite ocultar información. En el Inspector activa, por ejemplo, `ocultar_eterium` y `ocultar_hora`. El perfil se aplica al entrar y se restaura al salir.
+Añade `UIBaseScope` como nodo hijo de la escena o zona que necesite ocultar información del HUD. En el Inspector activa, por ejemplo, `ocultar_eterium` y `ocultar_hora`. El perfil se aplica al entrar y se restaura al salir.
 
 También se puede controlar desde código:
 
@@ -42,5 +46,3 @@ if is_instance_valid(hud):
 if is_instance_valid(hud):
 	hud.restablecer_perfil_local()
 ```
-
-Los perfiles locales se superponen a la base elegida por el usuario; no cambian ni guardan la preferencia global.
