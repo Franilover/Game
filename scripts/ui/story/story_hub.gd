@@ -53,7 +53,7 @@ func _abrir_historia(id: String) -> void:
 		push_warning("Historia: no existe una definición para '%s'." % id)
 		return
 
-	var tiene_progreso := STORY_CATALOG.tiene_progreso(historia, GameState)
+	var tiene_progreso: bool = bool(STORY_CATALOG.tiene_progreso(historia, GameState))
 	var escena := str(historia.get("escena_inicio", ""))
 	if tiene_progreso:
 		var escena_reanudar := str(historia.get("escena_reanudar", ""))
