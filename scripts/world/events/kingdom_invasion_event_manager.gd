@@ -171,6 +171,7 @@ func iniciar_invasion(especie: String, cantidad: int = 3, automatica: bool = fal
 		return {"ok": false, "mensaje": "No se pudo materializar ninguna criatura."}
 	_evento_activo = true
 	_ultima_razon = "En curso"
+	Events.notification_pushed.emit("¡Una incursión de " + _especie_actual + " se acerca a Torres!")
 	_evacuacionar_habitantes(false)
 	invasion_iniciada.emit(_especie_actual, _criaturas_evento.size(), automatica)
 	_emitir_estado()
@@ -190,6 +191,7 @@ func finalizar_invasion(motivo: String = "Finalizada por administración") -> vo
 	_especie_actual = ""
 	_inicio_minuto_mundo = -1
 	_ultima_razon = motivo
+	Events.notification_pushed.emit("La incursión de " + especie + " ha terminado.")
 	if is_instance_valid(_npc_schedule) and _npc_schedule.has_method("finalizar_evacuacion_invasion"):
 		_npc_schedule.call("finalizar_evacuacion_invasion")
 	invasion_finalizada.emit(especie, motivo)
