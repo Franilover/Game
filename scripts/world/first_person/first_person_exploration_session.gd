@@ -135,8 +135,11 @@ func iniciar_escena(ruta_escena: String, nombre_experiencia: String, volver_a_hi
 
 
 func _process(_delta: float) -> void:
-	if not _activa:
+	if not _activa or Input.mouse_mode != Input.MOUSE_MODE_CAPTURED:
 		return
+	# Solo hace falta consultar modales mientras la cámara está capturada.
+	# Una vez visible, evitar recorrer el grupo modal_ui cada frame reduce trabajo
+	# durante inventarios y diálogos sin cambiar la respuesta de entrada.
 	if _hay_interfaz_abierta():
 		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 
