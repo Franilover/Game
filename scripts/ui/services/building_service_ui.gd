@@ -248,6 +248,7 @@ func _construir_forja() -> void:
 		vacio.text = "Sin herramientas dañadas"
 		vacio.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		detalle.add_child(vacio)
+		_construir_existencias_edificio(detalle, "forja")
 		return
 
 	if not indices.has(_herramienta_seleccionada):
@@ -314,6 +315,148 @@ func _construir_forja() -> void:
 	boton_bruna.pressed.connect(_reparar_con_bruna.bind(_herramienta_seleccionada))
 	acciones.add_child(boton_bruna)
 	PIXEL_UI_THEME.apply(boton_bruna, false)
+	_construir_existencias_edificio(detalle, "forja")
+
+
+func _construir_existencias_edificio(detalle: VBoxContainer, edificio_id: String) -> void:
+	if not is_instance_valid(_inventario) or not is_instance_valid(_world_items):
+		return
+	var separador := HSeparator.new()
+	detalle.add_child(separador)
+	_agregar_titulo_detalle(detalle, "Existencias")
+	var descripcion := Label.new()
+	descripcion.text = "Materiales almacenados en este edificio"
+	descripcion.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	detalle.add_child(descripcion)
+
+	var stock := GameState.obtener_existencias_edificio(edificio_id)
+	var ids_stock: Array[String] = []
+	for clave in stock.keys():
+		ids_stock.append(str(clave))
+	ids_stock.sort()
+	if ids_stock.is_empty():
+		var vacio := Label.new()
+		vacio.text = "Almacén vacío"
+		vacio.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		detalle.add_child(vacio)
+	else:
+		for item_id in ids_stock:
+			var cantidad := int(stock.get(item_id, 0))
+			if cantidad <= 0:
+				continue
+			var objeto := _world_items.buscar_item_por_id(item_id)
+			if objeto.is_empty() or int(objeto.get("max_stack", 1)) <= 1:
+				continue
+			var fila := HBoxContainer.new()
+			fila.add_theme_constant_override("separation", 6)
+			detalle.add_child(fila)
+			var nombre := Label.new()
+			nombre.text = "%s · %d" % [str(objeto.get("nombre", item_id)), cantidad]
+			nombre.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			fila.add_child(nombre)
+			var retirar := Button.new()
+			retirar.text = "Retirar 1"
+			retirar.disabled = not _puede_retirar_existencia(edificio_id, item_id, 1)
+			retirar.pressed.connect(_retirar_existencia_edificio.bind(edificio_id, item_id))
+			fila.add_child(retirar)
+			PIXEL_UI_THEME.apply(retirar, false)
+
+	var titulo_mochila := Label.new()
+	titulo_mochila.text = "Materiales en tu inventario"
+	titulo_mochila.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	detalle.add_child(titulo_mochila)
+	var encontro_material := false
+	for indice in range(_inventario.runtime.state.items.size()):
+		var objeto_jugador: Dictionary = _inventario.runtime.state.items[indice]
+		if objeto_jugador.is_empty() or bool(objeto_jugador.get("es_ejemplar", false)):
+			continue
+		var item_id := str(objeto_jugador.get("item_id", objeto_jugador.get("id", ""))).strip_edges()
+		if item_id.is_empty():
+			continue
+		var canonico := _world_items.buscar_item_por_id(item_id)
+		if canonico.is_empty() or int(canonico.get("max_stack", 1)) <= 1:
+			continue
+		encontro_material = true
+		var fila := HBoxContainer.new()
+		fila.add_theme_constant_override("separation", 6)
+		detalle.add_child(fila)
+		var nombre := Label.new()
+		nombre.text = "%s · %d" % [
+			str(objeto_jugador.get("nombre", canonico.get("nombre", item_id))),
+			int(objeto_jugador.get("cantidad", 1))
+		]
+		nombre.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		fila.add_child(nombre)
+		var depositar := Button.new()
+		depositar.text = "Guardar 1"
+		depositar.disabled = int(objeto_jugador.get("cantidad", 1)) <= 0
+		depositar.pressed.connect(_depositar_existencia_edificio.bind(edificio_id, indice, item_id))
+		fila.add_child(depositar)
+		PIXEL_UI_THEME.apply(depositar, false)
+	if not encontro_material:
+		var sin_materiales := Label.new()
+		sin_materiales.text = "No tienes materiales apilables para guardar."
+		sin_materiales.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		detalle.add_child(sin_materiales)
+
+
+func _depositar_existencia_edificio(edificio_id: String, indice: int, item_id: String) -> void:
+	if not is_instance_valid(_inventario) or not is_instance_valid(_world_items):
+		return
+	if indice < 0 or indice >= _inventario.runtime.state.items.size():
+		_actualizar()
+		return
+	var objeto: Dictionary = _inventario.runtime.state.items[indice]
+	var identidad := str(objeto.get("item_id", objeto.get("id", ""))).strip_edges()
+	var canonico := _world_items.buscar_item_por_id(item_id)
+	if identidad != item_id or canonico.is_empty() or bool(objeto.get("es_ejemplar", false)):
+		_mostrar_estado("El objeto cambió o no pertenece al catálogo de materiales.")
+		_actualizar()
+		return
+	var snapshot: Array = _inventario.runtime.state.items.duplicate(true)
+	if not GameState.ajustar_existencias_edificio(edificio_id, item_id, 1):
+		_mostrar_estado("No se pudo guardar el material.")
+		_actualizar()
+		return
+	if not _inventario.quitar_cantidad_desde_ui(indice, 1):
+		GameState.ajustar_existencias_edificio(edificio_id, item_id, -1)
+		_inventario.runtime.establecer_items(snapshot)
+		_inventario.inventario_cambio.emit()
+		_mostrar_estado("No se pudo completar la transferencia; se revirtió.")
+		_actualizar()
+		return
+	GameState.call_deferred("_ejecutar_guardado_rapido")
+	_actualizar()
+
+
+func _puede_retirar_existencia(edificio_id: String, item_id: String, cantidad: int) -> bool:
+	if not is_instance_valid(_inventario) or not is_instance_valid(_world_items):
+		return false
+	if cantidad <= 0 or int(GameState.obtener_existencias_edificio(edificio_id).get(item_id, 0)) < cantidad:
+		return false
+	var canonico := _world_items.buscar_item_por_id(item_id)
+	return not canonico.is_empty() and int(canonico.get("max_stack", 1)) > 1
+
+
+func _retirar_existencia_edificio(edificio_id: String, item_id: String) -> void:
+	if not _puede_retirar_existencia(edificio_id, item_id, 1):
+		_mostrar_estado("No hay existencias disponibles para retirar.")
+		_actualizar()
+		return
+	var canonico := _world_items.buscar_item_por_id(item_id)
+	canonico["cantidad"] = 1
+	var snapshot: Array = _inventario.runtime.state.items.duplicate(true)
+	if not _inventario.agregar_objeto_desde_ui(canonico):
+		_mostrar_estado("No tienes espacio en el inventario.")
+		return
+	if not GameState.ajustar_existencias_edificio(edificio_id, item_id, -1):
+		_inventario.runtime.establecer_items(snapshot)
+		_inventario.inventario_cambio.emit()
+		_mostrar_estado("No se pudo retirar el material; se revirtió.")
+		_actualizar()
+		return
+	GameState.call_deferred("_ejecutar_guardado_rapido")
+	_actualizar()
 
 
 func _seleccionar_herramienta(indice: int) -> void:
