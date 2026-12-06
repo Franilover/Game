@@ -313,9 +313,16 @@ func _comprobar_pausa_actividad_social(npc: Creature, errores: Array[String]) ->
 	if not NPCScheduleScript.puesto_interior_ocupado(npc, [npc, otro], destino):
 		errores.append("Un puesto interior ocupado físicamente debe rechazarse.")
 	otro.global_position = Vector2(500.0, 500.0)
+	otro.set_meta("rutina_paseo_interior_activo", true)
 	otro.set_meta("rutina_puesto_interior_reservado", destino)
+	var movimiento_otro := otro.get_node_or_null("CreatureMovement") as CreatureMovement
+	if is_instance_valid(movimiento_otro):
+		movimiento_otro.establecer_ruta(PackedVector2Array([destino]))
 	if not NPCScheduleScript.puesto_interior_ocupado(npc, [npc, otro], destino):
 		errores.append("Un puesto reservado por un NPC en tránsito debe rechazarse.")
+	if is_instance_valid(movimiento_otro):
+		movimiento_otro.detener_por_rutina()
+	otro.remove_meta("rutina_paseo_interior_activo")
 	otro.remove_meta("rutina_puesto_interior_reservado")
 	if NPCScheduleScript.puesto_interior_ocupado(npc, [npc, otro], destino):
 		errores.append("Un puesto libre no debe bloquearse sin ocupante ni reserva.")
