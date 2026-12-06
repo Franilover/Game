@@ -299,6 +299,27 @@ static func puesto_interior_ocupado(
 	return false
 
 
+static func obtener_duracion_actividad_interior(actividad: String) -> int:
+	var texto := actividad.strip_edges().to_lower()
+	if texto.contains("dorm"):
+		return 180
+	if texto.contains("descans"):
+		return 30
+	if texto.contains("leer") or texto.contains("estudi") or texto.contains("investig") or texto.contains("observar"):
+		return 18
+	if texto.contains("comer") or texto.contains("servir"):
+		return 12
+	if texto.contains("forj") or texto.contains("hornear") or texto.contains("trabaj") or texto.contains("repar") or texto.contains("preparar"):
+		return 24
+	return 15
+
+
+static func actividad_interior_terminada(minuto_inicio: int, minuto_actual: int, duracion: int) -> bool:
+	if minuto_inicio < 0 or minuto_inicio >= 1440 or minuto_actual < 0 or minuto_actual >= 1440:
+		return false
+	return posmod(minuto_actual - minuto_inicio, 1440) >= maxi(duracion, 1)
+
+
 static func reserva_puesto_interior_vigente(npc: Creature) -> bool:
 	if not is_instance_valid(npc) or npc.is_queued_for_deletion():
 		return false
@@ -1891,6 +1912,9 @@ func _detener_paseo_interior(npc: Creature, limpiar_siguiente: bool = false) -> 
 	npc.remove_meta("rutina_paseo_interior_activo")
 	npc.remove_meta("rutina_paseo_interior_actividad")
 	npc.remove_meta("rutina_puesto_interior_reservado")
+	npc.remove_meta("rutina_puesto_interior_en_uso")
+	npc.remove_meta("rutina_puesto_interior_inicio_minuto")
+	npc.remove_meta("rutina_puesto_interior_duracion_minutos")
 	npc.remove_meta("rutina_puesto_interior_ultima_posicion")
 	npc.remove_meta("rutina_puesto_interior_ultimo_progreso_ms")
 	if limpiar_siguiente:
@@ -1931,6 +1955,17 @@ func _actualizar_rutina_interior(npc: Creature, edificio_id: String, minutos: in
 	if (npc.get_meta("animacion_panaderia_activa", false) == true):
 		return
 	if (npc.get_meta("rutina_paseo_interior_activo", false) == true):
+		if npc.get_meta("rutina_puesto_interior_en_uso", false) == true:
+			var inicio_actividad := int(npc.get_meta("rutina_puesto_interior_inicio_minuto", minutos))
+			var duracion_actividad := int(npc.get_meta("rutina_puesto_interior_duracion_minutos", 15))
+			if not actividad_interior_terminada(inicio_actividad, minutos, duracion_actividad):
+				return
+			# La acción terminó: libera el mueble y deja que la agenda elija
+			# la siguiente tarea sin mover al NPC de forma artificial.
+			_detener_animacion_actividad_interior(npc)
+			_detener_paseo_interior(npc)
+			npc.set_meta("rutina_paseo_interior_siguiente", posmod(minutos + 1, 1440))
+			return
 		var actividad_paseo := str(npc.get_meta("rutina_paseo_interior_actividad", ""))
 		if actividad_paseo != actividad.strip_edges().to_lower():
 			# Un cambio de tarea dentro del mismo edificio invalida el destino
@@ -1952,14 +1987,15 @@ func _actualizar_rutina_interior(npc: Creature, edificio_id: String, minutos: in
 						npc.set_meta("rutina_puesto_interior_ultimo_progreso_ms", Time.get_ticks_msec())
 						npc.set_meta("rutina_en_transito", true)
 						return
-			npc.remove_meta("rutina_paseo_interior_activo")
-			npc.remove_meta("rutina_paseo_interior_actividad")
-			npc.remove_meta("rutina_puesto_interior_reservado")
-			npc.remove_meta("rutina_puesto_interior_ultima_posicion")
-			npc.remove_meta("rutina_puesto_interior_ultimo_progreso_ms")
 			npc.set_meta("rutina_en_transito", false)
-			var pausa := 3 + posmod(hash(npc.get_nombre_visual() + "|" + edificio_id + "|" + str(minutos / 5)), 8)
-			npc.set_meta("rutina_paseo_interior_siguiente", posmod(minutos + pausa, 1440))
+			npc.set_meta("rutina_puesto_interior_en_uso", true)
+			npc.set_meta("rutina_puesto_interior_inicio_minuto", minutos)
+			npc.set_meta(
+				"rutina_puesto_interior_duracion_minutos",
+				obtener_duracion_actividad_interior(actividad_paseo)
+			)
+			# Mantiene la reserva mientras ejecuta la acción en el mueble.
+			return
 		else:
 			var ahora_ms := Time.get_ticks_msec()
 			var ultima_posicion: Variant = npc.get_meta("rutina_puesto_interior_ultima_posicion", npc.global_position)
