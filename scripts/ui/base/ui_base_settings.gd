@@ -83,6 +83,8 @@ static func obtener_perfil(modo: String, base: String = "") -> Dictionary:
 		"mostrar_hora": modo != MODO_2D_LATERAL,
 		"mostrar_dinero": false,
 		"mostrar_dash": true,
+		"mostrar_stamina": false,
+		"modo_terror": false,
 		"mostrar_marcadores": true,
 	}
 	if base_activa == BASE_MINIMA:
