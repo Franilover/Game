@@ -127,6 +127,7 @@ jobs:
             run_scene "res://tests/world/test_expedition_travel_contract.tscn" 60
             run_scene "res://tests/world/test_zone_manager_torres_fallback.tscn" 60
             run_scene "res://tests/world/test_zone_spawn_resume_contract.tscn"
+            run_scene "res://tests/world/test_omnisia_story_base_contract.tscn"
           fi
           if $run_all || grep -qE '^(scripts/gameplay/combat/|scripts/characters/player.gd|scripts/gameplay/player/|tests/combat/|tests/player/)' <<<"$changed_files"; then
             run_scene "res://tests/combat/test_combat_temporal_contract.tscn"
