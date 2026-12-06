@@ -2541,6 +2541,12 @@ func _actualizar_deteccion_ubicacion(npc: Creature) -> void:
 		edificio_id = str(npc.get_meta("rutina_edificio_id", ""))
 	var posicion_local := _zona.to_local(npc.global_position)
 	var deteccion := detectar_ubicacion_cercana(posicion_local, edificio_id)
+	if edificio_id.is_empty():
+		deteccion = estabilizar_deteccion_ubicacion(
+			posicion_local,
+			deteccion,
+			str(npc.get_meta("ubicacion_real_clave", ""))
+		)
 	var clave := str(deteccion.get("clave", ""))
 	if clave.is_empty():
 		# No conservar como ubicación actual un lugar que el NPC ya abandonó.
