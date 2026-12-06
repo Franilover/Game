@@ -92,6 +92,17 @@ func _ejecutar() -> void:
 	if preview_sin_monedas.contains("mostrar_dinero") or preview_sin_monedas.contains("125"):
 		_fallar("La previsualización no debe mostrar monedas.")
 		return
+	var hud_code := FileAccess.get_file_as_string("res://scripts/ui/hud/hud.gd")
+	if not hud_code.contains("const DONES_TEMPORALMENTE_DESACTIVADOS := true") or not hud_code.contains("codigo_dones in [KEY_1, KEY_2, KEY_3, KEY_R]"):
+		_fallar("Los accesos de teclado a los dones deben quedar desactivados temporalmente.")
+		return
+	if not hud_code.contains("func _preparar_panel_garumis_vinculados() -> void:\n\tif DONES_TEMPORALMENTE_DESACTIVADOS"):
+		_fallar("El acceso de Dones en la esquina debe permanecer oculto.")
+		return
+	var inventory_code := FileAccess.get_file_as_string("res://scripts/ui/inventory/inventory.gd")
+	if not inventory_code.contains("const DONES_TEMPORALMENTE_DESACTIVADOS := true") or not inventory_code.contains("func _crear_selector_dones_inventario() -> void:\n\tif DONES_TEMPORALMENTE_DESACTIVADOS"):
+		_fallar("El selector de Dones del inventario debe quedar desactivado.")
+		return
 	print("UIBaseSettingsContract: PASS")
 	get_tree().quit(0)
 
