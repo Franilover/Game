@@ -31,12 +31,20 @@ func _ready() -> void:
 		if ruta_frente.is_empty():
 			errores.append("%s debe encontrar su nueva hoja de caminata frontal." % personaje)
 			continue
+		if not FileAccess.file_exists(ruta_frente + ".import"):
+			errores.append("%s necesita un registro .import para su hoja frontal." % personaje)
+			continue
 		var hoja_frente := load(ruta_frente) as Texture2D
 		if hoja_frente == null:
 			errores.append("%s tiene una hoja frontal que no se puede cargar." % personaje)
 			continue
 		if hoja_frente.get_width() != TAMANO_FRAME.x * 8 or hoja_frente.get_height() != TAMANO_FRAME.y:
 			errores.append("%s debe conservar ocho cuadros frontales de 32x48." % personaje)
+
+	if CREATURE_SCRIPT.obtener_ruta_spritesheet_npc("Ivo", "down") != "":
+		errores.append("Ivo no debe anunciar una hoja frontal que no existe.")
+	if CREATURE_SCRIPT.obtener_ruta_spritesheet_npc("Mara", "down") != "":
+		errores.append("Mara no debe anunciar una hoja frontal que no existe.")
 
 	if CREATURE_SCRIPT.obtener_ruta_spritesheet_npc("PersonajeSinAnimacion", "left") != "":
 		errores.append("Un personaje sin spritesheet debe conservar la ruta vacía para usar su sprite fijo.")
