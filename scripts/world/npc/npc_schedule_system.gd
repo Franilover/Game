@@ -3078,7 +3078,7 @@ func _actualizar_interaccion_panaderia() -> void:
 			elian = candidato
 		if is_instance_valid(ivo) and is_instance_valid(elian):
 			break
-	var interior_activo := is_instance_valid(_zona) and bool(_zona.get("_interior_activo"))
+	var interior_activo: bool = is_instance_valid(_zona) and _zona.get("_interior_activo") == true
 	var edificio_actual := str(_zona.get("_entrada_interior_id")) if is_instance_valid(_zona) else ""
 	var ivo_en_panaderia: bool = (
 		is_instance_valid(ivo)
