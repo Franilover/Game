@@ -3636,6 +3636,10 @@ func _crear_respuesta_pregunta_item(objeto: Dictionary, personaje_id: String, it
 	var destino := str(rutina.get("destino", "")).strip_edges()
 	if not destino.is_empty():
 		detalle += " en " + destino
+	var nombre_item := str(objeto.get("nombre", objeto.get("name", "este objeto"))).strip_edges()
+	var prefijo_repetido := "Ya habíamos hablado de " + nombre_item + ". "
+	if respuesta.begins_with(prefijo_repetido):
+		respuesta = respuesta.trim_prefix(prefijo_repetido)
 	return detalle + ". " + respuesta
 
 
