@@ -299,6 +299,11 @@ static func puesto_interior_ocupado(
 		var otro := otro_variant as Creature
 		if not is_instance_valid(otro) or otro.get_parent() != npc.get_parent():
 			continue
+		# Un NPC muerto ya no puede retener un mueble compartido. La reserva
+		# se limpia aquí, junto con la comprobación normal de disponibilidad.
+		if not otro.is_alive:
+			otro.remove_meta("rutina_puesto_interior_reservado")
+			continue
 		if otro.global_position.distance_to(destino_global) < limite:
 			return true
 		if otro.has_meta("rutina_puesto_interior_reservado"):
@@ -384,7 +389,7 @@ static func actividad_interior_terminada(minuto_inicio: int, minuto_actual: int,
 
 
 static func reserva_puesto_interior_vigente(npc: Creature) -> bool:
-	if not is_instance_valid(npc) or npc.is_queued_for_deletion():
+	if not is_instance_valid(npc) or npc.is_queued_for_deletion() or not npc.is_alive:
 		return false
 	if npc.get_meta("rutina_paseo_interior_activo", false) != true:
 		return false
