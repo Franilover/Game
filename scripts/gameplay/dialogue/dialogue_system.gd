@@ -97,6 +97,7 @@ const FACTOR_LECTURA_CIERRE: float = 0.025
 var _ultimo_toque_dialogo_msec: int = -1000
 var _recuerdo_pendiente_mostrar: Dictionary = {}
 var _personaje_recuerdo_pendiente: String = ""
+var _indice_recuerdo_pendiente_linea: int = 0
 var _variante_pendiente_mostrar: Dictionary = {}
 var _personaje_variante_pendiente: String = ""
 var _ciclo_variante_pendiente: String = ""
@@ -400,6 +401,7 @@ func _limpiar_apertura_fallida() -> void:
 	_usa_menu_social = false
 	_recuerdo_pendiente_mostrar.clear()
 	_personaje_recuerdo_pendiente = ""
+	_indice_recuerdo_pendiente_linea = 0
 	_variante_pendiente_mostrar.clear()
 	_personaje_variante_pendiente = ""
 	_ciclo_variante_pendiente = ""
@@ -473,9 +475,23 @@ func abrir(datos: Dictionary, fuente: Creature = null, iniciativa_directa: bool 
 						return false
 
 	var recuerdo_para_mencionar: Dictionary = {}
-	if not iniciativa_directa and _es_dialogo_cotidiano(datos_seleccionados) and relationship_system != null and is_instance_valid(_fuente):
+	var indice_linea_recuerdo := 0
+	if relationship_system != null and is_instance_valid(_fuente):
 		var id_recuerdo := _fuente.get_personaje_game_id().strip_edges()
-		if not id_recuerdo.is_empty():
+		if not id_recuerdo.is_empty() and iniciativa_directa:
+			var mision_id := str(datos_seleccionados.get("_mision_id", "")).strip_edges()
+			if not mision_id.is_empty() and relationship_system.has_method("obtener_recuerdo_pendiente_mision"):
+				var recuerdo_mision: Dictionary = relationship_system.call(
+					"obtener_recuerdo_pendiente_mision", id_recuerdo, mision_id
+				)
+				var dialogo_mision := _crear_dialogo_recuerdo_social(recuerdo_mision)
+				var lineas_mision := _normalizar_lineas(dialogo_mision)
+				if not lineas_mision.is_empty():
+					lineas.append(lineas_mision[0])
+					datos_seleccionados["lineas"] = lineas.duplicate(true)
+					recuerdo_para_mencionar = recuerdo_mision
+					indice_linea_recuerdo = lineas.size() - 1
+		elif not iniciativa_directa and _es_dialogo_cotidiano(datos_seleccionados):
 			var recuerdo_candidato: Dictionary = relationship_system.obtener_recuerdo_pendiente_mencionar(id_recuerdo)
 			var dialogo_recuerdo := _crear_dialogo_recuerdo_social(recuerdo_candidato)
 			if not dialogo_recuerdo.is_empty():
@@ -573,6 +589,7 @@ func abrir(datos: Dictionary, fuente: Creature = null, iniciativa_directa: bool 
 	if not recuerdo_para_mencionar.is_empty() and relationship_system != null:
 		_recuerdo_pendiente_mostrar = recuerdo_para_mencionar.duplicate(true)
 		_personaje_recuerdo_pendiente = _fuente.get_personaje_game_id().strip_edges() if is_instance_valid(_fuente) else ""
+		_indice_recuerdo_pendiente_linea = indice_linea_recuerdo
 	_mostrar_linea_actual()
 
 	var hablante := str(_lineas[0].get("hablante", "")).strip_edges()
@@ -740,6 +757,8 @@ func _avanzar() -> void:
 func _marcar_recuerdo_pendiente_mostrado() -> void:
 	if _recuerdo_pendiente_mostrar.is_empty() or relationship_system == null:
 		return
+	if _indice_linea != _indice_recuerdo_pendiente_linea:
+		return
 	if _personaje_recuerdo_pendiente.is_empty():
 		return
 	var indice := int(_recuerdo_pendiente_mostrar.get("_indice_recuerdo", -1))
@@ -749,6 +768,7 @@ func _marcar_recuerdo_pendiente_mostrado() -> void:
 	if relationship_system.marcar_recuerdo_mencionado(_personaje_recuerdo_pendiente, indice, uid):
 		_recuerdo_pendiente_mostrar.clear()
 		_personaje_recuerdo_pendiente = ""
+		_indice_recuerdo_pendiente_linea = 0
 
 
 ## Prepara el registro de una variante que debe dejar de repetirse tras verla.
