@@ -29,6 +29,18 @@ class FakeRelationshipSystem:
 		lista.append(recuerdo.duplicate(true))
 		recuerdos[personaje_id] = lista
 
+	func marcar_recuerdo_mencionado(personaje_id: String, indice: int, uid: String = "") -> bool:
+		var lista := obtener_recuerdos(personaje_id)
+		if indice < 0 or indice >= lista.size() or not lista[indice] is Dictionary:
+			return false
+		var recuerdo := lista[indice] as Dictionary
+		if not uid.is_empty() and str(recuerdo.get("recuerdo_uid", "")) != uid:
+			return false
+		recuerdo["mencionado_en_dialogo"] = true
+		lista[indice] = recuerdo
+		recuerdos[personaje_id] = lista
+		return true
+
 
 func _ready() -> void:
 	var errores: Array[String] = []
@@ -109,8 +121,11 @@ func _ready() -> void:
 	recuerdos = relaciones.obtener_recuerdos("npc_bruna")
 	if recuerdos.size() != 5:
 		errores.append("Completar un objetivo intermedio debe crear un recuerdo distinto del avance parcial.")
-	elif str(recuerdos[4].get("evento", "")) != "mision_objetivo_completado":
-		errores.append("El cierre de un objetivo debe quedar identificado.")
+	else:
+		if str(recuerdos[4].get("evento", "")) != "mision_objetivo_completado":
+			errores.append("El cierre de un objetivo debe quedar identificado.")
+		if not bool(recuerdos[3].get("mencionado_en_dialogo", false)):
+			errores.append("El recuerdo de avance parcial debe quedar cerrado al completar ese objetivo.")
 
 	# El último objetivo completa la misión: no debe crear un recuerdo de objetivo
 	# además del recuerdo de misión completada.
@@ -124,8 +139,11 @@ func _ready() -> void:
 		"nombre": "Reunir materiales",
 		"npc_origen_personaje_game_id": "npc_bruna"
 	})
-	if relaciones.obtener_recuerdos("npc_bruna").size() != 6:
+	recuerdos = relaciones.obtener_recuerdos("npc_bruna")
+	if recuerdos.size() != 6:
 		errores.append("La finalización global debe quedar registrada después del progreso.")
+	elif not bool(recuerdos[4].get("mencionado_en_dialogo", false)):
+		errores.append("La finalización global debe cerrar los recuerdos de objetivos anteriores.")
 
 	# Sin NPC de origen no se debe adjudicar el recuerdo a ningún personaje.
 	var sin_origen := {"id": "mission_002", "nombre": "Otro encargo"}
