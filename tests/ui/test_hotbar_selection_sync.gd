@@ -2,6 +2,7 @@ extends Node
 
 const InventoryScene = preload("res://scenes/ui/inventory/inventory.tscn")
 const HotbarScene = preload("res://scenes/ui/inventory/hotbar.tscn")
+const HUDScene = preload("res://scenes/ui/hud/hud.tscn")
 
 
 func _ready() -> void:
@@ -21,6 +22,46 @@ func _run() -> void:
 	get_tree().root.add_child(hotbar)
 	await get_tree().process_frame
 	hotbar.configurar_inventario(inventory)
+
+	var hud := HUDScene.instantiate() as HUD
+	if hud == null:
+		errors.append("No se pudo instanciar el HUD.")
+	else:
+		get_tree().root.add_child(hud)
+		await get_tree().process_frame
+		hud.configurar(nuevo_inventory=inventory)
+		hud._abrir_selector_mano("izquierda")
+		if not hud.esta_selector_mano_abierto():
+			errors.append("El selector Q no abrió con un inventario válido.")
+		elif hud._hand_selector_buttons[1].text != "2":
+			errors.append("El selector Q no mostró el número de un espacio vacío.")
+		inventory.items[1] = {
+			"id": "hand_refresh_item",
+			"nombre": "Objeto de mano",
+			"cantidad": 1,
+			"max_stack": 1
+		}
+		inventory.inventory_controller.inventario_cambio.emit()
+		if hud._hand_selector_buttons[1].text != "":
+			errors.append("El selector abierto no refrescó una ranura tras cambiar el inventario.")
+		hud._al_pulsar_selector_mano(2)
+		if hud.esta_selector_mano_abierto() or hud._hand_selector_activo != "":
+			errors.append("La selección por botón no cerró y limpió el selector.")
+		if inventory.obtener_indice_mano_activa("izquierda") != 2:
+			errors.append("La selección del selector no actualizó la mano izquierda.")
+		hud._abrir_selector_mano("derecha")
+		hud._cerrar_selector_mano()
+		if hud.esta_selector_mano_abierto() or hud._hand_selector_activo != "":
+			errors.append("Cerrar el selector E dejó una selección activa.")
+		var inventory_replacement := InventoryScene.instantiate() as GarliaInventory
+		get_tree().root.add_child(inventory_replacement)
+		await get_tree().process_frame
+		hud.configurar(nuevo_inventory=inventory_replacement)
+		if hud.esta_selector_mano_abierto():
+			errors.append("Cambiar el inventario dejó abierto el selector anterior.")
+		inventory_replacement.queue_free()
+		hud.queue_free()
+		await get_tree().process_frame
 
 	if inventory.establecer_hotbar_slot(0, 0):
 		errors.append("La hotbar permitió asignar un espacio de mano.")

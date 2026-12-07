@@ -122,6 +122,8 @@ func configurar(nuevo_player: Player = null, nuevo_world_context: WorldContext =
 		game_state = nuevo_game_state
 		_conectar_senal_game_state()
 	if nuevo_inventory != null and is_instance_valid(nuevo_inventory):
+		if is_instance_valid(_inventory_ref) and _inventory_ref != nuevo_inventory:
+			_cerrar_selector_mano()
 		if is_instance_valid(_inventory_ref):
 			if _inventory_ref.hand_item_changed.is_connected(_actualizar_huecos_manos):
 				_inventory_ref.hand_item_changed.disconnect(_actualizar_huecos_manos)
@@ -1444,6 +1446,20 @@ func _actualizar_huecos_manos(_mano: String, _slot_index: int, _datos: Dictionar
 		return
 	_actualizar_hueco_mano(_left_hand_display, "izquierda")
 	_actualizar_hueco_mano(_right_hand_display, "derecha")
+	_actualizar_opciones_selector_mano()
+
+
+func _actualizar_opciones_selector_mano() -> void:
+	if not esta_selector_mano_abierto() or not is_instance_valid(_inventory_ref):
+		return
+	var mano := _hand_selector_activo
+	for i in range(mini(6, _hand_selector_buttons.size())):
+		var indice := i if mano == "izquierda" else 12 + i
+		var datos := _inventory_ref.obtener_objeto(indice)
+		var button := _hand_selector_buttons[i]
+		button.text = "" if not datos.is_empty() else str(i + 1)
+		button.icon = ItemIconResolver.obtener_icono(datos) if not datos.is_empty() else null
+		button.tooltip_text = ""
 
 
 func _actualizar_hueco_mano(slot: Button, mano: String) -> void:
@@ -1477,23 +1493,17 @@ func _crear_selector_manos() -> void:
 
 
 func _abrir_selector_mano(mano: String) -> void:
-	if _inventory_ref == null or not is_instance_valid(_inventory_ref):
+	if not is_instance_valid(_inventory_ref) or mano not in ["izquierda", "derecha"]:
+		return
+	if not is_instance_valid(_hand_selector) or _hand_selector_buttons.size() != 6:
 		return
 	_hand_selector_activo = mano
 	_actualizar_estilo_huecos_manos()
+	_actualizar_opciones_selector_mano()
 	var boton_mano := _left_hand_display if mano == "izquierda" else _right_hand_display
 	if not is_instance_valid(boton_mano):
+		_cerrar_selector_mano()
 		return
-
-	for i in range(6):
-		var indice := i if mano == "izquierda" else 12 + i
-		var datos := _inventory_ref.obtener_objeto(indice)
-		var button := _hand_selector_buttons[i]
-		# El icono identifica las ranuras ocupadas; el número solo se muestra
-		# en espacios vacíos para evitar superponer texto sobre los objetos.
-		button.text = "" if not datos.is_empty() else str(i + 1)
-		button.icon = ItemIconResolver.obtener_icono(datos) if not datos.is_empty() else null
-		button.tooltip_text = ""
 
 	# Posición local respecto al HUD: justo encima del botón que abrió el selector.
 	_hand_selector.size = Vector2(42, 0)
@@ -1513,15 +1523,22 @@ func _abrir_selector_mano(mano: String) -> void:
 
 func _confirmar_selector_mano(posicion: Vector2) -> void:
 	var mano := _hand_selector_activo
-	_hand_selector_activo = ""
-	_hand_selector.visible = false
-	_actualizar_estilo_huecos_manos()
-	if mano.is_empty() or _inventory_ref == null:
+	if mano.is_empty() or not is_instance_valid(_inventory_ref):
+		_cerrar_selector_mano()
 		return
 	for i in range(_hand_selector_buttons.size()):
 		if _hand_selector_buttons[i].get_global_rect().has_point(posicion):
 			_inventory_ref.seleccionar_slot_mano(mano, i)
+			_cerrar_selector_mano()
 			return
+	_cerrar_selector_mano()
+
+
+func _cerrar_selector_mano() -> void:
+	_hand_selector_activo = ""
+	if is_instance_valid(_hand_selector):
+		_hand_selector.hide()
+	_actualizar_estilo_huecos_manos()
 
 
 func esta_selector_mano_abierto() -> bool:
@@ -1529,11 +1546,13 @@ func esta_selector_mano_abierto() -> bool:
 
 
 func _al_pulsar_selector_mano(indice: int) -> void:
-	if _hand_selector_activo.is_empty() or _inventory_ref == null:
+	if _hand_selector_activo.is_empty() or not is_instance_valid(_inventory_ref):
+		_cerrar_selector_mano()
+		return
+	if indice < 0 or indice >= 6:
 		return
 	_inventory_ref.seleccionar_slot_mano(_hand_selector_activo, indice)
-	_hand_selector_activo = ""
-	_hand_selector.visible = false
+	_cerrar_selector_mano()
 
 
 func accion_controles_moviles(accion: String) -> void:
@@ -1603,8 +1622,7 @@ func _input(event: InputEvent) -> void:
 			var indice_mano := codigo_numerico - KEY_1
 			if is_instance_valid(_inventory_ref):
 				_inventory_ref.seleccionar_slot_mano(_hand_selector_activo, indice_mano)
-			_hand_selector_activo = ""
-			_hand_selector.visible = false
+			_cerrar_selector_mano()
 			get_viewport().set_input_as_handled()
 			return
 		if hand_key.keycode == KEY_Q or hand_key.keycode == KEY_E:
@@ -1612,9 +1630,7 @@ func _input(event: InputEvent) -> void:
 				if not _interaction_panel_open and not _mission_panel_open and (_inventory_ref == null or not _inventory_ref.esta_abierto()):
 					var mano_solicitada := "izquierda" if hand_key.keycode == KEY_Q else "derecha"
 					if _hand_selector_activo == mano_solicitada:
-						_hand_selector_activo = ""
-						_hand_selector.visible = false
-						_actualizar_estilo_huecos_manos()
+						_cerrar_selector_mano()
 					else:
 						_abrir_selector_mano(mano_solicitada)
 				get_viewport().set_input_as_handled()
@@ -1639,9 +1655,7 @@ func _input(event: InputEvent) -> void:
 					dentro_de_opcion = true
 					break
 			if not dentro_de_opcion:
-				_hand_selector_activo = ""
-				_hand_selector.visible = false
-				_actualizar_estilo_huecos_manos()
+				_cerrar_selector_mano()
 				get_viewport().set_input_as_handled()
 				return
 
