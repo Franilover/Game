@@ -1452,7 +1452,27 @@ func _aplicar_rutina(npc: Creature, dia_semana: int, minutos: int) -> void:
 				var ruta_fallida: bool = npc.get_meta("rutina_ruta_fallida", false) == true
 				var reintentos_agotados: bool = npc.get_meta("rutina_ruta_reintentos_agotados", false) == true
 				var reintento_en := int(npc.get_meta("rutina_ruta_reintento_ms", 0))
-				if ruta_fallida and (reintentos_agotados or Time.get_ticks_msec() < reintento_en):
+				if ruta_fallida and reintentos_agotados:
+					# Un destino de ocio imposible no debe dejar al NPC bloqueado
+					# durante todo el intervalo. Excluir sólo ese lugar para esta
+					# decisión y permitir que el selector elija otra opción viable.
+					var actividad_ocio_fallida := str(npc.get_meta("npc_mind_actividad", "")).strip_edges()
+					var ubicacion_ocio_fallida := str(npc.get_meta("rutina_ubicacion", "")).strip_edges().to_lower()
+					var clave_ocio_fallida := str(npc.get_meta("npc_mind_decision_key", ""))
+					if (
+						not actividad_ocio_fallida.is_empty()
+						and not ubicacion_ocio_fallida.is_empty()
+						and not clave_ocio_fallida.is_empty()
+					):
+						npc.set_meta("npc_mind_ocio_destino_fallido", ubicacion_ocio_fallida)
+						npc.set_meta("npc_mind_ocio_destino_fallido_key", clave_ocio_fallida)
+						npc.set_meta("npc_mind_reconsideracion_pendiente", true)
+						# Evita que la firma agotada bloquee la nueva elección.
+						npc.remove_meta("rutina_ruta_reintentos_agotados")
+						npc.remove_meta("rutina_ruta_fallida")
+						return
+					return
+				if ruta_fallida and Time.get_ticks_msec() < reintento_en:
 					return
 				var destino_guardado: Variant = npc.get_meta("rutina_destino_global", null)
 				var destino_reintento: Vector2 = edificio.get("pos", POSICIONES[ubicacion]) + Vector2(0.0, 28.0)
@@ -3247,6 +3267,17 @@ func _aplicar_variacion_tiempo_libre(
 		npc,
 		(actividades_por_personaje.get("opciones", []) as Array)
 	)
+	var ubicacion_fallida := str(npc.get_meta("npc_mind_ocio_destino_fallido", ""))
+	var clave_fallida := str(npc.get_meta("npc_mind_ocio_destino_fallido_key", ""))
+	if not ubicacion_fallida.is_empty():
+		opciones = opciones.filter(func(opcion: Dictionary) -> bool:
+			return NPC_SCHEDULE_RULES.destino_ocio_es_alternativa(
+				str(opcion.get("ubicacion_clave", "")),
+				ubicacion_fallida,
+				clave_decision,
+				clave_fallida
+			)
+		)
 	if es_intervalo_libre:
 		opciones = _filtrar_opciones_por_tiempo_disponible(
 			npc, opciones, minutos_hasta_compromiso
@@ -3355,6 +3386,8 @@ func _aplicar_variacion_tiempo_libre(
 	resultado["variacion_diaria"] = clave_dia
 	npc.set_meta("npc_mind_decision_key", clave_decision)
 	npc.set_meta("npc_mind_reconsideracion_pendiente", false)
+	npc.remove_meta("npc_mind_ocio_destino_fallido")
+	npc.remove_meta("npc_mind_ocio_destino_fallido_key")
 	npc.set_meta("npc_mind_decision_minuto_inicio", minutos)
 	npc.set_meta("npc_mind_actividad", actividad)
 	npc.set_meta("npc_mind_contexto_habito", contexto_habito)
