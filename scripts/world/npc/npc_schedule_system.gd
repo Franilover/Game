@@ -398,6 +398,27 @@ static func obtener_clave_hogar(nombre_npc: String, ubicacion_respaldo: String =
 	return ubicacion if POSICIONES.has(ubicacion) else "plaza"
 
 
+## En una vivienda el habitante conserva su puesto durante toda la actividad.
+## En edificios públicos puede rotar de estación, pero sólo en intervalos amplios.
+static func obtener_indice_puesto_interior(
+	nombre_npc: String,
+	edificio_id: String,
+	actividad: String,
+	minutos: int,
+	cantidad_puestos: int
+) -> int:
+	var cantidad := maxi(cantidad_puestos, 1)
+	var nombre := nombre_npc.strip_edges().to_lower()
+	var edificio := edificio_id.strip_edges().to_lower()
+	var es_hogar := HOGARES_NPC.values().has(edificio) or edificio == "castillo"
+	var firma := nombre + "|" + edificio
+	if es_hogar:
+		firma += "|" + actividad.strip_edges().to_lower()
+	else:
+		firma += "|" + str(minutos / 5)
+	return posmod(hash(firma), cantidad)
+
+
 static func obtener_posicion_hogar(nombre_npc: String, ubicacion_respaldo: String = "plaza") -> Vector2:
 	return obtener_posicion_inicial(obtener_clave_hogar(nombre_npc, ubicacion_respaldo))
 
@@ -2075,7 +2096,7 @@ func _actualizar_rutina_interior(npc: Creature, edificio_id: String, minutos: in
 			posiciones_muebles_por_puesto.append(Vector2(INF, INF))
 	# Cada personaje usa un orden distinto y no todos parten al mismo tiempo.
 	var nombre := npc.get_nombre_visual().strip_edges().to_lower()
-	var indice := posmod(hash(nombre + "|" + edificio_id + "|" + str(minutos / 5)), puntos.size())
+	var indice := obtener_indice_puesto_interior(nombre, edificio_id, actividad, minutos, puntos.size())
 	var destino_local := Vector2.ZERO
 	var mueble_seleccionado_local := Vector2(INF, INF)
 	var destino_disponible := false
