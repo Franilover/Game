@@ -214,11 +214,11 @@ static func seleccionar_rutina_dia_libre(nombre_npc: String, minutos: int) -> Di
 	var actividad := "descansar"
 	var clave := "dia_libre_casa"
 
-	if minutos >= 540 and minutos < 720:
+	if minutos >= 420 and minutos < 540:
 		clave = "dia_libre_manana"
-		# La mañana libre tiene una actividad doméstica reconocible. Los vecinos
-		# permanecen en su vivienda y usan sus muebles; no salen a recorrer
-		# edificios sólo para rellenar tiempo.
+		# Antes de abrir el mercado del quinto día, cada vecino dedica un bloque
+		# tranquilo a una actividad doméstica reconocible. Después puede acudir
+		# al evento comunitario sin que la rutina lo haga saltar de edificio.
 		ubicacion = hogar
 		match nombre:
 			"elian":
