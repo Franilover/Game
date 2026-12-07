@@ -418,34 +418,6 @@ func _ordenar_capas_terreno_mapa(capas: Array[Node]) -> void:
 	)
 
 
-func _obtener_color_capa_terreno(capa: TileMapLayer) -> Color:
-	var nodo_actual: Node = capa
-	while nodo_actual != null and nodo_actual != _zona_fija:
-		var nombre := nodo_actual.name
-		if nombre == "TerrenoNieve":
-			return Color("#dce5e8")
-		if nombre == "TerrenoTierraNevada":
-			return Color("#9b8267")
-		if nombre.begins_with("TerrainDual_Zone_"):
-			var indice_texto := nombre.trim_prefix("TerrainDual_Zone_")
-			var indice_zona := indice_texto.to_int()
-			match indice_zona:
-				0:
-					return Color("#526b3d")
-				1:
-					return Color("#806044")
-				2, 7:
-					return Color("#77766b")
-				3, 9:
-					return Color("#b49a62")
-				4, 5, 6:
-					return Color("#456b78")
-				8:
-					return Color("#304f32")
-		nodo_actual = nodo_actual.get_parent()
-	return Color("#526b3d")
-
-
 func _ordenar_sprites_mapa(sprites: Array[Node]) -> void:
 	# El orden de la escena no siempre coincide con la profundidad visual del
 	# mundo. Dibujar primero lo que queda más atrás evita cruces arbitrarios.
