@@ -2093,6 +2093,12 @@ func _actualizar_rutina_interior(npc: Creature, edificio_id: String, minutos: in
 						npc.set_meta("rutina_puesto_interior_ultimo_progreso_ms", Time.get_ticks_msec())
 						npc.set_meta("rutina_en_transito", true)
 						return
+					# No iniciar la actividad en una posición distinta del mueble:
+					# si la ruta ya no existe, liberar el puesto y volver a elegirlo
+					# tras una pausa breve, evitando una reserva fantasma.
+					_detener_paseo_interior(npc)
+					npc.set_meta("rutina_paseo_interior_siguiente", posmod(minutos + 2, 1440))
+					return
 			npc.set_meta("rutina_en_transito", false)
 			npc.set_meta("rutina_puesto_interior_en_uso", true)
 			npc.set_meta("rutina_puesto_interior_inicio_minuto", minutos)
