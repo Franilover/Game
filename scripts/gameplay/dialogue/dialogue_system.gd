@@ -1674,7 +1674,7 @@ func _obtener_tiempo_lectura_cierre() -> float:
 
 
 func _ejecutar_accion_dialogo() -> void:
-	if not _abierto or (_sesion_actual != null and _sesion_actual.esta_pausada()):
+	if _sesion_actual != null and _sesion_actual.esta_pausada():
 		return
 	if _sesion_actual != null and _sesion_actual.esta_activa():
 		_sesion_actual.establecer_etapa(DialogueSession.Etapa.ACCION_PENDIENTE)
