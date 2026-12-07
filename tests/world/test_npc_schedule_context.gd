@@ -14,6 +14,15 @@ class ZoneManagerPrueba extends Node:
 		return tipo_actual
 
 
+class MindSocialStub extends Node:
+	var objetivo_completado := false
+	var exito := true
+
+	func completar_objetivo(_personaje_id: String, _objetivo_id: String, resultado: bool) -> void:
+		objetivo_completado = true
+		exito = resultado
+
+
 class ZonaInteriorPrueba extends Node2D:
 	var _interior_activo := true
 	var _entrada_interior_id := "panaderia"
@@ -318,6 +327,7 @@ func _run() -> void:
 	_comprobar_pausa_actividad_social(npc_a, errores)
 	_comprobar_mirada_dialogo(agenda, npc_a, errores)
 	_comprobar_reservas_sociales(agenda, npc_a, npc_b, errores)
+	_comprobar_cancelacion_objetivo_social_limpia_reintentos(agenda, npc_a, npc_b, errores)
 	_comprobar_memoria_diaria(agenda, npc_a, errores)
 	_comprobar_seleccion_rutina_y_copia(agenda, npc_a, errores)
 	_comprobar_destinos_rutina(npc_a, errores)
@@ -503,6 +513,48 @@ func _comprobar_reservas_sociales(
 		errores.append("Una reserva cuyo propietario ya no tiene objetivo debe limpiarse.")
 	if npc_b.has_meta("npc_objetivo_social_reservado_por"):
 		errores.append("La limpieza de reservas obsoletas debe quitar su metadata.")
+
+
+func _comprobar_cancelacion_objetivo_social_limpia_reintentos(
+	agenda: NPCScheduleSystem,
+	npc: Creature,
+	pareja: Creature,
+	errores: Array[String]
+) -> void:
+	npc.datos = {"personaje_game_id": "habitante_a"}
+	pareja.datos = {"personaje_game_id": "habitante_b"}
+	var mind_stub := MindSocialStub.new()
+	add_child(mind_stub)
+	npc.set_meta("npc_objetivo_social", {
+		"id": "objetivo_anterior",
+		"objetivo_personaje": "habitante_b"
+	})
+	npc.set_meta("npc_objetivo_social_tiempo", 8.0)
+	npc.set_meta("npc_objetivo_social_espera", 31.0)
+	npc.set_meta("npc_objetivo_social_en_curso", true)
+	npc.set_meta("npc_objetivo_social_intentos_ruta", 4)
+	npc.set_meta("npc_objetivo_social_reintento_ms", Time.get_ticks_msec() + 9000)
+	npc.set_meta("npc_objetivo_social_ruta_fallida", true)
+	pareja.set_meta("npc_objetivo_social_reservado_por", "habitante_a")
+
+	agenda._cancelar_objetivo_social_npc(npc, mind_stub, "habitante_a")
+	if not mind_stub.objetivo_completado or mind_stub.exito:
+		errores.append("La cancelación debe marcar el objetivo anterior como fallido.")
+	for clave in [
+		"npc_objetivo_social", "npc_objetivo_social_tiempo", "npc_objetivo_social_espera",
+		"npc_objetivo_social_en_curso", "npc_objetivo_social_ultima_posicion",
+		"npc_objetivo_social_ultimo_progreso_ms", "npc_objetivo_social_intentos_ruta",
+		"npc_objetivo_social_reintento_ms"
+	]:
+		if npc.has_meta(clave):
+			errores.append("La cancelación dejó estado obsoleto: %s." % clave)
+	if bool(npc.get_meta("npc_objetivo_social_ruta_fallida", true)):
+		errores.append("La cancelación conservó la marca de ruta social fallida.")
+	if pareja.has_meta("npc_objetivo_social_reservado_por"):
+		errores.append("La cancelación no liberó la reserva de la pareja.")
+	if bool(npc.get_meta("rutina_en_transito", true)) or str(npc.get_meta("rutina_firma", "x")) != "":
+		errores.append("La cancelación conservó el tránsito o la firma de la iniciativa anterior.")
+	mind_stub.queue_free()
 
 
 func _comprobar_memoria_diaria(
