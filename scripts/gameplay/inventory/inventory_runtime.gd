@@ -199,6 +199,12 @@ func fabricar(ingredientes: Array, resultado: Dictionary) -> bool:
 			var objeto := propuesta.obtener_item(indice)
 			if objeto.is_empty():
 				continue
+			# Las recetas comunes consumen materiales, nunca ejemplares únicos
+			# que compartan el item_id de su objeto base.
+			if bool(objeto.get("es_ejemplar", false)):
+				continue
+			if not str(objeto.get("ejemplar_id", "")).strip_edges().is_empty():
+				continue
 			var identidad := str(objeto.get("item_id", "")).strip_edges()
 			if identidad.is_empty():
 				identidad = str(objeto.get("id", "")).strip_edges()

@@ -62,6 +62,46 @@ func _run() -> void:
 	if runtime.state.items != before_capacity:
 		errors.append("La receta mal formada alteró el inventario.")
 
+	# Una receta por item_id debe consumir el material común, no un ejemplar
+	# único que hereda la identidad del mismo objeto base.
+	var exemplar_items: Array = []
+	for i in range(18):
+		exemplar_items.append({})
+	exemplar_items[6] = {
+		"id": "wood",
+		"item_id": "wood",
+		"nombre": "Madera de recuerdo",
+		"cantidad": 1,
+		"max_stack": 1,
+		"es_ejemplar": true,
+		"ejemplar_id": "madera_unica"
+	}
+	exemplar_items[7] = {
+		"id": "wood",
+		"item_id": "wood",
+		"nombre": "Madera",
+		"cantidad": 2,
+		"max_stack": 10
+	}
+	runtime.establecer_items(exemplar_items)
+	if not runtime.fabricar([{"item_id": "wood", "cantidad": 1}], output):
+		errors.append("No fabricó usando material común cuando también había un ejemplar.")
+	if str(runtime.state.items[6].get("ejemplar_id", "")) != "madera_unica":
+		errors.append("La receta consumió o alteró el ejemplar único.")
+	if int(runtime.state.items[7].get("cantidad", 0)) != 1:
+		errors.append("La receta no consumió primero el material común.")
+
+	var only_exemplar: Array = []
+	for i in range(18):
+		only_exemplar.append({})
+	only_exemplar[6] = exemplar_items[6].duplicate(true)
+	runtime.establecer_items(only_exemplar)
+	var before_exemplar := runtime.state.items.duplicate(true)
+	if runtime.fabricar([{"item_id": "wood", "cantidad": 1}], output):
+		errors.append("Fabricó una receta consumiendo únicamente un ejemplar.")
+	if runtime.state.items != before_exemplar:
+		errors.append("El rechazo de receta alteró el ejemplar único.")
+
 
 	if not errors.is_empty():
 		for error in errors:
