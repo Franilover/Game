@@ -1034,7 +1034,9 @@ func _intentar_iniciativa_o_acercamiento(
 
 func _actualizar_acercamiento(delta: float, jugador: Node2D, dialogo: Variant) -> void:
 	var npc := _acercamiento_activo.get("npc") as Creature
-	if not is_instance_valid(npc):
+	if not is_instance_valid(npc) or not npc.is_inside_tree() or not npc.is_alive:
+		# La muerte o retirada del participante invalida el acercamiento incluso
+		# si el diálogo todavía permanece abierto.
 		_cancelar_acercamiento()
 		return
 	if _acercamiento_activo.get("dialogo_iniciado", false):
