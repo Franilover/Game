@@ -379,6 +379,8 @@ func _solicitar_prioridad_puerta(seguidor: Creature, lider: Creature) -> bool:
 	var solicitante_id := int(lider.get_meta("rutina_puerta_solicitante_id", -1))
 	if bloqueo_hasta_ms > ahora_ms:
 		return solicitante_id == seguidor.get_instance_id()
+	if _obtener_siguiente_en_fila(lider) != seguidor:
+		return false
 	var prioridad_hasta_ms := ahora_ms + DURACION_PRIORIDAD_PUERTA_MS
 	lider.set_meta("rutina_puerta_solicitante_id", seguidor.get_instance_id())
 	lider.set_meta("rutina_puerta_solicitante_hasta_ms", prioridad_hasta_ms)
@@ -386,6 +388,41 @@ func _solicitar_prioridad_puerta(seguidor: Creature, lider: Creature) -> bool:
 	lider.set_meta("rutina_puerta_ceder_hasta_ms", prioridad_hasta_ms)
 	seguidor.set_meta("rutina_puerta_prioridad_hasta_ms", prioridad_hasta_ms)
 	return true
+
+
+func _obtener_siguiente_en_fila(lider: Creature) -> Creature:
+	if not is_instance_valid(lider):
+		return null
+	var mejor: Creature = null
+	var mejor_distancia := INF
+	var mejor_id := 0
+	for nodo in get_tree().get_nodes_in_group("torres_game_npc"):
+		if (
+			not nodo is Creature
+			or nodo == lider
+			or not is_instance_valid(nodo)
+			or nodo.is_queued_for_deletion()
+		):
+			continue
+		var candidato := nodo as Creature
+		if (
+			not candidato.visible
+			or not candidato.is_alive
+			or candidato.get_parent() != lider.get_parent()
+			or not _comparten_entrada_destino(candidato, lider)
+			or int(candidato.get_meta("rutina_puerta_prioridad_hasta_ms", 0)) > Time.get_ticks_msec()
+		):
+			continue
+		var destino_variant: Variant = candidato.get_meta("rutina_destino_global", null)
+		if not destino_variant is Vector2:
+			continue
+		var distancia := candidato.global_position.distance_squared_to(destino_variant)
+		var candidato_id := candidato.get_instance_id()
+		if distancia < mejor_distancia or (is_equal_approx(distancia, mejor_distancia) and (mejor == null or candidato_id < mejor_id)):
+			mejor = candidato
+			mejor_distancia = distancia
+			mejor_id = candidato_id
+	return mejor
 
 
 func _npc_tiene_prioridad_puerta(npc: Creature, otro: Creature) -> bool:
