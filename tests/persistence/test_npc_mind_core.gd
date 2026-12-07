@@ -156,6 +156,43 @@ func _run() -> void:
 	if float(afinidad_social.get("componentes", {}).get("personalidad", 0.0)) <= float(afinidad_independiente_para_social.get("componentes", {}).get("personalidad", 0.0)):
 		errores.append("La sociabilidad alta no favoreció la actividad social.")
 
+	# Comprueba la decisión final, no sólo el componente de puntuación:
+	# dos habitantes con necesidades iguales deben poder escoger alternativas distintas.
+	var alternativas_personalidad := [
+		{
+			"id": "tarea_independiente",
+			"necesidades": {"autonomia": 0.5},
+			"afinidad_rasgos": {"independencia": 0.95}
+		},
+		{
+			"id": "actividad_social",
+			"necesidades": {"autonomia": 0.5},
+			"afinidad_rasgos": {"sociabilidad": 0.95}
+		}
+	]
+	var decision_independiente := mind.elegir_actividad(
+		"perfil_independiente", alternativas_personalidad
+	)
+	var decision_social := mind.elegir_actividad("perfil_social", alternativas_personalidad)
+	if str(decision_independiente.get("actividad", "")) != "tarea_independiente":
+		errores.append("La personalidad independiente no cambió la elección autónoma.")
+	if str(decision_social.get("actividad", "")) != "actividad_social":
+		errores.append("La personalidad sociable no cambió la elección social.")
+
+	# La personalidad orienta entre alternativas, pero no debe imponerse a una
+	# necesidad crítica. Se enfrenta una actividad muy afín con otra que cubre descanso urgente.
+	mind.modificar_necesidad("perfil_independiente", "descanso", 90.0)
+	var decision_necesidad_urgente := mind.elegir_actividad("perfil_independiente", [
+		{
+			"id": "actividad_de_su_personalidad",
+			"necesidades": {"autonomia": 0.5},
+			"afinidad_rasgos": {"independencia": 1.0, "curiosidad": 1.0}
+		},
+		{"id": "descanso_critico", "necesidades": {"descanso": 1.0}}
+	])
+	if str(decision_necesidad_urgente.get("actividad", "")) != "descanso_critico":
+		errores.append("La personalidad desplazó una necesidad de descanso crítica.")
+
 	# La capa de agenda debe transferir todos los rasgos disponibles, pero no
 	# completar con valores inventados los que el perfil canónico no contiene.
 	var rasgos_transferidos := ScheduleScript.obtener_rasgos_personalidad({
