@@ -184,7 +184,7 @@ func _crear_ui() -> void:
 func _adaptar_layout() -> void:
 	if not is_instance_valid(_contenido_principal) or not is_instance_valid(_area_lista) or not is_instance_valid(_panel_detalle):
 		return
-	var ancho := get_viewport_rect().size.x
+	var ancho := get_viewport().get_visible_rect().size.x
 	var compacto := ancho < 620.0
 	_contenido_principal.vertical = compacto
 	if is_instance_valid(_margen_principal):
