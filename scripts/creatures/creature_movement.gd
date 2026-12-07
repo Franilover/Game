@@ -285,6 +285,19 @@ func _direccion_evitar_superposicion_npcs(direccion: Vector2) -> Vector2:
 			alejamiento = Vector2.RIGHT if npc_actual_id < otro.get_instance_id() else Vector2.LEFT
 
 		var hacia_otro := -alejamiento
+		var esta_delante := direccion_normalizada.dot(hacia_otro) > 0.25
+		var otro_se_acerca := (
+			otro.velocity.length_squared() > 4.0
+			and otro.velocity.normalized().dot(alejamiento) > 0.25
+		)
+		if esta_delante and otro_se_acerca:
+			# Dos NPC que se aproximan no deben corregir su rumbo a la vez:
+			# el de menor ID conserva la trayectoria y el otro espera. Cuando
+			# se separan, la prioridad desaparece y ambos continúan normalmente.
+			if npc_actual_id > otro.get_instance_id():
+				return Vector2.ZERO
+			continue
+
 		var peso := clampf((DISTANCIA_SEPARACION_NPC - distancia) / DISTANCIA_SEPARACION_NPC, 0.0, 1.0)
 		repulsion += alejamiento * peso
 
