@@ -1,7 +1,7 @@
 extends Node
 class_name NPCNavigationSystem
 
-signal malla_reconstruida
+signal malla_reconstruida(celdas_modificadas: Array[Vector2])
 
 const TAMANO_CELDA := 32.0
 # Debe coincidir con el mapa de Torres: 104 x 68 celdas de 32 px.
@@ -161,6 +161,7 @@ func _construir_malla(zona: Node2D) -> void:
 
 	var espacio := zona.get_world_2d().direct_space_state
 	var celdas_procesadas := 0
+	var celdas_modificadas: Array[Vector2] = []
 	for y in range(TAMANO_MALLA.y):
 		for x in range(TAMANO_MALLA.x):
 			var id := Vector2i(x, y)
@@ -175,6 +176,9 @@ func _construir_malla(zona: Node2D) -> void:
 				nueva_malla.set_point_solid(id, true)
 			else:
 				_aplicar_preferencia_terreno(nueva_malla, id, centro_global)
+			if _malla != null and _malla.is_in_boundsv(id):
+				if _malla.is_point_solid(id) != nueva_malla.is_point_solid(id):
+					celdas_modificadas.append(nueva_malla.get_point_position(id))
 			celdas_procesadas += 1
 			if celdas_procesadas >= CELDAS_POR_LOTE and not (x == TAMANO_MALLA.x - 1 and y == TAMANO_MALLA.y - 1):
 				celdas_procesadas = 0
@@ -192,7 +196,7 @@ func _construir_malla(zona: Node2D) -> void:
 	_construyendo_malla = false
 	_firma_colisiones = _obtener_firma_colisiones(zona)
 	_tiempo_cambio_colisiones = -1.0
-	malla_reconstruida.emit()
+	malla_reconstruida.emit(celdas_modificadas)
 	print("NPCNavigationSystem: navegación de Torres lista (", TAMANO_MALLA.x * TAMANO_MALLA.y, " celdas).")
 
 
