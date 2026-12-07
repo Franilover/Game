@@ -1874,10 +1874,11 @@ func _iniciar_recuerdo_mision_ambiental(npc: Creature) -> void:
 	var recuerdo: Dictionary = _relationship_system.call(
 		"obtener_recuerdo_pendiente_mision", personaje_id, ""
 	)
-	if recuerdo.is_empty():
-		return
 	var texto := crear_texto_recuerdo_mision_ambiental(recuerdo)
-	if texto.is_empty():
+	if recuerdo.is_empty() or texto.is_empty():
+		recuerdo = _obtener_recuerdo_conversacion_compartida(personaje_id)
+		texto = crear_texto_recuerdo_conversacion_ambiental(recuerdo)
+	if recuerdo.is_empty() or texto.is_empty():
 		return
 	texto = NPC_VOICE_PROFILE.adaptar(texto, npc.get_nombre_visual())
 	var burbuja := _obtener_burbuja(npc)
@@ -1896,6 +1897,51 @@ func _iniciar_recuerdo_mision_ambiental(npc: Creature) -> void:
 		"recuerdo": recuerdo.duplicate(true),
 		"tiempo_restante": clampf(1.8 + float(texto.length()) * 0.025, 2.8, 3.8)
 	}
+
+
+func _obtener_recuerdo_conversacion_compartida(personaje_id: String) -> Dictionary:
+	if not _relationship_system.has_method("obtener_ultimo_tema_conversacion_npc"):
+		return {}
+	var mejor: Dictionary = {}
+	var mejor_momento := -INF
+	for nombre_otro_variant in _npc_por_nombre.keys():
+		var nombre_otro := str(nombre_otro_variant).strip_edges().to_lower()
+		var otro := _npc_por_nombre.get(nombre_otro) as Creature
+		if not is_instance_valid(otro):
+			continue
+		var otro_id := otro.get_personaje_game_id().strip_edges()
+		if otro_id.is_empty() or otro_id == personaje_id:
+			continue
+		var recuerdo_variant: Variant = _relationship_system.call(
+				"obtener_ultimo_tema_conversacion_npc", personaje_id, otro_id
+			)
+		if not recuerdo_variant is Dictionary:
+			continue
+		var recuerdo := (recuerdo_variant as Dictionary).duplicate(true)
+		if bool(recuerdo.get("mencionado_en_dialogo", false)):
+			continue
+		var tema := str(recuerdo.get("tema", "")).strip_edges()
+		if tema.is_empty():
+			continue
+		var momento := str(recuerdo.get("momento", "")).strip_edges()
+		var marca := float(Time.get_unix_time_from_datetime_string(momento)) if not momento.is_empty() else -INF
+		if marca <= mejor_momento:
+			continue
+		mejor_momento = marca
+		recuerdo["evento"] = "tema_conversacion_npc"
+		recuerdo["nombre_otro"] = otro.get_nombre_visual()
+		mejor = recuerdo
+	return mejor
+
+
+static func crear_texto_recuerdo_conversacion_ambiental(recuerdo: Dictionary) -> String:
+	if str(recuerdo.get("evento", "")) != "tema_conversacion_npc":
+		return ""
+	var nombre_otro := str(recuerdo.get("nombre_otro", "")).strip_edges()
+	var tema := str(recuerdo.get("tema", "")).strip_edges()
+	if nombre_otro.is_empty() or tema.is_empty():
+		return ""
+	return "Hace poco hablé con %s sobre %s." % [nombre_otro, tema]
 
 
 static func crear_texto_recuerdo_mision_ambiental(recuerdo: Dictionary) -> String:
