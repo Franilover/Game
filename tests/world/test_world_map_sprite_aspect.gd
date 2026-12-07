@@ -112,6 +112,14 @@ func _ready() -> void:
 		get_tree().quit(1)
 		return
 
+	# El terreno no debe redondear cada celda por separado: las regiones
+	# vecinas se solapan medio píxel para que el zoom fraccionario no deje juntas.
+	var rect_terreno: Rect2 = mapa.call("_expandir_rect_terreno", Rect2(Vector2(10.25, 20.5), Vector2(31.5, 31.5)))
+	if rect_terreno.position != Vector2(9.75, 20.0) or rect_terreno.size != Vector2(32.5, 32.5):
+		push_error("WorldMapSpriteAspect: FAIL: las juntas del terreno no reciben solapamiento subpíxel.")
+		get_tree().quit(1)
+		return
+
 	# Al acercar, la ventana de mundo se reduce (los elementos crecen en
 	# pantalla) y el punto bajo el cursor permanece anclado.
 	mapa.size = Vector2(400, 200)
