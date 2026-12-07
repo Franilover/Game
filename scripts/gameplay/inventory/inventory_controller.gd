@@ -454,12 +454,19 @@ func soltar_objeto_al_mundo(
 	var objeto := runtime.obtener_item(indice)
 	if objeto.is_empty():
 		return false
-	# La creación/registración en el mundo ocurre antes de retirar el origen.
-	# Soltar desde el inventario es una acción de interfaz: debe poder completarse
-	# aunque el GameplayInputGate bloquee las acciones del personaje con el menú abierto.
-	if not world_items.soltar_objeto_al_mundo(objeto, posicion):
+
+	# La transferencia completa se confirma o revierte como una sola operación.
+	# El input gate no aplica: soltar desde el inventario es una acción de UI.
+	var snapshot_items: Array = runtime.state.items.duplicate(true)
+	var cantidad := maxi(1, int(objeto.get("cantidad", 1)))
+	if not runtime.quitar_cantidad(indice, cantidad):
 		return false
-	return quitar_cantidad_desde_ui(indice, int(objeto.get("cantidad", 1)))
+	if not world_items.soltar_objeto_al_mundo(objeto, posicion):
+		runtime.establecer_items(snapshot_items)
+		return false
+
+	inventario_cambio.emit()
+	return true
 
 func establecer_objeto(indice: int, datos: Dictionary) -> bool:
 	if not puede_interactuar():

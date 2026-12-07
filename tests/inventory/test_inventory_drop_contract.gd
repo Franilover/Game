@@ -12,6 +12,10 @@ class FakeWorldItems extends GarliaWorldItems:
 		ultimo_objeto = datos.duplicate(true)
 		return aceptar_colocacion
 
+	func soltar_objeto_al_mundo(datos: Dictionary, _posicion: Vector2) -> bool:
+		ultimo_objeto = datos.duplicate(true)
+		return aceptar_colocacion
+
 
 func _ready() -> void:
 	call_deferred("_run")
@@ -68,6 +72,24 @@ func _run() -> void:
 	if str(fake_world.ultimo_objeto.get("id", "")) != "prop_colocable":
 		errores.append("La colocación no recibió el objeto canónico del runtime.")
 
+	# Soltar al mundo transfiere toda la pila, con rollback si el mundo rechaza.
+	var drop_controller := InventoryControllerScript.new() as InventoryController
+	drop_controller.runtime.establecer_items([objeto])
+	fake_world.aceptar_colocacion = false
+	if drop_controller.soltar_objeto_al_mundo(0, Vector2.ZERO, fake_world):
+		errores.append("Aceptó un drop rechazado por el mundo.")
+	var tras_drop_rechazado := drop_controller.obtener_item(0)
+	if str(tras_drop_rechazado.get("id", "")) != "objeto_prueba" or int(tras_drop_rechazado.get("cantidad", 0)) != 4:
+		errores.append("El drop rechazado no restauró la pila completa.")
+	fake_world.aceptar_colocacion = true
+	if not drop_controller.soltar_objeto_al_mundo(0, Vector2.ZERO, fake_world):
+		errores.append("No confirmó un drop válido.")
+	if not drop_controller.obtener_item(0).is_empty():
+		errores.append("El drop válido no retiró toda la pila del inventario.")
+	if int(fake_world.ultimo_objeto.get("cantidad", 0)) != 4:
+		errores.append("El drop no transfirió la cantidad completa.")
+
+	drop_controller.free()
 	colocacion_controller.free()
 	fake_world.free()
 	controller.free()
