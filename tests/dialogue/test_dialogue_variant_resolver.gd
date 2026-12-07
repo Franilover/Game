@@ -29,6 +29,10 @@ class MockMissions:
 		return bool(requisito.get("permitido", false))
 
 
+func _rutina_prueba() -> Dictionary:
+	return {"clave": "rutina_test", "lineas": [{"texto": "Rutina contextual."}]}
+
+
 func _ready() -> void:
 	var errores: Array[String] = []
 	var relaciones := MockRelationships.new()
@@ -64,6 +68,16 @@ func _ready() -> void:
 	if str(seleccion.get("clave", "")) != "mision_alta":
 		errores.append("La variante de misión con mayor prioridad debe ganar.")
 
+	var datos_desempate := {
+		"variantes": [
+			{"clave": "zeta", "prioridad": 4, "requisito": {"permitido": true}, "lineas": [{"texto": "Zeta."}]},
+			{"clave": "alfa", "prioridad": 4, "requisito": {"permitido": true}, "lineas": [{"texto": "Alfa."}]}
+		]
+	}
+	seleccion = resolver.seleccionar(datos_desempate)
+	if str(seleccion.get("clave", "")) != "alfa":
+		errores.append("Los empates deben resolverse de forma estable por clave.")
+
 	var datos_condicionados := {
 		"variantes": [
 			{"clave": "principal", "lineas": [{"texto": "Saludo principal."}]},
@@ -91,6 +105,11 @@ func _ready() -> void:
 		errores.append("La primera conversación debe conservar la prioridad de la variante principal.")
 
 	relaciones.primera_vez = false
+	resolver.configurar(contexto, evaluador, Callable(self, "_rutina_prueba"))
+	seleccion = resolver.seleccionar({"variantes": "formato_no_valido"})
+	if str(seleccion.get("clave", "")) != "rutina_test":
+		errores.append("El fallback de rutina debe recibirse como proveedor explícito.")
+
 	var datos_sin_variantes := {"lineas": [{"texto": "Diálogo directo."}]}
 	seleccion = resolver.seleccionar(datos_sin_variantes)
 	if str(seleccion.get("lineas", [])[0].get("texto", "")) != "Diálogo directo.":
