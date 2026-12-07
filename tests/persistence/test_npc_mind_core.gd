@@ -345,6 +345,19 @@ func _run() -> void:
 	)
 	if dias_tras_mismo_dia != 38:
 		errores.append("El mismo día del mundo envejeció los hábitos más de una vez.")
+	mind.actualizar_dia_habitos("ivo", "110")
+	var estado_reanclado: Dictionary = mind.obtener_estado("ivo")
+	var habito_reanclado: Dictionary = estado_reanclado.get("habitos", {}).get("pasear|manana", {})
+	if (
+		int(habito_reanclado.get("dias_sin_practicar", 0)) != 38
+		or str(estado_reanclado.get("ultimo_dia_habitos", "")) != "110"
+	):
+		errores.append("Retroceder el calendario debe reanclar la fecha sin penalizar hábitos.")
+	mind.actualizar_dia_habitos("ivo", "111")
+	var estado_tras_reanclaje: Dictionary = mind.obtener_estado("ivo")
+	var habito_tras_reanclaje: Dictionary = estado_tras_reanclaje.get("habitos", {}).get("pasear|manana", {})
+	if int(habito_tras_reanclaje.get("dias_sin_practicar", 0)) != 39:
+		errores.append("El desgaste de hábitos no se reanudó tras reanclar el calendario.")
 
 	await get_tree().process_frame
 	var mind_habito_recargada := MindScript.new() as NPCMindService
