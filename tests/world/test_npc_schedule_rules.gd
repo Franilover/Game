@@ -24,6 +24,7 @@ func _ready() -> void:
 	_comprobar_calendario_comunitario(errores)
 	_comprobar_siguiente_rutina(errores)
 	_comprobar_tramo_intervalo_libre(errores)
+	_comprobar_orden_puestos_por_distancia(errores)
 	_comprobar_satisfaccion_y_eventos(errores)
 	_comprobar_reconsideracion_ocio(errores)
 	_comprobar_aprendizaje_actividad(errores)
@@ -744,3 +745,22 @@ func _comprobar_tramo_intervalo_libre(errores: Array[String]) -> void:
 		errores.append("Un intervalo libre que cruza el cambio de día debe conservar la clave del compromiso del día siguiente.")
 	if Rules.obtener_tramo_intervalo_libre(0, 10 * 60, 0) != -1:
 		errores.append("Sin próximo compromiso no debe inventarse una clave de intervalo.")
+
+
+func _comprobar_orden_puestos_por_distancia(errores: Array[String]) -> void:
+	var puestos: Array[Vector2] = [
+		Vector2(200.0, 0.0),
+		Vector2(20.0, 0.0),
+		Vector2(-20.0, 0.0),
+		Vector2(80.0, 0.0)
+	]
+	var orden := Rules.ordenar_indices_puestos_por_distancia(puestos, Vector2.ZERO, 0)
+	if orden.size() != puestos.size() or orden[0] != 1:
+		errores.append("El puesto más cercano debe probarse antes que los más lejanos.")
+	if orden.size() >= 3 and (orden[1] != 2 or orden[2] != 3):
+		errores.append("Las distancias crecientes deben ordenar los puestos de forma natural.")
+	var empate := Rules.ordenar_indices_puestos_por_distancia(puestos, Vector2.ZERO, 2)
+	if empate.size() >= 2 and empate[0] != 2:
+		errores.append("El desempate debe conservar el orden preferido del NPC.")
+	if not Rules.ordenar_indices_puestos_por_distancia([], Vector2.ZERO, 0).is_empty():
+		errores.append("Sin puestos disponibles, el orden debe quedar vacío.")
