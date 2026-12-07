@@ -54,6 +54,30 @@ static func actividad_cabe_en_intervalo(
 	return duracion_actividad + maxi(margen_transicion, 0) <= minutos_disponibles
 
 
+## Convierte una distancia de desplazamiento en minutos del reloj del mundo.
+## El factor de recorrido compensa aceleración, frenado y pequeñas esperas.
+static func estimar_minutos_viaje(
+	distancia_px: float,
+	velocidad_px_segundo: float,
+	minutos_por_dia: float,
+	multiplicador_tiempo: int = 1,
+	factor_recorrido: float = 1.25
+) -> int:
+	if distancia_px <= 0.0:
+		return 0
+	if velocidad_px_segundo <= 0.0 or minutos_por_dia <= 0.0 or multiplicador_tiempo <= 0:
+		return -1
+	var segundos_reales := (
+		distancia_px * maxf(factor_recorrido, 1.0)
+		/ velocidad_px_segundo
+	)
+	var minutos_mundo_por_segundo := (
+		1440.0 * float(multiplicador_tiempo)
+		/ (minutos_por_dia * 60.0)
+	)
+	return int(ceil(segundos_reales * minutos_mundo_por_segundo))
+
+
 ## Ordena puestos alcanzables por cercanía y conserva un desempate estable.
 ## El índice inicial rota el desempate, pero nunca hace caminar al NPC más lejos
 ## cuando existe otro puesto equivalente y más próximo.
