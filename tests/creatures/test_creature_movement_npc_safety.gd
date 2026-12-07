@@ -94,9 +94,14 @@ func _run() -> void:
 	npc_b.set_meta("rutina_destino_es_edificio", true)
 	npc_a.set_meta("rutina_edificio_objetivo", "panaderia")
 	npc_b.set_meta("rutina_edificio_objetivo", "panaderia")
+	npc_a.set_meta("rutina_destino_global", Vector2(200.0, 0.0))
+	npc_b.set_meta("rutina_destino_global", Vector2(200.0, 0.0))
 	var direccion_mismo_edificio := movimiento._direccion_evitar_superposicion_npcs(Vector2.RIGHT)
-	if direccion_mismo_edificio.distance_to(Vector2.RIGHT) > 0.01:
-		errores.append("NPC que van al mismo edificio siguen desviándose entre sí.")
+	var movimiento_mismo_edificio_b := movimiento_b._direccion_evitar_superposicion_npcs(Vector2.LEFT)
+	if direccion_mismo_edificio.length_squared() > 0.001:
+		errores.append("El NPC que está más lejos de la puerta no esperó su turno.")
+	if movimiento_mismo_edificio_b.distance_to(Vector2.LEFT) > 0.01:
+		errores.append("El NPC más próximo a la puerta no conservó el paso.")
 
 	# Un NPC atascado conserva un desvío estable; no cambia de lado
 	# repetidamente, lo que antes hacía vibrar el sprite sin avanzar.
