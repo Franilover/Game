@@ -633,9 +633,11 @@ func elegir_actividad(personaje_id: String, actividades: Array) -> Dictionary:
 		var clave := str(resultado.get("actividad", ""))
 		decision_evaluada.emit(id, clave, puntuacion)
 		var desempate := posmod(hash(id + "|" + str(numero_decision) + "|" + clave), 2147483647)
-		var supera_puntuacion := puntuacion > mejor_puntuacion + 0.0001
+		var diferencia_puntuacion := puntuacion - mejor_puntuacion
+		var supera_puntuacion := diferencia_puntuacion > 0.0001
 		var empate_estable := (
-			is_equal_approx(puntuacion, mejor_puntuacion)
+			not mejor.is_empty()
+			and absf(diferencia_puntuacion) <= 0.0001
 			and desempate > mejor_desempate
 		)
 		if supera_puntuacion or empate_estable:
