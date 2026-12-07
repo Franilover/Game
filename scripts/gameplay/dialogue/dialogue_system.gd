@@ -1031,7 +1031,7 @@ func _seleccionar_dialogo(datos: Dictionary) -> Dictionary:
 	_variant_resolver.configurar(
 		contexto_resolver,
 		_condition_evaluator,
-		Callable(self, "_crear_dialogo_rutina_contextual")
+		Callable(self, "crear_dialogo_rutina_contextual")
 	)
 	return _variant_resolver.seleccionar(datos)
 
@@ -1157,13 +1157,13 @@ func _seleccionar_variante_contextual(variantes: Array, personaje_id: String) ->
 
 
 func _crear_dialogo_rutina_en_transito() -> Dictionary:
-	return _crear_dialogo_rutina_contextual()
+	return crear_dialogo_rutina_contextual()
 
 
 ## Construye una respuesta desde el estado real que publica NPCScheduleSystem.
 ## El horario y la ubicación siguen siendo responsabilidad del sistema de rutinas;
 ## aquí sólo se adapta la conversación a ese estado.
-func _crear_dialogo_rutina_contextual() -> Dictionary:
+func crear_dialogo_rutina_contextual() -> Dictionary:
 	if not is_instance_valid(_fuente):
 		return {}
 
