@@ -751,14 +751,6 @@ func _obtener_ciclo_variante(variante: Dictionary) -> String:
 	return ""
 
 
-func _variante_ya_mostrada(variante: Dictionary, personaje_id: String) -> bool:
-	var clave := str(variante.get("clave", "")).strip_edges()
-	var ciclo := _obtener_ciclo_variante(variante)
-	if clave.is_empty() or ciclo.is_empty() or relationship_system == null:
-		return false
-	return relationship_system.variante_dialogo_ya_mostrada(personaje_id, clave, ciclo)
-
-
 func _marcar_variante_pendiente_mostrada() -> void:
 	if _variante_pendiente_mostrar.is_empty() or relationship_system == null:
 		return
@@ -1038,123 +1030,10 @@ func _seleccionar_dialogo(datos: Dictionary) -> Dictionary:
 
 ## Desempata variantes de igual prioridad favoreciendo la condición más concreta.
 ## Así el resultado no depende del orden en que Supabase entregue el JSON.
-func _obtener_especificidad_variante(variante: Dictionary) -> int:
-	var especificidad := 0
-	for campo in ["requisito", "requisito_contextual", "requisito_social"]:
-		var requisito_variant: Variant = variante.get(campo, {})
-		if requisito_variant is Dictionary:
-			especificidad += (requisito_variant as Dictionary).size()
-	return especificidad
-
-
 func _obtener_personaje_id_actual() -> String:
 	if not is_instance_valid(_fuente):
 		return ""
 	return _fuente.get_personaje_game_id().strip_edges()
-
-
-## Selecciona variantes del constructor visual aunque no tengan un requisito
-## contextual o social heredado. La prioridad y especificidad hacen el resultado
-## determinista, sin depender del orden del JSON recibido desde Supabase.
-func _seleccionar_variante_condicionada(variantes: Array, personaje_id: String) -> Dictionary:
-	var mejor: Dictionary = {}
-	var mejor_prioridad := -2147483648
-	var mejor_especificidad := -1
-	for variante_variant in variantes:
-		if not variante_variant is Dictionary:
-			continue
-		var variante := variante_variant as Dictionary
-		var condiciones_variant: Variant = variante.get("_condiciones", [])
-		if not condiciones_variant is Array or (condiciones_variant as Array).is_empty():
-			continue
-		if not _variante_cumple_condiciones(variante) or not _variante_tiene_lineas_validas(variante):
-			continue
-		if str(variante.get("clave", "")).strip_edges().to_lower() == "principal":
-			continue
-		if _variante_ya_mostrada(variante, personaje_id):
-			continue
-		var prioridad := int(variante.get("prioridad", 0))
-		var especificidad := _obtener_especificidad_variante(variante)
-		if (
-			mejor.is_empty()
-			or prioridad > mejor_prioridad
-			or (
-				prioridad == mejor_prioridad
-				and especificidad > mejor_especificidad
-			)
-			or (
-				prioridad == mejor_prioridad
-				and especificidad == mejor_especificidad
-				and str(variante.get("clave", "")) < str(mejor.get("clave", ""))
-			)
-		):
-			mejor = variante.duplicate(true)
-			mejor_prioridad = prioridad
-			mejor_especificidad = especificidad
-	return mejor
-
-
-## Selecciona variantes condicionadas por el calendario del mundo.
-## Una variante contextual puede combinar estación/día con requisitos sociales.
-func _seleccionar_variante_contextual(variantes: Array, personaje_id: String) -> Dictionary:
-	var social: RelationshipSystemService = relationship_system
-	if social == null or not social.has_method("obtener_contexto_temporal"):
-		return {}
-
-	var contexto_variant: Variant = social.call("obtener_contexto_temporal")
-	if not contexto_variant is Dictionary:
-		return {}
-	var contexto := contexto_variant as Dictionary
-	if not bool(contexto.get("calendario_cargado", false)):
-		return {}
-
-	var relacion := social.obtener_relacion(personaje_id)
-	var mejor: Dictionary = {}
-	var mejor_prioridad := -2147483648
-	var mejor_especificidad := -1
-
-	for variante_variant in variantes:
-		if not variante_variant is Dictionary:
-			continue
-		var variante := variante_variant as Dictionary
-		if not _variante_cumple_condiciones(variante) or not _variante_tiene_lineas_validas(variante):
-			continue
-		var requisito_contextual_variant: Variant = variante.get("requisito_contextual", {})
-		if not requisito_contextual_variant is Dictionary:
-			continue
-		var requisito_contextual := requisito_contextual_variant as Dictionary
-		if requisito_contextual.is_empty() or not _cumple_requisito_contextual(requisito_contextual, contexto):
-			continue
-		if _variante_ya_mostrada(variante, personaje_id):
-			continue
-
-		var requisito_social_variant: Variant = variante_variant.get("requisito_social", {})
-		if requisito_social_variant is Dictionary:
-			var requisito_social := requisito_social_variant as Dictionary
-			if not requisito_social.is_empty() and not _cumple_requisito_social_contextual(requisito_social, relacion):
-				continue
-
-		var prioridad := int(variante.get("prioridad", 0))
-		var especificidad := _obtener_especificidad_variante(variante)
-		if (
-			mejor.is_empty()
-			or prioridad > mejor_prioridad
-			or (
-				prioridad == mejor_prioridad
-				and (
-					especificidad > mejor_especificidad
-					or (
-						especificidad == mejor_especificidad
-						and str(variante.get("clave", "")) < str(mejor.get("clave", ""))
-					)
-				)
-			)
-		):
-			mejor = variante.duplicate(true)
-			mejor_prioridad = prioridad
-			mejor_especificidad = especificidad
-
-	return mejor
 
 
 func _crear_dialogo_rutina_en_transito() -> Dictionary:
@@ -1623,59 +1502,6 @@ func _obtener_texto_rutina_personaje(
 	return ("Estoy en %s con %s. ¿Necesitabas algo?" if not amable else "Voy por %s mientras me ocupo de %s. ¿Qué pasa?") % [destino, verbo]
 
 
-## Evalúa las condiciones del constructor de diálogos.
-## _condiciones es la fuente de verdad cuando existe; los requisitos antiguos
-## siguen funcionando para los registros que todavía no usan el constructor.
-func _variante_cumple_condiciones(variante: Dictionary) -> bool:
-	var condiciones_variant: Variant = variante.get("_condiciones", [])
-	if condiciones_variant is Array and not (condiciones_variant as Array).is_empty():
-		return _evaluar_lista_condiciones_dialogo(
-			condiciones_variant as Array,
-			str(variante.get("_operador_logico", "AND"))
-		)
-
-	var requisito_variant: Variant = variante.get("requisito", {})
-	if requisito_variant is Dictionary and not (requisito_variant as Dictionary).is_empty():
-		if mission_manager == null or not mission_manager.cumple_requisito_dialogo(requisito_variant as Dictionary):
-			return false
-
-	var personaje_id := _obtener_personaje_id_actual()
-	var relacion: Dictionary = relationship_system.obtener_relacion(personaje_id) if relationship_system != null and not personaje_id.is_empty() else {}
-	var requisito_social_variant: Variant = variante.get("requisito_social", {})
-	if requisito_social_variant is Dictionary and not (requisito_social_variant as Dictionary).is_empty():
-		if not _cumple_requisito_social_contextual(requisito_social_variant as Dictionary, relacion):
-			return false
-
-	var requisito_contextual_variant: Variant = variante.get("requisito_contextual", {})
-	if requisito_contextual_variant is Dictionary and not (requisito_contextual_variant as Dictionary).is_empty():
-		var contexto := _obtener_contexto_condiciones_dialogo()
-		if contexto.is_empty() or not _cumple_requisito_contextual(requisito_contextual_variant as Dictionary, contexto):
-			return false
-	return true
-
-
-func _variante_tiene_lineas_validas(variante: Dictionary) -> bool:
-	var lineas_variant: Variant = variante.get("lineas", variante.get("lines", []))
-	if not lineas_variant is Array:
-		return not str(variante.get("texto", variante.get("text", ""))).strip_edges().is_empty()
-	for linea_variant in lineas_variant as Array:
-		if linea_variant is String:
-			if not str(linea_variant).strip_edges().is_empty():
-				return true
-			continue
-		if not linea_variant is Dictionary:
-			continue
-		var linea := linea_variant as Dictionary
-		if str(linea.get("texto", linea.get("text", ""))).strip_edges().is_empty():
-			continue
-		var condiciones_variant: Variant = linea.get("_condiciones", [])
-		if not condiciones_variant is Array or (condiciones_variant as Array).is_empty():
-			return true
-		if _evaluar_lista_condiciones_dialogo(condiciones_variant as Array, str(linea.get("_operador_logico", "AND"))):
-			return true
-	return false
-
-
 func _obtener_evaluador_condiciones() -> DialogueConditionEvaluator:
 	if _condition_evaluator == null:
 		_condition_evaluator = DIALOGUE_CONDITION_EVALUATOR.new()
@@ -1714,9 +1540,6 @@ func _comparar_condicion_dialogo(actual: float, operador: String, esperado: floa
 			return not is_equal_approx(actual, esperado)
 		_:
 			return false
-
-func _cumple_requisito_contextual(requisito: Dictionary, contexto: Dictionary) -> bool:
-	return _obtener_evaluador_condiciones().cumple_requisito_contextual(requisito, contexto)
 
 func _cumple_requisito_social_contextual(requisito: Dictionary, relacion: Dictionary) -> bool:
 	return _obtener_evaluador_condiciones().cumple_requisito_social(requisito, relacion)
