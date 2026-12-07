@@ -19,6 +19,8 @@ func ejecutar(
 			return _ejecutar_evento_social(accion, fuente, relaciones, crear_mensaje_social)
 		"aceptar_mision":
 			return _ejecutar_aceptar_mision(accion, fuente, misiones)
+		"rechazar_mision":
+			return _ejecutar_rechazar_mision(accion, fuente, misiones)
 		"seguir_jugador":
 			return _ejecutar_seguimiento(fuente, jugador)
 	return _resultado(false, true)
@@ -80,6 +82,23 @@ func _ejecutar_aceptar_mision(accion: Dictionary, fuente: Object, misiones: Obje
 		if mision_variant is Dictionary:
 			nombre_mision = str(mision_variant.get("nombre", clave))
 	return _resultado(true, true, "Misión aceptada: " + nombre_mision)
+
+
+func _ejecutar_rechazar_mision(accion: Dictionary, fuente: Object, misiones: Object) -> Dictionary:
+	var clave := str(accion.get("mision_clave", "")).strip_edges()
+	if clave.is_empty() or not _objeto_valido(misiones) or not misiones.has_method("rechazar_mision"):
+		return _resultado(false, true)
+	var personaje_id := ""
+	if _objeto_valido(fuente) and fuente.has_method("get_personaje_game_id"):
+		personaje_id = str(fuente.call("get_personaje_game_id")).strip_edges()
+	if not bool(misiones.call("rechazar_mision", clave, personaje_id)):
+		return _resultado(false, true)
+	var nombre_mision := clave
+	if misiones.has_method("buscar_mision_por_clave"):
+		var mision_variant: Variant = misiones.call("buscar_mision_por_clave", clave)
+		if mision_variant is Dictionary:
+			nombre_mision = str(mision_variant.get("nombre", clave))
+	return _resultado(true, true, "Has rechazado el encargo: " + nombre_mision)
 
 
 func _ejecutar_seguimiento(fuente: Object, jugador: Object) -> Dictionary:
