@@ -1197,16 +1197,20 @@ func consumir_durabilidad_equipo(clave: String = "torso") -> bool:
 
 
 func _buscar_indice_objeto(objeto: Dictionary) -> int:
-	var id := str(objeto.get("id", objeto.get("item_id", ""))).strip_edges()
+	var id := str(objeto.get("id", "")).strip_edges()
+	if id.is_empty():
+		id = str(objeto.get("item_id", "")).strip_edges()
 	for i in range(items.size()):
 		if items[i].is_empty():
 			continue
-		var item_id := str(items[i].get("id", items[i].get("item_id", ""))).strip_edges()
+		var item_id := str(items[i].get("id", "")).strip_edges()
+		if item_id.is_empty():
+			item_id = str(items[i].get("item_id", "")).strip_edges()
 		if not id.is_empty():
 			if id == item_id:
 				return i
 			continue
-		# Solo recurrir al nombre cuando ambos objetos carecen de ID.
+		# Solo recurrir al nombre cuando ambos objetos carecen de identidad.
 		if item_id.is_empty() and str(items[i].get("nombre", "")) == str(objeto.get("nombre", "")):
 			return i
 	return -1
