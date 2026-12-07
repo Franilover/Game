@@ -2915,7 +2915,7 @@ func _agregar_opciones_conocimiento_npc(opciones: Array[Dictionary], personaje_i
 				break
 		if ya_existe:
 			continue
-		var fuente := str(conocimiento.get("transmitido_por", conocimiento.get("fuente", ""))).strip_edges()
+		var fuente := str(conocimiento.get("transmitido_por_nombre", conocimiento.get("transmitido_por", conocimiento.get("fuente", "")))).strip_edges()
 		var respuesta := ""
 		if fuente == "viajeros":
 			respuesta = "Escuché este relato de unos viajeros. "
