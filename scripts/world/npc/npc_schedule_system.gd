@@ -3084,11 +3084,7 @@ func _aplicar_variacion_tiempo_libre(
 			var reglas_sociales: Dictionary = _relationship_system.obtener_reglas_sociales()
 			if reglas_sociales.has(personaje_id):
 				var personalidad: Dictionary = _relationship_system.obtener_personalidad(personaje_id)
-				var rasgos: Dictionary = {}
-				for rasgo in ["sociabilidad", "curiosidad", "prudencia", "generosidad", "agresividad"]:
-					if personalidad.has(rasgo):
-						rasgos[rasgo] = float(personalidad[rasgo])
-				perfil["rasgos"] = rasgos
+				perfil["rasgos"] = obtener_rasgos_personalidad(personalidad)
 		mind.call("registrar_personaje", personaje_id, perfil)
 
 		# La experiencia del tramo anterior modifica las próximas elecciones.
@@ -3312,6 +3308,24 @@ static func calcular_minuto_absoluto_mundo(
 	return dia_absoluto * minutos_por_dia + clampi(minuto, 0, minutos_por_dia - 1)
 
 
+## Conserva únicamente los rasgos reconocidos por NPCMind.
+## No inventa valores para rasgos que el perfil canónico todavía no define.
+static func obtener_rasgos_personalidad(personalidad: Dictionary) -> Dictionary:
+	var rasgos: Dictionary = {}
+	for rasgo in [
+		"sociabilidad",
+		"curiosidad",
+		"prudencia",
+		"generosidad",
+		"agresividad",
+		"independencia",
+		"disciplina"
+	]:
+		if personalidad.has(rasgo):
+			rasgos[rasgo] = float(personalidad[rasgo])
+	return rasgos
+
+
 func _actualizar_mente_npc(npc: Creature, minutos: int, tiempo: Dictionary) -> void:
 	var mind := get_node_or_null("/root/NPCMind")
 	if not is_instance_valid(mind) or not mind.has_method("procesar_intervalo"):
@@ -3325,11 +3339,7 @@ func _actualizar_mente_npc(npc: Creature, minutos: int, tiempo: Dictionary) -> v
 	var personalidad: Dictionary = {}
 	if is_instance_valid(_relationship_system) and _relationship_system.has_method("obtener_personalidad"):
 		personalidad = _relationship_system.obtener_personalidad(personaje_id)
-	var rasgos: Dictionary = {}
-	for rasgo in ["sociabilidad", "curiosidad", "prudencia", "generosidad", "agresividad", "independencia", "disciplina"]:
-		if personalidad.has(rasgo):
-			rasgos[rasgo] = float(personalidad[rasgo])
-	mind.call("registrar_personaje", personaje_id, {"rasgos": rasgos})
+	mind.call("registrar_personaje", personaje_id, {"rasgos": obtener_rasgos_personalidad(personalidad)})
 
 	var dias_por_anio := int(_world_atmosphere.get("dias_por_anio")) if is_instance_valid(_world_atmosphere) else 0
 	var minutos_por_dia := maxi(1, roundi(float(tiempo.get("horas_por_dia", 24.0)) * 60.0))
