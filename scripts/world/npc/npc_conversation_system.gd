@@ -871,6 +871,7 @@ func _al_mision_aceptada(mision: Dictionary) -> void:
 	var misiones: Dictionary = misiones_variant.duplicate(true) if misiones_variant is Dictionary else {}
 	misiones[mision_id] = {
 		"personaje_id": personaje_id,
+		"mision_id": mision_id,
 		"nombre": str(mision.get("nombre", "el encargo")),
 		"dia_aceptacion": int(tiempo.get("dia", 1)),
 		"anio_aceptacion": int(tiempo.get("anio", 0)),
@@ -938,7 +939,7 @@ func _actualizar_iniciativas(
 		var distancia := jugador.global_position.distance_to(npc.global_position)
 		if distancia > DISTANCIA_BUSQUEDA_INICIATIVA or _esta_en_enfriamiento_acercamiento(npc.get_personaje_game_id()):
 			continue
-		var datos_dialogo := _crear_dialogo_seguimiento_mision(npc, registro, estado == "completada" or estado == "reclamada")
+		var datos_dialogo := _crear_dialogo_seguimiento_mision(npc, mision_id, registro, estado == "completada" or estado == "reclamada")
 		if _intentar_iniciativa_o_acercamiento(npc, jugador, dialogo, datos_dialogo, "mision", mision_id, registro, tiempo):
 			return true
 
@@ -1176,7 +1177,12 @@ func _dias_entre_claves(clave: String, tiempo: Dictionary) -> int:
 	return _dias_transcurridos(int(partes[0]), int(partes[1]), int(tiempo.get("anio", 0)), int(tiempo.get("dia", 1)))
 
 
-func _crear_dialogo_seguimiento_mision(npc: Creature, registro: Dictionary, completada: bool) -> Dictionary:
+func _crear_dialogo_seguimiento_mision(
+	npc: Creature,
+	mision_id: String,
+	registro: Dictionary,
+	completada: bool
+) -> Dictionary:
 	var nombre := npc.get_nombre_visual()
 	var mision := str(registro.get("nombre", "el encargo"))
 	var pregunta := "¿Cómo te ha ido con " + mision + "? No quería estar preguntándote a cada rato, pero me acordé del encargo."
@@ -1200,7 +1206,8 @@ func _crear_dialogo_seguimiento_mision(npc: Creature, registro: Dictionary, comp
 		"clave": "iniciativa_mision_" + str(registro.get("personaje_id", "")) + "_" + str(registro.get("dia_aceptacion", 0)),
 		"lineas": [{"hablante": nombre, "texto": pregunta}],
 		"respuestas": respuestas,
-		"_iniciativa_npc": true
+		"_iniciativa_npc": true,
+		"_mision_id": mision_id
 	}
 
 
