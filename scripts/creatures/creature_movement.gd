@@ -264,9 +264,24 @@ func _direccion_evitar_superposicion_npcs(direccion: Vector2) -> Vector2:
 		var otro := nodo as Creature
 		if not otro.is_alive or otro.get_parent() != npc_actual.get_parent():
 			continue
-		# Quienes van al mismo edificio pueden cruzarse por el umbral.
-		# La evitación lateral entre ellos los hacía empujarse fuera de la puerta.
+		# Quienes van al mismo edificio comparten el acceso, pero no deben
+		# llegar simultáneamente al mismo punto y solaparse en el umbral.
+		# El NPC más próximo a la puerta conserva el paso; el otro espera.
 		if _comparten_entrada_destino(npc_actual, otro):
+			if not otro.visible or bool(otro.get_meta("rutina_en_edificio", false)):
+				continue
+			var destino_actual_variant: Variant = npc_actual.get_meta("rutina_destino_global", null)
+			var destino_otro_variant: Variant = otro.get_meta("rutina_destino_global", null)
+			if destino_actual_variant is Vector2 and destino_otro_variant is Vector2:
+				var distancia_actual_puerta := npc_actual.global_position.distance_squared_to(destino_actual_variant)
+				var distancia_otro_puerta := otro.global_position.distance_squared_to(destino_otro_variant)
+				if distancia_otro_puerta + 144.0 < distancia_actual_puerta:
+					return Vector2.ZERO
+				if distancia_actual_puerta + 144.0 < distancia_otro_puerta:
+					continue
+			# Si están prácticamente a la misma distancia, desempatar por ID.
+			if npc_actual_id > otro.get_instance_id():
+				return Vector2.ZERO
 			continue
 
 		var diferencia := npc_actual.global_position - otro.global_position
