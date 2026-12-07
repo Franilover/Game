@@ -2,7 +2,7 @@ extends Node
 
 const NavigationScript = preload("res://scripts/world/npc/npc_navigation_system.gd")
 
-var _malla_construida := false
+var _reconstrucciones := 0
 
 
 func _ready() -> void:
@@ -24,10 +24,10 @@ func _run() -> void:
 		errores.append("La navegación no debe estar lista antes de construir la malla.")
 
 	var limite := get_tree().create_timer(10.0)
-	while not _malla_construida and limite.time_left > 0.0:
+	while _reconstrucciones < 1 and limite.time_left > 0.0:
 		await get_tree().process_frame
 
-	if not _malla_construida or not navegacion.esta_lista():
+	if _reconstrucciones < 1 or not navegacion.esta_lista():
 		errores.append("La malla de Torres no terminó de construirse.")
 	elif Engine.get_process_frames() - frames_inicio < 2:
 		errores.append("La construcción de la malla no distribuyó sus consultas entre varios frames.")
@@ -39,6 +39,36 @@ func _run() -> void:
 			errores.append("La navegación no encontró una ruta entre dos puntos libres.")
 		elif ruta[-1].distance_to(destino) > 0.1:
 			errores.append("La ruta terminó en una celda cercana en vez del destino físico exacto.")
+
+	# Simula una puerta/obstáculo que aparece y luego se abre. La firma de
+	# colisiones debe invalidar la malla en ambos cambios, sin sondear AStar
+	# desde la rutina de cada NPC.
+	var puerta := StaticBody2D.new()
+	puerta.name = "PuertaDinamicaTest"
+	var forma_puerta := CollisionShape2D.new()
+	var rectangulo_puerta := RectangleShape2D.new()
+	rectangulo_puerta.size = Vector2(32.0, 32.0)
+	forma_puerta.shape = rectangulo_puerta
+	puerta.add_child(forma_puerta)
+	zona.add_child(puerta)
+	for _i in range(3):
+		navegacion.actualizar(zona, 0.5)
+		await get_tree().process_frame
+	var limite_puerta := get_tree().create_timer(10.0)
+	while _reconstrucciones < 2 and limite_puerta.time_left > 0.0:
+		await get_tree().process_frame
+	if _reconstrucciones < 2 or not navegacion.esta_lista():
+		errores.append("Añadir una colisión de puerta debe reconstruir la malla y habilitar una nueva navegación.")
+
+	forma_puerta.set_deferred("disabled", true)
+	for _i in range(3):
+		navegacion.actualizar(zona, 0.5)
+		await get_tree().process_frame
+	var limite_apertura := get_tree().create_timer(10.0)
+	while _reconstrucciones < 3 and limite_apertura.time_left > 0.0:
+		await get_tree().process_frame
+	if _reconstrucciones < 3 or not navegacion.esta_lista():
+		errores.append("Abrir la puerta debe detectar el cambio de colisión y reconstruir la malla.")
 			
 	navegacion.invalidar()
 	if navegacion.esta_lista():
@@ -54,4 +84,4 @@ func _run() -> void:
 
 
 func _al_construir_malla() -> void:
-	_malla_construida = true
+	_reconstrucciones += 1
