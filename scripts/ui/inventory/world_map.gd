@@ -367,45 +367,64 @@ func _dibujar_terreno_tilemaps(mapa_rect: Rect2, limites: Rect2) -> void:
 	if not is_instance_valid(_zona_fija):
 		return
 
-	# El terreno real de Torres vive en TileMapDual. Sus DisplayLayer son
-	# TileMapLayer normales, por lo que podemos leer sus celdas sin duplicar
-	# ni modificar el sistema de terreno del mundo.
+	# Dibujar las texturas compuestas que ya genera TileMapDual. No se
+	# reconstruye el terreno ni se sustituye por bloques de color: se leen
+	# sus DisplayLayer y se copian las regiones exactas de sus atlas.
 	var capas: Array[Node] = _zona_fija.find_children("*", "TileMapLayer", true, false)
 	_ordenar_capas_terreno_mapa(capas)
+	var escala_mapa := Vector2(
+		mapa_rect.size.x / maxf(limites.size.x, 0.001),
+		mapa_rect.size.y / maxf(limites.size.y, 0.001)
+	)
 	for nodo_capa: Node in capas:
 		var capa := nodo_capa as TileMapLayer
-		if capa == null or capa.tile_set == null:
+		if capa == null or capa.tile_set == null or capa is TileMapDual:
 			continue
-		var color_terreno := _obtener_color_capa_terreno(capa)
-		var tamano_tile := Vector2(capa.tile_set.tile_size)
-		if tamano_tile.x <= 0.0 or tamano_tile.y <= 0.0:
-			tamano_tile = Vector2(32.0, 32.0)
-		var tamano_mapa := Vector2(
-			tamano_tile.x * mapa_rect.size.x / limites.size.x,
-			tamano_tile.y * mapa_rect.size.y / limites.size.y
-		)
 		for celda: Vector2i in capa.get_used_cells():
 			var centro_global: Vector2 = capa.to_global(capa.map_to_local(celda))
 			var centro_local: Vector2 = _zona_fija.to_local(centro_global)
-			var centro_mapa: Vector2 = _punto_a_mapa(centro_local, mapa_rect, limites)
-			var rect_celda := Rect2(centro_mapa - tamano_mapa * 0.5, tamano_mapa + Vector2(0.35, 0.35))
-			_dibujar_celda_terreno_mapa(rect_celda, color_terreno)
+			if not limites.has_point(centro_local):
+				continue
+			var datos_celda := _obtener_datos_textura_celda(capa, celda)
+			if datos_celda.is_empty():
+				continue
+			var textura := datos_celda.get("texture") as Texture2D
+			var region: Rect2 = datos_celda.get("region", Rect2())
+			if textura == null or region.size.x <= 0.0 or region.size.y <= 0.0:
+				continue
+			var tamano_destino := region.size * escala_mapa
+			var origen_textura: Vector2 = datos_celda.get("texture_origin", Vector2.ZERO)
+			var centro_mapa := _punto_a_mapa(centro_local, mapa_rect, limites)
+			var rect_destino := Rect2(
+				centro_mapa - tamano_destino * 0.5 + origen_textura * escala_mapa,
+				tamano_destino
+			)
+			draw_texture_rect_region(textura, rect_destino, region)
 
 
-func _dibujar_celda_terreno_mapa(rect_celda: Rect2, color_terreno: Color) -> void:
-	draw_rect(rect_celda, color_terreno, true)
-	# En niveles de zoom amplios se añade un bisel de un píxel; a escala
-	# pequeña se omite para no convertir el mapa en una cuadrícula ruidosa.
-	if rect_celda.size.x < 6.0 or rect_celda.size.y < 6.0:
-		return
-	var borde_superior := Rect2(rect_celda.position, Vector2(rect_celda.size.x, 0.7))
-	var borde_izquierdo := Rect2(rect_celda.position, Vector2(0.7, rect_celda.size.y))
-	var borde_inferior := Rect2(Vector2(rect_celda.position.x, rect_celda.end.y - 0.7), Vector2(rect_celda.size.x, 0.7))
-	var borde_derecho := Rect2(Vector2(rect_celda.end.x - 0.7, rect_celda.position.y), Vector2(0.7, rect_celda.size.y))
-	draw_rect(borde_superior, color_terreno.lightened(0.10), true)
-	draw_rect(borde_izquierdo, color_terreno.lightened(0.06), true)
-	draw_rect(borde_inferior, color_terreno.darkened(0.12), true)
-	draw_rect(borde_derecho, color_terreno.darkened(0.08), true)
+func _obtener_datos_textura_celda(capa: TileMapLayer, celda: Vector2i) -> Dictionary:
+	if capa == null or capa.tile_set == null:
+		return {}
+	var source_id := capa.get_cell_source_id(celda)
+	if source_id < 0:
+		return {}
+	var fuente := capa.tile_set.get_source(source_id) as TileSetAtlasSource
+	if fuente == null:
+		return {}
+	var atlas_coords := capa.get_cell_atlas_coords(celda)
+	if not fuente.has_tile(atlas_coords):
+		return {}
+	var textura := fuente.texture
+	var region := fuente.get_tile_texture_region(atlas_coords)
+	if textura == null or region.size.x <= 0.0 or region.size.y <= 0.0:
+		return {}
+	var tile_data := fuente.get_tile_data(atlas_coords, capa.get_cell_alternative_tile(celda))
+	var origen_textura := tile_data.texture_origin if tile_data != null else Vector2.ZERO
+	return {
+		"texture": textura,
+		"region": region,
+		"texture_origin": origen_textura,
+	}
 
 
 func _ordenar_capas_terreno_mapa(capas: Array[Node]) -> void:
@@ -499,16 +518,8 @@ func _dibujar_sprites_mapa(mapa_rect: Rect2, limites: Rect2) -> void:
 		# mundo. Ajustar dentro del rectángulo conserva la proporción del sprite.
 		var proporcion_sprite := tamano_sprite.x / maxf(tamano_sprite.y, 0.001)
 		var rect_sprite := _rect_ajustado_a_proporcion(centro_mapa, tamano_mapa, proporcion_sprite)
-		# Un borde cartográfico oscuro común separa las ilustraciones del terreno
-		# y reduce la sensación de mezclar sprites sin relación entre sí.
-		var usar_marco := rect_sprite.size.x >= 4.0 and rect_sprite.size.y >= 4.0
-		if usar_marco:
-			var sombra := Rect2(rect_sprite.position + Vector2(0.6, 1.0), rect_sprite.size).grow(0.7)
-			draw_rect(sombra, Color("#1b150e", 0.42), true)
-			draw_rect(rect_sprite.grow(0.55), Color("#302719", 0.82), true)
+		# Mantener el sprite original sin placas, fondos ni marcos añadidos.
 		draw_texture_rect(sprite.texture, rect_sprite, false)
-		if usar_marco:
-			draw_rect(rect_sprite.grow(0.35), Color("#a58a5d", 0.42), false, 0.65)
 
 
 func _rect_ajustado_a_proporcion(centro: Vector2, tamano_maximo: Vector2, proporcion: float) -> Rect2:
@@ -559,9 +570,6 @@ func _dibujar_marcadores_aldeanos(mapa_rect: Rect2, limites: Rect2) -> void:
 		var punto := _punto_a_mapa(posicion_local, mapa_rect, limites)
 		var textura := _obtener_textura_mapa_npc(aldeano)
 		if textura == null:
-			# Respaldo para NPC que todavía no tengan un sprite asignado.
-			draw_circle(punto, 3.0, Color("#21170e"))
-			draw_circle(punto, 2.0, Color("#e5bd69"))
 			continue
 
 		# El tamaño es deliberadamente pequeño y uniforme para que los sprites
@@ -572,12 +580,7 @@ func _dibujar_marcadores_aldeanos(mapa_rect: Rect2, limites: Rect2) -> void:
 		var escala := minf(8.0 / proporcion.x, 10.0 / proporcion.y)
 		var tamano := proporcion * escala
 		var rect_sprite := Rect2(punto - tamano * 0.5, tamano)
-		# Marco oscuro y sombra fina para que cada retrato se distinga sobre
-		# caminos, vegetación y tejados sin reemplazar su apariencia original.
-		var rect_marco := rect_sprite.grow(1.0)
-		draw_rect(Rect2(rect_marco.position + Vector2(0.5, 1.0), rect_marco.size), Color("#1b150e", 0.7), true)
-		draw_rect(rect_marco, Color("#302719"), true)
-		draw_rect(rect_marco, Color("#b79a66", 0.9), false, 0.7)
+		# Mostrar la piel real del habitante directamente sobre el mapa.
 		draw_texture_rect(textura, rect_sprite, false)
 
 
