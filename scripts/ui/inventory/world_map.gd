@@ -23,6 +23,7 @@ var _tiempo_marcadores := 0.0
 var _centro_mapa_fijo := Vector2.ZERO
 var _zoom_mapa_fijo := 1.0
 var _arrastrando_mapa := false
+var _boton_arrastre_mapa: MouseButton = MOUSE_BUTTON_MIDDLE
 var _ultima_posicion_mouse := Vector2.ZERO
 var _touch_pan_index: int = -1
 var _ultima_posicion_touch := Vector2.ZERO
@@ -176,20 +177,24 @@ func _gui_input(event: InputEvent) -> void:
 			return
 	if event is InputEventMouseButton:
 		var boton := event as InputEventMouseButton
-		if boton.button_index == MOUSE_BUTTON_MIDDLE:
+		if boton.button_index == MOUSE_BUTTON_MIDDLE or (boton.button_index == MOUSE_BUTTON_LEFT and _es_mapa_zona_fija()):
+			_boton_arrastre_mapa = boton.button_index
 			_arrastrando_mapa = boton.pressed
 			_ultima_posicion_mouse = boton.position
-			accept_event()
+			if boton.button_index == MOUSE_BUTTON_MIDDLE or boton.pressed:
+				accept_event()
 			return
 		if boton.pressed and (boton.button_index == MOUSE_BUTTON_WHEEL_UP or boton.button_index == MOUSE_BUTTON_WHEEL_DOWN):
 			var factor := 1.15 if boton.button_index == MOUSE_BUTTON_WHEEL_UP else 1.0 / 1.15
-			_aplicar_zoom(factor)
+			_aplicar_zoom(factor, boton.position)
 			accept_event()
 			queue_redraw()
 			return
 	elif event is InputEventMouseMotion and _arrastrando_mapa:
 		var movimiento := event as InputEventMouseMotion
 		var mapa_rect := Rect2(Vector2.ZERO, size)
+		if mapa_rect.size.x <= 0.0 or mapa_rect.size.y <= 0.0:
+			return
 		var limites_vista := _obtener_limites_vista(mapa_rect)
 		_centro_mapa_fijo -= Vector2(
 			movimiento.relative.x * limites_vista.size.x / mapa_rect.size.x,
@@ -209,10 +214,23 @@ func _gui_input(event: InputEvent) -> void:
 			accept_event()
 
 
-func _aplicar_zoom(factor: float) -> void:
+func _aplicar_zoom(factor: float, punto_ancla: Vector2 = Vector2(-1.0, -1.0)) -> void:
 	if _es_mapa_zona_fija():
-		_zoom_mapa_fijo = clampf(_zoom_mapa_fijo * factor, 1.0, 5.0)
-		_limitar_centro_mapa()
+		var mapa_rect := Rect2(Vector2.ZERO, size)
+		if mapa_rect.size.x > 0.0 and mapa_rect.size.y > 0.0:
+			var limites_antes := _obtener_limites_vista(mapa_rect)
+			var ancla := mapa_rect.get_center()
+			if mapa_rect.has_point(punto_ancla):
+				ancla = punto_ancla
+			var proporcion := Vector2(
+				(ancla.x - mapa_rect.position.x) / mapa_rect.size.x,
+				(ancla.y - mapa_rect.position.y) / mapa_rect.size.y
+			)
+			var punto_mundo := limites_antes.position + proporcion * limites_antes.size
+			_zoom_mapa_fijo = clampf(_zoom_mapa_fijo * factor, 1.0, 5.0)
+			var limites_despues := _obtener_limites_vista(mapa_rect)
+			_centro_mapa_fijo = punto_mundo - (proporcion - Vector2(0.5, 0.5)) * limites_despues.size
+			_limitar_centro_mapa()
 	else:
 		_zoom = clampf(_zoom * factor, MAP_TILE_PIXELS_MIN / MAP_TILE_PIXELS_BASE, MAP_TILE_PIXELS_MAX / MAP_TILE_PIXELS_BASE)
 	queue_redraw()
@@ -377,7 +395,7 @@ func _dibujar_terreno_tilemaps(mapa_rect: Rect2, limites: Rect2) -> void:
 				centro_mapa - tamano_destino * 0.5 + origen_textura * escala_mapa,
 				tamano_destino
 			)
-			draw_texture_rect_region(textura, rect_destino, region)
+			draw_texture_rect_region(textura, _ajustar_rect_pixel_art(rect_destino), region)
 
 
 func _obtener_datos_textura_celda(capa: TileMapLayer, celda: Vector2i) -> Dictionary:
@@ -470,7 +488,13 @@ func _dibujar_sprites_mapa(mapa_rect: Rect2, limites: Rect2) -> void:
 		var proporcion_sprite := tamano_sprite.x / maxf(tamano_sprite.y, 0.001)
 		var rect_sprite := _rect_ajustado_a_proporcion(centro_mapa, tamano_mapa, proporcion_sprite)
 		# Mantener el sprite original sin placas, fondos ni marcos añadidos.
-		draw_texture_rect(sprite.texture, rect_sprite, false)
+		draw_texture_rect(sprite.texture, _ajustar_rect_pixel_art(rect_sprite), false)
+
+
+func _ajustar_rect_pixel_art(rect: Rect2) -> Rect2:
+	var posicion := Vector2(roundf(rect.position.x), roundf(rect.position.y))
+	var tamano := Vector2(maxf(roundf(rect.size.x), 1.0), maxf(roundf(rect.size.y), 1.0))
+	return Rect2(posicion, tamano)
 
 
 func _rect_ajustado_a_proporcion(centro: Vector2, tamano_maximo: Vector2, proporcion: float) -> Rect2:
