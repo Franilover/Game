@@ -142,12 +142,16 @@ func _probar_durabilidad_en_mano_correcta(errores: Array[String]) -> void:
 		"durabilidad_actual": 3,
 		"propiedades_game": {"durabilidad": 3}
 	}
-	items[0] = herramienta.duplicate(true)
-	items[12] = herramienta.duplicate(true)
+	items[2] = herramienta.duplicate(true)
+	items[14] = herramienta.duplicate(true)
 	inventario.configurar_items(items)
 	combate.inventory = inventario
+	if not inventario.seleccionar_slot_mano("izquierda", 2):
+		errores.append("No se pudo seleccionar el espacio 3 de la mano izquierda.")
+	if not inventario.seleccionar_slot_mano("derecha", 2):
+		errores.append("No se pudo seleccionar el espacio 3 de la mano derecha.")
 
-	# La acción primaria toma la mano izquierda.
+	# La acción primaria toma el objeto del espacio elegido en la mano izquierda.
 	combate._accion_en_mano_derecha = false
 	combate._consumir_durabilidad_herramienta()
 	var izquierda := inventario.obtener_objeto_mano_activa("izquierda")
