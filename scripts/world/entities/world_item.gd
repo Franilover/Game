@@ -172,7 +172,10 @@ func interact(persona: Node) -> void:
 	
 	if not datos.has("cantidad"):
 		datos["cantidad"] = 1
-	
+
+	# La interacción puede llegar más de una vez antes de que queue_free()
+	# retire este nodo al final del frame. Reservar la recogida evita duplicados.
+	_recogida_en_curso = true
 	if inventario.agregar_objeto(datos):
 		_registrar_recoleccion_expedicion()
 		var item_id := _obtener_item_id(datos)
@@ -180,6 +183,9 @@ func interact(persona: Node) -> void:
 			if _mission_manager != null and is_instance_valid(_mission_manager):
 				_mission_manager.registrar_recoleccion(item_id, int(datos.get("cantidad", 1)))
 		queue_free()
+	else:
+		# Si el inventario rechaza la entrega, el objeto sigue disponible.
+		_recogida_en_curso = false
 
 
 

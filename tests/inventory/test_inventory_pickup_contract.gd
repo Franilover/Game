@@ -1,6 +1,9 @@
 extends Node
 
 const RuntimeScript = preload("res://scripts/gameplay/inventory/inventory_runtime.gd")
+const INVENTORY_SCENE: PackedScene = preload("res://scenes/ui/inventory/inventory.tscn")
+const PLAYER_SCENE: PackedScene = preload("res://scenes/characters/player.tscn")
+const WORLD_ITEM_SCENE: PackedScene = preload("res://scenes/world/entities/world_item.tscn")
 
 
 func _ready() -> void:
@@ -68,7 +71,44 @@ func _run() -> void:
 		errores.append("La transferencia válida no conservó la cantidad total.")
 
 	_probar_identidad_de_apilado(errores)
+	await _probar_recogida_manual_doble(errores)
 	_finalizar(errores)
+
+
+func _probar_recogida_manual_doble(errores: Array[String]) -> void:
+	var inventory := INVENTORY_SCENE.instantiate() as GarliaInventory
+	var player := PLAYER_SCENE.instantiate() as Player
+	var world_item := WORLD_ITEM_SCENE.instantiate() as WorldItem
+	if inventory == null or player == null or world_item == null:
+		errores.append("No pudo instanciar los nodos para probar la recogida manual.")
+		return
+
+	get_tree().root.add_child(inventory)
+	get_tree().root.add_child(player)
+	get_tree().root.add_child(world_item)
+	await get_tree().process_frame
+
+	world_item.configurar_dependencias(player, inventory, null)
+	world_item.configurar({
+		"id": "pickup_once",
+		"nombre": "Manzana",
+		"cantidad": 1,
+		"max_stack": 1
+	})
+	world_item.interact(player)
+	world_item.interact(player)
+
+	var cantidad_recogida := 0
+	for item in inventory.items:
+		if str(item.get("id", "")) == "pickup_once":
+			cantidad_recogida += int(item.get("cantidad", 0))
+	if cantidad_recogida != 1:
+		errores.append("Dos interacciones en el mismo frame entregaron %d unidades; se esperaba una." % cantidad_recogida)
+
+	inventory.queue_free()
+	player.queue_free()
+	world_item.queue_free()
+	await get_tree().process_frame
 
 
 func _probar_identidad_de_apilado(errores: Array[String]) -> void:
