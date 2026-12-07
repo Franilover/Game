@@ -572,6 +572,12 @@ func _dibujar_marcadores_aldeanos(mapa_rect: Rect2, limites: Rect2) -> void:
 		var escala := minf(8.0 / proporcion.x, 10.0 / proporcion.y)
 		var tamano := proporcion * escala
 		var rect_sprite := Rect2(punto - tamano * 0.5, tamano)
+		# Marco oscuro y sombra fina para que cada retrato se distinga sobre
+		# caminos, vegetación y tejados sin reemplazar su apariencia original.
+		var rect_marco := rect_sprite.grow(1.0)
+		draw_rect(Rect2(rect_marco.position + Vector2(0.5, 1.0), rect_marco.size), Color("#1b150e", 0.7), true)
+		draw_rect(rect_marco, Color("#302719"), true)
+		draw_rect(rect_marco, Color("#b79a66", 0.9), false, 0.7)
 		draw_texture_rect(textura, rect_sprite, false)
 
 
