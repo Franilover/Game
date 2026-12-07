@@ -178,7 +178,7 @@ func _crear_tarjeta_receta(receta: Dictionary, rejilla: GridContainer) -> void:
 	var panel := Button.new()
 	# Mantener las tarjetas cuadradas como los slots del inventario.
 	# GridContainer organiza las columnas; cada tarjeta conserva su tamaño.
-	var lado_tarjeta := 76.0 if DisplayServer.is_touchscreen_available() or get_viewport_rect().size.x < 760.0 else 64.0
+	var lado_tarjeta := 76.0 if DisplayServer.is_touchscreen_available() or get_viewport().get_visible_rect().size.x < 760.0 else 64.0
 	panel.custom_minimum_size = Vector2.ONE * lado_tarjeta
 	panel.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	panel.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
@@ -228,7 +228,7 @@ func _ajustar_columnas_recetas() -> void:
 	var ancho := _lista.size.x
 	if ancho <= 0.0:
 		return
-	var tactil := DisplayServer.is_touchscreen_available() or get_viewport_rect().size.x < 760.0
+	var tactil := DisplayServer.is_touchscreen_available() or get_viewport().get_visible_rect().size.x < 760.0
 	var lado_tarjeta := 76.0 if tactil else 64.0
 	var separacion := 6.0 if tactil else 4.0
 	var columnas := clampi(floori((ancho + separacion) / (lado_tarjeta + separacion)), 2 if tactil and ancho >= 170.0 else 1, 6)
