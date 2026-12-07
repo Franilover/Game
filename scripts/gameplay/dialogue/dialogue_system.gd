@@ -3609,12 +3609,34 @@ func _crear_reaccion_regalo(nombre_item: String, datos_regalo: Dictionary, perso
 func _crear_respuesta_pregunta_item(objeto: Dictionary, personaje_id: String, item_id: String) -> String:
 	if _research_memory_store == null:
 		_research_memory_store = DIALOGUE_RESEARCH_MEMORY_STORE_SCRIPT.new() as DialogueResearchMemoryStore
-	var respuesta_previa := _research_memory_store.obtener_respuesta_previa(GameState, personaje_id, item_id)
+	var consulta_previa := _research_memory_store.obtener_consulta(GameState, personaje_id, item_id)
+	var respuesta_previa := str(consulta_previa.get("respuesta", "")).strip_edges()
 	if _item_knowledge_resolver == null:
 		_item_knowledge_resolver = DIALOGUE_ITEM_KNOWLEDGE_RESOLVER_SCRIPT.new() as DialogueItemKnowledgeResolver
-	return _item_knowledge_resolver.crear_respuesta_pregunta_item(
+	var respuesta := _item_knowledge_resolver.crear_respuesta_pregunta_item(
 		objeto, personaje_id, _nombre_social_actual(), respuesta_previa
 	)
+	if respuesta_previa.is_empty():
+		return respuesta
+	var continuidad_variant: Variant = consulta_previa.get("contexto_conversacion", {})
+	if not continuidad_variant is Dictionary:
+		return respuesta
+	var rutina_variant: Variant = (continuidad_variant as Dictionary).get("rutina", {})
+	if not rutina_variant is Dictionary:
+		return respuesta
+	var rutina := rutina_variant as Dictionary
+	var descripcion := _obtener_descripcion_actividad_dialogo(
+		str(rutina.get("actividad", "")),
+		str(rutina.get("ubicacion", "")),
+		str(rutina.get("puesto", ""))
+	)
+	if descripcion.is_empty():
+		return respuesta
+	var detalle := "La última vez hablamos de esto mientras estaba " + descripcion
+	var destino := str(rutina.get("destino", "")).strip_edges()
+	if not destino.is_empty():
+		detalle += " en " + destino
+	return detalle + ". " + respuesta
 
 
 func _npc_ya_consulto_item(personaje_id: String, item_id: String) -> bool:
