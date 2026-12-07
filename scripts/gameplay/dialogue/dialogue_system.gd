@@ -1677,7 +1677,17 @@ func _evaluar_condicion_dialogo(condicion: Dictionary) -> bool:
 	return _obtener_evaluador_condiciones().evaluar_condicion(condicion)
 
 func _comparar_condicion_dialogo(actual: float, operador: String, esperado: float) -> bool:
-	return _obtener_evaluador_condiciones()._comparar(actual, operador, esperado)
+	match operador:
+		">=":
+			return actual >= esperado
+		"<=":
+			return actual <= esperado
+		"==":
+			return is_equal_approx(actual, esperado)
+		"!=":
+			return not is_equal_approx(actual, esperado)
+		_:
+			return false
 
 func _cumple_requisito_contextual(requisito: Dictionary, contexto: Dictionary) -> bool:
 	return _obtener_evaluador_condiciones().cumple_requisito_contextual(requisito, contexto)
