@@ -32,23 +32,34 @@ func _ejecutar_evento_social(
 ) -> Dictionary:
 	if not _objeto_valido(fuente) or not _objeto_valido(relaciones):
 		return _resultado(false, true)
-	if not fuente.has_method("get_personaje_game_id") or not relaciones.has_method("registrar_evento_social"):
+	if (
+		not fuente.has_method("get_personaje_game_id")
+		or not relaciones.has_method("registrar_evento_social")
+	):
 		return _resultado(false, true)
 
 	var personaje_id := str(fuente.call("get_personaje_game_id")).strip_edges()
 	var evento := str(accion.get("evento", "")).strip_edges()
 	var evento_id := str(accion.get("evento_id", "")).strip_edges()
 	var contexto_variant: Variant = accion.get("contexto", {})
-	var contexto: Dictionary = contexto_variant.duplicate(true) if contexto_variant is Dictionary else {}
+	var contexto: Dictionary = (
+		contexto_variant.duplicate(true) if contexto_variant is Dictionary else {}
+	)
 	if personaje_id.is_empty() or evento.is_empty():
 		return _resultado(false, true)
 
-	var resultado_variant: Variant = relaciones.call("registrar_evento_social", personaje_id, evento, evento_id, contexto)
+	var resultado_variant: Variant = relaciones.call(
+		"registrar_evento_social", personaje_id, evento, evento_id, contexto
+	)
 	if not resultado_variant is Dictionary or resultado_variant.is_empty():
 		return _resultado(false, true)
 
 	var nombre := str(fuente.call("get_nombre")) if fuente.has_method("get_nombre") else personaje_id
-	var notificacion := crear_mensaje_social.call(evento, nombre) if crear_mensaje_social.is_valid() else "%s: Recordará lo ocurrido." % nombre
+	var notificacion := (
+		str(crear_mensaje_social.call(evento, nombre))
+		if crear_mensaje_social.is_valid()
+		else "%s: Recordará lo ocurrido." % nombre
+	)
 	return _resultado(true, true, str(notificacion))
 
 
