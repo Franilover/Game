@@ -387,6 +387,11 @@ func _obtener_cantidad_item(items: Array[Dictionary], item_id: String) -> int:
 	var total := 0
 
 	for objeto in items:
+		# Los ejemplares son objetos únicos, no materiales consumibles de recetas.
+		if bool(objeto.get("es_ejemplar", false)):
+			continue
+		if not str(objeto.get("ejemplar_id", "")).strip_edges().is_empty():
+			continue
 		var actual := str(objeto.get("item_id", "")).strip_edges()
 		if actual.is_empty():
 			actual = str(objeto.get("id", "")).strip_edges()

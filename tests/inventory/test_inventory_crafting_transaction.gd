@@ -1,6 +1,7 @@
 extends Node
 
 const RuntimeScript = preload("res://scripts/gameplay/inventory/inventory_runtime.gd")
+const CraftingScript = preload("res://scripts/ui/crafting/crafting.gd")
 
 
 func _ready() -> void:
@@ -95,6 +96,20 @@ func _run() -> void:
 	for i in range(18):
 		only_exemplar.append({})
 	only_exemplar[6] = exemplar_items[6].duplicate(true)
+	var crafting_ui := CraftingScript.new() as CraftingUI
+	var cantidad_material := crafting_ui._obtener_cantidad_item(
+		[only_exemplar[6]],
+		"wood"
+	)
+	if cantidad_material != 0:
+		errores.append("La interfaz contó un ejemplar único como material de receta.")
+	var mezcla_materiales: Array[Dictionary] = [
+		only_exemplar[6],
+		{"id": "wood", "item_id": "wood", "nombre": "Madera", "cantidad": 3, "max_stack": 10}
+	]
+	if crafting_ui._obtener_cantidad_item(mezcla_materiales, "wood") != 3:
+		errores.append("La interfaz no separó materiales comunes de ejemplares únicos.")
+	crafting_ui.free()
 	runtime.establecer_items(only_exemplar)
 	var before_exemplar := runtime.state.items.duplicate(true)
 	if runtime.fabricar([{"item_id": "wood", "cantidad": 1}], output):
