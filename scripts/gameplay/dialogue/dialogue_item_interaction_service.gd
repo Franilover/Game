@@ -1,5 +1,5 @@
-extends RefCounted
 class_name DialogueItemInteractionService
+extends RefCounted
 
 ## Coordina el intercambio de inventario y relación al entregar un regalo.
 ## La UI conserva la selección y la presentación; este servicio protege la transacción.
