@@ -488,6 +488,11 @@ func abrir(datos: Dictionary, fuente: Creature = null, iniciativa_directa: bool 
 
 	if is_instance_valid(_fuente):
 		_fuente.pausar_movimiento_temporal()
+		var sistema_rutinas := get_tree().get_first_node_in_group("npc_schedule_system")
+		if is_instance_valid(sistema_rutinas) and sistema_rutinas.has_method("pausar_npc_por_dialogo"):
+			sistema_rutinas.call("pausar_npc_por_dialogo", _fuente)
+		else:
+			_fuente.set_meta("dialogo_rutina_pausada", true)
 
 	dialogue_panel.visible = true
 	if _boton_regalo != null:
@@ -577,6 +582,12 @@ func cerrar() -> void:
 	_temporizador_cierre_automatico = 0.0
 
 	if is_instance_valid(_fuente):
+		var sistema_rutinas := get_tree().get_first_node_in_group("npc_schedule_system")
+		if is_instance_valid(sistema_rutinas) and sistema_rutinas.has_method("reanudar_npc_por_dialogo"):
+			sistema_rutinas.call("reanudar_npc_por_dialogo", _fuente)
+		else:
+			_fuente.remove_meta("dialogo_rutina_pausada")
+		_fuente.remove_meta("dialogo_rutina_pausa_minuto")
 		_fuente.reanudar_movimiento_temporal()
 
 	_fuente = null
