@@ -6,6 +6,8 @@ const PIXEL_UI_THEME = preload("res://scripts/ui/pixel_ui_theme.gd")
 var _recetas: Array[Dictionary] = []
 @onready var _lista: VBoxContainer = $Margin/Column/Content/RecipeScroll/RecipeList
 @onready var _lista_scroll: ScrollContainer = $Margin/Column/Content/RecipeScroll
+@onready var _contenido: HBoxContainer = $Margin/Column/Content
+var _layout_refresh_queued: bool = false
 @onready var _estado: Label = $Margin/Column/Status
 @onready var _detalle_nombre: Label = $Margin/Column/Content/DetailPanel/DetailMargin/DetailColumn/RecipeName
 @onready var _detalle_icono: TextureRect = $Margin/Column/Content/DetailPanel/DetailMargin/DetailColumn/RecipeIcon
@@ -47,8 +49,10 @@ func _ready() -> void:
 	_aplicar_estilos_superficie_tema()
 	_boton_craftear.text = "Fabricar"
 	_boton_craftear.pressed.connect(_craftear_seleccionado)
-	_lista_scroll.resized.connect(_ajustar_columnas_recetas)
-	call_deferred("_ajustar_columnas_recetas")
+	_panel_detalle.visible = false
+	_lista_scroll.resized.connect(_programar_ajuste_columnas_recetas)
+	_contenido.resized.connect(_programar_ajuste_columnas_recetas)
+	_programar_ajuste_columnas_recetas()
 	# Las recetas se cargan y cachean desde GarliaWorldItems.
 
 
@@ -239,6 +243,21 @@ func _crear_tarjeta_receta(receta: Dictionary, rejilla: GridContainer) -> void:
 
 
 
+func _programar_ajuste_columnas_recetas() -> void:
+	if _layout_refresh_queued or not is_inside_tree():
+		return
+	_layout_refresh_queued = true
+	call_deferred("_ajustar_columnas_despues_de_layout")
+
+
+func _ajustar_columnas_despues_de_layout() -> void:
+	# Esperar a que el HBox redistribuya el ancho al ocultar/mostrar el detalle.
+	await get_tree().process_frame
+	_layout_refresh_queued = false
+	if is_inside_tree():
+		_ajustar_columnas_recetas()
+
+
 func _ajustar_columnas_recetas() -> void:
 	if not is_instance_valid(_lista):
 		return
@@ -271,13 +290,19 @@ func _actualizar_panel_detalle() -> void:
 	if _detalle_nombre == null:
 		return
 	if _receta_seleccionada.is_empty():
+		var detalle_estaba_visible := _panel_detalle.visible
 		_panel_detalle.visible = false
+		if detalle_estaba_visible:
+			_programar_ajuste_columnas_recetas()
 		_detalle_nombre.text = ""
 		_detalle_icono.texture = null
 		_detalle_ingredientes.text = ""
 		_boton_craftear.disabled = true
 		return
+	var detalle_estaba_oculto := not _panel_detalle.visible
 	_panel_detalle.visible = true
+	if detalle_estaba_oculto:
+		_programar_ajuste_columnas_recetas()
 
 	_detalle_nombre.text = str(_receta_seleccionada.get("nombre", "Receta"))
 	var resultado_variant: Variant = _receta_seleccionada.get("resultado", {})
