@@ -83,6 +83,14 @@ func _ready() -> void:
 	if bool(fallo_retiro.get("exito", true)) or relaciones_no_retirar.registro_llamado != 0:
 		errores.append("No debe registrarse un regalo si el objeto no pudo retirarse.")
 
+	var inventario_id_vacio := FakeInventory.new()
+	var relaciones_id_vacio := FakeRelationships.new()
+	var fallo_id := servicio.entregar_regalo(
+		inventario_id_vacio, relaciones_id_vacio, 0, objeto, "npc_bruna", "", "Martillo de hierro"
+	)
+	if bool(fallo_id.get("exito", true)) or inventario_id_vacio.retirados != 0:
+		errores.append("Un identificador de objeto vacío no debe modificar el inventario.")
+
 	var inventario_sin_relacion := FakeInventory.new()
 	var relaciones_vacias := FakeRelationships.new()
 	relaciones_vacias.relacion_disponible = false
