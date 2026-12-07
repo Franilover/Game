@@ -1108,18 +1108,37 @@ func obtener_textura_mapa_frente() -> Texture2D:
 ## Retrato frontal de cabeza usado por las fichas del mapa.
 ## Se resuelve desde la clave visual del NPC y reutiliza los assets existentes.
 func obtener_textura_retrato_head() -> Texture2D:
-	var clave := str(datos.get("sprite_key", "")).strip_edges()
-	if clave.is_empty():
-		clave = str(datos.get("sprite_path", "")).get_file().get_basename()
-	if clave.is_empty():
-		clave = str(get_meta("sprite_key_cargado", "")).get_file().get_basename()
-	if clave.is_empty() or clave.contains("/") or clave.contains("\\"):
-		return null
-	var base := "res://assets/art/kingdom/Torres/Personajes/heads/" + clave
-	var textura: Texture2D = SHARED_ASSET_LIBRARY.textura(base + ".png")
-	if textura == null:
-		textura = SHARED_ASSET_LIBRARY.textura(base + ".PNG")
-	return textura
+	# Los retratos existentes usan el nombre visible con mayúscula inicial
+	# (Bruna.png, Elian.png...). Probarlo primero evita depender de una
+	# sprite_key en minúsculas que no coincide con el nombre del archivo Linux.
+	var claves: Array[String] = []
+	var nombre := get_nombre_visual().strip_edges()
+	if not nombre.is_empty():
+		claves.append(nombre)
+	var clave_datos := str(datos.get("sprite_key", "")).strip_edges()
+	if not clave_datos.is_empty():
+		claves.append(clave_datos.get_file().get_basename())
+	var ruta_sprite := str(datos.get("sprite_path", "")).strip_edges()
+	if not ruta_sprite.is_empty():
+		claves.append(ruta_sprite.get_file().get_basename())
+	var clave_meta := str(get_meta("sprite_key_cargado", "")).strip_edges()
+	if not clave_meta.is_empty():
+		claves.append(clave_meta.get_file().get_basename())
+
+	var vistos: Dictionary = {}
+	for clave in claves:
+		if clave.is_empty() or vistos.has(clave.to_lower()):
+			continue
+		vistos[clave.to_lower()] = true
+		var base := "res://assets/art/kingdom/Torres/Personajes/heads/" + clave
+		for extension in [".png", ".PNG"]:
+			var ruta := base + extension
+			if not ResourceLoader.exists(ruta):
+				continue
+			var textura: Texture2D = SHARED_ASSET_LIBRARY.textura(ruta)
+			if textura != null:
+				return textura
+	return null
 
 
 func ocultar_nombre_debug() -> void:
