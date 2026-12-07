@@ -75,5 +75,5 @@ func _run() -> void:
 	get_tree().quit(1)
 
 
-func _al_construir_malla() -> void:
+func _al_construir_malla(_celdas_modificadas: Array[Vector2] = []) -> void:
 	_malla_construida = true
