@@ -1640,6 +1640,16 @@ func agregar_objeto_desde_ui(datos_objeto: Dictionary) -> bool:
 		_emitir_objeto_activo()
 	return resultado
 
+func fabricar(ingredientes: Array, resultado: Dictionary) -> bool:
+	if not ItemIconResolver.tiene_icono(resultado):
+		return false
+	if not inventory_controller.fabricar_desde_ui(ingredientes, resultado):
+		return false
+	actualizar()
+	inventory_changed.emit()
+	_emitir_objeto_activo()
+	return true
+
 func usar_objeto_activo(usuario: Player = null) -> bool:
 	return usar_objeto_en_indice(obtener_indice_inventario_hotbar(indice_hotbar_activo), usuario)
 
