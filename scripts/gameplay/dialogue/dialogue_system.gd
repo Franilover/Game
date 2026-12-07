@@ -521,6 +521,8 @@ func abrir(datos: Dictionary, fuente: Creature = null, iniciativa_directa: bool 
 	):
 		_limpiar_apertura_fallida()
 		return false
+	if _usa_menu_social:
+		_sesion_actual.establecer_etapa(DialogueSession.Etapa.MENU_PRINCIPAL)
 	_abierto = true
 
 	if is_instance_valid(_fuente):
@@ -1672,6 +1674,8 @@ func _obtener_tiempo_lectura_cierre() -> float:
 
 
 func _ejecutar_accion_dialogo() -> void:
+	if _sesion_actual != null and _sesion_actual.esta_activa():
+		_sesion_actual.establecer_etapa(DialogueSession.Etapa.ACCION_PENDIENTE)
 	if _acciones.is_empty():
 		cerrar()
 		return
@@ -2057,6 +2061,9 @@ func _abrir_submenu_social(categoria: String) -> void:
 		_recuperar_menu_social_o_cerrar()
 		return
 	_menu_social_actual = categoria
+	if _sesion_actual != null and _sesion_actual.esta_activa():
+		var etapa_submenu := DialogueSession.Etapa.SUBMENU_PREGUNTAR if categoria == "preguntar" else DialogueSession.Etapa.SUBMENU_HABLAR
+		_sesion_actual.establecer_etapa(etapa_submenu)
 	for hijo in _selector_conversacion_grid.get_children():
 		_selector_conversacion_grid.remove_child(hijo)
 		hijo.queue_free()
@@ -2116,6 +2123,8 @@ func _establecer_menu_principal_social(mostrar: bool) -> void:
 	_respuestas.clear()
 	if not mostrar:
 		return
+	if _sesion_actual != null and _sesion_actual.esta_activa():
+		_sesion_actual.establecer_etapa(DialogueSession.Etapa.MENU_PRINCIPAL)
 	for opcion in _crear_menu_principal_social():
 		_respuestas.append(opcion)
 
@@ -3181,6 +3190,14 @@ func _seleccionar_tema_conversacion(opcion: Dictionary) -> void:
 		_recuperar_menu_social_o_cerrar()
 		return
 	var respuesta := _resolver_respuesta_npc(opcion, respuesta_base)
+	if _sesion_actual != null and not _sesion_actual.registrar_intercambio(
+		str(opcion.get("tipo", _menu_social_actual)),
+		str(opcion.get("clave", "")),
+		jugador,
+		respuesta,
+		bool(opcion.get("despedida", false))
+	):
+		return
 	var personaje_id := _fuente.get_personaje_game_id().strip_edges()
 	var clave_tema := str(opcion.get("clave", "")).strip_edges()
 	if str(_fuente.get_meta("habitante_local_clave", "")) == "mara" and not bool(opcion.get("despedida", false)) and not clave_tema.is_empty():
@@ -3229,6 +3246,8 @@ func _seleccionar_tema_conversacion(opcion: Dictionary) -> void:
 	_limpiar_botones_respuesta()
 	_lineas = [{"hablante": _fuente.get_nombre_visual(), "texto": respuesta}]
 	_indice_linea = 0
+	if _sesion_actual != null:
+		_sesion_actual.actualizar_dialogo({"lineas": _lineas}, _lineas.size())
 	_mostrar_linea_actual()
 	_actualizar_boton_accion()
 
@@ -3345,6 +3364,14 @@ func _seleccionar_respuesta(indice: int) -> void:
 			_actualizar_boton_accion()
 		return
 
+	if _sesion_actual != null and not _sesion_actual.registrar_intercambio(
+		"respuesta",
+		str(opcion.get("clave", "")),
+		texto_jugador,
+		texto_npc,
+		bool(opcion.get("despedida", false))
+	):
+		return
 	var personaje_id := _fuente.get_personaje_game_id().strip_edges() if is_instance_valid(_fuente) else ""
 	var evento := str(opcion.get("evento", "")).strip_edges().to_lower()
 	var clave_opcion := str(opcion.get("clave", texto_jugador)).strip_edges()
@@ -3380,6 +3407,8 @@ func _seleccionar_respuesta(indice: int) -> void:
 		"texto": texto_npc
 	})
 	_indice_linea = _lineas.size() - 1
+	if _sesion_actual != null:
+		_sesion_actual.actualizar_dialogo({"lineas": _lineas}, _lineas.size())
 	_mostrar_linea_actual()
 	_actualizar_boton_accion()
 
