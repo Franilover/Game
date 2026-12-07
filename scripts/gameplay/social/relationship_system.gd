@@ -566,6 +566,51 @@ func obtener_recuerdo_pendiente_mencionar(personaje_id: String) -> Dictionary:
 	return resultado
 
 
+## Recupera un hito de una misión concreta para una iniciativa de seguimiento.
+## Evita que una invasión u otro acontecimiento desplace la memoria del encargo.
+func obtener_recuerdo_pendiente_mision(personaje_id: String, mision_id: String) -> Dictionary:
+	var id := personaje_id.strip_edges()
+	var id_mision := mision_id.strip_edges()
+	if id.is_empty() or id_mision.is_empty():
+		return {}
+	var lista := _obtener_recuerdos_personaje(id)
+	var mejor_indice := -1
+	var mejor_importancia := -1.0
+	for indice in range(lista.size()):
+		if not lista[indice] is Dictionary:
+			continue
+		var recuerdo := lista[indice] as Dictionary
+		if str(recuerdo.get("tipo", "")) != "evento_social":
+			continue
+		if bool(recuerdo.get("mencionado_en_dialogo", false)):
+			continue
+		if str(recuerdo.get("evento", "")) not in [
+			"mision_aceptada",
+			"mision_avance_importante",
+			"mision_objetivo_completado",
+			"mision_completada"
+		]:
+			continue
+		var contexto_variant: Variant = recuerdo.get("contexto", {})
+		var contexto: Dictionary = contexto_variant if contexto_variant is Dictionary else {}
+		var recuerdo_mision_id := str(recuerdo.get("mision_id", contexto.get("mision_id", "")))
+		if recuerdo_mision_id != id_mision:
+			continue
+		var importancia := float(recuerdo.get("importancia", 0.0))
+		if importancia > mejor_importancia:
+			mejor_importancia = importancia
+			mejor_indice = indice
+	if mejor_indice < 0:
+		return {}
+	var resultado := (lista[mejor_indice] as Dictionary).duplicate(true)
+	if str(resultado.get("recuerdo_uid", "")).is_empty():
+		resultado["recuerdo_uid"] = "%s:mision:%s:%d" % [id, id_mision, mejor_indice]
+		lista[mejor_indice] = resultado.duplicate(true)
+		_guardar_recuerdos_personaje(id, lista)
+	resultado["_indice_recuerdo"] = mejor_indice
+	return resultado
+
+
 ## Marca un recuerdo como mencionado sólo después de mostrar su diálogo.
 func marcar_recuerdo_mencionado(
 	personaje_id: String,
