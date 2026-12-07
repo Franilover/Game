@@ -42,6 +42,28 @@ func _run() -> void:
 	var puesto_hogar_tarde := NPCScheduleScript.obtener_indice_puesto_interior("mara", "vivienda_oeste_01", "ordenar_sus_espacios", 900, 4)
 	if puesto_hogar_manana != puesto_hogar_tarde:
 		errores.append("Las actividades domésticas deben conservar un puesto estable y no hacer vagar al NPC por la vivienda.")
+	var rutinas_domesticas := {
+		"elian": "preparar_comida",
+		"bruna": "revisar_sus_herramientas",
+		"darven": "revisar_su_equipo",
+		"saira": "organizar_sus_registros",
+		"narel": "leer",
+		"mara": "ordenar_sus_espacios",
+		"ivo": "descansar",
+		"nima": "revisar_apuntes"
+	}
+	for personaje in rutinas_domesticas:
+		var rutina_domestica := NPCScheduleScript.NPC_SCHEDULE_RULES.seleccionar_rutina_dia_libre(personaje, 600)
+		if str(rutina_domestica.get("ubicacion_clave", "")) != NPCScheduleScript.obtener_clave_hogar(personaje):
+			errores.append("La actividad doméstica de %s debe ocurrir en su propio hogar." % personaje)
+		if str(rutina_domestica.get("actividad_clave", "")) != str(rutinas_domesticas[personaje]):
+			errores.append("La actividad doméstica de %s debe ser estable y reconocible." % personaje)
+	var preferencias_lectura_hogar := NPCScheduleScript.NPC_SCHEDULE_RULES.obtener_preferencias_mueble_hogar("revisar_apuntes")
+	if preferencias_lectura_hogar.is_empty() or preferencias_lectura_hogar[0] != "mesa_documentos":
+		errores.append("La lectura doméstica debe priorizar la mesa de documentos.")
+	var preferencias_cocina_hogar := NPCScheduleScript.NPC_SCHEDULE_RULES.obtener_preferencias_mueble_hogar("preparar_comida")
+	if preferencias_cocina_hogar.is_empty() or preferencias_cocina_hogar[0] != "horno":
+		errores.append("La preparación de comida debe priorizar el horno doméstico.")
 	var puesto_comercio_manana := NPCScheduleScript.obtener_indice_puesto_interior("saira", "casa_comercio", "ordenar_mercancia", 600, 4)
 	var puesto_comercio_tarde := NPCScheduleScript.obtener_indice_puesto_interior("saira", "casa_comercio", "ordenar_mercancia", 900, 4)
 	if puesto_comercio_manana == puesto_comercio_tarde:
