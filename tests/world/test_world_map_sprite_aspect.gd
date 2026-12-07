@@ -31,6 +31,25 @@ func _ready() -> void:
 		get_tree().quit(1)
 		return
 
-	print("WorldMapSpriteAspect: PASS horizontal=true vertical=true invalid_size=true")
+	var atras := Sprite2D.new()
+	atras.z_index = 0
+	atras.position = Vector2(0, 20)
+	var delante := Sprite2D.new()
+	delante.z_index = 0
+	delante.position = Vector2(0, 40)
+	var capa_superior := Sprite2D.new()
+	capa_superior.z_index = 1
+	capa_superior.position = Vector2(0, -100)
+	add_child(atras)
+	add_child(delante)
+	add_child(capa_superior)
+	var sprites: Array[Node] = [capa_superior, delante, atras]
+	mapa.call("_ordenar_sprites_mapa", sprites)
+	if sprites[0] != atras or sprites[1] != delante or sprites[2] != capa_superior:
+		push_error("WorldMapSpriteAspect: FAIL: el orden de profundidad no respeta z_index y posición Y.")
+		get_tree().quit(1)
+		return
+
+	print("WorldMapSpriteAspect: PASS horizontal=true vertical=true invalid_size=true sprite_depth_order=true")
 	mapa.free()
 	get_tree().quit(0)
