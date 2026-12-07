@@ -1029,11 +1029,17 @@ func _comprobar_cancelacion_acercamiento_sin_contexto(
 		"npc_b": nombre_secundario,
 		"lineas": []
 	})
-	sistema_sin_reloj.call("actualizar", 0.1, jugador_prueba, dialogo_abierto, null)
+	var jugador_sin_reloj := Node2D.new()
+	var dialogo_sin_reloj := DialogueOpenStub.new()
+	add_child(jugador_sin_reloj)
+	add_child(dialogo_sin_reloj)
+	sistema_sin_reloj.call("actualizar", 0.1, jugador_sin_reloj, dialogo_sin_reloj, null)
 	if not (sistema_sin_reloj.get("_conversacion_activa") as Dictionary).is_empty():
 		errores.append("La ausencia del reloj de mundo dejó una conversación ambiental congelada.")
 	if npc.has_meta("_conversacion_ambiental_activa") or npc_secundario.has_meta("_conversacion_ambiental_activa"):
 		errores.append("La retirada del reloj de mundo no liberó las marcas de los participantes.")
+	jugador_sin_reloj.queue_free()
+	dialogo_sin_reloj.queue_free()
 	sistema_sin_reloj.queue_free()
 	zona_sin_reloj.queue_free()
 	npc_secundario.queue_free()
