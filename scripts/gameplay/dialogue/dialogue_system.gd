@@ -1674,6 +1674,8 @@ func _obtener_tiempo_lectura_cierre() -> float:
 
 
 func _ejecutar_accion_dialogo() -> void:
+	if not _abierto or (_sesion_actual != null and _sesion_actual.esta_pausada()):
+		return
 	if _sesion_actual != null and _sesion_actual.esta_activa():
 		_sesion_actual.establecer_etapa(DialogueSession.Etapa.ACCION_PENDIENTE)
 	if _acciones.is_empty():
@@ -2050,7 +2052,7 @@ func _abrir_selector_conversacion() -> void:
 
 
 func _abrir_submenu_social(categoria: String) -> void:
-	if not _abierto or not is_instance_valid(_fuente):
+	if not _abierto or (_sesion_actual != null and _sesion_actual.esta_pausada()) or not is_instance_valid(_fuente):
 		return
 	if (
 		_selector_conversacion == null
@@ -3178,7 +3180,7 @@ func _recuperar_menu_social_o_cerrar() -> void:
 
 
 func _seleccionar_tema_conversacion(opcion: Dictionary) -> void:
-	if not _abierto:
+	if not _abierto or (_sesion_actual != null and _sesion_actual.esta_pausada()):
 		return
 	if not is_instance_valid(_fuente):
 		_mostrar_cierre_dialogo()
@@ -3309,7 +3311,7 @@ func _limpiar_botones_respuesta() -> void:
 
 
 func _seleccionar_respuesta(indice: int) -> void:
-	if not _abierto:
+	if not _abierto or (_sesion_actual != null and _sesion_actual.esta_pausada()):
 		return
 	if not is_instance_valid(_fuente):
 		_mostrar_cierre_dialogo()
