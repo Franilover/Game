@@ -939,6 +939,10 @@ func _comprobar_cancelacion_acercamiento_sin_contexto(
 
 	var conversaciones := NPCConversationScript.new() as Node
 	add_child(conversaciones)
+	npc.set_meta("dialogo_rutina_pausada", true)
+	if bool(conversaciones.call("_npc_puede_conversar", npc)):
+		errores.append("Un NPC que conversa con el jugador no debe ser elegido para una conversación ambiental simultánea.")
+	npc.remove_meta("dialogo_rutina_pausada")
 	movimiento.establecer_ruta(PackedVector2Array([npc.global_position + Vector2(120.0, 0.0)]))
 	npc.set_meta("acercamiento_social_activo", true)
 	npc.set_meta("rutina_en_transito", true)
