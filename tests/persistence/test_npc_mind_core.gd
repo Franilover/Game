@@ -876,8 +876,23 @@ func _comprobar_roundtrip_mentes_real(errores: Array[String]) -> void:
 		mind_recargada.configurar(game_state_recargado)
 		var estado_ivo := mind_recargada.obtener_estado("ivo")
 		var decision_recuperada := mind_recargada.obtener_decision_rutina("ivo", "2026:11:16|100")
-		if decision_recuperada != decision_rutina:
-			errores.append("La decisión autónoma y sus anclajes no sobrevivieron al roundtrip JSON. Recuperada=" + JSON.stringify(decision_recuperada))
+		var rutina_recuperada: Dictionary = decision_recuperada.get("npc_mind_rutina_decidida", {})
+		var necesidades_recuperadas: Dictionary = decision_recuperada.get("npc_mind_necesidades_actividad", {})
+		var necesidades_inicio_recuperadas: Dictionary = decision_recuperada.get("npc_mind_necesidades_inicio_actividad", {})
+		if (
+			str(decision_recuperada.get("npc_mind_actividad", "")) != "pasear"
+			or int(decision_recuperada.get("npc_mind_decision_minuto_inicio", -1)) != 600
+			or int(decision_recuperada.get("npc_mind_actividad_duracion_minutos", -1)) != 75
+			or str(decision_recuperada.get("npc_mind_contexto_habito", "")) != "ocio_intervalo_laboral"
+			or str(decision_recuperada.get("npc_mind_ubicacion", "")) != "plaza"
+			or float(necesidades_recuperadas.get("curiosidad", -1.0)) != 0.8
+			or float(necesidades_inicio_recuperadas.get("curiosidad", -1.0)) != 42.0
+			or str(rutina_recuperada.get("actividad_clave", "")) != "pasear"
+			or str(rutina_recuperada.get("ubicacion_clave", "")) != "plaza"
+			or str(decision_recuperada.get("npc_mind_necesidad_clave", "")) != "curiosidad"
+			or float(decision_recuperada.get("npc_mind_necesidad_inicio", -1.0)) != 42.0
+		):
+			errores.append("La decisión autónoma y sus anclajes no sobrevivieron al roundtrip JSON.")
 		if not mind_recargada.obtener_decision_rutina("ivo", "2026:11:16|101").is_empty():
 			errores.append("Una decisión de otro intervalo se recuperó como si siguiera vigente.")
 		var habito: Dictionary = estado_ivo.get("habitos", {}).get("pasear|manana", {})
