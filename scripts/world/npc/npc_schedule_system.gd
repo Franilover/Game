@@ -1456,11 +1456,14 @@ func _aplicar_rutina(npc: Creature, dia_semana: int, minutos: int) -> void:
 					# Un destino de ocio imposible no debe dejar al NPC bloqueado
 					# durante todo el intervalo. Excluir sólo ese lugar para esta
 					# decisión y permitir que el selector elija otra opción viable.
+					var clave_rutina_fallida := str(npc.get_meta("rutina_actual", "")).strip_edges().to_lower()
+					var es_ocio_fallido := clave_rutina_fallida.begins_with("ocio_") or clave_rutina_fallida.begins_with("dia_libre")
 					var actividad_ocio_fallida := str(npc.get_meta("npc_mind_actividad", "")).strip_edges()
 					var ubicacion_ocio_fallida := str(npc.get_meta("rutina_ubicacion", "")).strip_edges().to_lower()
 					var clave_ocio_fallida := str(npc.get_meta("npc_mind_decision_key", ""))
 					if (
-						not actividad_ocio_fallida.is_empty()
+						es_ocio_fallido
+						and not actividad_ocio_fallida.is_empty()
 						and not ubicacion_ocio_fallida.is_empty()
 						and not clave_ocio_fallida.is_empty()
 					):
