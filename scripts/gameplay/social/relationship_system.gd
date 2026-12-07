@@ -1269,9 +1269,12 @@ static func seleccionar_ultimo_tema_conversacion(recuerdos: Array, con_personaje
 			mejor_indice = indice
 			mejor = recuerdo.duplicate(true)
 	if mejor_indice >= 0:
+		mejor["_indice_recuerdo"] = mejor_indice
 		return mejor
 	if ultimo_indice_sin_fecha >= 0:
-		return (recuerdos[ultimo_indice_sin_fecha] as Dictionary).duplicate(true)
+		var ultimo := (recuerdos[ultimo_indice_sin_fecha] as Dictionary).duplicate(true)
+		ultimo["_indice_recuerdo"] = ultimo_indice_sin_fecha
+		return ultimo
 	return {}
 
 
