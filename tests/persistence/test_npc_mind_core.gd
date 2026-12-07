@@ -418,6 +418,22 @@ func _run() -> void:
 	if preferencia_negativa >= preferencia_inicial:
 		errores.append("Una experiencia negativa no modificó la preferencia aprendida.")
 
+	# El aprendizaje debe adaptarse a una etapa nueva aunque acumule muchas
+	# experiencias antiguas en sentido contrario.
+	mind.registrar_personaje("aprendizaje_adaptable")
+	for _i in range(12):
+		mind.registrar_resultado_actividad("aprendizaje_adaptable", "actividad", 1.0)
+	var preferencia_tras_etapa_positiva := mind.obtener_preferencia_actividad(
+		"aprendizaje_adaptable", "actividad"
+	)
+	for _i in range(6):
+		mind.registrar_resultado_actividad("aprendizaje_adaptable", "actividad", -1.0)
+	var preferencia_tras_etapa_negativa := mind.obtener_preferencia_actividad(
+		"aprendizaje_adaptable", "actividad"
+	)
+	if preferencia_tras_etapa_positiva <= 0.0 or preferencia_tras_etapa_negativa >= 0.0:
+		errores.append("El aprendizaje quedó anclado a experiencias antiguas en vez de adaptarse a la etapa reciente.")
+
 	if not mind.establecer_objetivo("ivo", {"id": "visitar_mara", "prioridad": 0.8, "tipo": "social"}):
 		errores.append("No se pudo establecer un objetivo.")
 	var actividad_objetivo := mind.evaluar_actividad("ivo", {
