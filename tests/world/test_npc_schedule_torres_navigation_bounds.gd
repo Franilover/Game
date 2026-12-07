@@ -2,6 +2,7 @@ extends Node
 
 const NPCSchedule = preload("res://scripts/world/npc/npc_schedule_system.gd")
 const NPCNavigation = preload("res://scripts/world/npc/npc_navigation_system.gd")
+const ReinoTorresScript = preload("res://scripts/world/kingdoms/reino_torres.gd")
 
 
 func _ready() -> void:
@@ -39,6 +40,21 @@ func _ready() -> void:
 		var destino: Vector2 = entrada.get("pos", Vector2.ZERO) + Vector2(0.0, 28.0)
 		if destino.distance_to(puertas_esperadas[clave]) > 0.1:
 			errores.append("La ruta de " + clave + " no termina en su puerta real.")
+
+	# Las habitaciones normales tienen cuatro plazas base. Si llegan más
+	# habitantes, cada uno debe recibir una posición propia, sin volver al inicio.
+	var posiciones_base: Array[Vector2] = [
+		Vector2(-90.0, 20.0), Vector2(85.0, 20.0),
+		Vector2(-10.0, -5.0), Vector2(135.0, 70.0)
+	]
+	var posiciones_asignadas: Array[Vector2] = []
+	for indice in range(12):
+		var posicion: Vector2 = ReinoTorresScript.obtener_posicion_npc_interior(indice, posiciones_base)
+		for previa in posiciones_asignadas:
+			if posicion.distance_to(previa) < 24.0:
+				errores.append("Dos habitantes comparten espacio interior en el índice %d." % indice)
+				break
+		posiciones_asignadas.append(posicion)
 
 	if errores.is_empty():
 		print("NPCScheduleTorresNavigationBounds: PASS")
