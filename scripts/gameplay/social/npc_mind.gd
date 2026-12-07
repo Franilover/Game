@@ -689,7 +689,7 @@ func registrar_resultado_actividad(
 	# actividad para siempre y una mejora sostenida puede recuperar su utilidad.
 	var ventana_aprendizaje := mini(muestras, 6)
 	var media := media_anterior + (nuevo_resultado - media_anterior) / float(ventana_aprendizaje)
-	var confianza := float(mini(muestras, 6)) / (float(mini(muestras, 6)) + 3.0)
+	var confianza := float(muestras) / (float(muestras) + 3.0)
 	var preferencia := clampf(media * confianza, -1.0, 1.0)
 	registro["muestras"] = muestras
 	registro["resultado_medio"] = media
