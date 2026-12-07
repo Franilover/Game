@@ -1703,8 +1703,24 @@ static func _obtener_muebles_por_tokens(contenedor: Node, tokens: Array) -> Arra
 ## Conserva el estado de interior activo: si el jugador sigue dentro, el NPC permanece oculto.
 func _salir_de_edificio_para_cambiar_rutina(npc: Creature, edificio_actual: String) -> void:
 	_detener_animacion_actividad_interior(npc)
-	if (npc.get_meta("rutina_paseo_interior_activo", false) == true):
-		_detener_paseo_interior(npc, true)
+	# La salida por cambio de horario invalida cualquier actividad, reserva o
+	# ruta interior, aunque el indicador principal se haya perdido antes.
+	_detener_paseo_interior(npc, true)
+	for clave_ruta in [
+		"rutina_destino_global",
+		"rutina_ultima_posicion_vigilada",
+		"rutina_ultimo_progreso_ms",
+		"rutina_ruta_fallida",
+		"rutina_ruta_reintento_ms",
+		"rutina_ruta_intentos",
+		"rutina_reintento_firma",
+		"rutina_ruta_reintentos_agotados",
+		"rutina_error_firma",
+		"rutina_atasco_firma",
+		"rutina_cediendo_paso",
+		"rutina_cediendo_paso_desde_ms"
+	]:
+		npc.remove_meta(clave_ruta)
 	if is_instance_valid(_zona) and _zona.has_method("sacar_npc_del_interior"):
 		_zona.call("sacar_npc_del_interior", npc)
 	if (
