@@ -2276,19 +2276,27 @@ func _actualizar_rutina_interior(npc: Creature, edificio_id: String, minutos: in
 	var contenedor := npc.get_parent() as Node2D
 	if not is_instance_valid(contenedor):
 		return
+	# Convierte una sola vez y prueba primero el puesto más cercano. El orden
+	# estable sólo desempata distancias iguales; evita cruces innecesarios.
+	var posiciones_globales: Array[Vector2] = []
+	for punto in puntos:
+		posiciones_globales.append(contenedor.to_global(punto))
+	var orden_puntos := NPC_SCHEDULE_RULES.ordenar_indices_puestos_por_distancia(
+		posiciones_globales, npc.global_position, indice
+	)
 	# La lista no cambia mientras se prueban los puntos: reutilizar una sola
 	# instantánea evita volver a consultar el grupo por cada mueble candidato.
 	var otros_npcs := _obtener_npcs_torres()
-	for desplazamiento_punto in range(puntos.size()):
-		var candidato: Vector2 = puntos[posmod(indice + desplazamiento_punto, puntos.size())]
-		var candidato_global := contenedor.to_global(candidato)
+	for indice_punto in orden_puntos:
+		var candidato: Vector2 = puntos[indice_punto]
+		var candidato_global: Vector2 = posiciones_globales[indice_punto]
 		# Se comprueba tanto la posición actual como el puesto reservado por
 		# otro NPC que todavía está caminando hacia él.
 		if puesto_interior_ocupado(npc, otros_npcs, candidato_global):
 			continue
 		if npc.global_position.distance_to(candidato_global) <= DISTANCIA_LLEGADA:
 			destino_local = candidato
-			mueble_seleccionado_local = posiciones_muebles_por_puesto[ posmod(indice + desplazamiento_punto, puntos.size()) ]
+			mueble_seleccionado_local = posiciones_muebles_por_puesto[indice_punto]
 			destino_disponible = true
 			break
 		# No usar una ruta directa de un solo segmento: el mueble, las paredes
