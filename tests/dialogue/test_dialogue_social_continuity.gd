@@ -81,6 +81,51 @@ func _ready() -> void:
 	if str(prioritario.get("evento", "")) != "promesa_cumplida":
 		errores.append("Los acontecimientos importantes deben conservar prioridad sobre temas cotidianos.")
 
+	# Una iniciativa de seguimiento debe recuperar el progreso de su misión,
+	# no un acontecimiento más importante pero ajeno al encargo.
+	relaciones.registrar_recuerdo("npc_bruna", {
+		"tipo": "evento_social",
+		"evento": "invasion_refugio",
+		"evento_id": "invasion:001",
+		"importancia": 5.0,
+		"contexto": {"asunto": "Tuve que refugiarme."}
+	})
+	relaciones.registrar_recuerdo("npc_bruna", {
+		"tipo": "evento_social",
+		"evento": "mision_avance_importante",
+		"evento_id": "mision:001:avance",
+		"mision_id": "mision_001",
+		"importancia": 3.4,
+		"contexto": {"mision_id": "mision_001", "asunto": "Has reunido mineral."}
+	})
+	relaciones.registrar_recuerdo("npc_bruna", {
+		"tipo": "evento_social",
+		"evento": "mision_objetivo_completado",
+		"evento_id": "mision:002:objetivo",
+		"mision_id": "mision_002",
+		"importancia": 3.7,
+		"contexto": {"mision_id": "mision_002", "asunto": "Has reparado el molino."}
+	})
+	var recuerdo_mision := relaciones.obtener_recuerdo_pendiente_mision("npc_bruna", "mision_001")
+	if str(recuerdo_mision.get("evento", "")) != "mision_avance_importante":
+		errores.append("El seguimiento debe recuperar el avance de la misión indicada.")
+	if str(recuerdo_mision.get("mision_id", "")) != "mision_001":
+		errores.append("La memoria recuperada debe pertenecer al encargo que se está siguiendo.")
+	var recuerdo_otra_mision := relaciones.obtener_recuerdo_pendiente_mision("npc_bruna", "mision_002")
+	if str(recuerdo_otra_mision.get("evento", "")) != "mision_objetivo_completado":
+		errores.append("Los hitos de otras misiones deben permanecer separados.")
+	if not relaciones.obtener_recuerdo_pendiente_mision("npc_bruna", "mision_inexistente").is_empty():
+		errores.append("No debe mezclarse memoria de una misión distinta.")
+	var uid_mision := str(recuerdo_mision.get("recuerdo_uid", ""))
+	if not relaciones.marcar_recuerdo_mencionado(
+		"npc_bruna",
+		int(recuerdo_mision.get("_indice_recuerdo", -1)),
+		uid_mision
+	):
+		errores.append("La memoria de seguimiento debe poder consumirse después de mostrarse.")
+	if not relaciones.obtener_recuerdo_pendiente_mision("npc_bruna", "mision_001").is_empty():
+		errores.append("Un avance ya mencionado no debe repetirse en el siguiente seguimiento.")
+
 	if not errores.is_empty():
 		for error in errores:
 			push_error("DialogueSocialContinuity: FAIL: " + error)
