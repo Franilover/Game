@@ -101,6 +101,8 @@ func _run() -> void:
 	var movimiento_mismo_edificio_b := movimiento_b._direccion_evitar_superposicion_npcs(Vector2.LEFT)
 	if direccion_mismo_edificio.length_squared() > 0.001:
 		errores.append("El NPC que está más lejos de la puerta no esperó su turno.")
+	if not bool(npc_a.get_meta("rutina_cediendo_paso", false)):
+		errores.append("La espera en la puerta no quedó identificada como cesión temporal.")
 	if movimiento_mismo_edificio_b.distance_to(Vector2.LEFT) > 0.01:
 		errores.append("El NPC más próximo a la puerta no conservó el paso.")
 
