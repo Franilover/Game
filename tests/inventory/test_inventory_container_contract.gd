@@ -65,6 +65,8 @@ func _run() -> void:
 	if chest._puede_apilar(base, ejemplar_por_id):
 		errores.append("El cofre ignoró ejemplar_id al apilar.")
 
+	var sin_identidad := {"nombre": "Madera", "cantidad": 1, "max_stack": 10}
+	var identificado := {"id": "madera_id", "nombre": "Madera", "cantidad": 1, "max_stack": 10}
 	var misma_identidad_a := {"id": "madera_id", "nombre": "Madera", "cantidad": 3, "max_stack": 10}
 	var misma_identidad_b := {"item_id": "madera_id", "nombre": "Leña", "cantidad": 4, "max_stack": 10}
 	var otras_identidades := {"id": "otra_madera", "nombre": "Madera", "cantidad": 1, "max_stack": 10}
@@ -89,8 +91,6 @@ func _run() -> void:
 	if origen_invalido != origen_antes or destino_invalido != destino_antes:
 		errores.append("Una transferencia inválida modificó alguno de los contenedores.")
 
-	var sin_identidad := {"nombre": "Madera", "cantidad": 1, "max_stack": 10}
-	var identificado := {"id": "madera_id", "nombre": "Madera", "cantidad": 1, "max_stack": 10}
 	if chest._puede_apilar(sin_identidad, identificado):
 		errores.append("El cofre fusionó un objeto sin ID con uno identificado.")
 	if chest._puede_apilar(identificado, {"id": "otro_id", "nombre": "Madera", "max_stack": 10}):
