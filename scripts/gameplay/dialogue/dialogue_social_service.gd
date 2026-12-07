@@ -67,7 +67,7 @@ func _registrar_recuerdo(
 ) -> void:
 	if despedida or clave.is_empty() or not relaciones.has_method("registrar_recuerdo"):
 		return
-	relaciones.call("registrar_recuerdo", personaje_id, {
+	var recuerdo := {
 		"tipo": "tema_conversacion",
 		"clave": clave,
 		"titulo": titulo,
@@ -80,7 +80,6 @@ func _registrar_recuerdo(
 	if contexto_conversacion is Dictionary and not (contexto_conversacion as Dictionary).is_empty():
 		recuerdo["contexto_conversacion"] = (contexto_conversacion as Dictionary).duplicate(true)
 	relaciones.call("registrar_recuerdo", personaje_id, recuerdo)
-
 
 func _registrar_evento(
 	relaciones: Object,
