@@ -70,11 +70,11 @@ func registrar_intercambio(
 	return true
 
 
-func actualizar_dialogo(datos: Dictionary, nuevo_total_lineas: int) -> bool:
-	if not esta_activa() or nuevo_total_lineas <= 0:
+func actualizar_lineas(nuevas_lineas: Array[Dictionary]) -> bool:
+	if not esta_activa() or nuevas_lineas.is_empty():
 		return false
-	datos_dialogo = datos.duplicate(true)
-	cantidad_lineas = nuevo_total_lineas
+	datos_dialogo["lineas"] = nuevas_lineas.duplicate(true)
+	cantidad_lineas = nuevas_lineas.size()
 	indice_linea = mini(indice_linea, cantidad_lineas - 1)
 	return true
 
