@@ -15,20 +15,23 @@ func tiene_consulta(game_state: Object, personaje_id: String, item_id: String) -
 	return npc_variant is Dictionary and (npc_variant as Dictionary).has(item_id)
 
 
-func obtener_respuesta_previa(game_state: Object, personaje_id: String, item_id: String) -> String:
+func obtener_consulta(game_state: Object, personaje_id: String, item_id: String) -> Dictionary:
 	var progreso := _obtener_progreso(game_state)
 	if progreso.is_empty():
-		return ""
+		return {}
 	var consultas_variant: Variant = progreso.get("consultas_investigacion", {})
 	if not consultas_variant is Dictionary:
-		return ""
+		return {}
 	var npc_variant: Variant = (consultas_variant as Dictionary).get(personaje_id, {})
 	if not npc_variant is Dictionary:
-		return ""
+		return {}
 	var consulta_variant: Variant = (npc_variant as Dictionary).get(item_id, {})
-	if not consulta_variant is Dictionary:
-		return ""
-	return str((consulta_variant as Dictionary).get("respuesta", "")).strip_edges()
+	return (consulta_variant as Dictionary).duplicate(true) if consulta_variant is Dictionary else {}
+
+
+func obtener_respuesta_previa(game_state: Object, personaje_id: String, item_id: String) -> String:
+	var consulta := obtener_consulta(game_state, personaje_id, item_id)
+	return str(consulta.get("respuesta", "")).strip_edges()
 
 
 func registrar_consulta(
