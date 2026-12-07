@@ -1657,6 +1657,19 @@ static func npc_ha_llegado_a_entrada(npc: Node, entrada_id: String) -> bool:
 	)
 
 
+## Distribuye habitantes adicionales sin reutilizar las cuatro plazas base.
+## Las filas extra se mantienen dentro del área útil de las habitaciones normales.
+static func obtener_posicion_npc_interior(indice: int, posiciones_base: Array[Vector2]) -> Vector2:
+	var indice_seguro := maxi(indice, 0)
+	if indice_seguro < posiciones_base.size():
+		return posiciones_base[indice_seguro]
+	var extra := indice_seguro - posiciones_base.size()
+	var columnas: Array[float] = [-180.0, -60.0, 60.0, 180.0]
+	var columna := posmod(extra, columnas.size())
+	var fila := int(extra / columnas.size())
+	return Vector2(columnas[columna], 112.0 + fila * 34.0)
+
+
 func _ubicar_npcs_del_edificio_en_interior(entrada: Dictionary) -> void:
 	var entrada_id := str(entrada.get("id", ""))
 	var cuarto := _capa_interior.get_node_or_null("Habitacion_" + entrada_id) as Node2D
@@ -1720,7 +1733,7 @@ func _ubicar_npcs_del_edificio_en_interior(entrada: Dictionary) -> void:
 				"ivo":
 					actor.position = Vector2(42.0, 34.0)
 				_:
-					actor.position = POSICIONES_NPC_INTERIOR[indice % POSICIONES_NPC_INTERIOR.size()]
+					actor.position = obtener_posicion_npc_interior(indice, POSICIONES_NPC_INTERIOR)
 		else:
 			actor.position = POSICIONES_NPC_INTERIOR[indice % POSICIONES_NPC_INTERIOR.size()]
 		actor.visible = true
