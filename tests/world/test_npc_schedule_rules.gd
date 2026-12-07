@@ -187,7 +187,7 @@ func _comprobar_rutinas_dia_libre(errores: Array[String]) -> void:
 		{"npc": "Bruna", "ubicacion": "casa_bruna", "actividad": "ordenar_sus_espacios"}
 	]
 	for caso in casos_manana:
-		var rutina: Dictionary = Rules.seleccionar_rutina_dia_libre(caso["npc"], 600)
+		var rutina: Dictionary = Rules.seleccionar_rutina_dia_libre(caso["npc"], 480)
 		if str(rutina.get("ubicacion_clave", "")) != str(caso["ubicacion"]):
 			errores.append("Destino matutino incorrecto para %s." % caso["npc"])
 		if str(rutina.get("actividad_clave", "")) != str(caso["actividad"]):
@@ -220,7 +220,7 @@ func _comprobar_rutinas_dia_libre(errores: Array[String]) -> void:
 	if str(regreso.get("clave", "")) != "dia_libre_regreso" or str(regreso.get("ubicacion_clave", "")) != "vivienda_oeste_01":
 		errores.append("El regreso al hogar debe comenzar a las 20:00.")
 
-	var nombre_normalizado := Rules.seleccionar_rutina_dia_libre("  MARA  ", 600)
+	var nombre_normalizado := Rules.seleccionar_rutina_dia_libre("  MARA  ", 480)
 	if str(nombre_normalizado.get("actividad_clave", "")) != "ordenar_sus_espacios":
 		errores.append("El nombre del NPC debe normalizar espacios y mayúsculas.")
 
