@@ -15,6 +15,7 @@ const DIALOGUE_SOCIAL_SERVICE_SCRIPT = preload("res://scripts/gameplay/dialogue/
 const DIALOGUE_SOCIAL_TOPIC_RESOLVER_SCRIPT = preload("res://scripts/gameplay/dialogue/dialogue_social_topic_resolver.gd")
 const DIALOGUE_SOCIAL_POLICY_RESOLVER_SCRIPT = preload("res://scripts/gameplay/dialogue/dialogue_social_policy_resolver.gd")
 const DIALOGUE_ITEM_KNOWLEDGE_RESOLVER_SCRIPT = preload("res://scripts/gameplay/dialogue/dialogue_item_knowledge_resolver.gd")
+const DIALOGUE_ITEM_INTERACTION_SERVICE_SCRIPT = preload("res://scripts/gameplay/dialogue/dialogue_item_interaction_service.gd")
 
 
 signal dialogue_started(speaker: String)
@@ -68,6 +69,7 @@ var _social_service: DialogueSocialService = null
 var _social_topic_resolver: DialogueSocialTopicResolver = null
 var _social_policy_resolver: DialogueSocialPolicyResolver = null
 var _item_knowledge_resolver: DialogueItemKnowledgeResolver = null
+var _item_interaction_service: DialogueItemInteractionService = null
 
 var _abierto: bool = false
 var _dialogo_en_transito: bool = false
@@ -134,6 +136,7 @@ func _ready() -> void:
 	_social_topic_resolver = DIALOGUE_SOCIAL_TOPIC_RESOLVER_SCRIPT.new() as DialogueSocialTopicResolver
 	_social_policy_resolver = DIALOGUE_SOCIAL_POLICY_RESOLVER_SCRIPT.new() as DialogueSocialPolicyResolver
 	_item_knowledge_resolver = DIALOGUE_ITEM_KNOWLEDGE_RESOLVER_SCRIPT.new() as DialogueItemKnowledgeResolver
+	_item_interaction_service = DIALOGUE_ITEM_INTERACTION_SERVICE_SCRIPT.new() as DialogueItemInteractionService
 
 func _crear_estilo_fondo(
 	textura: Texture2D,
@@ -3540,18 +3543,21 @@ func _seleccionar_item_interaccion(indice: int, item_id_esperado: String, modo: 
 	var respuesta_npc := ""
 
 	if modo == "regalo":
-		if relationship_system == null or relationship_system.obtener_relacion(personaje_id).is_empty():
-			Events.notification_pushed.emit("No se pudo registrar el regalo.")
+		if _item_interaction_service == null:
+			_item_interaction_service = DIALOGUE_ITEM_INTERACTION_SERVICE_SCRIPT.new() as DialogueItemInteractionService
+		var resultado_regalo := _item_interaction_service.entregar_regalo(
+			_inventario,
+			relationship_system,
+			indice,
+			objeto,
+			personaje_id,
+			item_id,
+			nombre_item
+		)
+		if not bool(resultado_regalo.get("exito", false)):
+			Events.notification_pushed.emit(str(resultado_regalo.get("mensaje", "No se pudo registrar el regalo.")))
 			return
-		if not _inventario.quitar_cantidad_desde_ui(indice, 1):
-			Events.notification_pushed.emit("No se pudo retirar el objeto del inventario.")
-			return
-		var relacion_resultado: Dictionary = relationship_system.registrar_regalo(personaje_id, item_id, nombre_item)
-		if relacion_resultado.is_empty():
-			_inventario.agregar_objeto_desde_ui(objeto)
-			Events.notification_pushed.emit("No se pudo registrar el regalo; el objeto volvió a tu inventario.")
-			return
-		var datos_regalo := relationship_system.evaluar_regalo(personaje_id, item_id)
+		var datos_regalo: Dictionary = resultado_regalo.get("datos_regalo", {})
 		respuesta_npc = _crear_reaccion_regalo(nombre_item, datos_regalo, _fuente.get_nombre_visual())
 	else:
 		respuesta_npc = _crear_respuesta_pregunta_item(objeto, personaje_id, item_id)
