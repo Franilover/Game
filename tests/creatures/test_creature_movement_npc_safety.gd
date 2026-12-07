@@ -140,6 +140,10 @@ func _run() -> void:
 				errores.append("Más de un seguidor recibió prioridad para la misma puerta.")
 			if rumbo_lider.length_squared() > 0.001:
 				errores.append("El líder bloqueado no cedió ante la prioridad temporal.")
+			movimiento._limpiar_prioridad_puerta()
+			movimiento_b._limpiar_prioridad_puerta()
+			movimiento._limpiar_cesion_paso()
+			movimiento_b._limpiar_cesion_paso()
 			npc_c.remove_from_group("torres_game_npc")
 			npc_c.queue_free()
 			await get_tree().process_frame
@@ -182,7 +186,9 @@ func _run() -> void:
 	npc_a.velocity = Vector2.RIGHT * 20.0
 	npc_b.velocity = Vector2.LEFT * 20.0
 	var rumbo_prioritario := movimiento._direccion_evitar_superposicion_npcs(Vector2.RIGHT)
+	print("NPC cross debug: ids=", npc_a.get_instance_id(), ",", npc_b.get_instance_id(), " pos=", npc_a.global_position, ",", npc_b.global_position, " alive=", npc_a.is_alive, ",", npc_b.is_alive, " parents=", npc_a.get_parent(), ",", npc_b.get_parent(), " groups=", get_tree().get_nodes_in_group("torres_game_npc").size(), " dest=", npc_a.get_meta("rutina_edificio_objetivo", ""), ",", npc_b.get_meta("rutina_edificio_objetivo", ""))
 	var rumbo_que_cede := movimiento_b._direccion_evitar_superposicion_npcs(Vector2.LEFT)
+	print("NPC cross dirs: ", rumbo_prioritario, " / ", rumbo_que_cede)
 	if rumbo_prioritario.distance_to(Vector2.RIGHT) > 0.01:
 		errores.append("El NPC con prioridad cambió su rumbo durante un cruce.")
 	if rumbo_que_cede.length_squared() > 0.001:
@@ -190,7 +196,9 @@ func _run() -> void:
 	npc_a.velocity = Vector2.ZERO
 	npc_b.velocity = Vector2.ZERO
 
+	print("NPC diff debug: pos=", npc_a.global_position, ",", npc_b.global_position, " group=", get_tree().get_nodes_in_group("torres_game_npc").size(), " alive=", npc_a.is_alive, ",", npc_b.is_alive)
 	var direccion_edificios_distintos := movimiento._direccion_evitar_superposicion_npcs(Vector2.RIGHT)
+	print("NPC diff direction: ", direccion_edificios_distintos)
 	if absf(direccion_edificios_distintos.y) < 0.2:
 		errores.append("NPC con destinos distintos dejaron de ceder el paso.")
 
