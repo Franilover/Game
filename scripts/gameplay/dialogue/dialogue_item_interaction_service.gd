@@ -14,18 +14,21 @@ func entregar_regalo(
 	item_id: String,
 	nombre_item: String
 ) -> Dictionary:
+	var error_validacion := ""
 	if not _objeto_valido(inventario) or not _objeto_valido(relaciones):
-		return _resultado(false, "No se pudo registrar el regalo.")
-	if personaje_id.strip_edges().is_empty() or item_id.strip_edges().is_empty():
-		return _resultado(false, "El objeto o el personaje no tienen un identificador válido.")
-	if (
+		error_validacion = "No se pudo registrar el regalo."
+	elif personaje_id.strip_edges().is_empty() or item_id.strip_edges().is_empty():
+		error_validacion = "El objeto o el personaje no tienen un identificador válido."
+	elif (
 		not inventario.has_method("quitar_cantidad_desde_ui")
 		or not inventario.has_method("agregar_objeto_desde_ui")
 		or not relaciones.has_method("obtener_relacion")
 		or not relaciones.has_method("registrar_regalo")
 		or not relaciones.has_method("evaluar_regalo")
 	):
-		return _resultado(false, "No se pudo registrar el regalo.")
+		error_validacion = "No se pudo registrar el regalo."
+	if not error_validacion.is_empty():
+		return _resultado(false, error_validacion)
 
 	var relacion_variant: Variant = relaciones.call("obtener_relacion", personaje_id)
 	if not relacion_variant is Dictionary or (relacion_variant as Dictionary).is_empty():
@@ -52,7 +55,6 @@ func entregar_regalo(
 		(datos_variant as Dictionary).duplicate(true) if datos_variant is Dictionary else {}
 	)
 	return _resultado(true, "", datos_regalo, false)
-
 
 func _objeto_valido(objeto: Object) -> bool:
 	return objeto != null and is_instance_valid(objeto)
