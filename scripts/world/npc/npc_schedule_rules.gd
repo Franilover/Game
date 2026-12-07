@@ -522,6 +522,26 @@ static func debe_reutilizar_decision_ocio(
 	return clave_coincide and decision_valida and not reconsideracion_pendiente
 
 
+## Impide cambiar de actividad mientras el NPC está ocupado o una ruta sigue
+## ejecutándose, incluso si el indicador de tránsito quedó desincronizado.
+static func bloquea_reconsideracion_ocio(
+	en_transito: bool,
+	ruta_en_ejecucion: bool,
+	en_edificio: bool,
+	puesto_ocupado: bool,
+	dialogo_activo: bool,
+	interaccion_social_activa: bool
+) -> bool:
+	return (
+		en_transito
+		or ruta_en_ejecucion
+		or en_edificio
+		or puesto_ocupado
+		or dialogo_activo
+		or interaccion_social_activa
+	)
+
+
 ## Sólo se aprende de una actividad cuando el NPC llegó al destino y permaneció
 ## allí el tiempo mínimo para tener una experiencia atribuible a esa actividad.
 static func puede_aprender_experiencia_actividad(
