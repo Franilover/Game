@@ -288,18 +288,16 @@ func _actualizar_panel_detalle() -> void:
 	_detalle_icono.texture = ItemIconResolver.obtener_icono(datos_icono)
 
 	var partes: Array[String] = []
-	var ingredientes_variant: Variant = _receta_seleccionada.get("ingredientes", [])
+	var requisitos := _obtener_requisitos_agregados(_receta_seleccionada)
 	var inventario_disponible: Array[Dictionary] = []
 	if _inventory != null:
 		inventario_disponible = _inventory.obtener_objetos()
 
-	if ingredientes_variant is Array and not (ingredientes_variant as Array).is_empty():
-		for ingrediente_variant in ingredientes_variant as Array:
-			if not ingrediente_variant is Dictionary:
-				continue
-			var ingrediente := ingrediente_variant as Dictionary
-			var item_id := str(ingrediente.get("item_id", ""))
-			var cantidad := maxi(1, int(ingrediente.get("cantidad", 1)))
+	if bool(requisitos.get("valida", false)):
+		for requisito_variant in requisitos.get("requisitos", []) as Array:
+			var requisito := requisito_variant as Dictionary
+			var item_id := str(requisito.get("item_id", ""))
+			var cantidad := int(requisito.get("cantidad", 0))
 			var disponible := _obtener_cantidad_item(inventario_disponible, item_id)
 			var objeto_ingrediente := _buscar_item_catalogo(item_id)
 			var tiene_sprite := not objeto_ingrediente.is_empty() and ItemIconResolver.tiene_icono(objeto_ingrediente)
@@ -307,10 +305,10 @@ func _actualizar_panel_detalle() -> void:
 			var texto_ingrediente := _nombre_item(item_id) + "  " + str(disponible) + "/" + str(cantidad)
 			partes.append("[color=" + color + "]" + texto_ingrediente + "[/color]")
 	else:
-		partes.append("No hay materiales definidos.")
+		partes.append("Receta sin materiales válidos.")
 	_detalle_ingredientes.text = "\n".join(partes)
 	var ingredientes_ilustrados := _receta_ingredientes_tienen_sprites(_receta_seleccionada)
-	_boton_craftear.disabled = _inventory == null or not ingredientes_ilustrados or not _puede_craftear(_receta_seleccionada, inventario_disponible)
+	_boton_craftear.disabled = _inventory == null or not bool(requisitos.get("valida", false)) or not ingredientes_ilustrados or not _puede_craftear(_receta_seleccionada, inventario_disponible)
 
 
 func _craftear_seleccionado() -> void:
@@ -414,23 +412,42 @@ func _obtener_cantidad_item(items: Array[Dictionary], item_id: String) -> int:
 	return total
 
 
-func _puede_craftear(receta: Dictionary, items: Array[Dictionary]) -> bool:
+func _obtener_requisitos_agregados(receta: Dictionary) -> Dictionary:
 	var ingredientes_variant: Variant = receta.get("ingredientes", [])
+	if not ingredientes_variant is Array or (ingredientes_variant as Array).is_empty():
+		return {"valida": false, "requisitos": []}
 
-	if not ingredientes_variant is Array:
-		return false
-
+	var cantidades: Dictionary = {}
+	var orden_ids: Array[String] = []
 	for ingrediente_variant in ingredientes_variant as Array:
 		if not ingrediente_variant is Dictionary:
-			return false
-
+			return {"valida": false, "requisitos": []}
 		var ingrediente := ingrediente_variant as Dictionary
-		var item_id := str(ingrediente.get("item_id", ""))
-		var cantidad := maxi(1, int(ingrediente.get("cantidad", 1)))
+		var item_id := str(ingrediente.get("item_id", "")).strip_edges()
+		var cantidad := int(ingrediente.get("cantidad", 0))
+		if item_id.is_empty() or cantidad <= 0:
+			return {"valida": false, "requisitos": []}
+		if not cantidades.has(item_id):
+			cantidades[item_id] = 0
+			orden_ids.append(item_id)
+		cantidades[item_id] = int(cantidades[item_id]) + cantidad
 
-		if item_id.is_empty() or _obtener_cantidad_item(items, item_id) < cantidad:
+	var requisitos: Array[Dictionary] = []
+	for item_id in orden_ids:
+		requisitos.append({"item_id": item_id, "cantidad": int(cantidades[item_id])})
+	return {"valida": true, "requisitos": requisitos}
+
+
+func _puede_craftear(receta: Dictionary, items: Array[Dictionary]) -> bool:
+	var requisitos := _obtener_requisitos_agregados(receta)
+	if not bool(requisitos.get("valida", false)):
+		return false
+	for requisito_variant in requisitos.get("requisitos", []) as Array:
+		var requisito := requisito_variant as Dictionary
+		var item_id := str(requisito.get("item_id", ""))
+		var cantidad := int(requisito.get("cantidad", 0))
+		if _obtener_cantidad_item(items, item_id) < cantidad:
 			return false
-
 	return true
 
 
