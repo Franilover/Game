@@ -24,6 +24,7 @@ func seleccionar(datos: Dictionary) -> Dictionary:
 	var relationship_system: Variant = _contexto.get("relationship_system")
 	var mission_manager: Variant = _contexto.get("mission_manager")
 	var contexto_temporal: Dictionary = _contexto.get("contexto_temporal", {})
+	var contexto_ciclo: Dictionary = _contexto.get("contexto_ciclo", {})
 	var estado_inicial: Dictionary = {}
 	if relationship_system != null and not personaje_id.is_empty():
 		estado_inicial = relationship_system.obtener_estado_dialogo(personaje_id)
@@ -49,7 +50,7 @@ func seleccionar(datos: Dictionary) -> Dictionary:
 
 		var requisito_variant: Variant = variante.get("requisito", {})
 		if requisito_variant is Dictionary and not (requisito_variant as Dictionary).is_empty():
-			if mission_manager != null and mission_manager.cumple_requisito_dialogo(requisito_variant as Dictionary) and not _evaluador.variante_ya_mostrada(variante, personaje_id, contexto_temporal):
+			if mission_manager != null and mission_manager.cumple_requisito_dialogo(requisito_variant as Dictionary) and not _evaluador.variante_ya_mostrada(variante, personaje_id, contexto_ciclo):
 				var prioridad := int(variante.get("prioridad", 0))
 				var especificidad := _evaluador.obtener_especificidad(variante)
 				if _es_mejor(variante, mejor_mision, prioridad, prioridad_mision, especificidad, especificidad_mision):
@@ -71,11 +72,11 @@ func seleccionar(datos: Dictionary) -> Dictionary:
 			return datos.duplicate(true)
 
 	if not personaje_id.is_empty():
-		var condicionada := _seleccionar_condicionada(variantes, personaje_id, contexto_temporal)
+		var condicionada := _seleccionar_condicionada(variantes, personaje_id, contexto_temporal, contexto_ciclo)
 		if not condicionada.is_empty():
 			return condicionada
 
-		var contextual := _seleccionar_contextual(variantes, personaje_id, contexto_temporal, relationship_system)
+		var contextual := _seleccionar_contextual(variantes, personaje_id, contexto_temporal, contexto_ciclo, relationship_system)
 		if not contextual.is_empty():
 			return contextual
 
@@ -85,7 +86,7 @@ func seleccionar(datos: Dictionary) -> Dictionary:
 				if not variante_social_variant is Dictionary:
 					continue
 				variante_social_variant = variante_social_variant as Dictionary
-				if _variante_disponible(variante_social_variant, personaje_id, contexto_temporal) and not _evaluador.variante_ya_mostrada(variante_social_variant, personaje_id, contexto_temporal):
+				if _variante_disponible(variante_social_variant, personaje_id, contexto_temporal) and not _evaluador.variante_ya_mostrada(variante_social_variant, personaje_id, contexto_ciclo):
 					disponibles.append(variante_social_variant)
 			var seleccion: Dictionary = relationship_system.seleccionar_variante_dialogo(disponibles, personaje_id)
 			if not seleccion.is_empty() and str(seleccion.get("clave", "")).strip_edges().to_lower() != "principal":
@@ -105,7 +106,7 @@ func _variante_disponible(variante: Dictionary, personaje_id: String, contexto_t
 	return _evaluador.variante_cumple_condiciones(variante, contexto_temporal) and _evaluador.variante_tiene_lineas_validas(variante)
 
 
-func _seleccionar_condicionada(variantes: Array, personaje_id: String, contexto_temporal: Dictionary) -> Dictionary:
+func _seleccionar_condicionada(variantes: Array, personaje_id: String, contexto_temporal: Dictionary, contexto_ciclo: Dictionary) -> Dictionary:
 	var mejor: Dictionary = {}
 	var mejor_prioridad := -2147483648
 	var mejor_especificidad := -1
@@ -120,7 +121,7 @@ func _seleccionar_condicionada(variantes: Array, personaje_id: String, contexto_
 			continue
 		if str(variante.get("clave", "")).strip_edges().to_lower() == "principal":
 			continue
-		if _evaluador.variante_ya_mostrada(variante, personaje_id, contexto_temporal):
+		if _evaluador.variante_ya_mostrada(variante, personaje_id, contexto_ciclo):
 			continue
 		var prioridad := int(variante.get("prioridad", 0))
 		var especificidad := _evaluador.obtener_especificidad(variante)
@@ -131,8 +132,8 @@ func _seleccionar_condicionada(variantes: Array, personaje_id: String, contexto_
 	return mejor
 
 
-func _seleccionar_contextual(variantes: Array, personaje_id: String, contexto_temporal: Dictionary, relationship_system: Variant) -> Dictionary:
-	if relationship_system == null or not bool(contexto_temporal.get("calendario_cargado", false)):
+func _seleccionar_contextual(variantes: Array, personaje_id: String, contexto_temporal: Dictionary, contexto_ciclo: Dictionary, relationship_system: Variant) -> Dictionary:
+	if relationship_system == null or not relationship_system.has_method("obtener_contexto_temporal") or not bool(contexto_temporal.get("calendario_cargado", false)):
 		return {}
 	var relacion: Dictionary = relationship_system.obtener_relacion(personaje_id)
 	var mejor: Dictionary = {}
@@ -150,7 +151,7 @@ func _seleccionar_contextual(variantes: Array, personaje_id: String, contexto_te
 		var requisito_contextual := requisito_contextual_variant as Dictionary
 		if requisito_contextual.is_empty() or not _evaluador.cumple_requisito_contextual(requisito_contextual, contexto_temporal):
 			continue
-		if _evaluador.variante_ya_mostrada(variante, personaje_id, contexto_temporal):
+		if _evaluador.variante_ya_mostrada(variante, personaje_id, contexto_ciclo):
 			continue
 		var requisito_social_variant: Variant = variante.get("requisito_social", {})
 		if requisito_social_variant is Dictionary:
