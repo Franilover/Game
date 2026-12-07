@@ -1876,16 +1876,7 @@ func _iniciar_recuerdo_mision_ambiental(npc: Creature) -> void:
 	)
 	if recuerdo.is_empty():
 		return
-	var evento := str(recuerdo.get("evento", "")).strip_edges()
-	var contexto_variant: Variant = recuerdo.get("contexto", {})
-	var contexto: Dictionary = contexto_variant if contexto_variant is Dictionary else {}
-	var mision := str(recuerdo.get("mision_nombre", contexto.get("mision_nombre", "el encargo"))).strip_edges()
-	var objetivo := str(contexto.get("objetivo_nombre", "")).strip_edges()
-	var texto := ""
-	if evento == "mision_objetivo_completado" and not objetivo.is_empty():
-		texto = "Me alegra saber que ya resolviste «%s»." % objetivo
-	elif evento == "mision_avance_importante":
-		texto = "Veo que has avanzado con «%s». ¿Todo marcha bien?" % mision
+	var texto := crear_texto_recuerdo_mision_ambiental(recuerdo)
 	if texto.is_empty():
 		return
 	texto = NPC_VOICE_PROFILE.adaptar(texto, npc.get_nombre_visual())
@@ -1907,6 +1898,19 @@ func _iniciar_recuerdo_mision_ambiental(npc: Creature) -> void:
 	}
 
 
+static func crear_texto_recuerdo_mision_ambiental(recuerdo: Dictionary) -> String:
+	var evento := str(recuerdo.get("evento", "")).strip_edges()
+	var contexto_variant: Variant = recuerdo.get("contexto", {})
+	var contexto: Dictionary = contexto_variant if contexto_variant is Dictionary else {}
+	var mision := str(recuerdo.get("mision_nombre", contexto.get("mision_nombre", "el encargo"))).strip_edges()
+	var objetivo := str(contexto.get("objetivo_nombre", "")).strip_edges()
+	if evento == "mision_objetivo_completado" and not objetivo.is_empty():
+		return "Me alegra saber que ya resolviste «%s»." % objetivo
+	if evento == "mision_avance_importante" and not mision.is_empty():
+		return "Veo que has avanzado con «%s». ¿Todo marcha bien?" % mision
+	return ""
+
+
 func _actualizar_recuerdo_ambiental(delta: float) -> void:
 	if _recuerdo_ambiental_activo.is_empty():
 		return
@@ -1924,7 +1928,12 @@ func _actualizar_recuerdo_ambiental(delta: float) -> void:
 	var personaje_id := str(_recuerdo_ambiental_activo.get("personaje_id", ""))
 	var indice := int(recuerdo.get("_indice_recuerdo", -1))
 	var uid := str(recuerdo.get("recuerdo_uid", ""))
-	if indice >= 0 and not personaje_id.is_empty():
+	if (
+		indice >= 0
+		and not personaje_id.is_empty()
+		and is_instance_valid(_relationship_system)
+		and _relationship_system.has_method("marcar_recuerdo_mencionado")
+	):
 		_relationship_system.call("marcar_recuerdo_mencionado", personaje_id, indice, uid)
 	burbuja.visible = false
 	_recuerdo_ambiental_activo.clear()
