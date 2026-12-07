@@ -64,6 +64,29 @@ func _run() -> void:
 		inventory.inventory_controller.inventario_cambio.emit()
 		if hud._hand_selector_buttons[1].text != "":
 			errors.append("El selector abierto no refrescó una ranura tras cambiar el inventario.")
+		hud._mostrar_detalle_item_mano(1)
+		if not hud._hand_item_hover_label.visible or hud._hand_item_hover_label.text != "Objeto de mano  ×1":
+			errors.append("El hover Q no mostró el nombre y cantidad del objeto.")
+		elif hud._hand_item_hover_label.position.x <= hud._hand_selector_buttons[1].position.x:
+			errors.append("El detalle hover de Q no apareció a la derecha del espacio.")
+		if not hud._hand_selector.get_theme_stylebox("panel") is StyleBoxEmpty:
+			errors.append("El selector Q/E conserva un fondo de panel.")
+		if not hud._hand_selector_buttons[1].get_theme_stylebox("normal") is StyleBoxEmpty:
+			errors.append("Los espacios del selector Q/E conservan un fondo.")
+		hud._ocultar_detalle_item_mano()
+		inventory.items[12] = {
+			"id": "right_hand_hover_item",
+			"nombre": "Piedra pulida",
+			"cantidad": 4,
+			"max_stack": 10
+		}
+		hud._abrir_selector_mano("derecha")
+		hud._mostrar_detalle_item_mano(0)
+		if not hud._hand_item_hover_label.visible or hud._hand_item_hover_label.text != "Piedra pulida  ×4":
+			errors.append("El hover E no mostró el nombre y cantidad del objeto.")
+		elif hud._hand_item_hover_label.position.x >= hud._hand_selector_buttons[0].position.x:
+			errors.append("El detalle hover de E no apareció a la izquierda del espacio.")
+		hud._ocultar_detalle_item_mano()
 		hud._al_pulsar_selector_mano(2)
 		if hud.esta_selector_mano_abierto() or hud._hand_selector_activo != "":
 			errors.append("La selección por botón no cerró y limpió el selector.")
