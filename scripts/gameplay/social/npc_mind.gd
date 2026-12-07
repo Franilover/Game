@@ -333,6 +333,49 @@ static func calcular_dias_transcurridos_habito(
 	return 1
 
 
+## Envejece los hábitos al cambiar el día del mundo, aunque el NPC no haya
+## registrado otra experiencia autónoma durante ese intervalo.
+func actualizar_dia_habitos(personaje_id: String, dia_mundo: String) -> void:
+	var id := personaje_id.strip_edges().to_lower()
+	var dia_actual := dia_mundo.strip_edges()
+	if id.is_empty() or dia_actual.is_empty():
+		return
+	var estado := _obtener_estado_mutable(id)
+	var ultimo_dia := str(estado.get("ultimo_dia_habitos", ""))
+	if ultimo_dia == dia_actual:
+		return
+	var dias_transcurridos := calcular_dias_transcurridos_habito(
+		ultimo_dia, dia_actual
+	)
+	if dias_transcurridos <= 0:
+		if ultimo_dia.is_empty():
+			estado["ultimo_dia_habitos"] = dia_actual
+			_mentes[id] = estado
+			_guardar_mentes()
+			_emitir_cambio(id)
+		return
+	var habitos_variant: Variant = estado.get("habitos", {})
+	var habitos: Dictionary = (
+		habitos_variant.duplicate(true)
+		if habitos_variant is Dictionary
+		else {}
+	)
+	for clave_habito in habitos:
+		if not habitos[clave_habito] is Dictionary:
+			continue
+		var registro: Dictionary = habitos[clave_habito]
+		registro["dias_sin_practicar"] = mini(
+			365,
+			int(registro.get("dias_sin_practicar", 0)) + dias_transcurridos
+		)
+		habitos[clave_habito] = registro
+	estado["habitos"] = habitos
+	estado["ultimo_dia_habitos"] = dia_actual
+	_mentes[id] = estado
+	_guardar_mentes()
+	_emitir_cambio(id)
+
+
 func _actualizar_habito(
 	estado: Dictionary,
 	actividad: String,
