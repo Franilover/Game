@@ -42,6 +42,16 @@ func _run() -> void:
 		errores.append("Leer debe usar una duración intermedia.")
 	if NPCScheduleScript.obtener_duracion_actividad_interior("comer") != 12:
 		errores.append("Comer debe usar una duración breve.")
+	if NPCScheduleScript.obtener_postura_actividad_interior("comer", 720) != "sentado":
+		errores.append("Las comidas deben usar una postura sentada y buscar una silla/asiento.")
+	if NPCScheduleScript.obtener_postura_actividad_interior("cenar", 1140) != "sentado":
+		errores.append("La cena debe conservar la postura sentada durante la noche.")
+	if NPCScheduleScript.obtener_postura_actividad_interior("comerciar", 720) != "":
+		errores.append("Comerciar no debe confundirse con comer ni activar una postura sentada.")
+	if NPCScheduleScript.obtener_postura_actividad_interior("descansar", 720) != "sentado":
+		errores.append("El descanso diurno debe conservar la postura sentada.")
+	if NPCScheduleScript.obtener_postura_actividad_interior("descansar", 1320) != "dormir":
+		errores.append("El descanso nocturno debe priorizar la postura de dormir.")
 	if NPCScheduleScript.obtener_duracion_actividad_interior("ordenar_sus_espacios", true) != 42:
 		errores.append("Una tarea doméstica debe durar lo suficiente para que el NPC no cambie de actividad constantemente.")
 	if NPCScheduleScript.obtener_duracion_actividad_interior("leer") != 18:
