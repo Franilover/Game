@@ -42,6 +42,7 @@ const RASGOS_NEUTRALES := {
 
 var _game_state: Node = null
 var _mentes: Dictionary = {}
+var _guardado_mentes_pendiente: bool = false
 
 
 func _ready() -> void:
@@ -759,7 +760,28 @@ func _leer_mentes_guardadas() -> Dictionary:
 	return {}
 
 
+## Agrupa las mutaciones realizadas durante el mismo frame.
+## La agenda actualiza varios habitantes en un solo tick; persistir el
+## diccionario completo por cada NPC multiplicaba copias profundas y escrituras.
 func _guardar_mentes() -> void:
+	if _guardado_mentes_pendiente:
+		return
+	_guardado_mentes_pendiente = true
+	call_deferred("_confirmar_guardado_mentes")
+
+
+## Permite a los sistemas de guardado forzar la persistencia antes de tomar
+## una instantánea. Normalmente el guardado diferido se confirma al final del frame.
+func forzar_guardado_mentes() -> void:
+	if not _guardado_mentes_pendiente:
+		return
+	_confirmar_guardado_mentes()
+
+
+func _confirmar_guardado_mentes() -> void:
+	if not _guardado_mentes_pendiente:
+		return
+	_guardado_mentes_pendiente = false
 	if esta_configurado() and _game_state.has_method("guardar_mentes_npc"):
 		_game_state.call("guardar_mentes_npc", _mentes.duplicate(true))
 
