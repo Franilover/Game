@@ -92,6 +92,12 @@ func _comprobar_pausa_reloj_actividad(errores: Array[String]) -> void:
 		errores.append("La pausa debe desplazar correctamente el anclaje al cruzar medianoche.")
 	if Rules.desplazar_minuto_por_pausa(600, -5) != 600:
 		errores.append("Una pausa negativa no debe retroceder el reloj de actividad.")
+	if Rules.calcular_minutos_pausa(600, 625) != 25:
+		errores.append("La reanudación debe medir correctamente una pausa dentro del mismo día.")
+	if Rules.calcular_minutos_pausa(1430, 10) != 20:
+		errores.append("La reanudación debe medir correctamente una pausa que cruza medianoche.")
+	if Rules.calcular_minutos_pausa(10, 10) != 0:
+		errores.append("Una conversación sin tiempo transcurrido no debe desplazar la actividad.")
 
 
 func _comprobar_preferencias_mueble_estacion(errores: Array[String]) -> void:
