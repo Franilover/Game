@@ -112,7 +112,7 @@ func _crear_ui() -> void:
 	columna.add_theme_constant_override("separation", 4)
 	margen.add_child(columna)
 
-	var contenido := HBoxContainer.new()
+	var contenido := BoxContainer.new()
 	_contenido_principal = contenido
 	contenido.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	contenido.add_theme_constant_override("separation", 8)
