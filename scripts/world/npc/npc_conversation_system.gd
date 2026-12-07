@@ -2154,6 +2154,7 @@ func _npc_puede_saludar_espontaneamente(npc: Creature) -> bool:
 		"rutina_en_transito",
 		"actividad_social_activa",
 		"acercamiento_social_activo",
+		"dialogo_rutina_pausada",
 		"conversacion_npc_bloqueada",
 		"cinematica_npc_activa",
 		"_conversacion_ambiental_activa",
