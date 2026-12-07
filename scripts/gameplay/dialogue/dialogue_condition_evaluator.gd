@@ -123,13 +123,15 @@ func cumple_requisito_contextual(requisito: Dictionary, contexto: Dictionary = {
 	var tiene_condicion := false
 	if requisito.has("estaciones"):
 		tiene_condicion = true
-		var valores: Variant = requisito.get("estaciones", [])
-		if not (valores if valores is Array else [valores]).has(str(datos.get("estacion_id", ""))):
+		var estaciones_valor: Variant = requisito.get("estaciones", [])
+		var estaciones: Array = estaciones_valor if estaciones_valor is Array else [estaciones_valor]
+		if not estaciones.has(str(datos.get("estacion_id", ""))):
 			return false
 	if requisito.has("dias_de_estacion"):
 		tiene_condicion = true
-		var valores: Variant = requisito.get("dias_de_estacion", [])
-		if not (valores if valores is Array else [valores]).has(int(datos.get("dia_de_estacion", 0))):
+		var dias_estacion_valor: Variant = requisito.get("dias_de_estacion", [])
+		var dias_estacion: Array = dias_estacion_valor if dias_estacion_valor is Array else [dias_estacion_valor]
+		if not dias_estacion.has(int(datos.get("dia_de_estacion", 0))):
 			return false
 	if requisito.has("dia_de_estacion_min"):
 		tiene_condicion = true
@@ -141,13 +143,15 @@ func cumple_requisito_contextual(requisito: Dictionary, contexto: Dictionary = {
 			return false
 	if requisito.has("dias_del_anio"):
 		tiene_condicion = true
-		var valores: Variant = requisito.get("dias_del_anio", [])
-		if not (valores if valores is Array else [valores]).has(int(datos.get("dia", 0))):
+		var dias_anio_valor: Variant = requisito.get("dias_del_anio", [])
+		var dias_anio: Array = dias_anio_valor if dias_anio_valor is Array else [dias_anio_valor]
+		if not dias_anio.has(int(datos.get("dia", 0))):
 			return false
 	if requisito.has("periodos"):
 		tiene_condicion = true
-		var valores: Variant = requisito.get("periodos", [])
-		if not (valores if valores is Array else [valores]).has(str(datos.get("periodo", ""))):
+		var periodos_valor: Variant = requisito.get("periodos", [])
+		var periodos: Array = periodos_valor if periodos_valor is Array else [periodos_valor]
+		if not periodos.has(str(datos.get("periodo", ""))):
 			return false
 	return tiene_condicion
 
