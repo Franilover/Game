@@ -829,9 +829,9 @@ func _actualizar_contenido_ficha_hover() -> void:
 	# El título siempre conserva su fondo; cada bloque añade su propia altura.
 	var alto := 34.0
 	if tiene_primarios:
-		alto += 66.0
+		alto += 70.0
 	if tiene_dentro:
-		alto += 66.0
+		alto += 70.0
 	_ficha_hover.custom_minimum_size = Vector2(284.0, alto)
 	_ficha_hover.size = Vector2(284.0, alto)
 	_ficha_hover_contenido.custom_minimum_size = Vector2(266.0, alto - 16.0)
