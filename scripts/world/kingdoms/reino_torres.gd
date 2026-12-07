@@ -576,11 +576,7 @@ func obtener_info_edificio_mapa(entrada_id: String) -> Dictionary:
 					if turno not in resumen_turnos[nombre]:
 						resumen_turnos[nombre].append(turno)
 
-		var esta_dentro: bool = (
-			npc.get_meta("rutina_en_edificio", false) == true
-			and str(npc.get_meta("rutina_edificio_id", "")) == entrada_id
-		)
-		if esta_dentro:
+		if npc.get_meta("rutina_en_edificio", false) == true and str(npc.get_meta("rutina_edificio_id", "")) == entrada_id:
 			dentro.append(nombre)
 			if nombre not in residentes and nombre not in trabajadores:
 				visitantes.append(nombre)
