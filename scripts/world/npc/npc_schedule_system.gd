@@ -3011,10 +3011,10 @@ func _aplicar_variacion_tiempo_libre(
 	]
 	var clave_decision := clave_dia + "|" + str(tramo)
 	var decision_guardada: Variant = npc.get_meta("npc_mind_rutina_decidida", {})
-	if (
-		str(npc.get_meta("npc_mind_decision_key", "")) == clave_decision
-		and decision_guardada is Dictionary
-		and not (decision_guardada as Dictionary).is_empty()
+	if NPC_SCHEDULE_RULES.debe_reutilizar_decision_ocio(
+		str(npc.get_meta("npc_mind_decision_key", "")) == clave_decision,
+		decision_guardada is Dictionary and not (decision_guardada as Dictionary).is_empty(),
+		bool(npc.get_meta("npc_mind_reconsideracion_pendiente", false))
 	):
 		var mind_guardada := get_node_or_null("/root/NPCMind")
 		var puede_reconsiderar := (
@@ -3039,8 +3039,9 @@ func _aplicar_variacion_tiempo_libre(
 			var necesidades_actuales: Dictionary = mind_guardada.call("obtener_necesidades", id_personaje_guardado)
 			var necesidades_elegidas: Dictionary = npc.get_meta("npc_mind_necesidades_actividad", {})
 			if NPC_SCHEDULE_RULES.necesita_reconsiderar_ocio(necesidades_actuales, necesidades_elegidas):
-				npc.remove_meta("npc_mind_rutina_decidida")
-				npc.remove_meta("npc_mind_decision_key")
+				# Conserva la clave anterior: el resultado de la actividad real se
+				# registra antes de guardar la siguiente elección.
+				npc.set_meta("npc_mind_reconsideracion_pendiente", true)
 			else:
 				return (decision_guardada as Dictionary).duplicate(true)
 		else:
@@ -3088,19 +3089,22 @@ func _aplicar_variacion_tiempo_libre(
 			var actividad_anterior := str(npc.get_meta("npc_mind_actividad", ""))
 			var necesidad_anterior := str(npc.get_meta("npc_mind_necesidad_clave", ""))
 			var presion_inicial := float(npc.get_meta("npc_mind_necesidad_inicio", 0.0))
+			var ubicacion_anterior := str(npc.get_meta("ubicacion_real_clave", "")).strip_edges().to_lower()
+			var ubicacion_esperada := str(npc.get_meta("npc_mind_ubicacion", "")).strip_edges().to_lower()
+			var estancia_real := float(npc.get_meta("ubicacion_real_duracion_segundos", 0.0))
+			var experiencia_actividad_valida := NPC_SCHEDULE_RULES.puede_aprender_experiencia_actividad(
+				ubicacion_esperada, ubicacion_anterior, estancia_real
+			)
 			var resultado := 0.0
-			if not actividad_anterior.is_empty() and not necesidad_anterior.is_empty():
+			# No aprender de una ruta fallida ni de una parada demasiado breve.
+			if experiencia_actividad_valida and not actividad_anterior.is_empty() and not necesidad_anterior.is_empty():
 				var necesidades_actuales: Dictionary = mind.call("obtener_necesidades", personaje_id)
 				var presion_final := float(necesidades_actuales.get(necesidad_anterior, presion_inicial))
 				resultado = clampf((presion_inicial - presion_final) / 25.0, -1.0, 1.0)
 				mind.call("registrar_resultado_actividad", personaje_id, actividad_anterior, resultado, str(npc.get_meta("npc_mind_contexto_habito", "general")), clave_dia)
-			# Sólo aprender de un lugar observado tras permanecer allí un rato.
-			# Si la ruta falló o el NPC nunca llegó, no se atribuye esa experiencia.
-			var ubicacion_anterior := str(npc.get_meta("ubicacion_real_clave", "")).strip_edges().to_lower()
-			var estancia_real := float(npc.get_meta("ubicacion_real_duracion_segundos", 0.0))
 			if (
 				not ubicacion_anterior.is_empty()
-				and ubicacion_anterior == str(npc.get_meta("npc_mind_ubicacion", "")).strip_edges().to_lower()
+				and experiencia_actividad_valida
 				and estancia_real >= 20.0
 				and str(npc.get_meta("ubicacion_real_experiencia_registrada", "")) != ubicacion_anterior
 				and mind.has_method("registrar_resultado_lugar")
@@ -3140,6 +3144,7 @@ func _aplicar_variacion_tiempo_libre(
 	)
 	resultado["variacion_diaria"] = clave_dia
 	npc.set_meta("npc_mind_decision_key", clave_decision)
+	npc.set_meta("npc_mind_reconsideracion_pendiente", false)
 	npc.set_meta("npc_mind_decision_minuto_inicio", minutos)
 	npc.set_meta("npc_mind_actividad", actividad)
 	npc.set_meta("npc_mind_contexto_habito", contexto_habito)
