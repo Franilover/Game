@@ -775,7 +775,17 @@ func _guardar_mentes() -> void:
 func forzar_guardado_mentes() -> void:
 	if not _guardado_mentes_pendiente:
 		return
-	_confirmar_guardado_mentes()
+	_guardado_mentes_pendiente = false
+	if not esta_configurado() or not _game_state.has_method("guardar_mentes_npc"):
+		return
+	var copia := _mentes.duplicate(true)
+	# Durante la captura de un snapshot, actualizar GameState no debe volver a
+	# solicitar otro guardado: el snapshot que se está construyendo ya incluirá
+	# esta copia. Los FakeGameState y versiones antiguas conservan compatibilidad.
+	if _game_state.has_method("guardar_mentes_npc_sin_notificar"):
+		_game_state.call("guardar_mentes_npc_sin_notificar", copia)
+	else:
+		_game_state.call("guardar_mentes_npc", copia)
 
 
 func _confirmar_guardado_mentes() -> void:
