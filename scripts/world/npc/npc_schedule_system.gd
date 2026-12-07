@@ -3069,7 +3069,9 @@ func _filtrar_opciones_por_tiempo_disponible(
 			"duracion_minutos",
 			obtener_duracion_actividad_interior(actividad, es_ubicacion_hogar(ubicacion))
 		))
-		if NPC_SCHEDULE_RULES.actividad_cabe_en_intervalo(duracion, minutos_disponibles):
+		var minutos_viaje := maxi(int(opcion.get("minutos_viaje_estimados", 0)), 0)
+		var tiempo_para_actividad := minutos_disponibles - minutos_viaje
+		if NPC_SCHEDULE_RULES.actividad_cabe_en_intervalo(duracion, tiempo_para_actividad):
 			compatibles.append(opcion)
 	return compatibles
 
@@ -3089,13 +3091,50 @@ func _filtrar_opciones_ocio_alcanzables(npc: Creature, opciones: Array) -> Array
 		# o aceptar un punto interior bloqueado por la fachada.
 		var destino_local := obtener_destino_local_ubicacion(ubicacion)
 		var destino_global := _zona.to_global(destino_local)
-		if npc.global_position.distance_to(destino_global) <= DISTANCIA_LLEGADA:
-			alcanzables.append(opcion)
-			continue
-		if _crear_ruta(npc.global_position, destino_global).is_empty():
-			continue
-		alcanzables.append(opcion)
+		var ruta := PackedVector2Array()
+		if npc.global_position.distance_to(destino_global) > DISTANCIA_LLEGADA:
+			if _navegacion_lista():
+				ruta = _crear_ruta(npc.global_position, destino_global)
+				if ruta.is_empty():
+					continue
+			var distancia_ruta := _medir_distancia_ruta(npc.global_position, ruta)
+			var minutos_viaje := _estimar_minutos_viaje_ocio(npc, distancia_ruta)
+			if minutos_viaje < 0:
+				continue
+		else:
+			var minutos_viaje := 0
+		var opcion_con_viaje: Dictionary = opcion.duplicate(true)
+		opcion_con_viaje["minutos_viaje_estimados"] = minutos_viaje
+		alcanzables.append(opcion_con_viaje)
 	return alcanzables
+
+
+## Suma los segmentos de la ruta una sola vez al tomar la decisión autónoma.
+func _medir_distancia_ruta(origen: Vector2, ruta: PackedVector2Array) -> float:
+	var distancia := 0.0
+	var anterior := origen
+	for punto in ruta:
+		distancia += anterior.distance_to(punto)
+		anterior = punto
+	return distancia
+
+
+## Usa la velocidad efectiva del NPC y la escala real del reloj mundial.
+func _estimar_minutos_viaje_ocio(npc: Creature, distancia: float) -> int:
+	var movimiento := npc.get_node_or_null("CreatureMovement") as CreatureMovement
+	if movimiento == null:
+		return -1
+	var minutos_por_dia := 12.0
+	var multiplicador := 1
+	if is_instance_valid(_world_atmosphere):
+		minutos_por_dia = _world_atmosphere.minutos_por_dia
+		multiplicador = _world_atmosphere.obtener_multiplicador_tiempo()
+	return NPC_SCHEDULE_RULES.estimar_minutos_viaje(
+		distancia,
+		movimiento.move_speed,
+		minutos_por_dia,
+		multiplicador
+	)
 
 
 func _aplicar_variacion_tiempo_libre(
