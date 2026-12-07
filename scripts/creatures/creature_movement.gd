@@ -168,6 +168,19 @@ func rutina_en_ejecucion() -> bool:
 	return _control_rutina and not _rutina_completada and _indice_ruta_rutina < _ruta_rutina.size()
 
 
+## Indica si la parte pendiente de una ruta pasa por celdas cuya transitabilidad cambió.
+## Los waypoints de AStar coinciden con los centros de celda de la malla.
+func rutina_ruta_afectada_por_celdas(celdas_modificadas: Array[Vector2]) -> bool:
+	if not rutina_en_ejecucion() or celdas_modificadas.is_empty():
+		return false
+	for indice in range(_indice_ruta_rutina, _ruta_rutina.size()):
+		var punto := _ruta_rutina[indice]
+		for centro_celda in celdas_modificadas:
+			if punto.distance_squared_to(centro_celda) <= 1.0:
+				return true
+	return false
+
+
 func establecer_ruta(ruta: PackedVector2Array) -> void:
 	_control_rutina = true
 	_ruta_rutina = ruta
