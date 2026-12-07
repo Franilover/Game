@@ -507,6 +507,18 @@ func obtener_id_edificio_mapa_en_posicion(posicion_local: Vector2) -> String:
 	return ""
 
 
+## Resuelve la entrada propietaria de un Sprite2D usado en el mapa.
+## La geometría de hover se calcula en pantalla dentro de WorldMapUI.
+func obtener_id_edificio_mapa_por_sprite(sprite_objetivo: Sprite2D) -> String:
+	if sprite_objetivo == null or not is_instance_valid(sprite_objetivo):
+		return ""
+	for entrada: Dictionary in ENTRADAS:
+		var grupo := _obtener_grupo_entrada(entrada)
+		if is_instance_valid(grupo) and grupo.is_ancestor_of(sprite_objetivo):
+			return str(entrada.get("id", ""))
+	return ""
+
+
 ## Información contextual de mapa. Los residentes y turnos se derivan
 ## de hogar_clave/rutinas de cada NPC; la ocupación actual usa metadatos
 ## que NPCScheduleSystem actualiza al llegar físicamente a una puerta.
