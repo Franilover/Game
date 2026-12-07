@@ -35,6 +35,8 @@ const DISTANCIA_SEPARACION_NPC := 34.0
 const DISTANCIA_CEDER_PASO_NPC := 27.0
 const FACTOR_PROGRESO_NPC := 0.25
 const TIEMPO_REACCION_ATASCO_NPC := 0.8
+const TIEMPO_BLOQUEO_LIDER_PUERTA_MS := 3500
+const DURACION_PRIORIDAD_PUERTA_MS := 5000
 const DISTANCIA_PRUEBA_DESVIO_NPC := 8.0
 # Las rutinas aceleran y giran progresivamente; el desplazamiento por waypoints
 # no debe cambiar de rumbo como si el personaje se teletransportara entre ejes.
@@ -172,6 +174,7 @@ func establecer_ruta(ruta: PackedVector2Array) -> void:
 	if creature == null or not is_instance_valid(creature):
 		return
 	_limpiar_cesion_paso()
+	_limpiar_prioridad_puerta()
 
 	# Una orden de rutina debe reactivar el cuerpo que ejecuta
 	# Creature._physics_process(); desactivar sólo el nodo hijo de movimiento
@@ -195,6 +198,7 @@ func detener_por_rutina() -> void:
 	_direccion_externa = Vector2.ZERO
 	if creature != null and is_instance_valid(creature):
 		_limpiar_cesion_paso()
+		_limpiar_prioridad_puerta()
 		creature.velocity = Vector2.ZERO
 
 
@@ -277,12 +281,21 @@ func _direccion_evitar_superposicion_npcs(direccion: Vector2) -> Vector2:
 		if _comparten_entrada_destino(npc_actual, otro):
 			if not otro.visible or bool(otro.get_meta("rutina_en_edificio", false)):
 				continue
+			# Una prioridad de recuperación activa permite que sólo un seguidor
+			# adelante al habitante bloqueado. Los demás mantienen su turno.
+			if _npc_debe_ceder_puerta(npc_actual, otro):
+				_marcar_cesion_paso(npc_actual)
+				return Vector2.ZERO
+			if _npc_tiene_prioridad_puerta(npc_actual, otro):
+				continue
 			var destino_actual_variant: Variant = npc_actual.get_meta("rutina_destino_global", null)
 			var destino_otro_variant: Variant = otro.get_meta("rutina_destino_global", null)
 			if destino_actual_variant is Vector2 and destino_otro_variant is Vector2:
 				var distancia_actual_puerta := npc_actual.global_position.distance_squared_to(destino_actual_variant)
 				var distancia_otro_puerta := otro.global_position.distance_squared_to(destino_otro_variant)
 				if distancia_otro_puerta + 144.0 < distancia_actual_puerta:
+					if _solicitar_prioridad_puerta(npc_actual, otro):
+						continue
 					_marcar_cesion_paso(npc_actual)
 					return Vector2.ZERO
 				if distancia_actual_puerta + 144.0 < distancia_otro_puerta:
@@ -342,6 +355,67 @@ func _direccion_evitar_superposicion_npcs(direccion: Vector2) -> Vector2:
 	if repulsion.length_squared() <= 0.001:
 		return direccion
 	return (direccion + repulsion.normalized() * 1.2).normalized()
+
+
+func _npc_lider_puerta_bloqueado(npc: Creature) -> bool:
+	if not is_instance_valid(npc) or not bool(npc.get_meta("rutina_en_transito", false)):
+		return false
+	if (
+		bool(npc.get_meta("conversacion_npc_bloqueada", false))
+		or bool(npc.get_meta("dialogo_rutina_pausada", false))
+		or bool(npc.get_meta("_conversacion_ambiental_activa", false))
+		or bool(npc.get_meta("cinematica_npc_activa", false))
+	):
+		return false
+	var ultimo_progreso_ms := int(npc.get_meta("rutina_ultimo_progreso_ms", 0))
+	return ultimo_progreso_ms > 0 and Time.get_ticks_msec() - ultimo_progreso_ms >= TIEMPO_BLOQUEO_LIDER_PUERTA_MS
+
+
+func _solicitar_prioridad_puerta(seguidor: Creature, lider: Creature) -> bool:
+	if not _npc_lider_puerta_bloqueado(lider):
+		return false
+	var ahora_ms := Time.get_ticks_msec()
+	var bloqueo_hasta_ms := int(lider.get_meta("rutina_puerta_solicitante_hasta_ms", 0))
+	var solicitante_id := int(lider.get_meta("rutina_puerta_solicitante_id", -1))
+	if bloqueo_hasta_ms > ahora_ms:
+		return solicitante_id == seguidor.get_instance_id()
+	var prioridad_hasta_ms := ahora_ms + DURACION_PRIORIDAD_PUERTA_MS
+	lider.set_meta("rutina_puerta_solicitante_id", seguidor.get_instance_id())
+	lider.set_meta("rutina_puerta_solicitante_hasta_ms", prioridad_hasta_ms)
+	lider.set_meta("rutina_puerta_ceder_a_id", seguidor.get_instance_id())
+	lider.set_meta("rutina_puerta_ceder_hasta_ms", prioridad_hasta_ms)
+	seguidor.set_meta("rutina_puerta_prioridad_hasta_ms", prioridad_hasta_ms)
+	return true
+
+
+func _npc_tiene_prioridad_puerta(npc: Creature, otro: Creature) -> bool:
+	var ahora_ms := Time.get_ticks_msec()
+	return (
+		int(npc.get_meta("rutina_puerta_prioridad_hasta_ms", 0)) > ahora_ms
+		and int(otro.get_meta("rutina_puerta_ceder_a_id", -1)) == npc.get_instance_id()
+		and int(otro.get_meta("rutina_puerta_ceder_hasta_ms", 0)) > ahora_ms
+	)
+
+
+func _npc_debe_ceder_puerta(npc: Creature, otro: Creature) -> bool:
+	var ahora_ms := Time.get_ticks_msec()
+	return (
+		int(npc.get_meta("rutina_puerta_ceder_a_id", -1)) == otro.get_instance_id()
+		and int(npc.get_meta("rutina_puerta_ceder_hasta_ms", 0)) > ahora_ms
+	)
+
+
+func _limpiar_prioridad_puerta() -> void:
+	if not is_instance_valid(creature):
+		return
+	for clave in [
+		"rutina_puerta_prioridad_hasta_ms",
+		"rutina_puerta_solicitante_id",
+		"rutina_puerta_solicitante_hasta_ms",
+		"rutina_puerta_ceder_a_id",
+		"rutina_puerta_ceder_hasta_ms"
+	]:
+		creature.remove_meta(clave)
 
 
 func _limpiar_cesion_paso() -> void:
@@ -495,6 +569,7 @@ func detener() -> void:
 
 	if creature != null and is_instance_valid(creature):
 		_limpiar_cesion_paso()
+		_limpiar_prioridad_puerta()
 		creature.velocity = Vector2.ZERO
 
 
