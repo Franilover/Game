@@ -81,8 +81,8 @@ func _crear_indicador_dash() -> void:
 	_dash_barra = TEXTURED_PROGRESS_BAR.new()
 	_dash_barra.name = "DashRecarga"
 	_dash_barra.configurar(
-		preload("res://assets/art/UI/Menus/bar_fill_stamina.png"),
-		preload("res://assets/art/UI/Menus/bar_frame.png"),
+		preload("res://assets/art/UI/Menus/Default/bar_fill_stamina.png"),
+		preload("res://assets/art/UI/Menus/Default/bar_frame.png"),
 		Vector2(108.0, 12.0)
 	)
 	_dash_barra.set_anchors_preset(Control.PRESET_TOP_LEFT)
@@ -101,8 +101,8 @@ func _crear_indicador_stamina() -> void:
 	_stamina_barra = TEXTURED_PROGRESS_BAR.new()
 	_stamina_barra.name = "EnergiaTerror"
 	_stamina_barra.configurar(
-		preload("res://assets/art/UI/Menus/bar_fill_stamina.png"),
-		preload("res://assets/art/UI/Menus/bar_frame.png"),
+		preload("res://assets/art/UI/Menus/Default/bar_fill_stamina.png"),
+		preload("res://assets/art/UI/Menus/Default/bar_frame.png"),
 		Vector2(160.0, 12.0)
 	)
 	_stamina_barra.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
