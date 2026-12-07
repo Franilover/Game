@@ -1100,7 +1100,7 @@ func obtener_textura_mapa_frente() -> Texture2D:
 	if _sprite_npc_base != null:
 		return _sprite_npc_base
 	var sprite := get_skin_visual()
-	if sprite == null:
+	if sprite == null or sprite.hframes > 1 or sprite.vframes > 1:
 		return null
 	return sprite.texture
 
