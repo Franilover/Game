@@ -1053,38 +1053,37 @@ func _crear_ruta(origen: Vector2, destino: Vector2) -> PackedVector2Array:
 	return _npc_navigation_system.crear_ruta(origen, destino)
 
 
-func _reiniciar_rutas_npc_tras_reconstruccion() -> void:
+func _reiniciar_rutas_npc_tras_reconstruccion(celdas_modificadas: Array[Vector2] = []) -> void:
 	for npc_variant in _obtener_npcs_torres():
 		if not npc_variant is Creature or not is_instance_valid(npc_variant):
 			continue
 		var npc := npc_variant as Creature
 		if not npc.is_alive:
 			continue
-		if (npc.get_meta("actividad_social_activa", false) == true):
-			# La malla nueva invalida los puntos de la ruta anterior, pero no la
-			# actividad: se conserva el destino y se reanuda en el siguiente tick.
-			var movimiento_social := npc.get_node_or_null("CreatureMovement") as CreatureMovement
-			if is_instance_valid(movimiento_social):
-				movimiento_social.detener_por_rutina()
-			npc.set_meta("rutina_en_transito", false)
-			npc.set_meta("actividad_social_ultima_posicion", npc.global_position)
-			npc.set_meta("actividad_social_ultimo_progreso_ms", Time.get_ticks_msec())
+		if bool(npc.get_meta("acercamiento_social_activo", false)):
 			continue
-		if (npc.get_meta("acercamiento_social_activo", false) == true):
-			continue
-		var ruta_fallida: bool = npc.get_meta("rutina_ruta_fallida", false) == true
-		var en_transito: bool = npc.get_meta("rutina_en_transito", false) == true
-		if not en_transito and not ruta_fallida:
+		var ruta_fallida := bool(npc.get_meta("rutina_ruta_fallida", false))
+		var en_transito := bool(npc.get_meta("rutina_en_transito", false))
+		if not ruta_fallida and not en_transito:
 			continue
 		var movimiento := npc.get_node_or_null("CreatureMovement") as CreatureMovement
-		if movimiento != null and en_transito:
-			movimiento.detener_por_rutina()
+		if movimiento == null:
+			continue
+		# Los destinos fallidos vuelven a probarse cuando cambia la geometría.
+		# Una ruta activa sólo se reinicia si uno de sus waypoints pendientes
+		# coincide con una celda que cambió de bloqueada a libre o viceversa.
+		if en_transito and not ruta_fallida:
+			if not movimiento.rutina_ruta_afectada_por_celdas(celdas_modificadas):
+				continue
+		movimiento.detener_por_rutina()
 		npc.set_meta("rutina_en_transito", false)
 		_limpiar_reintentos_ruta(npc)
-		npc.remove_meta("rutina_destino_global")
 		npc.remove_meta("rutina_ultima_posicion_vigilada")
 		npc.remove_meta("rutina_ultimo_progreso_ms")
 		npc.set_meta("rutina_firma", "")
+		if bool(npc.get_meta("actividad_social_activa", false)):
+			npc.set_meta("actividad_social_ultima_posicion", npc.global_position)
+			npc.set_meta("actividad_social_ultimo_progreso_ms", Time.get_ticks_msec())
 
 
 func _resolver_rutina_base_y_eventos(
