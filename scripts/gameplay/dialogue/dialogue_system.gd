@@ -3561,13 +3561,19 @@ func _seleccionar_item_interaccion(indice: int, item_id_esperado: String, modo: 
 		respuesta_npc = _crear_reaccion_regalo(nombre_item, datos_regalo, _fuente.get_nombre_visual())
 	else:
 		respuesta_npc = _crear_respuesta_pregunta_item(objeto, personaje_id, item_id)
-		_registrar_consulta_investigacion(personaje_id, item_id, nombre_item, respuesta_npc)
 
 	_cerrar_selector_items()
 	var texto_jugador := "Quiero darte esto: " + nombre_item + "." if modo == "regalo" else "¿Qué puedes contarme sobre " + nombre_item + "?"
-	_mostrar_intercambio_item(texto_jugador, respuesta_npc)
+	_mostrar_intercambio_item(
+		texto_jugador,
+		respuesta_npc,
+		"regalo" if modo == "regalo" else "pregunta_item",
+		item_id
+	)
 	if modo == "regalo":
 		Events.notification_pushed.emit(_fuente.get_nombre() + " recibió " + nombre_item + ".")
+	else:
+		_registrar_consulta_investigacion(personaje_id, item_id, nombre_item, respuesta_npc)
 
 
 func _obtener_etiqueta_preferencia_regalo(personaje_id: String, item_id: String) -> String:
@@ -3632,14 +3638,20 @@ func _registrar_consulta_investigacion(personaje_id: String, item_id: String, no
 	var por_personaje: Dictionary = (npc_variant as Dictionary).duplicate(true) if npc_variant is Dictionary else {}
 	por_personaje[item_id] = {
 		"nombre": nombre_item,
-		"respuesta": respuesta
+		"respuesta": respuesta,
+		"contexto_conversacion": _obtener_continuidad_dialogo()
 	}
 	consultas[personaje_id] = por_personaje
 	progreso["consultas_investigacion"] = consultas
 	GameState.call("guardar_conversaciones_npc", progreso)
 
 
-func _mostrar_intercambio_item(texto_jugador: String, texto_npc: String) -> void:
+func _mostrar_intercambio_item(
+	texto_jugador: String,
+	texto_npc: String,
+	categoria: String = "objeto",
+	clave: String = ""
+) -> void:
 	if texto_jugador.is_empty() or texto_npc.is_empty():
 		return
 	_respuestas.clear()
@@ -3655,6 +3667,9 @@ func _mostrar_intercambio_item(texto_jugador: String, texto_npc: String) -> void
 		"texto": texto_npc
 	})
 	_indice_linea = _lineas.size() - 2
+	if _sesion_actual != null and _sesion_actual.esta_activa():
+		_sesion_actual.registrar_intercambio(categoria, clave, texto_jugador, texto_npc)
+		_sesion_actual.actualizar_lineas(_lineas)
 	_mostrar_linea_actual()
 
 
