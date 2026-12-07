@@ -33,6 +33,7 @@ var etapa: int = Etapa.DIALOGO
 var historial_interacciones: Array[Dictionary] = []
 var _siguiente_turno: int = 1
 const MAX_INTERACCIONES_REGISTRADAS := 32
+const MAX_CARACTERES_RESUMEN_INTERACCION := 280
 
 
 func establecer_etapa(nueva_etapa: int) -> bool:
@@ -76,7 +77,12 @@ func obtener_resumen_interacciones(limite: int = 8) -> Dictionary:
 	var inicio := maxi(0, historial_interacciones.size() - cantidad)
 	var recientes: Array[Dictionary] = []
 	for indice in range(inicio, historial_interacciones.size()):
-		recientes.append(historial_interacciones[indice].duplicate(true))
+		var intercambio := historial_interacciones[indice].duplicate(true)
+		for campo in ["jugador", "npc"]:
+			var texto := str(intercambio.get(campo, ""))
+			if texto.length() > MAX_CARACTERES_RESUMEN_INTERACCION:
+				intercambio[campo] = texto.substr(0, MAX_CARACTERES_RESUMEN_INTERACCION - 3) + "..."
+		recientes.append(intercambio)
 	return {
 		"cantidad_total": maxi(0, _siguiente_turno - 1),
 		"interacciones": recientes,
