@@ -9,6 +9,7 @@ const DIALOGUE_PORTRAIT_RESOLVER = preload("res://scripts/gameplay/dialogue/dial
 const DIALOGUE_PERSONALITY_RESOLVER = preload("res://scripts/gameplay/dialogue/dialogue_personality_resolver.gd")
 const DIALOGUE_VARIANT_RESOLVER = preload("res://scripts/gameplay/dialogue/dialogue_variant_resolver.gd")
 const DIALOGUE_CONDITION_EVALUATOR = preload("res://scripts/gameplay/dialogue/dialogue_condition_evaluator.gd")
+const DIALOGUE_SESSION_SCRIPT = preload("res://scripts/gameplay/dialogue/dialogue_session.gd")
 
 
 signal dialogue_started(speaker: String)
@@ -56,6 +57,7 @@ var _modo_selector_items: String = ""
 
 var _variant_resolver: DialogueVariantResolver = null
 var _condition_evaluator: DialogueConditionEvaluator = null
+var _sesion_actual: DialogueSession = null
 
 var _abierto: bool = false
 var _dialogo_en_transito: bool = false
@@ -116,6 +118,7 @@ func configurar_estilo_cinematica(activar: bool) -> void:
 
 func _ready() -> void:
 	add_to_group("dialogue_system")
+	_sesion_actual = DIALOGUE_SESSION_SCRIPT.new() as DialogueSession
 
 func _crear_estilo_fondo(
 	textura: Texture2D,
@@ -166,7 +169,7 @@ func configurar_inventario(nuevo_inventario: InventoryController) -> void:
 
 
 func _process(delta: float) -> void:
-	if not _abierto:
+	if not _abierto or (_sesion_actual != null and _sesion_actual.esta_pausada()):
 		return
 
 	if _indice_caracter >= _texto_completo.length():
@@ -201,7 +204,7 @@ func _process(delta: float) -> void:
 
 
 func _input(event: InputEvent) -> void:
-	if not _abierto:
+	if not _abierto or (_sesion_actual != null and _sesion_actual.esta_pausada()):
 		return
 
 	# Android/iOS envían InputEventScreenTouch, que no necesariamente activa
@@ -339,6 +342,22 @@ func esta_abierto() -> bool:
 	return _abierto
 
 
+func esta_conversacion_pausada() -> bool:
+	return _sesion_actual != null and _sesion_actual.esta_pausada()
+
+
+func pausar_conversacion() -> bool:
+	if not _abierto or _sesion_actual == null:
+		return false
+	return _sesion_actual.pausar()
+
+
+func reanudar_conversacion() -> bool:
+	if not _abierto or _sesion_actual == null:
+		return false
+	return _sesion_actual.reanudar()
+
+
 ## Revierte el estado provisional si el contenido no permite iniciar la charla.
 ## Evita conservar una referencia al NPC cuando la apertura devuelve false.
 func _limpiar_apertura_fallida() -> void:
@@ -379,7 +398,7 @@ func abrir_desde(fuente: Creature) -> bool:
 func abrir(datos: Dictionary, fuente: Creature = null, iniciativa_directa: bool = false) -> bool:
 	# No reemplazar una conversación activa: hacerlo dejaría al NPC anterior
 	# pausado y perdería las opciones y el progreso del diálogo abierto.
-	if _abierto:
+	if _abierto or (_sesion_actual != null and _sesion_actual.esta_abierta()):
 		return false
 	_recuerdo_pendiente_mostrar.clear()
 	_usa_menu_social = false
@@ -489,6 +508,19 @@ func abrir(datos: Dictionary, fuente: Creature = null, iniciativa_directa: bool 
 
 	_indice_linea = 0
 	_cerrar_inventarios_activos()
+	if _sesion_actual == null:
+		_sesion_actual = DIALOGUE_SESSION_SCRIPT.new() as DialogueSession
+	var contexto_sesion := _contexto_rutina_conversacion.duplicate(true)
+	contexto_sesion["temporal"] = _obtener_contexto_condiciones_dialogo()
+	if not _sesion_actual.iniciar(
+		_fuente,
+		_obtener_personaje_id_actual(),
+		contexto_sesion,
+		datos_seleccionados,
+		_lineas.size()
+	):
+		_limpiar_apertura_fallida()
+		return false
 	_abierto = true
 
 	if is_instance_valid(_fuente):
@@ -571,8 +603,10 @@ func _dialogo_tiene_accion_final_exclusiva(acciones_variant: Variant) -> bool:
 
 
 func cerrar() -> void:
-	if not _abierto:
+	if not _abierto and (_sesion_actual == null or not _sesion_actual.esta_abierta()):
 		return
+	if _sesion_actual != null:
+		_sesion_actual.finalizar()
 
 	_abierto = false
 	_lineas.clear()
@@ -622,6 +656,8 @@ func cerrar() -> void:
 
 
 func _avanzar() -> void:
+	if not _abierto or (_sesion_actual != null and not _sesion_actual.esta_activa()):
+		return
 	# El avance del teclado nunca debe saltarse un selector, inventario de
 	# interacción o tienda que esté abierto sobre la conversación.
 	for panel_secundario in [_selector_conversacion, _selector_items, _tienda_mercado]:
@@ -770,6 +806,8 @@ func _marcar_variante_pendiente_mostrada() -> void:
 func _mostrar_linea_actual() -> void:
 	if _lineas.is_empty() or _indice_linea < 0 or _indice_linea >= _lineas.size():
 		return
+	if _sesion_actual != null and _sesion_actual.esta_activa():
+		_sesion_actual.actualizar_progreso(_indice_linea, _lineas.size())
 
 	var linea: Dictionary = _lineas[_indice_linea]
 
