@@ -96,7 +96,7 @@ func _al_mision_completada(mision: Dictionary) -> void:
 func _conectar_senal(nombre: String, callback: Callable) -> void:
 	if not _mission_manager.has_signal(nombre):
 		return
-	var senal: Signal = _mission_manager.get(nombre)
+	var senal := Signal(_mission_manager, StringName(nombre))
 	if not senal.is_connected(callback):
 		senal.connect(callback)
 
@@ -105,7 +105,7 @@ func _desconectar_senales(misiones: Object) -> void:
 	for nombre in ["mision_aceptada", "mision_rechazada", "mision_completada"]:
 		if not misiones.has_signal(nombre):
 			continue
-		var senal: Signal = misiones.get(nombre)
+		var senal := Signal(misiones, StringName(nombre))
 		for callback in [
 			Callable(self, "_al_mision_aceptada"),
 			Callable(self, "_al_mision_rechazada"),
