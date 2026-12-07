@@ -369,6 +369,8 @@ func pausar_npc_por_dialogo(npc: Creature) -> void:
 	npc.set_meta("dialogo_rutina_pausada", true)
 	npc.set_meta("dialogo_rutina_pausa_minuto", minutos)
 	_detener_animacion_actividad_interior(npc)
+	_detener_animacion_ocio_exterior(npc)
+	_limpiar_mirada_ocio_exterior(npc, true)
 
 
 ## Reanuda exactamente la misma tarea. El tiempo dedicado a hablar no cuenta
