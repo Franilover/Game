@@ -87,4 +87,6 @@ func _ready() -> void:
 		get_tree().quit(1)
 		return
 	print("DialogueSocialContinuity: PASS")
+	relaciones.free()
+	estado.free()
 	get_tree().quit(0)
