@@ -132,7 +132,7 @@ func _construir_interfaz() -> void:
 	controles_panel.add_child(controles_titulo)
 
 	var scroll := ScrollContainer.new()
-	scroll.custom_minimum_size = Vector2(0, 90 if get_viewport_rect().size.y < 560.0 else 120)
+	scroll.custom_minimum_size = Vector2(0, 90 if get_viewport().get_visible_rect().size.y < 560.0 else 120)
 	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	controles_panel.add_child(scroll)
 
@@ -273,7 +273,7 @@ func _crear_seccion_button(contenedor: VBoxContainer, nombre: String, padding: i
 func _ajustar_panel_a_pantalla() -> void:
 	if not is_instance_valid(_panel):
 		return
-	var area := get_viewport_rect().size
+	var area := get_viewport().get_visible_rect().size
 	var margen_seguro := 16.0
 	var ancho := minf(620.0, maxf(240.0, area.x - margen_seguro * 2.0))
 	var alto := minf(540.0, maxf(260.0, area.y - margen_seguro * 2.0))
@@ -300,7 +300,7 @@ func _obtener_audio_settings() -> Node:
 
 
 func _agregar_control_volumen(contenedor: VBoxContainer, titulo: String, bus: String) -> void:
-	var compacto := get_viewport_rect().size.x < 560.0
+	var compacto := get_viewport().get_visible_rect().size.x < 560.0
 	var fila := HBoxContainer.new()
 	fila.add_theme_constant_override("separation", 6 if compacto else 10)
 	fila.custom_minimum_size.y = 40.0 if DisplayServer.is_touchscreen_available() else 32.0
