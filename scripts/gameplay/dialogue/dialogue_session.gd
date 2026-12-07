@@ -31,6 +31,7 @@ enum Etapa {
 
 var etapa: int = Etapa.DIALOGO
 var historial_interacciones: Array[Dictionary] = []
+var _siguiente_turno: int = 1
 const MAX_INTERACCIONES_REGISTRADAS := 32
 
 
@@ -55,13 +56,14 @@ func registrar_intercambio(
 	if jugador.is_empty() or npc.is_empty():
 		return false
 	historial_interacciones.append({
-		"turno": historial_interacciones.size() + 1,
+		"turno": _siguiente_turno,
 		"categoria": categoria.strip_edges(),
 		"clave": clave.strip_edges(),
 		"jugador": jugador,
 		"npc": npc,
 		"despedida": despedida
 	})
+	_siguiente_turno += 1
 	while historial_interacciones.size() > MAX_INTERACCIONES_REGISTRADAS:
 		historial_interacciones.pop_front()
 	etapa = Etapa.REACCION_NPC
@@ -95,6 +97,7 @@ func iniciar(
 	cantidad_lineas = nueva_cantidad_lineas
 	etapa = Etapa.DIALOGO
 	historial_interacciones.clear()
+	_siguiente_turno = 1
 	_estado = Estado.ACTIVA
 	return true
 
@@ -159,4 +162,5 @@ func finalizar() -> bool:
 	cantidad_lineas = 0
 	etapa = Etapa.DIALOGO
 	historial_interacciones.clear()
+	_siguiente_turno = 1
 	return true
