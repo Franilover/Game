@@ -750,7 +750,8 @@ func _crear_estado_inicial(perfil: Dictionary = {}) -> Dictionary:
 		"historial_actividades": [],
 		"objetivos": [],
 		"decisiones_tomadas": 0,
-		"ultima_actividad_elegida": ""
+		"ultima_actividad_elegida": "",
+		"rutina_autonoma": {}
 	}
 
 
@@ -851,6 +852,8 @@ func _normalizar_estado(estado: Dictionary) -> void:
 		estado["historial_actividades"] = normalizado
 	if not estado.get("objetivos", []) is Array:
 		estado["objetivos"] = []
+	if not estado.get("rutina_autonoma", {}) is Dictionary:
+		estado["rutina_autonoma"] = {}
 	estado["version"] = VERSION_ESTADO
 
 
