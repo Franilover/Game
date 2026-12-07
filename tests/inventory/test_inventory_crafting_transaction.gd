@@ -153,13 +153,17 @@ func _run() -> void:
 		errors.append("La estación alteró el inventario al fallar una fabricación.")
 	if not controller.fabricar_desde_ui([{"item_id": "wood", "cantidad": 2}], output):
 		errors.append("La estación no pudo completar una fabricación válida.")
-	if not controller.runtime.state.items[6].is_empty():
-		errors.append("La estación no consumió los ingredientes de la fabricación válida.")
-	var resultado_estacion := false
+	var madera_restante := 0
+	var tablas_estacion := 0
 	for objeto in controller.runtime.state.items:
-		if str(objeto.get("item_id", "")) == "plank" and int(objeto.get("cantidad", 0)) == 2:
-			resultado_estacion = true
-	if not resultado_estacion:
+		var identidad := str(objeto.get("item_id", objeto.get("id", "")))
+		if identidad == "wood":
+			madera_restante += int(objeto.get("cantidad", 1))
+		elif identidad == "plank":
+			tablas_estacion += int(objeto.get("cantidad", 0))
+	if madera_restante != 0:
+		errors.append("La estación no consumió todos los ingredientes de la fabricación válida.")
+	if tablas_estacion != 2:
 		errors.append("La estación no entregó el resultado de la fabricación.")
 	controller.free()
 
