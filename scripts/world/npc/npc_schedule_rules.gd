@@ -375,22 +375,53 @@ static func obtener_minutos_hasta_siguiente_rutina(
 	return mejor if mejor < 5 * 1440 else 0
 
 
-## Asocia actividades con necesidades que pueden satisfacer.
-## Mantiene las palabras clave y ponderaciones existentes del sistema NPC.
+## Traduce el catálogo de necesidades de una actividad a alivio por hora.
+## Los pesos describen qué necesidades motivan la elección; las escalas
+## mantienen la intensidad de satisfacción del sistema existente.
+static func obtener_satisfaccion_necesidades(necesidades: Dictionary) -> Dictionary:
+	var escalas := {
+		"descanso": 2.0,
+		"socializacion": 1.8,
+		"diversion": 0.6,
+		"seguridad": 0.8,
+		"curiosidad": 1.8,
+		"autonomia": 1.3
+	}
+	var satisfacciones: Dictionary = {}
+	for clave_variant in necesidades:
+		var clave := str(clave_variant).strip_edges().to_lower()
+		if not escalas.has(clave):
+			continue
+		var peso := clampf(float(necesidades[clave_variant]), 0.0, 1.0)
+		if peso > 0.0:
+			satisfacciones[clave] = float(escalas[clave]) * peso
+	return satisfacciones
+
+
+## Respaldo semántico para actividades que no proceden del catálogo autónomo.
+## Se evita interpretar cualquier tarea que empiece por "revisar" como seguridad:
+## la necesidad correcta depende del objeto que el habitante está revisando.
 static func obtener_satisfaccion_actividad(actividad: String) -> Dictionary:
-	var texto := actividad.to_lower()
+	var texto := actividad.strip_edges().to_lower()
 	var satisfacciones: Dictionary = {}
 	if texto.contains("descans") or texto.contains("dorm") or texto.contains("sentarse"):
 		satisfacciones["descanso"] = 2.0
-	if texto.contains("convers") or texto.contains("salud") or texto.contains("compart") or texto.contains("historia") or texto.contains("amigos"):
+	if (
+		texto.contains("convers") or texto.contains("salud") or texto.contains("saludar")
+		or texto.contains("compart") or texto.contains("historia") or texto.contains("amigos")
+	):
 		satisfacciones["socializacion"] = 1.8
 		satisfacciones["diversion"] = 0.6
-	if texto.contains("notas") or texto.contains("observar") or texto.contains("leer") or texto.contains("investig") or texto.contains("informes"):
+	if (
+		texto.contains("notas") or texto.contains("observar") or texto.contains("leer")
+		or texto.contains("investig") or texto.contains("informes") or texto.contains("apuntes")
+		or texto.contains("documentos") or texto.contains("herramientas") or texto.contains("registros")
+	):
 		satisfacciones["curiosidad"] = 1.8
 	if texto.contains("pasear") or texto.contains("visitar") or texto.contains("recorrer"):
 		satisfacciones["autonomia"] = 1.3
 		satisfacciones["diversion"] = 1.0
-	if texto.contains("vigilar") or texto.contains("revisar"):
+	if texto.contains("vigilar") or texto.contains("patrullar") or texto.contains("guardia"):
 		satisfacciones["seguridad"] = 0.8
 	return satisfacciones
 
