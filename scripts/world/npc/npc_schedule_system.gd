@@ -2390,11 +2390,11 @@ func _actualizar_animacion_actividad_interior(npc: Creature) -> void:
 		_detener_animacion_actividad_interior(npc)
 		return
 	var actividad := str(npc.get_meta("actividad_actual", npc.datos.get("actividad_actual", ""))).to_lower()
-	if npc.get_meta("rutina_puesto_interior_en_uso", false) == true:
-		actividad = resolver_actividad_paseo_interior(
-			str(npc.get_meta("rutina_paseo_interior_actividad", "")),
-			actividad
-		)
+	actividad = resolver_actividad_animacion_interior(
+		actividad,
+		str(npc.get_meta("rutina_paseo_interior_actividad", "")),
+		bool(npc.get_meta("rutina_puesto_interior_en_uso", false))
+	)
 	var postura_actual := str(npc.get_meta("postura_npc", ""))
 	var clave_animacion := actividad + "|" + postura_actual
 	if (npc.get_meta("animacion_actividad_interior_activa", false) == true):
