@@ -10,6 +10,7 @@ const DIALOGUE_PERSONALITY_RESOLVER = preload("res://scripts/gameplay/dialogue/d
 const DIALOGUE_VARIANT_RESOLVER = preload("res://scripts/gameplay/dialogue/dialogue_variant_resolver.gd")
 const DIALOGUE_CONDITION_EVALUATOR = preload("res://scripts/gameplay/dialogue/dialogue_condition_evaluator.gd")
 const DIALOGUE_SESSION_SCRIPT = preload("res://scripts/gameplay/dialogue/dialogue_session.gd")
+const DIALOGUE_ACTION_HANDLER_SCRIPT = preload("res://scripts/gameplay/dialogue/dialogue_action_handler.gd")
 
 
 signal dialogue_started(speaker: String)
@@ -58,6 +59,7 @@ var _modo_selector_items: String = ""
 var _variant_resolver: DialogueVariantResolver = null
 var _condition_evaluator: DialogueConditionEvaluator = null
 var _sesion_actual: DialogueSession = null
+var _action_handler: DialogueActionHandler = null
 
 var _abierto: bool = false
 var _dialogo_en_transito: bool = false
@@ -119,6 +121,7 @@ func configurar_estilo_cinematica(activar: bool) -> void:
 func _ready() -> void:
 	add_to_group("dialogue_system")
 	_sesion_actual = DIALOGUE_SESSION_SCRIPT.new() as DialogueSession
+	_action_handler = DIALOGUE_ACTION_HANDLER_SCRIPT.new() as DialogueActionHandler
 
 func _crear_estilo_fondo(
 	textura: Texture2D,
@@ -1682,54 +1685,23 @@ func _ejecutar_accion_dialogo() -> void:
 		cerrar()
 		return
 
-	var accion: Dictionary = _acciones[0]
-	var tipo := str(accion.get("tipo", "")).strip_edges().to_lower()
-
-	match tipo:
-		"evento_social":
-			if not is_instance_valid(_fuente) or relationship_system == null:
-				_mostrar_cierre_dialogo()
-				return
-			var personaje_id := _fuente.get_personaje_game_id().strip_edges()
-			var evento := str(accion.get("evento", "")).strip_edges()
-			var evento_id := str(accion.get("evento_id", "")).strip_edges()
-			var contexto_variant: Variant = accion.get("contexto", {})
-			var contexto: Dictionary = contexto_variant.duplicate(true) if contexto_variant is Dictionary else {}
-			var resultado: Dictionary = relationship_system.registrar_evento_social(personaje_id, evento, evento_id, contexto)
-			if resultado.is_empty():
-				_mostrar_cierre_dialogo()
-				return
-			_acciones.clear()
-			Events.notification_pushed.emit(_obtener_mensaje_reaccion_social(evento, _fuente.get_nombre()))
-			_mostrar_cierre_dialogo()
-			return
-
-		"aceptar_mision":
-			var clave := str(accion.get("mision_clave", "")).strip_edges()
-			if clave.is_empty():
-				_mostrar_cierre_dialogo()
-				return
-
-			var mission_manager_local: MissionManagerService = mission_manager
-			if mission_manager_local != null and mission_manager_local.aceptar_mision(clave, _fuente.get_personaje_game_id() if is_instance_valid(_fuente) else ""):
-				_acciones.clear()
-				Events.notification_pushed.emit(
-					"Misión aceptada: "
-					+ str(mission_manager_local.buscar_mision_por_clave(clave).get("nombre", clave))
-				)
-				_mostrar_cierre_dialogo()
-				return
-
-		"seguir_jugador":
-			if is_instance_valid(_fuente):
-				if _fuente.iniciar_seguimiento_jugador(player):
-					_acciones.clear()
-					_mostrar_cierre_dialogo()
-					return
-
-
-	# Cualquier acción no resuelta debe dejar una salida explícita.
-	_mostrar_cierre_dialogo()
+	if _action_handler == null:
+		_action_handler = DIALOGUE_ACTION_HANDLER_SCRIPT.new() as DialogueActionHandler
+	var resultado := _action_handler.ejecutar(
+		_acciones[0],
+		_fuente,
+		player,
+		relationship_system,
+		mission_manager,
+		Callable(self, "_obtener_mensaje_reaccion_social")
+	)
+	if bool(resultado.get("exito", false)):
+		_acciones.clear()
+	var notificacion := str(resultado.get("notificacion", "")).strip_edges()
+	if notificacion != "":
+		Events.notification_pushed.emit(notificacion)
+	if bool(resultado.get("cerrar", true)):
+		_mostrar_cierre_dialogo()
 
 
 func _reemplazar_variables_dialogo(plantilla: String) -> String:
