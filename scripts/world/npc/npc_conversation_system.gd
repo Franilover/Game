@@ -576,6 +576,7 @@ var _temporizador_saludos := 0.0
 var _saludos_espontaneos: Dictionary = {}
 var _reacciones_evento_vistas: Dictionary = {}
 var _reacciones_jugador: Dictionary = {}
+var _recuerdo_ambiental_activo: Dictionary = {}
 var _temporizador_reaccion_jugador := 0.0
 var _posicion_jugador_reaccion_anterior := Vector2.ZERO
 var _tiene_posicion_jugador_reaccion := false
@@ -619,7 +620,16 @@ func actualizar(
 		_finalizar_conversacion()
 		return
 	if not is_instance_valid(_world_atmosphere):
+		_cancelar_recuerdo_ambiental()
 		return
+	if (
+		not _conversacion_activa.is_empty()
+		or not _acercamiento_activo.is_empty()
+		or (is_instance_valid(dialogo) and dialogo.esta_abierto())
+	):
+		_cancelar_recuerdo_ambiental()
+	else:
+		_actualizar_recuerdo_ambiental(delta)
 	var tiempo_actual := _world_atmosphere.obtener_tiempo()
 	if tiempo_actual.get("calendario_cargado", false):
 		_restaurar_objeto_evento_diario(tiempo_actual)
@@ -1843,6 +1853,88 @@ func _actualizar_reacciones_al_jugador(delta: float, jugador: Node2D, dialogo: V
 		if _reacciones_jugador.size() > 64:
 			_reacciones_jugador.clear()
 			_reacciones_jugador[id_candidato] = _tiempo_sistema
+		if acercamiento_lento and not reaccion_rapida:
+			_iniciar_recuerdo_mision_ambiental(candidato)
+
+
+func _iniciar_recuerdo_mision_ambiental(npc: Creature) -> void:
+	if (
+		not is_instance_valid(npc)
+		or not is_instance_valid(_relationship_system)
+		or not _relationship_system.has_method("obtener_recuerdo_pendiente_mision")
+		or not _relationship_system.has_method("marcar_recuerdo_mencionado")
+		or not _recuerdo_ambiental_activo.is_empty()
+	):
+		return
+	var personaje_id := npc.get_personaje_game_id().strip_edges()
+	if personaje_id.is_empty():
+		return
+	var recuerdo: Dictionary = _relationship_system.call(
+		"obtener_recuerdo_pendiente_mision", personaje_id, ""
+	)
+	if recuerdo.is_empty():
+		return
+	var evento := str(recuerdo.get("evento", "")).strip_edges()
+	var contexto_variant: Variant = recuerdo.get("contexto", {})
+	var contexto: Dictionary = contexto_variant if contexto_variant is Dictionary else {}
+	var mision := str(recuerdo.get("mision_nombre", contexto.get("mision_nombre", "el encargo"))).strip_edges()
+	var objetivo := str(contexto.get("objetivo_nombre", "")).strip_edges()
+	var texto := ""
+	if evento == "mision_objetivo_completado" and not objetivo.is_empty():
+		texto = "Me alegra saber que ya resolviste «%s»." % objetivo
+	elif evento == "mision_avance_importante":
+		texto = "Veo que has avanzado con «%s». ¿Todo marcha bien?" % mision
+	if texto.is_empty():
+		return
+	texto = NPC_VOICE_PROFILE.adaptar(texto, npc.get_nombre_visual())
+	var burbuja := _obtener_burbuja(npc)
+	if not is_instance_valid(burbuja):
+		return
+	var etiqueta := burbuja.get_node_or_null("Text") as Label
+	if etiqueta == null:
+		return
+	etiqueta.text = npc.get_nombre_visual() + ": " + texto
+	burbuja.visible = true
+	call_deferred("_ajustar_burbuja_a_pantalla", npc, burbuja)
+	_recuerdo_ambiental_activo = {
+		"npc": npc,
+		"burbuja": burbuja,
+		"personaje_id": personaje_id,
+		"recuerdo": recuerdo.duplicate(true),
+		"tiempo_restante": clampf(1.8 + float(texto.length()) * 0.025, 2.8, 3.8)
+	}
+
+
+func _actualizar_recuerdo_ambiental(delta: float) -> void:
+	if _recuerdo_ambiental_activo.is_empty():
+		return
+	var npc := _recuerdo_ambiental_activo.get("npc") as Creature
+	var burbuja := _recuerdo_ambiental_activo.get("burbuja") as PanelContainer
+	if not is_instance_valid(npc) or not is_instance_valid(burbuja) or not burbuja.visible:
+		_cancelar_recuerdo_ambiental()
+		return
+	var restante := float(_recuerdo_ambiental_activo.get("tiempo_restante", 0.0)) - maxf(delta, 0.0)
+	_recuerdo_ambiental_activo["tiempo_restante"] = restante
+	if restante > 0.0:
+		return
+	var recuerdo_variant: Variant = _recuerdo_ambiental_activo.get("recuerdo", {})
+	var recuerdo: Dictionary = recuerdo_variant if recuerdo_variant is Dictionary else {}
+	var personaje_id := str(_recuerdo_ambiental_activo.get("personaje_id", ""))
+	var indice := int(recuerdo.get("_indice_recuerdo", -1))
+	var uid := str(recuerdo.get("recuerdo_uid", ""))
+	if indice >= 0 and not personaje_id.is_empty():
+		_relationship_system.call("marcar_recuerdo_mencionado", personaje_id, indice, uid)
+	burbuja.visible = false
+	_recuerdo_ambiental_activo.clear()
+
+
+func _cancelar_recuerdo_ambiental() -> void:
+	if _recuerdo_ambiental_activo.is_empty():
+		return
+	var burbuja := _recuerdo_ambiental_activo.get("burbuja") as PanelContainer
+	if is_instance_valid(burbuja):
+		burbuja.visible = false
+	_recuerdo_ambiental_activo.clear()
 
 
 func _npc_puede_reaccionar_evento(npc: Creature) -> bool:
