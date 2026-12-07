@@ -3099,9 +3099,14 @@ func _aplicar_variacion_tiempo_libre(
 
 	var tramo := 0
 	if es_intervalo_libre:
-		# Los huecos de días laborables se vuelven a evaluar por hora, sin
-		# cambiar de actividad en cada tick de navegación.
-		tramo = 10 + int(minutos / 60)
+		# La clave representa el próximo compromiso del calendario. Se
+		# mantiene estable durante todo el intervalo, aunque avance el reloj,
+		# y distingue dos huecos separados del mismo día.
+		tramo = NPC_SCHEDULE_RULES.obtener_tramo_intervalo_libre(
+			dia_semana, minutos, minutos_hasta_compromiso
+		)
+		if tramo < 0:
+			return rutina_base
 	elif minutos >= 840 and minutos < 1020:
 		tramo = 1
 	elif minutos >= 1020:
