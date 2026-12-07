@@ -568,10 +568,10 @@ func obtener_recuerdo_pendiente_mencionar(personaje_id: String) -> Dictionary:
 
 ## Recupera un hito de una misión concreta para una iniciativa de seguimiento.
 ## Evita que una invasión u otro acontecimiento desplace la memoria del encargo.
-func obtener_recuerdo_pendiente_mision(personaje_id: String, mision_id: String) -> Dictionary:
+func obtener_recuerdo_pendiente_mision(personaje_id: String, mision_id: String = "") -> Dictionary:
 	var id := personaje_id.strip_edges()
 	var id_mision := mision_id.strip_edges()
-	if id.is_empty() or id_mision.is_empty():
+	if id.is_empty():
 		return {}
 	var lista := _obtener_recuerdos_personaje(id)
 	var mejor_indice := -1
@@ -592,7 +592,7 @@ func obtener_recuerdo_pendiente_mision(personaje_id: String, mision_id: String) 
 		var contexto_variant: Variant = recuerdo.get("contexto", {})
 		var contexto: Dictionary = contexto_variant if contexto_variant is Dictionary else {}
 		var recuerdo_mision_id := str(recuerdo.get("mision_id", contexto.get("mision_id", "")))
-		if recuerdo_mision_id != id_mision:
+		if not id_mision.is_empty() and recuerdo_mision_id != id_mision:
 			continue
 		var importancia := float(recuerdo.get("importancia", 0.0))
 		if importancia > mejor_importancia:
