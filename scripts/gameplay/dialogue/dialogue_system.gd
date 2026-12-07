@@ -8,6 +8,7 @@ const NPC_VOICE_PROFILE = preload("res://scripts/gameplay/dialogue/npc_voice_pro
 const DIALOGUE_PORTRAIT_RESOLVER = preload("res://scripts/gameplay/dialogue/dialogue_portrait_resolver.gd")
 const DIALOGUE_PERSONALITY_RESOLVER = preload("res://scripts/gameplay/dialogue/dialogue_personality_resolver.gd")
 const DIALOGUE_VARIANT_RESOLVER = preload("res://scripts/gameplay/dialogue/dialogue_variant_resolver.gd")
+const DIALOGUE_CONDITION_EVALUATOR = preload("res://scripts/gameplay/dialogue/dialogue_condition_evaluator.gd")
 
 
 signal dialogue_started(speaker: String)
@@ -54,6 +55,7 @@ var _selector_items_titulo: Label = null
 var _modo_selector_items: String = ""
 
 var _variant_resolver: DialogueVariantResolver = null
+var _condition_evaluator: DialogueConditionEvaluator = null
 
 var _abierto: bool = false
 var _dialogo_en_transito: bool = false
@@ -1648,25 +1650,15 @@ func _variante_tiene_lineas_validas(variante: Dictionary) -> bool:
 	return false
 
 
-func _evaluar_lista_condiciones_dialogo(condiciones: Array, operador: String) -> bool:
-	var resultados: Array[bool] = []
-	for condicion_variant in condiciones:
-		if not condicion_variant is Dictionary:
-			resultados.append(false)
-			continue
-		resultados.append(_evaluar_condicion_dialogo(condicion_variant as Dictionary))
-	if resultados.is_empty():
-		return true
-	if operador.strip_edges().to_upper() == "OR":
-		for resultado in resultados:
-			if resultado:
-				return true
-		return false
-	for resultado in resultados:
-		if not resultado:
-			return false
-	return true
+func _obtener_evaluador_condiciones() -> DialogueConditionEvaluator:
+	if _condition_evaluator == null:
+		_condition_evaluator = DIALOGUE_CONDITION_EVALUATOR.new()
+	_condition_evaluator.configurar(relationship_system, mission_manager, _inventario, _obtener_personaje_id_actual(), _obtener_contexto_condiciones_dialogo())
+	return _condition_evaluator
 
+
+func _evaluar_lista_condiciones_dialogo(condiciones: Array, operador: String) -> bool:
+	return _obtener_evaluador_condiciones().evaluar_lista(condiciones, operador)
 
 func _obtener_contexto_condiciones_dialogo() -> Dictionary:
 	if relationship_system != null and relationship_system.has_method("obtener_contexto_temporal"):
@@ -1682,162 +1674,16 @@ func _obtener_contexto_condiciones_dialogo() -> Dictionary:
 
 
 func _evaluar_condicion_dialogo(condicion: Dictionary) -> bool:
-	var tipo := str(condicion.get("tipo", "")).strip_edges().to_lower()
-	var campo := str(condicion.get("campo", "")).strip_edges()
-	var operador := str(condicion.get("operador", "==")).strip_edges()
-	var valor_texto := str(condicion.get("valor", "")).strip_edges()
-	var personaje_id := _obtener_personaje_id_actual()
-	var relacion: Dictionary = relationship_system.obtener_relacion(personaje_id) if relationship_system != null and not personaje_id.is_empty() else {}
-	var contexto := _obtener_contexto_condiciones_dialogo()
-
-	match tipo:
-		"social":
-			if not relacion.has(campo) or not ["amistad", "confianza", "respeto", "afecto"].has(campo) or valor_texto.is_empty():
-				return false
-			return _comparar_condicion_dialogo(float(relacion.get(campo, 0.0)), operador, float(valor_texto))
-		"estacion":
-			if campo.is_empty():
-				return false
-			var estacion_actual := str(contexto.get("estacion_id", "")).strip_edges()
-			return not estacion_actual.is_empty() and estacion_actual.to_lower() == campo.to_lower()
-		"hora":
-			if campo.is_empty():
-				return false
-			var hora := float(contexto.get("hora_del_dia", contexto.get("hora", -1.0)))
-			if hora < 0.0:
-				return false
-			var periodo := ""
-			if hora >= 5.0 and hora < 11.0:
-				periodo = "mañana"
-			elif hora >= 11.0 and hora < 14.0:
-				periodo = "mediodía"
-			elif hora >= 14.0 and hora < 19.0:
-				periodo = "tarde"
-			else:
-				periodo = "noche"
-			return periodo.to_lower() == campo.to_lower()
-		"mision":
-			if mission_manager == null or campo.is_empty():
-				return false
-			var mision := mission_manager.buscar_mision_por_clave(campo)
-			if mision.is_empty():
-				return false
-			var mision_id := str(mision.get("id", "")).strip_edges()
-			if mision_id.is_empty():
-				return false
-			var estado_mision := mission_manager.obtener_estado_mision(mision_id)
-			if estado_mision.is_empty():
-				return false
-			var estado_actual := str(estado_mision.get("estado", "disponible")).strip_edges().to_lower()
-			if valor_texto.is_empty():
-				return estado_actual in ["activa", "completada"]
-			return estado_actual == valor_texto.to_lower()
-		"tema_conversado":
-			if relationship_system == null or personaje_id.is_empty() or campo.is_empty():
-				return false
-			if not relationship_system.has_method("obtener_recuerdos"):
-				return false
-			var recuerdos_variant: Variant = relationship_system.call("obtener_recuerdos", personaje_id)
-			if not recuerdos_variant is Array:
-				return false
-			for recuerdo_variant in recuerdos_variant as Array:
-				if not recuerdo_variant is Dictionary:
-					continue
-				var recuerdo := recuerdo_variant as Dictionary
-				if str(recuerdo.get("tipo", "")).to_lower() == "dialogo" and str(recuerdo.get("clave", "")).to_lower() == campo.to_lower():
-					return true
-			return false
-		"objeto":
-			if not is_instance_valid(_inventario) or campo.is_empty():
-				return false
-			if not _inventario.has_method("serializar"):
-				return false
-			var inventario_variant: Variant = _inventario.call("serializar")
-			if not inventario_variant is Dictionary:
-				return false
-			var items_variant: Variant = (inventario_variant as Dictionary).get("items", [])
-			if not items_variant is Array:
-				return false
-			for item_variant in items_variant as Array:
-				if not item_variant is Dictionary:
-					continue
-				var item := item_variant as Dictionary
-				var identificador := str(item.get("item_id", item.get("id", item.get("clave", "")))).strip_edges()
-				var nombre_item := str(item.get("nombre", item.get("name", ""))).strip_edges()
-				if identificador.to_lower() == campo.to_lower() or nombre_item.to_lower() == campo.to_lower():
-					return true
-			return false
-		_:
-			return false
-
+	return _obtener_evaluador_condiciones().evaluar_condicion(condicion)
 
 func _comparar_condicion_dialogo(actual: float, operador: String, esperado: float) -> bool:
-	match operador:
-		">=":
-			return actual >= esperado
-		"<=":
-			return actual <= esperado
-		"==":
-			return is_equal_approx(actual, esperado)
-		"!=":
-			return not is_equal_approx(actual, esperado)
-		_:
-			return false
-
+	return _obtener_evaluador_condiciones()._comparar(actual, operador, esperado)
 
 func _cumple_requisito_contextual(requisito: Dictionary, contexto: Dictionary) -> bool:
-	var tiene_condicion := false
-
-	if requisito.has("estaciones"):
-		tiene_condicion = true
-		var estaciones_variant: Variant = requisito.get("estaciones", [])
-		var estaciones: Array = estaciones_variant if estaciones_variant is Array else [estaciones_variant]
-		if not estaciones.has(str(contexto.get("estacion_id", ""))):
-			return false
-
-	if requisito.has("dias_de_estacion"):
-		tiene_condicion = true
-		var dias_variant: Variant = requisito.get("dias_de_estacion", [])
-		var dias: Array = dias_variant if dias_variant is Array else [dias_variant]
-		if not dias.has(int(contexto.get("dia_de_estacion", 0))):
-			return false
-
-	if requisito.has("dia_de_estacion_min"):
-		tiene_condicion = true
-		if int(contexto.get("dia_de_estacion", 0)) < int(requisito.get("dia_de_estacion_min", 0)):
-			return false
-
-	if requisito.has("dia_de_estacion_max"):
-		tiene_condicion = true
-		if int(contexto.get("dia_de_estacion", 0)) > int(requisito.get("dia_de_estacion_max", 0)):
-			return false
-
-	if requisito.has("dias_del_anio"):
-		tiene_condicion = true
-		var dias_anio_variant: Variant = requisito.get("dias_del_anio", [])
-		var dias_anio: Array = dias_anio_variant if dias_anio_variant is Array else [dias_anio_variant]
-		if not dias_anio.has(int(contexto.get("dia", 0))):
-			return false
-
-	if requisito.has("periodos"):
-		tiene_condicion = true
-		var periodos_variant: Variant = requisito.get("periodos", [])
-		var periodos: Array = periodos_variant if periodos_variant is Array else [periodos_variant]
-		if not periodos.has(str(contexto.get("periodo", ""))):
-			return false
-
-	return tiene_condicion
-
+	return _obtener_evaluador_condiciones().cumple_requisito_contextual(requisito, contexto)
 
 func _cumple_requisito_social_contextual(requisito: Dictionary, relacion: Dictionary) -> bool:
-	for eje in ["amistad", "confianza", "respeto", "afecto"]:
-		var valor := float(relacion.get(eje, 0.0))
-		if requisito.has(eje + "_min") and valor < float(requisito.get(eje + "_min")):
-			return false
-		if requisito.has(eje + "_max") and valor > float(requisito.get(eje + "_max")):
-			return false
-	return true
-
+	return _obtener_evaluador_condiciones().cumple_requisito_social(requisito, relacion)
 
 func _actualizar_boton_accion() -> void:
 	var boton_accion_valido := action_button != null and is_instance_valid(action_button)
