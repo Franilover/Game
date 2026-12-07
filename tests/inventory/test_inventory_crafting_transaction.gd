@@ -2,6 +2,7 @@ extends Node
 
 const RuntimeScript = preload("res://scripts/gameplay/inventory/inventory_runtime.gd")
 const CraftingScript = preload("res://scripts/ui/crafting/crafting.gd")
+const ControllerScript = preload("res://scripts/gameplay/inventory/inventory_controller.gd")
 
 
 func _ready() -> void:
@@ -136,6 +137,31 @@ func _run() -> void:
 	if not crafting_ui._es_receta_exclusiva_estacion({"propiedades": {"estacion": "herbolario"}}):
 		errors.append("Una receta del Herbolario apareció como crafteo general.")
 	crafting_ui.free()
+
+	# Las estaciones usan la misma transacción, sin depender del input gate.
+	var controller := ControllerScript.new() as InventoryController
+	var controller_items: Array = []
+	for i in range(18):
+		controller_items.append({})
+	controller_items[6] = {"id": "wood", "item_id": "wood", "nombre": "Madera", "cantidad": 2, "max_stack": 10}
+	controller.runtime.establecer_items(controller_items)
+	var controller_before: Array = controller.runtime.state.items.duplicate(true)
+	if controller.fabricar_desde_ui([{"item_id": "wood", "cantidad": 3}], output):
+		errors.append("La estación aceptó una fabricación sin stock suficiente.")
+	if controller.runtime.state.items != controller_before:
+		errors.append("La estación alteró el inventario al fallar una fabricación.")
+	if not controller.fabricar_desde_ui([{"item_id": "wood", "cantidad": 2}], output):
+		errors.append("La estación no pudo completar una fabricación válida.")
+	if not controller.runtime.state.items[6].is_empty():
+		errors.append("La estación no consumió los ingredientes de la fabricación válida.")
+	var resultado_estacion := false
+	for objeto in controller.runtime.state.items:
+		if str(objeto.get("item_id", "")) == "plank" and int(objeto.get("cantidad", 0)) == 2:
+			resultado_estacion = true
+	if not resultado_estacion:
+		errors.append("La estación no entregó el resultado de la fabricación.")
+	controller.free()
+
 	runtime.establecer_items(only_exemplar)
 	var before_exemplar := runtime.state.items.duplicate(true)
 	if runtime.fabricar([{"item_id": "wood", "cantidad": 1}], output):
