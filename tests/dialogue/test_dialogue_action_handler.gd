@@ -1,0 +1,110 @@
+extends Node
+
+const HandlerScript = preload("res://scripts/gameplay/dialogue/dialogue_action_handler.gd")
+
+
+class FakeSource:
+	extends RefCounted
+	var followed_player: Object = null
+
+	func get_personaje_game_id() -> String:
+		return "npc_bruna"
+
+	func get_nombre() -> String:
+		return "Bruna"
+
+	func iniciar_seguimiento_jugador(jugador: Object) -> bool:
+		followed_player = jugador
+		return true
+
+
+class FakeRelationships:
+	extends RefCounted
+	var evento: String = ""
+	var personaje: String = ""
+	var contexto: Dictionary = {}
+
+	func registrar_evento_social(personaje_id: String, nombre_evento: String, evento_id: String, datos: Dictionary) -> Dictionary:
+		personaje = personaje_id
+		evento = nombre_evento
+		contexto = datos.duplicate(true)
+		return {"registrado": true}
+
+
+class FakeMissions:
+	extends RefCounted
+	var aceptada: String = ""
+
+	func aceptar_mision(clave: String, personaje_id: String) -> bool:
+		aceptada = clave
+		return clave == "entregar_herramientas" and personaje_id == "npc_bruna"
+
+	func buscar_mision_por_clave(clave: String) -> Dictionary:
+		return {"nombre": "Herramientas para Bruna"}
+
+
+func _ready() -> void:
+	var errores: Array[String] = []
+	var handler := HandlerScript.new()
+	var fuente := FakeSource.new()
+	var relaciones := FakeRelationships.new()
+	var misiones := FakeMissions.new()
+	var jugador := Node.new()
+
+	var social := handler.ejecutar(
+		{"tipo": "evento_social", "evento": "apoyar", "evento_id": "bruna_forja", "contexto": {"lugar": "forja"}},
+		fuente,
+		jugador,
+		relaciones,
+		misiones,
+		Callable(self, "_mensaje_social")
+	)
+	if not bool(social.get("exito", false)) or not bool(social.get("cerrar", false)):
+		errores.append("El evento social válido debe registrarse y cerrar el diálogo.")
+	if relaciones.personaje != "npc_bruna" or relaciones.evento != "apoyar":
+		errores.append("El evento social debe recibir el personaje y evento correctos.")
+	if str(social.get("notificacion", "")) != "Bruna: reacción de prueba.":
+		errores.append("La notificación social debe delegarse al callback.")
+
+	var mision := handler.ejecutar(
+		{"tipo": "aceptar_mision", "mision_clave": "entregar_herramientas"},
+		fuente,
+		jugador,
+		relaciones,
+		misiones
+	)
+	if not bool(mision.get("exito", false)) or str(mision.get("notificacion", "")) != "Misión aceptada: Herramientas para Bruna":
+		errores.append("La aceptación debe devolver el nombre de la misión para notificar.")
+
+	var seguimiento := handler.ejecutar(
+		{"tipo": "seguir_jugador"},
+		fuente,
+		jugador,
+		relaciones,
+		misiones
+	)
+	if not bool(seguimiento.get("exito", false)) or fuente.followed_player != jugador:
+		errores.append("El seguimiento debe recibir al jugador actual.")
+
+	var desconocida := handler.ejecutar(
+		{"tipo": "accion_desconocida"},
+		fuente,
+		jugador,
+		relaciones,
+		misiones
+	)
+	if bool(desconocida.get("exito", true)) or not bool(desconocida.get("cerrar", false)):
+		errores.append("Una acción desconocida debe fallar de forma segura y permitir cerrar.")
+
+	jugador.free()
+	if not errores.is_empty():
+		for error in errores:
+			push_error("DialogueActionHandler: FAIL: " + error)
+		get_tree().quit(1)
+		return
+	print("DialogueActionHandler: PASS")
+	get_tree().quit(0)
+
+
+func _mensaje_social(evento: String, nombre: String) -> String:
+	return nombre + ": reacción de prueba."
