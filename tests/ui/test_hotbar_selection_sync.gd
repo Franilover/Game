@@ -30,6 +30,26 @@ func _run() -> void:
 		get_tree().root.add_child(hud)
 		await get_tree().process_frame
 		hud.configurar(null, null, null, null, null, inventory)
+		var selector_input_router := get_tree().get_first_node_in_group("gameplay_input_router") as GameplayInputRouter
+		var router_created_for_selector := false
+		if selector_input_router == null:
+			selector_input_router = GameplayInputRouter.new()
+			get_tree().root.add_child(selector_input_router)
+			router_created_for_selector = true
+		await get_tree().process_frame
+		var selector_modal := Control.new()
+		selector_modal.add_to_group("modal_ui")
+		get_tree().root.add_child(selector_modal)
+		var q_event := InputEventKey.new()
+		q_event.keycode = KEY_Q
+		q_event.pressed = true
+		hud._input(q_event)
+		if hud.esta_selector_mano_abierto():
+			errors.append("Q abrió el selector de manos detrás de un modal.")
+		selector_modal.queue_free()
+		if router_created_for_selector:
+			selector_input_router.queue_free()
+		await get_tree().process_frame
 		hud._abrir_selector_mano("izquierda")
 		if not hud.esta_selector_mano_abierto():
 			errors.append("El selector Q no abrió con un inventario válido.")
