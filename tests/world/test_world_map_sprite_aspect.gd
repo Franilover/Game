@@ -89,6 +89,35 @@ func _ready() -> void:
 		get_tree().quit(1)
 		return
 
-	print("WorldMapSpriteAspect: PASS horizontal=true vertical=true invalid_size=true sprite_depth_order=true terrain_layer_order=true atlas_region=true")
+	# El redondeo a píxel entero evita el muestreo fraccional del pixel art.
+	var rect_pixel: Rect2 = mapa.call("_ajustar_rect_pixel_art", Rect2(Vector2(10.4, 20.6), Vector2(5.4, 3.2)))
+	if rect_pixel.position != Vector2(10, 21) or rect_pixel.size != Vector2(5, 3):
+		push_error("WorldMapSpriteAspect: FAIL: el sprite no se alineó a píxeles enteros.")
+		get_tree().quit(1)
+		return
+
+	# Al acercar, la ventana de mundo se reduce (los elementos crecen en
+	# pantalla) y el punto bajo el cursor permanece anclado.
+	mapa.size = Vector2(400, 200)
+	mapa.set("_tipo_zona", "reino_torres")
+	mapa.set("_limites_mapa_fijo", Rect2(0, 0, 1000, 500))
+	mapa.set("_centro_mapa_fijo", Vector2(500, 250))
+	mapa.set("_zoom_mapa_fijo", 1.0)
+	var vista_antes: Rect2 = mapa.call("_obtener_limites_vista", Rect2(Vector2.ZERO, mapa.size))
+	var cursor := Vector2(300, 80)
+	var mundo_antes := vista_antes.position + Vector2(cursor.x / mapa.size.x, cursor.y / mapa.size.y) * vista_antes.size
+	mapa.call("_aplicar_zoom", 1.15, cursor)
+	var vista_despues: Rect2 = mapa.call("_obtener_limites_vista", Rect2(Vector2.ZERO, mapa.size))
+	var mundo_despues := vista_despues.position + Vector2(cursor.x / mapa.size.x, cursor.y / mapa.size.y) * vista_despues.size
+	if vista_despues.size.x >= vista_antes.size.x or vista_despues.size.y >= vista_antes.size.y:
+		push_error("WorldMapSpriteAspect: FAIL: acercar no aumenta la escala del mapa.")
+		get_tree().quit(1)
+		return
+	if mundo_antes.distance_to(mundo_despues) > 0.01:
+		push_error("WorldMapSpriteAspect: FAIL: el zoom no conserva el punto bajo el cursor.")
+		get_tree().quit(1)
+		return
+
+	print("WorldMapSpriteAspect: PASS aspect=true depth=true atlas=true pixel_snap=true zoom_in=true zoom_anchor=true")
 	mapa.free()
 	get_tree().quit(0)
