@@ -24,6 +24,7 @@ func _ready() -> void:
 	_comprobar_calendario_comunitario(errores)
 	_comprobar_siguiente_rutina(errores)
 	_comprobar_satisfaccion_y_eventos(errores)
+	_comprobar_reconsideracion_ocio(errores)
 	_comprobar_respaldo_castillo(errores)
 	_comprobar_catalogo_ocio(errores)
 	_comprobar_normalizacion_opciones_ocio(errores)
@@ -365,6 +366,29 @@ func _comprobar_satisfaccion_y_eventos(errores: Array[String]) -> void:
 		errores.append("Una rutina de trabajo no debe permitir participar en eventos.")
 	if Rules.puede_participar_en_evento({"clave": "guardia"}):
 		errores.append("Una rutina de guardia no debe permitir participar en eventos.")
+
+
+func _comprobar_reconsideracion_ocio(errores: Array[String]) -> void:
+	if not Rules.necesita_reconsiderar_ocio(
+		{"descanso": 91.0, "curiosidad": 30.0},
+		{"curiosidad": 0.9}
+	):
+		errores.append("Un ocio que no cubre descanso debe reconsiderarse si esa necesidad es urgente.")
+	if Rules.necesita_reconsiderar_ocio(
+		{"descanso": 84.9},
+		{"descanso": 0.0}
+	):
+		errores.append("Una necesidad por debajo del umbral no debe provocar cambios.")
+	if Rules.necesita_reconsiderar_ocio(
+		{"curiosidad": 95.0},
+		{"curiosidad": 0.8}
+	):
+		errores.append("Una actividad que ya cubre la necesidad urgente debe conservarse.")
+	if Rules.necesita_reconsiderar_ocio(
+		{"necesidad_desconocida": 100.0},
+		{}
+	):
+		errores.append("Una necesidad desconocida no debe forzar una reconsideración.")
 
 
 func _comprobar_respaldo_castillo(errores: Array[String]) -> void:
