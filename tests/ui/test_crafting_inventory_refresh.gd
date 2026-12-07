@@ -1,0 +1,62 @@
+extends Node
+
+const CraftingScene: PackedScene = preload("res://scenes/ui/crafting/crafting_panel.tscn")
+
+
+class InventarioPrueba:
+	extends Node
+	signal inventory_changed
+	var items: Array[Dictionary] = []
+
+	func obtener_objetos() -> Array[Dictionary]:
+		return items.duplicate(true)
+
+
+func _ready() -> void:
+	call_deferred("_run")
+
+
+func _run() -> void:
+	var errores: Array[String] = []
+	var ui := CraftingScene.instantiate() as CraftingUI
+	var inventario := InventarioPrueba.new()
+	add_child(ui)
+	add_child(inventario)
+	await get_tree().process_frame
+
+	ui.configurar(inventario, null)
+	ui._receta_seleccionada = {
+		"nombre": "Tabla",
+		"ingredientes": [{"item_id": "madera", "cantidad": 2}],
+		"resultado": {"item_id": "tabla", "cantidad": 1}
+	}
+	ui._actualizar_panel_detalle()
+	if not ui._detalle_ingredientes.text.contains("0/2"):
+		errores.append("La receta no mostró el stock inicial del inventario.")
+
+	inventario.items = [{
+		"id": "madera",
+		"item_id": "madera",
+		"nombre": "Madera",
+		"cantidad": 2,
+		"max_stack": 10
+	}]
+	inventario.inventory_changed.emit()
+	if not ui._detalle_ingredientes.text.contains("2/2"):
+		errores.append("La receta no actualizó los materiales al cambiar el inventario.")
+
+	inventario.items.clear()
+	inventario.inventory_changed.emit()
+	if not ui._detalle_ingredientes.text.contains("0/2"):
+		errores.append("La receta conservó stock obsoleto después de consumir materiales.")
+
+	ui.queue_free()
+	inventario.queue_free()
+	await get_tree().process_frame
+	if not errores.is_empty():
+		for error in errores:
+			push_error("CraftingInventoryRefresh: FAIL: " + error)
+		get_tree().quit(1)
+		return
+	print("CraftingInventoryRefresh: PASS")
+	get_tree().quit(0)
