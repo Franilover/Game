@@ -207,6 +207,11 @@ func _run() -> void:
 	npc_b.visible = false
 	if agenda._npc_puede_ajustar_separacion(npc_b):
 		errores.append("Un NPC oculto dentro de un edificio sigue participando en la separación exterior.")
+	npc_a.set_meta("rutina_edificio_objetivo", "panaderia")
+	npc_b.set_meta("rutina_edificio_objetivo", "posada")
+	var rumbo_sin_npc_oculto := movimiento._direccion_evitar_superposicion_npcs(Vector2.RIGHT)
+	if rumbo_sin_npc_oculto.distance_to(Vector2.RIGHT) > 0.01:
+		errores.append("Un NPC oculto en otro edificio sigue desviando a los habitantes del exterior.")
 
 	npc_a.remove_from_group("torres_game_npc")
 	npc_b.remove_from_group("torres_game_npc")
