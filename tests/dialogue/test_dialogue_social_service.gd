@@ -37,22 +37,23 @@ func _ready() -> void:
 	var evento_id := servicio.registrar_interaccion(
 		relaciones,
 		"npc_bruna",
-		"menu_social",
-		"apoyar",
-		"apoyo_forja",
-		"Su trabajo",
-		"Me alegra verte trabajar.",
-		"Gracias por interesarte.",
-		2.0,
-		false,
 		{
-			"continuidad_dialogo": {
-				"personaje_id": "npc_bruna",
-				"resumen": {
-					"cantidad_total": 2,
-					"interacciones": [{"turno": 2, "clave": "apoyo_forja"}]
-				},
-				"rutina": {"actividad": "forjar", "ubicacion": "forja"}
+			"origen": "menu_social",
+			"evento": "apoyar",
+			"clave": "apoyo_forja",
+			"titulo": "Su trabajo",
+			"frase_jugador": "Me alegra verte trabajar.",
+			"respuesta_npc": "Gracias por interesarte.",
+			"importancia": 2.0,
+			"contexto": {
+				"continuidad_dialogo": {
+					"personaje_id": "npc_bruna",
+					"resumen": {
+						"cantidad_total": 2,
+						"interacciones": [{"turno": 2, "clave": "apoyo_forja"}]
+					},
+					"rutina": {"actividad": "forjar", "ubicacion": "forja"}
+				}
 			}
 		}
 	)
@@ -90,15 +91,20 @@ func _ready() -> void:
 	servicio.registrar_interaccion(
 		relaciones,
 		"npc_bruna",
-		"respuesta_dialogo",
-		"mentir",
-		"respuesta_mentira",
-		"Una respuesta",
-		"No fue así.",
-		"Me has mentido.",
-		1.0,
-		false,
-		{"continuidad_dialogo": {"resumen": {"cantidad_total": 1, "interacciones": [{"turno": 1}]}}}
+		{
+			"origen": "respuesta_dialogo",
+			"evento": "mentir",
+			"clave": "respuesta_mentira",
+			"titulo": "Una respuesta",
+			"frase_jugador": "No fue así.",
+			"respuesta_npc": "Me has mentido.",
+			"importancia": 1.0,
+			"contexto": {
+				"continuidad_dialogo": {
+					"resumen": {"cantidad_total": 1, "interacciones": [{"turno": 1}]}
+				}
+			}
+		}
 	)
 	if relaciones.orden.slice(2) != ["evento", "recuerdo"]:
 		errores.append("Las respuestas normales deben mantener primero el evento y luego el recuerdo.")
@@ -106,14 +112,15 @@ func _ready() -> void:
 	servicio.registrar_interaccion(
 		relaciones,
 		"npc_bruna",
-		"respuesta_dialogo",
-		"",
-		"despedida",
-		"Despedirse",
-		"Hasta luego.",
-		"Nos vemos.",
-		1.0,
-		true
+		{
+			"origen": "respuesta_dialogo",
+			"clave": "despedida",
+			"titulo": "Despedirse",
+			"frase_jugador": "Hasta luego.",
+			"respuesta_npc": "Nos vemos.",
+			"importancia": 1.0,
+			"despedida": true
+		}
 	)
 	if relaciones.recuerdos.size() != 2:
 		errores.append("Una despedida no debe crear un recuerdo temático.")
