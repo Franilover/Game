@@ -471,6 +471,14 @@ func reanudar_npc_por_dialogo(npc: Creature) -> void:
 	npc.remove_meta("dialogo_rutina_pausada")
 	npc.remove_meta("dialogo_rutina_pausa_minuto")
 	npc.remove_meta("dialogo_direccion_visual_previa")
+	# DialogueSystem pausa el componente CreatureMovement al abrir. La agenda
+	# debe quitar esa pausa también cuando ella es quien gestiona el diálogo.
+	if npc.is_alive:
+		npc.reanudar_movimiento_temporal()
+	else:
+		var movimiento_muerto := npc.get_node_or_null("CreatureMovement") as CreatureMovement
+		if is_instance_valid(movimiento_muerto):
+			movimiento_muerto.detener()
 	if npc.get_meta("rutina_puesto_interior_en_uso", false):
 		_actualizar_animacion_actividad_interior(npc)
 	if direccion_previa is Vector2 and (direccion_previa as Vector2).length_squared() > 0.01:
@@ -692,6 +700,7 @@ func actualizar(delta: float = INTERVALO_ACTUALIZACION) -> void:
 		# Un NPC muerto conserva su instancia para que el estado visual no se
 		# confunda con una baja del catálogo, pero nunca debe reanudar rutinas.
 		if not npc.is_alive:
+			_limpiar_estado_npc_muerto(npc)
 			continue
 		_actualizar_deteccion_ubicacion(npc)
 		_actualizar_mente_npc(npc, minutos, tiempo)
@@ -730,6 +739,46 @@ func actualizar(delta: float = INTERVALO_ACTUALIZACION) -> void:
 	if is_instance_valid(_zona) and _zona.has_method("sincronizar_npcs_del_interior"):
 		_zona.call("sincronizar_npcs_del_interior")
 	_actualizar_interaccion_panaderia()
+
+
+## Libera una sola vez las tareas temporales de un habitante que acaba de morir.
+## La instancia permanece en escena para su transición visual, pero no puede
+## seguir reteniendo a su compañero ni una reserva de puesto.
+func _limpiar_estado_npc_muerto(npc: Creature) -> void:
+	if not is_instance_valid(npc) or npc.get_meta("_npc_estado_muerte_limpiado", false):
+		return
+	var objetivo: Dictionary = npc.get_meta("npc_objetivo_social", {})
+	if not objetivo.is_empty():
+		var mind := get_node_or_null("/root/NPCMind")
+		var personaje_id := npc.get_personaje_game_id().strip_edges()
+		if is_instance_valid(mind) and mind.has_method("completar_objetivo"):
+			_cancelar_objetivo_social_npc(npc, mind, personaje_id)
+		else:
+			_liberar_reserva_objetivo_social(npc, str(objetivo.get("objetivo_personaje", "")))
+			npc.remove_meta("npc_objetivo_social")
+			_limpiar_reintento_objetivo_social(npc)
+	_finalizar_actividad_social(npc)
+	var movimiento := npc.get_node_or_null("CreatureMovement") as CreatureMovement
+	if is_instance_valid(movimiento):
+		movimiento.detener()
+	for clave in [
+		"acercamiento_social_activo",
+		"npc_objetivo_social_reservado_por",
+		"rutina_puesto_interior_reservado",
+		"rutina_puesto_interior_en_uso",
+		"rutina_puesto_interior_inicio_minuto",
+		"rutina_puesto_interior_duracion_minutos",
+		"rutina_puesto_interior_mueble_posicion",
+		"rutina_paseo_interior_activo",
+		"rutina_paseo_interior_actividad",
+		"rutina_destino_global",
+		"rutina_en_transito",
+		"dialogo_rutina_pausada",
+		"dialogo_rutina_pausa_minuto"
+	]:
+		npc.remove_meta(clave)
+	npc.set_meta("rutina_firma", "")
+	npc.set_meta("_npc_estado_muerte_limpiado", true)
 
 
 ## Interrumpe una rutina y dirige al habitante hacia un refugio sin teletransportarlo.
