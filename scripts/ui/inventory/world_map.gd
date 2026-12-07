@@ -249,11 +249,12 @@ func _draw() -> void:
 	var mapa_rect := Rect2(Vector2.ZERO, size) if _es_mapa_zona_fija() else Rect2(4.0, 20.0, size.x - 8.0, size.y - 24.0)
 	if mapa_rect.size.x <= 0.0 or mapa_rect.size.y <= 0.0:
 		return
-	draw_rect(mapa_rect, Color("#26170d"), true)
+	draw_rect(mapa_rect, Color("#302719"), true)
 
 	if _es_mapa_zona_fija():
 		_dibujar_mapa_zona_fija(mapa_rect)
 		_dibujar_controles_zoom()
+		_dibujar_marco_mapa(mapa_rect)
 		return
 
 	var centro := _obtener_tile_jugador()
@@ -276,6 +277,15 @@ func _draw() -> void:
 	)
 	_dibujar_marcador_jugador(posicion_jugador)
 	_dibujar_controles_zoom()
+	_dibujar_marco_mapa(mapa_rect)
+
+
+func _dibujar_marco_mapa(mapa_rect: Rect2) -> void:
+	# Marco fino de tono madera: separa el mapa del panel sin competir con el terreno.
+	draw_rect(mapa_rect, Color("#a58a5d", 0.9), false, 1.0)
+	var interior := mapa_rect.grow(-2.0)
+	if interior.size.x > 0.0 and interior.size.y > 0.0:
+		draw_rect(interior, Color("#17120c", 0.5), false, 1.0)
 
 
 func _mostrar_controles_zoom() -> bool:
@@ -443,8 +453,22 @@ func _dibujar_sprites_mapa(mapa_rect: Rect2, limites: Rect2) -> void:
 		)
 		if tamano_mapa.x < 1.0 or tamano_mapa.y < 1.0:
 			continue
-		var rect_sprite := Rect2(centro_mapa - tamano_mapa * 0.5, tamano_mapa)
+		# La transformación del mapa puede tener otra relación de aspecto que el
+		# mundo. Ajustar dentro del rectángulo conserva la proporción del sprite.
+		var proporcion_sprite := tamano_sprite.x / maxf(tamano_sprite.y, 0.001)
+		var rect_sprite := _rect_ajustado_a_proporcion(centro_mapa, tamano_mapa, proporcion_sprite)
 		draw_texture_rect(sprite.texture, rect_sprite, false)
+
+
+func _rect_ajustado_a_proporcion(centro: Vector2, tamano_maximo: Vector2, proporcion: float) -> Rect2:
+	if tamano_maximo.x <= 0.0 or tamano_maximo.y <= 0.0 or proporcion <= 0.0:
+		return Rect2(centro, Vector2.ZERO)
+	var tamano := tamano_maximo
+	if tamano.x / tamano.y > proporcion:
+		tamano.x = tamano.y * proporcion
+	else:
+		tamano.y = tamano.x / proporcion
+	return Rect2(centro - tamano * 0.5, tamano)
 
 
 func _dibujar_marcadores_aldeanos(mapa_rect: Rect2, limites: Rect2) -> void:
