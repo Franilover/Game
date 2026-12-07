@@ -4,7 +4,7 @@ const RelationshipSystemScript = preload("res://scripts/gameplay/social/relation
 
 
 class FakeGameState:
-	extends RefCounted
+	extends Node
 	var recuerdos: Dictionary = {}
 
 	func obtener_recuerdos_sociales_npc(personaje_id: String) -> Array:
