@@ -29,7 +29,26 @@ func _run() -> void:
 	add_child(npc)
 	await get_tree().process_frame
 
+	npc.set_meta("rutina_destino_global", Vector2(100.0, 100.0))
+	npc.set_meta("rutina_ultima_posicion_vigilada", Vector2(90.0, 90.0))
+	npc.set_meta("rutina_ultimo_progreso_ms", 123)
+	npc.set_meta("rutina_ruta_fallida", true)
+	npc.set_meta("rutina_ruta_reintento_ms", 456)
+	npc.set_meta("rutina_ruta_intentos", 3)
+	npc.set_meta("rutina_ruta_reintentos_agotados", true)
+	npc.set_meta("rutina_actual", "trabajar")
+	npc.set_meta("actividad_actual", "trabajando")
 	sistema._marcar_npc_dentro_edificio(npc, "panaderia")
+	for clave_obsoleta in [
+		"rutina_destino_global", "rutina_ultima_posicion_vigilada",
+		"rutina_ultimo_progreso_ms", "rutina_ruta_fallida",
+		"rutina_ruta_reintento_ms", "rutina_ruta_intentos",
+		"rutina_ruta_reintentos_agotados"
+	]:
+		if npc.has_meta(clave_obsoleta):
+			errores.append("La entrada al edificio conservó estado exterior obsoleto: " + clave_obsoleta)
+	if str(npc.get_meta("rutina_actual", "")) != "trabajar" or str(npc.get_meta("actividad_actual", "")) != "trabajando":
+		errores.append("La transición al interior borró la actividad programada.")
 	if npc.collision_layer != 0 or npc.collision_mask != 0:
 		errores.append("Un NPC oculto dentro del edificio conserva colisión en el exterior.")
 	if npc.visible or not bool(npc.get_meta("rutina_en_edificio", false)):
