@@ -365,9 +365,9 @@ func actualizar_dia_habitos(personaje_id: String, dia_mundo: String) -> void:
 			and dia_actual.is_valid_int()
 			and int(dia_actual) < int(ultimo_dia)
 		)
-		if calendario_retrocedio:
+		if ultimo_dia.is_empty() or calendario_retrocedio:
 			# Reancla el calendario sin penalizar hábitos por el tiempo que
-			# desapareció al retroceder el reloj.
+			# desapareció al retroceder el reloj o al migrar un estado antiguo.
 			estado["ultimo_dia_habitos"] = dia_actual
 			_mentes[id] = estado
 			_guardar_mentes()
