@@ -3442,8 +3442,12 @@ func _registrar_transmision_contextual_conversacion(id_a: String, id_b: String) 
 	if posmod(int(_conversacion_activa.get("_etapa_progreso", 0)), 2) == 1:
 		origen = id_b
 		destino = id_a
+	var nombre_origen := str(_conversacion_activa.get("npc_a", "")).strip_edges()
+	if origen == id_b:
+		nombre_origen = str(_conversacion_activa.get("npc_b", "")).strip_edges()
 	var contexto := {
 		"origen": "conversacion_npc",
+		"origen_nombre": nombre_origen.capitalize(),
 		"tema": tema,
 		"conversacion": str(_conversacion_activa.get("clave", "")),
 		"etapa": int(_conversacion_activa.get("_etapa_progreso", 0)) + 1
