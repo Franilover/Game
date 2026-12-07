@@ -113,6 +113,7 @@ func _ready() -> void:
 	if str(seleccion.get("clave", "")) != "rutina_test":
 		errores.append("El fallback de rutina debe recibirse como proveedor explícito.")
 
+	resolver.configurar(contexto, evaluador)
 	var datos_sin_variantes := {"lineas": [{"texto": "Diálogo directo."}]}
 	seleccion = resolver.seleccionar(datos_sin_variantes)
 	if str(seleccion.get("lineas", [])[0].get("texto", "")) != "Diálogo directo.":
