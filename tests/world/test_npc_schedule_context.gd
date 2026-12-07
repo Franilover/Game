@@ -489,6 +489,17 @@ func _comprobar_mirada_dialogo(
 	agenda.pausar_npc_por_dialogo(npc)
 	if not bool(npc.get_meta("dialogo_rutina_pausada", false)):
 		errores.append("Abrir una conversación debe pausar la rutina del NPC.")
+	if not NPCScheduleScript.actividad_social_bloqueada(npc):
+		errores.append("Una conversación con el jugador debe pausar también el reloj de una actividad social.")
+	var firma_rutina_previa := str(npc.get_meta("rutina_firma", ""))
+	npc.set_meta("rutina_firma", "rutina_congelada_por_dialogo")
+	agenda._aplicar_rutina(npc, 0, 12 * 60)
+	if str(npc.get_meta("rutina_firma", "")) != "rutina_congelada_por_dialogo":
+		errores.append("La agenda no debe sustituir la rutina mientras el diálogo del jugador está abierto.")
+	if firma_rutina_previa.is_empty():
+		npc.remove_meta("rutina_firma")
+	else:
+		npc.set_meta("rutina_firma", firma_rutina_previa)
 	if npc.obtener_direccion_visual() != Vector2.LEFT:
 		errores.append("Al conversar, el NPC debe orientar su mirada hacia el jugador.")
 	agenda.reanudar_npc_por_dialogo(npc)
