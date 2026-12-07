@@ -474,6 +474,107 @@ func obtener_posicion_mapa_npc(npc: Node) -> Variant:
 	return to_local(grupo.global_position)
 
 
+## Devuelve el edificio que contiene un punto local del reino.
+## Usa los sprites editables de la escena como huella; no duplica coordenadas.
+func obtener_id_edificio_mapa_en_posicion(posicion_local: Vector2) -> String:
+	for entrada: Dictionary in ENTRADAS:
+		var grupo := _obtener_grupo_entrada(entrada)
+		if not is_instance_valid(grupo):
+			continue
+		for nodo in grupo.find_children("*", "Sprite2D", true, false):
+			var sprite := nodo as Sprite2D
+			if sprite == null or sprite.texture == null:
+				continue
+			var rect := sprite.get_rect()
+			var esquinas := [
+				rect.position,
+				Vector2(rect.end.x, rect.position.y),
+				rect.end,
+				Vector2(rect.position.x, rect.end.y)
+			]
+			var limites := Rect2()
+			for indice in range(esquinas.size()):
+				var punto_global := sprite.to_global(esquinas[indice])
+				var punto_reino := to_local(punto_global)
+				if indice == 0:
+					limites = Rect2(punto_reino, Vector2.ZERO)
+				else:
+					limites = limites.expand(punto_reino)
+			if limites.has_point(posicion_local):
+				return str(entrada.get("id", ""))
+	return ""
+
+
+## Información contextual de mapa. Los residentes y turnos se derivan
+## de hogar_clave/rutinas de cada NPC; la ocupación actual usa metadatos
+## que NPCScheduleSystem actualiza al llegar físicamente a una puerta.
+func obtener_info_edificio_mapa(entrada_id: String) -> Dictionary:
+	var entrada := _obtener_entrada_por_id(entrada_id)
+	if entrada.is_empty():
+		return {}
+	var ubicacion := str(UBICACION_RUTINA_POR_ENTRADA.get(entrada_id, entrada_id))
+	var es_vivienda := str(entrada.get("tipo", "")) == "vivienda"
+	var residentes: Array[String] = []
+	var trabajadores: Array[String] = []
+	var dentro: Array[String] = []
+	var visitantes: Array[String] = []
+	var resumen_turnos: Dictionary = {}
+	for npc in get_tree().get_nodes_in_group("torres_game_npc"):
+		if not is_instance_valid(npc) or not npc is Creature or not npc.is_alive:
+			continue
+		var nombre := npc.get_nombre_visual().strip_edges()
+		if nombre.is_empty():
+			nombre = npc.name
+		var datos: Dictionary = npc.datos if npc.datos is Dictionary else {}
+		var hogar := str(datos.get("hogar_clave", "")).strip_edges().to_lower()
+		if es_vivienda and hogar == ubicacion:
+			residentes.append(nombre)
+		var rutinas: Variant = datos.get("rutinas", [])
+		var trabaja_aqui := false
+		if rutinas is Array:
+			for rutina_variant in rutinas:
+				if not rutina_variant is Dictionary:
+					continue
+				var rutina: Dictionary = rutina_variant
+				if str(rutina.get("ubicacion_clave", "")).strip_edges().to_lower() != ubicacion:
+					continue
+				trabaja_aqui = true
+				var inicio := str(rutina.get("hora_inicio", "")).strip_edges()
+				var fin := str(rutina.get("hora_fin", "")).strip_edges()
+				if not inicio.is_empty() and not fin.is_empty():
+					var turno := inicio + "–" + fin
+					if not resumen_turnos.has(nombre):
+						resumen_turnos[nombre] = []
+					if turno not in resumen_turnos[nombre]:
+						resumen_turnos[nombre].append(turno)
+		if trabaja_aqui:
+			trabajadores.append(nombre)
+		var esta_dentro := bool(npc.get_meta("rutina_en_edificio", false)) and str(npc.get_meta("rutina_edificio_id", "")) == entrada_id
+		if esta_dentro:
+			dentro.append(nombre)
+			if nombre not in residentes and nombre not in trabajadores:
+				visitantes.append(nombre)
+	residentes.sort()
+	trabajadores.sort()
+	dentro.sort()
+	visitantes.sort()
+	var turnos: Array[String] = []
+	for nombre in resumen_turnos:
+		var franjas: Array = resumen_turnos[nombre]
+		turnos.append(str(nombre) + ": " + ", ".join(franjas))
+	return {
+		"id": entrada_id,
+		"nombre": str(entrada.get("nombre", entrada_id)),
+		"tipo": str(entrada.get("tipo", "")),
+		"es_vivienda": es_vivienda,
+		"residentes": residentes,
+		"trabajadores": trabajadores,
+		"dentro": dentro,
+		"visitantes": visitantes,
+		"turnos": turnos,
+	}
+
+
 func _crear_objetivos_entrada() -> void:
 	for entrada: Dictionary in ENTRADAS:
 		var grupo := _obtener_grupo_entrada(entrada)
