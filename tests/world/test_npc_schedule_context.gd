@@ -39,6 +39,7 @@ func _ready() -> void:
 func _run() -> void:
 	var errores: Array[String] = []
 	_comprobar_interaccion_panaderia(errores)
+	_comprobar_reintento_social_tras_reconstruccion(errores)
 	if NPCScheduleScript.resolver_actividad_paseo_interior("trabajar", "dormir") != "trabajar":
 		errores.append("La producción debe conservar la actividad reservada del puesto interior.")
 	if NPCScheduleScript.resolver_actividad_paseo_interior("", "Atender_Panaderia") != "atender_panaderia":
@@ -706,6 +707,29 @@ func _comprobar_ubicacion_desconocida_limpia_estado(
 		errores.append("La duración de estancia debe reiniciarse al perder la detección.")
 	agenda._zona = null
 	zona.queue_free()
+
+
+ 
+func _comprobar_reintento_social_tras_reconstruccion(errores: Array[String]) -> void:
+	var npc := CreatureScene.instantiate() as Creature
+	add_child(npc)
+	npc.add_to_group("torres_game_npc")
+	npc.set_meta("npc_objetivo_social", {"id": "visitar:bruna", "objetivo_personaje": "bruna"})
+	npc.set_meta("npc_objetivo_social_ruta_fallida", true)
+	npc.set_meta("npc_objetivo_social_intentos_ruta", 3)
+	npc.set_meta("npc_objetivo_social_reintento_ms", Time.get_ticks_msec() + 12000)
+	var sistema := NPCScheduleScript.new()
+	add_child(sistema)
+	sistema._reiniciar_rutas_npc_tras_reconstruccion([Vector2(64.0, 64.0)])
+	if bool(npc.get_meta("npc_objetivo_social_ruta_fallida", true)):
+		errores.append("Una reconstrucción de navegación no liberó el backoff del objetivo social.")
+	if npc.has_meta("npc_objetivo_social_intentos_ruta") or npc.has_meta("npc_objetivo_social_reintento_ms"):
+		errores.append("El objetivo social conservó intentos o temporizador de una geometría anterior.")
+	if (npc.get_meta("npc_objetivo_social", {}) as Dictionary).is_empty():
+		errores.append("La reconstrucción de navegación eliminó el objetivo social en vez de permitir recuperarlo.")
+	npc.remove_from_group("torres_game_npc")
+	npc.queue_free()
+	sistema.queue_free()
 
 
 func _comprobar_interaccion_panaderia(errores: Array[String]) -> void:
