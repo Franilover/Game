@@ -335,6 +335,7 @@ func _run() -> void:
 	_comprobar_orientacion_social(npc_a, npc_b, errores)
 	_comprobar_pausa_actividad_social(npc_a, errores)
 	_comprobar_mirada_dialogo(agenda, npc_a, errores)
+	_comprobar_reanudacion_dialogo_sin_reloj(agenda, npc_a, errores)
 	_comprobar_reservas_sociales(agenda, npc_a, npc_b, errores)
 	_comprobar_cancelacion_objetivo_social_limpia_reintentos(agenda, npc_a, npc_b, errores)
 	_comprobar_limpieza_npc_muerto(agenda, errores)
@@ -525,6 +526,37 @@ func _comprobar_mirada_dialogo(
 		movimiento.detener_por_rutina()
 	jugador.remove_from_group("player")
 	jugador.queue_free()
+
+
+func _comprobar_reanudacion_dialogo_sin_reloj(
+	agenda: NPCScheduleSystem,
+	npc: Creature,
+	errores: Array[String]
+) -> void:
+	var atmosfera_previa: Variant = agenda.get("_world_atmosphere")
+	agenda.set("_world_atmosphere", null)
+	npc.set_meta("dialogo_rutina_pausada", true)
+	npc.set_meta("dialogo_rutina_pausa_minuto", 600)
+	npc.set_meta("npc_mind_decision_minuto_inicio", 540)
+	npc.set_meta("npc_mind_reconsideracion_reintento_minuto", 630)
+	npc.pausar_movimiento_temporal()
+
+	agenda.reanudar_npc_por_dialogo(npc)
+
+	if int(npc.get_meta("npc_mind_decision_minuto_inicio", -1)) != 540:
+		errores.append("Sin reloj de mundo, reanudar el diálogo no debe desplazar el inicio de la decisión autónoma.")
+	if int(npc.get_meta("npc_mind_reconsideracion_reintento_minuto", -1)) != 630:
+		errores.append("Sin reloj de mundo, reanudar el diálogo no debe adelantar el reintento de autonomía.")
+	if npc.get_meta("dialogo_rutina_pausada", false):
+		errores.append("La falta del reloj no debe impedir liberar la pausa del diálogo.")
+	var movimiento := npc.get_node_or_null("CreatureMovement") as CreatureMovement
+	if is_instance_valid(movimiento) and movimiento._pausado_temporalmente:
+		errores.append("La falta del reloj no debe dejar el movimiento bloqueado al cerrar el diálogo.")
+
+	npc.remove_meta("npc_mind_decision_minuto_inicio")
+	npc.remove_meta("npc_mind_reconsideracion_reintento_minuto")
+	npc.remove_meta("dialogo_rutina_pausa_minuto")
+	agenda.set("_world_atmosphere", atmosfera_previa)
 
 
 func _comprobar_reservas_sociales(
