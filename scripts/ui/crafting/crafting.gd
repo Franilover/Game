@@ -19,7 +19,15 @@ var _world_items: GarliaWorldItems = null
 
 
 func configurar(inventario: Node, world_items: GarliaWorldItems = null) -> void:
+	if is_instance_valid(_inventory) and _inventory != inventario and _inventory.has_signal("inventory_changed"):
+		var conexion_anterior := Callable(self, "_al_inventario_cambiado")
+		if _inventory.is_connected("inventory_changed", conexion_anterior):
+			_inventory.disconnect("inventory_changed", conexion_anterior)
 	_inventory = inventario
+	if is_instance_valid(_inventory) and _inventory.has_signal("inventory_changed"):
+		var conexion_inventario := Callable(self, "_al_inventario_cambiado")
+		if not _inventory.is_connected("inventory_changed", conexion_inventario):
+			_inventory.connect("inventory_changed", conexion_inventario)
 	_world_items = world_items
 	if _world_items != null and is_instance_valid(_world_items):
 		if not _world_items.catalogo_cargado.is_connected(_al_catalogo_cargado):
@@ -69,6 +77,11 @@ func _al_recetas_cargadas(nuevas_recetas: Array) -> void:
 
 func _al_catalogo_cargado(_items: Array) -> void:
 	_renderizar_recetas()
+
+
+func _al_inventario_cambiado() -> void:
+	if not _receta_seleccionada.is_empty():
+		_actualizar_panel_detalle()
 
 
 func _renderizar_recetas() -> void:
