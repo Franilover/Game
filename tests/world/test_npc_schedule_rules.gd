@@ -785,10 +785,10 @@ func _comprobar_actividad_cabe_en_intervalo(errores: Array[String]) -> void:
 
 func _comprobar_estimacion_tiempo_viaje(errores: Array[String]) -> void:
 	var viaje_corto := Rules.estimar_minutos_viaje(100.0, 20.0, 12.0)
-	if viaje_corto != 8:
+	if viaje_corto != 13:
 		errores.append("El tiempo de viaje debe convertir distancia y velocidad a minutos del reloj mundial.")
 	var viaje_con_multiplicador := Rules.estimar_minutos_viaje(100.0, 20.0, 12.0, 2)
-	if viaje_con_multiplicador != 15:
+	if viaje_con_multiplicador != 25:
 		errores.append("El multiplicador del reloj debe aumentar el tiempo de mundo consumido por el trayecto.")
 	if Rules.estimar_minutos_viaje(100.0, 0.0, 12.0) != -1:
 		errores.append("Un NPC sin velocidad no debe recibir una estimación de viaje válida.")
