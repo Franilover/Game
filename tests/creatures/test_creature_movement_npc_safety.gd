@@ -26,8 +26,9 @@ func _run() -> void:
 	await get_tree().process_frame
 
 	var movimiento := npc_a.get_node_or_null("CreatureMovement") as CreatureMovement
-	if movimiento == null:
-		_fail(["El NPC no contiene CreatureMovement."])
+	var movimiento_b := npc_b.get_node_or_null("CreatureMovement") as CreatureMovement
+	if movimiento == null or movimiento_b == null:
+		_fail(["Los NPC no contienen CreatureMovement."])
 		return
 
 	var agenda := NPCScheduleScript.new() as NPCScheduleSystem
@@ -140,7 +141,6 @@ func _run() -> void:
 	# conserva su rumbo; el otro frena hasta que el cruce quede despejado.
 	npc_a.velocity = Vector2.RIGHT * 20.0
 	npc_b.velocity = Vector2.LEFT * 20.0
-	var movimiento_b := npc_b.get_node_or_null("CreatureMovement") as CreatureMovement
 	var rumbo_prioritario := movimiento._direccion_evitar_superposicion_npcs(Vector2.RIGHT)
 	var rumbo_que_cede := movimiento_b._direccion_evitar_superposicion_npcs(Vector2.LEFT)
 	if rumbo_prioritario.distance_to(Vector2.RIGHT) > 0.01:
