@@ -960,6 +960,10 @@ func _comprobar_cancelacion_acercamiento_sin_contexto(
 	npc_historia.set_meta("rutina_edificio_id", "panaderia")
 	if bool(conversaciones.call("_npc_puede_participar_historia", npc, npc_historia)):
 		errores.append("Un NPC que habla con el jugador no debe iniciar una cinemática de historia en el interior.")
+	npc.set_meta("rutina_edificio_id", "castillo")
+	npc.set_meta("rutina_actual", "reunion_nocturna_castillo")
+	if bool(conversaciones.call("_npc_puede_participar_reunion", npc)):
+		errores.append("Un NPC que habla con el jugador no debe iniciar una conversación de reunión en el castillo.")
 	npc.remove_meta("dialogo_rutina_pausada")
 	npc.remove_meta("rutina_en_edificio")
 	npc.remove_meta("rutina_edificio_id")
