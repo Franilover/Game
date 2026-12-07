@@ -63,7 +63,8 @@ static func obtener_preferencias_mueble_hogar(actividad: String) -> Array[String
 	if texto.contains("ordenar") or texto.contains("limpiar"):
 		return ["armario", "cofre", "mesa"]
 	if texto.contains("cocinar") or texto.contains("preparar_comida"):
-		return ["horno", "mesa_platos", "mesa"]
+		# Las viviendas usan un Fogon; los locales de producción usan Horno.
+		return ["fogon", "horno", "mesa_platos", "mesa"]
 	if texto.contains("comer"):
 		return ["mesa_platos", "mesa", "silla", "asiento"]
 	if texto.contains("leer") or texto.contains("estudi") or texto.contains("apuntes") or texto.contains("registro"):
