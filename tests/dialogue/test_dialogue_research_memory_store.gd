@@ -32,6 +32,9 @@ func _ready() -> void:
 		errores.append("Debe reconocer una consulta previamente registrada.")
 	if store.tiene_consulta(game_state, "npc_bruna", "objeto_inexistente"):
 		errores.append("No debe reconocer objetos que nunca se consultaron.")
+	var consulta_completa := store.obtener_consulta(game_state, "npc_bruna", "mineral_cobre")
+	if str(consulta_completa.get("contexto_conversacion", {}).get("rutina", {}).get("ubicacion", "")) != "forja":
+		errores.append("La consulta recuperada debe incluir el contexto original del encuentro.")
 	var respuesta := store.obtener_respuesta_previa(game_state, "npc_bruna", "mineral_cobre")
 	if respuesta != "Es un mineral resistente.":
 		errores.append("Debe recuperar la respuesta previamente registrada.")
