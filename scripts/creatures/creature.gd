@@ -1093,6 +1093,18 @@ func get_skin_visual() -> Sprite2D:
 	) as Sprite2D
 
 
+## Textura estática frontal para representaciones de mapa y consulta.
+## Nunca devuelve la hoja de caminata activa: _sprite_npc_base conserva la
+## pose frontal cargada al configurar al personaje.
+func obtener_textura_mapa_frente() -> Texture2D:
+	if _sprite_npc_base != null:
+		return _sprite_npc_base
+	var sprite := get_skin_visual()
+	if sprite == null:
+		return null
+	return sprite.texture
+
+
 func ocultar_nombre_debug() -> void:
 	mostrar_nombre_debug = false
 	queue_redraw()
