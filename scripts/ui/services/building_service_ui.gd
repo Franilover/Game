@@ -1018,6 +1018,30 @@ func _receta_es_botanica(receta: Dictionary) -> bool:
 	return false
 
 
+func _obtener_requisitos_receta_estacion(receta: Dictionary) -> Dictionary:
+	var ingredientes_variant: Variant = receta.get("ingredientes", [])
+	if not ingredientes_variant is Array or (ingredientes_variant as Array).is_empty():
+		return {"valida": false, "requisitos": []}
+	var cantidades: Dictionary = {}
+	var orden_ids: Array[String] = []
+	for ingrediente_variant in ingredientes_variant as Array:
+		if not ingrediente_variant is Dictionary:
+			return {"valida": false, "requisitos": []}
+		var ingrediente := ingrediente_variant as Dictionary
+		var item_id := str(ingrediente.get("item_id", "")).strip_edges()
+		var cantidad := int(ingrediente.get("cantidad", 0))
+		if item_id.is_empty() or cantidad <= 0:
+			return {"valida": false, "requisitos": []}
+		if not cantidades.has(item_id):
+			cantidades[item_id] = 0
+			orden_ids.append(item_id)
+		cantidades[item_id] = int(cantidades[item_id]) + cantidad
+	var requisitos: Array[Dictionary] = []
+	for item_id in orden_ids:
+		requisitos.append({"item_id": item_id, "cantidad": int(cantidades[item_id])})
+	return {"valida": true, "requisitos": requisitos}
+
+
 func _agregar_tarjeta_receta_herbolario(receta: Dictionary, contenedor: VBoxContainer) -> void:
 	var tarjeta := PanelContainer.new()
 	tarjeta.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -1037,27 +1061,23 @@ func _agregar_tarjeta_receta_herbolario(receta: Dictionary, contenedor: VBoxCont
 	var detalles := Label.new()
 	detalles.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	var lineas: Array[String] = []
-	var ingredientes_variant: Variant = receta.get("ingredientes", [])
-	var suficientes := ingredientes_variant is Array and not (ingredientes_variant as Array).is_empty()
+	var requisitos := _obtener_requisitos_receta_estacion(receta)
+	var suficientes := bool(requisitos.get("valida", false))
 	var tiene_iconos := suficientes
 	if suficientes:
-		for ingrediente_variant in ingredientes_variant as Array:
-			if not ingrediente_variant is Dictionary:
-				tiene_iconos = false
-				suficientes = false
-				continue
-			var ingrediente := ingrediente_variant as Dictionary
-			var ingrediente_id := str(ingrediente.get("item_id", ""))
-			var requerido := maxi(1, int(ingrediente.get("cantidad", 1)))
+		for requisito_variant in requisitos.get("requisitos", []) as Array:
+			var requisito := requisito_variant as Dictionary
+			var ingrediente_id := str(requisito.get("item_id", ""))
+			var requerido := int(requisito.get("cantidad", 0))
 			var item_ingrediente := _world_items.buscar_item_por_id(ingrediente_id)
 			var disponible := _contar_item(ingrediente_id)
-			lineas.append("Necesitas %d/%d" % [disponible, requerido])
+			lineas.append("%s · %d/%d" % [str(item_ingrediente.get("nombre", ingrediente_id)), disponible, requerido])
 			if item_ingrediente.is_empty() or not ITEM_ICON_RESOLVER.tiene_icono(item_ingrediente):
 				tiene_iconos = false
 			if disponible < requerido:
 				suficientes = false
 	else:
-		lineas.append("Ingredientes no definidos.")
+		lineas.append("Ingredientes no definidos o inválidos.")
 	detalles.text = "\n".join(lineas)
 	columna.add_child(detalles)
 	var boton := Button.new()
@@ -1080,16 +1100,15 @@ func _procesar_receta_herbolario(receta: Dictionary) -> void:
 		_actualizar()
 		return
 	var ingredientes_variant: Variant = receta.get("ingredientes", [])
-	if not ingredientes_variant is Array or (ingredientes_variant as Array).is_empty():
-		_mostrar_estado("La receta no tiene ingredientes definidos.")
+	var requisitos := _obtener_requisitos_receta_estacion(receta)
+	if not bool(requisitos.get("valida", false)):
+		_mostrar_estado("La receta contiene ingredientes inválidos.")
 		return
-	for ingrediente_variant in ingredientes_variant as Array:
-		if not ingrediente_variant is Dictionary:
-			_mostrar_estado("La receta contiene un ingrediente inválido.")
-			return
-		var ingrediente := ingrediente_variant as Dictionary
-		var item_id := str(ingrediente.get("item_id", ""))
-		if item_id.is_empty() or _contar_item(item_id) < maxi(1, int(ingrediente.get("cantidad", 1))):
+	for requisito_variant in requisitos.get("requisitos", []) as Array:
+		var requisito := requisito_variant as Dictionary
+		var item_id := str(requisito.get("item_id", ""))
+		var requerido := int(requisito.get("cantidad", 0))
+		if _contar_item(item_id) < requerido:
 			_mostrar_estado("Faltan materiales para procesar esta receta.")
 			return
 		var item := _world_items.buscar_item_por_id(item_id)
