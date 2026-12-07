@@ -217,6 +217,12 @@ func _al_recibir_arrastre(slot: Button, datos: Dictionary) -> void:
 func _transferir(contenedor_origen: String, indice_origen: int, contenedor_destino: String, indice_destino: int) -> void:
 	if not is_instance_valid(_inventario) or (not is_instance_valid(_interior) and not is_instance_valid(_contenedor)):
 		return
+	# No mutar arrays hasta confirmar que el contenedor puede leer y guardar.
+	if is_instance_valid(_contenedor):
+		if not _contenedor.has_method("obtener_contenido_cofre") or not _contenedor.has_method("establecer_contenido_cofre"):
+			return
+	elif not _interior.has_method("obtener_contenido_cofre") or not _interior.has_method("establecer_contenido_cofre"):
+		return
 	if contenedor_origen not in ["jugador", "cofre"] or contenedor_destino not in ["jugador", "cofre"]:
 		return
 	if indice_origen < 0 or indice_destino < 0:

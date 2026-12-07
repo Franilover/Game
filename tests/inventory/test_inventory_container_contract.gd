@@ -2,6 +2,7 @@ extends Node
 
 const ChestScript = preload("res://scripts/ui/inventory/hogar_chest_inventory.gd")
 const WorldItemScript = preload("res://scripts/world/entities/world_item.gd")
+const RuntimeScript = preload("res://scripts/gameplay/inventory/inventory_runtime.gd")
 
 
 class InventarioPrueba:
@@ -59,15 +60,15 @@ func _run() -> void:
 	var misma_identidad_a := {"id": "madera_id", "nombre": "Madera", "cantidad": 3, "max_stack": 10}
 	var misma_identidad_b := {"item_id": "madera_id", "nombre": "Leña", "cantidad": 4, "max_stack": 10}
 	var otras_identidades := {"id": "otra_madera", "nombre": "Madera", "cantidad": 1, "max_stack": 10}
-	if not InventoryRuntime.puede_apilar_objetos(misma_identidad_a, misma_identidad_b):
+	if not RuntimeScript.puede_apilar_objetos(misma_identidad_a, misma_identidad_b):
 		errores.append("El runtime y el cofre no comparten la regla para IDs equivalentes.")
-	if InventoryRuntime.puede_apilar_objetos(identificado, otras_identidades):
+	if RuntimeScript.puede_apilar_objetos(identificado, otras_identidades):
 		errores.append("La regla compartida fusionó IDs diferentes por compartir nombre.")
-	if InventoryRuntime.puede_apilar_objetos(sin_identidad, identificado):
+	if RuntimeScript.puede_apilar_objetos(sin_identidad, identificado):
 		errores.append("La regla compartida mezcló datos legacy con objetos identificados.")
 	var pila_origen: Array = [misma_identidad_a.duplicate(true)]
 	var pila_destino: Array = [misma_identidad_b.duplicate(true)]
-	if not InventoryRuntime.intercambiar_o_apilar_arrays(pila_origen, 0, pila_destino, 0):
+	if not RuntimeScript.intercambiar_o_apilar_arrays(pila_origen, 0, pila_destino, 0):
 		errores.append("La transferencia compartida rechazó pilas compatibles.")
 	if int(pila_destino[0].get("cantidad", 0)) != 7 or not (pila_origen[0] as Dictionary).is_empty():
 		errores.append("La transferencia compartida no conservó las cantidades exactas.")
@@ -75,7 +76,7 @@ func _run() -> void:
 	var destino_invalido: Array = [{"id": "madera", "cantidad": 9, "max_stack": 10}]
 	var origen_antes := origen_invalido.duplicate(true)
 	var destino_antes := destino_invalido.duplicate(true)
-	if InventoryRuntime.intercambiar_o_apilar_arrays(origen_invalido, 5, destino_invalido, 0):
+	if RuntimeScript.intercambiar_o_apilar_arrays(origen_invalido, 5, destino_invalido, 0):
 		errores.append("La transferencia compartida aceptó un índice fuera de rango.")
 	if origen_invalido != origen_antes or destino_invalido != destino_antes:
 		errores.append("Una transferencia inválida modificó alguno de los contenedores.")
@@ -141,6 +142,21 @@ func _run() -> void:
 			errores.append("No pudo seleccionar y transferir el objeto del slot 29.")
 		if str(contenedor_ui.contenido[0].get("id", "")) != "objeto_slot_29":
 			errores.append("La transferencia desde el inventario ampliado no llegó al cofre.")
+
+	# La UI del cofre debe usar la misma operación de apilado que el runtime.
+	inventario.items[28] = {"id": "madera_id", "nombre": "Madera", "cantidad": 4, "max_stack": 10}
+	contenedor_ui.contenido[1] = {"item_id": "madera_id", "nombre": "Leña", "cantidad": 7, "max_stack": 10}
+	cofre_ui._transferir("jugador", 28, "cofre", 1)
+	if int(contenedor_ui.contenido[1].get("cantidad", 0)) != 10:
+		errores.append("El cofre no aplicó el apilado parcial compartido.")
+	if int(inventario.items[28].get("cantidad", 0)) != 1:
+		errores.append("El cofre perdió el sobrante de una pila parcial.")
+
+	inventario.items[27] = {"id": "madera_distinta", "nombre": "Madera", "cantidad": 1, "max_stack": 10}
+	contenedor_ui.contenido[2] = {"id": "madera_id", "nombre": "Madera", "cantidad": 1, "max_stack": 10}
+	cofre_ui._transferir("jugador", 27, "cofre", 2)
+	if str(inventario.items[27].get("id", "")) != "madera_id" or str(contenedor_ui.contenido[2].get("id", "")) != "madera_distinta":
+		errores.append("El cofre fusionó objetos distintos que comparten nombre.")
 	cofre_ui.free()
 	contenedor_ui.free()
 	inventario.free()
