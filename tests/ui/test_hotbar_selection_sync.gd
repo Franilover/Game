@@ -50,9 +50,13 @@ func _run() -> void:
 		if inventory.obtener_indice_mano_activa("izquierda") != 2:
 			errors.append("La selección del selector no actualizó la mano izquierda.")
 		hud._abrir_selector_mano("derecha")
-		hud._cerrar_selector_mano()
+		hud._al_pulsar_selector_mano(3)
+		if inventory.obtener_indice_mano_activa("derecha") != 15:
+			errors.append("El selector E no asignó el espacio correspondiente de la mano derecha.")
+		if inventory.obtener_indice_mano_activa("izquierda") != 2:
+			errors.append("Seleccionar la mano derecha alteró la selección de la mano izquierda.")
 		if hud.esta_selector_mano_abierto() or hud._hand_selector_activo != "":
-			errors.append("Cerrar el selector E dejó una selección activa.")
+			errors.append("La selección de la mano derecha no cerró y limpió el selector.")
 		var inventory_replacement := InventoryScene.instantiate() as GarliaInventory
 		get_tree().root.add_child(inventory_replacement)
 		await get_tree().process_frame
@@ -73,6 +77,8 @@ func _run() -> void:
 	inventory.seleccionar_hotbar(4)
 	if hotbar.obtener_indice_seleccionado() != 4:
 		errors.append("La hotbar no reflejó la selección restaurada desde InventoryRuntime.")
+	if inventory.obtener_indice_mano_activa("izquierda") != 2 or inventory.obtener_indice_mano_activa("derecha") != 15:
+		errors.append("Cambiar la hotbar alteró las selecciones independientes de las manos.")
 
 	hotbar.seleccionar_hotbar(2)
 	if inventory.obtener_indice_hotbar_activo() != 2:
