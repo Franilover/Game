@@ -883,7 +883,7 @@ func _crear_boton_retrato(textura: Texture2D, dentro: bool, nombre: String) -> B
 	boton.focus_mode = Control.FOCUS_NONE
 	boton.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	boton.set_meta("personaje_nombre", nombre)
-	var estilo := PIXEL_UI_THEME.button_surface_style()
+	var estilo: StyleBoxTexture = PIXEL_UI_THEME.button_surface_style()
 	if estilo != null:
 		boton.add_theme_stylebox_override("normal", estilo)
 		boton.add_theme_stylebox_override("hover", estilo)

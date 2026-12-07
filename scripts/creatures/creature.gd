@@ -1116,7 +1116,7 @@ func obtener_textura_retrato_head() -> Texture2D:
 	if clave.is_empty() or clave.contains("/") or clave.contains("\\"):
 		return null
 	var base := "res://assets/art/kingdom/Torres/Personajes/heads/" + clave
-	var textura := SHARED_ASSET_LIBRARY.textura(base + ".png")
+	var textura: Texture2D = SHARED_ASSET_LIBRARY.textura(base + ".png")
 	if textura == null:
 		textura = SHARED_ASSET_LIBRARY.textura(base + ".PNG")
 	return textura
