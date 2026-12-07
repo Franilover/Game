@@ -12,6 +12,7 @@ const DIALOGUE_CONDITION_EVALUATOR = preload("res://scripts/gameplay/dialogue/di
 const DIALOGUE_SESSION_SCRIPT = preload("res://scripts/gameplay/dialogue/dialogue_session.gd")
 const DIALOGUE_ACTION_HANDLER_SCRIPT = preload("res://scripts/gameplay/dialogue/dialogue_action_handler.gd")
 const DIALOGUE_SOCIAL_SERVICE_SCRIPT = preload("res://scripts/gameplay/dialogue/dialogue_social_service.gd")
+const DIALOGUE_SOCIAL_TOPIC_RESOLVER_SCRIPT = preload("res://scripts/gameplay/dialogue/dialogue_social_topic_resolver.gd")
 
 
 signal dialogue_started(speaker: String)
@@ -62,6 +63,7 @@ var _condition_evaluator: DialogueConditionEvaluator = null
 var _sesion_actual: DialogueSession = null
 var _action_handler: DialogueActionHandler = null
 var _social_service: DialogueSocialService = null
+var _social_topic_resolver: DialogueSocialTopicResolver = null
 
 var _abierto: bool = false
 var _dialogo_en_transito: bool = false
@@ -125,6 +127,7 @@ func _ready() -> void:
 	_sesion_actual = DIALOGUE_SESSION_SCRIPT.new() as DialogueSession
 	_action_handler = DIALOGUE_ACTION_HANDLER_SCRIPT.new() as DialogueActionHandler
 	_social_service = DIALOGUE_SOCIAL_SERVICE_SCRIPT.new() as DialogueSocialService
+	_social_topic_resolver = DIALOGUE_SOCIAL_TOPIC_RESOLVER_SCRIPT.new() as DialogueSocialTopicResolver
 
 func _crear_estilo_fondo(
 	textura: Texture2D,
@@ -2109,92 +2112,19 @@ func _establecer_menu_principal_social(mostrar: bool) -> void:
 
 
 func _crear_opciones_submenu_social(categoria: String) -> Array[Dictionary]:
-	var opciones: Array[Dictionary] = []
-	var categoria_normalizada := categoria.strip_edges().to_lower()
 	if not is_instance_valid(_fuente):
-		return opciones
-
-	# Las opciones visibles proceden exclusivamente de dialogos_game.
-	# No generar preguntas/respuestas alternativas desde GDScript: el editor
-	# de Supabase determina el contenido, clasificación y requisitos.
-	var personaje_id := _fuente.get_personaje_game_id().strip_edges()
-	var datos_dialogo := _fuente.get_dialogue_data()
-
-	# La estructura v1 de Supabase separa los temas por categoria:
-	# contenido_narrativo.temas.preguntas y contenido_narrativo.temas.hablar.
-	# Si existe la estructura nueva, es la fuente prioritaria incluso cuando
-	# una categoria esta vacia. El formato antiguo solo sirve como compatibilidad
-	# para registros que aun no tengan contenido_narrativo.
-	var temas_variant: Variant = []
-	var estructura_narrativa_nueva := false
-	var contenido_narrativo_variant: Variant = datos_dialogo.get("contenido_narrativo", {})
-	if contenido_narrativo_variant is Dictionary:
-		var contenido_narrativo := contenido_narrativo_variant as Dictionary
-		var temas_nuevos_variant: Variant = contenido_narrativo.get("temas", {})
-		if temas_nuevos_variant is Dictionary:
-			estructura_narrativa_nueva = true
-			var temas_nuevos := temas_nuevos_variant as Dictionary
-			var clave_categoria := "preguntas" if categoria_normalizada == "preguntar" else categoria_normalizada
-			var categoria_variant: Variant = temas_nuevos.get(clave_categoria, [])
-			if categoria_variant is Array:
-				temas_variant = categoria_variant
-
-	if not estructura_narrativa_nueva:
-		temas_variant = datos_dialogo.get("temas_conversacion", [])
-	if not temas_variant is Array:
-		return opciones
-
-	var relacion: Dictionary = relationship_system.obtener_relacion(personaje_id) if relationship_system != null else {}
-	var recuerdos: Array = relationship_system.obtener_recuerdos(personaje_id) if relationship_system != null else []
-	var hitos_preguntar_agregados: Dictionary = {}
-	if categoria_normalizada == "preguntar" and relationship_system != null:
-		relationship_system.preparar_hitos_preguntas(personaje_id, temas_variant as Array)
-
-	for tema_variant in temas_variant as Array:
-		if not tema_variant is Dictionary:
-			continue
-		var tema := tema_variant as Dictionary
-		var tipo_tema := str(tema.get("tipo", "")).strip_edges().to_lower()
-		if not estructura_narrativa_nueva and categoria_normalizada == "preguntar":
-			if tipo_tema not in ["preguntar", "pregunta", "preguntas"]:
-				continue
-			# Las cuatro preguntas personales nuevas deben declarar un hito.
-			if relationship_system == null or not relationship_system.esta_hito_pregunta_desbloqueado(personaje_id, tema):
-				continue
-			var clave_hito := str(int(tema.get("hito", tema.get("hito_id", 0))))
-			if hitos_preguntar_agregados.has(clave_hito):
-				continue
-		elif not estructura_narrativa_nueva and tipo_tema != categoria_normalizada:
-			continue
-		if not _cumple_requisitos_tema_conversacion(tema, relacion, recuerdos):
-			continue
-
-		var clave_tema := str(tema.get("clave", "")).strip_edges()
-		var titulo := str(tema.get("texto", "")).strip_edges()
-		var texto_jugador := str(tema.get("jugador", "")).strip_edges()
-		var respuesta := _obtener_respuesta_tema(tema, clave_tema, recuerdos, relacion)
-		if clave_tema.is_empty() or titulo.is_empty() or texto_jugador.is_empty() or respuesta.is_empty():
-			continue
-
-		var opcion := {
-			"clave": clave_tema,
-			"tipo": categoria_normalizada,
-			"texto": titulo,
-			"jugador": texto_jugador,
-			"respuesta": respuesta,
-			"respuesta_variantes_personalidad": tema.get("respuesta_variantes_personalidad", tema.get("variantes_personalidad", {})),
-			"respuesta_variantes_relacion": tema.get("respuesta_variantes_relacion", tema.get("variantes_relacion", {})),
-			"evento": str(tema.get("evento", "interesarse")),
-			"importancia": _obtener_importancia_tema(tema)
-		}
-		var acciones_variant: Variant = tema.get("acciones", [])
-		if acciones_variant is Array:
-			opcion["acciones"] = (acciones_variant as Array).duplicate(true)
-		opciones.append(opcion)
-		if categoria_normalizada == "preguntar":
-			hitos_preguntar_agregados[str(int(tema.get("hito", tema.get("hito_id", 0))))] = true
-
-	return opciones
+		return []
+	if _social_topic_resolver == null:
+		_social_topic_resolver = DIALOGUE_SOCIAL_TOPIC_RESOLVER_SCRIPT.new() as DialogueSocialTopicResolver
+	return _social_topic_resolver.construir_opciones(
+		categoria,
+		_fuente.get_personaje_game_id().strip_edges(),
+		_fuente.get_dialogue_data(),
+		relationship_system,
+		Callable(self, "_cumple_requisitos_tema_conversacion"),
+		Callable(self, "_obtener_respuesta_tema"),
+		Callable(self, "_obtener_importancia_tema")
+	)
 
 
 func _crear_opcion_social(clave: String, titulo: String, frase_jugador: String, respuesta: String, evento: String = "interesarse", importancia: float = 1.0) -> Dictionary:
