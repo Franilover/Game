@@ -368,7 +368,7 @@ func _npc_lider_puerta_bloqueado(npc: Creature) -> bool:
 	):
 		return false
 	var ultimo_progreso_ms := int(npc.get_meta("rutina_ultimo_progreso_ms", 0))
-	return ultimo_progreso_ms > 0 and Time.get_ticks_msec() - ultimo_progreso_ms >= TIEMPO_BLOQUEO_LIDER_PUERTA_MS
+	return npc.has_meta("rutina_ultimo_progreso_ms") and Time.get_ticks_msec() - ultimo_progreso_ms >= TIEMPO_BLOQUEO_LIDER_PUERTA_MS
 
 
 func _solicitar_prioridad_puerta(seguidor: Creature, lider: Creature) -> bool:
