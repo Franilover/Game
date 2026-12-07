@@ -374,6 +374,14 @@ func fabricar(ingredientes: Array, resultado: Dictionary) -> bool:
 	inventario_cambio.emit()
 	return true
 
+## Fabricación desde una estación abierta por interfaz.
+## Mantiene la misma transacción del runtime sin depender del input gate del jugador.
+func fabricar_desde_ui(ingredientes: Array, resultado: Dictionary) -> bool:
+	if resultado.is_empty() or not runtime.fabricar(ingredientes, resultado):
+		return false
+	inventario_cambio.emit()
+	return true
+
 func agregar_objeto_desde_ui(datos: Dictionary) -> bool:
 	# La entrega desde la interfaz administrativa no representa una acción
 	# del personaje; conserva las mismas reglas de capacidad del runtime.
