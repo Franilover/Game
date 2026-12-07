@@ -43,7 +43,18 @@ func _ready() -> void:
 		"Su trabajo",
 		"Me alegra verte trabajar.",
 		"Gracias por interesarte.",
-		2.0
+		2.0,
+		false,
+		{
+			"continuidad_dialogo": {
+				"personaje_id": "npc_bruna",
+				"resumen": {
+					"cantidad_total": 2,
+					"interacciones": [{"turno": 2, "clave": "apoyo_forja"}]
+				},
+				"rutina": {"actividad": "forjar", "ubicacion": "forja"}
+			}
+		}
 	)
 	if relaciones.recuerdos.size() != 1:
 		errores.append("Una conversación con clave debe registrar un recuerdo.")
@@ -53,6 +64,13 @@ func _ready() -> void:
 			errores.append("El recuerdo debe conservar la clave narrativa.")
 		if str(recuerdo.get("respuesta_npc", "")) != "Gracias por interesarte.":
 			errores.append("El recuerdo debe conservar la respuesta del NPC.")
+		var continuidad_variant: Variant = recuerdo.get("contexto_conversacion", {})
+		if not continuidad_variant is Dictionary:
+			errores.append("El recuerdo debe persistir el resumen de la conversación.")
+		else:
+			var resumen_variant: Variant = (continuidad_variant as Dictionary).get("resumen", {})
+			if not resumen_variant is Dictionary or int((resumen_variant as Dictionary).get("cantidad_total", 0)) != 2:
+				errores.append("La memoria debe conservar el total de turnos de la conversación.")
 	if relaciones.eventos.size() != 1:
 		errores.append("Una acción social debe registrar un evento.")
 	else:
@@ -74,7 +92,10 @@ func _ready() -> void:
 		"respuesta_mentira",
 		"Una respuesta",
 		"No fue así.",
-		"Me has mentido."
+		"Me has mentido.",
+		1.0,
+		false,
+		{"continuidad_dialogo": {"resumen": {"cantidad_total": 1, "interacciones": [{"turno": 1}]}}}
 	)
 	if relaciones.orden.slice(2) != ["evento", "recuerdo"]:
 		errores.append("Las respuestas normales deben mantener primero el evento y luego el recuerdo.")
