@@ -329,6 +329,7 @@ func _run() -> void:
 	_comprobar_mirada_dialogo(agenda, npc_a, errores)
 	_comprobar_reservas_sociales(agenda, npc_a, npc_b, errores)
 	_comprobar_cancelacion_objetivo_social_limpia_reintentos(agenda, npc_a, npc_b, errores)
+	_comprobar_limpieza_npc_muerto(agenda, errores)
 	_comprobar_memoria_diaria(agenda, npc_a, errores)
 	_comprobar_seleccion_rutina_y_copia(agenda, npc_a, errores)
 	_comprobar_destinos_rutina(npc_a, errores)
@@ -475,6 +476,10 @@ func _comprobar_mirada_dialogo(
 	npc.global_position = Vector2.ZERO
 	jugador.global_position = Vector2(-64.0, 0.0)
 	var direccion_original := npc.obtener_direccion_visual()
+	var movimiento := npc.get_node_or_null("CreatureMovement") as CreatureMovement
+	npc.pausar_movimiento_temporal()
+	if not is_instance_valid(movimiento) or not movimiento._pausado_temporalmente:
+		errores.append("La preparación de diálogo debe pausar el movimiento temporal.")
 	agenda.pausar_npc_por_dialogo(npc)
 	if not bool(npc.get_meta("dialogo_rutina_pausada", false)):
 		errores.append("Abrir una conversación debe pausar la rutina del NPC.")
@@ -485,6 +490,8 @@ func _comprobar_mirada_dialogo(
 		errores.append("Al terminar la conversación, el NPC debe recuperar su orientación previa.")
 	if npc.has_meta("dialogo_direccion_visual_previa"):
 		errores.append("La orientación temporal del diálogo debe liberarse al reanudar.")
+	if is_instance_valid(movimiento) and movimiento._pausado_temporalmente:
+		errores.append("Al cerrar el diálogo, el movimiento temporal del NPC debe reanudarse.")
 	jugador.remove_from_group("player")
 	jugador.queue_free()
 
@@ -555,6 +562,66 @@ func _comprobar_cancelacion_objetivo_social_limpia_reintentos(
 		errores.append("La cancelación no liberó la reserva de la pareja.")
 	if bool(npc.get_meta("rutina_en_transito", true)) or str(npc.get_meta("rutina_firma", "x")) != "":
 		errores.append("La cancelación conservó el tránsito o la firma de la iniciativa anterior.")
+	mind_stub.queue_free()
+
+
+func _comprobar_limpieza_npc_muerto(
+	agenda: NPCScheduleSystem,
+	errores: Array[String]
+) -> void:
+	var npc := CreatureScene.instantiate() as Creature
+	var pareja := CreatureScene.instantiate() as Creature
+	if not is_instance_valid(npc) or not is_instance_valid(pareja):
+		errores.append("No se pudieron crear NPC para probar la limpieza tras una muerte.")
+		return
+	add_child(npc)
+	add_child(pareja)
+	npc.add_to_group("torres_game_npc")
+	pareja.add_to_group("torres_game_npc")
+	npc.datos = {"personaje_game_id": "muerto_prueba"}
+	pareja.datos = {"personaje_game_id": "pareja_prueba"}
+	var mind_stub := MindSocialStub.new()
+	add_child(mind_stub)
+	npc.set_meta("npc_objetivo_social", {
+		"id": "encuentro_interrumpido",
+		"objetivo_personaje": "pareja_prueba"
+	})
+	npc.set_meta("npc_objetivo_social_intentos_ruta", 2)
+	npc.set_meta("npc_objetivo_social_reintento_ms", Time.get_ticks_msec() + 8000)
+	npc.set_meta("actividad_social_activa", true)
+	npc.set_meta("actividad_social_tiempo", 9.0)
+	npc.set_meta("actividad_social_destino_global", Vector2(200.0, 200.0))
+	npc.set_meta("acercamiento_social_activo", true)
+	npc.set_meta("rutina_puesto_interior_reservado", Vector2(120.0, 80.0))
+	npc.set_meta("rutina_puesto_interior_en_uso", true)
+	npc.set_meta("rutina_en_transito", true)
+	npc.set_meta("rutina_firma", "rutina_vieja")
+	pareja.set_meta("npc_objetivo_social_reservado_por", "muerto_prueba")
+	npc.is_alive = false
+	agenda._limpiar_estado_npc_muerto(npc)
+	if not mind_stub.objetivo_completado or mind_stub.exito:
+		errores.append("La muerte debe cancelar el objetivo social sin registrarlo como exitoso.")
+	if pareja.has_meta("npc_objetivo_social_reservado_por"):
+		errores.append("La muerte debe liberar la reserva del compañero.")
+	for clave in [
+		"npc_objetivo_social", "npc_objetivo_social_intentos_ruta",
+		"npc_objetivo_social_reintento_ms", "actividad_social_activa",
+		"actividad_social_tiempo", "actividad_social_destino_global",
+		"acercamiento_social_activo", "rutina_puesto_interior_reservado",
+		"rutina_puesto_interior_en_uso", "rutina_en_transito"
+	]:
+		if npc.has_meta(clave):
+			errores.append("La muerte dejó estado temporal activo: %s." % clave)
+	if str(npc.get_meta("rutina_firma", "x")) != "":
+		errores.append("La muerte conservó la firma de la rutina anterior.")
+	# La limpieza es idempotente y no debe volver a completar el mismo objetivo.
+	agenda._limpiar_estado_npc_muerto(npc)
+	if mind_stub.objetivo_completado and mind_stub.exito:
+		errores.append("La segunda limpieza alteró el resultado del objetivo.")
+	npc.remove_from_group("torres_game_npc")
+	pareja.remove_from_group("torres_game_npc")
+	npc.queue_free()
+	pareja.queue_free()
 	mind_stub.queue_free()
 
 
