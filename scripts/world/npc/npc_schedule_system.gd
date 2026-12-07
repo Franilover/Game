@@ -3257,9 +3257,19 @@ func _aplicar_variacion_tiempo_libre(
 		)
 		var minuto_inicio_decision := int(npc.get_meta("npc_mind_decision_minuto_inicio", minutos))
 		var tiempo_actividad := minutos_entre_instantes_dia(minuto_inicio_decision, minutos)
+		var duracion_actividad_guardada := int(npc.get_meta("npc_mind_actividad_duracion_minutos", 0))
+		var actividad_ocio_terminada := NPC_SCHEDULE_RULES.actividad_ocio_terminada(
+			tiempo_actividad, duracion_actividad_guardada
+		)
+		var minuto_reintento_ocio := int(npc.get_meta("npc_mind_reconsideracion_reintento_minuto", -1))
+		var reintento_ocio_en_espera := (
+			minuto_reintento_ocio >= 0
+			and minutos_entre_instantes_dia(minuto_reintento_ocio, minutos) < 15
+		)
 		if (
 			puede_reconsiderar
 			and tiempo_actividad >= 30
+			and not reintento_ocio_en_espera
 			and is_instance_valid(mind_guardada)
 			and mind_guardada.has_method("obtener_necesidades")
 		):
@@ -3268,9 +3278,12 @@ func _aplicar_variacion_tiempo_libre(
 				id_personaje_guardado = nombre
 			var necesidades_actuales: Dictionary = mind_guardada.call("obtener_necesidades", id_personaje_guardado)
 			var necesidades_elegidas: Dictionary = npc.get_meta("npc_mind_necesidades_actividad", {})
-			if NPC_SCHEDULE_RULES.necesita_reconsiderar_ocio(necesidades_actuales, necesidades_elegidas):
-				# Conserva la clave anterior: el resultado de la actividad real se
-				# registra antes de guardar la siguiente elección.
+			if (
+				actividad_ocio_terminada
+				or NPC_SCHEDULE_RULES.necesita_reconsiderar_ocio(necesidades_actuales, necesidades_elegidas)
+			):
+				# La tarea terminó su bloque o dejó de cubrir una necesidad urgente.
+				# La siguiente elección ocurre sólo cuando el NPC está libre.
 				npc.set_meta("npc_mind_reconsideracion_pendiente", true)
 			else:
 				return (decision_guardada as Dictionary).duplicate(true)
@@ -3307,8 +3320,10 @@ func _aplicar_variacion_tiempo_libre(
 			and decision_guardada is Dictionary
 			and not (decision_guardada as Dictionary).is_empty()
 		):
-			# Si no existe alternativa alcanzable, conserva la actividad vigente.
+			# Si no existe alternativa alcanzable, conserva la actividad vigente
+			# y espera antes de volver a evaluar para no repetir trabajo cada frame.
 			npc.set_meta("npc_mind_reconsideracion_pendiente", false)
+			npc.set_meta("npc_mind_reconsideracion_reintento_minuto", minutos)
 			return (decision_guardada as Dictionary).duplicate(true)
 		return rutina_base
 	var contexto_habito := "ocio_intervalo_laboral" if es_intervalo_libre else "ocio_tramo_%s" % tramo
@@ -3408,6 +3423,16 @@ func _aplicar_variacion_tiempo_libre(
 	npc.remove_meta("npc_mind_ocio_destino_fallido")
 	npc.remove_meta("npc_mind_ocio_destino_fallido_key")
 	npc.set_meta("npc_mind_decision_minuto_inicio", minutos)
+	npc.set_meta(
+		"npc_mind_actividad_duracion_minutos",
+		maxi(int(elegida.get(
+			"duracion_minutos",
+			obtener_duracion_actividad_interior(
+				actividad, es_ubicacion_hogar(ubicacion_elegida)
+			)
+		)), 1)
+	)
+	npc.remove_meta("npc_mind_reconsideracion_reintento_minuto")
 	npc.set_meta("npc_mind_actividad", actividad)
 	npc.set_meta("npc_mind_contexto_habito", contexto_habito)
 	npc.set_meta("npc_mind_ubicacion", ubicacion_elegida)
