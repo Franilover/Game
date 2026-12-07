@@ -222,7 +222,10 @@ func _run() -> void:
 	):
 		errores.append("El estado emocional de la mente NPC no sobrevivió al roundtrip.")
 	var mentes_modificadas := mentes_npc.duplicate(true)
-	(mentes_modificadas["ivo"]["habitos"]["pasear|manana"] as Dictionary)["dias_sin_practicar"] = 0
+	var habito_modificado: Dictionary = (
+		mentes_modificadas["ivo"]["habitos"]["pasear|manana"]
+	)
+	habito_modificado["dias_sin_practicar"] = 0
 	if int(destino.obtener_mentes_npc().get("ivo", {}).get("habitos", {}).get("pasear|manana", {}).get("dias_sin_practicar", 0)) != 18:
 		errores.append("La lectura de mentes NPC expuso el estado interno modificable.")
 	var relacion_npc := destino.obtener_relacion_npc_entre("ivo|nima")
