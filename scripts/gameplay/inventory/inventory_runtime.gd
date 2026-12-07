@@ -241,59 +241,86 @@ func establecer_objeto(indice: int, datos: Dictionary) -> bool:
 	state.items[indice] = datos.duplicate(true)
 	return true
 
-func intercambiar_o_apilar(origen: int, destino: int) -> bool:
-	if origen < 0 or destino < 0 or origen >= state.items.size() or destino >= state.items.size() or origen == destino:
-		return false
-	var a: Dictionary = state.items[origen].duplicate(true)
-	var b: Dictionary = state.items[destino].duplicate(true)
-	if a.is_empty():
-		return false
-	if not b.is_empty() and _puede_apilar_con(b, a):
-		var max_stack := maxi(1, int(b.get("max_stack", 1)))
-		var cantidad_b := maxi(1, int(b.get("cantidad", 1)))
-		var cantidad_a := maxi(1, int(a.get("cantidad", 1)))
-		var espacio := max_stack - cantidad_b
-		if espacio > 0:
-			var movido := mini(espacio, cantidad_a)
-			b["cantidad"] = cantidad_b + movido
-			cantidad_a -= movido
-			state.items[destino] = b
-			if cantidad_a <= 0:
-				state.items[origen] = {}
-			else:
-				a["cantidad"] = cantidad_a
-				state.items[origen] = a
-			return true
-	state.items[origen] = b
-	state.items[destino] = a
-	return true
+static func _identidad_objeto_para_apilado(objeto: Dictionary) -> String:
+	var identidad := str(objeto.get("id", "")).strip_edges()
+	if identidad.is_empty():
+		identidad = str(objeto.get("item_id", "")).strip_edges()
+	return identidad
 
-func _puede_apilar_con(a: Dictionary, b: Dictionary) -> bool:
+
+static func puede_apilar_objetos(a: Dictionary, b: Dictionary) -> bool:
 	if a.is_empty() or b.is_empty():
 		return false
-	# Un ejemplar tiene identidad propia: nunca se fusiona con otro objeto,
-	# aunque ambos hereden el mismo item_id y compartan sprite.
+	# Los ejemplares tienen identidad propia y nunca se fusionan.
 	if bool(a.get("es_ejemplar", false)) or bool(b.get("es_ejemplar", false)):
 		return false
-	if not str(a.get("ejemplar_id", "")).strip_edges().is_empty() or not str(b.get("ejemplar_id", "")).strip_edges().is_empty():
+	if not str(a.get("ejemplar_id", "")).strip_edges().is_empty():
 		return false
-	var max_a := maxi(1, int(a.get("max_stack", 1)))
-	var max_b := maxi(1, int(b.get("max_stack", 1)))
-	if max_a <= 1 or max_b <= 1:
+	if not str(b.get("ejemplar_id", "")).strip_edges().is_empty():
 		return false
-	var id_a := str(a.get("id", "")).strip_edges()
-	if id_a.is_empty():
-		id_a = str(a.get("item_id", "")).strip_edges()
-	var id_b := str(b.get("id", "")).strip_edges()
-	if id_b.is_empty():
-		id_b = str(b.get("item_id", "")).strip_edges()
-	# Si existe identidad en cualquiera de los dos objetos, ambos deben
-	# coincidir. El nombre solo sirve como compatibilidad para datos sin ID.
+	if int(a.get("max_stack", 1)) <= 1 or int(b.get("max_stack", 1)) <= 1:
+		return false
+	var id_a := _identidad_objeto_para_apilado(a)
+	var id_b := _identidad_objeto_para_apilado(b)
+	# Si uno tiene ID, ambos deben tener la misma identidad.
+	# El nombre sólo es fallback para objetos legacy sin ID.
 	if not id_a.is_empty() or not id_b.is_empty():
 		return not id_a.is_empty() and id_a == id_b
 	var nombre_a := str(a.get("nombre", "")).strip_edges().to_lower()
 	var nombre_b := str(b.get("nombre", "")).strip_edges().to_lower()
 	return not nombre_a.is_empty() and nombre_a == nombre_b
+
+
+static func intercambiar_o_apilar_arrays(
+	origen_items: Array,
+	indice_origen: int,
+	destino_items: Array,
+	indice_destino: int
+) -> bool:
+	if indice_origen < 0 or indice_destino < 0:
+		return false
+	if indice_origen >= origen_items.size() or indice_destino >= destino_items.size():
+		return false
+	if origen_items == destino_items and indice_origen == indice_destino:
+		return false
+	var origen_variant: Variant = origen_items[indice_origen]
+	var destino_variant: Variant = destino_items[indice_destino]
+	if not origen_variant is Dictionary or not destino_variant is Dictionary:
+		return false
+	var origen := (origen_variant as Dictionary).duplicate(true)
+	var destino := (destino_variant as Dictionary).duplicate(true)
+	if origen.is_empty():
+		return false
+	if not destino.is_empty() and puede_apilar_objetos(destino, origen):
+		var maximo := mini(
+			maxi(1, int(destino.get("max_stack", 1))),
+			maxi(1, int(origen.get("max_stack", 1)))
+		)
+		var cantidad_destino := maxi(1, int(destino.get("cantidad", 1)))
+		var cantidad_origen := maxi(1, int(origen.get("cantidad", 1)))
+		var espacio := maximo - cantidad_destino
+		if espacio > 0:
+			var movido := mini(espacio, cantidad_origen)
+			destino["cantidad"] = cantidad_destino + movido
+			cantidad_origen -= movido
+			destino_items[indice_destino] = destino
+			if cantidad_origen <= 0:
+				origen_items[indice_origen] = {}
+			else:
+				origen["cantidad"] = cantidad_origen
+				origen_items[indice_origen] = origen
+			return true
+	origen_items[indice_origen] = destino
+	destino_items[indice_destino] = origen
+	return true
+
+
+func _puede_apilar_con(a: Dictionary, b: Dictionary) -> bool:
+	return puede_apilar_objetos(a, b)
+
+
+func intercambiar_o_apilar(origen: int, destino: int) -> bool:
+	return intercambiar_o_apilar_arrays(state.items, origen, state.items, destino)
 
 func equipar_desde_inventario(slot: String, indice: int, _item: Dictionary = {}) -> bool:
 	if indice < 0 or indice >= state.items.size():

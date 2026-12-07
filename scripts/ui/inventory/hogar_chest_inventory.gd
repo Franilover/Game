@@ -257,66 +257,20 @@ func _intercambiar_o_apilar(
 	destino_items: Array,
 	indice_destino: int
 ) -> bool:
-	if indice_origen >= origen_items.size() or indice_destino >= destino_items.size():
-		return false
-	var origen: Dictionary = origen_items[indice_origen].duplicate(true)
-	var destino: Dictionary = destino_items[indice_destino].duplicate(true)
-	if origen.is_empty():
-		return false
-	if not destino.is_empty() and _puede_apilar(destino, origen):
-		var maximo := maxi(1, int(destino.get("max_stack", 1)))
-		var cantidad_destino := maxi(1, int(destino.get("cantidad", 1)))
-		var cantidad_origen := maxi(1, int(origen.get("cantidad", 1)))
-		var espacio := maximo - cantidad_destino
-		if espacio > 0:
-			var movido := mini(espacio, cantidad_origen)
-			destino["cantidad"] = cantidad_destino + movido
-			cantidad_origen -= movido
-			destino_items[indice_destino] = destino
-			if cantidad_origen <= 0:
-				origen_items[indice_origen] = {}
-			else:
-				origen["cantidad"] = cantidad_origen
-				origen_items[indice_origen] = origen
-			return true
-	origen_items[indice_origen] = destino
-	destino_items[indice_destino] = origen
-	return true
+	return InventoryRuntime.intercambiar_o_apilar_arrays(
+		origen_items,
+		indice_origen,
+		destino_items,
+		indice_destino
+	)
 
 
 func _tiene_contenedor_activo() -> bool:
 	return is_instance_valid(_interior) or is_instance_valid(_contenedor)
 
 
-func _obtener_identidad_objeto(objeto: Dictionary) -> String:
-	var identidad := str(objeto.get("id", "")).strip_edges()
-	if identidad.is_empty():
-		identidad = str(objeto.get("item_id", "")).strip_edges()
-	return identidad
-
-
 func _puede_apilar(a: Dictionary, b: Dictionary) -> bool:
-	if a.is_empty() or b.is_empty():
-		return false
-	# Los ejemplares conservan identidad propia y nunca se fusionan.
-	if bool(a.get("es_ejemplar", false)) or bool(b.get("es_ejemplar", false)):
-		return false
-	if not str(a.get("ejemplar_id", "")).strip_edges().is_empty():
-		return false
-	if not str(b.get("ejemplar_id", "")).strip_edges().is_empty():
-		return false
-	if int(a.get("max_stack", 1)) <= 1 or int(b.get("max_stack", 1)) <= 1:
-		return false
-	var id_a := _obtener_identidad_objeto(a)
-	var id_b := _obtener_identidad_objeto(b)
-	# Si cualquiera tiene ID, ambos deben tener la misma identidad.
-	# El nombre solo es un fallback para objetos legacy sin ID.
-	if not id_a.is_empty() or not id_b.is_empty():
-		return not id_a.is_empty() and id_a == id_b
-	var nombre_a := str(a.get("nombre", "")).strip_edges().to_lower()
-	var nombre_b := str(b.get("nombre", "")).strip_edges().to_lower()
-	return not nombre_a.is_empty() and nombre_a == nombre_b
-
+	return InventoryRuntime.puede_apilar_objetos(a, b)
 
 func _actualizar_inventario_jugador() -> void:
 	_inventario.call("actualizar")

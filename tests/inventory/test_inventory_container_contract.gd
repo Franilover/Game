@@ -56,6 +56,30 @@ func _run() -> void:
 	if chest._puede_apilar(base, ejemplar_por_id):
 		errores.append("El cofre ignoró ejemplar_id al apilar.")
 
+	var misma_identidad_a := {"id": "madera_id", "nombre": "Madera", "cantidad": 3, "max_stack": 10}
+	var misma_identidad_b := {"item_id": "madera_id", "nombre": "Leña", "cantidad": 4, "max_stack": 10}
+	var otras_identidades := {"id": "otra_madera", "nombre": "Madera", "cantidad": 1, "max_stack": 10}
+	if not InventoryRuntime.puede_apilar_objetos(misma_identidad_a, misma_identidad_b):
+		errores.append("El runtime y el cofre no comparten la regla para IDs equivalentes.")
+	if InventoryRuntime.puede_apilar_objetos(identificado, otras_identidades):
+		errores.append("La regla compartida fusionó IDs diferentes por compartir nombre.")
+	if InventoryRuntime.puede_apilar_objetos(sin_identidad, identificado):
+		errores.append("La regla compartida mezcló datos legacy con objetos identificados.")
+	var pila_origen: Array = [misma_identidad_a.duplicate(true)]
+	var pila_destino: Array = [misma_identidad_b.duplicate(true)]
+	if not InventoryRuntime.intercambiar_o_apilar_arrays(pila_origen, 0, pila_destino, 0):
+		errores.append("La transferencia compartida rechazó pilas compatibles.")
+	if int(pila_destino[0].get("cantidad", 0)) != 7 or not (pila_origen[0] as Dictionary).is_empty():
+		errores.append("La transferencia compartida no conservó las cantidades exactas.")
+	var origen_invalido: Array = [{"id": "madera", "cantidad": 2, "max_stack": 10}]
+	var destino_invalido: Array = [{"id": "madera", "cantidad": 9, "max_stack": 10}]
+	var origen_antes := origen_invalido.duplicate(true)
+	var destino_antes := destino_invalido.duplicate(true)
+	if InventoryRuntime.intercambiar_o_apilar_arrays(origen_invalido, 5, destino_invalido, 0):
+		errores.append("La transferencia compartida aceptó un índice fuera de rango.")
+	if origen_invalido != origen_antes or destino_invalido != destino_antes:
+		errores.append("Una transferencia inválida modificó alguno de los contenedores.")
+
 	var sin_identidad := {"nombre": "Madera", "cantidad": 1, "max_stack": 10}
 	var identificado := {"id": "madera_id", "nombre": "Madera", "cantidad": 1, "max_stack": 10}
 	if chest._puede_apilar(sin_identidad, identificado):
