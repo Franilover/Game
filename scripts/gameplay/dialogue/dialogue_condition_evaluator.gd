@@ -156,6 +156,118 @@ func cumple_requisito_contextual(requisito: Dictionary, contexto: Dictionary) ->
 	return tiene_condicion
 
 
+func variante_cumple_condiciones(variante: Dictionary, contexto_temporal: Dictionary) -> bool:
+	var condiciones_variant: Variant = variante.get("_condiciones", [])
+	if condiciones_variant is Array and not (condiciones_variant as Array).is_empty():
+		return evaluar_lista(condiciones_variant as Array, str(variante.get("_operador_logico", "AND")))
+
+	var requisito_variant: Variant = variante.get("requisito", {})
+	if requisito_variant is Dictionary and not (requisito_variant as Dictionary).is_empty():
+		if _mission_manager == null or not _mission_manager.cumple_requisito_dialogo(requisito_variant as Dictionary):
+			return false
+
+	var relacion: Dictionary = _obtener_relacion_actual()
+	var requisito_social_variant: Variant = variante.get("requisito_social", {})
+	if requisito_social_variant is Dictionary and not (requisito_social_variant as Dictionary).is_empty():
+		if not cumple_requisito_social(requisito_social_variant as Dictionary, relacion):
+			return false
+
+	var requisito_contextual_variant: Variant = variante.get("requisito_contextual", {})
+	if requisito_contextual_variant is Dictionary and not (requisito_contextual_variant as Dictionary).is_empty():
+		if contexto_temporal.is_empty() or not cumple_requisito_contextual(requisito_contextual_variant as Dictionary, contexto_temporal):
+			return false
+	return true
+
+
+func variante_tiene_lineas_validas(variante: Dictionary) -> bool:
+	var lineas_variant: Variant = variante.get("lineas", variante.get("lines", []))
+	if not lineas_variant is Array:
+		return not str(variante.get("texto", variante.get("text", ""))).strip_edges().is_empty()
+	for linea_variant in lineas_variant as Array:
+		if linea_variant is String:
+			if not str(linea_variant).strip_edges().is_empty():
+				return true
+			continue
+		if not linea_variant is Dictionary:
+			continue
+		var linea := linea_variant as Dictionary
+		if str(linea.get("texto", linea.get("text", ""))).strip_edges().is_empty():
+			continue
+		var condiciones_variant: Variant = linea.get("_condiciones", [])
+		if not condiciones_variant is Array or (condiciones_variant as Array).is_empty():
+			return true
+		if evaluar_lista(condiciones_variant as Array, str(linea.get("_operador_logico", "AND"))):
+			return true
+	return false
+
+
+func variante_ya_mostrada(variante: Dictionary, personaje_id: String, contexto_temporal: Dictionary) -> bool:
+	var clave := str(variante.get("clave", "")).strip_edges()
+	var ciclo := obtener_ciclo_variante(variante, contexto_temporal)
+	if clave.is_empty() or ciclo.is_empty() or _relationship_system == null:
+		return false
+	if not _relationship_system.has_method("variante_dialogo_ya_mostrada"):
+		return false
+	return bool(_relationship_system.call("variante_dialogo_ya_mostrada", personaje_id, clave, ciclo))
+
+
+func obtener_ciclo_variante(variante: Dictionary, contexto: Dictionary) -> String:
+	var repeticion := str(variante.get("repeticion", "")).strip_edges().to_lower()
+	var anio := int(contexto.get("anio", 0))
+	var dia := int(contexto.get("dia", 0))
+	var calendario_cargado := bool(contexto.get("calendario_cargado", false))
+	var estacion_id := str(contexto.get("estacion_id", "")).strip_edges()
+	var requisito_social_variant: Variant = variante.get("requisito_social", {})
+	var requisito_mision_variant: Variant = variante.get("requisito", {})
+	var requisito_contextual_variant: Variant = variante.get("requisito_contextual", {})
+	if repeticion == "siempre":
+		return ""
+	if repeticion == "unica":
+		return "unica"
+	if repeticion in ["diaria", "diario", "semanal", "semanalmente", "estacional", "por_estacion", "anual", "anualmente"] and not calendario_cargado:
+		return ""
+	if repeticion in ["diaria", "diario"]:
+		return "dia:%d:%d" % [anio, dia]
+	if repeticion in ["semanal", "semanalmente"]:
+		var semana := int(floor(float(maxi(dia, 1) - 1) / 7.0))
+		return "semana:%d:%d" % [anio, semana]
+	if repeticion in ["estacional", "por_estacion"]:
+		if estacion_id.is_empty():
+			return ""
+		return "estacion:%d:%s" % [anio, estacion_id]
+	if repeticion in ["anual", "anualmente"]:
+		return "anio:%d" % anio
+	if repeticion == "social" or (requisito_social_variant is Dictionary and not (requisito_social_variant as Dictionary).is_empty()):
+		return "unica"
+	if requisito_mision_variant is Dictionary and not (requisito_mision_variant as Dictionary).is_empty():
+		return "unica"
+	if requisito_contextual_variant is Dictionary and not (requisito_contextual_variant as Dictionary).is_empty():
+		var requisito_contextual := requisito_contextual_variant as Dictionary
+		if requisito_contextual.has("dias_del_anio") or requisito_contextual.has("dias_de_estacion") or requisito_contextual.has("dia_de_estacion_min") or requisito_contextual.has("dia_de_estacion_max"):
+			return "anio:%d" % anio
+		if requisito_contextual.has("estaciones"):
+			return "estacion:%d:%s" % [anio, estacion_id]
+		if requisito_contextual.has("periodos"):
+			return "periodo:%d:%s" % [anio, str(contexto.get("periodo", ""))]
+		return "dia:%d:%d" % [anio, dia]
+	return ""
+
+
+func obtener_especificidad(variante: Dictionary) -> int:
+	var especificidad := 0
+	for campo in ["requisito", "requisito_contextual", "requisito_social"]:
+		var requisito_variant: Variant = variante.get(campo, {})
+		if requisito_variant is Dictionary:
+			especificidad += (requisito_variant as Dictionary).size()
+	return especificidad
+
+
+func _obtener_relacion_actual() -> Dictionary:
+	if _relationship_system == null or _personaje_id.is_empty():
+		return {}
+	return _relationship_system.obtener_relacion(_personaje_id)
+
+
 func _comparar(actual: float, operador: String, esperado: float) -> bool:
 	match operador:
 		">=": return actual >= esperado
