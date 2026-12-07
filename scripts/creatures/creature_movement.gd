@@ -259,6 +259,8 @@ func _direccion_evitar_superposicion_npcs(direccion: Vector2) -> Vector2:
 			or nodo == npc_actual
 			or not is_instance_valid(nodo)
 			or nodo.is_queued_for_deletion()
+			or not (nodo as Creature).visible
+			or bool((nodo as Creature).get_meta("rutina_en_edificio", false))
 		):
 			continue
 		var otro := nodo as Creature
