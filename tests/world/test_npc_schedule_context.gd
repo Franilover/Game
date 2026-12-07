@@ -1270,6 +1270,8 @@ func _comprobar_ficha_ocupacion_edificios(errores: Array[String]) -> void:
 	add_child(reino)
 	var bruna := CreatureScene.instantiate() as Creature
 	bruna.nombre_individual = "Bruna"
+	if bruna.obtener_textura_retrato_head() == null:
+		errores.append("El retrato head de Bruna debe resolverse usando el nombre visible y el archivo Bruna.png.")
 	bruna.datos = {
 		"rutinas": [{
 			"clave": "forja_manana",
