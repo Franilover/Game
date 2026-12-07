@@ -332,7 +332,7 @@ static func obtener_duracion_actividad_interior(actividad: String, es_hogar: boo
 		return 180
 	if texto.contains("descans"):
 		return 30
-	if texto.contains("comer") or texto.contains("servir"):
+	if _es_actividad_comida(texto) or texto.contains("servir"):
 		return 12
 	if es_hogar and (
 		texto.contains("leer") or texto.contains("estudi") or texto.contains("investig")
