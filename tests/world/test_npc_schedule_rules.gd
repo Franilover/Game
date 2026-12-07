@@ -26,6 +26,7 @@ func _ready() -> void:
 	_comprobar_tramo_intervalo_libre(errores)
 	_comprobar_orden_puestos_por_distancia(errores)
 	_comprobar_actividad_cabe_en_intervalo(errores)
+	_comprobar_estimacion_tiempo_viaje(errores)
 	_comprobar_satisfaccion_y_eventos(errores)
 	_comprobar_reconsideracion_ocio(errores)
 	_comprobar_aprendizaje_actividad(errores)
@@ -780,3 +781,16 @@ func _comprobar_actividad_cabe_en_intervalo(errores: Array[String]) -> void:
 		errores.append("No debe iniciarse ocio sin tiempo disponible.")
 	if not Rules.actividad_cabe_en_intervalo(15, 15, 0):
 		errores.append("El margen configurable debe poder desactivarse explícitamente.")
+
+
+func _comprobar_estimacion_tiempo_viaje(errores: Array[String]) -> void:
+	var viaje_corto := Rules.estimar_minutos_viaje(100.0, 20.0, 12.0)
+	if viaje_corto != 8:
+		errores.append("El tiempo de viaje debe convertir distancia y velocidad a minutos del reloj mundial.")
+	var viaje_con_multiplicador := Rules.estimar_minutos_viaje(100.0, 20.0, 12.0, 2)
+	if viaje_con_multiplicador != 15:
+		errores.append("El multiplicador del reloj debe aumentar el tiempo de mundo consumido por el trayecto.")
+	if Rules.estimar_minutos_viaje(100.0, 0.0, 12.0) != -1:
+		errores.append("Un NPC sin velocidad no debe recibir una estimación de viaje válida.")
+	if Rules.estimar_minutos_viaje(0.0, 20.0, 12.0) != 0:
+		errores.append("Un destino ya alcanzado no debe consumir tiempo de viaje.")
