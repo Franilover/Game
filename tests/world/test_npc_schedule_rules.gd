@@ -315,6 +315,23 @@ func _comprobar_siguiente_rutina(errores: Array[String]) -> void:
 	if Rules.obtener_minutos_hasta_siguiente_rutina([], 0, 600) != 0:
 		errores.append("Una lista de rutinas vacía debe devolver cero.")
 
+	var rutina_semanal_unica: Array = [
+		{
+			"clave": "turno_semanal",
+			"hora_inicio": "08:00",
+			"hora_fin": "12:00",
+			"dias_semana": [4]
+		}
+	]
+	minutos = Rules.obtener_minutos_hasta_siguiente_rutina(
+		rutina_semanal_unica, 4, 13 * 60
+	)
+	if minutos != 5 * 1440 - 13 * 60 + 8 * 60:
+		errores.append(
+			"Un único compromiso semanal debe volver a encontrarse la semana siguiente."
+		)
+
+
 
 
 ## Recorre el ciclo semanal completo mediante muestras de 15 minutos. Comprueba
