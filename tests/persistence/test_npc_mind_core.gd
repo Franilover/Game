@@ -107,7 +107,7 @@ func _run() -> void:
 
 	# Supabase conserva autoridad sobre la identidad; la partida conserva
 	# las experiencias individuales al refrescar esos rasgos.
-	mind.registrar_personaje("perfil_actualizable", {"rasgos": {"sociabilidad": 20.0, "prudencia": 80.0}})
+	mind.registrar_personaje("perfil_actualizable", {"rasgos": {"sociabilidad": 20.0, "prudencia": 80.0, "independencia": 95.0}})
 	mind.registrar_resultado_actividad("perfil_actualizable", "leer", 0.8, "ocio", "2026:11:16")
 	var perfil_refrescado := mind.registrar_personaje(
 		"perfil_actualizable",
@@ -118,6 +118,8 @@ func _run() -> void:
 		errores.append("El perfil canónico no actualizó la sociabilidad tras cambiar en Supabase.")
 	if not is_equal_approx(float(rasgos_refrescados.get("prudencia", 0.0)), 0.35):
 		errores.append("El perfil canónico no actualizó la prudencia tras cambiar en Supabase.")
+	if not is_equal_approx(float(rasgos_refrescados.get("independencia", 0.0)), 0.5):
+		errores.append("Un rasgo ausente del perfil canónico conservó un valor antiguo en vez de volver a neutral.")
 	if not is_equal_approx(mind.obtener_preferencia_actividad("perfil_actualizable", "leer"), 0.2):
 		errores.append("Actualizar la identidad borró o alteró el aprendizaje acumulado.")
 	if mind.obtener_fuerza_habito("perfil_actualizable", "leer", "ocio") <= 0.0:
