@@ -6,13 +6,14 @@ const EvaluatorScript = preload("res://scripts/gameplay/dialogue/dialogue_condit
 func _ready() -> void:
 	var errores: Array[String] = []
 	var evaluador := EvaluatorScript.new() as DialogueConditionEvaluator
-	evaluador.configurar(null, null, null, "", {
+	var contexto := {
 		"estacion_id": "primavera",
 		"hora_del_dia": 15.5,
 		"dia_de_estacion": 3,
 		"dia": 18,
 		"periodo": "tarde"
-	})
+	}
+	evaluador.configurar(null, null, null, "", contexto)
 
 	if not evaluador.evaluar_condicion({"tipo": "estacion", "campo": "Primavera"}):
 		errores.append("La condición de estación debe ignorar diferencias de mayúsculas.")
@@ -50,11 +51,11 @@ func _ready() -> void:
 		"dias_del_anio": [18, 19],
 		"periodos": ["tarde"]
 	}
-	if not evaluador.cumple_requisito_contextual(requisito_valido):
+	if not evaluador.cumple_requisito_contextual(requisito_valido, contexto):
 		errores.append("Los requisitos contextuales combinados deben aceptar el contexto compatible.")
-	if evaluador.cumple_requisito_contextual({"estaciones": ["invierno"]}):
+	if evaluador.cumple_requisito_contextual({"estaciones": ["invierno"]}, contexto):
 		errores.append("Un requisito contextual incompatible debe rechazarse.")
-	if evaluador.cumple_requisito_contextual({}):
+	if evaluador.cumple_requisito_contextual({}, contexto):
 		errores.append("Un requisito contextual vacío debe seguir considerándose inválido.")
 	if not evaluador.cumple_requisito_social({}, {}):
 		errores.append("Un requisito social vacío conserva el comportamiento neutral.")
@@ -67,7 +68,6 @@ func _ready() -> void:
 	if evaluador.evaluar_condicion({"tipo": "objeto", "campo": "item_prueba"}):
 		errores.append("Una condición de inventario sin inventario no debe cumplirse.")
 
-	evaluador = null
 	if not errores.is_empty():
 		for error in errores:
 			push_error("DialogueConditionEvaluator: FAIL: " + error)
