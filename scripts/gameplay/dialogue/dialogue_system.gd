@@ -7,6 +7,7 @@ const GARLIA_SHOP_UI_SCRIPT = preload("res://scripts/ui/commerce/shop_ui.gd")
 const NPC_VOICE_PROFILE = preload("res://scripts/gameplay/dialogue/npc_voice_profile.gd")
 const DIALOGUE_PORTRAIT_RESOLVER = preload("res://scripts/gameplay/dialogue/dialogue_portrait_resolver.gd")
 const DIALOGUE_PERSONALITY_RESOLVER = preload("res://scripts/gameplay/dialogue/dialogue_personality_resolver.gd")
+const DIALOGUE_VARIANT_RESOLVER = preload("res://scripts/gameplay/dialogue/dialogue_variant_resolver.gd")
 
 
 signal dialogue_started(speaker: String)
@@ -51,6 +52,8 @@ var _selector_items: PanelContainer = null
 var _selector_items_grid: GridContainer = null
 var _selector_items_titulo: Label = null
 var _modo_selector_items: String = ""
+
+var _variant_resolver: DialogueVariantResolver = null
 
 var _abierto: bool = false
 var _dialogo_en_transito: bool = false
@@ -1004,117 +1007,10 @@ func _crear_dialogo_recuerdo_social(recuerdo: Dictionary) -> Dictionary:
 	}
 
 func _seleccionar_dialogo(datos: Dictionary) -> Dictionary:
-	var variantes_variant: Variant = datos.get("variantes", [])
-	var personaje_id := _obtener_personaje_id_actual()
-
-	if not variantes_variant is Array:
-		# Aunque el registro no tenga variantes, la primera conversación debe
-		# conservar sus líneas de presentación antes de usar texto de rutina.
-		if not personaje_id.is_empty() and relationship_system != null:
-			var estado_inicial := relationship_system.obtener_estado_dialogo(personaje_id)
-			if (
-				bool(estado_inicial.get("primera_vez", false))
-				and (datos.has("lineas") or datos.has("texto"))
-				and _variante_tiene_lineas_validas(datos)
-			):
-				return datos.duplicate(true)
-		var dialogo_rutina_sin_variantes := _crear_dialogo_rutina_contextual()
-		return dialogo_rutina_sin_variantes if not dialogo_rutina_sin_variantes.is_empty() else datos.duplicate(true)
-
-	var principal: Dictionary = {}
-	var mejor_mision: Dictionary = {}
-	var prioridad_mision := -2147483648
-	var especificidad_mision := -1
-	var mission_manager_local: MissionManagerService = mission_manager
-	for variante_variant in variantes_variant as Array:
-		if not variante_variant is Dictionary:
-			continue
-
-		var variante := (variante_variant as Dictionary).duplicate(true)
-		if not _variante_cumple_condiciones(variante) or not _variante_tiene_lineas_validas(variante):
-			continue
-		var requisito_variant: Variant = variante.get("requisito", {})
-		if requisito_variant is Dictionary:
-			var requisito := requisito_variant as Dictionary
-			if not requisito.is_empty():
-				if (
-					mission_manager_local != null
-					and mission_manager_local.cumple_requisito_dialogo(requisito)
-					and not _variante_ya_mostrada(variante, personaje_id)
-				):
-					var prioridad := int(variante.get("prioridad", 0))
-					var especificidad := _obtener_especificidad_variante(variante)
-					if (
-						mejor_mision.is_empty()
-						or prioridad > prioridad_mision
-						or (
-							prioridad == prioridad_mision
-							and (
-								especificidad > especificidad_mision
-								or (
-									especificidad == especificidad_mision
-									and str(variante.get("clave", "")) < str(mejor_mision.get("clave", ""))
-								)
-							)
-						)
-					):
-						mejor_mision = variante
-						prioridad_mision = prioridad
-						especificidad_mision = especificidad
-				continue
-
-		if str(variante.get("clave", "")).strip_edges().to_lower() == "principal":
-			principal = variante
-
-	# Las variantes de misión elegibles conservan prioridad; si coinciden varias,
-	# se selecciona la de mayor prioridad y no la primera según el orden del JSON.
-	if not mejor_mision.is_empty():
-		return mejor_mision
-
-	# La presentación inicial no debe quedar desplazada por una frase de rutina
-	# ni por una variante social.
-	if not personaje_id.is_empty():
-		var estado_inicial := relationship_system.obtener_estado_dialogo(personaje_id) if relationship_system != null else {}
-		if bool(estado_inicial.get("primera_vez", false)):
-			if not principal.is_empty():
-				return principal.duplicate(true)
-			if (datos.has("lineas") or datos.has("texto")) and _variante_tiene_lineas_validas(datos):
-				return datos.duplicate(true)
-
-		var condicionada := _seleccionar_variante_condicionada(variantes_variant as Array, personaje_id)
-		if not condicionada.is_empty():
-			return condicionada
-
-		var contextual := _seleccionar_variante_contextual(variantes_variant as Array, personaje_id)
-		if not contextual.is_empty():
-			return contextual
-
-		var social: RelationshipSystemService = relationship_system
-		if social != null:
-			var variantes_sociales_disponibles: Array = []
-			for variante_social_variant in variantes_variant as Array:
-				if not variante_social_variant is Dictionary:
-					continue
-				var variante_social := variante_social_variant as Dictionary
-				if (
-					_variante_cumple_condiciones(variante_social)
-					and _variante_tiene_lineas_validas(variante_social)
-					and not _variante_ya_mostrada(variante_social, personaje_id)
-				):
-					variantes_sociales_disponibles.append(variante_social)
-			var seleccion: Dictionary = social.seleccionar_variante_dialogo(variantes_sociales_disponibles, personaje_id)
-			if not seleccion.is_empty() and str(seleccion.get("clave", "")).strip_edges().to_lower() != "principal":
-				return seleccion.duplicate(true)
-
-	var dialogo_rutina := _crear_dialogo_rutina_contextual()
-	if not dialogo_rutina.is_empty():
-		return dialogo_rutina
-
-	if not principal.is_empty():
-		return principal
-	if _variante_tiene_lineas_validas(datos):
-		return datos.duplicate(true)
-	return {}
+	if _variant_resolver == null:
+		_variant_resolver = DIALOGUE_VARIANT_RESOLVER.new()
+		_variant_resolver.configurar(self)
+	return _variant_resolver.seleccionar(datos)
 
 ## Desempata variantes de igual prioridad favoreciendo la condición más concreta.
 ## Así el resultado no depende del orden en que Supabase entregue el JSON.
