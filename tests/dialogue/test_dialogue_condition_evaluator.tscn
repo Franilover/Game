@@ -1,0 +1,6 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://tests/dialogue/test_dialogue_condition_evaluator.gd" id="1"]
+
+[node name="DialogueConditionEvaluatorRegression" type="Node"]
+script = ExtResource("1")
