@@ -3080,7 +3080,9 @@ func _filtrar_opciones_por_tiempo_disponible(
 ## desde la posición actual cuando la malla de navegación ya está preparada.
 func _filtrar_opciones_ocio_alcanzables(npc: Creature, opciones: Array) -> Array:
 	var validas := filtrar_opciones_ocio_validas(opciones)
-	var navegacion_lista := _navegacion_lista() and is_instance_valid(_zona)
+	if not is_instance_valid(_zona):
+		return validas
+	var navegacion_lista := _navegacion_lista()
 	var alcanzables: Array = []
 	for opcion_variant in validas:
 		var opcion: Dictionary = opcion_variant
