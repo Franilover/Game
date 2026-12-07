@@ -27,7 +27,7 @@ func _run() -> void:
 	ui.configurar(inventario, null)
 	ui._receta_seleccionada = {
 		"nombre": "Tabla",
-		"ingredientes": [{"item_id": "madera", "cantidad": 2}],
+		"ingredientes": [{"item_id": "madera", "cantidad": 1}, {"item_id": "madera", "cantidad": 1}],
 		"resultado": {"item_id": "tabla", "cantidad": 1}
 	}
 	ui._actualizar_panel_detalle()
