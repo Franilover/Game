@@ -17,6 +17,10 @@ class ZoneManagerPrueba extends Node:
 class ZonaInteriorPrueba extends Node2D:
 	var _interior_activo := true
 	var _entrada_interior_id := "panaderia"
+	var sincronizaciones := 0
+
+	func sincronizar_npcs_del_interior() -> void:
+		sincronizaciones += 1
 
 
 func _ready() -> void:
@@ -270,6 +274,7 @@ func _run() -> void:
 	_comprobar_destinos_reales_ubicaciones(errores)
 	_comprobar_busqueda_muebles(errores)
 	_comprobar_reservas_puestos_interiores(npc_a, npc_b, errores)
+	_comprobar_llegada_con_interior_activo(agenda, npc_a, errores)
 	_comprobar_interrupcion_cinematica(agenda, npc_a, errores)
 	_comprobar_cancelacion_acercamiento_sin_contexto(agenda, npc_b, errores)
 	await _comprobar_retorno_a_rutina_con_contexto(agenda, npc_b, errores)
@@ -894,6 +899,27 @@ func _comprobar_reservas_puestos_interiores(
 	npc_b.global_position = Vector2(320.0, 0.0)
 	npc_b.remove_meta("rutina_paseo_interior_activo")
 	npc_b.remove_meta("rutina_puesto_interior_reservado")
+
+
+func _comprobar_llegada_con_interior_activo(
+	agenda: NPCScheduleSystem,
+	npc: Creature,
+	errores: Array[String]
+) -> void:
+	var zona := ZonaInteriorPrueba.new()
+	add_child(zona)
+	agenda._zona = zona
+	agenda._marcar_npc_dentro_edificio(npc, "panaderia")
+	if zona.sincronizaciones != 1:
+		errores.append("Un NPC que llega a la panadería debe incorporarse al interior que el jugador ya tiene abierto.")
+	agenda._marcar_npc_dentro_edificio(npc, "forja")
+	if zona.sincronizaciones != 1:
+		errores.append("La llegada a otro edificio no debe sincronizar la habitación que el jugador tiene abierta.")
+	npc.remove_meta("rutina_en_edificio")
+	npc.remove_meta("rutina_edificio_id")
+	npc.visible = true
+	agenda._zona = null
+	zona.queue_free()
 
 
 func _comprobar_interrupcion_cinematica(
