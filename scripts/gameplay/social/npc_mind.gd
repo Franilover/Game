@@ -749,18 +749,39 @@ func _aplicar_perfil_autoritativo(personaje_id: String, perfil: Dictionary) -> v
 	var perfil_rasgos: Variant = perfil.get("rasgos", {})
 	if not perfil_rasgos is Dictionary or (perfil_rasgos as Dictionary).is_empty():
 		return
+	var estado_existente_variant: Variant = _mentes.get(personaje_id, null)
+	if estado_existente_variant is Dictionary:
+		var rasgos_existentes_variant: Variant = (
+			estado_existente_variant as Dictionary
+		).get("rasgos", {})
+		var rasgos_existentes: Dictionary = (
+			rasgos_existentes_variant
+			if rasgos_existentes_variant is Dictionary
+			else {}
+		)
+		var perfil_sin_cambios := true
+		for clave in RASGOS_NEUTRALES:
+			var valor := _normalizar_rasgo(
+				perfil_rasgos.get(clave, RASGOS_NEUTRALES[clave])
+			)
+			var valor_actual := float(
+				rasgos_existentes.get(clave, RASGOS_NEUTRALES[clave])
+			)
+			if not is_equal_approx(valor_actual, valor):
+				perfil_sin_cambios = false
+				break
+		if perfil_sin_cambios:
+			return
+
+	# Sólo duplicar el estado completo cuando el perfil realmente cambió.
+	# registrar_personaje se consulta durante el tick de cada NPC; evitar esta
+	# copia profunda en cada actualización reduce trabajo sin alterar el canon.
 	var estado := _obtener_estado_mutable(personaje_id)
 	var rasgos: Dictionary = estado.get("rasgos", {}).duplicate(true)
-	var cambiado := false
-	# El perfil canónico es la foto completa de los rasgos: si uno deja de
-	# venir en la fila, vuelve al valor neutral en vez de conservar un dato viejo.
 	for clave in RASGOS_NEUTRALES:
-		var valor := _normalizar_rasgo(perfil_rasgos.get(clave, RASGOS_NEUTRALES[clave]))
-		if not is_equal_approx(float(rasgos.get(clave, RASGOS_NEUTRALES[clave])), valor):
-			rasgos[clave] = valor
-			cambiado = true
-	if not cambiado:
-		return
+		rasgos[clave] = _normalizar_rasgo(
+			perfil_rasgos.get(clave, RASGOS_NEUTRALES[clave])
+		)
 	estado["rasgos"] = rasgos
 	_mentes[personaje_id] = estado
 	_guardar_mentes()
