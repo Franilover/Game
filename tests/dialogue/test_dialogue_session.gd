@@ -1,0 +1,51 @@
+extends Node
+
+const SessionScript = preload("res://scripts/gameplay/dialogue/dialogue_session.gd")
+
+
+func _ready() -> void:
+	var errores: Array[String] = []
+	var session := SessionScript.new() as DialogueSession
+	var npc := Node.new()
+	var contexto := {"actividad": "trabajar", "datos": {"lugar": "forja"}}
+	var dialogo := {"clave": "rutina", "lineas": [{"texto": "Estoy trabajando."}, {"texto": "¿Qué necesitas?"}]}
+
+	if session.esta_abierta():
+		errores.append("Una sesión nueva debe comenzar cerrada.")
+	if not session.iniciar(npc, "npc_bruna", contexto, dialogo, 2):
+		errores.append("La sesión debe aceptar una apertura válida.")
+	if not session.esta_activa() or session.personaje_id != "npc_bruna":
+		errores.append("La apertura debe establecer identidad y estado activo.")
+	if session.obtener_fuente() != npc:
+		errores.append("La sesión debe conservar una referencia débil al NPC.")
+	if not session.contexto.has("actividad") or not session.datos_dialogo.has("clave"):
+		errores.append("La sesión debe conservar la instantánea del contexto y del diálogo.")
+	if session.iniciar(npc, "npc_otro", {}, dialogo, 1):
+		errores.append("No se debe permitir una segunda apertura sobre una sesión activa.")
+	if not session.actualizar_progreso(1):
+		errores.append("La sesión activa debe permitir avanzar de línea.")
+	if session.indice_linea != 1:
+		errores.append("El índice de línea debe reflejar el progreso.")
+	if not session.pausar() or not session.esta_pausada():
+		errores.append("La sesión debe poder pausarse.")
+	if session.actualizar_progreso(0):
+		errores.append("Una sesión pausada no debe avanzar.")
+	if not session.reanudar() or not session.esta_activa():
+		errores.append("La sesión debe poder reanudarse.")
+	if not session.finalizar() or session.esta_abierta():
+		errores.append("La finalización debe cerrar y limpiar la sesión.")
+	if session.finalizar():
+		errores.append("Cerrar dos veces no debe volver a finalizar una sesión cerrada.")
+	if not session.iniciar(npc, "npc_bruna", {}, dialogo, 2):
+		errores.append("Una sesión cerrada debe poder reutilizarse en otra conversación.")
+	if not session.finalizar():
+		errores.append("La sesión reutilizada debe poder finalizarse.")
+
+	npc.free()
+	if not errores.is_empty():
+		for error in errores:
+			push_error("DialogueSession: FAIL: " + error)
+		get_tree().quit(1)
+		return
+	print("DialogueSession: PASS")
+	get_tree().quit(0)
