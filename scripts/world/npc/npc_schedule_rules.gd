@@ -174,6 +174,12 @@ static func es_horario_nocturno(minutos: int) -> bool:
 	)
 
 
+## Desplaza un anclaje del reloj diario para excluir una pausa de interacción.
+## El resultado conserva el formato de minuto del día y admite cruces de medianoche.
+static func desplazar_minuto_por_pausa(minuto_referencia: int, minutos_pausa: int) -> int:
+	return posmod(minuto_referencia + maxi(minutos_pausa, 0), 1440)
+
+
 ## Convierte una hora HH:MM a minutos desde medianoche.
 ## Devuelve -1 cuando el formato o sus componentes no son válidos.
 static func hora_a_minutos(valor: Variant) -> int:
