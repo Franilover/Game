@@ -318,8 +318,8 @@ func _run() -> void:
 	if dias_antes_repeticion != dias_despues_repeticion:
 		errores.append("Varias ejecuciones en un mismo día contaron como días de hábito distintos.")
 
-	mind.registrar_resultado_actividad("ivo", "leer", 0.7, "archivo", "102")
-	mind.registrar_resultado_actividad("ivo", "leer", 0.7, "archivo", "120")
+	mind.registrar_resultado_actividad("ivo", "pasear", 0.7, "archivo", "102")
+	mind.registrar_resultado_actividad("ivo", "pasear", 0.7, "archivo", "120")
 	var habito_antiguo: Dictionary = mind.obtener_estado("ivo").get("habitos", {}).get("pasear|manana", {})
 	if int(habito_antiguo.get("dias_sin_practicar", 0)) != 18:
 		errores.append("Los hábitos no acumularon todos los días transcurridos sin práctica.")
@@ -347,8 +347,14 @@ func _run() -> void:
 	await get_tree().process_frame
 	var mind_habito_recargada := MindScript.new() as NPCMindService
 	mind_habito_recargada.configurar(game_state)
-	if mind_habito_recargada.obtener_fuerza_habito("ivo", "pasear", "manana") <= 0.0:
-		errores.append("El hábito aprendido no sobrevivió a la recarga.")
+	var habito_recargado: Dictionary = mind_habito_recargada.obtener_estado(
+		"ivo"
+	).get("habitos", {}).get("pasear|manana", {})
+	if (
+		int(habito_recargado.get("dias_practicados", 0)) != 3
+		or int(habito_recargado.get("dias_sin_practicar", 0)) != 38
+	):
+		errores.append("El historial y el desgaste del hábito no sobrevivieron a la recarga.")
 
 	var preferencia_inicial := mind.registrar_resultado_actividad("ivo", "charlar", 1.0)
 	if preferencia_inicial <= 0.0 or preferencia_inicial >= 1.0:
