@@ -3,6 +3,13 @@ extends Node
 const WorldMapScript = preload("res://scripts/ui/inventory/world_map.gd")
 
 
+class FakeBuildingMapZone:
+	extends Node2D
+
+	func obtener_id_edificio_mapa_en_posicion(posicion: Vector2) -> String:
+		return "panaderia" if Rect2(0.0, 0.0, 1000.0, 500.0).has_point(posicion) else ""
+
+
 func _ready() -> void:
 	var mapa := WorldMapScript.new()
 	var rect_horizontal: Rect2 = mapa.call("_rect_ajustado_a_proporcion", Vector2(50, 50), Vector2(20, 20), 2.0)
@@ -118,6 +125,28 @@ func _ready() -> void:
 		get_tree().quit(1)
 		return
 
-	print("WorldMapSpriteAspect: PASS aspect=true depth=true atlas=true pixel_snap=true zoom_in=true zoom_anchor=true")
+	# El cursor se transforma a coordenadas del mundo y resuelve el edificio
+	# mediante la huella real del reino, sin mover al jugador.
+	var zona_falsa := FakeBuildingMapZone.new()
+	add_child(zona_falsa)
+	mapa.set("_zona_fija", zona_falsa)
+	mapa.call("_actualizar_edificio_hover", mapa.size * 0.5)
+	if str(mapa.get("_edificio_hover_id")) != "panaderia":
+		push_error("WorldMapSpriteAspect: FAIL: el cursor no detectó el edificio bajo el puntero.")
+		get_tree().quit(1)
+		return
+	var lineas_ficha: Array[String] = []
+	mapa.call("_agregar_linea_lista_mapa_o_vacio", lineas_ficha, "Dentro ahora", [], "Nadie")
+	if lineas_ficha != ["Dentro ahora: Nadie"]:
+		push_error("WorldMapSpriteAspect: FAIL: la ficha no representa correctamente un edificio vacío.")
+		get_tree().quit(1)
+		return
+	mapa.call("_al_salir_mapa")
+	if not str(mapa.get("_edificio_hover_id")).is_empty():
+		push_error("WorldMapSpriteAspect: FAIL: la ficha no se ocultó al salir del mapa.")
+		get_tree().quit(1)
+		return
+
+	print("WorldMapSpriteAspect: PASS aspect=true depth=true atlas=true pixel_snap=true zoom_in=true zoom_anchor=true building_hover=true empty_state=true")
 	mapa.free()
 	get_tree().quit(0)
