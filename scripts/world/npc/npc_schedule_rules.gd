@@ -59,7 +59,9 @@ static func obtener_preferencias_mueble_actividad(actividad: String) -> Array[St
 static func obtener_preferencias_mueble_hogar(actividad: String) -> Array[String]:
 	var texto := actividad.strip_edges().to_lower()
 	if texto.contains("revisar_herramient") or texto.contains("herramient"):
-		return ["yunque", "mesa_documentos", "mesa", "armario"]
+		# En casa Bruna revisa sus herramientas sobre la mesa; el yunque
+		# pertenece a su puesto de trabajo en la forja.
+		return ["mesa", "armario"]
 	if texto.contains("ordenar") or texto.contains("limpiar"):
 		return ["armario", "cofre", "mesa"]
 	if texto.contains("cocinar") or texto.contains("preparar_comida"):
