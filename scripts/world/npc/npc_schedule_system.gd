@@ -2868,6 +2868,16 @@ func _marcar_npc_dentro_edificio(npc: Creature, edificio_id: String) -> void:
 	npc.set_meta("rutina_edificio_id", edificio_id)
 	npc.visible = false
 	npc.remove_from_group("interactable")
+	# Si el jugador permanece dentro del mismo edificio, materializar al NPC
+	# en esta habitación al alcanzar el umbral. Sin esta sincronización queda
+	# oculto en el exterior hasta que el jugador vuelva a entrar.
+	if (
+		is_instance_valid(_zona)
+		and _zona.get("_interior_activo") == true
+		and str(_zona.get("_entrada_interior_id")) == edificio_id
+		and _zona.has_method("sincronizar_npcs_del_interior")
+	):
+		_zona.call("sincronizar_npcs_del_interior")
 
 
 ## Añade variedad ambiental sin sustituir horarios ni destinos de trabajo.
