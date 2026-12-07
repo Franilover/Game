@@ -379,15 +379,17 @@ func _solicitar_prioridad_puerta(seguidor: Creature, lider: Creature) -> bool:
 	var solicitante_id := int(lider.get_meta("rutina_puerta_solicitante_id", -1))
 	if bloqueo_hasta_ms > ahora_ms:
 		return solicitante_id == seguidor.get_instance_id()
-	if _obtener_siguiente_en_fila(lider) != seguidor:
+	var siguiente := _obtener_siguiente_en_fila(lider)
+	if siguiente == null:
 		return false
+	var siguiente_id := siguiente.get_instance_id()
 	var prioridad_hasta_ms := ahora_ms + DURACION_PRIORIDAD_PUERTA_MS
-	lider.set_meta("rutina_puerta_solicitante_id", seguidor.get_instance_id())
+	lider.set_meta("rutina_puerta_solicitante_id", siguiente_id)
 	lider.set_meta("rutina_puerta_solicitante_hasta_ms", prioridad_hasta_ms)
-	lider.set_meta("rutina_puerta_ceder_a_id", seguidor.get_instance_id())
+	lider.set_meta("rutina_puerta_ceder_a_id", siguiente_id)
 	lider.set_meta("rutina_puerta_ceder_hasta_ms", prioridad_hasta_ms)
-	seguidor.set_meta("rutina_puerta_prioridad_hasta_ms", prioridad_hasta_ms)
-	return true
+	siguiente.set_meta("rutina_puerta_prioridad_hasta_ms", prioridad_hasta_ms)
+	return siguiente == seguidor
 
 
 func _obtener_siguiente_en_fila(lider: Creature) -> Creature:
