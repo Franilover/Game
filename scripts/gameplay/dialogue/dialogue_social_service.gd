@@ -1,5 +1,5 @@
-extends RefCounted
 class_name DialogueSocialService
+extends RefCounted
 
 ## Centraliza el registro de recuerdos y acontecimientos producidos por una
 ## conversación. El contenido narrativo sigue procediendo de los datos del NPC.
@@ -8,22 +8,25 @@ class_name DialogueSocialService
 func registrar_interaccion(
 	relaciones: Object,
 	personaje_id: String,
-	origen: String,
-	evento: String,
-	clave: String,
-	titulo: String,
-	frase_jugador: String,
-	respuesta_npc: String,
-	importancia: float = 1.0,
-	despedida: bool = false,
-	contexto_adicional: Dictionary = {}
+	interaccion: Dictionary
 ) -> String:
 	if not _objeto_valido(relaciones) or personaje_id.strip_edges().is_empty():
 		return ""
 
-	var clave_limpia := clave.strip_edges()
-	var evento_limpio := evento.strip_edges()
-	var contexto := contexto_adicional.duplicate(true)
+	var origen := str(interaccion.get("origen", "")).strip_edges()
+	var evento_limpio := str(interaccion.get("evento", "")).strip_edges()
+	var clave_limpia := str(interaccion.get("clave", "")).strip_edges()
+	var titulo := str(interaccion.get("titulo", "")).strip_edges()
+	var frase_jugador := str(interaccion.get("frase_jugador", "")).strip_edges()
+	var respuesta_npc := str(interaccion.get("respuesta_npc", "")).strip_edges()
+	var importancia := float(interaccion.get("importancia", 1.0))
+	var despedida := bool(interaccion.get("despedida", false))
+	var contexto_variant: Variant = interaccion.get("contexto", {})
+	var contexto: Dictionary = (
+		(contexto_variant as Dictionary).duplicate(true)
+		if contexto_variant is Dictionary
+		else {}
+	)
 	contexto["origen"] = origen
 	contexto["respuesta_jugador"] = frase_jugador
 	if origen == "menu_social":
@@ -52,7 +55,6 @@ func registrar_interaccion(
 			relaciones, personaje_id, evento_limpio, clave_limpia, contexto
 		)
 	return evento_id
-
 
 func _registrar_recuerdo(
 	relaciones: Object,
