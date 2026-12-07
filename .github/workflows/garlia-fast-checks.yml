@@ -139,6 +139,7 @@ jobs:
           if $run_all || grep -qE '^(scripts/gameplay/dialogue/|tests/dialogue/)' <<<"$changed_files"; then
             run_scene "res://tests/dialogue/test_dialogue_social_menu.tscn"
             run_scene "res://tests/dialogue/test_dialogue_condition_evaluator.tscn"
+            run_scene "res://tests/dialogue/test_dialogue_variant_resolver.tscn"
           fi
           if $run_all || grep -qE '^(scripts/creatures/|tests/creatures/)' <<<"$changed_files"; then
             run_scene "res://tests/creatures/test_creature_ai_target_policy.tscn"
