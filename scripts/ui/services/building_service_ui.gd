@@ -1776,8 +1776,11 @@ func _contar_item(item_id: String) -> int:
 		var objeto := objeto_variant as Dictionary
 		if bool(objeto.get("es_ejemplar", false)) or not str(objeto.get("ejemplar_id", "")).strip_edges().is_empty():
 			continue
-		if str(objeto.get("item_id", objeto.get("id", ""))) == item_id:
-			total += int(objeto.get("cantidad", 1))
+		var identidad := str(objeto.get("item_id", "")).strip_edges()
+		if identidad.is_empty():
+			identidad = str(objeto.get("id", "")).strip_edges()
+		if identidad == item_id:
+			total += maxi(1, int(objeto.get("cantidad", 1)))
 	return total
 
 
@@ -1791,7 +1794,10 @@ func _consumir_item_total(item_id: String, cantidad: int) -> bool:
 		var objeto: Dictionary = _inventario.runtime.state.items[indice]
 		if objeto.is_empty() or bool(objeto.get("es_ejemplar", false)) or not str(objeto.get("ejemplar_id", "")).strip_edges().is_empty():
 			continue
-		if str(objeto.get("item_id", objeto.get("id", ""))) != item_id:
+		var identidad := str(objeto.get("item_id", "")).strip_edges()
+		if identidad.is_empty():
+			identidad = str(objeto.get("id", "")).strip_edges()
+		if identidad != item_id:
 			continue
 		var disponible := maxi(1, int(objeto.get("cantidad", 1)))
 		var retirar := mini(restante, disponible)
