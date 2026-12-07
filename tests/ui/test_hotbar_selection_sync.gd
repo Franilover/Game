@@ -41,6 +41,21 @@ func _run() -> void:
 	if hotbar.obtener_indice_seleccionado() != 5:
 		errors.append("La hotbar no reflejó un cambio posterior originado en el inventario.")
 
+	# Reconfigurar la hotbar debe liberar todas las conexiones del inventario anterior.
+	var inventory_anterior := inventory
+	var inventory_nueva := InventoryScene.instantiate() as GarliaInventory
+	get_tree().root.add_child(inventory_nueva)
+	await get_tree().process_frame
+	hotbar.configurar_inventario(inventory_nueva)
+	if inventory_anterior.inventory_changed.is_connected(hotbar._actualizar):
+		errors.append("La hotbar mantuvo conectada la señal de cambio del inventario anterior.")
+	if inventory_anterior.active_item_changed.is_connected(hotbar._al_objeto_activo_cambiado):
+		errors.append("La hotbar mantuvo conectada la señal de selección del inventario anterior.")
+	if not inventory_nueva.inventory_changed.is_connected(hotbar._actualizar):
+		errors.append("La hotbar no se conectó al inventario nuevo.")
+	if not inventory_nueva.active_item_changed.is_connected(hotbar._al_objeto_activo_cambiado):
+		errors.append("La hotbar no se conectó a la selección del inventario nuevo.")
+
 	# La carga normaliza referencias de hotbar antiguas sin descartar objetos.
 	var saved_items: Array = []
 	for i in range(18):
@@ -91,6 +106,7 @@ func _run() -> void:
 		errors.append("El roundtrip de inventario perdió la selección activa.")
 
 	inventory.queue_free()
+	inventory_nueva.queue_free()
 	hotbar.queue_free()
 	await get_tree().process_frame
 

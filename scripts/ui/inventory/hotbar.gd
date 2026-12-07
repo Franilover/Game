@@ -96,10 +96,25 @@ func _unhandled_input(
 func configurar_inventario(nuevo_inventario: GarliaInventory) -> void:
 	if inventory == nuevo_inventario and _inventario_conectado:
 		return
+	_desconectar_inventario()
 	inventory = nuevo_inventario
-	_inventario_conectado = false
 	_conectar_inventario()
 	_actualizar()
+
+
+func _desconectar_inventario() -> void:
+	if not is_instance_valid(inventory):
+		_inventario_conectado = false
+		return
+	if inventory.inventory_changed.is_connected(_actualizar):
+		inventory.inventory_changed.disconnect(_actualizar)
+	if inventory.active_item_changed.is_connected(_al_objeto_activo_cambiado):
+		inventory.active_item_changed.disconnect(_al_objeto_activo_cambiado)
+	_inventario_conectado = false
+
+
+func _exit_tree() -> void:
+	_desconectar_inventario()
 
 
 func _conectar_inventario() -> void:
