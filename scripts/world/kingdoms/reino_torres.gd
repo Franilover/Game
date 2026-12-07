@@ -513,7 +513,7 @@ func obtener_info_edificio_mapa(entrada_id: String) -> Dictionary:
 	if entrada.is_empty():
 		return {}
 	var ubicacion := str(UBICACION_RUTINA_POR_ENTRADA.get(entrada_id, entrada_id))
-	var es_vivienda := str(entrada.get("tipo", "")) == "vivienda"
+	var es_vivienda := str(entrada.get("tipo", "")) == "vivienda" or entrada_id == "castillo"
 	var residentes: Array[String] = []
 	var trabajadores: Array[String] = []
 	var dentro: Array[String] = []
