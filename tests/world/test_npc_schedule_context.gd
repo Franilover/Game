@@ -42,11 +42,6 @@ func _run() -> void:
 	var puesto_hogar_tarde := NPCScheduleScript.obtener_indice_puesto_interior("mara", "vivienda_oeste_01", "ordenar_sus_espacios", 900, 4)
 	if puesto_hogar_manana != puesto_hogar_tarde:
 		errores.append("Las actividades domésticas deben conservar un puesto estable y no hacer vagar al NPC por la vivienda.")
-	var puesto_hogar_otra_actividad := NPCScheduleScript.obtener_indice_puesto_interior("mara", "vivienda_oeste_01", "leer", 900, 4)
-	if puesto_hogar_otra_actividad == puesto_hogar_manana and 4 > 1:
-		# Dos actividades pueden coincidir en el mismo mueble por azar; sólo
-		# se exige estabilidad temporal, no que cada actividad use otro puesto.
-		pass
 	var puesto_comercio_manana := NPCScheduleScript.obtener_indice_puesto_interior("saira", "casa_comercio", "ordenar_mercancia", 600, 4)
 	var puesto_comercio_tarde := NPCScheduleScript.obtener_indice_puesto_interior("saira", "casa_comercio", "ordenar_mercancia", 900, 4)
 	if puesto_comercio_manana == puesto_comercio_tarde:
@@ -592,13 +587,16 @@ func _comprobar_busqueda_muebles(errores: Array[String]) -> void:
 
 	if not NPCScheduleScript._obtener_muebles_por_tokens(contenedor, []).is_empty():
 		errores.append("Una búsqueda sin tokens no debe devolver mobiliario.")
-	var puestos_ordenar := NPCScheduleScript.NPC_SCHEDULE_RULES.obtener_preferencias_mueble_actividad("ordenar_sus_espacios")
+	var puestos_ordenar := NPCScheduleScript.NPC_SCHEDULE_RULES.obtener_preferencias_mueble_hogar("ordenar_sus_espacios")
 	if puestos_ordenar.is_empty() or puestos_ordenar[0] != "estanteria":
 		errores.append("Ordenar la vivienda debe priorizar estanterías y mobiliario doméstico.")
-	var puestos_herramientas := NPCScheduleScript.NPC_SCHEDULE_RULES.obtener_preferencias_mueble_actividad("revisar_sus_herramientas")
-	if puestos_herramientas.is_empty() or puestos_herramientas[0] != "mesa":
-		errores.append("Revisar herramientas debe buscar una mesa o banco de trabajo.")
-	var puestos_cocina := NPCScheduleScript.NPC_SCHEDULE_RULES.obtener_preferencias_mueble_actividad("preparar_comida")
+	var puestos_herramientas_hogar := NPCScheduleScript.NPC_SCHEDULE_RULES.obtener_preferencias_mueble_hogar("revisar_sus_herramientas")
+	if puestos_herramientas_hogar.is_empty() or puestos_herramientas_hogar[0] != "mesa":
+		errores.append("Revisar herramientas en casa debe buscar una mesa o banco de trabajo.")
+	var puestos_herramientas_forja := NPCScheduleScript.NPC_SCHEDULE_RULES.obtener_preferencias_mueble_actividad("revisar_herramientas")
+	if puestos_herramientas_forja.is_empty() or puestos_herramientas_forja[0] != "yunque":
+		errores.append("Revisar herramientas en la forja debe conservar la prioridad del yunque.")
+	var puestos_cocina := NPCScheduleScript.NPC_SCHEDULE_RULES.obtener_preferencias_mueble_hogar("preparar_comida")
 	if puestos_cocina.is_empty() or puestos_cocina[0] != "horno":
 		errores.append("Preparar comida debe priorizar el horno o la zona de cocina.")
 	if not NPCScheduleScript._actividad_usa_puesto_de_trabajo("leer_apuntes"):
