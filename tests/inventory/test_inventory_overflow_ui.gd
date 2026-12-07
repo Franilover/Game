@@ -58,6 +58,14 @@ func _run() -> void:
 		push_error("InventoryOverflowUI: hizo fallback por nombre pese a recibir un ID.")
 		get_tree().quit(1)
 		return
+	if inventory._buscar_indice_objeto({"id": "", "item_id": "saved_item_1", "nombre": "Objeto compartido"}) != 1:
+		push_error("InventoryOverflowUI: no usó item_id cuando id estaba vacío.")
+		get_tree().quit(1)
+		return
+	if inventory._buscar_indice_objeto({"id": "", "item_id": "id_inexistente", "nombre": "Objeto compartido"}) != -1:
+		push_error("InventoryOverflowUI: ignoró item_id inexistente y recurrió al nombre.")
+		get_tree().quit(1)
+		return
 	var scroll := inventory.get_node_or_null("Window/Margin/Column/Tabs/Inventario/InventoryContent/LeftPanel/InventoryScroll")
 	if not scroll is ScrollContainer:
 		push_error("InventoryOverflowUI: la cuadrícula no está dentro de un contenedor desplazable.")
