@@ -3254,6 +3254,29 @@ func _aplicar_variacion_tiempo_libre(
 		+ maxi(int(tiempo.get("dia", dia_semana + 1)) - 1, 0)
 	)
 	var clave_decision := clave_dia + "|" + str(tramo)
+	# La metadata del nodo NPC se reconstruye al cargar una partida. Recuperar
+	# la decisión persistida evita una segunda elección y conserva su progreso.
+	if str(npc.get_meta("npc_mind_decision_key", "")) != clave_decision:
+		var mind_decision_persistida := get_node_or_null("/root/NPCMind")
+		if is_instance_valid(mind_decision_persistida) and mind_decision_persistida.has_method("obtener_decision_rutina"):
+			var id_decision_persistida := npc.get_personaje_game_id().strip_edges()
+			if id_decision_persistida.is_empty():
+				id_decision_persistida = nombre
+			var estado_decision: Dictionary = mind_decision_persistida.call(
+				"obtener_decision_rutina", id_decision_persistida, clave_decision
+			)
+			if not estado_decision.is_empty():
+				npc.set_meta("npc_mind_decision_key", clave_decision)
+				for clave_meta in [
+					"npc_mind_rutina_decidida", "npc_mind_decision_minuto_inicio",
+					"npc_mind_actividad_duracion_minutos", "npc_mind_necesidades_actividad",
+					"npc_mind_actividad", "npc_mind_contexto_habito", "npc_mind_ubicacion",
+					"npc_mind_necesidades_inicio_actividad", "npc_mind_necesidad_clave",
+					"npc_mind_necesidad_inicio"
+				]:
+					if estado_decision.has(clave_meta):
+						npc.set_meta(clave_meta, estado_decision[clave_meta])
+				npc.set_meta("npc_mind_reconsideracion_pendiente", false)
 	var decision_guardada: Variant = npc.get_meta("npc_mind_rutina_decidida", {})
 	if NPC_SCHEDULE_RULES.debe_reutilizar_decision_ocio(
 		str(npc.get_meta("npc_mind_decision_key", "")) == clave_decision,
@@ -3477,6 +3500,20 @@ func _aplicar_variacion_tiempo_libre(
 		npc.set_meta("npc_mind_necesidad_inicio", float(necesidades_inicio.get(necesidad_principal, 0.0)))
 		npc.set_meta("npc_mind_necesidades_inicio_actividad", necesidades_inicio.duplicate(true))
 	npc.set_meta("npc_mind_rutina_decidida", resultado.duplicate(true))
+	if is_instance_valid(mind_actual) and mind_actual.has_method("guardar_decision_rutina"):
+		var estado_decision_persistible := {
+			"npc_mind_rutina_decidida": resultado.duplicate(true),
+			"npc_mind_decision_minuto_inicio": minutos,
+			"npc_mind_actividad_duracion_minutos": int(npc.get_meta("npc_mind_actividad_duracion_minutos", 1)),
+			"npc_mind_necesidades_actividad": necesidades_actividad.duplicate(true),
+			"npc_mind_actividad": actividad,
+			"npc_mind_contexto_habito": contexto_habito,
+			"npc_mind_ubicacion": ubicacion_elegida,
+			"npc_mind_necesidades_inicio_actividad": npc.get_meta("npc_mind_necesidades_inicio_actividad", {}).duplicate(true),
+			"npc_mind_necesidad_clave": necesidad_principal,
+			"npc_mind_necesidad_inicio": float(npc.get_meta("npc_mind_necesidad_inicio", 0.0))
+		}
+		mind_actual.call("guardar_decision_rutina", personaje_id, clave_decision, estado_decision_persistible)
 	return resultado
 
 
