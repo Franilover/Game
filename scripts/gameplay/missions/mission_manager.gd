@@ -239,6 +239,7 @@ func rechazar_mision(identificador: String, personaje_origen_id: String = "") ->
 	var origen_guardado := str(_origen_misiones.get(mision_id, "")).strip_edges()
 	if origen_guardado.is_empty():
 		return false
+	_estado[mision_id] = "rechazada"
 	var datos_emision := mision.duplicate(true)
 	datos_emision["npc_origen_personaje_game_id"] = origen_guardado
 	mision_rechazada.emit(datos_emision)
@@ -653,7 +654,7 @@ func cargar_estado_partida(datos: Dictionary) -> void:
 		var estado_guardado := str(
 			_estado.get(mision_id, "disponible")
 		).strip_edges().to_lower()
-		if estado_guardado not in ["disponible", "activa", "completada", "reclamada"]:
+		if estado_guardado not in ["disponible", "rechazada", "activa", "completada", "reclamada"]:
 			estado_guardado = "disponible"
 		_estado[mision_id] = estado_guardado
 
