@@ -3048,7 +3048,8 @@ func _seleccionar_tema_conversacion(opcion: Dictionary) -> void:
 		jugador,
 		respuesta,
 		float(opcion.get("importancia", 1.0)),
-		es_despedida
+		es_despedida,
+		{"continuidad_dialogo": _obtener_continuidad_dialogo()}
 	)
 	_menu_social_actual = ""
 	if _selector_conversacion != null:
@@ -3071,6 +3072,18 @@ func _seleccionar_tema_conversacion(opcion: Dictionary) -> void:
 		_sesion_actual.actualizar_lineas(_lineas)
 	_mostrar_linea_actual()
 	_actualizar_boton_accion()
+
+
+## Contexto compacto y persistente para que un próximo encuentro pueda
+## reconocer de qué hablaron sin almacenar nodos ni referencias de la UI.
+func _obtener_continuidad_dialogo() -> Dictionary:
+	if _sesion_actual == null or not _sesion_actual.esta_abierta():
+		return {}
+	return {
+		"personaje_id": _sesion_actual.personaje_id,
+		"resumen": _sesion_actual.obtener_resumen_interacciones(8),
+		"rutina": _sesion_actual.contexto.duplicate(true)
+	}
 
 
 ## Todas las respuestas que pronuncia un NPC pasan por la misma resolución:
@@ -3199,7 +3212,8 @@ func _seleccionar_respuesta(indice: int) -> void:
 	if _social_service == null:
 		_social_service = DIALOGUE_SOCIAL_SERVICE_SCRIPT.new() as DialogueSocialService
 	var contexto_respuesta := {
-		"clave_dialogo": str(_lineas[0].get("texto", "")) if not _lineas.is_empty() else ""
+		"clave_dialogo": str(_lineas[0].get("texto", "")) if not _lineas.is_empty() else "",
+		"continuidad_dialogo": _obtener_continuidad_dialogo()
 	}
 	_social_service.registrar_interaccion(
 		relationship_system,
