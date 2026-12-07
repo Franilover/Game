@@ -598,7 +598,7 @@ func _comprobar_limpieza_npc_muerto(
 	npc.set_meta("rutina_firma", "rutina_vieja")
 	pareja.set_meta("npc_objetivo_social_reservado_por", "muerto_prueba")
 	npc.is_alive = false
-	agenda._limpiar_estado_npc_muerto(npc)
+	agenda._limpiar_estado_npc_muerto(npc, mind_stub)
 	if not mind_stub.objetivo_completado or mind_stub.exito:
 		errores.append("La muerte debe cancelar el objetivo social sin registrarlo como exitoso.")
 	if pareja.has_meta("npc_objetivo_social_reservado_por"):
@@ -615,7 +615,7 @@ func _comprobar_limpieza_npc_muerto(
 	if str(npc.get_meta("rutina_firma", "x")) != "":
 		errores.append("La muerte conservó la firma de la rutina anterior.")
 	# La limpieza es idempotente y no debe volver a completar el mismo objetivo.
-	agenda._limpiar_estado_npc_muerto(npc)
+	agenda._limpiar_estado_npc_muerto(npc, mind_stub)
 	if mind_stub.objetivo_completado and mind_stub.exito:
 		errores.append("La segunda limpieza alteró el resultado del objetivo.")
 	npc.remove_from_group("torres_game_npc")
