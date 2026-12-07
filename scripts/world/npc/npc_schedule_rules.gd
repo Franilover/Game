@@ -54,6 +54,12 @@ static func actividad_cabe_en_intervalo(
 	return duracion_actividad + maxi(margen_transicion, 0) <= minutos_disponibles
 
 
+## Una actividad autónoma vence cuando completa su bloque previsto.
+## Los valores inválidos no provocan cambios espontáneos de tarea.
+static func actividad_ocio_terminada(minutos_transcurridos: int, duracion_minutos: int) -> bool:
+	return duracion_minutos > 0 and minutos_transcurridos >= duracion_minutos
+
+
 ## Convierte una distancia de desplazamiento en minutos del reloj del mundo.
 ## El factor de recorrido compensa aceleración, frenado y pequeñas esperas.
 static func estimar_minutos_viaje(
