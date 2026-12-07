@@ -283,13 +283,20 @@ func evaluar_actividad(personaje_id: String, actividad: Dictionary) -> Dictionar
 
 	var afinidades_variant: Variant = actividad.get("afinidad_rasgos", {})
 	if afinidades_variant is Dictionary:
+		var afinidad_total := 0.0
+		var afinidades_validas := 0
 		for rasgo_variant in afinidades_variant:
 			var rasgo := str(rasgo_variant).strip_edges().to_lower()
 			if not RASGOS_NEUTRALES.has(rasgo):
 				continue
 			var objetivo := clampf(float(afinidades_variant[rasgo_variant]), 0.0, 1.0)
-			var valor_actual := float(rasgos.get(rasgo, 0.5))
-			componentes["personalidad"] += (1.0 - absf(valor_actual - objetivo)) * 8.0
+			var valor_actual := clampf(float(rasgos.get(rasgo, 0.5)), 0.0, 1.0)
+			afinidad_total += 1.0 - absf(valor_actual - objetivo)
+			afinidades_validas += 1
+		# La cantidad de rasgos declarados no debe inflar artificialmente una
+		# actividad: se compara la afinidad media, no la suma de sus etiquetas.
+		if afinidades_validas > 0:
+			componentes["personalidad"] = afinidad_total / float(afinidades_validas) * 8.0
 
 	componentes["aprendizaje"] = obtener_preferencia_actividad(id, clave) * 12.0
 	componentes["objetivos"] = _calcular_afinidad_objetivos(estado, actividad, clave)
@@ -613,6 +620,9 @@ func elegir_actividad(personaje_id: String, actividades: Array) -> Dictionary:
 		return {}
 	var mejor: Dictionary = {}
 	var mejor_puntuacion := -INF
+	var mejor_desempate := -1
+	var estado_previo := obtener_estado(id)
+	var numero_decision := int(estado_previo.get("decisiones_tomadas", 0))
 	for actividad_variant in actividades:
 		if not actividad_variant is Dictionary:
 			continue
@@ -622,8 +632,15 @@ func elegir_actividad(personaje_id: String, actividades: Array) -> Dictionary:
 		var puntuacion := float(resultado.get("puntuacion", -INF))
 		var clave := str(resultado.get("actividad", ""))
 		decision_evaluada.emit(id, clave, puntuacion)
-		if puntuacion > mejor_puntuacion:
+		var desempate := posmod(hash(id + "|" + str(numero_decision) + "|" + clave), 2147483647)
+		var supera_puntuacion := puntuacion > mejor_puntuacion + 0.0001
+		var empate_estable := (
+			is_equal_approx(puntuacion, mejor_puntuacion)
+			and desempate > mejor_desempate
+		)
+		if supera_puntuacion or empate_estable:
 			mejor_puntuacion = puntuacion
+			mejor_desempate = desempate
 			mejor = resultado
 	if mejor.is_empty():
 		return {}
