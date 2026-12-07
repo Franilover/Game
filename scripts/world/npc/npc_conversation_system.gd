@@ -2612,6 +2612,10 @@ func _npc_puede_participar_historia(npc_a: Creature, npc_b: Creature) -> bool:
 	return true
 
 
+func _npc_presente_y_vivo(npc: Creature) -> bool:
+	return is_instance_valid(npc) and npc.is_inside_tree() and npc.is_alive
+
+
 func _npc_puede_conversar(npc: Creature) -> bool:
 	if _conversacion_activa.get("_reunion_castillo", false):
 		return _esta_en_reunion_castillo() and _npc_puede_participar_reunion(npc)
@@ -2917,6 +2921,23 @@ func _actualizar_conversacion(delta: float, jugador: Node2D, dialogo: Variant) -
 	if _conversacion_activa.get("_social_autonoma", false):
 		_actualizar_conversacion_social_autonoma(delta, jugador, dialogo)
 		return
+
+	# La validez de los participantes se comprueba antes de pausar el avance
+	# por un diálogo del jugador. Así una muerte o retirada no deja una
+	# conversación ambiental bloqueada hasta que se cierre la ventana.
+	var npc_a := _npc_por_nombre.get(str(_conversacion_activa.get("npc_a", ""))) as Creature
+	var npc_b := _npc_por_nombre.get(str(_conversacion_activa.get("npc_b", ""))) as Creature
+	var nombre_c := str(_conversacion_activa.get("npc_c", ""))
+	var npc_c: Creature = null
+	if not nombre_c.is_empty():
+		npc_c = _npc_por_nombre.get(nombre_c) as Creature
+	if not _npc_presente_y_vivo(npc_a) or not _npc_presente_y_vivo(npc_b):
+		_finalizar_conversacion()
+		return
+	if not nombre_c.is_empty() and not _npc_presente_y_vivo(npc_c):
+		_finalizar_conversacion()
+		return
+
 	if is_instance_valid(dialogo) and dialogo.esta_abierto():
 		_ocultar_burbujas()
 		_jugador_observando_conversacion = false
@@ -2925,12 +2946,6 @@ func _actualizar_conversacion(delta: float, jugador: Node2D, dialogo: Variant) -
 		_finalizar_conversacion()
 		return
 
-	var npc_a := _npc_por_nombre.get(str(_conversacion_activa.get("npc_a", ""))) as Creature
-	var npc_b := _npc_por_nombre.get(str(_conversacion_activa.get("npc_b", ""))) as Creature
-	var nombre_c := str(_conversacion_activa.get("npc_c", ""))
-	var npc_c: Creature = null
-	if not nombre_c.is_empty():
-		npc_c = _npc_por_nombre.get(nombre_c) as Creature
 	var es_historia_activa := es_conversacion_historia(_conversacion_activa)
 	if es_historia_activa:
 		if not _npc_puede_participar_historia(npc_a, npc_b):
