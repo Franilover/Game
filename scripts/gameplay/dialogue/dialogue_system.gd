@@ -1164,6 +1164,10 @@ func _crear_dialogo_rutina_en_transito() -> Dictionary:
 ## Construye una respuesta desde el estado real que publica NPCScheduleSystem.
 ## El horario y la ubicación siguen siendo responsabilidad del sistema de rutinas;
 ## aquí sólo se adapta la conversación a ese estado.
+func _crear_dialogo_rutina_contextual() -> Dictionary:
+	return crear_dialogo_rutina_contextual()
+
+
 func crear_dialogo_rutina_contextual() -> Dictionary:
 	if not is_instance_valid(_fuente):
 		return {}
