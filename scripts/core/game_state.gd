@@ -1154,6 +1154,13 @@ func capturar_estado_desde_juego(jugador: Player) -> void:
 	if jugador == null or not is_instance_valid(jugador):
 		return
 
+	# La mente NPC agrupa escrituras al final del frame. Un guardado manual o
+	# automático puede adelantarse a ese deferred; vaciarlo aquí garantiza que
+	# el snapshot contenga el aprendizaje más reciente sin crear otro autosave.
+	var mente_npc := get_node_or_null("/root/NPCMind")
+	if is_instance_valid(mente_npc) and mente_npc.has_method("forzar_guardado_mentes"):
+		mente_npc.call("forzar_guardado_mentes")
+
 	player_state.health = int(jugador.get("health"))
 	player_state.mana = int(jugador.get("mana"))
 	var reservas_capturadas := player_state.normalizar_reservas_vitales(
@@ -1795,6 +1802,13 @@ func obtener_mentes_npc() -> Dictionary:
 func guardar_mentes_npc(mentes: Dictionary) -> void:
 	world_state.flags["npc_mentes"] = mentes.duplicate(true)
 	_al_cambio_guardable()
+
+
+## Actualización interna usada al vaciar el buffer justo antes de un snapshot.
+## El guardado actual ya está en curso y serializará este estado; no debe
+## programarse una segunda escritura por el mismo cambio.
+func guardar_mentes_npc_sin_notificar(mentes: Dictionary) -> void:
+	world_state.flags["npc_mentes"] = mentes.duplicate(true)
 
 
 func _sincronizar_garumis_vinculados_desde_escena() -> void:
