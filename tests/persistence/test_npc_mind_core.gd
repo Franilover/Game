@@ -226,6 +226,11 @@ func _run() -> void:
 	# La personalidad orienta entre alternativas, pero no debe imponerse a una
 	# necesidad crítica. Se enfrenta una actividad muy afín con otra que cubre descanso urgente.
 	mind.modificar_necesidad("perfil_independiente", "descanso", 90.0)
+	mind.establecer_objetivo("perfil_independiente", {
+		"id": "meta_personal",
+		"actividad": "actividad_de_su_personalidad",
+		"prioridad": 1.0
+	})
 	var decision_necesidad_urgente := mind.elegir_actividad("perfil_independiente", [
 		{
 			"id": "actividad_de_su_personalidad",
@@ -292,6 +297,16 @@ func _run() -> void:
 		errores.append("La prudencia no aumentó la cautela ante una actividad arriesgada.")
 	if penalizacion_impulsiva >= 0.0:
 		errores.append("Un perfil impulsivo no debe ignorar por completo el riesgo.")
+	var opciones_riesgo := [
+		{"id": "explorar_riesgoso", "riesgo": 60.0, "prioridad": 100.0},
+		{"id": "actividad_segura", "riesgo": 0.0}
+	]
+	var eleccion_prudente := mind.elegir_actividad("perfil_prudente", opciones_riesgo)
+	var eleccion_impulsiva := mind.elegir_actividad("perfil_impulsivo", opciones_riesgo)
+	if str(eleccion_prudente.get("actividad", "")) != "actividad_segura":
+		errores.append("El perfil prudente no eligió la alternativa segura ante una recompensa comparable.")
+	if str(eleccion_impulsiva.get("actividad", "")) != "explorar_riesgoso":
+		errores.append("El perfil impulsivo no mostró una tolerancia al riesgo distinta en la decisión final.")
 
 	# La capa de agenda debe transferir todos los rasgos disponibles, pero no
 	# completar con valores inventados los que el perfil canónico no contiene.
