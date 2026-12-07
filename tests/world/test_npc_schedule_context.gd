@@ -623,8 +623,8 @@ func _comprobar_busqueda_muebles(errores: Array[String]) -> void:
 	if puestos_herramientas_forja.is_empty() or puestos_herramientas_forja[0] != "yunque":
 		errores.append("Revisar herramientas en la forja debe conservar la prioridad del yunque.")
 	var puestos_cocina := NPCScheduleScript.NPC_SCHEDULE_RULES.obtener_preferencias_mueble_hogar("preparar_comida")
-	if puestos_cocina.is_empty() or puestos_cocina[0] != "horno":
-		errores.append("Preparar comida debe priorizar el horno o la zona de cocina.")
+	if puestos_cocina.is_empty() or puestos_cocina[0] != "fogon":
+		errores.append("Preparar comida debe priorizar el fogón doméstico.")
 	if not NPCScheduleScript._actividad_usa_puesto_de_trabajo("leer_apuntes"):
 		errores.append("La lectura debe activar la interacción con un puesto de trabajo.")
 	if not NPCScheduleScript._actividad_usa_puesto_de_trabajo("trabajar_en_la_forja"):
