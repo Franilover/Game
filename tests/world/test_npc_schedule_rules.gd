@@ -25,6 +25,7 @@ func _ready() -> void:
 	_comprobar_siguiente_rutina(errores)
 	_comprobar_satisfaccion_y_eventos(errores)
 	_comprobar_reconsideracion_ocio(errores)
+	_comprobar_aprendizaje_actividad(errores)
 	_comprobar_respaldo_castillo(errores)
 	_comprobar_catalogo_ocio(errores)
 	_comprobar_normalizacion_opciones_ocio(errores)
@@ -366,6 +367,26 @@ func _comprobar_satisfaccion_y_eventos(errores: Array[String]) -> void:
 		errores.append("Una rutina de trabajo no debe permitir participar en eventos.")
 	if Rules.puede_participar_en_evento({"clave": "guardia"}):
 		errores.append("Una rutina de guardia no debe permitir participar en eventos.")
+
+
+func _comprobar_aprendizaje_actividad(errores: Array[String]) -> void:
+	if not Rules.debe_reutilizar_decision_ocio(true, true, false):
+		errores.append("Una decisión válida del mismo tramo debe conservarse.")
+	if Rules.debe_reutilizar_decision_ocio(true, true, true):
+		errores.append("Una reconsideración explícita debe permitir una nueva elección.")
+	if Rules.debe_reutilizar_decision_ocio(false, true, false):
+		errores.append("Una decisión de otro tramo no debe reutilizarse.")
+	if Rules.debe_reutilizar_decision_ocio(true, false, false):
+		errores.append("Una decisión vacía o inválida no debe reutilizarse.")
+
+	if not Rules.puede_aprender_experiencia_actividad("plaza", "plaza", 20.0):
+		errores.append("Una estancia real de 20 segundos debe permitir aprendizaje.")
+	if Rules.puede_aprender_experiencia_actividad("forja", "plaza", 60.0):
+		errores.append("Una ruta que termina en otro lugar no debe enseñar sobre la actividad.")
+	if Rules.puede_aprender_experiencia_actividad("forja", "forja", 19.9):
+		errores.append("Una estancia demasiado breve no debe contar como experiencia.")
+	if Rules.puede_aprender_experiencia_actividad("", "plaza", 60.0):
+		errores.append("Una actividad sin destino esperado no debe atribuir aprendizaje.")
 
 
 func _comprobar_reconsideracion_ocio(errores: Array[String]) -> void:
