@@ -42,6 +42,8 @@ func _run() -> void:
 		errores.append("Leer debe usar una duración intermedia.")
 	if NPCScheduleScript.obtener_duracion_actividad_interior("comer") != 12:
 		errores.append("Comer debe usar una duración breve.")
+	if NPCScheduleScript.obtener_duracion_actividad_interior("comerciar") == 12:
+		errores.append("Comerciar no debe heredar la duración breve de una comida.")
 	if NPCScheduleScript.obtener_postura_actividad_interior("comer", 720) != "sentado":
 		errores.append("Las comidas deben usar una postura sentada y buscar una silla/asiento.")
 	if NPCScheduleScript.obtener_postura_actividad_interior("cenar", 1140) != "sentado":
