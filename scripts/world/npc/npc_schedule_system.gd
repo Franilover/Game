@@ -359,6 +359,40 @@ func _obtener_tiempo_actual() -> Dictionary:
 	return {}
 
 
+## Congela una rutina interior mientras el jugador conversa con el NPC.
+## La ruta y el puesto reservado se conservan; sólo se pausa el reloj de la tarea.
+func pausar_npc_por_dialogo(npc: Creature) -> void:
+	if not is_instance_valid(npc) or npc.get_meta("dialogo_rutina_pausada", false):
+		return
+	var tiempo := _obtener_tiempo_actual()
+	var minutos := clampi(int(floor(float(tiempo.get("hora_del_dia", 0.0)) * 60.0)), 0, 1439)
+	npc.set_meta("dialogo_rutina_pausada", true)
+	npc.set_meta("dialogo_rutina_pausa_minuto", minutos)
+	_detener_animacion_actividad_interior(npc)
+
+
+## Reanuda exactamente la misma tarea. El tiempo dedicado a hablar no cuenta
+## como tiempo de trabajo ni hace que el NPC abandone prematuramente su puesto.
+func reanudar_npc_por_dialogo(npc: Creature) -> void:
+	if not is_instance_valid(npc) or not npc.get_meta("dialogo_rutina_pausada", false):
+		return
+	var tiempo := _obtener_tiempo_actual()
+	var minuto_actual := clampi(int(floor(float(tiempo.get("hora_del_dia", 0.0)) * 60.0)), 0, 1439)
+	var minuto_pausa := int(npc.get_meta("dialogo_rutina_pausa_minuto", minuto_actual))
+	var transcurrido := posmod(minuto_actual - minuto_pausa, 1440)
+	if npc.get_meta("rutina_puesto_interior_en_uso", false):
+		var inicio := int(npc.get_meta("rutina_puesto_interior_inicio_minuto", minuto_actual))
+		npc.set_meta("rutina_puesto_interior_inicio_minuto", posmod(inicio + transcurrido, 1440))
+	npc.remove_meta("dialogo_rutina_pausada")
+	npc.remove_meta("dialogo_rutina_pausa_minuto")
+	if npc.get_meta("rutina_puesto_interior_en_uso", false):
+		_actualizar_animacion_actividad_interior(npc)
+
+
+static func minutos_entre_instantes_dia(minuto_inicio: int, minuto_fin: int) -> int:
+	return posmod(minuto_fin - minuto_inicio, 1440)
+
+
 func configurar(
 	atmosfera: WorldAtmosphere,
 	zone_manager: Node,
@@ -1300,6 +1334,7 @@ func _aplicar_rutina(npc: Creature, dia_semana: int, minutos: int) -> void:
 				# atasco de navegación: esas pausas son intencionales.
 				var movimiento_bloqueado: bool = (
 					(npc.get_meta("conversacion_npc_bloqueada", false) == true)
+					or (npc.get_meta("dialogo_rutina_pausada", false) == true)
 					or (npc.get_meta("_conversacion_ambiental_activa", false) == true)
 					or (npc.get_meta("cinematica_npc_activa", false) == true)
 				)
@@ -1982,7 +2017,7 @@ func _actualizar_rutina_interior(npc: Creature, edificio_id: String, minutos: in
 		if (npc.get_meta("rutina_paseo_interior_activo", false) == true):
 			_detener_paseo_interior(npc)
 		return
-	if (npc.get_meta("_conversacion_ambiental_activa", false) == true):
+	if (npc.get_meta("_conversacion_ambiental_activa", false) == true) or (npc.get_meta("dialogo_rutina_pausada", false) == true):
 		_detener_animacion_actividad_interior(npc)
 		if (npc.get_meta("rutina_paseo_interior_activo", false) == true):
 			# La conversación tiene prioridad: libera el puesto y pausa el paseo.
@@ -2210,7 +2245,7 @@ func _registrar_produccion_actividad_interior(
 func _actualizar_animacion_actividad_interior(npc: Creature) -> void:
 	if not is_instance_valid(npc):
 		return
-	if (npc.get_meta("rutina_en_transito", false) == true) or (npc.get_meta("animacion_panaderia_activa", false) == true) or (npc.get_meta("cinematica_npc_activa", false) == true) or (npc.get_meta("_conversacion_ambiental_activa", false) == true):
+	if (npc.get_meta("rutina_en_transito", false) == true) or (npc.get_meta("animacion_panaderia_activa", false) == true) or (npc.get_meta("cinematica_npc_activa", false) == true) or (npc.get_meta("_conversacion_ambiental_activa", false) == true) or (npc.get_meta("dialogo_rutina_pausada", false) == true):
 		_detener_animacion_actividad_interior(npc)
 		return
 	var actividad := str(npc.get_meta("actividad_actual", npc.datos.get("actividad_actual", ""))).to_lower()
