@@ -56,6 +56,20 @@ func _run() -> void:
 	if not inventory_nueva.active_item_changed.is_connected(hotbar._al_objeto_activo_cambiado):
 		errors.append("La hotbar no se conectó a la selección del inventario nuevo.")
 
+	# Las teclas numéricas no deben cambiar la mano activa detrás de un modal.
+	var modal := Control.new()
+	modal.add_to_group("modal_ui")
+	get_tree().root.add_child(modal)
+	var seleccion_antes_modal := hotbar.obtener_indice_seleccionado()
+	var tecla_dos := InputEventKey.new()
+	tecla_dos.keycode = KEY_2
+	tecla_dos.pressed = true
+	hotbar._unhandled_input(tecla_dos)
+	if hotbar.obtener_indice_seleccionado() != seleccion_antes_modal:
+		errors.append("La hotbar aceptó una tecla numérica mientras había un modal abierto.")
+	modal.queue_free()
+	await get_tree().process_frame
+
 	# La carga normaliza referencias de hotbar antiguas sin descartar objetos.
 	var saved_items: Array = []
 	for i in range(18):

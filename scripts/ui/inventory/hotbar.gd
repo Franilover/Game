@@ -47,6 +47,11 @@ func refresh_ui_theme() -> void:
 func _unhandled_input(
 	event: InputEvent
 ) -> void:
+	# La selección de la hotbar es una acción de gameplay. No debe ejecutarse
+	# mientras una interfaz modal o una pausa tenga bloqueada la entrada.
+	if GameplayInputGate.esta_entrada_bloqueada(get_tree()):
+		return
+
 	if event is InputEventKey:
 		var key_event := event as InputEventKey
 
