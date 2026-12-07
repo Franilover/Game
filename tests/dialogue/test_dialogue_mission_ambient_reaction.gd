@@ -1,6 +1,7 @@
 extends Node
 
 const NPCConversationSystemScript = preload("res://scripts/world/npc/npc_conversation_system.gd")
+const RelationshipSystemScript = preload("res://scripts/gameplay/social/relationship_system.gd")
 
 
 func _ready() -> void:
@@ -33,6 +34,28 @@ func _ready() -> void:
 	})
 	if not sin_nombre.is_empty():
 		errores.append("No debe inventarse el nombre de un objetivo ausente.")
+
+	var conversacion_compartida := NPCConversationSystemScript.crear_texto_recuerdo_conversacion_ambiental({
+		"evento": "tema_conversacion_npc",
+		"nombre_otro": "Bruna",
+		"tema": "las reparaciones del puente"
+	})
+	if not conversacion_compartida.contains("Bruna") or not conversacion_compartida.contains("las reparaciones del puente"):
+		errores.append("El recuerdo compartido debe identificar a la persona y el tema real.")
+	var conversacion_incompleta := NPCConversationSystemScript.crear_texto_recuerdo_conversacion_ambiental({
+		"evento": "tema_conversacion_npc",
+		"nombre_otro": "Bruna"
+	})
+	if not conversacion_incompleta.is_empty():
+		errores.append("No debe inventarse el tema de una conversación sin datos.")
+
+	var recuerdos := [
+		{"tipo": "tema_conversacion", "con_personaje": "npc_b", "tema": "tema antiguo", "momento": "2026-12-01T10:00:00Z"},
+		{"tipo": "tema_conversacion", "con_personaje": "npc_b", "tema": "tema reciente", "momento": "2026-12-02T10:00:00Z"}
+	]
+	var tema_reciente := RelationshipSystemScript.seleccionar_ultimo_tema_conversacion(recuerdos, "npc_b")
+	if str(tema_reciente.get("tema", "")) != "tema reciente" or int(tema_reciente.get("_indice_recuerdo", -1)) != 1:
+		errores.append("La memoria compartida debe conservar el índice del recuerdo más reciente.")
 
 	if not errores.is_empty():
 		for error in errores:
