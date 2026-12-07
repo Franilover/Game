@@ -733,6 +733,27 @@ func _comprobar_busqueda_muebles(errores: Array[String]) -> void:
 		errores.append("No se pudo crear un NPC para probar el mueble reservado.")
 	contenedor.free()
 
+	var comedor := Node2D.new()
+	var mesa_comedor := Sprite2D.new()
+	mesa_comedor.name = "Mesa_Comedor"
+	var silla_cercana := Sprite2D.new()
+	silla_cercana.name = "Silla_Comedor"
+	silla_cercana.position = Vector2(72.0, 0.0)
+	var asiento_alejado := Sprite2D.new()
+	asiento_alejado.name = "Asiento_Rincon"
+	asiento_alejado.position = Vector2(180.0, 0.0)
+	comedor.add_child(mesa_comedor)
+	comedor.add_child(silla_cercana)
+	comedor.add_child(asiento_alejado)
+	var asientos_comedor := NPCScheduleScript._obtener_asientos_junto_a_mesa(comedor)
+	if asientos_comedor.size() != 1 or asientos_comedor[0] != silla_cercana:
+		errores.append("Una comida debe elegir asientos próximos a una mesa y descartar los asientos aislados.")
+	if not NPCScheduleScript._es_actividad_comida("comer") or not NPCScheduleScript._es_actividad_comida("cenar"):
+		errores.append("Las actividades de comida deben activar la selección de comedor.")
+	if NPCScheduleScript._es_actividad_comida("comerciar"):
+		errores.append("Comerciar no debe activar la búsqueda de asientos de comedor.")
+	comedor.free()
+
 
 func _comprobar_cancelacion_acercamiento_sin_contexto(
 	agenda: NPCScheduleSystem,
