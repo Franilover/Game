@@ -10,6 +10,15 @@ class FakeBuildingMapZone:
 		return "panaderia" if Rect2(0.0, 0.0, 1000.0, 500.0).has_point(posicion) else ""
 
 
+class FakeNPCMapSprite:
+	extends Node2D
+
+	var textura_frontal: Texture2D
+
+	func obtener_textura_mapa_frente() -> Texture2D:
+		return textura_frontal
+
+
 func _ready() -> void:
 	var mapa := WorldMapScript.new()
 	var rect_horizontal: Rect2 = mapa.call("_rect_ajustado_a_proporcion", Vector2(50, 50), Vector2(20, 20), 2.0)
@@ -125,6 +134,41 @@ func _ready() -> void:
 		get_tree().quit(1)
 		return
 
+	# El mapa debe pedir la pose frontal estable y no la hoja de caminata
+	# que pueda estar activa en el Sprite2D del NPC.
+	var textura_frente := ImageTexture.create_from_image(Image.create(32, 48, false, Image.FORMAT_RGBA8))
+	var textura_caminata := ImageTexture.create_from_image(Image.create(128, 48, false, Image.FORMAT_RGBA8))
+	var npc_prueba := FakeNPCMapSprite.new()
+	npc_prueba.textura_frontal = textura_frente
+	var sprite_npc := Sprite2D.new()
+	sprite_npc.texture = textura_caminata
+	sprite_npc.hframes = 4
+	npc_prueba.add_child(sprite_npc)
+	add_child(npc_prueba)
+	var textura_mapa_npc: Texture2D = mapa.call("_obtener_textura_mapa_npc", npc_prueba)
+	if textura_mapa_npc != textura_frente:
+		push_error("WorldMapSpriteAspect: FAIL: el mapa utilizó la hoja animada en vez de la pose frontal.")
+		get_tree().quit(1)
+		return
+	var tamano_npc_antes: Vector2 = mapa.call(
+		"_obtener_tamano_marcador_npc",
+		textura_frente,
+		Rect2(Vector2.ZERO, Vector2(400, 200)),
+		Rect2(0, 0, 1000, 500),
+		npc_prueba
+	)
+	var tamano_npc_zoom: Vector2 = mapa.call(
+		"_obtener_tamano_marcador_npc",
+		textura_frente,
+		Rect2(Vector2.ZERO, Vector2(400, 200)),
+		Rect2(250, 125, 500, 250),
+		npc_prueba
+	)
+	if tamano_npc_zoom.y <= tamano_npc_antes.y or not is_equal_approx(tamano_npc_antes.x / tamano_npc_antes.y, 32.0 / 48.0):
+		push_error("WorldMapSpriteAspect: FAIL: el marcador NPC no conserva proporción o no acompaña al zoom.")
+		get_tree().quit(1)
+		return
+
 	# El cursor se transforma a coordenadas del mundo y resuelve el edificio
 	# mediante la huella real del reino, sin mover al jugador.
 	var zona_falsa := FakeBuildingMapZone.new()
@@ -147,6 +191,6 @@ func _ready() -> void:
 		get_tree().quit(1)
 		return
 
-	print("WorldMapSpriteAspect: PASS aspect=true depth=true atlas=true pixel_snap=true zoom_in=true zoom_anchor=true building_hover=true empty_state=true")
+	print("WorldMapSpriteAspect: PASS aspect=true depth=true atlas=true pixel_snap=true zoom_in=true zoom_anchor=true building_hover=true empty_state=true npc_front=true npc_zoom_scale=true")
 	mapa.free()
 	get_tree().quit(0)
