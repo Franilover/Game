@@ -371,6 +371,7 @@ func _dibujar_terreno_tilemaps(mapa_rect: Rect2, limites: Rect2) -> void:
 	# TileMapLayer normales, por lo que podemos leer sus celdas sin duplicar
 	# ni modificar el sistema de terreno del mundo.
 	var capas: Array[Node] = _zona_fija.find_children("*", "TileMapLayer", true, false)
+	_ordenar_capas_terreno_mapa(capas)
 	for nodo_capa: Node in capas:
 		var capa := nodo_capa as TileMapLayer
 		if capa == null or capa.tile_set == null:
@@ -388,7 +389,35 @@ func _dibujar_terreno_tilemaps(mapa_rect: Rect2, limites: Rect2) -> void:
 			var centro_local: Vector2 = _zona_fija.to_local(centro_global)
 			var centro_mapa: Vector2 = _punto_a_mapa(centro_local, mapa_rect, limites)
 			var rect_celda := Rect2(centro_mapa - tamano_mapa * 0.5, tamano_mapa + Vector2(0.35, 0.35))
-			draw_rect(rect_celda, color_terreno, true)
+			_dibujar_celda_terreno_mapa(rect_celda, color_terreno)
+
+
+func _dibujar_celda_terreno_mapa(rect_celda: Rect2, color_terreno: Color) -> void:
+	draw_rect(rect_celda, color_terreno, true)
+	# En niveles de zoom amplios se añade un bisel de un píxel; a escala
+	# pequeña se omite para no convertir el mapa en una cuadrícula ruidosa.
+	if rect_celda.size.x < 6.0 or rect_celda.size.y < 6.0:
+		return
+	var borde_superior := Rect2(rect_celda.position, Vector2(rect_celda.size.x, 0.7))
+	var borde_izquierdo := Rect2(rect_celda.position, Vector2(0.7, rect_celda.size.y))
+	var borde_inferior := Rect2(Vector2(rect_celda.position.x, rect_celda.end.y - 0.7), Vector2(rect_celda.size.x, 0.7))
+	var borde_derecho := Rect2(Vector2(rect_celda.end.x - 0.7, rect_celda.position.y), Vector2(0.7, rect_celda.size.y))
+	draw_rect(borde_superior, color_terreno.lightened(0.10), true)
+	draw_rect(borde_izquierdo, color_terreno.lightened(0.06), true)
+	draw_rect(borde_inferior, color_terreno.darkened(0.12), true)
+	draw_rect(borde_derecho, color_terreno.darkened(0.08), true)
+
+
+func _ordenar_capas_terreno_mapa(capas: Array[Node]) -> void:
+	# Las capas superpuestas se pintan en el mismo orden visual que sus
+	# z_index; así una capa de detalle no queda tapada por una capa base.
+	capas.sort_custom(func(a: Node, b: Node) -> bool:
+		var capa_a := a as TileMapLayer
+		var capa_b := b as TileMapLayer
+		if capa_a.z_index != capa_b.z_index:
+			return capa_a.z_index < capa_b.z_index
+		return capa_a.global_position.y < capa_b.global_position.y
+	)
 
 
 func _obtener_color_capa_terreno(capa: TileMapLayer) -> Color:
