@@ -107,6 +107,11 @@ func _al_mision_rechazada(mision: Dictionary) -> void:
 
 
 func _al_mision_completada(mision: Dictionary) -> void:
+	var personaje_id := str(mision.get(
+		"npc_origen_personaje_game_id",
+		mision.get("personaje_origen_id", "")
+	)).strip_edges()
+	_cerrar_recuerdos_de_progreso(_relationship_system, personaje_id, str(mision.get("id", "")))
 	registrar_resultado(_relationship_system, mision, "mision_completada")
 
 
@@ -165,6 +170,8 @@ func _al_progreso_actualizado(
 		evento = "mision_avance_importante"
 	if evento.is_empty():
 		return
+	if evento == "mision_objetivo_completado":
+		_cerrar_recuerdos_de_progreso(_relationship_system, origen, mision_id, objetivo_id)
 	var nombre_mision := str(mision.get("nombre", "el encargo")).strip_edges()
 	var asunto := ""
 	if evento == "mision_objetivo_completado":
@@ -186,6 +193,43 @@ func _al_progreso_actualizado(
 		"asunto": asunto,
 		"evento_id": "mision:%s:objetivo:%s:%s" % [mision_id, objetivo_id, evento]
 	}, evento)
+
+
+func _cerrar_recuerdos_de_progreso(
+	relaciones: Object,
+	personaje_id: String,
+	mision_id: String,
+	objetivo_id: String = ""
+) -> void:
+	if (
+		not _objeto_valido(relaciones)
+		or not relaciones.has_method("marcar_recuerdo_mencionado")
+		or personaje_id.is_empty()
+		or mision_id.is_empty()
+	):
+		return
+	var recuerdos := _obtener_recuerdos(relaciones, personaje_id)
+	for indice in range(recuerdos.size()):
+		if not recuerdos[indice] is Dictionary:
+			continue
+		var recuerdo := recuerdos[indice] as Dictionary
+		if str(recuerdo.get("tipo", "")) != "evento_social":
+			continue
+		if str(recuerdo.get("evento", "")) not in [
+			"mision_avance_importante",
+			"mision_objetivo_completado"
+		]:
+			continue
+		var contexto_variant: Variant = recuerdo.get("contexto", {})
+		if not contexto_variant is Dictionary:
+			continue
+		var contexto := contexto_variant as Dictionary
+		if str(contexto.get("mision_id", recuerdo.get("mision_id", ""))) != mision_id:
+			continue
+		if not objetivo_id.is_empty() and str(contexto.get("objetivo_id", "")) != objetivo_id:
+			continue
+		var uid := str(recuerdo.get("recuerdo_uid", ""))
+		relaciones.call("marcar_recuerdo_mencionado", personaje_id, indice, uid)
 
 
 func _conectar_senal(nombre: String, callback: Callable) -> void:
