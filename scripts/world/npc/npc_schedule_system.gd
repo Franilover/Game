@@ -2152,6 +2152,13 @@ func _actualizar_rutina_interior(npc: Creature, edificio_id: String, minutos: in
 			var inicio_actividad := int(npc.get_meta("rutina_puesto_interior_inicio_minuto", minutos))
 			var duracion_actividad := int(npc.get_meta("rutina_puesto_interior_duracion_minutos", 15))
 			if not actividad_interior_terminada(inicio_actividad, minutos, duracion_actividad):
+				# La agenda puede cambiar mientras el NPC termina su bloque.
+				# Mantener también la postura de la actividad reservada evita que
+				# la animación represente la tarea siguiente antes de tiempo.
+				npc.set_meta(
+					"postura_npc",
+					obtener_postura_actividad_interior(actividad_paseo, minutos)
+				)
 				return
 			# Si una receta canónica declara esta estación y actividad, confirmar
 			# el resultado en las existencias del edificio antes de liberar el puesto.
@@ -2327,6 +2334,18 @@ func _actualizar_rutina_interior(npc: Creature, edificio_id: String, minutos: in
 	npc.set_meta("rutina_en_transito", true)
 
 
+## Mientras un puesto sigue ocupado, la animación representa la actividad
+## reservada aunque la agenda ya haya seleccionado la siguiente.
+static func resolver_actividad_animacion_interior(
+	actividad_actual: String,
+	actividad_reservada: String,
+	puesto_en_uso: bool
+) -> String:
+	if puesto_en_uso and not actividad_reservada.strip_edges().is_empty():
+		return actividad_reservada.strip_edges().to_lower()
+	return actividad_actual.strip_edges().to_lower()
+
+
 ## Recupera la actividad reservada antes de completar su producción.
 ## Si la metadata se perdió durante una restauración, usa la actividad vigente.
 static func resolver_actividad_paseo_interior(actividad_guardada: String, actividad_programada: String) -> String:
@@ -2371,6 +2390,11 @@ func _actualizar_animacion_actividad_interior(npc: Creature) -> void:
 		_detener_animacion_actividad_interior(npc)
 		return
 	var actividad := str(npc.get_meta("actividad_actual", npc.datos.get("actividad_actual", ""))).to_lower()
+	if npc.get_meta("rutina_puesto_interior_en_uso", false) == true:
+		actividad = resolver_actividad_paseo_interior(
+			str(npc.get_meta("rutina_paseo_interior_actividad", "")),
+			actividad
+		)
 	var postura_actual := str(npc.get_meta("postura_npc", ""))
 	var clave_animacion := actividad + "|" + postura_actual
 	if (npc.get_meta("animacion_actividad_interior_activa", false) == true):
