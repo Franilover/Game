@@ -400,6 +400,33 @@ static func obtener_satisfaccion_necesidades(necesidades: Dictionary) -> Diction
 
 ## Sólo reconsidera ocio cuando una necesidad ya es urgente y la actividad
 ## actual apenas contribuye a aliviarla. Evita cambios por pequeñas oscilaciones.
+## Reutiliza la decisión guardada salvo que haya cambiado el tramo o exista
+## una reconsideración explícita por necesidades urgentes.
+static func debe_reutilizar_decision_ocio(
+	clave_coincide: bool,
+	decision_valida: bool,
+	reconsideracion_pendiente: bool
+) -> bool:
+	return clave_coincide and decision_valida and not reconsideracion_pendiente
+
+
+## Sólo se aprende de una actividad cuando el NPC llegó al destino y permaneció
+## allí el tiempo mínimo para tener una experiencia atribuible a esa actividad.
+static func puede_aprender_experiencia_actividad(
+	ubicacion_esperada: String,
+	ubicacion_real: String,
+	duracion_segundos: float,
+	duracion_minima: float = 20.0
+) -> bool:
+	var esperada := ubicacion_esperada.strip_edges().to_lower()
+	var real := ubicacion_real.strip_edges().to_lower()
+	return (
+		not esperada.is_empty()
+		and esperada == real
+		and duracion_segundos >= maxf(duracion_minima, 0.0)
+	)
+
+
 static func necesita_reconsiderar_ocio(
 	necesidades_actuales: Dictionary,
 	necesidades_actividad: Dictionary,
