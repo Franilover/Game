@@ -1768,7 +1768,7 @@ func _ejecutar_accion_dialogo(indice_accion: int = 0) -> void:
 
 	if _action_handler == null:
 		_action_handler = DIALOGUE_ACTION_HANDLER_SCRIPT.new() 
-	var resultado := _action_handler.ejecutar(
+	var resultado: Dictionary = _action_handler.ejecutar(
 		_acciones[indice_accion],
 		_fuente,
 		player,
@@ -3634,7 +3634,7 @@ func _seleccionar_item_interaccion(indice: int, item_id_esperado: String, modo: 
 	if modo == "regalo":
 		if _item_interaction_service == null:
 			_item_interaction_service = DIALOGUE_ITEM_INTERACTION_SERVICE_SCRIPT.new() 
-		var resultado_regalo := _item_interaction_service.entregar_regalo(
+		var resultado_regalo: Dictionary = _item_interaction_service.entregar_regalo(
 			_inventario,
 			relationship_system,
 			indice,
@@ -3691,11 +3691,11 @@ func _crear_reaccion_regalo(nombre_item: String, datos_regalo: Dictionary, perso
 func _crear_respuesta_pregunta_item(objeto: Dictionary, personaje_id: String, item_id: String) -> String:
 	if _research_memory_store == null:
 		_research_memory_store = DIALOGUE_RESEARCH_MEMORY_STORE_SCRIPT.new() 
-	var consulta_previa := _research_memory_store.obtener_consulta(GameState, personaje_id, item_id)
+	var consulta_previa: Dictionary = _research_memory_store.obtener_consulta(GameState, personaje_id, item_id)
 	var respuesta_previa := str(consulta_previa.get("respuesta", "")).strip_edges()
 	if _item_knowledge_resolver == null:
 		_item_knowledge_resolver = DIALOGUE_ITEM_KNOWLEDGE_RESOLVER_SCRIPT.new() 
-	var respuesta := _item_knowledge_resolver.crear_respuesta_pregunta_item(
+	var respuesta: String = _item_knowledge_resolver.crear_respuesta_pregunta_item(
 		objeto, personaje_id, _nombre_social_actual(), respuesta_previa
 	)
 	if respuesta_previa.is_empty():
