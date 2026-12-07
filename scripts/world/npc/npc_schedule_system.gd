@@ -446,9 +446,21 @@ func reanudar_npc_por_dialogo(npc: Creature) -> void:
 	if not is_instance_valid(npc) or not npc.get_meta("dialogo_rutina_pausada", false):
 		return
 	var tiempo := _obtener_tiempo_actual()
-	var minuto_actual := clampi(int(floor(float(tiempo.get("hora_del_dia", 0.0)) * 60.0)), 0, 1439)
-	var minuto_pausa := int(npc.get_meta("dialogo_rutina_pausa_minuto", minuto_actual))
-	var transcurrido := NPC_SCHEDULE_RULES.calcular_minutos_pausa(minuto_pausa, minuto_actual)
+	var minuto_pausa := int(npc.get_meta("dialogo_rutina_pausa_minuto", 0))
+	# Si el reloj se retiró durante el diálogo (por ejemplo, al cambiar de zona),
+	# no asumir medianoche: eso desplazaría hasta casi un día los anclajes de
+	# ocio y de trabajo. Sin hora fiable, la pausa no consume tiempo de rutina.
+	var tiene_hora_mundo := tiempo.has("hora_del_dia")
+	var minuto_actual := (
+		clampi(int(floor(float(tiempo.get("hora_del_dia", 0.0)) * 60.0)), 0, 1439)
+		if tiene_hora_mundo
+		else minuto_pausa
+	)
+	var transcurrido := (
+		NPC_SCHEDULE_RULES.calcular_minutos_pausa(minuto_pausa, minuto_actual)
+		if tiene_hora_mundo
+		else 0
+	)
 	# La conversación pausa también el bloque de ocio autónomo. Sin desplazar
 	# estos anclajes, al despedirse el NPC podría considerar terminada su tarea
 	# sólo por el tiempo que pasó hablando con el jugador.
