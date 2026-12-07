@@ -1450,7 +1450,7 @@ func _actualizar_huecos_manos(_mano: String, _slot_index: int, _datos: Dictionar
 
 
 func _actualizar_opciones_selector_mano() -> void:
-	if not esta_selector_mano_abierto() or not is_instance_valid(_inventory_ref):
+	if _hand_selector_activo.is_empty() or not is_instance_valid(_hand_selector) or not is_instance_valid(_inventory_ref):
 		return
 	var mano := _hand_selector_activo
 	for i in range(mini(6, _hand_selector_buttons.size())):
