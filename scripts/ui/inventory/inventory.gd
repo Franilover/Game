@@ -877,7 +877,7 @@ func _crear_slots() -> void:
 		marco_grupo.flat = false
 		marco_grupo.focus_mode = Control.FOCUS_NONE
 		marco_grupo.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		marco_grupo.custom_minimum_size = Vector2(140.0, 120.0)
+		marco_grupo.custom_minimum_size = Vector2(136.0, 120.0)
 		marco_grupo.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		marco_grupo.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 		marco_grupo.add_theme_stylebox_override("normal", PIXEL_UI_THEME.button_surface_style())

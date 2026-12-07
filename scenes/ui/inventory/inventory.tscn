@@ -179,7 +179,7 @@ mouse_filter = 2
 [node name="InventoryContent" type="HBoxContainer" parent="Window/Margin/Column/Tabs/Inventario" unique_id=601240012]
 layout_mode = 2
 size_flags_vertical = 3
-theme_override_constants/separation = 8
+theme_override_constants/separation = 4
 
 [node name="LeftPanel" type="VBoxContainer" parent="Window/Margin/Column/Tabs/Inventario/InventoryContent" unique_id=261778966]
 layout_mode = 2
@@ -199,7 +199,7 @@ layout_mode = 2
 size_flags_horizontal = 3
 size_flags_vertical = 0
 columns = 3
-theme_override_constants/h_separation = 8
+theme_override_constants/h_separation = 4
 theme_override_constants/v_separation = 8
 
 [node name="DetailBlock" type="PanelContainer" parent="Window/Margin/Column/Tabs/Inventario/InventoryContent/LeftPanel"]
@@ -337,7 +337,7 @@ disabled = true
 visible = false
 
 [node name="RightPanel" type="VBoxContainer" parent="Window/Margin/Column/Tabs/Inventario/InventoryContent" unique_id=1747754025]
-custom_minimum_size = Vector2(174, 0)
+custom_minimum_size = Vector2(178, 0)
 layout_mode = 2
 size_flags_vertical = 3
 theme_override_constants/separation = 5

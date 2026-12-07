@@ -64,6 +64,22 @@ func _run() -> void:
 		get_tree().quit(1)
 		return
 
+	# Los tres grupos deben caber en el panel izquierdo sin recortar ranuras.
+	for grupo in inventory.grid.get_children():
+		if not grupo is Button or (grupo as Button).custom_minimum_size.x < 136.0:
+			push_error("InventoryOverflowUI: un grupo no conserva el ancho mínimo de sus seis ranuras.")
+			get_tree().quit(1)
+			return
+	if inventory.slot_nodes.is_empty() or inventory.slot_nodes[0].custom_minimum_size.x != 40.0:
+		push_error("InventoryOverflowUI: el ajuste de distribución redujo el tamaño de las ranuras.")
+		get_tree().quit(1)
+		return
+	var panel_derecho := inventory.get_node("Window/Margin/Column/Tabs/Inventario/InventoryContent/RightPanel") as Control
+	if panel_derecho.custom_minimum_size.x < 178.0:
+		push_error("InventoryOverflowUI: el panel de equipamiento no reserva el ancho de su contenido.")
+		get_tree().quit(1)
+		return
+
 	for indice in range(30):
 		var slot := inventory.slot_nodes[indice]
 		if int(slot.get_meta("inventory_index", -1)) != indice:
