@@ -3408,6 +3408,12 @@ func _registrar_dinamica_social_conversacion() -> void:
 				{"conversacion": str(_conversacion_activa.get("clave", ""))}
 			)
 
+	# Una conversación cotidiana puede transmitir un único dato público
+	# si el tema tratado coincide exactamente. Las transmisiones declaradas
+	# por el contenido mantienen prioridad y evitan una segunda propagación.
+	if transmisiones_variant is not Array or (transmisiones_variant as Array).is_empty():
+		_registrar_transmision_contextual_conversacion(id_a, id_b)
+
 	# RelationshipSystem escribe directamente en GameState. Sincronizamos
 	# estas dos ramas antes de que el progreso de la escena vuelva a guardarse,
 	# para no sobrescribir los conocimientos y vínculos recién registrados.
@@ -3418,6 +3424,37 @@ func _registrar_dinamica_social_conversacion() -> void:
 			for clave_social in ["_relaciones_npc", "_conocimientos_npc"]:
 				if guardado.has(clave_social):
 					_progreso_parejas[clave_social] = guardado[clave_social].duplicate(true)
+
+
+func _registrar_transmision_contextual_conversacion(id_a: String, id_b: String) -> void:
+	if (
+		not is_instance_valid(_relationship_system)
+		or not _relationship_system.has_method("transmitir_conocimiento_contextual_npc")
+	):
+		return
+	var tema := obtener_tema_memoria_conversacional(_conversacion_activa).strip_edges()
+	if tema.is_empty():
+		return
+	var origen := id_a
+	var destino := id_b
+	# Alterna la dirección según la etapa para que una pareja no tenga siempre
+	# al mismo NPC como fuente. Sólo se transmite un dato por conversación.
+	if posmod(int(_conversacion_activa.get("_etapa_progreso", 0)), 2) == 1:
+		origen = id_b
+		destino = id_a
+	var contexto := {
+		"origen": "conversacion_npc",
+		"tema": tema,
+		"conversacion": str(_conversacion_activa.get("clave", "")),
+		"etapa": int(_conversacion_activa.get("_etapa_progreso", 0)) + 1
+	}
+	_relationship_system.call(
+		"transmitir_conocimiento_contextual_npc",
+		origen,
+		destino,
+		tema,
+		contexto
+	)
 
 
 func _registrar_reunion_castillo_completada() -> void:
