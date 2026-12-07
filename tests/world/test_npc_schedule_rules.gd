@@ -89,6 +89,12 @@ func _comprobar_preferencias_mueble_estacion(errores: Array[String]) -> void:
 	var lectura := Rules.obtener_preferencias_mueble_actividad("leer_apuntes")
 	if lectura.is_empty() or lectura[0] != "mesa":
 		errores.append("La lectura debe conservar la prioridad de mesas.")
+	var fogon_hogar := Rules.obtener_preferencias_mueble_hogar("preparar_comida")
+	if fogon_hogar.is_empty() or fogon_hogar[0] != "fogon":
+		errores.append("La preparación de comida en una vivienda debe usar su fogón, no un horno de producción.")
+	var armario_hogar := Rules.obtener_preferencias_mueble_hogar("ordenar_sus_espacios")
+	if armario_hogar.is_empty() or armario_hogar[0] != "armario":
+		errores.append("Ordenar una vivienda debe priorizar el armario doméstico.")
 
 
 func _comprobar_hora(valor: Variant, esperado: int, errores: Array[String]) -> void:
