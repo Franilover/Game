@@ -3050,6 +3050,30 @@ static func filtrar_opciones_ocio_validas(opciones: Array) -> Array:
 	return validas
 
 
+## Descarta ocio que no cabe en el tiempo libre restante. La duración se
+## resuelve con la misma tabla que usan las tareas interiores, evitando que
+## el NPC empiece un bloque largo justo antes de su siguiente obligación.
+func _filtrar_opciones_por_tiempo_disponible(
+	npc: Creature,
+	opciones: Array,
+	minutos_disponibles: int
+) -> Array:
+	var compatibles: Array = []
+	for opcion_variant in opciones:
+		if not opcion_variant is Dictionary:
+			continue
+		var opcion: Dictionary = opcion_variant
+		var actividad := str(opcion.get("id", "")).strip_edges().to_lower()
+		var ubicacion := str(opcion.get("ubicacion_clave", "plaza")).strip_edges().to_lower()
+		var duracion := int(opcion.get(
+			"duracion_minutos",
+			obtener_duracion_actividad_interior(actividad, es_ubicacion_hogar(ubicacion))
+		))
+		if NPC_SCHEDULE_RULES.actividad_cabe_en_intervalo(duracion, minutos_disponibles):
+			compatibles.append(opcion)
+	return compatibles
+
+
 ## Además de validar el catálogo, comprueba que el destino sea alcanzable
 ## desde la posición actual cuando la malla de navegación ya está preparada.
 func _filtrar_opciones_ocio_alcanzables(npc: Creature, opciones: Array) -> Array:
@@ -3173,6 +3197,10 @@ func _aplicar_variacion_tiempo_libre(
 		npc,
 		(actividades_por_personaje.get("opciones", []) as Array)
 	)
+	if es_intervalo_libre:
+		opciones = _filtrar_opciones_por_tiempo_disponible(
+			npc, opciones, minutos_hasta_compromiso
+		)
 	if opciones.is_empty():
 		if (
 			bool(npc.get_meta("npc_mind_reconsideracion_pendiente", false))
