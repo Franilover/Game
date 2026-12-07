@@ -1700,7 +1700,10 @@ func _actualizar_boton_accion() -> void:
 	action_button.text = str(accion.get("texto", "Aceptar"))
 	action_button.visible = true
 	if cancel_button != null:
-		cancel_button.visible = false
+		var tiene_segunda_opcion := _acciones.size() > 1
+		cancel_button.visible = tiene_segunda_opcion
+		if tiene_segunda_opcion:
+			cancel_button.text = str(_acciones[1].get("texto", "Cancelar"))
 
 
 func _mostrar_cierre_dialogo() -> void:
@@ -1728,19 +1731,19 @@ func _obtener_tiempo_lectura_cierre() -> float:
 	return clampf(duracion, TIEMPO_LECTURA_CIERRE_MINIMO, TIEMPO_LECTURA_CIERRE_MAXIMO)
 
 
-func _ejecutar_accion_dialogo() -> void:
+func _ejecutar_accion_dialogo(indice_accion: int = 0) -> void:
 	if _sesion_actual != null and _sesion_actual.esta_pausada():
 		return
 	if _sesion_actual != null and _sesion_actual.esta_activa():
 		_sesion_actual.establecer_etapa(DialogueSession.Etapa.ACCION_PENDIENTE)
-	if _acciones.is_empty():
+	if indice_accion < 0 or indice_accion >= _acciones.size():
 		cerrar()
 		return
 
 	if _action_handler == null:
 		_action_handler = DIALOGUE_ACTION_HANDLER_SCRIPT.new() as DialogueActionHandler
 	var resultado := _action_handler.ejecutar(
-		_acciones[0],
+		_acciones[indice_accion],
 		_fuente,
 		player,
 		relationship_system,
@@ -2294,11 +2297,18 @@ func _crear_opcion_ayuda_social() -> Dictionary:
 	var mision_disponible := _obtener_mision_disponible_para_npc()
 	if not mision_disponible.is_empty():
 		opcion["respuesta"] = "Sí, todavía tengo ese encargo pendiente. Si sigues dispuesto a ayudarme, puedo explicártelo otra vez. " + str(mision_disponible.get("descripcion", ""))
-		opcion["acciones"] = [{
-			"tipo": "aceptar_mision",
-			"mision_clave": str(mision_disponible.get("clave", "")),
-			"texto": "Aceptar el encargo"
-		}]
+		opcion["acciones"] = [
+			{
+				"tipo": "aceptar_mision",
+				"mision_clave": str(mision_disponible.get("clave", "")),
+				"texto": "Aceptar el encargo"
+			},
+			{
+				"tipo": "rechazar_mision",
+				"mision_clave": str(mision_disponible.get("clave", "")),
+				"texto": "No aceptar"
+			}
+		]
 	else:
 		var mision_rechazada := _obtener_mision_rechazada_para_npc()
 		if not mision_rechazada.is_empty():
@@ -3879,7 +3889,7 @@ func _crear_interfaz() -> void:
 	cancel_button.visible = false
 	cancel_button.custom_minimum_size = Vector2(120, 34)
 	cancel_button.add_theme_font_size_override("font_size", 11)
-	cancel_button.pressed.connect(cerrar)
+	cancel_button.pressed.connect(_ejecutar_accion_dialogo.bind(1))
 	_botones_accion.add_child(cancel_button)
 
 	_respuestas_container = GridContainer.new()
