@@ -42,6 +42,10 @@ func _run() -> void:
 		errores.append("Una tarea doméstica debe durar lo suficiente para que el NPC no cambie de actividad constantemente.")
 	if NPCScheduleScript.obtener_duracion_actividad_interior("leer") != 18:
 		errores.append("La lectura en un edificio público debe conservar su duración normal.")
+	if NPCScheduleScript.minutos_entre_instantes_dia(1190, 1210) != 20:
+		errores.append("La pausa de una conversación debe contabilizar correctamente los minutos transcurridos.")
+	if NPCScheduleScript.minutos_entre_instantes_dia(1435, 5) != 10:
+		errores.append("La pausa de una conversación debe funcionar al cruzar la medianoche.")
 	var puesto_hogar_manana := NPCScheduleScript.obtener_indice_puesto_interior("mara", "vivienda_oeste_01", "ordenar_sus_espacios", 600, 4)
 	var puesto_hogar_tarde := NPCScheduleScript.obtener_indice_puesto_interior("mara", "vivienda_oeste_01", "ordenar_sus_espacios", 900, 4)
 	if puesto_hogar_manana != puesto_hogar_tarde:
