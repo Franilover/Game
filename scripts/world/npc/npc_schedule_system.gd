@@ -4387,9 +4387,13 @@ func _cancelar_objetivo_social_npc(npc: Creature, mind: Node, personaje_id: Stri
 		mind.call("completar_objetivo", personaje_id, str(objetivo.get("id", "")), false)
 	npc.remove_meta("npc_objetivo_social")
 	npc.remove_meta("npc_objetivo_social_tiempo")
+	npc.remove_meta("npc_objetivo_social_espera")
 	npc.remove_meta("npc_objetivo_social_en_curso")
 	npc.remove_meta("npc_objetivo_social_ultima_posicion")
 	npc.remove_meta("npc_objetivo_social_ultimo_progreso_ms")
+	# Una nueva iniciativa debe comenzar con su propio presupuesto de reintentos;
+	# no heredar fallos ni temporizadores del objetivo que acaba de cancelarse.
+	_limpiar_reintento_objetivo_social(npc)
 	npc.set_meta("rutina_en_transito", false)
 	npc.set_meta("rutina_firma", "")
 
