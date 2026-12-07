@@ -15,6 +15,9 @@ class MockRelationships:
 	func obtener_relacion(_personaje_id: String) -> Dictionary:
 		return {"amistad": 50.0, "confianza": 40.0, "respeto": 30.0, "afecto": 20.0}
 
+	func obtener_contexto_temporal() -> Dictionary:
+		return {"calendario_cargado": true}
+
 	func variante_dialogo_ya_mostrada(_personaje_id: String, _clave: String, _ciclo: String) -> bool:
 		return false
 
