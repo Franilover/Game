@@ -3105,10 +3105,17 @@ func _aplicar_variacion_tiempo_libre(
 			)
 			var resultado := 0.0
 			# No aprender de una ruta fallida ni de una parada demasiado breve.
-			if experiencia_actividad_valida and not actividad_anterior.is_empty() and not necesidad_anterior.is_empty():
+			if experiencia_actividad_valida and not actividad_anterior.is_empty():
 				var necesidades_actuales: Dictionary = mind.call("obtener_necesidades", personaje_id)
-				var presion_final := float(necesidades_actuales.get(necesidad_anterior, presion_inicial))
-				resultado = clampf((presion_inicial - presion_final) / 25.0, -1.0, 1.0)
+				var necesidades_inicio: Dictionary = npc.get_meta("npc_mind_necesidades_inicio_actividad", {})
+				var necesidades_pesos: Dictionary = npc.get_meta("npc_mind_necesidades_actividad", {})
+				if not necesidades_inicio.is_empty() and not necesidades_pesos.is_empty():
+					resultado = NPC_SCHEDULE_RULES.calcular_resultado_experiencia_actividad(
+						necesidades_inicio, necesidades_actuales, necesidades_pesos
+					)
+				elif not necesidad_anterior.is_empty():
+					var presion_final := float(necesidades_actuales.get(necesidad_anterior, presion_inicial))
+					resultado = clampf((presion_inicial - presion_final) / 25.0, -1.0, 1.0)
 				mind.call("registrar_resultado_actividad", personaje_id, actividad_anterior, resultado, str(npc.get_meta("npc_mind_contexto_habito", "general")), clave_dia)
 			if (
 				not ubicacion_anterior.is_empty()
@@ -3175,6 +3182,7 @@ func _aplicar_variacion_tiempo_libre(
 	if is_instance_valid(mind_actual) and mind_actual.has_method("obtener_necesidades"):
 		var necesidades_inicio: Dictionary = mind_actual.call("obtener_necesidades", personaje_id)
 		npc.set_meta("npc_mind_necesidad_inicio", float(necesidades_inicio.get(necesidad_principal, 0.0)))
+		npc.set_meta("npc_mind_necesidades_inicio_actividad", necesidades_inicio.duplicate(true))
 	npc.set_meta("npc_mind_rutina_decidida", resultado.duplicate(true))
 	return resultado
 
