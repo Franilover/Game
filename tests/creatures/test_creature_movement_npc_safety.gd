@@ -130,6 +130,7 @@ func _run() -> void:
 				npc_fila.set_meta("rutina_destino_global", Vector2(200.0, 0.0))
 				npc_fila.set_meta("rutina_ultimo_progreso_ms", Time.get_ticks_msec())
 			npc_a.set_meta("rutina_ultimo_progreso_ms", Time.get_ticks_msec() - 5000)
+			print("NPC queue debug: leader_valid=", movimiento_b._npc_lider_puerta_bloqueado(npc_a), " last=", npc_a.get_meta("rutina_ultimo_progreso_ms", -1), " now=", Time.get_ticks_msec(), " transit=", npc_a.get_meta("rutina_en_transito", false), " visible=", npc_a.visible)
 			var rumbo_segundo := movimiento_b._direccion_evitar_superposicion_npcs(Vector2.RIGHT)
 			var rumbo_tercero := movimiento_c._direccion_evitar_superposicion_npcs(Vector2.RIGHT)
 			var rumbo_lider := movimiento._direccion_evitar_superposicion_npcs(Vector2.RIGHT)
@@ -141,6 +142,7 @@ func _run() -> void:
 				errores.append("El líder bloqueado no cedió ante la prioridad temporal.")
 			npc_c.remove_from_group("torres_game_npc")
 			npc_c.queue_free()
+			await get_tree().process_frame
 
 	# Un NPC atascado conserva un desvío estable; no cambia de lado
 	# repetidamente, lo que antes hacía vibrar el sprite sin avanzar.
