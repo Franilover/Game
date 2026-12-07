@@ -585,10 +585,8 @@ func obtener_recuerdo_pendiente_mision(personaje_id: String, mision_id: String) 
 		if bool(recuerdo.get("mencionado_en_dialogo", false)):
 			continue
 		if str(recuerdo.get("evento", "")) not in [
-			"mision_aceptada",
 			"mision_avance_importante",
-			"mision_objetivo_completado",
-			"mision_completada"
+			"mision_objetivo_completado"
 		]:
 			continue
 		var contexto_variant: Variant = recuerdo.get("contexto", {})
