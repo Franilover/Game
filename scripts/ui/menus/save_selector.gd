@@ -249,7 +249,7 @@ func _mostrar_transicion_partida() -> void:
 	overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	overlay.color = Color.TRANSPARENT
 	overlay.mouse_filter = Control.MOUSE_FILTER_STOP
-	overlay.z_index = 5000
+	overlay.z_index = 4096
 	add_child(overlay)
 	var fondo := TextureRect.new()
 	fondo.name = "LoadingBackground"
