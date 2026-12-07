@@ -485,12 +485,23 @@ func obtener_id_edificio_mapa_en_posicion(posicion_local: Vector2) -> String:
 			var sprite := nodo as Sprite2D
 			if sprite == null or sprite.texture == null or not sprite.is_visible_in_tree():
 				continue
-			# El hitbox usa la misma huella centrada y escalada que se dibuja
-			# en el mapa, no el rect local del Sprite2D (que puede tener offset).
-			var centro := to_local(sprite.global_position)
-			var escala := sprite.global_scale.abs()
-			var tamano := sprite.texture.get_size() * escala
-			var huella := Rect2(centro - tamano * 0.5, tamano)
+			# Sprite2D.get_rect() incorpora centered, offset y frame actual.
+			# Transformar sus cuatro esquinas reproduce la huella visible real,
+			# incluso si el sprite tiene padres escalados o rotados.
+			var rect_sprite := sprite.get_rect()
+			var esquinas := [
+				rect_sprite.position,
+				Vector2(rect_sprite.end.x, rect_sprite.position.y),
+				rect_sprite.end,
+				Vector2(rect_sprite.position.x, rect_sprite.end.y)
+			]
+			var huella := Rect2()
+			for indice in range(esquinas.size()):
+				var punto_reino := to_local(sprite.to_global(esquinas[indice]))
+				if indice == 0:
+					huella = Rect2(punto_reino, Vector2.ZERO)
+				else:
+					huella = huella.expand(punto_reino)
 			if huella.has_point(posicion_local):
 				return str(entrada.get("id", ""))
 	return ""
