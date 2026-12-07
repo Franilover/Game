@@ -1109,28 +1109,11 @@ func _procesar_receta_herbolario(receta: Dictionary) -> void:
 		return
 	objeto_resultado["cantidad"] = output_cantidad
 	objeto_resultado["max_stack"] = maxi(1, int(objeto_resultado.get("max_stack", 1)))
-	if not _inventario.agregar_objeto_desde_ui(objeto_resultado):
-		_mostrar_estado("No hay espacio para el producto. No se consumieron materiales.")
+	# Ingredientes y resultado se confirman en una sola operación.
+	# Si falta stock o espacio, el runtime descarta la propuesta completa.
+	if not _inventario.fabricar_desde_ui(ingredientes_variant as Array, objeto_resultado):
+		_mostrar_estado("No se pudo completar: revisa materiales y espacio. No se modificó el inventario.")
 		return
-	for ingrediente_variant in ingredientes_variant as Array:
-		var ingrediente := ingrediente_variant as Dictionary
-		var item_id := str(ingrediente.get("item_id", ""))
-		var restante := maxi(1, int(ingrediente.get("cantidad", 1)))
-		for indice in range(_inventario.runtime.state.items.size()):
-			if restante <= 0:
-				break
-			var objeto: Dictionary = _inventario.runtime.state.items[indice]
-			if objeto.is_empty() or str(objeto.get("item_id", objeto.get("id", ""))) != item_id:
-				continue
-			var disponible := maxi(1, int(objeto.get("cantidad", 1)))
-			var retirar := mini(restante, disponible)
-			if _inventario.quitar_cantidad_desde_ui(indice, retirar):
-				restante -= retirar
-		if restante > 0:
-			push_error("Herbolario: no se pudieron consumir todos los ingredientes de una receta validada.")
-			_mostrar_estado("No se pudo completar el procesamiento. Revisa el inventario.")
-			_actualizar()
-			return
 	GameState.call_deferred("_ejecutar_guardado_rapido")
 	var nombre_producto := str(objeto_resultado.get("nombre", "producto"))
 	_mostrar_estado("Procesaste la muestra y obtuviste: " + nombre_producto + ".")
@@ -1772,6 +1755,8 @@ func _contar_item(item_id: String) -> int:
 		if not objeto_variant is Dictionary:
 			continue
 		var objeto := objeto_variant as Dictionary
+		if bool(objeto.get("es_ejemplar", false)) or not str(objeto.get("ejemplar_id", "")).strip_edges().is_empty():
+			continue
 		if str(objeto.get("item_id", objeto.get("id", ""))) == item_id:
 			total += int(objeto.get("cantidad", 1))
 	return total
@@ -1785,7 +1770,9 @@ func _consumir_item_total(item_id: String, cantidad: int) -> bool:
 		if restante <= 0:
 			break
 		var objeto: Dictionary = _inventario.runtime.state.items[indice]
-		if str(objeto.get("item_id", objeto.get("id", ""))) != item_id or objeto.is_empty():
+		if objeto.is_empty() or bool(objeto.get("es_ejemplar", false)) or not str(objeto.get("ejemplar_id", "")).strip_edges().is_empty():
+			continue
+		if str(objeto.get("item_id", objeto.get("id", ""))) != item_id:
 			continue
 		var disponible := maxi(1, int(objeto.get("cantidad", 1)))
 		var retirar := mini(restante, disponible)
