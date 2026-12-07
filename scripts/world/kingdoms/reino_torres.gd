@@ -537,9 +537,9 @@ func obtener_info_edificio_mapa(entrada_id: String) -> Dictionary:
 	for npc in get_tree().get_nodes_in_group("torres_game_npc"):
 		if not is_instance_valid(npc) or not npc is Creature or not npc.is_alive:
 			continue
-		var nombre := npc.get_nombre_visual().strip_edges()
+		var nombre: String = str(npc.get_nombre_visual()).strip_edges()
 		if nombre.is_empty():
-			nombre = npc.name
+			nombre = str(npc.name)
 		var datos: Dictionary = npc.datos if npc.datos is Dictionary else {}
 		var hogar := str(datos.get("hogar_clave", "")).strip_edges().to_lower()
 		if es_vivienda and hogar == ubicacion:
@@ -577,7 +577,7 @@ func obtener_info_edificio_mapa(entrada_id: String) -> Dictionary:
 						resumen_turnos[nombre].append(turno)
 
 		var esta_dentro := (
-			bool(npc.get_meta("rutina_en_edificio", false))
+			npc.get_meta("rutina_en_edificio", false) == true
 			and str(npc.get_meta("rutina_edificio_id", "")) == entrada_id
 		)
 		if esta_dentro:
