@@ -435,6 +435,7 @@ func abrir(datos: Dictionary, fuente: Creature = null, iniciativa_directa: bool 
 	_recuerdo_pendiente_mostrar.clear()
 	_usa_menu_social = false
 	_personaje_recuerdo_pendiente = ""
+	_indice_recuerdo_pendiente_linea = 0
 	_variante_pendiente_mostrar.clear()
 	_personaje_variante_pendiente = ""
 	_ciclo_variante_pendiente = ""
@@ -752,8 +753,8 @@ func _avanzar() -> void:
 	_mostrar_linea_actual()
 
 
-## Consume el recuerdo sólo cuando el jugador ha podido ver la primera línea completa.
-## Cerrar el diálogo durante el texto progresivo no lo marca como mencionado.
+## Consume el recuerdo sólo cuando el jugador ha podido leer la línea que lo contiene.
+## Cerrar el diálogo antes de verla no lo marca como mencionado.
 func _marcar_recuerdo_pendiente_mostrado() -> void:
 	if _recuerdo_pendiente_mostrar.is_empty() or relationship_system == null:
 		return
