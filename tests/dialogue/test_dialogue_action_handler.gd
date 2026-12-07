@@ -36,9 +36,14 @@ class FakeRelationships:
 class FakeMissions:
 	extends RefCounted
 	var aceptada: String = ""
+	var rechazada: String = ""
 
 	func aceptar_mision(clave: String, personaje_id: String) -> bool:
 		aceptada = clave
+		return clave == "entregar_herramientas" and personaje_id == "npc_bruna"
+
+	func rechazar_mision(clave: String, personaje_id: String) -> bool:
+		rechazada = clave
 		return clave == "entregar_herramientas" and personaje_id == "npc_bruna"
 
 	func buscar_mision_por_clave(clave: String) -> Dictionary:
@@ -85,6 +90,20 @@ func _ready() -> void:
 		or str(mision.get("notificacion", "")) != "Misión aceptada: Herramientas para Bruna"
 	):
 		errores.append("La aceptación debe devolver el nombre de la misión para notificar.")
+
+	var rechazo := handler.ejecutar(
+		{"tipo": "rechazar_mision", "mision_clave": "entregar_herramientas"},
+		fuente,
+		jugador,
+		relaciones,
+		misiones
+	)
+	if (
+		not bool(rechazo.get("exito", false))
+		or misiones.rechazada != "entregar_herramientas"
+		or str(rechazo.get("notificacion", "")) != "Has rechazado el encargo: Herramientas para Bruna"
+	):
+		errores.append("El rechazo explícito debe registrarse y notificar el encargo correcto.")
 
 	var seguimiento := handler.ejecutar(
 		{"tipo": "seguir_jugador"},
