@@ -3116,6 +3116,7 @@ func _aplicar_variacion_tiempo_libre(
 	npc.set_meta("npc_mind_contexto_habito", contexto_habito)
 	npc.set_meta("npc_mind_ubicacion", ubicacion_elegida)
 	var necesidades_actividad: Dictionary = elegida.get("necesidades", {})
+	npc.set_meta("npc_mind_necesidades_actividad", necesidades_actividad.duplicate(true))
 	var necesidad_principal := ""
 	var mayor_peso := -1.0
 	for necesidad_variant in necesidades_actividad:
@@ -3306,6 +3307,16 @@ func _actualizar_mente_npc(npc: Creature, minutos: int, tiempo: Dictionary) -> v
 	var minutos_a_procesar := mini(delta_minutos, MAX_MINUTOS_MENTE_POR_TICK)
 	var actividad := str(npc.get_meta("actividad_actual", npc.datos.get("actividad_actual", ""))).strip_edges().to_lower()
 	var satisfacciones := _obtener_satisfaccion_actividad(actividad)
+	# Si la actividad procede de una decisión autónoma, usa las necesidades
+	# que motivaron esa elección. No inferirlas sólo por el nombre de la tarea.
+	var actividad_decidida := str(npc.get_meta("npc_mind_actividad", "")).strip_edges().to_lower()
+	var necesidades_decididas: Variant = npc.get_meta("npc_mind_necesidades_actividad", {})
+	if actividad_decidida == actividad and necesidades_decididas is Dictionary:
+		satisfacciones = NPC_SCHEDULE_RULES.obtener_satisfaccion_necesidades(
+			necesidades_decididas as Dictionary
+		)
+	elif not actividad_decidida.is_empty():
+		npc.remove_meta("npc_mind_necesidades_actividad")
 	mind.call("procesar_intervalo", personaje_id, float(minutos_a_procesar) / 60.0, satisfacciones)
 	npc.set_meta("npc_mind_minuto_absoluto_procesado", minuto_procesado + minutos_a_procesar)
 
