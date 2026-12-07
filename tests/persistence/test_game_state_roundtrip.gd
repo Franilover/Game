@@ -221,9 +221,8 @@ func _run() -> void:
 		38.5
 	):
 		errores.append("El estado emocional de la mente NPC no sobrevivió al roundtrip.")
-	var mentes_modificadas := mentes_npc.duplicate(true)
 	var habito_modificado: Dictionary = (
-		mentes_modificadas["ivo"]["habitos"]["pasear|manana"]
+		mentes_npc["ivo"]["habitos"]["pasear|manana"]
 	)
 	habito_modificado["dias_sin_practicar"] = 0
 	if int(destino.obtener_mentes_npc().get("ivo", {}).get("habitos", {}).get("pasear|manana", {}).get("dias_sin_practicar", 0)) != 18:
