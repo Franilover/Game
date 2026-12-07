@@ -281,8 +281,6 @@ static func intercambiar_o_apilar_arrays(
 		return false
 	if indice_origen >= origen_items.size() or indice_destino >= destino_items.size():
 		return false
-	if origen_items == destino_items and indice_origen == indice_destino:
-		return false
 	var origen_variant: Variant = origen_items[indice_origen]
 	var destino_variant: Variant = destino_items[indice_destino]
 	if not origen_variant is Dictionary or not destino_variant is Dictionary:
