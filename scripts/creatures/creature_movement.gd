@@ -171,6 +171,7 @@ func establecer_ruta(ruta: PackedVector2Array) -> void:
 	_rutina_completada = false
 	if creature == null or not is_instance_valid(creature):
 		return
+	_limpiar_cesion_paso()
 
 	# Una orden de rutina debe reactivar el cuerpo que ejecuta
 	# Creature._physics_process(); desactivar sólo el nodo hijo de movimiento
@@ -193,6 +194,7 @@ func detener_por_rutina() -> void:
 	_move_direction = Vector2.ZERO
 	_direccion_externa = Vector2.ZERO
 	if creature != null and is_instance_valid(creature):
+		_limpiar_cesion_paso()
 		creature.velocity = Vector2.ZERO
 
 
@@ -342,6 +344,13 @@ func _direccion_evitar_superposicion_npcs(direccion: Vector2) -> Vector2:
 	return (direccion + repulsion.normalized() * 1.2).normalized()
 
 
+func _limpiar_cesion_paso() -> void:
+	if not is_instance_valid(creature):
+		return
+	creature.remove_meta("rutina_cediendo_paso")
+	creature.remove_meta("rutina_cediendo_paso_desde_ms")
+
+
 func _marcar_cesion_paso(npc: Creature) -> void:
 	if not is_instance_valid(npc):
 		return
@@ -485,6 +494,7 @@ func detener() -> void:
 	_direccion_externa = Vector2.ZERO
 
 	if creature != null and is_instance_valid(creature):
+		_limpiar_cesion_paso()
 		creature.velocity = Vector2.ZERO
 
 
