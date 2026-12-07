@@ -16,6 +16,7 @@ const DIALOGUE_SOCIAL_TOPIC_RESOLVER_SCRIPT = preload("res://scripts/gameplay/di
 const DIALOGUE_SOCIAL_POLICY_RESOLVER_SCRIPT = preload("res://scripts/gameplay/dialogue/dialogue_social_policy_resolver.gd")
 const DIALOGUE_ITEM_KNOWLEDGE_RESOLVER_SCRIPT = preload("res://scripts/gameplay/dialogue/dialogue_item_knowledge_resolver.gd")
 const DIALOGUE_ITEM_INTERACTION_SERVICE_SCRIPT = preload("res://scripts/gameplay/dialogue/dialogue_item_interaction_service.gd")
+const DIALOGUE_RESEARCH_MEMORY_STORE_SCRIPT = preload("res://scripts/gameplay/dialogue/dialogue_research_memory_store.gd")
 
 
 signal dialogue_started(speaker: String)
@@ -70,6 +71,7 @@ var _social_topic_resolver: DialogueSocialTopicResolver = null
 var _social_policy_resolver: DialogueSocialPolicyResolver = null
 var _item_knowledge_resolver: DialogueItemKnowledgeResolver = null
 var _item_interaction_service: DialogueItemInteractionService = null
+var _research_memory_store: DialogueResearchMemoryStore = null
 
 var _abierto: bool = false
 var _dialogo_en_transito: bool = false
@@ -137,6 +139,7 @@ func _ready() -> void:
 	_social_policy_resolver = DIALOGUE_SOCIAL_POLICY_RESOLVER_SCRIPT.new() as DialogueSocialPolicyResolver
 	_item_knowledge_resolver = DIALOGUE_ITEM_KNOWLEDGE_RESOLVER_SCRIPT.new() as DialogueItemKnowledgeResolver
 	_item_interaction_service = DIALOGUE_ITEM_INTERACTION_SERVICE_SCRIPT.new() as DialogueItemInteractionService
+	_research_memory_store = DIALOGUE_RESEARCH_MEMORY_STORE_SCRIPT.new() as DialogueResearchMemoryStore
 
 func _crear_estilo_fondo(
 	textura: Texture2D,
@@ -3604,26 +3607,14 @@ func _crear_reaccion_regalo(nombre_item: String, datos_regalo: Dictionary, perso
 
 
 func _crear_respuesta_pregunta_item(objeto: Dictionary, personaje_id: String, item_id: String) -> String:
-	var consultas := _obtener_consultas_investigacion()
-	var por_personaje_variant: Variant = consultas.get(personaje_id, {})
-	var respuesta_previa := ""
-	if por_personaje_variant is Dictionary:
-		var consulta_previa: Variant = (por_personaje_variant as Dictionary).get(item_id, {})
-		if consulta_previa is Dictionary:
-			respuesta_previa = str((consulta_previa as Dictionary).get("respuesta", "")).strip_edges()
+	if _research_memory_store == null:
+		_research_memory_store = DIALOGUE_RESEARCH_MEMORY_STORE_SCRIPT.new() as DialogueResearchMemoryStore
+	var respuesta_previa := _research_memory_store.obtener_respuesta_previa(GameState, personaje_id, item_id)
 	if _item_knowledge_resolver == null:
 		_item_knowledge_resolver = DIALOGUE_ITEM_KNOWLEDGE_RESOLVER_SCRIPT.new() as DialogueItemKnowledgeResolver
 	return _item_knowledge_resolver.crear_respuesta_pregunta_item(
 		objeto, personaje_id, _nombre_social_actual(), respuesta_previa
 	)
-
-
-func _obtener_consultas_investigacion() -> Dictionary:
-	if not GameState.has_method("obtener_conversaciones_npc"):
-		return {}
-	var progreso: Dictionary = GameState.call("obtener_conversaciones_npc")
-	var consultas: Variant = progreso.get("consultas_investigacion", {})
-	return (consultas as Dictionary).duplicate(true) if consultas is Dictionary else {}
 
 
 func _npc_ya_consulto_item(personaje_id: String, item_id: String) -> bool:
@@ -3633,21 +3624,16 @@ func _npc_ya_consulto_item(personaje_id: String, item_id: String) -> bool:
 
 
 func _registrar_consulta_investigacion(personaje_id: String, item_id: String, nombre_item: String, respuesta: String) -> void:
-	if personaje_id.is_empty() or item_id.is_empty() or not GameState.has_method("obtener_conversaciones_npc") or not GameState.has_method("guardar_conversaciones_npc"):
-		return
-	var progreso: Dictionary = GameState.call("obtener_conversaciones_npc")
-	var consultas_variant: Variant = progreso.get("consultas_investigacion", {})
-	var consultas: Dictionary = (consultas_variant as Dictionary).duplicate(true) if consultas_variant is Dictionary else {}
-	var npc_variant: Variant = consultas.get(personaje_id, {})
-	var por_personaje: Dictionary = (npc_variant as Dictionary).duplicate(true) if npc_variant is Dictionary else {}
-	por_personaje[item_id] = {
-		"nombre": nombre_item,
-		"respuesta": respuesta,
-		"contexto_conversacion": _obtener_continuidad_dialogo()
-	}
-	consultas[personaje_id] = por_personaje
-	progreso["consultas_investigacion"] = consultas
-	GameState.call("guardar_conversaciones_npc", progreso)
+	if _research_memory_store == null:
+		_research_memory_store = DIALOGUE_RESEARCH_MEMORY_STORE_SCRIPT.new() as DialogueResearchMemoryStore
+	_research_memory_store.registrar_consulta(
+		GameState,
+		personaje_id,
+		item_id,
+		nombre_item,
+		respuesta,
+		_obtener_continuidad_dialogo()
+	)
 
 
 func _mostrar_intercambio_item(
