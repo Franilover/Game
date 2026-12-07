@@ -1508,13 +1508,15 @@ func _al_colocar_seleccionado() -> void:
 		return
 	if _world_items == null or not is_instance_valid(_world_items):
 		return
-	if not _world_items.colocar_objeto(objeto_seleccionado, _player.global_position + Vector2(28.0, 0.0)):
+	if not inventory_controller.colocar_objeto_desde_ui(
+		indice_seleccionado,
+		_player.global_position + Vector2(28.0, 0.0),
+		_world_items
+	):
 		return
-	if inventory_controller.quitar_cantidad_desde_ui(indice_seleccionado, 1):
-		actualizar()
-		_refrescar_objeto_seleccionado()
-		inventory_changed.emit()
-		_emitir_objeto_activo()
+	# Una sola actualización y emisión: el refresco sincroniza la cuadrícula,
+	# el detalle, la hotbar y el objeto activo.
+	_refrescar_objeto_seleccionado()
 
 
 func _refrescar_objeto_seleccionado() -> void:

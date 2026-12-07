@@ -412,6 +412,34 @@ func quitar_cantidad(indice: int, cantidad: int = 1) -> bool:
 func quitar_objeto(indice: int) -> bool:
 	return quitar_cantidad(indice, 999999)
 
+func colocar_objeto_desde_ui(
+	indice: int,
+	posicion: Vector2,
+	world_items: GarliaWorldItems
+) -> bool:
+	if indice < 0 or indice >= runtime.state.items.size():
+		return false
+	if world_items == null or not is_instance_valid(world_items):
+		return false
+
+	# Usar el objeto canónico del runtime evita colocar una selección obsoleta.
+	var objeto := runtime.obtener_item(indice)
+	if objeto.is_empty():
+		return false
+
+	# Retirar primero permite revertir exactamente el snapshot si el mundo
+	# rechaza la colocación; así no queda un prop duplicado ni se pierde el item.
+	var snapshot_items: Array = runtime.state.items.duplicate(true)
+	if not runtime.quitar_cantidad(indice, 1):
+		return false
+	if not world_items.colocar_objeto(objeto, posicion):
+		runtime.establecer_items(snapshot_items)
+		return false
+
+	inventario_cambio.emit()
+	return true
+
+
 func soltar_objeto_al_mundo(
 	indice: int,
 	posicion: Vector2,
