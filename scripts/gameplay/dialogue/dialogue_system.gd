@@ -1024,6 +1024,10 @@ func _crear_dialogo_recuerdo_social(recuerdo: Dictionary) -> Dictionary:
 				frase = "Recuerdo que decidiste no aceptar mi encargo. No voy a insistirte, pero quería saber si cambiaste de opinión."
 			"mision_completada":
 				frase = "Terminaste el encargo que te confié. Te agradezco que te ocuparas de ello."
+			"mision_avance_importante":
+				frase = "Veo que has avanzado bastante con mi encargo. Me alegra que siga adelante."
+			"mision_objetivo_completado":
+				frase = "Has resuelto una parte importante de lo que te pedí. Gracias por ocuparte de ello."
 			"promesa_cumplida":
 				frase = "Cumpliste lo que me prometiste. No lo he olvidado."
 			"promesa_rota":
