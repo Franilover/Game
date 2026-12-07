@@ -1,5 +1,5 @@
-extends RefCounted
 class_name DialogueItemKnowledgeResolver
+extends RefCounted
 
 ## Respuestas de regalos y consultas de objetos. No accede al inventario,
 ## a la relación ni a la UI: recibe los datos ya validados por el coordinador.
