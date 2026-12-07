@@ -485,7 +485,9 @@ func _craftear(receta: Dictionary) -> void:
 		"Creaste " + str(objeto_resultado.get("nombre", "Objeto"))
 	)
 	_estado.text = "Creado: " + str(objeto_resultado.get("nombre", "Objeto")) + "."
-	_renderizar_recetas()
+	# Mantener la receta seleccionada permite fabricar varias unidades seguidas.
+	# El inventario ya emitió inventory_changed; sólo refrescar sus requisitos.
+	_actualizar_panel_detalle()
 
 
 func _es_receta_exclusiva_herbolario(receta: Dictionary) -> bool:
