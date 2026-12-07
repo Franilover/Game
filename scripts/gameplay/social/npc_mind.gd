@@ -709,9 +709,9 @@ func registrar_resultado_actividad(
 	var muestras := maxi(0, int(registro.get("muestras", 0))) + 1
 	var media_anterior := float(registro.get("resultado_medio", 0.0))
 	var nuevo_resultado := clampf(resultado, -1.0, 1.0)
-	# Conserva el arranque gradual, pero limita la memoria efectiva a las seis
-	# experiencias más recientes. Así una mala etapa antigua no condena una
-	# actividad para siempre y una mejora sostenida puede recuperar su utilidad.
+	# Las primeras muestras estabilizan el aprendizaje; después se mantiene
+	# una tasa de adaptación de 1/6. La experiencia reciente gana peso sin
+	# borrar de golpe lo aprendido en etapas anteriores.
 	var ventana_aprendizaje := mini(muestras, 6)
 	var media := media_anterior + (nuevo_resultado - media_anterior) / float(ventana_aprendizaje)
 	var confianza := float(muestras) / (float(muestras) + 3.0)
