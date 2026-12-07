@@ -116,7 +116,7 @@ func seleccionar(datos: Dictionary) -> Dictionary:
 			for variante_social_variant in variantes_variant as Array:
 				if not variante_social_variant is Dictionary:
 					continue
-				variante_social := variante_social_variant as Dictionary
+				var variante_social := variante_social_variant as Dictionary
 				if (
 					bool(_dialogue.call("_variante_cumple_condiciones", variante_social))
 					and bool(_dialogue.call("_variante_tiene_lineas_validas", variante_social))
