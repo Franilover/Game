@@ -17,6 +17,7 @@ const DIALOGUE_SOCIAL_POLICY_RESOLVER_SCRIPT = preload("res://scripts/gameplay/d
 const DIALOGUE_ITEM_KNOWLEDGE_RESOLVER_SCRIPT = preload("res://scripts/gameplay/dialogue/dialogue_item_knowledge_resolver.gd")
 const DIALOGUE_ITEM_INTERACTION_SERVICE_SCRIPT = preload("res://scripts/gameplay/dialogue/dialogue_item_interaction_service.gd")
 const DIALOGUE_RESEARCH_MEMORY_STORE_SCRIPT = preload("res://scripts/gameplay/dialogue/dialogue_research_memory_store.gd")
+const DIALOGUE_MISSION_MEMORY_SERVICE_SCRIPT = preload("res://scripts/gameplay/dialogue/dialogue_mission_memory_service.gd")
 
 
 signal dialogue_started(speaker: String)
@@ -72,6 +73,7 @@ var _social_policy_resolver: DialogueSocialPolicyResolver = null
 var _item_knowledge_resolver: DialogueItemKnowledgeResolver = null
 var _item_interaction_service: DialogueItemInteractionService = null
 var _research_memory_store: DialogueResearchMemoryStore = null
+var _mission_memory_service: DialogueMissionMemoryService = null
 
 var _abierto: bool = false
 var _dialogo_en_transito: bool = false
@@ -140,6 +142,7 @@ func _ready() -> void:
 	_item_knowledge_resolver = DIALOGUE_ITEM_KNOWLEDGE_RESOLVER_SCRIPT.new() as DialogueItemKnowledgeResolver
 	_item_interaction_service = DIALOGUE_ITEM_INTERACTION_SERVICE_SCRIPT.new() as DialogueItemInteractionService
 	_research_memory_store = DIALOGUE_RESEARCH_MEMORY_STORE_SCRIPT.new() as DialogueResearchMemoryStore
+	_mission_memory_service = DIALOGUE_MISSION_MEMORY_SERVICE_SCRIPT.new() as DialogueMissionMemoryService
 
 func _crear_estilo_fondo(
 	textura: Texture2D,
@@ -182,6 +185,9 @@ func configurar(
 	ui_root = nuevo_ui_root
 	mission_manager = nuevo_mission_manager
 	relationship_system = nuevo_relationship_system
+	if _mission_memory_service == null:
+		_mission_memory_service = DIALOGUE_MISSION_MEMORY_SERVICE_SCRIPT.new() as DialogueMissionMemoryService
+	_mission_memory_service.configurar(mission_manager, relationship_system)
 	_crear_interfaz()
 
 
@@ -620,7 +626,7 @@ func _dialogo_tiene_accion_final_exclusiva(acciones_variant: Variant) -> bool:
 		if not accion_variant is Dictionary:
 			continue
 		var tipo := str((accion_variant as Dictionary).get("tipo", "")).strip_edges().to_lower()
-		if tipo in ["aceptar_mision", "seguir_jugador", "evento_social"]:
+		if tipo in ["aceptar_mision", "rechazar_mision", "seguir_jugador", "evento_social"]:
 			return true
 	return false
 
@@ -1009,6 +1015,12 @@ func _crear_dialogo_recuerdo_social(recuerdo: Dictionary) -> Dictionary:
 		match evento:
 			"invasion_refugio":
 				frase = "Todavía recuerdo la incursión y el momento en que tuvimos que buscar refugio."
+			"mision_aceptada":
+				frase = "Aún tengo presente que aceptaste ayudarme con ese encargo. Confío en que podamos llevarlo a buen término."
+			"mision_rechazada":
+				frase = "Recuerdo que decidiste no aceptar mi encargo. No voy a insistirte, pero quería saber si cambiaste de opinión."
+			"mision_completada":
+				frase = "Terminaste el encargo que te confié. Te agradezco que te ocuparas de ello."
 			"promesa_cumplida":
 				frase = "Cumpliste lo que me prometiste. No lo he olvidado."
 			"promesa_rota":
