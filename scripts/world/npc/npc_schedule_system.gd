@@ -755,11 +755,19 @@ func _limpiar_estado_npc_muerto(npc: Creature, mind_override: Node = null) -> vo
 			_cancelar_objetivo_social_npc(npc, mind, personaje_id)
 		else:
 			_liberar_reserva_objetivo_social(npc, str(objetivo.get("objetivo_personaje", "")))
-			npc.remove_meta("npc_objetivo_social")
+			for clave_objetivo in [
+				"npc_objetivo_social", "npc_objetivo_social_tiempo",
+				"npc_objetivo_social_espera", "npc_objetivo_social_en_curso",
+				"npc_objetivo_social_ultima_posicion", "npc_objetivo_social_ultimo_progreso_ms"
+			]:
+				npc.remove_meta(clave_objetivo)
 			_limpiar_reintento_objetivo_social(npc)
 	_finalizar_actividad_social(npc)
 	var movimiento := npc.get_node_or_null("CreatureMovement") as CreatureMovement
 	if is_instance_valid(movimiento):
+		# También liberar la pausa temporal: si la instancia se recicla o revive,
+		# no debe heredar el bloqueo del diálogo que precedió a la muerte.
+		movimiento.reanudar_temporalmente()
 		movimiento.detener()
 	for clave in [
 		"acercamiento_social_activo",
