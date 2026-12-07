@@ -63,17 +63,17 @@ var _selector_items_grid: GridContainer = null
 var _selector_items_titulo: Label = null
 var _modo_selector_items: String = ""
 
-var _variant_resolver: DialogueVariantResolver = null
-var _condition_evaluator: DialogueConditionEvaluator = null
-var _sesion_actual: DialogueSession = null
-var _action_handler: DialogueActionHandler = null
-var _social_service: DialogueSocialService = null
-var _social_topic_resolver: DialogueSocialTopicResolver = null
-var _social_policy_resolver: DialogueSocialPolicyResolver = null
-var _item_knowledge_resolver: DialogueItemKnowledgeResolver = null
-var _item_interaction_service: DialogueItemInteractionService = null
-var _research_memory_store: DialogueResearchMemoryStore = null
-var _mission_memory_service: DialogueMissionMemoryService = null
+var _variant_resolver: Variant = null
+var _condition_evaluator: Variant = null
+var _sesion_actual: Variant = null
+var _action_handler: Variant = null
+var _social_service: Variant = null
+var _social_topic_resolver: Variant = null
+var _social_policy_resolver: Variant = null
+var _item_knowledge_resolver: Variant = null
+var _item_interaction_service: Variant = null
+var _research_memory_store: Variant = null
+var _mission_memory_service: Variant = null
 
 var _abierto: bool = false
 var _dialogo_en_transito: bool = false
@@ -135,16 +135,16 @@ func configurar_estilo_cinematica(activar: bool) -> void:
 
 func _ready() -> void:
 	add_to_group("dialogue_system")
-	_sesion_actual = DIALOGUE_SESSION_SCRIPT.new() as DialogueSession
-	_action_handler = DIALOGUE_ACTION_HANDLER_SCRIPT.new() as DialogueActionHandler
-	_social_service = DIALOGUE_SOCIAL_SERVICE_SCRIPT.new() as DialogueSocialService
-	_social_topic_resolver = DIALOGUE_SOCIAL_TOPIC_RESOLVER_SCRIPT.new() as DialogueSocialTopicResolver
-	_social_policy_resolver = DIALOGUE_SOCIAL_POLICY_RESOLVER_SCRIPT.new() as DialogueSocialPolicyResolver
-	_item_knowledge_resolver = DIALOGUE_ITEM_KNOWLEDGE_RESOLVER_SCRIPT.new() as DialogueItemKnowledgeResolver
-	_item_interaction_service = DIALOGUE_ITEM_INTERACTION_SERVICE_SCRIPT.new() as DialogueItemInteractionService
-	_research_memory_store = DIALOGUE_RESEARCH_MEMORY_STORE_SCRIPT.new() as DialogueResearchMemoryStore
+	_sesion_actual = DIALOGUE_SESSION_SCRIPT.new() 
+	_action_handler = DIALOGUE_ACTION_HANDLER_SCRIPT.new() 
+	_social_service = DIALOGUE_SOCIAL_SERVICE_SCRIPT.new() 
+	_social_topic_resolver = DIALOGUE_SOCIAL_TOPIC_RESOLVER_SCRIPT.new() 
+	_social_policy_resolver = DIALOGUE_SOCIAL_POLICY_RESOLVER_SCRIPT.new() 
+	_item_knowledge_resolver = DIALOGUE_ITEM_KNOWLEDGE_RESOLVER_SCRIPT.new() 
+	_item_interaction_service = DIALOGUE_ITEM_INTERACTION_SERVICE_SCRIPT.new() 
+	_research_memory_store = DIALOGUE_RESEARCH_MEMORY_STORE_SCRIPT.new() 
 	if _mission_memory_service == null:
-		_mission_memory_service = DIALOGUE_MISSION_MEMORY_SERVICE_SCRIPT.new() as DialogueMissionMemoryService
+		_mission_memory_service = DIALOGUE_MISSION_MEMORY_SERVICE_SCRIPT.new() 
 	if mission_manager != null and relationship_system != null:
 		_mission_memory_service.configurar(mission_manager, relationship_system)
 
@@ -190,7 +190,7 @@ func configurar(
 	mission_manager = nuevo_mission_manager
 	relationship_system = nuevo_relationship_system
 	if _mission_memory_service == null:
-		_mission_memory_service = DIALOGUE_MISSION_MEMORY_SERVICE_SCRIPT.new() as DialogueMissionMemoryService
+		_mission_memory_service = DIALOGUE_MISSION_MEMORY_SERVICE_SCRIPT.new() 
 	_mission_memory_service.configurar(mission_manager, relationship_system)
 	_crear_interfaz()
 
@@ -556,7 +556,7 @@ func abrir(datos: Dictionary, fuente: Creature = null, iniciativa_directa: bool 
 	_indice_linea = 0
 	_cerrar_inventarios_activos()
 	if _sesion_actual == null:
-		_sesion_actual = DIALOGUE_SESSION_SCRIPT.new() as DialogueSession
+		_sesion_actual = DIALOGUE_SESSION_SCRIPT.new() 
 	var contexto_sesion := _contexto_rutina_conversacion.duplicate(true)
 	contexto_sesion["temporal"] = _obtener_contexto_condiciones_dialogo()
 	if not _sesion_actual.iniciar(
@@ -569,7 +569,7 @@ func abrir(datos: Dictionary, fuente: Creature = null, iniciativa_directa: bool 
 		_limpiar_apertura_fallida()
 		return false
 	if _usa_menu_social:
-		_sesion_actual.establecer_etapa(DialogueSession.Etapa.MENU_PRINCIPAL)
+		_sesion_actual.establecer_etapa(DIALOGUE_SESSION_SCRIPT.Etapa.MENU_PRINCIPAL)
 	_abierto = true
 
 	if is_instance_valid(_fuente):
@@ -1623,7 +1623,7 @@ func _obtener_texto_rutina_personaje(
 	return ("Estoy en %s con %s. ¿Necesitabas algo?" if not amable else "Voy por %s mientras me ocupo de %s. ¿Qué pasa?") % [destino, verbo]
 
 
-func _obtener_evaluador_condiciones() -> DialogueConditionEvaluator:
+func _obtener_evaluador_condiciones() -> Variant:
 	if _condition_evaluator == null:
 		_condition_evaluator = DIALOGUE_CONDITION_EVALUATOR.new()
 	_condition_evaluator.configurar(relationship_system, mission_manager, _inventario, _obtener_personaje_id_actual(), _obtener_contexto_condiciones_dialogo())
@@ -1761,13 +1761,13 @@ func _ejecutar_accion_dialogo(indice_accion: int = 0) -> void:
 	if _sesion_actual != null and _sesion_actual.esta_pausada():
 		return
 	if _sesion_actual != null and _sesion_actual.esta_activa():
-		_sesion_actual.establecer_etapa(DialogueSession.Etapa.ACCION_PENDIENTE)
+		_sesion_actual.establecer_etapa(DIALOGUE_SESSION_SCRIPT.Etapa.ACCION_PENDIENTE)
 	if indice_accion < 0 or indice_accion >= _acciones.size():
 		cerrar()
 		return
 
 	if _action_handler == null:
-		_action_handler = DIALOGUE_ACTION_HANDLER_SCRIPT.new() as DialogueActionHandler
+		_action_handler = DIALOGUE_ACTION_HANDLER_SCRIPT.new() 
 	var resultado := _action_handler.ejecutar(
 		_acciones[indice_accion],
 		_fuente,
@@ -2117,7 +2117,7 @@ func _abrir_submenu_social(categoria: String) -> void:
 		return
 	_menu_social_actual = categoria
 	if _sesion_actual != null and _sesion_actual.esta_activa():
-		var etapa_submenu := DialogueSession.Etapa.SUBMENU_PREGUNTAR if categoria == "preguntar" else DialogueSession.Etapa.SUBMENU_HABLAR
+		var etapa_submenu := DIALOGUE_SESSION_SCRIPT.Etapa.SUBMENU_PREGUNTAR if categoria == "preguntar" else DIALOGUE_SESSION_SCRIPT.Etapa.SUBMENU_HABLAR
 		_sesion_actual.establecer_etapa(etapa_submenu)
 	for hijo in _selector_conversacion_grid.get_children():
 		_selector_conversacion_grid.remove_child(hijo)
@@ -2152,7 +2152,7 @@ func _cerrar_selector_conversacion() -> void:
 		_dialogue_content_row.visible = true
 	if _abierto and is_instance_valid(_fuente) and _usa_menu_social:
 		if _sesion_actual != null and _sesion_actual.esta_activa():
-			_sesion_actual.establecer_etapa(DialogueSession.Etapa.MENU_PRINCIPAL)
+			_sesion_actual.establecer_etapa(DIALOGUE_SESSION_SCRIPT.Etapa.MENU_PRINCIPAL)
 		_respuestas = _crear_menu_principal_social()
 		_limpiar_botones_respuesta()
 		_actualizar_boton_accion()
@@ -2181,7 +2181,7 @@ func _establecer_menu_principal_social(mostrar: bool) -> void:
 	if not mostrar:
 		return
 	if _sesion_actual != null and _sesion_actual.esta_activa():
-		_sesion_actual.establecer_etapa(DialogueSession.Etapa.MENU_PRINCIPAL)
+		_sesion_actual.establecer_etapa(DIALOGUE_SESSION_SCRIPT.Etapa.MENU_PRINCIPAL)
 	for opcion in _crear_menu_principal_social():
 		_respuestas.append(opcion)
 
@@ -2190,7 +2190,7 @@ func _crear_opciones_submenu_social(categoria: String) -> Array[Dictionary]:
 	if not is_instance_valid(_fuente):
 		return []
 	if _social_topic_resolver == null:
-		_social_topic_resolver = DIALOGUE_SOCIAL_TOPIC_RESOLVER_SCRIPT.new() as DialogueSocialTopicResolver
+		_social_topic_resolver = DIALOGUE_SOCIAL_TOPIC_RESOLVER_SCRIPT.new() 
 	return _social_topic_resolver.construir_opciones(
 		categoria,
 		_fuente.get_personaje_game_id().strip_edges(),
@@ -3055,19 +3055,19 @@ func _completar_opciones_conversacion(opciones: Array[Dictionary], relacion: Dic
 ## representan avances personales y deben poder reaparecer como recuerdos.
 func _obtener_importancia_tema(tema: Dictionary) -> float:
 	if _social_policy_resolver == null:
-		_social_policy_resolver = DIALOGUE_SOCIAL_POLICY_RESOLVER_SCRIPT.new() as DialogueSocialPolicyResolver
+		_social_policy_resolver = DIALOGUE_SOCIAL_POLICY_RESOLVER_SCRIPT.new() 
 	return _social_policy_resolver.obtener_importancia(tema)
 
 
 func _cumple_requisitos_tema_conversacion(tema: Dictionary, relacion: Dictionary, recuerdos: Array) -> bool:
 	if _social_policy_resolver == null:
-		_social_policy_resolver = DIALOGUE_SOCIAL_POLICY_RESOLVER_SCRIPT.new() as DialogueSocialPolicyResolver
+		_social_policy_resolver = DIALOGUE_SOCIAL_POLICY_RESOLVER_SCRIPT.new() 
 	return _social_policy_resolver.cumple_requisitos_tema(tema, relacion, recuerdos, _nombre_social_actual())
 
 
-func _obtener_contador_temas() -> DialogueSocialPolicyResolver:
+func _obtener_contador_temas() -> Variant:
 	if _social_policy_resolver == null:
-		_social_policy_resolver = DIALOGUE_SOCIAL_POLICY_RESOLVER_SCRIPT.new() as DialogueSocialPolicyResolver
+		_social_policy_resolver = DIALOGUE_SOCIAL_POLICY_RESOLVER_SCRIPT.new() 
 	return _social_policy_resolver
 
 
@@ -3088,7 +3088,7 @@ func _obtener_respuesta_tema(
 	relacion: Dictionary = {}
 ) -> String:
 	if _social_policy_resolver == null:
-		_social_policy_resolver = DIALOGUE_SOCIAL_POLICY_RESOLVER_SCRIPT.new() as DialogueSocialPolicyResolver
+		_social_policy_resolver = DIALOGUE_SOCIAL_POLICY_RESOLVER_SCRIPT.new() 
 	return _social_policy_resolver.obtener_respuesta(tema, clave_tema, recuerdos, relacion)
 
 func _recuperar_menu_social_o_cerrar() -> void:
@@ -3145,7 +3145,7 @@ func _seleccionar_tema_conversacion(opcion: Dictionary) -> void:
 	var evento := str(opcion.get("evento", "interesarse")).strip_edges()
 	var es_despedida := bool(opcion.get("despedida", false))
 	if _social_service == null:
-		_social_service = DIALOGUE_SOCIAL_SERVICE_SCRIPT.new() as DialogueSocialService
+		_social_service = DIALOGUE_SOCIAL_SERVICE_SCRIPT.new() 
 	_social_service.registrar_interaccion(
 		relationship_system,
 		personaje_id,
@@ -3320,7 +3320,7 @@ func _seleccionar_respuesta(indice: int) -> void:
 	var evento := str(opcion.get("evento", "")).strip_edges().to_lower()
 	var clave_opcion := str(opcion.get("clave", texto_jugador)).strip_edges()
 	if _social_service == null:
-		_social_service = DIALOGUE_SOCIAL_SERVICE_SCRIPT.new() as DialogueSocialService
+		_social_service = DIALOGUE_SOCIAL_SERVICE_SCRIPT.new() 
 	var contexto_respuesta := {
 		"clave_dialogo": str(_lineas[0].get("texto", "")) if not _lineas.is_empty() else "",
 		"continuidad_dialogo": _obtener_continuidad_dialogo()
@@ -3633,7 +3633,7 @@ func _seleccionar_item_interaccion(indice: int, item_id_esperado: String, modo: 
 
 	if modo == "regalo":
 		if _item_interaction_service == null:
-			_item_interaction_service = DIALOGUE_ITEM_INTERACTION_SERVICE_SCRIPT.new() as DialogueItemInteractionService
+			_item_interaction_service = DIALOGUE_ITEM_INTERACTION_SERVICE_SCRIPT.new() 
 		var resultado_regalo := _item_interaction_service.entregar_regalo(
 			_inventario,
 			relationship_system,
@@ -3684,17 +3684,17 @@ func _obtener_etiqueta_preferencia_regalo(personaje_id: String, item_id: String)
 
 func _crear_reaccion_regalo(nombre_item: String, datos_regalo: Dictionary, personaje_nombre: String = "") -> String:
 	if _item_knowledge_resolver == null:
-		_item_knowledge_resolver = DIALOGUE_ITEM_KNOWLEDGE_RESOLVER_SCRIPT.new() as DialogueItemKnowledgeResolver
+		_item_knowledge_resolver = DIALOGUE_ITEM_KNOWLEDGE_RESOLVER_SCRIPT.new() 
 	return _item_knowledge_resolver.crear_reaccion_regalo(nombre_item, datos_regalo, personaje_nombre)
 
 
 func _crear_respuesta_pregunta_item(objeto: Dictionary, personaje_id: String, item_id: String) -> String:
 	if _research_memory_store == null:
-		_research_memory_store = DIALOGUE_RESEARCH_MEMORY_STORE_SCRIPT.new() as DialogueResearchMemoryStore
+		_research_memory_store = DIALOGUE_RESEARCH_MEMORY_STORE_SCRIPT.new() 
 	var consulta_previa := _research_memory_store.obtener_consulta(GameState, personaje_id, item_id)
 	var respuesta_previa := str(consulta_previa.get("respuesta", "")).strip_edges()
 	if _item_knowledge_resolver == null:
-		_item_knowledge_resolver = DIALOGUE_ITEM_KNOWLEDGE_RESOLVER_SCRIPT.new() as DialogueItemKnowledgeResolver
+		_item_knowledge_resolver = DIALOGUE_ITEM_KNOWLEDGE_RESOLVER_SCRIPT.new() 
 	var respuesta := _item_knowledge_resolver.crear_respuesta_pregunta_item(
 		objeto, personaje_id, _nombre_social_actual(), respuesta_previa
 	)
@@ -3727,13 +3727,13 @@ func _crear_respuesta_pregunta_item(objeto: Dictionary, personaje_id: String, it
 
 func _npc_ya_consulto_item(personaje_id: String, item_id: String) -> bool:
 	if _research_memory_store == null:
-		_research_memory_store = DIALOGUE_RESEARCH_MEMORY_STORE_SCRIPT.new() as DialogueResearchMemoryStore
+		_research_memory_store = DIALOGUE_RESEARCH_MEMORY_STORE_SCRIPT.new() 
 	return _research_memory_store.tiene_consulta(GameState, personaje_id, item_id)
 
 
 func _registrar_consulta_investigacion(personaje_id: String, item_id: String, nombre_item: String, respuesta: String) -> void:
 	if _research_memory_store == null:
-		_research_memory_store = DIALOGUE_RESEARCH_MEMORY_STORE_SCRIPT.new() as DialogueResearchMemoryStore
+		_research_memory_store = DIALOGUE_RESEARCH_MEMORY_STORE_SCRIPT.new() 
 	_research_memory_store.registrar_consulta(
 		GameState,
 		personaje_id,
