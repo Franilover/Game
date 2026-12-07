@@ -859,7 +859,8 @@ func _comprobar_roundtrip_mentes_real(errores: Array[String]) -> void:
 		game_state_recargado.free()
 	if not repositorio.eliminar_partida("npc_mind_roundtrip"):
 		errores.append("No pudo limpiarse el archivo temporal de la mente NPC.")
-	repositorio.free()
+	# SaveFileRepository hereda de RefCounted: no requiere ni admite free().
+	repositorio = null
 	mind_origen.free()
 	game_state.free()
 
