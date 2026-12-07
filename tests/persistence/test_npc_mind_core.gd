@@ -5,6 +5,8 @@ const ScheduleScript = preload("res://scripts/world/npc/npc_schedule_system.gd")
 const Rules = preload("res://scripts/world/npc/npc_schedule_rules.gd")
 const RelationshipScript = preload("res://scripts/gameplay/social/relationship_system.gd")
 const VoiceProfileScript = preload("res://scripts/gameplay/dialogue/npc_voice_profile.gd")
+const GameStateScript = preload("res://scripts/core/game_state.gd")
+const SaveRepositoryScript = preload("res://scripts/infrastructure/save_file_repository.gd")
 
 
 class FakeGameState:
@@ -796,6 +798,7 @@ func _run() -> void:
 			actividades_mara.append(str((opcion as Dictionary).get("id", "")))
 		if not actividades_mara.has("pasear_sin_prisa") or actividades_mara.has("sentarse_un_rato"):
 			errores.append("El perfil de ocio de Mara no conserva sus alternativas propias.")
+	await _comprobar_roundtrip_mentes_real(errores)
 	mind_habito_recargada.free()
 	schedule.free()
 	relationship.free()
@@ -811,3 +814,52 @@ func _run() -> void:
 		return
 	print("NPCMindCore: PASS")
 	get_tree().quit(0)
+
+## Comprueba que la mente y sus hábitos atraviesan el GameState y el JSON real,
+## sin instanciar escenas visuales ni depender de recursos del jugador.
+func _comprobar_roundtrip_mentes_real(errores: Array[String]) -> void:
+	var game_state := GameStateScript.new() as GameStateService
+	var mind_origen := MindScript.new() as NPCMindService
+	mind_origen.configurar(game_state)
+	mind_origen.registrar_personaje("ivo")
+	mind_origen.registrar_resultado_actividad("ivo", "pasear", 0.8, "manana", "100")
+	mind_origen.registrar_resultado_actividad("ivo", "pasear", 0.8, "manana", "101")
+	mind_origen.actualizar_dia_habitos("ivo", "120")
+	mind_origen.forzar_guardado_mentes()
+
+	var repositorio := SaveRepositoryScript.new() as SaveFileRepository
+	var directorio := "user://contracts/npc_mind_roundtrip"
+	repositorio.configurar(directorio)
+	repositorio.asegurar_directorio()
+	repositorio.eliminar_partida("npc_mind_roundtrip")
+	var snapshot := game_state._serializar_estado()
+	var archivo := {
+		"id": "npc_mind_roundtrip",
+		"version": GameStateScript.SAVE_VERSION,
+		"estado": snapshot
+	}
+	if not repositorio.escribir_partida("npc_mind_roundtrip", archivo):
+		errores.append("La mente NPC no pudo escribirse en el repositorio JSON real.")
+	else:
+		var reabierto := repositorio.leer_partida("npc_mind_roundtrip")
+		var estado_reabierto: Dictionary = reabierto.get("estado", {})
+		var game_state_recargado := GameStateScript.new() as GameStateService
+		game_state_recargado._aplicar_estado_memoria(estado_reabierto)
+		var mind_recargada := MindScript.new() as NPCMindService
+		mind_recargada.configurar(game_state_recargado)
+		var estado_ivo := mind_recargada.obtener_estado("ivo")
+		var habito: Dictionary = estado_ivo.get("habitos", {}).get("pasear|manana", {})
+		if (
+			int(habito.get("dias_practicados", 0)) != 2
+			or int(habito.get("dias_sin_practicar", 0)) != 19
+			or str(estado_ivo.get("ultimo_dia_habitos", "")) != "120"
+		):
+			errores.append("El aprendizaje y desgaste de hábitos no sobrevivieron al roundtrip JSON.")
+		mind_recargada.free()
+		game_state_recargado.free()
+	if not repositorio.eliminar_partida("npc_mind_roundtrip"):
+		errores.append("No pudo limpiarse el archivo temporal de la mente NPC.")
+	repositorio.free()
+	mind_origen.free()
+	game_state.free()
+
