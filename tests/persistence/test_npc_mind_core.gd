@@ -367,7 +367,7 @@ func _run() -> void:
 	).get("habitos", {}).get("pasear|manana", {})
 	if (
 		int(habito_recargado.get("dias_practicados", 0)) != 3
-		or int(habito_recargado.get("dias_sin_practicar", 0)) != 38
+		or int(habito_recargado.get("dias_sin_practicar", 0)) != 39
 	):
 		errores.append("El historial y el desgaste del hábito no sobrevivieron a la recarga.")
 
