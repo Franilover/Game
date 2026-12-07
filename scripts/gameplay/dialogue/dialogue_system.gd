@@ -3142,8 +3142,8 @@ func _crear_botones_respuesta() -> void:
 		boton.add_theme_font_size_override("font_size", 11)
 		var bloqueado := bool(opcion.get("bloqueado", false))
 		boton.disabled = bloqueado
-		if bloqueado:
-			boton.tooltip_text = "Desbloquea al menos un hito personal para poder preguntar."
+		# La restricción se expresa en el estado del botón, no mediante
+		# tooltips que tapen otras opciones en pantallas táctiles.
 		boton.pressed.connect(_seleccionar_respuesta.bind(indice))
 		_respuestas_container.add_child(boton)
 	PIXEL_UI_THEME.apply(_respuestas_container)
@@ -4155,6 +4155,9 @@ func _adaptar_panel_dialogo(tamano_viewport: Vector2 = Vector2.ZERO) -> void:
 		_respuestas_container.columns = 1 if compacto else 2
 		_respuestas_container.add_theme_constant_override("h_separation", 6 if movil else 8)
 		_respuestas_container.add_theme_constant_override("v_separation", 8 if movil else 6)
+		for hijo in _respuestas_container.get_children():
+			if hijo is Button:
+				(hijo as Button).custom_minimum_size.y = 42 if compacto else 36
 	if _selector_items_grid != null:
 		_selector_items_grid.columns = 1 if compacto else (2 if ancho < 620.0 else 3)
 	if _selector_conversacion_grid != null:
