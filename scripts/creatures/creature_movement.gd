@@ -38,6 +38,7 @@ const TIEMPO_REACCION_ATASCO_NPC := 0.8
 const TIEMPO_BLOQUEO_LIDER_PUERTA_MS := 2500
 const DURACION_PRIORIDAD_PUERTA_MS := 4000
 const COOLDOWN_SEGUIDOR_PUERTA_MS := 7000
+const DISTANCIA_MAXIMA_FILA_PUERTA := 96.0
 const DISTANCIA_PRUEBA_DESVIO_NPC := 8.0
 # Las rutinas aceleran y giran progresivamente; el desplazamiento por waypoints
 # no debe cambiar de rumbo como si el personaje se teletransportara entre ejes.
@@ -460,8 +461,13 @@ func _obtener_siguiente_en_fila(lider: Creature) -> Creature:
 			str(candidato.get_meta("rutina_puerta_fallo_destino", "")) == destino_puerta
 			and int(candidato.get_meta("rutina_puerta_fallo_hasta_ms", 0)) > ahora_ms
 		)
+		var esta_cerca_de_la_fila := (
+			candidato.global_position.distance_squared_to(lider.global_position)
+			<= DISTANCIA_MAXIMA_FILA_PUERTA * DISTANCIA_MAXIMA_FILA_PUERTA
+		)
 		if (
-			not candidato.visible
+			not esta_cerca_de_la_fila
+			or not candidato.visible
 			or not candidato.is_alive
 			or candidato.get_parent() != lider.get_parent()
 			or not _comparten_entrada_destino(candidato, lider)
