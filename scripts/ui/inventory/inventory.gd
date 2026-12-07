@@ -90,7 +90,7 @@ var _slot_grids: Array[GridContainer] = []
 @onready var skin_panel: PanelContainer = $Window/Margin/Column/Tabs/Inventario/InventoryContent/RightPanel/EquipmentArea/SkinPanel
 @onready var skin_preview_root: Node2D = $Window/Margin/Column/Tabs/Inventario/InventoryContent/RightPanel/EquipmentArea/SkinPanel/SkinPreview/Viewport/PreviewRoot
 @onready var skin_preview_container: SubViewportContainer = $Window/Margin/Column/Tabs/Inventario/InventoryContent/RightPanel/EquipmentArea/SkinPanel/SkinPreview
-var _preview_refresh_queued: bool = false
+var _preview_refresh_generation: int = 0
 @onready var delete_button: Button = $Window/Margin/Column/Tabs/Inventario/InventoryContent/LeftPanel/DetailBlock/DetailContent/ActionRow/DeleteButton
 @onready var use_button: Button = $Window/Margin/Column/Tabs/Inventario/InventoryContent/LeftPanel/DetailBlock/DetailContent/ActionRow/UseButton
 @onready var equip_button: Button = $Window/Margin/Column/Tabs/Inventario/InventoryContent/LeftPanel/DetailBlock/DetailContent/ActionRow/EquipButton
@@ -102,18 +102,21 @@ var _preview_refresh_queued: bool = false
 
 
 func _programar_actualizacion_vista_personaje() -> void:
-	if _preview_refresh_queued or not is_inside_tree():
+	if not is_inside_tree():
 		return
-	_preview_refresh_queued = true
-	call_deferred("_actualizar_vista_personaje_despues_de_layout")
+	# Cada apertura/redimensionado invalida cualquier actualización anterior
+	# que pudiera haber esperado mientras el inventario estaba oculto.
+	_preview_refresh_generation += 1
+	call_deferred("_actualizar_vista_personaje_despues_de_layout", _preview_refresh_generation)
 
 
-func _actualizar_vista_personaje_despues_de_layout() -> void:
+func _actualizar_vista_personaje_despues_de_layout(generacion: int) -> void:
 	# El primer frame calcula anchors/containers del inventario. El segundo
 	# deja que SubViewportContainer propague su tamaño antes de centrar el sprite.
 	await get_tree().process_frame
 	await get_tree().process_frame
-	_preview_refresh_queued = false
+	if generacion != _preview_refresh_generation:
+		return
 	if is_inside_tree() and visible:
 		_actualizar_vista_personaje()
 
@@ -135,7 +138,7 @@ func _actualizar_vista_personaje() -> void:
 		return
 	vista.process_mode = Node.PROCESS_MODE_DISABLED
 	var sprite := vista.get_node_or_null("Sprite2D") as Sprite2D
-	if not is_instance_valid(sprite):
+	if not is_instance_valid(sprite) or sprite.texture == null:
 		vista.queue_free()
 		return
 	var viewport := skin_preview_root.get_parent() as SubViewport
