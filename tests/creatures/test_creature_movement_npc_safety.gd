@@ -61,6 +61,15 @@ func _run() -> void:
 	if npc_a.velocity.x <= 0.0 or npc_a.velocity.y <= 0.0:
 		errores.append("El giro de una ruta no conserva inercia ni acelera progresivamente.")
 	movimiento.detener_por_rutina()
+	# Sólo se invalida una ruta cuando una celda modificada está en sus
+	# waypoints pendientes; los cambios alejados no deben interrumpirla.
+	var centro_ruta := npc_a.global_position + Vector2(64.0, 0.0)
+	movimiento.establecer_ruta(PackedVector2Array([centro_ruta, centro_ruta + Vector2(64.0, 0.0)]))
+	if not movimiento.rutina_ruta_afectada_por_celdas([centro_ruta]):
+		errores.append("Una ruta no detectó una celda modificada que atraviesa.")
+	if movimiento.rutina_ruta_afectada_por_celdas([centro_ruta + Vector2(0.0, 256.0)]):
+		errores.append("Una ruta se invalidó por una celda modificada que no atraviesa.")
+	movimiento.detener_por_rutina()
 	npc_a.global_position = Vector2.ZERO
 	npc_b.global_position = Vector2(1000.0, 0.0)
 
