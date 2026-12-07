@@ -68,7 +68,7 @@ static func ejecutar_compra(
 	if not bool(game_state.call("modificar_dinero", -precio)):
 		var indice := _buscar_ultimo_item(inventario, item_id)
 		if indice >= 0:
-			inventario.call("quitar_cantidad_desde_ui", indice, 1)
+			_quitar_cantidad(inventario, indice, 1)
 		return {"ok": false, "error": "pago_rechazado"}
 	return {"ok": true, "item_id": item_id, "precio": precio}
 
@@ -88,7 +88,7 @@ static func ejecutar_venta(
 	var identidad := str(actual.get("item_id", actual.get("id", "")))
 	if actual.is_empty() or identidad != item_id:
 		return {"ok": false, "error": "inventario_cambio"}
-	if not bool(inventario.call("quitar_cantidad_desde_ui", indice, 1)):
+	if not _quitar_cantidad(inventario, indice, 1):
 		return {"ok": false, "error": "retiro_rechazado"}
 	if not bool(game_state.call("modificar_dinero", precio)):
 		inventario.call("agregar_objeto_desde_ui", actual)
@@ -96,18 +96,29 @@ static func ejecutar_venta(
 	return {"ok": true, "item_id": item_id, "precio": precio}
 
 
+static func _quitar_cantidad(inventario: Object, indice: int, cantidad: int) -> bool:
+	if inventario.has_method("quitar_cantidad_desde_ui"):
+		return bool(inventario.call("quitar_cantidad_desde_ui", indice, cantidad))
+	if inventario.has_method("quitar_cantidad"):
+		return bool(inventario.call("quitar_cantidad", indice, cantidad))
+	return false
+
+
 static func _buscar_ultimo_item(inventario: Object, item_id: String) -> int:
+	var items: Variant = inventario.get("items")
+	if items is Array:
+		for indice in range((items as Array).size() - 1, -1, -1):
+			var item: Dictionary = inventario.call("obtener_item", indice)
+			if str(item.get("item_id", item.get("id", ""))) == item_id:
+				return indice
 	var runtime: Variant = inventario.get("runtime")
-	if not runtime is Object:
-		return -1
-	var state: Variant = (runtime as Object).get("state")
-	if not state is Object:
-		return -1
-	var items: Variant = (state as Object).get("items")
-	if not items is Array:
-		return -1
-	for indice in range((items as Array).size() - 1, -1, -1):
-		var item: Dictionary = inventario.call("obtener_item", indice)
-		if str(item.get("item_id", item.get("id", ""))) == item_id:
-			return indice
+	if runtime is Object:
+		var state: Variant = (runtime as Object).get("state")
+		if state is Object:
+			var runtime_items: Variant = (state as Object).get("items")
+			if runtime_items is Array:
+				for indice in range((runtime_items as Array).size() - 1, -1, -1):
+					var item: Dictionary = inventario.call("obtener_item", indice)
+					if str(item.get("item_id", item.get("id", ""))) == item_id:
+						return indice
 	return -1
