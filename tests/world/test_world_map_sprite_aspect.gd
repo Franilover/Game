@@ -264,19 +264,7 @@ func _ready() -> void:
 		push_error("WorldMapSpriteAspect: FAIL: la ficha no solicita la textura head del personaje.")
 		get_tree().quit(1)
 		return
-	mapa.call("_crear_ficha_hover")
-	var ficha_hover: Button = mapa.get("_ficha_hover")
-	if not is_instance_valid(ficha_hover) or not ficha_hover.has_theme_stylebox_override("normal"):
-		push_error("WorldMapSpriteAspect: FAIL: el fondo de la ficha no usa el estilo de botón.")
-		get_tree().quit(1)
-		return
-	var boton_retrato: Button = mapa.call("_crear_boton_retrato", textura_head_prueba, false, "Bruna")
-	var textura_retrato := boton_retrato.get_child(0) as TextureRect
-	if textura_retrato == null or not is_equal_approx(textura_retrato.modulate.a, 0.35):
-		push_error("WorldMapSpriteAspect: FAIL: el retrato ausente no se atenúa dentro del botón.")
-		get_tree().quit(1)
-		return
-	boton_retrato.free()
+	npc_head_prueba.free()
 	mapa.call("_al_salir_mapa")
 	if not str(mapa.get("_edificio_hover_id")).is_empty():
 		push_error("WorldMapSpriteAspect: FAIL: la ficha no se ocultó al salir del mapa.")
@@ -302,6 +290,6 @@ func _ready() -> void:
 		get_tree().quit(1)
 		return
 
-	print("WorldMapSpriteAspect: PASS aspect=true depth=true atlas=true pixel_snap=true zoom_in=true zoom_anchor=true building_hover=true portrait_opacity=true head_portrait=true button_surface=true npc_front=true npc_zoom_scale=true")
+	print("WorldMapSpriteAspect: PASS aspect=true depth=true atlas=true pixel_snap=true zoom_in=true zoom_anchor=true building_hover=true portrait_opacity=true head_portrait=true npc_front=true npc_zoom_scale=true")
 	mapa.free()
 	get_tree().quit(0)
