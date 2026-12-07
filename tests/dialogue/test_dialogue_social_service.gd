@@ -1,0 +1,86 @@
+extends Node
+
+const ServiceScript = preload("res://scripts/gameplay/dialogue/dialogue_social_service.gd")
+
+
+class FakeRelationships:
+	extends RefCounted
+	var recuerdos: Array[Dictionary] = []
+	var eventos: Array[Dictionary] = []
+
+	func registrar_recuerdo(personaje_id: String, recuerdo: Dictionary) -> void:
+		recuerdos.append({"personaje_id": personaje_id, "recuerdo": recuerdo.duplicate(true)})
+
+	func registrar_evento_social(
+		personaje_id: String, evento: String, evento_id: String, contexto: Dictionary
+	) -> Dictionary:
+		eventos.append({
+			"personaje_id": personaje_id,
+			"evento": evento,
+			"evento_id": evento_id,
+			"contexto": contexto.duplicate(true)
+		})
+		return {"registrado": true}
+
+	func obtener_contexto_temporal() -> Dictionary:
+		return {"calendario_cargado": true, "anio": 3, "dia": 12}
+
+
+func _ready() -> void:
+	var errores: Array[String] = []
+	var servicio := ServiceScript.new()
+	var relaciones := FakeRelationships.new()
+
+	var evento_id := servicio.registrar_interaccion(
+		relaciones,
+		"npc_bruna",
+		"menu_social",
+		"apoyar",
+		"apoyo_forja",
+		"Su trabajo",
+		"Me alegra verte trabajar.",
+		"Gracias por interesarte.",
+		2.0
+	)
+	if relaciones.recuerdos.size() != 1:
+		errores.append("Una conversación con clave debe registrar un recuerdo.")
+	else:
+		var recuerdo: Dictionary = relaciones.recuerdos[0].get("recuerdo", {})
+		if str(recuerdo.get("clave", "")) != "apoyo_forja":
+			errores.append("El recuerdo debe conservar la clave narrativa.")
+		if str(recuerdo.get("respuesta_npc", "")) != "Gracias por interesarte.":
+			errores.append("El recuerdo debe conservar la respuesta del NPC.")
+	if relaciones.eventos.size() != 1:
+		errores.append("Una acción social debe registrar un evento.")
+	else:
+		var evento: Dictionary = relaciones.eventos[0]
+		if str(evento.get("evento_id", "")) != evento_id or not evento_id.contains("mundo:3:12"):
+			errores.append("El identificador debe usar el calendario del mundo.")
+		var contexto: Dictionary = evento.get("contexto", {})
+		if str(contexto.get("origen", "")) != "menu_social":
+			errores.append("El contexto debe conservar el origen del menú social.")
+
+	servicio.registrar_interaccion(
+		relaciones,
+		"npc_bruna",
+		"respuesta_dialogo",
+		"",
+		"despedida",
+		"Despedirse",
+		"Hasta luego.",
+		"Nos vemos.",
+		1.0,
+		true
+	)
+	if relaciones.recuerdos.size() != 1:
+		errores.append("Una despedida no debe crear un recuerdo temático.")
+	if relaciones.eventos.size() != 1:
+		errores.append("Una respuesta sin evento no debe registrar un acontecimiento.")
+
+	if not errores.is_empty():
+		for error in errores:
+			push_error("DialogueSocialService: FAIL: " + error)
+		get_tree().quit(1)
+		return
+	print("DialogueSocialService: PASS")
+	get_tree().quit(0)
