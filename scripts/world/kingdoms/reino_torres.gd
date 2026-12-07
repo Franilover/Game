@@ -1782,7 +1782,7 @@ func sacar_npc_del_interior(npc: Node) -> void:
 	_devolver_npc_al_exterior(npc)
 
 
-func _devolver_npc_al_exterior(npc: Node) -> void:
+func _devolver_npc_al_exterior(npc: Node, desplazamiento_lateral: float = 0.0) -> void:
 	if not is_instance_valid(npc) or not is_instance_valid(_contenedor_npcs_exterior):
 		return
 	var edificio_id := str(npc.get_meta("rutina_edificio_id", ""))
@@ -1790,7 +1790,10 @@ func _devolver_npc_al_exterior(npc: Node) -> void:
 	npc.reparent(_contenedor_npcs_exterior, true)
 	desactivar_colision_npc_exterior(npc)
 	if not entrada.is_empty() and npc is Node2D:
-		(npc as Node2D).global_position = _obtener_posicion_entrada_global(entrada) + Vector2(0.0, 28.0)
+		(npc as Node2D).global_position = (
+			_obtener_posicion_entrada_global(entrada)
+			+ Vector2(desplazamiento_lateral, 28.0)
+		)
 	if npc is CanvasItem:
 		(npc as CanvasItem).visible = false
 	npc.remove_from_group("interactable")
@@ -1799,10 +1802,24 @@ func _devolver_npc_al_exterior(npc: Node) -> void:
 func _devolver_npcs_del_interior_al_exterior(npcs: Array) -> void:
 	if not is_instance_valid(_contenedor_npcs_exterior) or not is_instance_valid(_capa_interior):
 		return
+	# Agrupar por puerta y repartir en una fila lateral. Sin esto, los
+	# habitantes de una misma habitación reaparecen en una sola coordenada.
+	var grupos_por_entrada: Dictionary = {}
 	for npc in npcs:
 		if not is_instance_valid(npc) or not _capa_interior.is_ancestor_of(npc):
 			continue
-		_devolver_npc_al_exterior(npc)
+		var edificio_id := str(npc.get_meta("rutina_edificio_id", ""))
+		if not grupos_por_entrada.has(edificio_id):
+			grupos_por_entrada[edificio_id] = []
+		grupos_por_entrada[edificio_id].append(npc)
+	for edificio_id in grupos_por_entrada:
+		var grupo: Array = grupos_por_entrada[edificio_id]
+		grupo.sort_custom(func(a: Node, b: Node) -> bool:
+			return a.get_instance_id() < b.get_instance_id()
+		)
+		for indice in range(grupo.size()):
+			var desplazamiento := (float(indice) - float(grupo.size() - 1) * 0.5) * 40.0
+			_devolver_npc_al_exterior(grupo[indice], desplazamiento)
 
 
 func _salir_del_interior() -> void:
