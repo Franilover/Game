@@ -40,7 +40,7 @@ func _ready() -> void:
 		errores.append("El intercambio debe quedar en el historial y cambiar la etapa.")
 	if session.registrar_intercambio("hablar", "vacío", "", "Respuesta"):
 		errores.append("No debe registrar intercambios incompletos.")
-	if not session.actualizar_dialogo({"lineas": [{"texto": "Respuesta"}]}, 1):
+	if not session.actualizar_lineas([{"texto": "Respuesta"}]):
 		errores.append("La sesión debe actualizar el diálogo que está mostrando.")
 	if session.indice_linea != 1:
 		errores.append("El índice de línea debe reflejar el progreso.")
