@@ -831,8 +831,13 @@ func _run() -> void:
 	npc.datos["actividad_actual"] = "pasear"
 	if not dialogo._obtener_descripcion_actividad_dialogo("pasear").is_empty():
 		errores.append("Pasear debe quedar fuera de las descripciones de trabajo.")
-	if dialogo._obtener_descripcion_actividad_dialogo("descansar") != "":
-		errores.append("Descansar no debe presentarse como una tarea laboral.")
+	var descripcion_descanso := dialogo._obtener_descripcion_actividad_dialogo("descansar")
+	if not descripcion_descanso.contains("descanso"):
+		errores.append("El contexto de diálogo debe poder describir que el NPC está descansando.")
+	npc.datos["actividad_actual"] = "descansar"
+	var trabajo_descansando := dialogo._crear_opcion_trabajo_social()
+	if str(trabajo_descansando.get("respuesta", "")).contains("tomándome un descanso"):
+		errores.append("La pregunta por el trabajo no debe presentar el descanso como una tarea laboral.")
 
 
 	# Al cerrar el selector Hablar/Preguntar debe reaparecer el menú social
