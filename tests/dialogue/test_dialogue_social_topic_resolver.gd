@@ -58,7 +58,7 @@ func _ready() -> void:
 		Callable(self, "_cumple"), Callable(self, "_respuesta"), Callable(self, "_importancia")
 	)
 	if opciones_legacy.size() != 1 or str(opciones_legacy[0].get("clave", "")) != "familia":
-		errores.append("El formato antiguo debe filtrar tipos e impedir duplicar hitos.")
+		errores.append("El formato antiguo debe filtrar tipos e impedir duplicar hitos. Opciones: %d, claves: %s" % [opciones_legacy.size(), str(opciones_legacy.map(func(opcion: Dictionary) -> String: return str(opcion.get("clave", "")))])])
 	relaciones.desbloqueado = false
 	var bloqueadas := resolver.construir_opciones(
 		"preguntar", "npc_bruna", {"temas_conversacion": legado}, relaciones,
