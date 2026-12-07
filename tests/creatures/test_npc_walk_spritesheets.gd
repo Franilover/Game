@@ -47,6 +47,24 @@ func _ready() -> void:
 	if CREATURE_SCRIPT.obtener_ruta_spritesheet_npc("PersonajeSinAnimacion", "left") != "":
 		errores.append("Un personaje sin spritesheet debe conservar la ruta vacía para usar su sprite fijo.")
 
+	# Las hojas traseras recién añadidas deben descubrirse sin configuración
+	# individual; Elian conserva el alias artístico Ellan.
+	for personaje in ["Bruna", "Darven", "Elian", "Ivo", "Liam", "Narel", "Saira"]:
+		var ruta_atras := CREATURE_SCRIPT.obtener_ruta_spritesheet_npc(personaje, "up")
+		if ruta_atras.is_empty():
+			errores.append("%s debe encontrar su nueva hoja de caminata trasera." % personaje)
+			continue
+		if not FileAccess.file_exists(ruta_atras + ".import"):
+			errores.append("%s necesita un registro .import para su hoja trasera." % personaje)
+			continue
+		var hoja_atras := load(ruta_atras) as Texture2D
+		if hoja_atras == null:
+			errores.append("%s tiene una hoja trasera que no se puede cargar." % personaje)
+			continue
+		if hoja_atras.get_width() < TAMANO_FRAME.x * 2 or hoja_atras.get_height() < TAMANO_FRAME.y:
+			errores.append("%s no contiene al menos dos cuadros traseros completos." % personaje)
+
+
 	# Prueba de ejecución real del animador: no basta con que el PNG exista.
 	var npc: Creature = CREATURE_SCRIPT.new() as Creature
 	var sprite := Sprite2D.new()
@@ -89,10 +107,30 @@ func _ready() -> void:
 	if sprite.texture != hoja_frontal_bruna:
 		errores.append("Una trayectoria diagonal predominantemente descendente debe mantener la hoja frontal.")
 
+	var hoja_atras_bruna := load(CREATURE_SCRIPT.obtener_ruta_spritesheet_npc("Bruna", "up")) as Texture2D
 	npc.velocity = Vector2.UP * 20.0
 	npc.call("_actualizar_animacion_caminando_npc", 0.2)
-	if sprite.texture != textura_base:
-		errores.append("Si no existe hoja trasera, debe conservar la pose estática al caminar hacia arriba.")
+	if sprite.texture != hoja_atras_bruna:
+		errores.append("Al caminar hacia arriba debe usar la nueva hoja trasera de Bruna.")
+	if sprite.flip_h:
+		errores.append("La caminata trasera no debe espejarse horizontalmente.")
+	if sprite.frame == 0:
+		errores.append("La hoja trasera debe avanzar sus cuadros mientras el NPC camina.")
+
+	# Si el personaje no tiene hoja trasera, el comportamiento anterior se
+	# conserva: usar su sprite fijo en vez de inventar una animación.
+	var npc_sin_atras: Creature = CREATURE_SCRIPT.new() as Creature
+	var sprite_sin_atras := Sprite2D.new()
+	sprite_sin_atras.name = "Sprite2D"
+	npc_sin_atras.add_child(sprite_sin_atras)
+	sprite_sin_atras.texture = textura_base
+	npc_sin_atras.set("_sprite_npc_base", textura_base)
+	npc_sin_atras.call("_cargar_spritesheets_caminata_npc", "Mara")
+	npc_sin_atras.velocity = Vector2.UP * 20.0
+	npc_sin_atras.call("_actualizar_animacion_caminando_npc", 0.2)
+	if sprite_sin_atras.texture != textura_base:
+		errores.append("Si falta la hoja trasera, el NPC debe conservar su sprite fijo.")
+	npc_sin_atras.free()
 
 	npc.velocity = Vector2.ZERO
 	npc.call("_actualizar_animacion_caminando_npc", 0.1)
