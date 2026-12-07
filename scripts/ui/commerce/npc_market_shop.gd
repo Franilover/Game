@@ -3,6 +3,7 @@ class_name NPCMarketShop
 
 const PIXEL_UI_THEME = preload("res://scripts/ui/pixel_ui_theme.gd")
 const ITEM_ICON_RESOLVER = preload("res://scripts/ui/item_icon_resolver.gd")
+const COMMERCE_SERVICE = preload("res://scripts/ui/commerce/commerce_service.gd")
 const MAX_PRODUCTOS := 7
 const STOCK_MINIMO := 2
 const STOCK_MAXIMO := 5
@@ -267,7 +268,8 @@ func _crear_fila_venta(objeto: Dictionary, indice: int) -> void:
 	existencia.add_theme_color_override("font_color", Color("#BBA98A"))
 	existencia.add_theme_font_size_override("font_size", 9)
 	datos.add_child(existencia)
-	var precio := maxi(1, floori(float(_precio_base(objeto)) * 0.5))
+	var item_id := str(objeto.get("item_id", objeto.get("id", "")))
+	var precio := COMMERCE_SERVICE.calcular_precio_venta(_precio_base(objeto), int(_stock.get(item_id, 0)), STOCK_MINIMO + 1, _obtener_demanda(item_id))
 	var boton := Button.new()
 	boton.name = "ShopSellButton"
 	boton.text = "%d ¤" % precio
@@ -290,21 +292,12 @@ func _comprar(item_id: String) -> void:
 		_estado.text = "El catálogo ya no contiene ese objeto."
 		return
 	var precio := _precio_producto(item_id)
-	if _obtener_saldo() < precio:
-		_estado.text = "No tienes suficientes monedas."
-		return
-	producto["cantidad"] = 1
-	producto["max_stack"] = maxi(1, int(producto.get("max_stack", 1)))
-	if not _inventario.agregar_objeto_desde_ui(producto):
-		_estado.text = "No tienes espacio en el inventario."
-		return
-	if not bool(_game_state.call("modificar_dinero", -precio)):
-		var indice_agregado := _buscar_ultimo_item(item_id)
-		if indice_agregado >= 0:
-			_inventario.quitar_cantidad_desde_ui(indice_agregado, 1)
-		_estado.text = "No se pudo completar el pago."
+	var resultado: Dictionary = COMMERCE_SERVICE.ejecutar_compra(_inventario, _game_state, producto, precio)
+	if not bool(resultado.get("ok", false)):
+		_mostrar_error_transaccion(str(resultado.get("error", "")))
 		return
 	_stock[item_id] = cantidad_stock - 1
+	_ajustar_demanda(item_id, 1)
 	_registrar_ingreso_vendedor(precio)
 	_guardar_stock_persistente()
 	_estado.text = "Compraste %s." % str(producto.get("nombre", "el objeto"))
@@ -314,18 +307,16 @@ func _comprar(item_id: String) -> void:
 func _vender(indice: int, item_id: String, precio: int) -> void:
 	if not is_instance_valid(_inventario) or not is_instance_valid(_game_state):
 		return
-	var actual := _inventario.obtener_item(indice)
-	if actual.is_empty() or str(actual.get("item_id", actual.get("id", ""))) != item_id:
-		_estado.text = "El inventario cambió. Inténtalo otra vez."
+	var resultado: Dictionary = COMMERCE_SERVICE.ejecutar_venta(_inventario, _game_state, indice, item_id, precio)
+	if not bool(resultado.get("ok", false)):
+		_mostrar_error_transaccion(str(resultado.get("error", "")))
 		_actualizar_lista()
 		return
-	if not _inventario.quitar_cantidad_desde_ui(indice, 1):
-		_estado.text = "No se pudo retirar el objeto."
-		return
-	_game_state.call("modificar_dinero", precio)
-	_estado.text = "Vendiste %s por %d monedas." % [str(actual.get("nombre", "el objeto")), precio]
+	_stock[item_id] = mini(STOCK_MAXIMO * 2, int(_stock.get(item_id, 0)) + 1)
+	_ajustar_demanda(item_id, -1)
+	_estado.text = "Vendiste %s por %d monedas." % [str(resultado.get("item_id", "el objeto")), precio]
+	_guardar_stock_persistente()
 	_actualizar_lista()
-
 
 func _buscar_ultimo_item(item_id: String) -> int:
 	if not is_instance_valid(_inventario):
@@ -454,8 +445,62 @@ func _precio_base(item: Dictionary) -> int:
 func _precio_producto(item_id: String) -> int:
 	for producto in _productos:
 		if str(producto.get("item_id", "")) == item_id:
-			return maxi(1, int(producto.get("precio", 1)))
+			return COMMERCE_SERVICE.calcular_precio_compra(
+				int(producto.get("precio", 1)),
+				int(_stock.get(item_id, 0)),
+				STOCK_MINIMO + 1,
+				_obtener_demanda(item_id)
+			)
 	return 1
+
+
+func _obtener_demanda(item_id: String) -> int:
+	var flags := _obtener_flags_partida()
+	var demanda_variant: Variant = flags.get("mercado_demanda", {})
+	if not demanda_variant is Dictionary:
+		return 0
+	var por_tienda_variant: Variant = (demanda_variant as Dictionary).get(_clave_tienda(), {})
+	if not por_tienda_variant is Dictionary:
+		return 0
+	return int((por_tienda_variant as Dictionary).get(item_id, 0))
+
+
+func _ajustar_demanda(item_id: String, cambio: int) -> void:
+	if item_id.is_empty():
+		return
+	var flags := _obtener_flags_partida()
+	var demanda_variant: Variant = flags.get("mercado_demanda", {})
+	var demanda: Dictionary = demanda_variant.duplicate(true) if demanda_variant is Dictionary else {}
+	var por_tienda_variant: Variant = demanda.get(_clave_tienda(), {})
+	var por_tienda: Dictionary = por_tienda_variant.duplicate(true) if por_tienda_variant is Dictionary else {}
+	por_tienda[item_id] = COMMERCE_SERVICE.ajustar_demanda(int(por_tienda.get(item_id, 0)), cambio)
+	demanda[_clave_tienda()] = por_tienda
+	flags["mercado_demanda"] = demanda
+	_game_state.call_deferred("_ejecutar_guardado_rapido")
+
+
+func _clave_tienda() -> String:
+	var id_npc := _npc.get_personaje_game_id() if is_instance_valid(_npc) else "aldeano"
+	var ubicacion := str(_tienda_config.get("ubicacion", "mercado")).strip_edges().to_lower()
+	return "%s:%s" % [ubicacion, id_npc.to_lower()]
+
+
+func _mostrar_error_transaccion(error: String) -> void:
+	match error:
+		"fondos_insuficientes":
+			_estado.text = "No tienes suficientes monedas."
+		"inventario_lleno":
+			_estado.text = "No tienes espacio en el inventario."
+		"inventario_cambio":
+			_estado.text = "El inventario cambió. Inténtalo otra vez."
+		"producto_invalido":
+			_estado.text = "El objeto ya no está disponible."
+		"pago_rechazado":
+			_estado.text = "No se pudo completar la transacción."
+		"retiro_rechazado":
+			_estado.text = "No se pudo retirar el objeto."
+		_:
+			_estado.text = "No se pudo completar la transacción."
 
 
 func _obtener_saldo() -> int:
