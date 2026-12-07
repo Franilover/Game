@@ -433,6 +433,10 @@ func _run() -> void:
 	)
 	if preferencia_tras_etapa_positiva <= 0.0 or preferencia_tras_etapa_negativa >= 0.0:
 		errores.append("El aprendizaje quedó anclado a experiencias antiguas en vez de adaptarse a la etapa reciente.")
+	for _i in range(6):
+		mind.registrar_resultado_actividad("aprendizaje_adaptable", "actividad", 1.0)
+	if mind.obtener_preferencia_actividad("aprendizaje_adaptable", "actividad") <= 0.0:
+		errores.append("El aprendizaje no recuperó la preferencia tras una etapa reciente positiva.")
 
 	if not mind.establecer_objetivo("ivo", {"id": "visitar_mara", "prioridad": 0.8, "tipo": "social"}):
 		errores.append("No se pudo establecer un objetivo.")
