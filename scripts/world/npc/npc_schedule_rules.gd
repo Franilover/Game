@@ -214,32 +214,30 @@ static func seleccionar_rutina_dia_libre(nombre_npc: String, minutos: int) -> Di
 	var actividad := "descansar"
 	var clave := "dia_libre_casa"
 
-	if minutos >= 420 and minutos < 540:
+	if minutos >= 540 and minutos < 720:
 		clave = "dia_libre_manana"
-		# Antes de abrir el mercado del quinto día, cada vecino dedica un bloque
-		# tranquilo a una actividad doméstica reconocible. Después puede acudir
-		# al evento comunitario sin que la rutina lo haga saltar de edificio.
-		ubicacion = hogar
+		actividad = "pasear"
 		match nombre:
-			"elian":
-				actividad = "preparar_comida"
-			"bruna":
-				actividad = "ordenar_sus_espacios"
 			"darven":
-				actividad = "revisar_su_equipo"
-			"saira":
-				actividad = "organizar_sus_registros"
+				ubicacion = "cuartel"
+				actividad = "recorrer_alrededores"
 			"narel":
+				ubicacion = "archivo_real"
 				actividad = "leer"
 			"mara":
+				ubicacion = hogar
 				actividad = "ordenar_sus_espacios"
 			"ivo":
+				ubicacion = hogar
 				actividad = "descansar"
 			"nima":
+				ubicacion = "casa_estudio"
 				actividad = "revisar_apuntes"
 			"abel", "liam":
 				ubicacion = "castillo"
 				actividad = "atender_asuntos_del_castillo"
+			_:
+				ubicacion = "plaza"
 			_:
 				actividad = "descansar"
 	elif minutos >= 840 and minutos < 1020:
@@ -279,7 +277,27 @@ static func seleccionar_rutina_dia_libre(nombre_npc: String, minutos: int) -> Di
 	elif minutos >= 1200:
 		clave = "dia_libre_regreso"
 		ubicacion = hogar
-		actividad = "volver_a_casa"
+		# Ya regresaron a casa: este último bloque permite ver una tarea breve
+		# y reconocible antes del descanso nocturno de las 21:00.
+		match nombre:
+			"elian":
+				actividad = "preparar_comida"
+			"bruna":
+				actividad = "revisar_sus_herramientas"
+			"darven":
+				actividad = "revisar_su_equipo"
+			"saira":
+				actividad = "organizar_sus_registros"
+			"narel":
+				actividad = "leer"
+			"mara":
+				actividad = "ordenar_sus_espacios"
+			"ivo":
+				actividad = "descansar"
+			"nima":
+				actividad = "revisar_apuntes"
+			_:
+				actividad = "descansar"
 
 	return {
 		"clave": clave,
