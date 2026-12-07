@@ -24,6 +24,24 @@ const MINUTO_INICIO_HORARIO_NOCTURNO := 21 * 60
 const MINUTO_FIN_HORARIO_NOCTURNO := 6 * 60
 
 
+## Identifica un intervalo libre por su próximo compromiso, no por la hora
+## actual. Así el NPC mantiene la misma elección durante todo el hueco y no
+## cambia de destino cada vez que avanza el reloj.
+static func obtener_tramo_intervalo_libre(
+	dia_semana: int,
+	minutos: int,
+	minutos_hasta_compromiso: int
+) -> int:
+	if minutos_hasta_compromiso <= 0:
+		return -1
+	var minuto_ciclo := posmod(dia_semana, 5) * 1440 + posmod(minutos, 1440)
+	var siguiente_compromiso := posmod(
+		minuto_ciclo + minutos_hasta_compromiso,
+		5 * 1440
+	)
+	return 100 + siguiente_compromiso
+
+
 ## Traduce la intención de una actividad a tipos de mobiliario disponibles.
 ## No consulta escenas ni estado del mundo; conserva el orden de preferencia.
 static func obtener_preferencias_mueble_actividad(actividad: String) -> Array[String]:
