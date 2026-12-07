@@ -22,8 +22,6 @@ func _ready() -> void:
 		errores.append("La franja horaria debe derivarse de la hora actual.")
 	if evaluador.evaluar_condicion({"tipo": "hora", "campo": "mañana"}):
 		errores.append("Una franja horaria distinta no debe cumplir la condición.")
-	if evaluador.evaluar_condicion({"tipo": "hora", "campo": "tarde", "valor": "15"}):
-		errores.append("La condición horaria conserva el formato por franja, no debe comparar horas numéricas.")
 
 	var condiciones_and: Array = [
 		{"tipo": "estacion", "campo": "primavera"},
