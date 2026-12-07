@@ -398,6 +398,26 @@ static func obtener_satisfaccion_necesidades(necesidades: Dictionary) -> Diction
 	return satisfacciones
 
 
+## Sólo reconsidera ocio cuando una necesidad ya es urgente y la actividad
+## actual apenas contribuye a aliviarla. Evita cambios por pequeñas oscilaciones.
+static func necesita_reconsiderar_ocio(
+	necesidades_actuales: Dictionary,
+	necesidades_actividad: Dictionary,
+	umbral_urgencia: float = 85.0,
+	peso_minimo: float = 0.5
+) -> bool:
+	for clave_variant in necesidades_actuales:
+		var clave := str(clave_variant).strip_edges().to_lower()
+		if not ["descanso", "socializacion", "diversion", "seguridad", "curiosidad", "autonomia"].has(clave):
+			continue
+		if float(necesidades_actuales[clave_variant]) < clampf(umbral_urgencia, 0.0, 100.0):
+			continue
+		var cobertura := clampf(float(necesidades_actividad.get(clave, 0.0)), 0.0, 1.0)
+		if cobertura < clampf(peso_minimo, 0.0, 1.0):
+			return true
+	return false
+
+
 ## Respaldo semántico para actividades que no proceden del catálogo autónomo.
 ## Se evita interpretar cualquier tarea que empiece por "revisar" como seguridad:
 ## la necesidad correcta depende del objeto que el habitante está revisando.
