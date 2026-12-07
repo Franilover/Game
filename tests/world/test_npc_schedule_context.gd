@@ -36,6 +36,12 @@ func _run() -> void:
 		errores.append("Si falta la actividad reservada, debe recuperarse la actividad programada normalizada.")
 	if NPCScheduleScript.resolver_actividad_paseo_interior("  ", "  ") != "":
 		errores.append("Una actividad realmente ausente debe permanecer vacía.")
+	if NPCScheduleScript.resolver_actividad_animacion_interior("dormir", "comer", true) != "comer":
+		errores.append("La animación debe conservar la actividad reservada mientras el puesto siga en uso.")
+	if NPCScheduleScript.resolver_actividad_animacion_interior("dormir", "comer", false) != "dormir":
+		errores.append("Al liberar el puesto, la animación debe adoptar la nueva actividad programada.")
+	if NPCScheduleScript.resolver_actividad_animacion_interior("dormir", "", true) != "dormir":
+		errores.append("Una reserva sin actividad debe usar la actividad programada como respaldo.")
 	if NPCScheduleScript.obtener_duracion_actividad_interior("dormir") != 180:
 		errores.append("Dormir debe mantener una actividad prolongada.")
 	if NPCScheduleScript.obtener_duracion_actividad_interior("leer") != 18:
