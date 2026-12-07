@@ -9,6 +9,28 @@ class FakeBuildingMapZone:
 	func obtener_id_edificio_mapa_en_posicion(posicion: Vector2) -> String:
 		return "panaderia" if Rect2(0.0, 0.0, 1000.0, 500.0).has_point(posicion) else ""
 
+class FakeBuildingSpriteZone:
+	extends Node2D
+
+	var sprite: Sprite2D
+
+	func obtener_id_edificio_mapa_en_posicion(posicion: Vector2) -> String:
+		var rect := sprite.get_rect()
+		var corners := [
+			rect.position,
+			Vector2(rect.end.x, rect.position.y),
+			rect.end,
+			Vector2(rect.position.x, rect.end.y)
+		]
+		var bounds := Rect2()
+		for index in range(corners.size()):
+			var point := to_local(sprite.to_global(corners[index]))
+			if index == 0:
+				bounds = Rect2(point, Vector2.ZERO)
+			else:
+				bounds = bounds.expand(point)
+		return "panaderia" if bounds.has_point(posicion) else ""
+
 
 class FakeNPCMapSprite:
 	extends Node2D
@@ -196,6 +218,25 @@ func _ready() -> void:
 	mapa.call("_al_salir_mapa")
 	if not str(mapa.get("_edificio_hover_id")).is_empty():
 		push_error("WorldMapSpriteAspect: FAIL: la ficha no se ocultó al salir del mapa.")
+		get_tree().quit(1)
+		return
+
+	# El hitbox de la fachada debe respetar centered=false y offset, no asumir
+	# que el origen del Sprite2D es el centro de la textura.
+	var zona_sprite := FakeBuildingSpriteZone.new()
+	var fachada := Sprite2D.new()
+	fachada.texture = ImageTexture.create_from_image(Image.create(80, 48, false, Image.FORMAT_RGBA8))
+	fachada.centered = false
+	fachada.offset = Vector2(-12, 7)
+	fachada.position = Vector2(180, 120)
+	fachada.scale = Vector2(1.5, 1.25)
+	zona_sprite.sprite = fachada
+	zona_sprite.add_child(fachada)
+	add_child(zona_sprite)
+	var rect_fachada := fachada.get_rect()
+	var punto_visible := zona_sprite.to_local(fachada.to_global(rect_fachada.position + rect_fachada.size * 0.5))
+	if zona_sprite.obtener_id_edificio_mapa_en_posicion(punto_visible) != "panaderia":
+		push_error("WorldMapSpriteAspect: FAIL: la detección ignora el offset/centered real de la fachada.")
 		get_tree().quit(1)
 		return
 
