@@ -575,6 +575,15 @@ func _comprobar_busqueda_muebles(errores: Array[String]) -> void:
 
 	if not NPCScheduleScript._obtener_muebles_por_tokens(contenedor, []).is_empty():
 		errores.append("Una búsqueda sin tokens no debe devolver mobiliario.")
+	var puestos_ordenar := NPCScheduleScript.NPC_SCHEDULE_RULES.obtener_preferencias_mueble_actividad("ordenar_sus_espacios")
+	if puestos_ordenar.is_empty() or puestos_ordenar[0] != "estanteria":
+		errores.append("Ordenar la vivienda debe priorizar estanterías y mobiliario doméstico.")
+	var puestos_herramientas := NPCScheduleScript.NPC_SCHEDULE_RULES.obtener_preferencias_mueble_actividad("revisar_sus_herramientas")
+	if puestos_herramientas.is_empty() or puestos_herramientas[0] != "mesa":
+		errores.append("Revisar herramientas debe buscar una mesa o banco de trabajo.")
+	var puestos_cocina := NPCScheduleScript.NPC_SCHEDULE_RULES.obtener_preferencias_mueble_actividad("preparar_comida")
+	if puestos_cocina.is_empty() or puestos_cocina[0] != "horno":
+		errores.append("Preparar comida debe priorizar el horno o la zona de cocina.")
 	if not NPCScheduleScript._actividad_usa_puesto_de_trabajo("leer_apuntes"):
 		errores.append("La lectura debe activar la interacción con un puesto de trabajo.")
 	if not NPCScheduleScript._actividad_usa_puesto_de_trabajo("trabajar_en_la_forja"):
