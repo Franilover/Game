@@ -96,7 +96,12 @@ func _process(delta: float) -> void:
 	if not visible:
 		return
 	if _tipo_zona == "reino_torres":
-		_actualizar_edificio_hover(get_local_mouse_position())
+		# La búsqueda del sprite bajo el cursor recorre los edificios del mapa.
+		# Solo se repite si el cursor se mueve; el refresco de ocupación sigue
+		# teniendo su propio intervalo mientras la ficha permanece abierta.
+		var mouse_actual := get_local_mouse_position()
+		if mouse_actual.distance_squared_to(_posicion_mouse_hover) > 0.25:
+			_actualizar_edificio_hover(mouse_actual)
 		if not _edificio_hover_id.is_empty():
 			_tiempo_refresco_ficha += delta
 			if _tiempo_refresco_ficha >= 0.5:
@@ -120,6 +125,8 @@ func _process(delta: float) -> void:
 			_centro_mapa_fijo += direccion.normalized() * velocidad_pan * delta
 			_limitar_centro_mapa()
 			queue_redraw()
+			if _tipo_zona == "reino_torres":
+				_actualizar_edificio_hover(get_local_mouse_position())
 	if _player == null:
 		return
 	if _es_mapa_zona_fija():
@@ -766,11 +773,13 @@ func _crear_ficha_hover() -> void:
 	_ficha_hover.text = ""
 	_ficha_hover.focus_mode = Control.FOCUS_NONE
 	_ficha_hover.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_ficha_hover.custom_minimum_size = Vector2(284.0, 34.0)
-	_ficha_hover.size = _ficha_hover.custom_minimum_size
 	_ficha_hover.z_index = 1000
 	_ficha_hover.hide()
 	PIXEL_UI_THEME.apply(_ficha_hover, false)
+	# Aplicar el tema primero: así cualquier estilo no puede pisar el tamaño
+	# mínimo que mantiene el título dentro del fondo.
+	_ficha_hover.custom_minimum_size = Vector2(284.0, 34.0)
+	_ficha_hover.size = _ficha_hover.custom_minimum_size
 	var margen := MarginContainer.new()
 	margen.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	margen.add_theme_constant_override("margin_left", 9)
@@ -869,6 +878,7 @@ func _agregar_seccion_retratos(
 		return false
 	var fila := HBoxContainer.new()
 	fila.add_theme_constant_override("separation", 4)
+	fila.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	fila.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	for personaje: Dictionary in personajes:
 		var npc := personaje.get("npc") as Node
