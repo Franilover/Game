@@ -332,9 +332,30 @@ func _comprobar_satisfaccion_y_eventos(errores: Array[String]) -> void:
 	if not is_equal_approx(float(vigilancia.get("seguridad", 0.0)), 0.8):
 		errores.append("Vigilar debe satisfacer seguridad con valor 0.8.")
 
+	var saludo := Rules.obtener_satisfaccion_actividad("saludar_comerciantes")
+	if not is_equal_approx(float(saludo.get("socializacion", 0.0)), 1.8):
+		errores.append("Saludar comerciantes debe satisfacer socialización.")
+	var herramientas := Rules.obtener_satisfaccion_actividad("revisar_herramientas")
+	if not is_equal_approx(float(herramientas.get("curiosidad", 0.0)), 1.8):
+		errores.append("Revisar herramientas debe satisfacer curiosidad.")
+	if herramientas.has("seguridad"):
+		errores.append("Revisar herramientas no debe confundirse con vigilar o proteger.")
 	var sin_coincidencias := Rules.obtener_satisfaccion_actividad("mirar las nubes")
 	if not sin_coincidencias.is_empty():
 		errores.append("Una actividad sin palabras clave no debe inventar satisfacciones.")
+
+	# Las decisiones autónomas aportan su mapa explícito de necesidades.
+	var necesidades_ocio := Rules.obtener_satisfaccion_necesidades({
+		"curiosidad": 0.8,
+		"autonomia": 0.3,
+		"necesidad_desconocida": 1.0
+	})
+	if not is_equal_approx(float(necesidades_ocio.get("curiosidad", 0.0)), 1.44):
+		errores.append("El ocio de investigación debe aliviar curiosidad según el peso elegido.")
+	if not is_equal_approx(float(necesidades_ocio.get("autonomia", 0.0)), 0.39):
+		errores.append("El ocio de investigación debe aliviar autonomía según el peso elegido.")
+	if necesidades_ocio.has("necesidad_desconocida") or necesidades_ocio.has("seguridad"):
+		errores.append("El mapa de necesidades autónomo no debe inventar necesidades ajenas al catálogo.")
 
 	if not Rules.puede_participar_en_evento({}):
 		errores.append("Una rutina vacía debe permitir participar en eventos.")
