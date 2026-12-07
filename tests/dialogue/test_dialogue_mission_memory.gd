@@ -85,6 +85,10 @@ func _ready() -> void:
 			{"id": "obj_entrega", "descripcion": "Entregar el material", "cantidad_requerida": 1, "progreso": 0}
 		]
 	}
+	manager.progreso_actualizado.emit("mission_002", "obj_materiales", 1, 4)
+	if relaciones.obtener_recuerdos("npc_bruna").size() != 3:
+		errores.append("El progreso ordinario no debe generar un recuerdo prematuro.")
+
 	manager.progreso_actualizado.emit("mission_002", "obj_materiales", 2, 4)
 	recuerdos = relaciones.obtener_recuerdos("npc_bruna")
 	if recuerdos.size() != 4:
