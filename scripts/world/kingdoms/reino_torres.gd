@@ -1735,7 +1735,7 @@ func _ubicar_npcs_del_edificio_en_interior(entrada: Dictionary) -> void:
 				_:
 					actor.position = obtener_posicion_npc_interior(indice, POSICIONES_NPC_INTERIOR)
 		else:
-			actor.position = POSICIONES_NPC_INTERIOR[indice % POSICIONES_NPC_INTERIOR.size()]
+			actor.position = obtener_posicion_npc_interior(indice, POSICIONES_NPC_INTERIOR)
 		actor.visible = true
 		# Los NPC trasladados al cuarto sí pueden recibir interacciones.
 		npc.add_to_group("interactable")
