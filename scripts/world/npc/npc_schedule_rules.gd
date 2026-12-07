@@ -542,6 +542,21 @@ static func bloquea_reconsideracion_ocio(
 	)
 
 
+## Excluye temporalmente el lugar cuya ruta falló en la decisión autónoma
+## vigente, pero permite volver a considerarlo en el siguiente intervalo.
+static func destino_ocio_es_alternativa(
+	ubicacion_candidata: String,
+	ubicacion_fallida: String,
+	clave_decision_actual: String,
+	clave_decision_fallida: String
+) -> bool:
+	if ubicacion_fallida.strip_edges().is_empty():
+		return true
+	if clave_decision_actual != clave_decision_fallida:
+		return true
+	return ubicacion_candidata.strip_edges().to_lower() != ubicacion_fallida.strip_edges().to_lower()
+
+
 ## Sólo se aprende de una actividad cuando el NPC llegó al destino y permaneció
 ## allí el tiempo mínimo para tener una experiencia atribuible a esa actividad.
 static func puede_aprender_experiencia_actividad(
