@@ -50,6 +50,16 @@ func _ready() -> void:
 		errores.append("El resumen debe limitar el historial sin perder el total de turnos.")
 	elif int(recientes_limitadas[0].get("turno", 0)) != 2:
 		errores.append("El resumen limitado debe devolver el turno más reciente.")
+	var texto_extenso := "A".repeat(320)
+	if not session.registrar_intercambio("hablar", "texto_extenso", texto_extenso, texto_extenso):
+		errores.append("La sesión debe aceptar un intercambio largo para resumirlo de forma segura.")
+	var resumen_extenso := session.obtener_resumen_interacciones(1)
+	var intercambios_extensos: Array = resumen_extenso.get("interacciones", [])
+	if intercambios_extensos.size() == 1:
+		for campo in ["jugador", "npc"]:
+			var texto_resumido := str(intercambios_extensos[0].get(campo, ""))
+			if texto_resumido.length() != 280 or not texto_resumido.ends_with("..."):
+				errores.append("El resumen persistente debe limitar cada texto a 280 caracteres.")
 	if session.registrar_intercambio("hablar", "vacío", "", "Respuesta"):
 		errores.append("No debe registrar intercambios incompletos.")
 	if session.indice_linea != 1:
