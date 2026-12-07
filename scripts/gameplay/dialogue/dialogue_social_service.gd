@@ -22,25 +22,7 @@ func registrar_interaccion(
 		return ""
 
 	var clave_limpia := clave.strip_edges()
-	if (
-		not despedida
-		and not clave_limpia.is_empty()
-		and relaciones.has_method("registrar_recuerdo")
-	):
-		relaciones.call("registrar_recuerdo", personaje_id, {
-			"tipo": "tema_conversacion",
-			"clave": clave_limpia,
-			"titulo": titulo,
-			"frase_jugador": frase_jugador,
-			"respuesta_npc": respuesta_npc,
-			"importancia": importancia,
-			"momento": Time.get_datetime_string_from_system(true)
-		})
-
-	var evento_limpio := evento.strip_edges().to_lower()
-	if evento_limpio.is_empty() or not relaciones.has_method("registrar_evento_social"):
-		return ""
-
+	var evento_limpio := evento.strip_edges()
 	var contexto := contexto_adicional.duplicate(true)
 	contexto["origen"] = origen
 	contexto["respuesta_jugador"] = frase_jugador
@@ -50,8 +32,62 @@ func registrar_interaccion(
 	else:
 		contexto["clave_opcion"] = clave_limpia
 
-	var evento_id := _crear_id_evento(relaciones, personaje_id, evento_limpio, clave_limpia)
-	relaciones.call("registrar_evento_social", personaje_id, evento_limpio, evento_id, contexto)
+	# Mantener el orden histórico de efectos: las respuestas normales registran
+	# primero el acontecimiento; los temas del menú social guardan antes memoria.
+	var evento_id := ""
+	if origen == "respuesta_dialogo":
+		evento_id = _registrar_evento(
+			relaciones, personaje_id, evento_limpio, clave_limpia, contexto
+		)
+		_registrar_recuerdo(
+			relaciones, personaje_id, clave_limpia, titulo, frase_jugador,
+			respuesta_npc, importancia, despedida
+		)
+	else:
+		_registrar_recuerdo(
+			relaciones, personaje_id, clave_limpia, titulo, frase_jugador,
+			respuesta_npc, importancia, despedida
+		)
+		evento_id = _registrar_evento(
+			relaciones, personaje_id, evento_limpio, clave_limpia, contexto
+		)
+	return evento_id
+
+
+func _registrar_recuerdo(
+	relaciones: Object,
+	personaje_id: String,
+	clave: String,
+	titulo: String,
+	frase_jugador: String,
+	respuesta_npc: String,
+	importancia: float,
+	despedida: bool
+) -> void:
+	if despedida or clave.is_empty() or not relaciones.has_method("registrar_recuerdo"):
+		return
+	relaciones.call("registrar_recuerdo", personaje_id, {
+		"tipo": "tema_conversacion",
+		"clave": clave,
+		"titulo": titulo,
+		"frase_jugador": frase_jugador,
+		"respuesta_npc": respuesta_npc,
+		"importancia": importancia,
+		"momento": Time.get_datetime_string_from_system(true)
+	})
+
+
+func _registrar_evento(
+	relaciones: Object,
+	personaje_id: String,
+	evento: String,
+	clave: String,
+	contexto: Dictionary
+) -> String:
+	if evento.is_empty() or not relaciones.has_method("registrar_evento_social"):
+		return ""
+	var evento_id := _crear_id_evento(relaciones, personaje_id, evento, clave)
+	relaciones.call("registrar_evento_social", personaje_id, evento, evento_id, contexto)
 	return evento_id
 
 
