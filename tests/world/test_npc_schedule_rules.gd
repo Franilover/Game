@@ -169,16 +169,16 @@ func _comprobar_seleccion_rutina(errores: Array[String]) -> void:
 
 func _comprobar_rutinas_dia_libre(errores: Array[String]) -> void:
 	var casos_manana: Array[Dictionary] = [
-		{"npc": "Darven", "ubicacion": "cuartel", "actividad": "recorrer_alrededores"},
-		{"npc": "Narel", "ubicacion": "archivo_real", "actividad": "leer"},
+		{"npc": "Darven", "ubicacion": "casa_darven", "actividad": "revisar_su_equipo"},
+		{"npc": "Narel", "ubicacion": "casa_narel", "actividad": "leer"},
 		{"npc": "Mara", "ubicacion": "vivienda_oeste_01", "actividad": "ordenar_sus_espacios"},
 		{"npc": "Ivo", "ubicacion": "vivienda_oeste_02", "actividad": "descansar"},
-		{"npc": "Nima", "ubicacion": "casa_estudio", "actividad": "revisar_apuntes"},
+		{"npc": "Nima", "ubicacion": "vivienda_oeste_03", "actividad": "revisar_apuntes"},
 		{"npc": "Abel", "ubicacion": "castillo", "actividad": "atender_asuntos_del_castillo"},
 		{"npc": "Liam", "ubicacion": "castillo", "actividad": "atender_asuntos_del_castillo"},
-		{"npc": "Saira", "ubicacion": "plaza", "actividad": "pasear"},
-		{"npc": "Elian", "ubicacion": "plaza", "actividad": "pasear"},
-		{"npc": "Bruna", "ubicacion": "plaza", "actividad": "pasear"}
+		{"npc": "Saira", "ubicacion": "casa_saira", "actividad": "organizar_sus_registros"},
+		{"npc": "Elian", "ubicacion": "casa_elian", "actividad": "preparar_comida"},
+		{"npc": "Bruna", "ubicacion": "casa_bruna", "actividad": "ordenar_sus_espacios"}
 	]
 	for caso in casos_manana:
 		var rutina: Dictionary = Rules.seleccionar_rutina_dia_libre(caso["npc"], 600)
