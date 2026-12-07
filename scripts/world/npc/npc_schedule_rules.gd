@@ -32,18 +32,6 @@ static func obtener_preferencias_mueble_actividad(actividad: String) -> Array[St
 		return ["cama", "litera"]
 	if texto.contains("sentar"):
 		return ["silla", "asiento"]
-	# Las tareas domésticas deben aprovechar el mobiliario de la vivienda en
-	# lugar de mandar al NPC a puntos genéricos que parecen paseos sin propósito.
-	if texto.contains("revisar_herramient") or texto.contains("herramient"):
-		return ["mesa", "banco", "estanteria"]
-	if texto.contains("ordenar") or texto.contains("limpiar"):
-		return ["estanteria", "armario", "mesa", "hogar"]
-	if texto.contains("cocinar") or texto.contains("preparar_comida"):
-		return ["horno", "cocina", "hogar", "mesa"]
-	if texto.contains("comer"):
-		return ["mesa", "silla", "asiento"]
-	if texto.contains("cuidar_plantas") or texto.contains("regar"):
-		return ["planta", "maceta", "jardin"]
 	if texto.contains("leer") or texto.contains("estudi") or texto.contains("investig") or texto.contains("observar") or texto.contains("nota") or texto.contains("informe"):
 		return ["mesa", "consulta", "estudio", "muestra"]
 	# Las tareas de herrería deben buscar primero el yunque. Antes compartían
@@ -63,6 +51,24 @@ static func obtener_preferencias_mueble_actividad(actividad: String) -> Array[St
 	if texto.contains("comer") or texto.contains("atender") or texto.contains("convers") or texto.contains("reunir"):
 		return ["mesa", "mostrador"]
 	return []
+
+
+## Preferencias para actividades realizadas específicamente en una vivienda.
+## Se separan de los puestos laborales para no convertir la mesa doméstica
+## en sustituto del yunque o de las estaciones canónicas de cada oficio.
+static func obtener_preferencias_mueble_hogar(actividad: String) -> Array[String]:
+	var texto := actividad.strip_edges().to_lower()
+	if texto.contains("revisar_herramient") or texto.contains("herramient"):
+		return ["mesa", "banco", "estanteria"]
+	if texto.contains("ordenar") or texto.contains("limpiar"):
+		return ["estanteria", "armario", "mesa", "hogar"]
+	if texto.contains("cocinar") or texto.contains("preparar_comida"):
+		return ["horno", "cocina", "hogar", "mesa"]
+	if texto.contains("comer"):
+		return ["mesa", "silla", "asiento"]
+	if texto.contains("cuidar_plantas") or texto.contains("regar"):
+		return ["planta", "maceta", "jardin"]
+	return obtener_preferencias_mueble_actividad(texto)
 
 
 ## Devuelve si la hora pertenece al tramo nocturno que cruza medianoche.
