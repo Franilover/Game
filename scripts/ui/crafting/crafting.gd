@@ -516,7 +516,7 @@ func _es_receta_exclusiva_estacion(receta: Dictionary) -> bool:
 	# Los metadatos de estación son explícitos: no inferimos el edificio
 	# a partir del nombre de la receta ni inventamos equivalencias.
 	return (
-		not estacion.is_empty()
+		(not estacion.is_empty() and estacion != "mano")
 		or not edificio_id.is_empty()
 		or not actividad_clave.is_empty()
 		or categoria.contains("herbolario")
