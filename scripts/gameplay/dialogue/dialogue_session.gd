@@ -18,6 +18,65 @@ var indice_linea: int = 0
 var cantidad_lineas: int = 0
 
 
+
+## Etapas de interacción; la vista concreta sigue perteneciendo a DialogueSystem.
+enum Etapa {
+	DIALOGO,
+	MENU_PRINCIPAL,
+	SUBMENU_PREGUNTAR,
+	SUBMENU_HABLAR,
+	REACCION_NPC,
+	ACCION_PENDIENTE
+}
+
+var etapa: int = Etapa.DIALOGO
+var historial_interacciones: Array[Dictionary] = []
+const MAX_INTERACCIONES_REGISTRADAS := 32
+
+
+func establecer_etapa(nueva_etapa: int) -> bool:
+	if not esta_activa() or nueva_etapa < Etapa.DIALOGO or nueva_etapa > Etapa.ACCION_PENDIENTE:
+		return false
+	etapa = nueva_etapa
+	return true
+
+
+func registrar_intercambio(
+	categoria: String,
+	clave: String,
+	texto_jugador: String,
+	texto_npc: String,
+	despedida: bool = false
+) -> bool:
+	if not esta_activa():
+		return false
+	var jugador := texto_jugador.strip_edges()
+	var npc := texto_npc.strip_edges()
+	if jugador.is_empty() or npc.is_empty():
+		return false
+	historial_interacciones.append({
+		"turno": historial_interacciones.size() + 1,
+		"categoria": categoria.strip_edges(),
+		"clave": clave.strip_edges(),
+		"jugador": jugador,
+		"npc": npc,
+		"despedida": despedida
+	})
+	while historial_interacciones.size() > MAX_INTERACCIONES_REGISTRADAS:
+		historial_interacciones.pop_front()
+	etapa = Etapa.REACCION_NPC
+	return true
+
+
+func actualizar_dialogo(datos: Dictionary, nuevo_total_lineas: int) -> bool:
+	if not esta_activa() or nuevo_total_lineas <= 0:
+		return false
+	datos_dialogo = datos.duplicate(true)
+	cantidad_lineas = nuevo_total_lineas
+	indice_linea = mini(indice_linea, cantidad_lineas - 1)
+	return true
+
+
 func iniciar(
 	fuente_npc: Object,
 	nuevo_personaje_id: String,
@@ -34,6 +93,8 @@ func iniciar(
 	datos_dialogo = nuevos_datos_dialogo.duplicate(true)
 	indice_linea = 0
 	cantidad_lineas = nueva_cantidad_lineas
+	etapa = Etapa.DIALOGO
+	historial_interacciones.clear()
 	_estado = Estado.ACTIVA
 	return true
 
@@ -96,4 +157,6 @@ func finalizar() -> bool:
 	datos_dialogo.clear()
 	indice_linea = 0
 	cantidad_lineas = 0
+	etapa = Etapa.DIALOGO
+	historial_interacciones.clear()
 	return true
