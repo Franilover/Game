@@ -2915,7 +2915,7 @@ func _completar_opciones_conversacion(opciones: Array[Dictionary], relacion: Dic
 			if clave == "cumplido_personal" and (amistad >= 15.0 or afecto >= 10.0):
 				puntuacion += 1.5
 			if relationship_system != null and is_instance_valid(_fuente):
-				puntuacion -= float(_contar_veces_tema(relationship_system.obtener_recuerdos(_fuente.get_personaje_game_id()), clave)) * 2.0
+				puntuacion -= float(_obtener_contador_temas().contar_veces_tema(relationship_system.obtener_recuerdos(_fuente.get_personaje_game_id()), clave)) * 2.0
 			var dia_rotacion := int(Time.get_unix_time_from_system() / 86400.0)
 			if relationship_system != null:
 				var tiempo_variant: Variant = relationship_system.obtener_contexto_temporal()
@@ -2957,24 +2957,14 @@ func _cumple_requisitos_tema_conversacion(tema: Dictionary, relacion: Dictionary
 	return _social_policy_resolver.cumple_requisitos_tema(tema, relacion, recuerdos, _nombre_social_actual())
 
 
-func _recuerdos_contienen_tema(recuerdos: Array, clave_tema: String) -> bool:
-	return _contar_veces_tema(recuerdos, clave_tema) > 0
+func _obtener_contador_temas() -> DialogueSocialPolicyResolver:
+	if _social_policy_resolver == null:
+		_social_policy_resolver = DIALOGUE_SOCIAL_POLICY_RESOLVER_SCRIPT.new() as DialogueSocialPolicyResolver
+	return _social_policy_resolver
 
 
 func _contar_veces_tema(recuerdos: Array, clave_tema: String) -> int:
-	if clave_tema.is_empty():
-		return 0
-	var cantidad := 0
-	for recuerdo_variant in recuerdos:
-		if not recuerdo_variant is Dictionary:
-			continue
-		var recuerdo := recuerdo_variant as Dictionary
-		if (
-			str(recuerdo.get("tipo", "")) == "tema_conversacion"
-			and str(recuerdo.get("clave", "")).strip_edges() == clave_tema
-		):
-			cantidad += maxi(1, int(recuerdo.get("veces_conversado", 1)))
-	return cantidad
+	return _obtener_contador_temas().contar_veces_tema(recuerdos, clave_tema)
 
 
 ## Las conversaciones repetidas pueden rotar entre varias respuestas.
@@ -2991,7 +2981,7 @@ func _obtener_respuesta_tema(
 ) -> String:
 	if _social_policy_resolver == null:
 		_social_policy_resolver = DIALOGUE_SOCIAL_POLICY_RESOLVER_SCRIPT.new() as DialogueSocialPolicyResolver
-	return _social_policy_resolver.obtener_respuesta(tema, clave_tema, recuerdos, relacion, _obtener_evaluador_condiciones())
+	return _social_policy_resolver.obtener_respuesta(tema, clave_tema, recuerdos, relacion)
 
 func _recuperar_menu_social_o_cerrar() -> void:
 	_menu_social_actual = ""
