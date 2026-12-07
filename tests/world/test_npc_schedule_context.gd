@@ -1091,6 +1091,29 @@ func _comprobar_cancelacion_acercamiento_sin_contexto(
 	jugador_modal.queue_free()
 	dialogo_modal.queue_free()
 
+	# Si el gestor de zona desaparece, la conversación también debe cerrarse.
+	# Es distinto de perder el reloj: este camino ocurría antes de consultar
+	# la atmósfera y dejaba a ambos participantes marcados como ocupados.
+	var sistema_sin_zona := NPCConversationScript.new() as Node
+	add_child(sistema_sin_zona)
+	sistema_sin_zona.set("_npc_por_nombre", {
+		nombre_principal: npc,
+		nombre_secundario: npc_secundario
+	})
+	npc.set_meta("_conversacion_ambiental_activa", true)
+	npc_secundario.set_meta("_conversacion_ambiental_activa", true)
+	sistema_sin_zona.set("_conversacion_activa", {
+		"npc_a": nombre_principal,
+		"npc_b": nombre_secundario,
+		"lineas": []
+	})
+	sistema_sin_zona.call("actualizar", 0.1, jugador_modal, dialogo_modal, null)
+	if not (sistema_sin_zona.get("_conversacion_activa") as Dictionary).is_empty():
+		errores.append("La retirada del gestor de zona dejó una conversación ambiental activa.")
+	if npc.has_meta("_conversacion_ambiental_activa") or npc_secundario.has_meta("_conversacion_ambiental_activa"):
+		errores.append("La retirada del gestor de zona no liberó a los participantes.")
+	sistema_sin_zona.queue_free()
+
 	# La retirada del reloj de mundo debe cerrar encuentros y liberar marcas
 	# ambientales en vez de dejar el sistema congelado en estado activo.
 	var sistema_sin_reloj := NPCConversationScript.new() as Node
