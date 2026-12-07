@@ -42,6 +42,33 @@ static func obtener_tramo_intervalo_libre(
 	return 100 + siguiente_compromiso
 
 
+## Ordena puestos alcanzables por cercanía y conserva un desempate estable.
+## El índice inicial rota el desempate, pero nunca hace caminar al NPC más lejos
+## cuando existe otro puesto equivalente y más próximo.
+static func ordenar_indices_puestos_por_distancia(
+	posiciones_globales: Array[Vector2],
+	origen_global: Vector2,
+	indice_preferido: int
+) -> Array[int]:
+	var orden: Array[int] = []
+	if posiciones_globales.is_empty():
+		return orden
+	for desplazamiento in range(posiciones_globales.size()):
+		var candidato := posmod(indice_preferido + desplazamiento, posiciones_globales.size())
+		var distancia := origen_global.distance_squared_to(posiciones_globales[candidato])
+		var insertar_en := orden.size()
+		for indice_existente in range(orden.size()):
+			var existente := orden[indice_existente]
+			var distancia_existente := origen_global.distance_squared_to(
+				posiciones_globales[existente]
+			)
+			if distancia < distancia_existente:
+				insertar_en = indice_existente
+				break
+		orden.insert(insertar_en, candidato)
+	return orden
+
+
 ## Traduce la intención de una actividad a tipos de mobiliario disponibles.
 ## No consulta escenas ni estado del mundo; conserva el orden de preferencia.
 static func obtener_preferencias_mueble_actividad(actividad: String) -> Array[String]:
