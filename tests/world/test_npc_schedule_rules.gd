@@ -25,6 +25,7 @@ func _ready() -> void:
 	_comprobar_siguiente_rutina(errores)
 	_comprobar_tramo_intervalo_libre(errores)
 	_comprobar_orden_puestos_por_distancia(errores)
+	_comprobar_actividad_cabe_en_intervalo(errores)
 	_comprobar_satisfaccion_y_eventos(errores)
 	_comprobar_reconsideracion_ocio(errores)
 	_comprobar_aprendizaje_actividad(errores)
@@ -764,3 +765,18 @@ func _comprobar_orden_puestos_por_distancia(errores: Array[String]) -> void:
 		errores.append("El desempate debe conservar el orden preferido del NPC.")
 	if not Rules.ordenar_indices_puestos_por_distancia([], Vector2.ZERO, 0).is_empty():
 		errores.append("Sin puestos disponibles, el orden debe quedar vacío.")
+
+
+func _comprobar_actividad_cabe_en_intervalo(errores: Array[String]) -> void:
+	if not Rules.actividad_cabe_en_intervalo(18, 30):
+		errores.append("Una actividad corta debe caber con margen suficiente.")
+	if Rules.actividad_cabe_en_intervalo(42, 50):
+		errores.append("Una actividad larga no debe empezar si invade el margen de transición.")
+	if not Rules.actividad_cabe_en_intervalo(30, 42):
+		errores.append("Una actividad debe poder terminar exactamente antes del margen reservado.")
+	if Rules.actividad_cabe_en_intervalo(0, 60):
+		errores.append("Una actividad sin duración válida no debe ser seleccionable.")
+	if Rules.actividad_cabe_en_intervalo(15, 0):
+		errores.append("No debe iniciarse ocio sin tiempo disponible.")
+	if not Rules.actividad_cabe_en_intervalo(15, 15, 0):
+		errores.append("El margen configurable debe poder desactivarse explícitamente.")
