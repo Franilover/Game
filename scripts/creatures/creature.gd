@@ -1105,6 +1105,23 @@ func obtener_textura_mapa_frente() -> Texture2D:
 	return sprite.texture
 
 
+## Retrato frontal de cabeza usado por las fichas del mapa.
+## Se resuelve desde la clave visual del NPC y reutiliza los assets existentes.
+func obtener_textura_retrato_head() -> Texture2D:
+	var clave := str(datos.get("sprite_key", "")).strip_edges()
+	if clave.is_empty():
+		clave = str(datos.get("sprite_path", "")).get_file().get_basename()
+	if clave.is_empty():
+		clave = str(get_meta("sprite_key_cargado", "")).get_file().get_basename()
+	if clave.is_empty() or clave.contains("/") or clave.contains("\\"):
+		return null
+	var base := "res://assets/art/kingdom/Torres/Personajes/heads/" + clave
+	var textura := SHARED_ASSET_LIBRARY.textura(base + ".png")
+	if textura == null:
+		textura = SHARED_ASSET_LIBRARY.textura(base + ".PNG")
+	return textura
+
+
 func ocultar_nombre_debug() -> void:
 	mostrar_nombre_debug = false
 	queue_redraw()

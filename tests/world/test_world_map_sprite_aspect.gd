@@ -41,9 +41,13 @@ class FakeNPCMapSprite:
 	extends Node2D
 
 	var textura_frontal: Texture2D
+	var textura_head: Texture2D
 
 	func obtener_textura_mapa_frente() -> Texture2D:
 		return textura_frontal
+
+	func obtener_textura_retrato_head() -> Texture2D:
+		return textura_head
 
 
 func _ready() -> void:
@@ -245,10 +249,24 @@ func _ready() -> void:
 		push_error("WorldMapSpriteAspect: FAIL: el hover no coincide con el rectángulo visible de la fachada.")
 		get_tree().quit(1)
 		return
-	var lineas_ficha: Array[String] = []
-	mapa.call("_agregar_linea_lista_mapa_o_vacio", lineas_ficha, "Dentro ahora", [], "Nadie")
-	if lineas_ficha != ["Dentro ahora: Nadie"]:
-		push_error("WorldMapSpriteAspect: FAIL: la ficha no representa correctamente un edificio vacío.")
+	if not is_equal_approx(float(mapa.call("_opacidad_retrato_mapa", true)), 1.0):
+		push_error("WorldMapSpriteAspect: FAIL: el retrato de un NPC presente no conserva opacidad completa.")
+		get_tree().quit(1)
+		return
+	if not is_equal_approx(float(mapa.call("_opacidad_retrato_mapa", false)), 0.35):
+		push_error("WorldMapSpriteAspect: FAIL: el retrato de un NPC ausente no se atenúa.")
+		get_tree().quit(1)
+		return
+	var textura_head_prueba := ImageTexture.create_from_image(Image.create(32, 32, false, Image.FORMAT_RGBA8))
+	var npc_head_prueba := FakeNPCMapSprite.new()
+	npc_head_prueba.textura_head = textura_head_prueba
+	if mapa.call("_obtener_textura_retrato_head", npc_head_prueba) != textura_head_prueba:
+		push_error("WorldMapSpriteAspect: FAIL: la ficha no solicita la textura head del personaje.")
+		get_tree().quit(1)
+		return
+	mapa.call("_crear_ficha_hover")
+	if not mapa.get("_ficha_hover") is Button:
+		push_error("WorldMapSpriteAspect: FAIL: el fondo de la ficha no usa el estilo de botón.")
 		get_tree().quit(1)
 		return
 	mapa.call("_al_salir_mapa")
@@ -276,6 +294,6 @@ func _ready() -> void:
 		get_tree().quit(1)
 		return
 
-	print("WorldMapSpriteAspect: PASS aspect=true depth=true atlas=true pixel_snap=true zoom_in=true zoom_anchor=true building_hover=true empty_state=true npc_front=true npc_zoom_scale=true")
+	print("WorldMapSpriteAspect: PASS aspect=true depth=true atlas=true pixel_snap=true zoom_in=true zoom_anchor=true building_hover=true portrait_opacity=true head_portrait=true button_surface=true npc_front=true npc_zoom_scale=true")
 	mapa.free()
 	get_tree().quit(0)

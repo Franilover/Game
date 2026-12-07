@@ -8,6 +8,7 @@ const MAP_TILE_PIXELS_MAX: float = 24.0
 const VIEW_TILES_X: int = 45
 const VIEW_TILES_Y: int = 24
 const EXPLORATION_RADIUS: int = 6
+const PIXEL_UI_THEME: Script = preload("res://scripts/ui/pixel_ui_theme.gd")
 
 var _world_context: WorldContext = null
 var _player: Node2D = null
@@ -28,6 +29,9 @@ var _touch_pan_index: int = -1
 var _ultima_posicion_touch := Vector2.ZERO
 var _edificio_hover_id := ""
 var _posicion_mouse_hover := Vector2.ZERO
+var _ficha_hover: Button = null
+var _ficha_hover_contenido: VBoxContainer = null
+var _tiempo_refresco_ficha := 0.0
 
 
 func _ready() -> void:
@@ -93,6 +97,14 @@ func _process(delta: float) -> void:
 		return
 	if _tipo_zona == "reino_torres":
 		_actualizar_edificio_hover(get_local_mouse_position())
+		if not _edificio_hover_id.is_empty():
+			_tiempo_refresco_ficha += delta
+			if _tiempo_refresco_ficha >= 0.5:
+				_tiempo_refresco_ficha = 0.0
+				_actualizar_contenido_ficha_hover()
+			_posicionar_ficha_hover()
+		else:
+			_tiempo_refresco_ficha = 0.0
 	if _es_mapa_zona_fija():
 		var velocidad_pan := 520.0 / _zoom_mapa_fijo
 		var direccion := Vector2.ZERO
@@ -231,14 +243,27 @@ func _actualizar_edificio_hover(posicion: Vector2) -> void:
 			# La detección se hace contra los mismos rectángulos de pantalla que
 			# dibuja el mapa. Así no diverge por el ajuste de proporción del canvas.
 			nuevo_id = _obtener_edificio_mapa_bajo_cursor(posicion, mapa_rect, limites)
-	if nuevo_id != _edificio_hover_id or posicion.distance_squared_to(posicion_anterior) > 0.25:
+	if nuevo_id != _edificio_hover_id:
 		_edificio_hover_id = nuevo_id
+		_tiempo_refresco_ficha = 0.0
+		if _edificio_hover_id.is_empty():
+			if is_instance_valid(_ficha_hover):
+				_ficha_hover.hide()
+		else:
+			_actualizar_contenido_ficha_hover()
+			if is_instance_valid(_ficha_hover):
+				_ficha_hover.show()
 		queue_redraw()
+	if posicion.distance_squared_to(posicion_anterior) > 0.25:
+		_posicionar_ficha_hover()
 
 
 func _al_salir_mapa() -> void:
 	if not _edificio_hover_id.is_empty():
 		_edificio_hover_id = ""
+		_tiempo_refresco_ficha = 0.0
+		if is_instance_valid(_ficha_hover):
+			_ficha_hover.hide()
 		queue_redraw()
 
 
@@ -385,8 +410,6 @@ func _dibujar_mapa_zona_fija(mapa_rect: Rect2) -> void:
 	_dibujar_marcador_jugador(_punto_a_mapa(posicion, mapa_rect, limites))
 	if _tipo_zona in ["reino_torres", "reino:froslia"]:
 		_dibujar_marcadores_aldeanos(mapa_rect, limites)
-	if _tipo_zona == "reino_torres" and not _edificio_hover_id.is_empty():
-		_dibujar_ficha_edificio_hover()
 
 
 func _dibujar_terreno_tilemaps(mapa_rect: Rect2, limites: Rect2) -> void:
@@ -735,28 +758,163 @@ func _obtener_edificio_mapa_bajo_cursor(posicion_cursor: Vector2, mapa_rect: Rec
 	return edificio_id
 
 
-func _dibujar_ficha_edificio_hover() -> void:
+func _crear_ficha_hover() -> void:
+	if is_instance_valid(_ficha_hover):
+		return
+	_ficha_hover = Button.new()
+	_ficha_hover.name = "FichaEdificioHover"
+	_ficha_hover.text = ""
+	_ficha_hover.focus_mode = Control.FOCUS_NONE
+	_ficha_hover.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_ficha_hover.custom_minimum_size = Vector2(284.0, 0.0)
+	_ficha_hover.z_index = 1000
+	_ficha_hover.hide()
+	PIXEL_UI_THEME.apply(_ficha_hover, false)
+	var margen := MarginContainer.new()
+	margen.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	margen.add_theme_constant_override("margin_left", 9)
+	margen.add_theme_constant_override("margin_top", 8)
+	margen.add_theme_constant_override("margin_right", 9)
+	margen.add_theme_constant_override("margin_bottom", 8)
+	margen.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_ficha_hover.add_child(margen)
+	_ficha_hover_contenido = VBoxContainer.new()
+	_ficha_hover_contenido.add_theme_constant_override("separation", 4)
+	_ficha_hover_contenido.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	margen.add_child(_ficha_hover_contenido)
+	add_child(_ficha_hover)
+
+
+func _actualizar_contenido_ficha_hover() -> void:
 	if _edificio_hover_id.is_empty():
 		return
+	_crear_ficha_hover()
+	if not is_instance_valid(_ficha_hover_contenido):
+		return
+	for hijo in _ficha_hover_contenido.get_children():
+		_ficha_hover_contenido.remove_child(hijo)
+		hijo.queue_free()
+
 	var info: Dictionary = {}
 	if is_instance_valid(_zona_fija) and _zona_fija.has_method("obtener_info_edificio_mapa"):
 		var info_variant: Variant = _zona_fija.call("obtener_info_edificio_mapa", _edificio_hover_id)
 		if info_variant is Dictionary:
 			info = info_variant
-	# El nombre del edificio debe aparecer aunque todavía no haya datos
-	# de ocupación disponibles; no ocultar por completo la ficha.
-	var nombre := str(info.get("nombre", _edificio_hover_id.replace("_", " ").capitalize()))
-	var lineas: Array[String] = [nombre]
+	var titulo := Label.new()
+	titulo.text = str(info.get("nombre", _edificio_hover_id.replace("_", " ").capitalize()))
+	titulo.add_theme_font_size_override("font_size", 12)
+	titulo.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_ficha_hover_contenido.add_child(titulo)
+
 	if bool(info.get("es_vivienda", false)):
-		_agregar_linea_lista_mapa_o_vacio(lineas, "Residentes", info.get("residentes", []), "Sin residentes asignados")
+		_agregar_seccion_retratos(_ficha_hover_contenido, "Residentes", info.get("residentes", []), "Sin residentes")
 	else:
-		_agregar_linea_lista_mapa_o_vacio(lineas, "Trabajan aquí", info.get("trabajadores", []), "Sin personal asignado")
-		_agregar_linea_lista_mapa_o_vacio(lineas, "Horario / turnos", info.get("turnos", []), "Sin horario registrado")
-	_agregar_linea_lista_mapa_o_vacio(lineas, "Dentro ahora", info.get("dentro", []), "Nadie")
-	_agregar_linea_lista_mapa(lineas, "Visitas", info.get("visitantes", []))
-	var ancho := 248.0
-	var alto := 14.0 + float(lineas.size()) * 16.0
+		_agregar_seccion_retratos(_ficha_hover_contenido, "Trabaja aquí", info.get("trabajadores", []), "Sin personal")
+	_agregar_seccion_retratos(_ficha_hover_contenido, "Dentro:", info.get("dentro", []), "Nadie")
+
+	_ficha_hover.queue_sort()
+	var alto := maxf(_ficha_hover.get_combined_minimum_size().y, 154.0)
+	_ficha_hover.custom_minimum_size = Vector2(284.0, alto)
+	_ficha_hover.size = Vector2(284.0, alto)
+	_posicionar_ficha_hover()
+
+
+func _agregar_seccion_retratos(
+	contenedor: VBoxContainer,
+	etiqueta: String,
+	personajes_variant: Variant,
+	texto_vacio: String
+) -> void:
+	var titulo := Label.new()
+	titulo.text = etiqueta
+	titulo.add_theme_font_size_override("font_size", 10)
+	titulo.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	contenedor.add_child(titulo)
+
+	var personajes: Array = personajes_variant if personajes_variant is Array else []
+	var fila := HBoxContainer.new()
+	fila.add_theme_constant_override("separation", 4)
+	fila.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	if personajes.is_empty():
+		var vacio := Label.new()
+		vacio.text = texto_vacio
+		vacio.add_theme_font_size_override("font_size", 10)
+		vacio.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		fila.add_child(vacio)
+	else:
+		for personaje_variant in personajes:
+			if not personaje_variant is Dictionary:
+				continue
+			var personaje: Dictionary = personaje_variant
+			var npc := personaje.get("npc") as Node
+			var textura := _obtener_textura_retrato_head(npc)
+			if textura == null:
+				continue
+			fila.add_child(_crear_boton_retrato(textura, bool(personaje.get("dentro", false)), str(personaje.get("nombre", ""))))
+		if fila.get_child_count() == 0:
+			var sin_retrato := Label.new()
+			sin_retrato.text = "Sin retratos disponibles"
+			sin_retrato.add_theme_font_size_override("font_size", 10)
+			sin_retrato.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			fila.add_child(sin_retrato)
+
+	var desplazamiento := ScrollContainer.new()
+	desplazamiento.custom_minimum_size = Vector2(252.0, 50.0)
+	desplazamiento.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	desplazamiento.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
+	desplazamiento.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	desplazamiento.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	desplazamiento.add_child(fila)
+	contenedor.add_child(desplazamiento)
+
+
+func _obtener_textura_retrato_head(npc: Node) -> Texture2D:
+	if not is_instance_valid(npc) or not npc.has_method("obtener_textura_retrato_head"):
+		return null
+	var textura_variant: Variant = npc.call("obtener_textura_retrato_head")
+	return textura_variant as Texture2D if textura_variant is Texture2D else null
+
+
+func _crear_boton_retrato(textura: Texture2D, dentro: bool, nombre: String) -> Button:
+	var boton := Button.new()
+	boton.custom_minimum_size = Vector2(46.0, 46.0)
+	boton.size = Vector2(46.0, 46.0)
+	boton.text = ""
+	boton.focus_mode = Control.FOCUS_NONE
+	boton.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	boton.set_meta("personaje_nombre", nombre)
+	var estilo := PIXEL_UI_THEME.button_surface_style()
+	if estilo != null:
+		boton.add_theme_stylebox_override("normal", estilo)
+		boton.add_theme_stylebox_override("hover", estilo)
+		boton.add_theme_stylebox_override("pressed", estilo)
+		boton.add_theme_stylebox_override("disabled", estilo)
+	var retrato := TextureRect.new()
+	retrato.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	retrato.offset_left = 4.0
+	retrato.offset_top = 4.0
+	retrato.offset_right = -4.0
+	retrato.offset_bottom = -4.0
+	retrato.texture = textura
+	retrato.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	retrato.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	retrato.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	retrato.modulate = Color(1.0, 1.0, 1.0, _opacidad_retrato_mapa(dentro))
+	retrato.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	boton.add_child(retrato)
+	return boton
+
+
+func _opacidad_retrato_mapa(dentro: bool) -> float:
+	return 1.0 if dentro else 0.35
+
+
+func _posicionar_ficha_hover() -> void:
+	if not is_instance_valid(_ficha_hover) or not _ficha_hover.visible:
+		return
 	var margen := 8.0
+	var ancho := maxf(_ficha_hover.size.x, 284.0)
+	var alto := maxf(_ficha_hover.size.y, 154.0)
 	var posicion := _posicion_mouse_hover + Vector2(14.0, 14.0)
 	if posicion.x + ancho > size.x - margen:
 		posicion.x = _posicion_mouse_hover.x - ancho - 14.0
@@ -764,39 +922,7 @@ func _dibujar_ficha_edificio_hover() -> void:
 		posicion.y = size.y - alto - margen
 	posicion.x = clampf(posicion.x, margen, maxf(margen, size.x - ancho - margen))
 	posicion.y = clampf(posicion.y, margen, maxf(margen, size.y - alto - margen))
-	var panel := Rect2(posicion, Vector2(ancho, alto))
-	draw_rect(panel, Color("#21180f", 0.96), true)
-	draw_rect(panel, Color("#9b7950", 0.95), false, 1.0)
-	var fuente := ThemeDB.fallback_font
-	for indice in range(lineas.size()):
-		var texto := lineas[indice]
-		if texto.length() > 38:
-			texto = texto.left(35) + "…"
-		var color := Color("#f0d9a6") if indice == 0 else Color("#e0d2b9")
-		draw_string(fuente, posicion + Vector2(9.0, 18.0 + float(indice) * 16.0), texto, HORIZONTAL_ALIGNMENT_LEFT, ancho - 18.0, 12, color)
-
-
-func _agregar_linea_lista_mapa_o_vacio(
-	lineas: Array[String],
-	etiqueta: String,
-	valor: Variant,
-	texto_vacio: String
-) -> void:
-	var elementos: Array = valor if valor is Array else []
-	if elementos.is_empty():
-		lineas.append(etiqueta + ": " + texto_vacio)
-		return
-	_agregar_linea_lista_mapa(lineas, etiqueta, elementos)
-
-
-func _agregar_linea_lista_mapa(lineas: Array[String], etiqueta: String, valor: Variant) -> void:
-	var elementos: Array = valor if valor is Array else []
-	if elementos.is_empty():
-		return
-	var partes := PackedStringArray()
-	for elemento in elementos:
-		partes.append(str(elemento))
-	lineas.append(etiqueta + ": " + ", ".join(partes))
+	_ficha_hover.position = posicion
 
 
 func _dibujar_marcador_jugador(posicion: Vector2) -> void:
