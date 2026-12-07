@@ -838,6 +838,20 @@ func _comprobar_roundtrip_mentes_real(errores: Array[String]) -> void:
 	mind_origen.registrar_resultado_actividad("ivo", "pasear", 0.8, "manana", "100")
 	mind_origen.registrar_resultado_actividad("ivo", "pasear", 0.8, "manana", "101")
 	mind_origen.actualizar_dia_habitos("ivo", "120")
+	var decision_rutina := {
+		"npc_mind_rutina_decidida": {"clave": "ocio_intervalo_libre", "actividad_clave": "pasear", "ubicacion_clave": "plaza"},
+		"npc_mind_decision_minuto_inicio": 600,
+		"npc_mind_actividad_duracion_minutos": 75,
+		"npc_mind_necesidades_actividad": {"curiosidad": 0.8},
+		"npc_mind_actividad": "pasear",
+		"npc_mind_contexto_habito": "ocio_intervalo_laboral",
+		"npc_mind_ubicacion": "plaza",
+		"npc_mind_necesidades_inicio_actividad": {"curiosidad": 42.0},
+		"npc_mind_necesidad_clave": "curiosidad",
+		"npc_mind_necesidad_inicio": 42.0
+	}
+	if not mind_origen.guardar_decision_rutina("ivo", "2026:11:16|100", decision_rutina):
+		errores.append("No se pudo guardar la decisión autónoma del intervalo.")
 	mind_origen.forzar_guardado_mentes()
 
 	var repositorio := SaveRepositoryScript.new() as SaveFileRepository
@@ -861,6 +875,11 @@ func _comprobar_roundtrip_mentes_real(errores: Array[String]) -> void:
 		var mind_recargada := MindScript.new() as NPCMindService
 		mind_recargada.configurar(game_state_recargado)
 		var estado_ivo := mind_recargada.obtener_estado("ivo")
+		var decision_recuperada := mind_recargada.obtener_decision_rutina("ivo", "2026:11:16|100")
+		if decision_recuperada != decision_rutina:
+			errores.append("La decisión autónoma y sus anclajes no sobrevivieron al roundtrip JSON.")
+		if not mind_recargada.obtener_decision_rutina("ivo", "2026:11:16|101").is_empty():
+			errores.append("Una decisión de otro intervalo se recuperó como si siguiera vigente.")
 		var habito: Dictionary = estado_ivo.get("habitos", {}).get("pasear|manana", {})
 		if (
 			int(habito.get("dias_practicados", 0)) != 2
