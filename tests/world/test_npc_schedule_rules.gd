@@ -23,6 +23,7 @@ func _ready() -> void:
 	_comprobar_rutinas_dia_libre(errores)
 	_comprobar_calendario_comunitario(errores)
 	_comprobar_siguiente_rutina(errores)
+	_comprobar_tramo_intervalo_libre(errores)
 	_comprobar_satisfaccion_y_eventos(errores)
 	_comprobar_reconsideracion_ocio(errores)
 	_comprobar_aprendizaje_actividad(errores)
@@ -726,3 +727,21 @@ func _comprobar_ubicaciones_hogar(errores: Array[String]) -> void:
 		errores.append("Un NPC desconocido debe respetar una ubicación de respaldo válida.")
 	if ScheduleSystem.obtener_clave_hogar("NPC desconocido", "ubicacion_invalida") != "plaza":
 		errores.append("Una ubicación de respaldo inválida debe volver a la plaza.")
+
+
+func _comprobar_tramo_intervalo_libre(errores: Array[String]) -> void:
+	# El reloj avanza, pero el mismo hueco conserva la clave mientras el
+	# próximo compromiso del calendario no cambie.
+	var primera := Rules.obtener_tramo_intervalo_libre(0, 9 * 60, 180)
+	var despues := Rules.obtener_tramo_intervalo_libre(0, 10 * 60, 120)
+	if primera != despues:
+		errores.append("La decisión autónoma debe conservarse durante el mismo intervalo libre.")
+	var otro_compromiso := Rules.obtener_tramo_intervalo_libre(0, 10 * 60, 240)
+	if primera == otro_compromiso:
+		errores.append("Dos intervalos libres separados por compromisos distintos deben tener claves distintas.")
+	var cruce_dia := Rules.obtener_tramo_intervalo_libre(4, 23 * 60, 8 * 60)
+	var cruce_dia_equivalente := Rules.obtener_tramo_intervalo_libre(0, 5 * 60, 0)
+	if cruce_dia < 0:
+		errores.append("Un intervalo libre que cruza el cambio de día debe producir una clave válida.")
+	if Rules.obtener_tramo_intervalo_libre(0, 10 * 60, 0) != -1:
+		errores.append("Sin próximo compromiso no debe inventarse una clave de intervalo.")
