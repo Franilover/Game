@@ -173,11 +173,19 @@ func rutina_en_ejecucion() -> bool:
 func rutina_ruta_afectada_por_celdas(celdas_modificadas: Array[Vector2]) -> bool:
 	if not rutina_en_ejecucion() or celdas_modificadas.is_empty():
 		return false
+	var inicio_segmento := creature.global_position
+	const RADIO_CELDA_RUTA := 23.0
 	for indice in range(_indice_ruta_rutina, _ruta_rutina.size()):
-		var punto := _ruta_rutina[indice]
+		var fin_segmento := _ruta_rutina[indice]
 		for centro_celda in celdas_modificadas:
-			if punto.distance_squared_to(centro_celda) <= 1.0:
+			var punto_cercano := Geometry2D.get_closest_point_to_segment(
+				centro_celda,
+				inicio_segmento,
+				fin_segmento
+			)
+			if punto_cercano.distance_squared_to(centro_celda) <= RADIO_CELDA_RUTA * RADIO_CELDA_RUTA:
 				return true
+		inicio_segmento = fin_segmento
 	return false
 
 
