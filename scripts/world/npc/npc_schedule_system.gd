@@ -2311,7 +2311,7 @@ func _actualizar_rutina_interior(npc: Creature, edificio_id: String, minutos: in
 		if ruta_candidata.is_empty():
 			continue
 		destino_local = candidato
-		mueble_seleccionado_local = posiciones_muebles_por_puesto[ posmod(indice + desplazamiento_punto, puntos.size()) ]
+		mueble_seleccionado_local = posiciones_muebles_por_puesto[indice_punto]
 		ruta_seleccionada = ruta_candidata
 		destino_disponible = true
 		break
