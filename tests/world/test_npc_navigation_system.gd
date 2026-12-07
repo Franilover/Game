@@ -51,6 +51,9 @@ func _run() -> void:
 	forma_puerta.shape = rectangulo_puerta
 	puerta.add_child(forma_puerta)
 	zona.add_child(puerta)
+	var firma_con_puerta := navegacion._obtener_firma_colisiones(zona)
+	if firma_con_puerta == navegacion._firma_colisiones:
+		errores.append("La firma de colisiones debe registrar una puerta nueva.")
 	for _i in range(3):
 		navegacion.actualizar(zona, 0.5)
 		await get_tree().process_frame
@@ -60,7 +63,12 @@ func _run() -> void:
 	if _reconstrucciones < 2 or not navegacion.esta_lista():
 		errores.append("Añadir una colisión de puerta debe reconstruir la malla y habilitar una nueva navegación.")
 
+	var firma_puerta_cerrada := navegacion._obtener_firma_colisiones(zona)
 	forma_puerta.set_deferred("disabled", true)
+	await get_tree().physics_frame
+	var firma_puerta_abierta := navegacion._obtener_firma_colisiones(zona)
+	if firma_puerta_cerrada == firma_puerta_abierta:
+		errores.append("La firma de colisiones debe registrar cuando se desactiva la colisión de una puerta.")
 	for _i in range(3):
 		navegacion.actualizar(zona, 0.5)
 		await get_tree().process_frame
