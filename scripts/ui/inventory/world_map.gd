@@ -766,7 +766,8 @@ func _crear_ficha_hover() -> void:
 	_ficha_hover.text = ""
 	_ficha_hover.focus_mode = Control.FOCUS_NONE
 	_ficha_hover.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_ficha_hover.custom_minimum_size = Vector2(284.0, 0.0)
+	_ficha_hover.custom_minimum_size = Vector2(284.0, 34.0)
+	_ficha_hover.size = _ficha_hover.custom_minimum_size
 	_ficha_hover.z_index = 1000
 	_ficha_hover.hide()
 	PIXEL_UI_THEME.apply(_ficha_hover, false)
@@ -780,6 +781,7 @@ func _crear_ficha_hover() -> void:
 	_ficha_hover.add_child(margen)
 	_ficha_hover_contenido = VBoxContainer.new()
 	_ficha_hover_contenido.add_theme_constant_override("separation", 4)
+	_ficha_hover_contenido.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_ficha_hover_contenido.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	margen.add_child(_ficha_hover_contenido)
 	add_child(_ficha_hover)
@@ -819,14 +821,21 @@ func _actualizar_contenido_ficha_hover() -> void:
 		if is_instance_valid(npc):
 			ids_principales[npc.get_instance_id()] = true
 
-	_agregar_seccion_retratos(_ficha_hover_contenido, etiqueta_primaria, principales, clave_opacidad)
+	var tiene_primarios := _agregar_seccion_retratos(_ficha_hover_contenido, etiqueta_primaria, principales, clave_opacidad)
 	var dentro_sin_repetir := _filtrar_personajes_retrato(info.get("dentro", []), ids_principales)
-	_agregar_seccion_retratos(_ficha_hover_contenido, "Dentro:", dentro_sin_repetir, "dentro")
+	var tiene_dentro := _agregar_seccion_retratos(_ficha_hover_contenido, "Dentro:", dentro_sin_repetir, "dentro")
 
-	_ficha_hover_contenido.queue_sort()
-	var alto := _ficha_hover.get_combined_minimum_size().y
+	# Medimos por filas reales, no por el mínimo transitorio del árbol UI.
+	# El título siempre conserva su fondo; cada bloque añade su propia altura.
+	var alto := 34.0
+	if tiene_primarios:
+		alto += 66.0
+	if tiene_dentro:
+		alto += 66.0
 	_ficha_hover.custom_minimum_size = Vector2(284.0, alto)
 	_ficha_hover.size = Vector2(284.0, alto)
+	_ficha_hover_contenido.custom_minimum_size = Vector2(266.0, alto - 16.0)
+	_ficha_hover_contenido.queue_sort()
 	_posicionar_ficha_hover()
 
 
@@ -855,16 +864,9 @@ func _agregar_seccion_retratos(
 	etiqueta: String,
 	personajes: Array[Dictionary],
 	clave_presencia: String
-) -> void:
-	# Una sección vacía no ocupa espacio ni deja un rótulo sin contenido.
+) -> bool:
 	if personajes.is_empty():
-		return
-	var titulo := Label.new()
-	titulo.text = etiqueta
-	titulo.add_theme_font_size_override("font_size", 10)
-	titulo.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	contenedor.add_child(titulo)
-
+		return false
 	var fila := HBoxContainer.new()
 	fila.add_theme_constant_override("separation", 4)
 	fila.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -874,10 +876,16 @@ func _agregar_seccion_retratos(
 		if textura == null:
 			continue
 		fila.add_child(_crear_boton_retrato(textura, bool(personaje.get(clave_presencia, false)), str(personaje.get("nombre", ""))))
-
 	if fila.get_child_count() == 0:
-		titulo.queue_free()
-		return
+		fila.free()
+		return false
+
+	var titulo := Label.new()
+	titulo.text = etiqueta
+	titulo.add_theme_font_size_override("font_size", 10)
+	titulo.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	contenedor.add_child(titulo)
+
 	var desplazamiento := ScrollContainer.new()
 	desplazamiento.custom_minimum_size = Vector2(252.0, 50.0)
 	desplazamiento.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -886,7 +894,7 @@ func _agregar_seccion_retratos(
 	desplazamiento.mouse_filter = Control.MOUSE_FILTER_STOP
 	desplazamiento.add_child(fila)
 	contenedor.add_child(desplazamiento)
-
+	return true
 
 func _obtener_textura_retrato_head(npc: Node) -> Texture2D:
 	if not is_instance_valid(npc) or not npc.has_method("obtener_textura_retrato_head"):
@@ -934,7 +942,7 @@ func _posicionar_ficha_hover() -> void:
 		return
 	var margen := 8.0
 	var ancho := maxf(_ficha_hover.size.x, 284.0)
-	var alto := maxf(_ficha_hover.size.y, _ficha_hover.custom_minimum_size.y)
+	var alto := _ficha_hover.size.y
 	var posicion := _posicion_mouse_hover + Vector2(14.0, 14.0)
 	if posicion.x + ancho > size.x - margen:
 		posicion.x = _posicion_mouse_hover.x - ancho - 14.0
