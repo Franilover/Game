@@ -477,6 +477,8 @@ func _comprobar_mirada_dialogo(
 	jugador.global_position = Vector2(-64.0, 0.0)
 	var direccion_original := npc.obtener_direccion_visual()
 	var movimiento := npc.get_node_or_null("CreatureMovement") as CreatureMovement
+	if is_instance_valid(movimiento):
+		movimiento.establecer_ruta(PackedVector2Array([Vector2(100.0, 0.0)]))
 	npc.pausar_movimiento_temporal()
 	if not is_instance_valid(movimiento) or not movimiento._pausado_temporalmente:
 		errores.append("La preparación de diálogo debe pausar el movimiento temporal.")
@@ -492,6 +494,10 @@ func _comprobar_mirada_dialogo(
 		errores.append("La orientación temporal del diálogo debe liberarse al reanudar.")
 	if is_instance_valid(movimiento) and movimiento._pausado_temporalmente:
 		errores.append("Al cerrar el diálogo, el movimiento temporal del NPC debe reanudarse.")
+	if is_instance_valid(movimiento) and not movimiento.rutina_en_ejecucion():
+		errores.append("Reanudar el diálogo debe conservar la ruta que el NPC tenía antes de hablar.")
+	if is_instance_valid(movimiento):
+		movimiento.detener_por_rutina()
 	jugador.remove_from_group("player")
 	jugador.queue_free()
 
