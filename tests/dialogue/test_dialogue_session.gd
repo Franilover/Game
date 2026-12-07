@@ -38,6 +38,18 @@ func _ready() -> void:
 		errores.append("La sesión debe registrar un intercambio válido.")
 	if session.historial_interacciones.size() != 1 or session.etapa != SessionScript.Etapa.REACCION_NPC:
 		errores.append("El intercambio debe quedar en el historial y cambiar la etapa.")
+	var resumen_inicial := session.obtener_resumen_interacciones(1)
+	var interacciones_iniciales: Array = resumen_inicial.get("interacciones", [])
+	if int(resumen_inicial.get("cantidad_total", 0)) != 1 or interacciones_iniciales.size() != 1:
+		errores.append("El resumen debe indicar el total y devolver las interacciones recientes.")
+	if not session.registrar_intercambio("preguntar", "forja", "¿Terminaste?", "Casi, solo falta pulirla."):
+		errores.append("La sesión debe conservar varios turnos en una misma conversación.")
+	var resumen_limitado := session.obtener_resumen_interacciones(1)
+	var recientes_limitadas: Array = resumen_limitado.get("interacciones", [])
+	if int(resumen_limitado.get("cantidad_total", 0)) != 2 or recientes_limitadas.size() != 1:
+		errores.append("El resumen debe limitar el historial sin perder el total de turnos.")
+	elif int(recientes_limitadas[0].get("turno", 0)) != 2:
+		errores.append("El resumen limitado debe devolver el turno más reciente.")
 	if session.registrar_intercambio("hablar", "vacío", "", "Respuesta"):
 		errores.append("No debe registrar intercambios incompletos.")
 	if session.indice_linea != 1:
