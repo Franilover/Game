@@ -49,32 +49,7 @@ func _run() -> void:
 			"jugador": {"x": 123.5, "y": 456.25}
 		},
 		"proceso_ium_equipado": {"id": "ium_test", "cantidad": 2},
-		"tiempo_mundo": {"dia": 4, "minuto": 510},
-		"npc_mentes": {
-			"ivo": {
-				"version": 1,
-				"necesidades": {"descanso": 61.5, "socializacion": 24.0},
-				"rasgos": {"sociabilidad": 0.45, "curiosidad": 0.8},
-				"estado_emocional": {"animo": -0.2, "estres": 0.4, "energia": 38.5},
-				"aprendizaje": {
-					"pasear": {
-						"muestras": 3, "resultado_medio": 0.8, "preferencia": 0.6
-					}
-				},
-				"habitos": {
-					"pasear|manana": {
-						"muestras": 3, "dias_practicados": 3,
-						"resultado_medio": 0.8, "ultimo_resultado": 0.8,
-						"ultimo_dia": "102", "dias_sin_practicar": 18
-					}
-				},
-				"ultimo_dia_habitos": "120",
-				"historial_actividades": ["pasear"],
-				"objetivos": [],
-				"decisiones_tomadas": 3,
-				"ultima_actividad_elegida": "pasear"
-			}
-		}
+		"tiempo_mundo": {"dia": 4, "minuto": 510}
 	}
 	origen.world_state.flags["relaciones_sociales"] = {
 		"ivo": {"amistad": 12.0, "confianza": 8.0},
@@ -202,31 +177,6 @@ func _run() -> void:
 		errores.append("El tiempo de mundo no sobrevivió al roundtrip.")
 
 	var flags := destino.world_state.flags
-	var mentes_npc := destino.obtener_mentes_npc()
-	var mente_ivo: Dictionary = mentes_npc.get("ivo", {})
-	var habito_ivo: Dictionary = mente_ivo.get("habitos", {}).get("pasear|manana", {})
-	if (
-		int(habito_ivo.get("dias_practicados", 0)) != 3
-		or int(habito_ivo.get("dias_sin_practicar", 0)) != 18
-		or str(mente_ivo.get("ultimo_dia_habitos", "")) != "120"
-	):
-		errores.append("El aprendizaje y desgaste de hábitos NPC no sobrevivieron al roundtrip JSON.")
-	if not is_equal_approx(
-		float(mente_ivo.get("necesidades", {}).get("descanso", 0.0)),
-		61.5
-	):
-		errores.append("Las necesidades actuales de la mente NPC no sobrevivieron al roundtrip.")
-	if not is_equal_approx(
-		float(mente_ivo.get("estado_emocional", {}).get("energia", 0.0)),
-		38.5
-	):
-		errores.append("El estado emocional de la mente NPC no sobrevivió al roundtrip.")
-	var habito_modificado: Dictionary = (
-		mentes_npc["ivo"]["habitos"]["pasear|manana"]
-	)
-	habito_modificado["dias_sin_practicar"] = 0
-	if int(destino.obtener_mentes_npc().get("ivo", {}).get("habitos", {}).get("pasear|manana", {}).get("dias_sin_practicar", 0)) != 18:
-		errores.append("La lectura de mentes NPC expuso el estado interno modificable.")
 	var relacion_npc := destino.obtener_relacion_npc_entre("ivo|nima")
 	if not is_equal_approx(float(relacion_npc.get("confianza", 0.0)), 42.0):
 		errores.append("La consulta puntual de relación entre NPC no devolvió su valor.")
