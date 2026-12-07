@@ -448,6 +448,22 @@ func reanudar_npc_por_dialogo(npc: Creature) -> void:
 	var minuto_actual := clampi(int(floor(float(tiempo.get("hora_del_dia", 0.0)) * 60.0)), 0, 1439)
 	var minuto_pausa := int(npc.get_meta("dialogo_rutina_pausa_minuto", minuto_actual))
 	var transcurrido := posmod(minuto_actual - minuto_pausa, 1440)
+	# La conversación pausa también el bloque de ocio autónomo. Sin desplazar
+	# estos anclajes, al despedirse el NPC podría considerar terminada su tarea
+	# sólo por el tiempo que pasó hablando con el jugador.
+	if npc.has_meta("npc_mind_decision_minuto_inicio"):
+		var inicio_decision := int(npc.get_meta("npc_mind_decision_minuto_inicio", minuto_actual))
+		npc.set_meta(
+			"npc_mind_decision_minuto_inicio",
+			NPC_SCHEDULE_RULES.desplazar_minuto_por_pausa(inicio_decision, transcurrido)
+		)
+	if npc.has_meta("npc_mind_reconsideracion_reintento_minuto"):
+		var reintento_decision := int(npc.get_meta("npc_mind_reconsideracion_reintento_minuto", -1))
+		if reintento_decision >= 0:
+			npc.set_meta(
+				"npc_mind_reconsideracion_reintento_minuto",
+				NPC_SCHEDULE_RULES.desplazar_minuto_por_pausa(reintento_decision, transcurrido)
+			)
 	if npc.get_meta("rutina_puesto_interior_en_uso", false):
 		var inicio := int(npc.get_meta("rutina_puesto_interior_inicio_minuto", minuto_actual))
 		npc.set_meta("rutina_puesto_interior_inicio_minuto", posmod(inicio + transcurrido, 1440))
