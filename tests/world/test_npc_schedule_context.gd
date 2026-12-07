@@ -1009,6 +1009,33 @@ func _comprobar_cancelacion_acercamiento_sin_contexto(
 	npc.is_alive = true
 	jugador_modal.queue_free()
 	dialogo_modal.queue_free()
+
+	# La retirada del reloj de mundo debe cerrar encuentros y liberar marcas
+	# ambientales en vez de dejar el sistema congelado en estado activo.
+	var sistema_sin_reloj := NPCConversationScript.new() as Node
+	add_child(sistema_sin_reloj)
+	var zona_sin_reloj := ZoneManagerPrueba.new()
+	add_child(zona_sin_reloj)
+	sistema_sin_reloj.set("_zone_manager", zona_sin_reloj)
+	sistema_sin_reloj.set("_npc_por_nombre", {
+		nombre_principal: npc,
+		nombre_secundario: npc_secundario
+	})
+	npc.is_alive = true
+	npc.set_meta("_conversacion_ambiental_activa", true)
+	npc_secundario.set_meta("_conversacion_ambiental_activa", true)
+	sistema_sin_reloj.set("_conversacion_activa", {
+		"npc_a": nombre_principal,
+		"npc_b": nombre_secundario,
+		"lineas": []
+	})
+	sistema_sin_reloj.call("actualizar", 0.1, jugador_prueba, dialogo_abierto, null)
+	if not (sistema_sin_reloj.get("_conversacion_activa") as Dictionary).is_empty():
+		errores.append("La ausencia del reloj de mundo dejó una conversación ambiental congelada.")
+	if npc.has_meta("_conversacion_ambiental_activa") or npc_secundario.has_meta("_conversacion_ambiental_activa"):
+		errores.append("La retirada del reloj de mundo no liberó las marcas de los participantes.")
+	sistema_sin_reloj.queue_free()
+	zona_sin_reloj.queue_free()
 	npc_secundario.queue_free()
 	conversaciones.queue_free()
 
