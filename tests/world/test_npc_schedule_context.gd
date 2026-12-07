@@ -9,9 +9,13 @@ const NPCNavigationScript = preload("res://scripts/world/npc/npc_navigation_syst
 
 class ZoneManagerPrueba extends Node:
 	var tipo_actual := "reino_torres"
+	var zona_actual: Node2D
 
 	func obtener_tipo_actual() -> String:
 		return tipo_actual
+
+	func obtener_zona_actual() -> Node2D:
+		return zona_actual
 
 
 class MindSocialStub extends Node:
@@ -942,7 +946,27 @@ func _comprobar_cancelacion_acercamiento_sin_contexto(
 	npc.set_meta("dialogo_rutina_pausada", true)
 	if bool(conversaciones.call("_npc_puede_conversar", npc)):
 		errores.append("Un NPC que conversa con el jugador no debe ser elegido para una conversación ambiental simultánea.")
+	var zona_dialogo := ZonaInteriorPrueba.new()
+	add_child(zona_dialogo)
+	var manager_dialogo := ZoneManagerPrueba.new()
+	manager_dialogo.zona_actual = zona_dialogo
+	add_child(manager_dialogo)
+	conversaciones.set("_zone_manager", manager_dialogo)
+	npc.set_meta("rutina_en_edificio", true)
+	npc.set_meta("rutina_edificio_id", "panaderia")
+	var npc_historia := CreatureScene.instantiate() as Creature
+	add_child(npc_historia)
+	npc_historia.set_meta("rutina_en_edificio", true)
+	npc_historia.set_meta("rutina_edificio_id", "panaderia")
+	if bool(conversaciones.call("_npc_puede_participar_historia", npc, npc_historia)):
+		errores.append("Un NPC que habla con el jugador no debe iniciar una cinemática de historia en el interior.")
 	npc.remove_meta("dialogo_rutina_pausada")
+	npc.remove_meta("rutina_en_edificio")
+	npc.remove_meta("rutina_edificio_id")
+	npc_historia.queue_free()
+	manager_dialogo.queue_free()
+	zona_dialogo.queue_free()
+	conversaciones.set("_zone_manager", null)
 	movimiento.establecer_ruta(PackedVector2Array([npc.global_position + Vector2(120.0, 0.0)]))
 	npc.set_meta("acercamiento_social_activo", true)
 	npc.set_meta("rutina_en_transito", true)
