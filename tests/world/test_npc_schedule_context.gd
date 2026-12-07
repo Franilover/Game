@@ -44,7 +44,7 @@ func _run() -> void:
 		errores.append("Las actividades domésticas deben conservar un puesto estable y no hacer vagar al NPC por la vivienda.")
 	var rutinas_domesticas := {
 		"elian": "preparar_comida",
-		"bruna": "ordenar_sus_espacios",
+		"bruna": "revisar_sus_herramientas",
 		"darven": "revisar_su_equipo",
 		"saira": "organizar_sus_registros",
 		"narel": "leer",
@@ -53,7 +53,7 @@ func _run() -> void:
 		"nima": "revisar_apuntes"
 	}
 	for personaje in rutinas_domesticas:
-		var rutina_domestica := NPCScheduleScript.NPC_SCHEDULE_RULES.seleccionar_rutina_dia_libre(personaje, 480)
+		var rutina_domestica := NPCScheduleScript.NPC_SCHEDULE_RULES.seleccionar_rutina_dia_libre(personaje, 1200)
 		if str(rutina_domestica.get("ubicacion_clave", "")) != NPCScheduleScript.obtener_clave_hogar(personaje):
 			errores.append("La actividad doméstica de %s debe ocurrir en su propio hogar." % personaje)
 		if str(rutina_domestica.get("actividad_clave", "")) != str(rutinas_domesticas[personaje]):
