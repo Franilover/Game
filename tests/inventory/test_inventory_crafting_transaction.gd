@@ -97,8 +97,9 @@ func _run() -> void:
 		only_exemplar.append({})
 	only_exemplar[6] = exemplar_items[6].duplicate(true)
 	var crafting_ui := CraftingScript.new() as CraftingUI
+	var solo_ejemplar: Array[Dictionary] = [only_exemplar[6]]
 	var cantidad_material := crafting_ui._obtener_cantidad_item(
-		[only_exemplar[6]],
+		solo_ejemplar,
 		"wood"
 	)
 	if cantidad_material != 0:
