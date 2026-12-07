@@ -337,6 +337,33 @@ static func obtener_duracion_actividad_interior(actividad: String, es_hogar: boo
 	return 15
 
 
+## Comienza el uso del puesto tanto si el NPC acaba de llegar como si ya estaba allí.
+static func _iniciar_actividad_puesto_interior(
+	npc: Creature,
+	actividad: String,
+	minutos: int,
+	es_hogar: bool,
+	destino_global: Vector2 = Vector2(INF, INF),
+	posicion_mueble: Vector2 = Vector2(INF, INF)
+) -> void:
+	if not is_instance_valid(npc):
+		return
+	var clave_actividad := actividad.strip_edges().to_lower()
+	npc.set_meta("rutina_en_transito", false)
+	npc.set_meta("rutina_paseo_interior_activo", true)
+	npc.set_meta("rutina_paseo_interior_actividad", clave_actividad)
+	npc.set_meta("rutina_puesto_interior_en_uso", true)
+	npc.set_meta("rutina_puesto_interior_inicio_minuto", posmod(minutos, 1440))
+	npc.set_meta(
+		"rutina_puesto_interior_duracion_minutos",
+		obtener_duracion_actividad_interior(clave_actividad, es_hogar)
+	)
+	if destino_global.is_finite():
+		npc.set_meta("rutina_puesto_interior_reservado", destino_global)
+	if posicion_mueble.is_finite():
+		npc.set_meta("rutina_puesto_interior_mueble_posicion", posicion_mueble)
+
+
 static func actividad_interior_terminada(minuto_inicio: int, minuto_actual: int, duracion: int) -> bool:
 	if minuto_inicio < 0 or minuto_inicio >= 1440 or minuto_actual < 0 or minuto_actual >= 1440:
 		return false
@@ -2123,14 +2150,12 @@ func _actualizar_rutina_interior(npc: Creature, edificio_id: String, minutos: in
 					_detener_paseo_interior(npc)
 					npc.set_meta("rutina_paseo_interior_siguiente", posmod(minutos + 2, 1440))
 					return
-			npc.set_meta("rutina_en_transito", false)
-			npc.set_meta("rutina_puesto_interior_en_uso", true)
-			npc.set_meta("rutina_puesto_interior_inicio_minuto", minutos)
-			npc.set_meta(
-				"rutina_puesto_interior_duracion_minutos",
-				obtener_duracion_actividad_interior(actividad_paseo, es_ubicacion_hogar(edificio_id))
+			_iniciar_actividad_puesto_interior(
+				npc,
+				actividad_paseo,
+				minutos,
+				es_ubicacion_hogar(edificio_id)
 			)
-			# Mantiene la reserva mientras ejecuta la acción en el mueble.
 			return
 		else:
 			var ahora_ms := Time.get_ticks_msec()
@@ -2234,7 +2259,16 @@ func _actualizar_rutina_interior(npc: Creature, edificio_id: String, minutos: in
 		return
 	var destino_global := contenedor.to_global(destino_local)
 	if npc.global_position.distance_to(destino_global) <= DISTANCIA_LLEGADA:
-		npc.set_meta("rutina_paseo_interior_siguiente", posmod(minutos + 3, 1440))
+		# Si ya estaba junto al puesto, iniciar la actividad igual que al llegar
+		# caminando. Antes sólo se aplazaba el intento y nunca entraba en uso.
+		_iniciar_actividad_puesto_interior(
+			npc,
+			actividad,
+			minutos,
+			es_ubicacion_hogar(edificio_id),
+			destino_global,
+			mueble_seleccionado_local
+		)
 		return
 	if ruta_seleccionada.is_empty():
 		npc.set_meta("rutina_paseo_interior_siguiente", posmod(minutos + 3, 1440))
