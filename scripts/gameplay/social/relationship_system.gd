@@ -1691,6 +1691,63 @@ func tiene_conocimiento_compartible_nuevo_npc(personaje_origen: String, personaj
 	return false
 
 
+## Selecciona un único dato público relacionado con el tema que se está
+## tratando. No convierte cualquier conversación en una cadena de rumores.
+static func seleccionar_conocimiento_contextual(
+	conocimientos_origen: Array,
+	conocimientos_destino: Array,
+	tema_conversacion: String
+) -> Dictionary:
+	var tema := tema_conversacion.strip_edges().to_lower()
+	if tema.is_empty():
+		return {}
+	var conocidas: Dictionary = {}
+	for conocido_variant in conocimientos_destino:
+		if conocido_variant is Dictionary:
+			var clave_conocida := str((conocido_variant as Dictionary).get("clave", "")).strip_edges()
+			if not clave_conocida.is_empty():
+				conocidas[clave_conocida] = true
+	for conocimiento_variant in conocimientos_origen:
+		if not conocimiento_variant is Dictionary:
+			continue
+		var conocimiento := conocimiento_variant as Dictionary
+		var clave := str(conocimiento.get("clave", "")).strip_edges()
+		var tema_conocido := str(conocimiento.get("tema", "")).strip_edges().to_lower()
+		var privacidad := str(conocimiento.get("privacidad", "publica")).strip_edges().to_lower()
+		if clave.is_empty() or bool(conocidas.get(clave, false)):
+			continue
+		if tema_conocido != tema:
+			continue
+		if privacidad not in ["publica", "publico", "rumor_publico"]:
+			continue
+		if not bool(conocimiento.get("compartible", false)):
+			continue
+		return conocimiento.duplicate(true)
+	return {}
+
+
+## Transmite como máximo un conocimiento público nuevo y sólo si coincide
+## exactamente con el asunto de la conversación.
+func transmitir_conocimiento_contextual_npc(
+	personaje_origen: String,
+	personaje_destino: String,
+	tema_conversacion: String,
+	contexto: Dictionary = {}
+) -> bool:
+	var origen := personaje_origen.strip_edges()
+	var destino := personaje_destino.strip_edges()
+	if origen.is_empty() or destino.is_empty() or origen == destino:
+		return false
+	var conocimiento := seleccionar_conocimiento_contextual(
+		obtener_conocimientos_npc(origen),
+		obtener_conocimientos_npc(destino),
+		tema_conversacion
+	)
+	if conocimiento.is_empty():
+		return false
+	return transmitir_conocimiento_npc(origen, destino, str(conocimiento.get("clave", "")), contexto)
+
+
 func _clave_pareja_npc(personaje_a: String, personaje_b: String) -> String:
 	var a := personaje_a.strip_edges()
 	var b := personaje_b.strip_edges()
