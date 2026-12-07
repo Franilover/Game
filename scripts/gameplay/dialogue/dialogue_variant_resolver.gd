@@ -52,7 +52,7 @@ func seleccionar(datos: Dictionary) -> Dictionary:
 		if requisito_variant is Dictionary and not (requisito_variant as Dictionary).is_empty():
 			if mission_manager != null and mission_manager.cumple_requisito_dialogo(requisito_variant as Dictionary) and not _evaluador.variante_ya_mostrada(variante, personaje_id, contexto_ciclo):
 				var prioridad := int(variante.get("prioridad", 0))
-				var especificidad := _evaluador.obtener_especificidad(variante)
+				var especificidad: int = int(_evaluador.obtener_especificidad(variante))
 				if _es_mejor(variante, mejor_mision, prioridad, prioridad_mision, especificidad, especificidad_mision):
 					mejor_mision = variante
 					prioridad_mision = prioridad
@@ -124,7 +124,7 @@ func _seleccionar_condicionada(variantes: Array, personaje_id: String, contexto_
 		if _evaluador.variante_ya_mostrada(variante, personaje_id, contexto_ciclo):
 			continue
 		var prioridad := int(variante.get("prioridad", 0))
-		var especificidad := _evaluador.obtener_especificidad(variante)
+		var especificidad: int = int(_evaluador.obtener_especificidad(variante))
 		if _es_mejor(variante, mejor, prioridad, mejor_prioridad, especificidad, mejor_especificidad):
 			mejor = variante.duplicate(true)
 			mejor_prioridad = prioridad
@@ -159,7 +159,7 @@ func _seleccionar_contextual(variantes: Array, personaje_id: String, contexto_te
 			if not requisito_social.is_empty() and not _evaluador.cumple_requisito_social(requisito_social, relacion):
 				continue
 		var prioridad := int(variante.get("prioridad", 0))
-		var especificidad := _evaluador.obtener_especificidad(variante)
+		var especificidad: int = int(_evaluador.obtener_especificidad(variante))
 		if _es_mejor(variante, mejor, prioridad, mejor_prioridad, especificidad, mejor_especificidad):
 			mejor = variante.duplicate(true)
 			mejor_prioridad = prioridad
