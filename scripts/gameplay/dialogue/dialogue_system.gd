@@ -1009,9 +1009,30 @@ func _crear_dialogo_recuerdo_social(recuerdo: Dictionary) -> Dictionary:
 	}
 
 func _seleccionar_dialogo(datos: Dictionary) -> Dictionary:
+	var personaje_id := _obtener_personaje_id_actual()
+	var contexto_temporal := _obtener_contexto_condiciones_dialogo()
+	if _condition_evaluator == null:
+		_condition_evaluator = DIALOGUE_CONDITION_EVALUATOR.new()
+	_condition_evaluator.configurar(
+		relationship_system,
+		mission_manager,
+		_inventario,
+		personaje_id,
+		contexto_temporal
+	)
+	var contexto_resolver := {
+		"personaje_id": personaje_id,
+		"relationship_system": relationship_system,
+		"mission_manager": mission_manager,
+		"contexto_temporal": contexto_temporal
+	}
 	if _variant_resolver == null:
 		_variant_resolver = DIALOGUE_VARIANT_RESOLVER.new()
-		_variant_resolver.configurar(self)
+	_variant_resolver.configurar(
+		contexto_resolver,
+		_condition_evaluator,
+		Callable(self, "_crear_dialogo_rutina_contextual")
+	)
 	return _variant_resolver.seleccionar(datos)
 
 ## Desempata variantes de igual prioridad favoreciendo la condición más concreta.
