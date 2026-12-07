@@ -6,6 +6,15 @@ class_name DialogueResearchMemoryStore
 const MAX_CONSULTAS_POR_PERSONAJE := 40
 
 
+func tiene_consulta(game_state: Object, personaje_id: String, item_id: String) -> bool:
+	var progreso := _obtener_progreso(game_state)
+	var consultas_variant: Variant = progreso.get("consultas_investigacion", {})
+	if not consultas_variant is Dictionary:
+		return false
+	var npc_variant: Variant = (consultas_variant as Dictionary).get(personaje_id, {})
+	return npc_variant is Dictionary and (npc_variant as Dictionary).has(item_id)
+
+
 func obtener_respuesta_previa(game_state: Object, personaje_id: String, item_id: String) -> String:
 	var progreso := _obtener_progreso(game_state)
 	if progreso.is_empty():
