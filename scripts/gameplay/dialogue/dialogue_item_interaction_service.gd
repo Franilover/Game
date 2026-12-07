@@ -16,6 +16,8 @@ func entregar_regalo(
 ) -> Dictionary:
 	if not _objeto_valido(inventario) or not _objeto_valido(relaciones):
 		return _resultado(false, "No se pudo registrar el regalo.")
+	if personaje_id.strip_edges().is_empty() or item_id.strip_edges().is_empty():
+		return _resultado(false, "El objeto o el personaje no tienen un identificador válido.")
 	if (
 		not inventario.has_method("quitar_cantidad_desde_ui")
 		or not inventario.has_method("agregar_objeto_desde_ui")
