@@ -131,6 +131,20 @@ func _run() -> void:
 		errores.append("La pausa temporal eliminó el siguiente horario del paseo interior.")
 
 	npc_b.set_meta("rutina_edificio_objetivo", "posada")
+	# Cuando dos NPC se aproximan, sólo uno debe ceder. El de menor ID
+	# conserva su rumbo; el otro frena hasta que el cruce quede despejado.
+	npc_a.velocity = Vector2.RIGHT * 20.0
+	npc_b.velocity = Vector2.LEFT * 20.0
+	var movimiento_b := npc_b.get_node_or_null("CreatureMovement") as CreatureMovement
+	var rumbo_prioritario := movimiento._direccion_evitar_superposicion_npcs(Vector2.RIGHT)
+	var rumbo_que_cede := movimiento_b._direccion_evitar_superposicion_npcs(Vector2.LEFT)
+	if rumbo_prioritario.distance_to(Vector2.RIGHT) > 0.01:
+		errores.append("El NPC con prioridad cambió su rumbo durante un cruce.")
+	if rumbo_que_cede.length_squared() > 0.001:
+		errores.append("Los dos NPC siguen esquivándose a la vez en un cruce.")
+	npc_a.velocity = Vector2.ZERO
+	npc_b.velocity = Vector2.ZERO
+
 	var direccion_edificios_distintos := movimiento._direccion_evitar_superposicion_npcs(Vector2.RIGHT)
 	if absf(direccion_edificios_distintos.y) < 0.2:
 		errores.append("NPC con destinos distintos dejaron de ceder el paso.")
