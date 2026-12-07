@@ -274,12 +274,24 @@ func evaluar_actividad(personaje_id: String, actividad: Dictionary) -> Dictionar
 
 	var necesidades_actividad: Variant = actividad.get("necesidades", {})
 	if necesidades_actividad is Dictionary:
+		var presion_ponderada := 0.0
+		var peso_necesidades := 0.0
 		for necesidad_variant in necesidades_actividad:
 			var necesidad := str(necesidad_variant).strip_edges().to_lower()
 			if not NECESIDADES_INICIALES.has(necesidad):
 				continue
 			var peso := clampf(float(necesidades_actividad[necesidad_variant]), 0.0, 1.0)
-			componentes["necesidades"] += float(necesidades.get(necesidad, 0.0)) * peso * 0.35
+			if peso <= 0.0:
+				continue
+			var presion := clampf(float(necesidades.get(necesidad, 0.0)), 0.0, 100.0)
+			presion_ponderada += presion * peso
+			peso_necesidades += peso
+		if peso_necesidades > 0.0:
+			var presion_media := presion_ponderada / peso_necesidades
+			# La presión crece de forma gradual, pero las necesidades críticas
+			# reciben un refuerzo claro para competir con objetivos y personalidad.
+			var urgencia := clampf((presion_media - 75.0) / 25.0, 0.0, 1.0)
+			componentes["necesidades"] = presion_media * 0.35 + pow(urgencia, 2.0) * 12.0
 
 	var afinidades_variant: Variant = actividad.get("afinidad_rasgos", {})
 	if afinidades_variant is Dictionary:
@@ -308,7 +320,14 @@ func evaluar_actividad(personaje_id: String, actividad: Dictionary) -> Dictionar
 	componentes["variedad"] = _calcular_penalizacion_repeticion(estado, clave)
 	componentes["prioridad"] = clampf(float(actividad.get("prioridad", 0.0)), 0.0, 100.0) * 0.1
 	componentes["coste"] = -clampf(float(actividad.get("coste", 0.0)), 0.0, 100.0) * 0.15
-	componentes["riesgo"] = -clampf(float(actividad.get("riesgo", 0.0)), 0.0, 100.0) * 0.2
+	var prudencia := clampf(float(rasgos.get("prudencia", 0.5)), 0.0, 1.0)
+	var agresividad := clampf(float(rasgos.get("agresividad", 0.5)), 0.0, 1.0)
+	var aversion_riesgo := clampf(0.5 + prudencia * 0.75 - agresividad * 0.25, 0.35, 1.5)
+	componentes["riesgo"] = (
+		-clampf(float(actividad.get("riesgo", 0.0)), 0.0, 100.0)
+		* 0.2
+		* aversion_riesgo
+	)
 
 	var puntuacion := 0.0
 	for valor in componentes.values():
@@ -577,8 +596,14 @@ func _calcular_afinidad_objetivos(estado: Dictionary, actividad: Dictionary, cla
 		var etiquetas_objetivo: Variant = objetivo.get("etiquetas", [])
 		if etiquetas_objetivo is Array:
 			for etiqueta_variant in etiquetas_objetivo:
-				if str(etiqueta_variant) in etiquetas_actividad:
-					coincide = true
+				var etiqueta_objetivo := str(etiqueta_variant).strip_edges().to_lower()
+				if etiqueta_objetivo.is_empty():
+					continue
+				for etiqueta_actividad_variant in etiquetas_actividad:
+					if str(etiqueta_actividad_variant).strip_edges().to_lower() == etiqueta_objetivo:
+						coincide = true
+						break
+				if coincide:
 					break
 		if coincide:
 			var prioridad := clampf(float(objetivo.get("prioridad", 0.5)), 0.0, 1.0)
