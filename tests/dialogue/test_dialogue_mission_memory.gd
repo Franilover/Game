@@ -8,6 +8,12 @@ class FakeMissionManager:
 	signal mision_aceptada(mision: Dictionary)
 	signal mision_rechazada(mision: Dictionary)
 	signal mision_completada(mision: Dictionary)
+	signal progreso_actualizado(mision_id: String, objetivo_id: String, progreso: int, requerido: int)
+	var estados: Dictionary = {}
+
+	func obtener_estado_mision(mision_id: String) -> Dictionary:
+		var estado: Variant = estados.get(mision_id, {})
+		return (estado as Dictionary).duplicate(true) if estado is Dictionary else {}
 
 
 class FakeRelationshipSystem:
@@ -67,6 +73,55 @@ func _ready() -> void:
 		for esperado in ["mision_aceptada", "mision_rechazada", "mision_completada"]:
 			if esperado not in eventos:
 				errores.append("Falta registrar el hito de misión: " + esperado)
+
+	# El progreso solo genera recuerdos en hitos significativos, no en cada unidad.
+	manager.estados["mission_002"] = {
+		"id": "mission_002",
+		"nombre": "Reunir materiales",
+		"estado": "activa",
+		"npc_origen_personaje_game_id": "npc_bruna",
+		"objetivos": [
+			{"id": "obj_materiales", "descripcion": "Reunir mineral", "cantidad_requerida": 4, "progreso": 2},
+			{"id": "obj_entrega", "descripcion": "Entregar el material", "cantidad_requerida": 1, "progreso": 0}
+		]
+	}
+	manager.progreso_actualizado.emit("mission_002", "obj_materiales", 2, 4)
+	recuerdos = relaciones.obtener_recuerdos("npc_bruna")
+	if recuerdos.size() != 4:
+		errores.append("Al alcanzar la mitad del objetivo debe registrarse un avance significativo.")
+	else:
+		var avance: Dictionary = recuerdos[3]
+		if str(avance.get("evento", "")) != "mision_avance_importante":
+			errores.append("El hito intermedio debe identificarse como avance importante.")
+		if not str((avance.get("contexto", {}) as Dictionary).get("asunto", "")).contains("Reunir mineral"):
+			errores.append("El recuerdo de avance debe describir el objetivo concreto.")
+
+	manager.progreso_actualizado.emit("mission_002", "obj_materiales", 2, 4)
+	if relaciones.obtener_recuerdos("npc_bruna").size() != 4:
+		errores.append("El mismo umbral de progreso no debe generar recuerdos duplicados.")
+
+	manager.estados["mission_002"]["objetivos"][0]["progreso"] = 4
+	manager.progreso_actualizado.emit("mission_002", "obj_materiales", 4, 4)
+	recuerdos = relaciones.obtener_recuerdos("npc_bruna")
+	if recuerdos.size() != 5:
+		errores.append("Completar un objetivo intermedio debe crear un recuerdo distinto del avance parcial.")
+	elif str(recuerdos[4].get("evento", "")) != "mision_objetivo_completado":
+		errores.append("El cierre de un objetivo debe quedar identificado.")
+
+	# El último objetivo completa la misión: no debe crear un recuerdo de objetivo
+	# además del recuerdo de misión completada.
+	manager.estados["mission_002"]["objetivos"][1]["progreso"] = 1
+	manager.progreso_actualizado.emit("mission_002", "obj_entrega", 1, 1)
+	if relaciones.obtener_recuerdos("npc_bruna").size() != 5:
+		errores.append("El último objetivo no debe duplicar el recuerdo de finalización de misión.")
+
+	manager.mision_completada.emit({
+		"id": "mission_002",
+		"nombre": "Reunir materiales",
+		"npc_origen_personaje_game_id": "npc_bruna"
+	})
+	if relaciones.obtener_recuerdos("npc_bruna").size() != 6:
+		errores.append("La finalización global debe quedar registrada después del progreso.")
 
 	# Sin NPC de origen no se debe adjudicar el recuerdo a ningún personaje.
 	var sin_origen := {"id": "mission_002", "nombre": "Otro encargo"}
