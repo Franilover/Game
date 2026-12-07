@@ -44,7 +44,7 @@ func _run() -> void:
 		errores.append("Las actividades domésticas deben conservar un puesto estable y no hacer vagar al NPC por la vivienda.")
 	var rutinas_domesticas := {
 		"elian": "preparar_comida",
-		"bruna": "revisar_sus_herramientas",
+		"bruna": "ordenar_sus_espacios",
 		"darven": "revisar_su_equipo",
 		"saira": "organizar_sus_registros",
 		"narel": "leer",
@@ -610,11 +610,11 @@ func _comprobar_busqueda_muebles(errores: Array[String]) -> void:
 	if not NPCScheduleScript._obtener_muebles_por_tokens(contenedor, []).is_empty():
 		errores.append("Una búsqueda sin tokens no debe devolver mobiliario.")
 	var puestos_ordenar := NPCScheduleScript.NPC_SCHEDULE_RULES.obtener_preferencias_mueble_hogar("ordenar_sus_espacios")
-	if puestos_ordenar.is_empty() or puestos_ordenar[0] != "estanteria":
-		errores.append("Ordenar la vivienda debe priorizar estanterías y mobiliario doméstico.")
+	if puestos_ordenar.is_empty() or puestos_ordenar[0] != "armario":
+		errores.append("Ordenar la vivienda debe priorizar armarios y mobiliario doméstico.")
 	var puestos_herramientas_hogar := NPCScheduleScript.NPC_SCHEDULE_RULES.obtener_preferencias_mueble_hogar("revisar_sus_herramientas")
 	if puestos_herramientas_hogar.is_empty() or puestos_herramientas_hogar[0] != "mesa":
-		errores.append("Revisar herramientas en casa debe buscar una mesa o banco de trabajo.")
+		errores.append("Revisar herramientas en casa debe utilizar una mesa, no el yunque de la forja.")
 	var puestos_herramientas_forja := NPCScheduleScript.NPC_SCHEDULE_RULES.obtener_preferencias_mueble_actividad("revisar_herramientas")
 	if puestos_herramientas_forja.is_empty() or puestos_herramientas_forja[0] != "yunque":
 		errores.append("Revisar herramientas en la forja debe conservar la prioridad del yunque.")
