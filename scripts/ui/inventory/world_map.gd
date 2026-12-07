@@ -393,11 +393,12 @@ func _obtener_datos_textura_celda(capa: TileMapLayer, celda: Vector2i) -> Dictio
 	if not fuente.has_tile(atlas_coords):
 		return {}
 	var textura := fuente.texture
-	var region := fuente.get_tile_texture_region(atlas_coords)
+	var region_i: Rect2i = fuente.get_tile_texture_region(atlas_coords)
+	var region := Rect2(Vector2(region_i.position), Vector2(region_i.size))
 	if textura == null or region.size.x <= 0.0 or region.size.y <= 0.0:
 		return {}
 	var tile_data := fuente.get_tile_data(atlas_coords, capa.get_cell_alternative_tile(celda))
-	var origen_textura := tile_data.texture_origin if tile_data != null else Vector2.ZERO
+	var origen_textura := Vector2(tile_data.texture_origin) if tile_data != null else Vector2.ZERO
 	return {
 		"texture": textura,
 		"region": region,
