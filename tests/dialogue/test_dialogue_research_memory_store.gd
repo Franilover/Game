@@ -45,13 +45,21 @@ func _ready() -> void:
 	if str(contexto_guardado.get("rutina", {}).get("ubicacion", "")) != "forja":
 		errores.append("La memoria debe aislar el contexto del encuentro de cambios posteriores.")
 
+	for indice in range(StoreScript.MAX_CONSULTAS_POR_PERSONAJE - 1):
+		var id := "objeto_%02d" % indice
+		if not store.registrar_consulta(
+			game_state, "npc_bruna", id, id, "Respuesta " + id, {}
+		):
+			errores.append("Debe aceptar consultas sucesivas dentro del límite.")
+			break
+
 	if not store.registrar_consulta(
 		game_state, "npc_bruna", "mineral_cobre", "Mineral de cobre",
 		"Respuesta revisada.", {"rutina": {"ubicacion": "plaza"}}
 	):
 		errores.append("Actualizar una consulta debe refrescar su antigüedad.")
 
-	for indice in range(StoreScript.MAX_CONSULTAS_POR_PERSONAJE + 5):
+	for indice in range(StoreScript.MAX_CONSULTAS_POR_PERSONAJE - 1, StoreScript.MAX_CONSULTAS_POR_PERSONAJE + 4):
 		var id := "objeto_%02d" % indice
 		if not store.registrar_consulta(
 			game_state, "npc_bruna", id, id, "Respuesta " + id, {}
@@ -64,7 +72,7 @@ func _ready() -> void:
 		errores.append("El historial por personaje debe permanecer acotado a 40 objetos.")
 	if not por_bruna.has("mineral_cobre") or por_bruna.has("objeto_00"):
 		errores.append("Actualizar una consulta debe conservarla y expulsar la más antigua.")
-	if not por_bruna.has("objeto_44"):
+	if not por_bruna.has("objeto_43"):
 		errores.append("La consulta más reciente debe conservarse.")
 
 	if store.obtener_respuesta_previa(game_state, "npc_bruna", "no_existe") != "":
@@ -73,7 +81,7 @@ func _ready() -> void:
 		errores.append("No debe guardar consultas sin personaje.")
 	if store.registrar_consulta(game_state, "npc_bruna", "", "Item", "Respuesta", {}):
 		errores.append("No debe guardar consultas sin objeto.")
-	if game_state.guardados != StoreScript.MAX_CONSULTAS_POR_PERSONAJE + 7:
+	if game_state.guardados != StoreScript.MAX_CONSULTAS_POR_PERSONAJE + 6:
 		errores.append("Solo deben persistirse las escrituras válidas.")
 
 	if not errores.is_empty():
