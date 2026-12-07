@@ -812,8 +812,8 @@ func _actualizar_contenido_ficha_hover() -> void:
 		_agregar_seccion_retratos(_ficha_hover_contenido, "Trabaja aquí", info.get("trabajadores", []), "Sin personal")
 	_agregar_seccion_retratos(_ficha_hover_contenido, "Dentro:", info.get("dentro", []), "Nadie")
 
-	_ficha_hover.queue_sort()
-	var alto := maxf(_ficha_hover.get_combined_minimum_size().y, 154.0)
+	_ficha_hover_contenido.queue_sort()
+	var alto := maxf(_ficha_hover.get_combined_minimum_size().y, 176.0)
 	_ficha_hover.custom_minimum_size = Vector2(284.0, alto)
 	_ficha_hover.size = Vector2(284.0, alto)
 	_posicionar_ficha_hover()
@@ -863,7 +863,7 @@ func _agregar_seccion_retratos(
 	desplazamiento.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	desplazamiento.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
 	desplazamiento.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	desplazamiento.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	desplazamiento.mouse_filter = Control.MOUSE_FILTER_STOP
 	desplazamiento.add_child(fila)
 	contenedor.add_child(desplazamiento)
 
@@ -914,7 +914,7 @@ func _posicionar_ficha_hover() -> void:
 		return
 	var margen := 8.0
 	var ancho := maxf(_ficha_hover.size.x, 284.0)
-	var alto := maxf(_ficha_hover.size.y, 154.0)
+	var alto := maxf(_ficha_hover.size.y, 176.0)
 	var posicion := _posicion_mouse_hover + Vector2(14.0, 14.0)
 	if posicion.x + ancho > size.x - margen:
 		posicion.x = _posicion_mouse_hover.x - ancho - 14.0
