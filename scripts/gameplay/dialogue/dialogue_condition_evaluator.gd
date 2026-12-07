@@ -118,8 +118,8 @@ func cumple_requisito_social(requisito: Dictionary, relacion: Dictionary) -> boo
 	return true
 
 
-func cumple_requisito_contextual(requisito: Dictionary, contexto: Dictionary = {}) -> bool:
-	var datos := contexto if not contexto.is_empty() else _contexto
+func cumple_requisito_contextual(requisito: Dictionary, contexto: Dictionary) -> bool:
+	var datos := contexto
 	var tiene_condicion := false
 	if requisito.has("estaciones"):
 		tiene_condicion = true
