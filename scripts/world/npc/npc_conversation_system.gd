@@ -1742,6 +1742,8 @@ func _procesar_reacciones_evento_comunitario(tipo_evento: String) -> void:
 
 ## Los habitantes reaccionan si el jugador pasa rápidamente muy cerca.
 ## La reacción es breve, individual y tiene enfriamiento propio por NPC.
+## El habitante más cercano tiene prioridad. Evita que el orden interno
+## del grupo haga reaccionar siempre al mismo NPC cuando varios coinciden.
 func _actualizar_reacciones_al_jugador(delta: float, jugador: Node2D, dialogo: Variant) -> void:
 	if not is_instance_valid(jugador) or not jugador.is_inside_tree():
 		_tiene_posicion_jugador_reaccion = false
@@ -1774,57 +1776,66 @@ func _actualizar_reacciones_al_jugador(delta: float, jugador: Node2D, dialogo: V
 	if not esta_dasheando and not esta_corriendo and not acercamiento_lento:
 		return
 
-	var npcs := _obtener_npcs_torres()
-	for npc in npcs:
+	var reaccion_rapida := esta_dasheando or esta_corriendo
+	var distancia_limite := 112.0 if esta_dasheando else (88.0 if esta_corriendo else 68.0)
+	var distancia_minima := INF
+	var candidato: Creature = null
+	var id_candidato := ""
+	for npc in _obtener_npcs_torres():
 		if not _npc_puede_reaccionar_evento(npc):
 			continue
 		var distancia_actual := npc.global_position.distance_to(posicion_actual)
-		var distancia_anterior := npc.global_position.distance_to(posicion_anterior)
-		var reaccion_rapida := esta_dasheando or esta_corriendo
-		var se_acerca := acercamiento_lento and distancia_anterior - distancia_actual >= 1.5
-		var distancia_limite := 112.0 if esta_dasheando else (88.0 if esta_corriendo else 68.0)
-		if distancia_actual > distancia_limite or (not reaccion_rapida and not se_acerca):
+		if distancia_actual > distancia_limite or distancia_actual >= distancia_minima:
 			continue
-
+		var distancia_anterior := npc.global_position.distance_to(posicion_anterior)
+		var se_acerca := acercamiento_lento and distancia_anterior - distancia_actual >= 1.5
+		if not reaccion_rapida and not se_acerca:
+			continue
 		var id := npc.get_personaje_game_id().strip_edges()
 		if id.is_empty():
 			id = npc.get_nombre_visual().strip_edges().to_lower()
+		if id.is_empty():
+			continue
 		var ultimo := float(_reacciones_jugador.get(id, -1000.0))
 		var enfriamiento := 14.0 if reaccion_rapida else 28.0
 		if _tiempo_sistema - ultimo < enfriamiento:
 			continue
+		candidato = npc
+		id_candidato = id
+		distancia_minima = distancia_actual
 
-		var amistad := 0.0
-		var afecto := 0.0
-		var tension := 0.0
-		var dias_sin_hablar := -1.0
-		if is_instance_valid(_relationship_system) and not id.is_empty():
-			var relacion := _relationship_system.obtener_relacion(id)
-			amistad = float(relacion.get("amistad", 0.0))
-			afecto = float(relacion.get("afecto", 0.0))
-			tension = float(relacion.get("tension", 0.0))
-			if _relationship_system.has_method("obtener_recuerdos"):
-				var recuerdos: Array = _relationship_system.obtener_recuerdos(id)
-				dias_sin_hablar = obtener_dias_desde_ultimo_dialogo(
-					recuerdos, float(Time.get_unix_time_from_system())
-				)
-		var gesto := seleccionar_reaccion_proximidad(
-			amistad, afecto, tension, npc.get_nombre_visual(), esta_dasheando, dias_sin_hablar
-		)
-		if npc.has_method("mirar_hacia"):
-			if not npc.has_meta("reaccion_evento_direccion_anterior") and npc.has_method("obtener_direccion_visual"):
-				npc.set_meta("reaccion_evento_direccion_anterior", npc.call("obtener_direccion_visual"))
-			if gesto == "evitar_mirada":
-				npc.call("mirar_hacia", npc.global_position + (npc.global_position - posicion_actual))
-			else:
-				npc.call("mirar_hacia", posicion_actual)
-		if _iniciar_reaccion_visual(npc, gesto):
-			_reacciones_jugador[id] = _tiempo_sistema
-			if _reacciones_jugador.size() > 64:
-				_reacciones_jugador.clear()
-				_reacciones_jugador[id] = _tiempo_sistema
-			# Una sola reacción por pulso evita que la plaza responda en coro.
-			return
+	if not is_instance_valid(candidato):
+		return
+
+	var amistad := 0.0
+	var afecto := 0.0
+	var tension := 0.0
+	var dias_sin_hablar := -1.0
+	if is_instance_valid(_relationship_system):
+		var relacion := _relationship_system.obtener_relacion(id_candidato)
+		amistad = float(relacion.get("amistad", 0.0))
+		afecto = float(relacion.get("afecto", 0.0))
+		tension = float(relacion.get("tension", 0.0))
+		if _relationship_system.has_method("obtener_recuerdos"):
+			var recuerdos: Array = _relationship_system.obtener_recuerdos(id_candidato)
+			dias_sin_hablar = obtener_dias_desde_ultimo_dialogo(
+				recuerdos, float(Time.get_unix_time_from_system())
+			)
+	var gesto := seleccionar_reaccion_proximidad(
+		amistad, afecto, tension, candidato.get_nombre_visual(), esta_dasheando, dias_sin_hablar
+	)
+	if candidato.has_method("mirar_hacia"):
+		if not candidato.has_meta("reaccion_evento_direccion_anterior") and candidato.has_method("obtener_direccion_visual"):
+			candidato.set_meta("reaccion_evento_direccion_anterior", candidato.call("obtener_direccion_visual"))
+		if gesto == "evitar_mirada":
+			candidato.call("mirar_hacia", candidato.global_position + (candidato.global_position - posicion_actual))
+		else:
+			candidato.call("mirar_hacia", posicion_actual)
+	if _iniciar_reaccion_visual(candidato, gesto):
+		_reacciones_jugador[id_candidato] = _tiempo_sistema
+		if _reacciones_jugador.size() > 64:
+			_reacciones_jugador.clear()
+			_reacciones_jugador[id_candidato] = _tiempo_sistema
 
 
 func _npc_puede_reaccionar_evento(npc: Creature) -> bool:
