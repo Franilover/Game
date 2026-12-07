@@ -2299,7 +2299,36 @@ func _crear_opcion_ayuda_social() -> Dictionary:
 			"mision_clave": str(mision_disponible.get("clave", "")),
 			"texto": "Aceptar el encargo"
 		}]
+	else:
+		var mision_rechazada := _obtener_mision_rechazada_para_npc()
+		if not mision_rechazada.is_empty():
+			opcion["respuesta"] = "Sobre «%s», recuerdo que preferiste no aceptarlo. Está bien; no voy a insistirte." % str(mision_rechazada.get("nombre", "aquel encargo"))
 	return opcion
+
+
+func _obtener_mision_rechazada_para_npc() -> Dictionary:
+	if mission_manager == null or not is_instance_valid(_fuente):
+		return {}
+	var personaje_id := _fuente.get_personaje_game_id().strip_edges()
+	if personaje_id.is_empty():
+		return {}
+	for mision_variant in mission_manager.obtener_misiones():
+		if not mision_variant is Dictionary:
+			continue
+		var mision := mision_variant as Dictionary
+		var mision_id := str(mision.get("id", "")).strip_edges()
+		if mision_id.is_empty():
+			continue
+		var estado := mission_manager.obtener_estado_mision(mision_id)
+		if str(estado.get("estado", "")) != "rechazada":
+			continue
+		var origen := str(estado.get(
+			"npc_origen_personaje_game_id",
+			mision.get("npc_origen_personaje_game_id", mision.get("personaje_origen_id", ""))
+		)).strip_edges()
+		if origen == personaje_id:
+			return mision.duplicate(true)
+	return {}
 
 
 func _obtener_mision_disponible_para_npc() -> Dictionary:
