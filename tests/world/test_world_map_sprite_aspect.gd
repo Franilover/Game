@@ -207,8 +207,15 @@ func _ready() -> void:
 	# El cursor se transforma a coordenadas del mundo y resuelve el edificio
 	# mediante la huella real del reino, sin mover al jugador.
 	var zona_falsa := FakeBuildingMapZone.new()
+	var fachada_falsa := Sprite2D.new()
+	fachada_falsa.texture = ImageTexture.create_from_image(Image.create(1000, 500, false, Image.FORMAT_RGBA8))
+	fachada_falsa.position = Vector2(500, 250)
+	zona_falsa.fachada = fachada_falsa
+	zona_falsa.add_child(fachada_falsa)
 	add_child(zona_falsa)
 	mapa.set("_zona_fija", zona_falsa)
+	mapa.set("_centro_mapa_fijo", Vector2(500, 250))
+	mapa.set("_zoom_mapa_fijo", 1.0)
 	mapa.call("_actualizar_edificio_hover", mapa.size * 0.5)
 	if str(mapa.get("_edificio_hover_id")) != "panaderia":
 		push_error("WorldMapSpriteAspect: FAIL: el cursor no detectó el edificio bajo el puntero.")
