@@ -1266,8 +1266,11 @@ func _comprobar_retorno_a_rutina_con_contexto(
 
 
 func _comprobar_ficha_ocupacion_edificios(errores: Array[String]) -> void:
-	var reino := ReinoTorresScript.new() as Node2D
+	var reino := Node2D.new()
 	add_child(reino)
+	# Adjuntar el script después de entrar al árbol evita ejecutar _ready()
+	# de la escena completa: esta prueba sólo necesita el contrato de datos.
+	reino.set_script(ReinoTorresScript)
 	var bruna := CreatureScene.instantiate() as Creature
 	bruna.nombre_individual = "Bruna"
 	if bruna.obtener_textura_retrato_head() == null:
