@@ -313,6 +313,19 @@ static func puesto_interior_ocupado(
 	return false
 
 
+## Resuelve la postura de la tarea sin confundir comer con comerciar.
+static func obtener_postura_actividad_interior(actividad: String, minutos: int) -> String:
+	var texto := actividad.strip_edges().to_lower()
+	if texto.contains("dorm") or (texto.contains("descans") and NPC_SCHEDULE_RULES.es_horario_nocturno(minutos)):
+		return "dormir"
+	if texto.contains("sentar") or texto.contains("descans"):
+		return "sentado"
+	# Las comidas son actividades sentadas; "comerciar" no debe activar esta postura.
+	if texto == "comer" or texto.begins_with("comer_") or texto == "almorzar" or texto == "cenar" or texto == "desayunar":
+		return "sentado"
+	return ""
+
+
 static func obtener_duracion_actividad_interior(actividad: String, es_hogar: bool = false) -> int:
 	var texto := actividad.strip_edges().to_lower()
 	if texto.contains("dorm"):
@@ -2183,12 +2196,7 @@ func _actualizar_rutina_interior(npc: Creature, edificio_id: String, minutos: in
 	# Si el edificio no tiene ese mueble, conserva los puntos de paseo generales.
 	var puntos: Array[Vector2] = []
 	var posiciones_muebles_por_puesto: Array[Vector2] = []
-	var hora_de_dormir := NPC_SCHEDULE_RULES.es_horario_nocturno(minutos)
-	var postura := ""
-	if actividad.to_lower().contains("dorm") or (actividad.to_lower().contains("descans") and hora_de_dormir):
-		postura = "dormir"
-	elif actividad.to_lower().contains("sentar") or actividad.to_lower().contains("descans"):
-		postura = "sentado"
+	var postura := obtener_postura_actividad_interior(actividad, minutos)
 	npc.set_meta("postura_npc", postura)
 	if npc.has_method("_actualizar_sprite_direccional_npc"):
 		npc.call("_actualizar_sprite_direccional_npc")
