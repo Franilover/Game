@@ -304,7 +304,6 @@ func _direccion_evitar_superposicion_npcs(direccion: Vector2) -> Vector2:
 		# Un NPC quieto o que viene de frente no debe convertirse en una pared.
 		# Se cede por un costado, con lados opuestos según el ID para evitar
 		# que ambos intenten rodearse por el mismo sitio.
-		var esta_delante := direccion_normalizada.dot(hacia_otro) > 0.25
 		if esta_delante and distancia_cuadrada < distancia_ceder_paso_cuadrada:
 			var prioridad_lateral := -1.0 if npc_actual_id < otro.get_instance_id() else 1.0
 			var lado := direccion_normalizada.orthogonal() * prioridad_lateral
