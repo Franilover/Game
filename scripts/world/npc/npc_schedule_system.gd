@@ -8,6 +8,7 @@ const INTERVALO_ACTUALIZACION := 0.5
 const MAX_MINUTOS_MENTE_POR_TICK := 60
 const RADIO_COLISION_NPC := NPC_NAVIGATION_SCRIPT.RADIO_COLISION_NPC
 const DISTANCIA_LLEGADA := NPC_NAVIGATION_SCRIPT.DISTANCIA_LLEGADA
+const MAX_REINTENTOS_RUTA_POR_RUTINA := 5
 
 # Coordenadas locales relativas al origen de cada edificio. El destino real
 # se sitúa 28 px al sur de este punto, en el umbral de la entrada.
@@ -160,6 +161,12 @@ static func ruta_sin_progreso(
 		and ahora_ms - ultimo_progreso_ms >= maxi(espera_ms, 0)
 	)
 
+## Una ruta estructuralmente imposible no debe reintentarse durante toda la rutina.
+## La malla reconstruida o el cambio de horario habilitan una nueva serie de intentos.
+static func reintentos_ruta_agotados(intentos: int) -> bool:
+	return intentos >= MAX_REINTENTOS_RUTA_POR_RUTINA
+
+
 ## Backoff determinista: una puerta bloqueada no debe provocar cálculos AStar
 ## cada pocos segundos para siempre. El pequeño desfase evita que varios NPC
 ## vuelvan a intentar el mismo destino en el mismo tick.
@@ -215,11 +222,16 @@ func _programar_reintento_ruta(npc: Creature, ahora_ms: int, firma: String) -> v
 		identidad = npc.get_nombre_visual().strip_edges().to_lower()
 	npc.set_meta("rutina_reintento_firma", firma)
 	npc.set_meta("rutina_ruta_intentos", intentos)
+	npc.set_meta("rutina_ruta_fallida", true)
+	if reintentos_ruta_agotados(intentos):
+		npc.set_meta("rutina_ruta_reintentos_agotados", true)
+		npc.remove_meta("rutina_ruta_reintento_ms")
+		return
+	npc.remove_meta("rutina_ruta_reintentos_agotados")
 	npc.set_meta(
 		"rutina_ruta_reintento_ms",
 		ahora_ms + obtener_espera_reintento_ruta_ms(intentos, identidad)
 	)
-	npc.set_meta("rutina_ruta_fallida", true)
 
 
 func _limpiar_reintentos_ruta(npc: Creature) -> void:
@@ -228,6 +240,7 @@ func _limpiar_reintentos_ruta(npc: Creature) -> void:
 	npc.remove_meta("rutina_ruta_intentos")
 	npc.remove_meta("rutina_reintento_firma")
 	npc.remove_meta("rutina_ruta_reintento_ms")
+	npc.remove_meta("rutina_ruta_reintentos_agotados")
 	npc.set_meta("rutina_ruta_fallida", false)
 
 
@@ -1393,8 +1406,9 @@ func _aplicar_rutina(npc: Creature, dia_semana: int, minutos: int) -> void:
 			else:
 				# Las rutas fallidas se reintentan con pausa para no recalcular AStar cada tick.
 				var ruta_fallida: bool = npc.get_meta("rutina_ruta_fallida", false) == true
+				var reintentos_agotados: bool = npc.get_meta("rutina_ruta_reintentos_agotados", false) == true
 				var reintento_en := int(npc.get_meta("rutina_ruta_reintento_ms", 0))
-				if ruta_fallida and Time.get_ticks_msec() < reintento_en:
+				if ruta_fallida and (reintentos_agotados or Time.get_ticks_msec() < reintento_en):
 					return
 				var destino_guardado: Variant = npc.get_meta("rutina_destino_global", null)
 				var destino_reintento: Vector2 = edificio.get("pos", POSICIONES[ubicacion]) + Vector2(0.0, 28.0)
