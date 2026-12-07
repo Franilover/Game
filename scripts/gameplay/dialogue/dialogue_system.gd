@@ -13,6 +13,7 @@ const DIALOGUE_SESSION_SCRIPT = preload("res://scripts/gameplay/dialogue/dialogu
 const DIALOGUE_ACTION_HANDLER_SCRIPT = preload("res://scripts/gameplay/dialogue/dialogue_action_handler.gd")
 const DIALOGUE_SOCIAL_SERVICE_SCRIPT = preload("res://scripts/gameplay/dialogue/dialogue_social_service.gd")
 const DIALOGUE_SOCIAL_TOPIC_RESOLVER_SCRIPT = preload("res://scripts/gameplay/dialogue/dialogue_social_topic_resolver.gd")
+const DIALOGUE_SOCIAL_POLICY_RESOLVER_SCRIPT = preload("res://scripts/gameplay/dialogue/dialogue_social_policy_resolver.gd")
 
 
 signal dialogue_started(speaker: String)
@@ -64,6 +65,7 @@ var _sesion_actual: DialogueSession = null
 var _action_handler: DialogueActionHandler = null
 var _social_service: DialogueSocialService = null
 var _social_topic_resolver: DialogueSocialTopicResolver = null
+var _social_policy_resolver: DialogueSocialPolicyResolver = null
 
 var _abierto: bool = false
 var _dialogo_en_transito: bool = false
@@ -128,6 +130,7 @@ func _ready() -> void:
 	_action_handler = DIALOGUE_ACTION_HANDLER_SCRIPT.new() as DialogueActionHandler
 	_social_service = DIALOGUE_SOCIAL_SERVICE_SCRIPT.new() as DialogueSocialService
 	_social_topic_resolver = DIALOGUE_SOCIAL_TOPIC_RESOLVER_SCRIPT.new() as DialogueSocialTopicResolver
+	_social_policy_resolver = DIALOGUE_SOCIAL_POLICY_RESOLVER_SCRIPT.new() as DialogueSocialPolicyResolver
 
 func _crear_estilo_fondo(
 	textura: Texture2D,
@@ -2943,53 +2946,15 @@ func _completar_opciones_conversacion(opciones: Array[Dictionary], relacion: Dic
 ## Los temas bloqueados por confianza, amistad o conversaciones previas
 ## representan avances personales y deben poder reaparecer como recuerdos.
 func _obtener_importancia_tema(tema: Dictionary) -> float:
-	if tema.has("importancia"):
-		return clampf(float(tema.get("importancia", 1.0)), 1.0, 5.0)
-	var requisito_social_variant: Variant = tema.get("requisito_social", {})
-	if requisito_social_variant is Dictionary and not (requisito_social_variant as Dictionary).is_empty():
-		return 3.0
-	if not str(tema.get("requiere_tema", "")).strip_edges().is_empty():
-		return 3.0
-	return 1.0
+	if _social_policy_resolver == null:
+		_social_policy_resolver = DIALOGUE_SOCIAL_POLICY_RESOLVER_SCRIPT.new() as DialogueSocialPolicyResolver
+	return _social_policy_resolver.obtener_importancia(tema)
 
 
 func _cumple_requisitos_tema_conversacion(tema: Dictionary, relacion: Dictionary, recuerdos: Array) -> bool:
-	for eje in ["amistad", "confianza", "respeto", "afecto"]:
-		if tema.has(eje + "_min") and float(relacion.get(eje, 0.0)) < float(tema.get(eje + "_min", 0.0)):
-			return false
-		if tema.has(eje + "_max") and float(relacion.get(eje, 0.0)) > float(tema.get(eje + "_max", 0.0)):
-			return false
-	# Mara no recibe preguntas sobre su pasado antes de que exista confianza.
-	var clave_tema := str(tema.get("clave", "")).strip_edges().to_lower()
-	if _nombre_social_actual() == "mara" and (clave_tema.contains("pasado") or clave_tema.contains("historia_personal")) and float(relacion.get("confianza", 0.0)) < 35.0:
-		return false
-	# Ivo no convierte su cansancio en tema público; primero debe existir confianza.
-	if _nombre_social_actual() == "ivo" and (clave_tema == "descanso" or clave_tema.contains("fatiga") or clave_tema.contains("cansancio") or clave_tema.contains("salud")) and float(relacion.get("confianza", 0.0)) < 25.0:
-		return false
-	var limite_variant: Variant = tema.get("limite_personal", {})
-	if limite_variant is Dictionary:
-		var limite := limite_variant as Dictionary
-		for eje in ["amistad", "confianza", "respeto", "afecto"]:
-			if limite.has(eje + "_min") and float(relacion.get(eje, 0.0)) < float(limite.get(eje + "_min", 0.0)):
-				return false
-			if limite.has(eje + "_max") and float(relacion.get(eje, 0.0)) > float(limite.get(eje + "_max", 0.0)):
-				return false
-		var requiere_recuerdo := str(limite.get("requiere_tema", "")).strip_edges()
-		if not requiere_recuerdo.is_empty() and not _recuerdos_contienen_tema(recuerdos, requiere_recuerdo):
-			return false
-	var requisito_social_variant: Variant = tema.get("requisito_social", {})
-	if requisito_social_variant is Dictionary:
-		var requisito_social := requisito_social_variant as Dictionary
-		for eje in ["amistad", "confianza", "respeto", "afecto"]:
-			var valor := float(relacion.get(eje, 0.0))
-			if requisito_social.has(eje + "_min") and valor < float(requisito_social.get(eje + "_min", 0.0)):
-				return false
-			if requisito_social.has(eje + "_max") and valor > float(requisito_social.get(eje + "_max", 0.0)):
-				return false
-	var requiere_tema := str(tema.get("requiere_tema", "")).strip_edges()
-	if not requiere_tema.is_empty() and not _recuerdos_contienen_tema(recuerdos, requiere_tema):
-		return false
-	return true
+	if _social_policy_resolver == null:
+		_social_policy_resolver = DIALOGUE_SOCIAL_POLICY_RESOLVER_SCRIPT.new() as DialogueSocialPolicyResolver
+	return _social_policy_resolver.cumple_requisitos_tema(tema, relacion, recuerdos, _nombre_social_actual())
 
 
 func _recuerdos_contienen_tema(recuerdos: Array, clave_tema: String) -> bool:
@@ -3024,52 +2989,9 @@ func _obtener_respuesta_tema(
 	recuerdos: Array,
 	relacion: Dictionary = {}
 ) -> String:
-	var veces_conversado := _contar_veces_tema(recuerdos, clave_tema)
-	var respuesta_fuente: Dictionary = tema
-	var variantes_variant: Variant = tema.get("variantes_actitud", [])
-	var mejor_prioridad := -2147483648
-	if variantes_variant is Array:
-		for variante_variant in variantes_variant as Array:
-			if not variante_variant is Dictionary:
-				continue
-			var variante := variante_variant as Dictionary
-			var requisito_variant: Variant = variante.get("requisito_social", {})
-			if not requisito_variant is Dictionary:
-				continue
-			var requisito := requisito_variant as Dictionary
-			if requisito.is_empty() or not _cumple_requisito_social_contextual(requisito, relacion):
-				continue
-			var prioridad := int(variante.get("prioridad", 0))
-			if prioridad > mejor_prioridad:
-				mejor_prioridad = prioridad
-				respuesta_fuente = variante
-
-	var respuesta_inicial := str(
-		respuesta_fuente.get("respuesta", tema.get("respuesta", ""))
-	).strip_edges()
-	if veces_conversado <= 0:
-		return respuesta_inicial
-
-	var repetidas_variant: Variant = respuesta_fuente.get(
-		"respuestas_repetidas",
-		respuesta_fuente.get(
-			"respuesta_repetida",
-			tema.get("respuestas_repetidas", tema.get("respuesta_repetida", []))
-		)
-	)
-	if repetidas_variant is Array:
-		var opciones_validas: Array[String] = []
-		for respuesta_variant in repetidas_variant as Array:
-			var texto := str(respuesta_variant).strip_edges()
-			if not texto.is_empty():
-				opciones_validas.append(texto)
-		if not opciones_validas.is_empty():
-			var indice := posmod(veces_conversado - 1, opciones_validas.size())
-			return opciones_validas[indice]
-
-	var repetida := str(repetidas_variant).strip_edges()
-	return repetida if not repetida.is_empty() else respuesta_inicial
-
+	if _social_policy_resolver == null:
+		_social_policy_resolver = DIALOGUE_SOCIAL_POLICY_RESOLVER_SCRIPT.new() as DialogueSocialPolicyResolver
+	return _social_policy_resolver.obtener_respuesta(tema, clave_tema, recuerdos, relacion, _obtener_evaluador_condiciones())
 
 func _recuperar_menu_social_o_cerrar() -> void:
 	_menu_social_actual = ""
