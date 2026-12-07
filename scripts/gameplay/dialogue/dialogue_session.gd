@@ -70,6 +70,20 @@ func registrar_intercambio(
 	return true
 
 
+## Resumen acotado para persistir continuidad entre encuentros sin guardar la UI.
+func obtener_resumen_interacciones(limite: int = 8) -> Dictionary:
+	var cantidad := maxi(0, limite)
+	var inicio := maxi(0, historial_interacciones.size() - cantidad)
+	var recientes: Array[Dictionary] = []
+	for indice in range(inicio, historial_interacciones.size()):
+		recientes.append(historial_interacciones[indice].duplicate(true))
+	return {
+		"cantidad_total": maxi(0, _siguiente_turno - 1),
+		"interacciones": recientes,
+		"etapa_final": etapa
+	}
+
+
 func actualizar_lineas(nuevas_lineas: Array[Dictionary]) -> bool:
 	if not esta_activa() or nuevas_lineas.is_empty():
 		return false
