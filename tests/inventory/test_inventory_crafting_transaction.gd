@@ -3,6 +3,7 @@ extends Node
 const RuntimeScript = preload("res://scripts/gameplay/inventory/inventory_runtime.gd")
 const CraftingScript = preload("res://scripts/ui/crafting/crafting.gd")
 const ControllerScript = preload("res://scripts/gameplay/inventory/inventory_controller.gd")
+const BuildingServiceScript = preload("res://scripts/ui/services/building_service_ui.gd")
 
 
 func _ready() -> void:
@@ -161,6 +162,26 @@ func _run() -> void:
 	if not resultado_estacion:
 		errors.append("La estación no entregó el resultado de la fabricación.")
 	controller.free()
+
+	var building_ui := BuildingServiceScript.new() as BuildingServiceUI
+	var requisitos_estacion := building_ui._obtener_requisitos_receta_estacion({
+		"ingredientes": [
+			{"item_id": "wood", "cantidad": 2},
+			{"item_id": "wood", "cantidad": 2}
+		]
+	})
+	if not bool(requisitos_estacion.get("valida", false)):
+		errors.append("La mesa botánica rechazó requisitos repetidos válidos.")
+	else:
+		var requisitos_agrupados: Array = requisitos_estacion.get("requisitos", [])
+		if requisitos_agrupados.size() != 1 or int((requisitos_agrupados[0] as Dictionary).get("cantidad", 0)) != 4:
+			errors.append("La mesa botánica no agrupó los requisitos repetidos.")
+	var requisitos_invalidos := building_ui._obtener_requisitos_receta_estacion({
+		"ingredientes": [{"item_id": "wood", "cantidad": 0}]
+	})
+	if bool(requisitos_invalidos.get("valida", false)):
+		errors.append("La mesa botánica aceptó una cantidad de ingrediente no positiva.")
+	building_ui.free()
 
 	runtime.establecer_items(only_exemplar)
 	var before_exemplar := runtime.state.items.duplicate(true)
