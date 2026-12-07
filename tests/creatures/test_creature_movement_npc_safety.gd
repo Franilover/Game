@@ -121,8 +121,8 @@ func _run() -> void:
 			errores.append("El tercer NPC no contiene CreatureMovement.")
 		else:
 			npc_a.global_position = Vector2(18.0, 0.0)
-			npc_b.global_position = Vector2.ZERO
-			npc_c.global_position = Vector2(-18.0, 0.0)
+			npc_b.global_position = Vector2(-18.0, 0.0)
+			npc_c.global_position = Vector2.ZERO
 			for npc_fila in [npc_a, npc_b, npc_c]:
 				npc_fila.set_meta("rutina_en_transito", true)
 				npc_fila.set_meta("rutina_destino_es_edificio", true)
@@ -133,10 +133,10 @@ func _run() -> void:
 			var rumbo_segundo := movimiento_b._direccion_evitar_superposicion_npcs(Vector2.RIGHT)
 			var rumbo_tercero := movimiento_c._direccion_evitar_superposicion_npcs(Vector2.RIGHT)
 			var rumbo_lider := movimiento._direccion_evitar_superposicion_npcs(Vector2.RIGHT)
-			if rumbo_segundo.length_squared() <= 0.001:
-				errores.append("El siguiente NPC no recibió prioridad tras bloquearse el líder.")
-			if rumbo_tercero.length_squared() > 0.001:
-				errores.append("Más de un seguidor recibió prioridad para la misma puerta.")
+			if rumbo_segundo.length_squared() > 0.001:
+				errores.append("Un seguidor más alejado recibió prioridad antes que el más próximo.")
+			if rumbo_tercero.length_squared() <= 0.001:
+				errores.append("El seguidor más próximo no recibió prioridad tras bloquearse el líder.")
 			if rumbo_lider.length_squared() > 0.001:
 				errores.append("El líder bloqueado no cedió ante la prioridad temporal.")
 			movimiento._limpiar_prioridad_puerta()
