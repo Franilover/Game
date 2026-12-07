@@ -3057,6 +3057,14 @@ func _aplicar_variacion_tiempo_libre(
 		(actividades_por_personaje.get("opciones", []) as Array)
 	)
 	if opciones.is_empty():
+		if (
+			bool(npc.get_meta("npc_mind_reconsideracion_pendiente", false))
+			and decision_guardada is Dictionary
+			and not (decision_guardada as Dictionary).is_empty()
+		):
+			# Si no existe alternativa alcanzable, conserva la actividad vigente.
+			npc.set_meta("npc_mind_reconsideracion_pendiente", false)
+			return (decision_guardada as Dictionary).duplicate(true)
 		return rutina_base
 	var contexto_habito := "ocio_intervalo_laboral" if es_intervalo_libre else "ocio_tramo_%s" % tramo
 	for opcion_variant in opciones:
@@ -3134,6 +3142,10 @@ func _aplicar_variacion_tiempo_libre(
 	var actividad := str(elegida.get("id", ""))
 	var ubicacion_elegida := str(elegida.get("ubicacion_clave", "plaza")).strip_edges().to_lower()
 	if not POSICIONES.has(ubicacion_elegida):
+		if bool(npc.get_meta("npc_mind_reconsideracion_pendiente", false)):
+			npc.set_meta("npc_mind_reconsideracion_pendiente", false)
+			if decision_guardada is Dictionary and not (decision_guardada as Dictionary).is_empty():
+				return (decision_guardada as Dictionary).duplicate(true)
 		return rutina_base
 	resultado["actividad_clave"] = actividad
 	resultado["ubicacion_clave"] = ubicacion_elegida
