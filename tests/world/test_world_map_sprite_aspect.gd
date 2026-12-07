@@ -50,6 +50,22 @@ func _ready() -> void:
 		get_tree().quit(1)
 		return
 
-	print("WorldMapSpriteAspect: PASS horizontal=true vertical=true invalid_size=true sprite_depth_order=true")
+	var capa_base := TileMapLayer.new()
+	capa_base.z_index = -2
+	var capa_detalle := TileMapLayer.new()
+	capa_detalle.z_index = 3
+	var capa_intermedia := TileMapLayer.new()
+	capa_intermedia.z_index = 0
+	add_child(capa_base)
+	add_child(capa_detalle)
+	add_child(capa_intermedia)
+	var capas: Array[Node] = [capa_detalle, capa_base, capa_intermedia]
+	mapa.call("_ordenar_capas_terreno_mapa", capas)
+	if capas[0] != capa_base or capas[1] != capa_intermedia or capas[2] != capa_detalle:
+		push_error("WorldMapSpriteAspect: FAIL: las capas de terreno no respetan z_index.")
+		get_tree().quit(1)
+		return
+
+	print("WorldMapSpriteAspect: PASS horizontal=true vertical=true invalid_size=true sprite_depth_order=true terrain_layer_order=true")
 	mapa.free()
 	get_tree().quit(0)
