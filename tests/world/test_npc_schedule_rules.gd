@@ -23,6 +23,7 @@ func _ready() -> void:
 	_comprobar_rutinas_dia_libre(errores)
 	_comprobar_calendario_comunitario(errores)
 	_comprobar_siguiente_rutina(errores)
+	_comprobar_ciclo_semanal_continuo(errores)
 	_comprobar_tramo_intervalo_libre(errores)
 	_comprobar_orden_puestos_por_distancia(errores)
 	_comprobar_actividad_cabe_en_intervalo(errores)
@@ -313,6 +314,83 @@ func _comprobar_siguiente_rutina(errores: Array[String]) -> void:
 
 	if Rules.obtener_minutos_hasta_siguiente_rutina([], 0, 600) != 0:
 		errores.append("Una lista de rutinas vacía debe devolver cero.")
+
+
+
+## Recorre dos semanas lógicas mediante muestras de 15 minutos. Comprueba
+## turnos diurnos, una guardia que cruza medianoche, el quinto día libre y
+## que cada próximo inicio calculado realmente activa una rutina.
+func _comprobar_ciclo_semanal_continuo(errores: Array[String]) -> void:
+	var agenda: Array = [
+		{"clave": "turno_dia_0", "hora_inicio": "08:00", "hora_fin": "12:00", "dias_semana": [0]},
+		{"clave": "turno_dia_1", "hora_inicio": "09:00", "hora_fin": "12:00", "dias_semana": [1]},
+		{"clave": "guardia_nocturna", "hora_inicio": "22:00", "hora_fin": "06:00", "dias_semana": [2]},
+		{"clave": "cita_dia_3", "hora_inicio": "13:00", "hora_fin": "15:00", "dias_semana": [3]}
+	]
+	for dia in range(5):
+		for minuto in range(0, 1440, 15):
+			var esperado := ""
+			if dia == 0 and minuto >= 480 and minuto < 720:
+				esperado = "turno_dia_0"
+			elif dia == 1 and minuto >= 540 and minuto < 720:
+				esperado = "turno_dia_1"
+			elif dia == 2 and minuto >= 1320:
+				esperado = "guardia_nocturna"
+			elif dia == 3 and minuto < 360:
+				esperado = "guardia_nocturna"
+			elif dia == 3 and minuto >= 780 and minuto < 900:
+				esperado = "cita_dia_3"
+
+			var seleccion: Dictionary = Rules.seleccionar_rutina(agenda, dia, minuto)
+			var rutina: Dictionary = seleccion.get("rutina", {})
+			var clave_obtenida := str(rutina.get("clave", ""))
+			if clave_obtenida != esperado:
+				errores.append(
+					"Agenda semanal incorrecta en día %d, minuto %d: esperado '%s', obtenido '%s'."
+					% [dia, minuto, esperado, clave_obtenida]
+				)
+				return
+
+			var hasta_siguiente := Rules.obtener_minutos_hasta_siguiente_rutina(
+				agenda, dia, minuto
+			)
+			if hasta_siguiente <= 0:
+				errores.append(
+					"El calendario perdió el próximo compromiso en día %d, minuto %d."
+					% [dia, minuto]
+				)
+				return
+			var minuto_absoluto_siguiente := dia * 1440 + minuto + hasta_siguiente
+			var dia_siguiente := posmod(int(minuto_absoluto_siguiente / 1440), 5)
+			var hora_siguiente := posmod(minuto_absoluto_siguiente, 1440)
+			var seleccion_siguiente: Dictionary = Rules.seleccionar_rutina(
+				agenda, dia_siguiente, hora_siguiente
+			)
+			if str((seleccion_siguiente.get("rutina", {}) as Dictionary).get("clave", "")).is_empty():
+				errores.append(
+					"El próximo inicio calculado no activa ninguna rutina: día %d, minuto %d."
+					% [dia_siguiente, hora_siguiente]
+				)
+				return
+
+	# El quinto día no hereda turnos del cuarto ni pierde el siguiente ciclo.
+	var descanso := Rules.seleccionar_rutina(agenda, 4, 10 * 60)
+	if not (descanso.get("rutina", {}) as Dictionary).is_empty():
+		errores.append("El quinto día debe permanecer libre de los turnos laborales semanales.")
+	var siguiente_semana := Rules.obtener_minutos_hasta_siguiente_rutina(
+		agenda, 4, 23 * 60
+	)
+	if siguiente_semana != 9 * 60:
+		errores.append("El calendario no regresó al primer turno al completar el quinto día.")
+	var primer_turno_nueva_semana := Rules.seleccionar_rutina(agenda, 0, 8 * 60)
+	if str((primer_turno_nueva_semana.get("rutina", {}) as Dictionary).get("clave", "")) != "turno_dia_0":
+		errores.append("El primer turno no se reactivó al comenzar una nueva semana.")
+
+	# La misma franja libre debe conservar su clave al cruzar el límite semanal.
+	var tramo_antes_del_cambio := Rules.obtener_tramo_intervalo_libre(4, 23 * 60, 10 * 60)
+	var tramo_despues_del_cambio := Rules.obtener_tramo_intervalo_libre(0, 8 * 60, 60)
+	if tramo_antes_del_cambio != tramo_despues_del_cambio:
+		errores.append("Un intervalo libre que cruza el límite semanal cambió de identidad antes del compromiso.")
 
 
 func _comprobar_satisfaccion_y_eventos(errores: Array[String]) -> void:
