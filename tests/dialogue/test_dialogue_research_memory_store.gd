@@ -45,6 +45,12 @@ func _ready() -> void:
 	if str(contexto_guardado.get("rutina", {}).get("ubicacion", "")) != "forja":
 		errores.append("La memoria debe aislar el contexto del encuentro de cambios posteriores.")
 
+	if not store.registrar_consulta(
+		game_state, "npc_bruna", "mineral_cobre", "Mineral de cobre",
+		"Respuesta revisada.", {"rutina": {"ubicacion": "plaza"}}
+	):
+		errores.append("Actualizar una consulta debe refrescar su antigüedad.")
+
 	for indice in range(StoreScript.MAX_CONSULTAS_POR_PERSONAJE + 5):
 		var id := "objeto_%02d" % indice
 		if not store.registrar_consulta(
@@ -56,8 +62,8 @@ func _ready() -> void:
 	por_bruna = consultas.get("npc_bruna", {})
 	if por_bruna.size() != StoreScript.MAX_CONSULTAS_POR_PERSONAJE:
 		errores.append("El historial por personaje debe permanecer acotado a 40 objetos.")
-	if por_bruna.has("mineral_cobre") or por_bruna.has("objeto_00"):
-		errores.append("Las consultas más antiguas deben expulsarse al superar el límite.")
+	if not por_bruna.has("mineral_cobre") or por_bruna.has("objeto_00"):
+		errores.append("Actualizar una consulta debe conservarla y expulsar la más antigua.")
 	if not por_bruna.has("objeto_44"):
 		errores.append("La consulta más reciente debe conservarse.")
 
@@ -67,7 +73,7 @@ func _ready() -> void:
 		errores.append("No debe guardar consultas sin personaje.")
 	if store.registrar_consulta(game_state, "npc_bruna", "", "Item", "Respuesta", {}):
 		errores.append("No debe guardar consultas sin objeto.")
-	if game_state.guardados != StoreScript.MAX_CONSULTAS_POR_PERSONAJE + 6:
+	if game_state.guardados != StoreScript.MAX_CONSULTAS_POR_PERSONAJE + 7:
 		errores.append("Solo deben persistirse las escrituras válidas.")
 
 	if not errores.is_empty():
