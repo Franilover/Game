@@ -216,6 +216,9 @@ func _procesar_ruta_rutina(delta: float) -> void:
 	var distancia_destino := creature.global_position.distance_to(destino)
 	var direccion := creature.global_position.direction_to(destino)
 	direccion = _direccion_evitar_superposicion_npcs(direccion)
+	if direccion.length_squared() > 0.001:
+		creature.remove_meta("rutina_cediendo_paso")
+		creature.remove_meta("rutina_cediendo_paso_desde_ms")
 	direccion = _aplicar_seguro_atasco(direccion, delta)
 	var velocidad_objetivo := direccion * move_speed
 	var es_ultimo_punto := _indice_ruta_rutina >= _ruta_rutina.size() - 1
@@ -278,11 +281,13 @@ func _direccion_evitar_superposicion_npcs(direccion: Vector2) -> Vector2:
 				var distancia_actual_puerta := npc_actual.global_position.distance_squared_to(destino_actual_variant)
 				var distancia_otro_puerta := otro.global_position.distance_squared_to(destino_otro_variant)
 				if distancia_otro_puerta + 144.0 < distancia_actual_puerta:
+					_marcar_cesion_paso(npc_actual)
 					return Vector2.ZERO
 				if distancia_actual_puerta + 144.0 < distancia_otro_puerta:
 					continue
 			# Si están prácticamente a la misma distancia, desempatar por ID.
 			if npc_actual_id > otro.get_instance_id():
+				_marcar_cesion_paso(npc_actual)
 				return Vector2.ZERO
 			continue
 
@@ -335,6 +340,14 @@ func _direccion_evitar_superposicion_npcs(direccion: Vector2) -> Vector2:
 	if repulsion.length_squared() <= 0.001:
 		return direccion
 	return (direccion + repulsion.normalized() * 1.2).normalized()
+
+
+func _marcar_cesion_paso(npc: Creature) -> void:
+	if not is_instance_valid(npc):
+		return
+	if not bool(npc.get_meta("rutina_cediendo_paso", false)):
+		npc.set_meta("rutina_cediendo_paso_desde_ms", Time.get_ticks_msec())
+	npc.set_meta("rutina_cediendo_paso", true)
 
 
 ## Dos NPC que se dirigen al mismo edificio no deben apartarse mutuamente
