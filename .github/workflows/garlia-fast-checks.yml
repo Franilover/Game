@@ -102,7 +102,13 @@ jobs:
           fi
           if $run_all || grep -qE '^(scripts/gameplay/inventory/|tests/inventory/)' <<<"$changed_files"; then
             run_scene "res://tests/inventory/test_inventory_pickup_contract.tscn"
+            run_scene "res://tests/inventory/test_inventory_drop_contract.tscn"
             run_scene "res://tests/inventory/test_inventory_use_transaction.tscn"
+            run_scene "res://tests/inventory/test_inventory_crafting_transaction.tscn"
+            run_scene "res://tests/inventory/test_inventory_equipment_transaction.tscn"
+            run_scene "res://tests/inventory/test_inventory_exemplar_contract.tscn"
+            run_scene "res://tests/inventory/test_inventory_overflow_ui.tscn"
+            run_scene "res://tests/inventory/test_inventory_container_contract.tscn"
           fi
           if $run_all || grep -qE '^(scripts/infrastructure/save_file_repository.gd|scripts/core/game_state.gd|scripts/state/|tests/persistence/)' <<<"$changed_files"; then
             run_scene "res://tests/persistence/test_save_file_repository_contract.tscn" 45 "ERROR: SaveFileRepository: la ruta de destino está ocupada por un directorio"
