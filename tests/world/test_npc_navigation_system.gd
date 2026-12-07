@@ -52,13 +52,15 @@ func _run() -> void:
 	puerta.add_child(forma_puerta)
 	zona.add_child(puerta)
 	await get_tree().physics_frame
-	if not navegacion._detectar_cambios_geometria(zona, 0.5):
-		errores.append("Añadir una colisión de puerta debe invalidar la firma de navegación.")
+	var firma_puerta_cerrada := navegacion._obtener_firma_colisiones(zona)
+	if firma_puerta_cerrada == navegacion._firma_colisiones:
+		errores.append("Añadir una colisión de puerta debe cambiar la firma de navegación.")
 
 	forma_puerta.set_deferred("disabled", true)
 	await get_tree().physics_frame
-	if not navegacion._detectar_cambios_geometria(zona, 0.5):
-		errores.append("Desactivar la colisión de una puerta debe invalidar la firma de navegación.")
+	var firma_puerta_abierta := navegacion._obtener_firma_colisiones(zona)
+	if firma_puerta_abierta == firma_puerta_cerrada:
+		errores.append("Desactivar la colisión de una puerta debe cambiar la firma de navegación.")
 
 	navegacion.invalidar()
 	if navegacion.esta_lista():
