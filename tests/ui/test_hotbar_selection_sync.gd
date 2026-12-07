@@ -29,7 +29,7 @@ func _run() -> void:
 	else:
 		get_tree().root.add_child(hud)
 		await get_tree().process_frame
-		hud.configurar(nuevo_inventory=inventory)
+		hud.configurar(null, null, null, null, null, inventory)
 		hud._abrir_selector_mano("izquierda")
 		if not hud.esta_selector_mano_abierto():
 			errors.append("El selector Q no abrió con un inventario válido.")
@@ -56,7 +56,7 @@ func _run() -> void:
 		var inventory_replacement := InventoryScene.instantiate() as GarliaInventory
 		get_tree().root.add_child(inventory_replacement)
 		await get_tree().process_frame
-		hud.configurar(nuevo_inventory=inventory_replacement)
+		hud.configurar(null, null, null, null, null, inventory_replacement)
 		if hud.esta_selector_mano_abierto():
 			errors.append("Cambiar el inventario dejó abierto el selector anterior.")
 		inventory_replacement.queue_free()
