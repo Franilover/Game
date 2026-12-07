@@ -7,6 +7,7 @@ class FakeRelationships:
 	extends RefCounted
 	var preparar_llamadas: int = 0
 	var desbloqueado: bool = true
+	var consultas_hito: int = 0
 
 	func obtener_relacion(_personaje_id: String) -> Dictionary:
 		return {"amistad": 42.0, "confianza": 38.0}
@@ -18,6 +19,7 @@ class FakeRelationships:
 		preparar_llamadas += 1
 
 	func esta_hito_pregunta_desbloqueado(_personaje_id: String, _tema: Dictionary) -> bool:
+		consultas_hito += 1
 		return desbloqueado
 
 
@@ -58,7 +60,7 @@ func _ready() -> void:
 		Callable(self, "_cumple"), Callable(self, "_respuesta"), Callable(self, "_importancia")
 	)
 	if opciones_legacy.size() != 1 or str(opciones_legacy[0].get("clave", "")) != "familia":
-		errores.append("El formato antiguo debe filtrar tipos e impedir duplicar hitos. Opciones: %d, datos: %s" % [opciones_legacy.size(), str(opciones_legacy)])
+		errores.append("El formato antiguo debe filtrar tipos e impedir duplicar hitos. Opciones: %d, consultas: %d, desbloqueado: %s, preparar: %d" % [opciones_legacy.size(), relaciones.consultas_hito, str(relaciones.desbloqueado), relaciones.preparar_llamadas])
 	relaciones.desbloqueado = false
 	var bloqueadas := resolver.construir_opciones(
 		"preguntar", "npc_bruna", {"temas_conversacion": legado}, relaciones,
