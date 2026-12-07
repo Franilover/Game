@@ -233,8 +233,9 @@ func _actualizar_edificio_hover(posicion: Vector2) -> void:
 				(posicion.y - mapa_rect.position.y) / mapa_rect.size.y
 			)
 			var punto_mundo := limites.position + proporcion * limites.size
-			if _zona_fija.has_method("obtener_id_edificio_mapa_en_posicion"):
-				nuevo_id = str(_zona_fija.call("obtener_id_edificio_mapa_en_posicion", punto_mundo))
+			# La detección se hace contra los mismos rectángulos de pantalla que
+			# dibuja el mapa. Así no diverge por el ajuste de proporción del canvas.
+			nuevo_id = _obtener_edificio_mapa_bajo_cursor(posicion, mapa_rect, limites)
 	if nuevo_id != _edificio_hover_id or posicion.distance_squared_to(posicion_anterior) > 0.25:
 		_edificio_hover_id = nuevo_id
 		queue_redraw()
@@ -698,6 +699,45 @@ func _punto_a_mapa(punto: Vector2, mapa_rect: Rect2, limites: Rect2) -> Vector2:
 		(punto.x - limites.position.x) / limites.size.x * mapa_rect.size.x,
 		(punto.y - limites.position.y) / limites.size.y * mapa_rect.size.y
 	)
+
+
+func _obtener_edificio_mapa_bajo_cursor(posicion_cursor: Vector2, mapa_rect: Rect2, limites: Rect2) -> String:
+	if not is_instance_valid(_zona_fija) or not _zona_fija.has_method("obtener_id_edificio_mapa_por_sprite"):
+		return ""
+	var sprites: Array[Node] = _zona_fija.find_children("*", "Sprite2D", true, false)
+	_ordenar_sprites_mapa(sprites)
+	var edificio_id := ""
+	for nodo_sprite: Node in sprites:
+		var sprite := nodo_sprite as Sprite2D
+		if sprite == null or sprite.texture == null or not sprite.is_visible_in_tree():
+			continue
+		var ancestro: Node = sprite
+		var es_npc := false
+		while ancestro != null and ancestro != _zona_fija:
+			if ancestro.is_in_group("torres_game_npc") or ancestro.is_in_group("froslia_game_npc"):
+				es_npc = true
+				break
+			ancestro = ancestro.get_parent()
+		if es_npc:
+			continue
+		var posicion_local := _zona_fija.to_local(sprite.global_position)
+		if not limites.has_point(posicion_local):
+			continue
+		var centro_mapa := _punto_a_mapa(posicion_local, mapa_rect, limites)
+		var tamano_sprite := sprite.texture.get_size() * sprite.global_scale.abs()
+		var tamano_mapa := Vector2(
+			tamano_sprite.x * mapa_rect.size.x / limites.size.x,
+			tamano_sprite.y * mapa_rect.size.y / limites.size.y
+		)
+		if tamano_mapa.x < 1.0 or tamano_mapa.y < 1.0:
+			continue
+		var proporcion_sprite := tamano_sprite.x / maxf(tamano_sprite.y, 0.001)
+		var rect_sprite := _rect_ajustado_a_proporcion(centro_mapa, tamano_mapa, proporcion_sprite)
+		if _ajustar_rect_pixel_art(rect_sprite).has_point(posicion_cursor):
+			var id_variant: Variant = _zona_fija.call("obtener_id_edificio_mapa_por_sprite", sprite)
+			if not str(id_variant).is_empty():
+				edificio_id = str(id_variant)
+	return edificio_id
 
 
 func _dibujar_ficha_edificio_hover() -> void:
