@@ -8,6 +8,7 @@ const INTERVALO_ACTUALIZACION := 0.5
 const MAX_MINUTOS_MENTE_POR_TICK := 60
 const RADIO_COLISION_NPC := NPC_NAVIGATION_SCRIPT.RADIO_COLISION_NPC
 const DISTANCIA_LLEGADA := NPC_NAVIGATION_SCRIPT.DISTANCIA_LLEGADA
+const TIEMPO_MAXIMO_CESION_PASO_MS := 4500
 
 # Coordenadas locales relativas al origen de cada edificio. El destino real
 # se sitúa 28 px al sur de este punto, en el umbral de la entrada.
@@ -1357,6 +1358,16 @@ func _aplicar_rutina(npc: Creature, dia_semana: int, minutos: int) -> void:
 					npc.set_meta("rutina_ultimo_progreso_ms", Time.get_ticks_msec())
 					return
 				var ahora_ms := Time.get_ticks_msec()
+				if bool(npc.get_meta("rutina_cediendo_paso", false)):
+					var cesion_desde_ms := int(npc.get_meta("rutina_cediendo_paso_desde_ms", ahora_ms))
+					if ahora_ms - cesion_desde_ms < TIEMPO_MAXIMO_CESION_PASO_MS:
+					# La espera en una puerta compartida es intencional, no un atasco.
+					# La ventana es limitada para que una puerta bloqueada se recupere.
+					npc.set_meta("rutina_ultima_posicion_vigilada", npc.global_position)
+					npc.set_meta("rutina_ultimo_progreso_ms", ahora_ms)
+					return
+				npc.remove_meta("rutina_cediendo_paso")
+				npc.remove_meta("rutina_cediendo_paso_desde_ms")
 				var ultima_posicion_variant: Variant = npc.get_meta("rutina_ultima_posicion_vigilada", npc.global_position)
 				var ultima_posicion: Vector2 = ultima_posicion_variant if ultima_posicion_variant is Vector2 else npc.global_position
 				var ultimo_progreso_ms := int(npc.get_meta("rutina_ultimo_progreso_ms", ahora_ms))
