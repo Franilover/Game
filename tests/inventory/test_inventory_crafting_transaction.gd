@@ -137,6 +137,8 @@ func _run() -> void:
 		errors.append("Una receta asignada explícitamente a la forja apareció como crafteo general.")
 	if not crafting_ui._es_receta_exclusiva_estacion({"propiedades": {"estacion": "herbolario"}}):
 		errors.append("Una receta del Herbolario apareció como crafteo general.")
+	if crafting_ui._es_receta_exclusiva_estacion({"propiedades": {"estacion": "mano"}, "categoria": "herramienta"}):
+		errors.append("Una receta de fabricación manual fue ocultada del inventario.")
 	crafting_ui.free()
 
 	# Las estaciones usan la misma transacción, sin depender del input gate.
