@@ -2098,6 +2098,8 @@ func _cerrar_selector_conversacion() -> void:
 	if _dialogue_content_row != null and is_instance_valid(_dialogue_content_row):
 		_dialogue_content_row.visible = true
 	if _abierto and is_instance_valid(_fuente) and _usa_menu_social:
+		if _sesion_actual != null and _sesion_actual.esta_activa():
+			_sesion_actual.establecer_etapa(DialogueSession.Etapa.MENU_PRINCIPAL)
 		_respuestas = _crear_menu_principal_social()
 		_limpiar_botones_respuesta()
 		_actualizar_boton_accion()
