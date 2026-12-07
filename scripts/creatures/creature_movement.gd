@@ -40,6 +40,7 @@ const DURACION_PRIORIDAD_PUERTA_MS := 4000
 const COOLDOWN_SEGUIDOR_PUERTA_MS := 7000
 const DISTANCIA_MAXIMA_FILA_PUERTA := 96.0
 const DISTANCIA_PRUEBA_DESVIO_NPC := 8.0
+const RADIO_CELDA_RUTA := 23.0
 # Las rutinas aceleran y giran progresivamente; el desplazamiento por waypoints
 # no debe cambiar de rumbo como si el personaje se teletransportara entre ejes.
 const ACELERACION_RUTINA := 110.0
@@ -174,7 +175,6 @@ func rutina_ruta_afectada_por_celdas(celdas_modificadas: Array[Vector2]) -> bool
 	if not rutina_en_ejecucion() or celdas_modificadas.is_empty():
 		return false
 	var inicio_segmento := creature.global_position
-	const RADIO_CELDA_RUTA := 23.0
 	for indice in range(_indice_ruta_rutina, _ruta_rutina.size()):
 		var fin_segmento := _ruta_rutina[indice]
 		for centro_celda in celdas_modificadas:
