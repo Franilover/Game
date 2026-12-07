@@ -2624,7 +2624,13 @@ func _npc_puede_participar_historia(npc_a: Creature, npc_b: Creature) -> bool:
 
 
 func _npc_presente_y_vivo(npc: Creature) -> bool:
-	return is_instance_valid(npc) and npc.is_inside_tree() and npc.is_alive
+	return (
+		is_instance_valid(npc)
+		and npc.is_inside_tree()
+		and not npc.is_queued_for_deletion()
+		and npc.is_visible_in_tree()
+		and npc.is_alive
+	)
 
 
 func _npc_puede_conversar(npc: Creature) -> bool:
