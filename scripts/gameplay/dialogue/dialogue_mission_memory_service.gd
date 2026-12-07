@@ -19,6 +19,7 @@ func configurar(misiones: Object, relaciones: Object) -> void:
 	_conectar_senal("mision_aceptada", _al_mision_aceptada)
 	_conectar_senal("mision_rechazada", _al_mision_rechazada)
 	_conectar_senal("mision_completada", _al_mision_completada)
+	_conectar_senal("progreso_actualizado", _al_progreso_actualizado)
 
 
 func registrar_resultado(
@@ -29,7 +30,13 @@ func registrar_resultado(
 	if not _objeto_valido(relaciones) or not relaciones.has_method("registrar_recuerdo"):
 		return false
 	var evento_limpio := evento.strip_edges().to_lower()
-	if evento_limpio not in ["mision_aceptada", "mision_rechazada", "mision_completada"]:
+	if evento_limpio not in [
+		"mision_aceptada",
+		"mision_rechazada",
+		"mision_completada",
+		"mision_avance_importante",
+		"mision_objetivo_completado"
+	]:
 		return false
 	var mision_id := str(mision.get("id", "")).strip_edges()
 	var personaje_id := str(mision.get(
@@ -52,6 +59,12 @@ func registrar_resultado(
 		"mision_completada":
 			asunto = "Terminaste el encargo «%s» que te confié." % nombre
 			importancia = 4.0
+		"mision_avance_importante":
+			asunto = str(mision.get("asunto", "Has avanzado de forma importante con el encargo «%s»." % nombre))
+			importancia = 3.4
+		"mision_objetivo_completado":
+			asunto = str(mision.get("asunto", "Completaste una parte importante del encargo «%s»." % nombre))
+			importancia = 3.7
 	var evento_id := "mision:%s:%s" % [mision_id, evento_limpio]
 	for recuerdo_variant in _obtener_recuerdos(relaciones, personaje_id):
 		if not recuerdo_variant is Dictionary:
@@ -74,7 +87,11 @@ func registrar_resultado(
 			"asunto": asunto,
 			"mision_id": mision_id,
 			"mision_nombre": nombre,
-			"estado": evento_limpio
+				"estado": evento_limpio,
+			"objetivo_id": str(mision.get("objetivo_id", "")),
+			"objetivo_nombre": str(mision.get("objetivo_nombre", "")),
+			"progreso": int(mision.get("progreso", 0)),
+			"requerido": int(mision.get("requerido", 0))
 		},
 		"momento": Time.get_datetime_string_from_system(true)
 	})
@@ -93,6 +110,83 @@ func _al_mision_completada(mision: Dictionary) -> void:
 	registrar_resultado(_relationship_system, mision, "mision_completada")
 
 
+func _al_progreso_actualizado(
+	mision_id: String,
+	objetivo_id: String,
+	progreso: int,
+	requerido: int
+) -> void:
+	if (
+		not _objeto_valido(_mission_manager)
+		or not _objeto_valido(_relationship_system)
+		or not _mission_manager.has_method("obtener_estado_mision")
+	):
+		return
+	var mision_variant: Variant = _mission_manager.call("obtener_estado_mision", mision_id)
+	if not mision_variant is Dictionary:
+		return
+	var mision := mision_variant as Dictionary
+	if str(mision.get("estado", "")) != "activa":
+		return
+	var origen := str(mision.get("npc_origen_personaje_game_id", "")).strip_edges()
+	if origen.is_empty():
+		return
+	var objetivos_variant: Variant = mision.get("objetivos", [])
+	if not objetivos_variant is Array:
+		return
+	var objetivo: Dictionary = {}
+	var todos_completos := true
+	for objetivo_variant in objetivos_variant as Array:
+		if not objetivo_variant is Dictionary:
+			continue
+		var candidato := objetivo_variant as Dictionary
+		var candidato_requerido := maxi(1, int(candidato.get("cantidad_requerida", 1)))
+		var candidato_progreso := int(candidato.get("progreso", 0))
+		if candidato_progreso < candidato_requerido:
+			todos_completos = false
+		if str(candidato.get("id", "")) == objetivo_id:
+			objetivo = candidato
+	if objetivo.is_empty():
+		return
+	# El último objetivo queda cubierto por mision_completada: evitamos
+	# dos recuerdos consecutivos sobre el mismo cierre de encargo.
+	if todos_completos:
+		return
+	var cantidad_requerida := maxi(1, requerido)
+	var nombre_objetivo := str(
+		objetivo.get("descripcion", objetivo.get("nombre", "una parte del encargo"))
+	).strip_edges()
+	if nombre_objetivo.is_empty():
+		nombre_objetivo = "una parte del encargo"
+	var evento := ""
+	if progreso >= cantidad_requerida:
+		evento = "mision_objetivo_completado"
+	elif cantidad_requerida >= 2 and progreso >= ceili(float(cantidad_requerida) * 0.5):
+		evento = "mision_avance_importante"
+	if evento.is_empty():
+		return
+	var nombre_mision := str(mision.get("nombre", "el encargo")).strip_edges()
+	var asunto := ""
+	if evento == "mision_objetivo_completado":
+		asunto = "Completaste esta parte de mi encargo: %s." % nombre_objetivo
+	else:
+		asunto = "Has avanzado bastante con esta parte de mi encargo: %s (%d/%d)." % [
+			nombre_objetivo,
+			progreso,
+			cantidad_requerida
+		]
+	registrar_resultado(_relationship_system, {
+		"id": mision_id,
+		"nombre": nombre_mision,
+		"npc_origen_personaje_game_id": origen,
+		"objetivo_id": objetivo_id,
+		"objetivo_nombre": nombre_objetivo,
+		"progreso": progreso,
+		"requerido": cantidad_requerida,
+		"asunto": asunto
+	}, evento)
+
+
 func _conectar_senal(nombre: String, callback: Callable) -> void:
 	if not _mission_manager.has_signal(nombre):
 		return
@@ -102,7 +196,7 @@ func _conectar_senal(nombre: String, callback: Callable) -> void:
 
 
 func _desconectar_senales(misiones: Object) -> void:
-	for nombre in ["mision_aceptada", "mision_rechazada", "mision_completada"]:
+	for nombre in ["mision_aceptada", "mision_rechazada", "mision_completada", "progreso_actualizado"]:
 		if not misiones.has_signal(nombre):
 			continue
 		var senal := Signal(misiones, StringName(nombre))
