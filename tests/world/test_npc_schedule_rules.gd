@@ -740,8 +740,7 @@ func _comprobar_tramo_intervalo_libre(errores: Array[String]) -> void:
 	if primera == otro_compromiso:
 		errores.append("Dos intervalos libres separados por compromisos distintos deben tener claves distintas.")
 	var cruce_dia := Rules.obtener_tramo_intervalo_libre(4, 23 * 60, 8 * 60)
-	var cruce_dia_equivalente := Rules.obtener_tramo_intervalo_libre(0, 5 * 60, 0)
-	if cruce_dia < 0:
-		errores.append("Un intervalo libre que cruza el cambio de día debe producir una clave válida.")
+	if cruce_dia != 100 + 7 * 60:
+		errores.append("Un intervalo libre que cruza el cambio de día debe conservar la clave del compromiso del día siguiente.")
 	if Rules.obtener_tramo_intervalo_libre(0, 10 * 60, 0) != -1:
 		errores.append("Sin próximo compromiso no debe inventarse una clave de intervalo.")
