@@ -10,6 +10,7 @@ const VoiceProfileScript = preload("res://scripts/gameplay/dialogue/npc_voice_pr
 class FakeGameState:
 	extends Node
 	var saved: Dictionary = {}
+	var save_count: int = 0
 	var conversations: Dictionary = {}
 	var memories: Dictionary = {}
 	var social_relations: Dictionary = {}
@@ -18,6 +19,7 @@ class FakeGameState:
 		return saved.duplicate(true)
 
 	func guardar_mentes_npc(mentes: Dictionary) -> void:
+		save_count += 1
 		saved = mentes.duplicate(true)
 
 	func obtener_conversaciones_npc() -> Dictionary:
@@ -73,6 +75,19 @@ func _run() -> void:
 	var game_state := FakeGameState.new()
 	var mind := MindScript.new() as NPCMindService
 	mind.configurar(game_state)
+
+	# Varias actualizaciones de NPC en el mismo tick deben producir una sola
+	# copia persistente del conjunto de mentes, sin perder ningún habitante.
+	game_state.save_count = 0
+	mind.procesar_intervalo("batch_a", 0.25)
+	mind.procesar_intervalo("batch_b", 0.25)
+	mind.procesar_intervalo("batch_c", 0.25)
+	await get_tree().process_frame
+	if game_state.save_count != 1:
+		errores.append("Las actualizaciones de varias mentes en un frame no se agruparon en una sola escritura.")
+	for id_batch in ["batch_a", "batch_b", "batch_c"]:
+		if not game_state.saved.has(id_batch):
+			errores.append("La escritura agrupada perdió la mente de %s." % id_batch)
 
 	var perfil := {
 		"rasgos": {"sociabilidad": 0.9, "curiosidad": 0.8},
