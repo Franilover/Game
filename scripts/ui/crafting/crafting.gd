@@ -318,31 +318,26 @@ func _craftear_seleccionado() -> void:
 
 func _tooltip_receta(receta: Dictionary) -> String:
 	var partes: Array[String] = [str(receta.get("nombre", "Receta"))]
-	var ingredientes_variant: Variant = receta.get("ingredientes", [])
-	if ingredientes_variant is Array:
-		partes.append("Necesita:")
-		for ingrediente_variant in ingredientes_variant as Array:
-			if not ingrediente_variant is Dictionary:
-				continue
-			var ingrediente := ingrediente_variant as Dictionary
-			partes.append(_nombre_item(str(ingrediente.get("item_id", ""))) + " x" + str(maxi(1, int(ingrediente.get("cantidad", 1)))))
+	var requisitos := _obtener_requisitos_agregados(receta)
+	if not bool(requisitos.get("valida", false)):
+		partes.append("Receta sin materiales válidos.")
+		return "\n".join(partes)
+	partes.append("Necesita:")
+	for requisito_variant in requisitos.get("requisitos", []) as Array:
+		var requisito := requisito_variant as Dictionary
+		partes.append(_nombre_item(str(requisito.get("item_id", ""))) + " x" + str(int(requisito.get("cantidad", 0))))
 	return "\n".join(partes)
 
+
 func _texto_ingredientes(receta: Dictionary) -> String:
-	var partes: Array[String] = []
-	var ingredientes_variant: Variant = receta.get("ingredientes", [])
-
-	if not ingredientes_variant is Array:
+	var requisitos := _obtener_requisitos_agregados(receta)
+	if not bool(requisitos.get("valida", false)):
 		return "Materiales: —"
-
-	for ingrediente_variant in ingredientes_variant as Array:
-		if not ingrediente_variant is Dictionary:
-			continue
-		var ingrediente := ingrediente_variant as Dictionary
-		var id := str(ingrediente.get("item_id", ""))
-		var cantidad := int(ingrediente.get("cantidad", 1))
-		partes.append(_nombre_item(id) + " x" + str(cantidad))
-
+	var partes: Array[String] = []
+	for requisito_variant in requisitos.get("requisitos", []) as Array:
+		var requisito := requisito_variant as Dictionary
+		var item_id := str(requisito.get("item_id", ""))
+		partes.append(_nombre_item(item_id) + " x" + str(int(requisito.get("cantidad", 0))))
 	return "Materiales: " + ", ".join(partes)
 
 
