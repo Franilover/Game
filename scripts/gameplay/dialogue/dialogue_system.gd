@@ -429,6 +429,9 @@ func abrir(datos: Dictionary, fuente: Creature = null, iniciativa_directa: bool 
 				datos_seleccionados = dialogo_recuerdo
 				lineas = _normalizar_lineas(datos_seleccionados)
 
+	if not iniciativa_directa:
+		_anexar_estado_actividad_dialogo(datos_seleccionados, lineas)
+
 	_preparar_registro_variante(datos_seleccionados)
 	_lineas = lineas
 	_acciones.clear()
@@ -2140,61 +2143,135 @@ func _crear_respuestas_rutina() -> Array[Dictionary]:
 
 
 
-func _capturar_contexto_rutina_actual() -> Dictionary:
+func _obtener_contexto_actividad_dialogo() -> Dictionary:
 	if not is_instance_valid(_fuente):
 		return {}
 	var ubicacion := str(_fuente.get_meta("rutina_ubicacion", "")).strip_edges().to_lower()
-	var actividad := str(_fuente.datos.get("actividad_actual", "")).strip_edges().to_lower()
+	var actividad := str(_fuente.get_meta("actividad_actual", _fuente.datos.get("actividad_actual", ""))).strip_edges().to_lower()
+	if bool(_fuente.get_meta("rutina_puesto_interior_en_uso", false)):
+		actividad = str(_fuente.get_meta("rutina_paseo_interior_actividad", actividad)).strip_edges().to_lower()
 	return {
 		"rutina_clave": str(_fuente.get_meta("rutina_actual", "")).strip_edges().to_lower(),
 		"ubicacion": ubicacion,
 		"destino": _nombre_ubicacion_rutina(ubicacion),
 		"actividad": actividad,
+		"puesto": _obtener_nombre_puesto_interior_actual(),
 		"en_transito": bool(_fuente.get_meta("rutina_en_transito", false)),
 		"dentro_edificio": bool(_fuente.get_meta("rutina_en_edificio", false)),
 		"amable": _relacion_amable_actual()
 	}
 
 
-## Convierte identificadores internos de rutina en frases naturales.
-## Desplazarse o descansar no se presenta como una obligación laboral.
-func _obtener_descripcion_actividad_dialogo(actividad: String) -> String:
+func _obtener_nombre_puesto_interior_actual() -> String:
+	if not is_instance_valid(_fuente):
+		return ""
+	var posicion_variant: Variant = _fuente.get_meta("rutina_puesto_interior_mueble_posicion", null)
+	if not posicion_variant is Vector2:
+		return ""
+	var contenedor := _fuente.get_parent()
+	if not is_instance_valid(contenedor):
+		return ""
+	for hijo in contenedor.get_children():
+		if hijo is Sprite2D:
+			var mueble := hijo as Sprite2D
+			if mueble.position.distance_to(posicion_variant as Vector2) <= 1.0:
+				return str(mueble.name).strip_edges().to_lower()
+	return ""
+
+
+func _capturar_contexto_rutina_actual() -> Dictionary:
+	return _obtener_contexto_actividad_dialogo()
+
+
+## Convierte la actividad y el puesto físico en una frase breve y natural.
+## No expone claves internas ni inventa una tarea cuando el NPC está de paso.
+func _obtener_descripcion_actividad_dialogo(
+	actividad: String,
+	ubicacion: String = "",
+	puesto: String = ""
+) -> String:
 	var clave := actividad.strip_edges().to_lower()
-	match clave:
-		"hornear":
-			return "preparando una hornada"
-		"atender":
-			return "atendiendo la panadería"
-		"limpiar":
-			return "limpiando la panadería"
-		"forjar":
-			return "trabajando en la forja"
-		"revisar_herramientas":
-			return "revisando las herramientas"
-		"vigilar_acceso":
-			return "controlando el acceso"
-		"vigilar":
-			return "de guardia"
-		"patrullar":
-			return "haciendo una ronda"
-		"comerciar":
-			return "atendiendo el comercio"
-		"ordenar_mercancia":
+	var lugar := ubicacion.strip_edges().to_lower()
+	var mueble := puesto.strip_edges().to_lower()
+	var es_hogar := lugar.begins_with("casa_") or lugar.begins_with("vivienda_") or lugar == "castillo"
+	if (clave.contains("forj") or clave.contains("herramient") or clave.contains("trabaj")) and (mueble.contains("yunque") or lugar == "forja"):
+		return "trabajando en el yunque" if mueble.contains("yunque") else "trabajando en la forja"
+	if clave.contains("hornear") or clave.contains("hornada"):
+		return "preparando una hornada"
+	if clave.contains("revisar_herramient") or clave.contains("herramient"):
+		return "revisando mis herramientas en casa" if es_hogar else "revisando las herramientas"
+	if clave.contains("ordenar") or clave.contains("limpiar"):
+		if es_hogar:
+			return "ordenando un poco la casa"
+		if lugar in ["panaderia", "posada", "casa_comercio"]:
 			return "ordenando la mercancía"
-		"visitar_comerciantes":
-			return "visitando a otros comerciantes"
-		"investigar_oris":
-			return "investigando fenómenos Oris"
-		"consultar_archivos":
-			return "consultando los archivos"
-		"registrar_observaciones":
-			return "registrando mis observaciones"
-		"leer":
-			return "leyendo"
-		_:
-			if _actividad_es_desplazamiento(clave) or clave in ["descansar", "dormir", "reposar", "ocio"]:
-				return ""
-			return "ocupándome de una tarea" if _actividad_impide_una_conversacion_larga(clave) else ""
+		return "poniendo todo en orden"
+	if clave.contains("cocinar") or clave.contains("preparar_comida"):
+		return "preparando algo para comer"
+	if clave == "comer" or clave.contains("comiendo"):
+		return "comiendo algo"
+	if clave.contains("descans") or clave.contains("reposar"):
+		return "tomándome un descanso en casa" if es_hogar else "tomándome un descanso"
+	if clave.contains("dorm"):
+		return "descansando en casa" if es_hogar else "descansando"
+	if clave.contains("leer"):
+		return "leyendo un rato"
+	if clave.contains("estudi") or clave.contains("apuntes"):
+		return "revisando mis apuntes"
+	if clave.contains("investigar_oris"):
+		return "investigando fenómenos Oris"
+	if clave.contains("consultar_archivos"):
+		return "consultando los archivos"
+	if clave.contains("registrar_observaciones"):
+		return "registrando mis observaciones"
+	if clave.contains("vigilar_acceso"):
+		return "controlando el acceso"
+	if clave.contains("vigilar"):
+		return "de guardia"
+	if clave.contains("patrullar") or clave.contains("recorrer_alrededores"):
+		return "haciendo una ronda"
+	if clave.contains("comerciar") or clave.contains("atender_comercio"):
+		return "atendiendo el comercio"
+	if clave.contains("visitar_comerciantes"):
+		return "visitando a otros comerciantes"
+	if clave.contains("atender") and lugar == "panaderia":
+		return "atendiendo la panadería"
+	if clave.contains("pasear") or clave.contains("caminar") or clave.contains("volver") or clave.contains("regresar"):
+		return ""
+	if _actividad_impide_una_conversacion_larga(clave):
+		return "ocupándome de una tarea"
+	return ""
+
+
+func _anexar_estado_actividad_dialogo(datos_dialogo: Dictionary, lineas: Array[Dictionary]) -> void:
+	if not _es_dialogo_cotidiano(datos_dialogo) or lineas.is_empty() or not is_instance_valid(_fuente):
+		return
+	if str(datos_dialogo.get("tipo_contenido", "")).strip_edges().to_lower() in ["historia", "story", "cinematica", "lineal"]:
+		return
+	if relationship_system != null:
+		var personaje_id := _fuente.get_personaje_game_id().strip_edges()
+		if not personaje_id.is_empty():
+			var estado := relationship_system.obtener_estado_dialogo(personaje_id)
+			if bool(estado.get("primera_vez", false)):
+				return
+	var contexto := _obtener_contexto_actividad_dialogo()
+	if bool(contexto.get("en_transito", false)):
+		return
+	var descripcion := _obtener_descripcion_actividad_dialogo(
+		str(contexto.get("actividad", "")),
+		str(contexto.get("ubicacion", "")),
+		str(contexto.get("puesto", ""))
+	)
+	if descripcion.is_empty():
+		return
+	var linea := lineas[0]
+	var texto_actual := str(linea.get("texto", linea.get("text", ""))).strip_edges()
+	var texto_normalizado := texto_actual.to_lower()
+	if texto_normalizado.contains("ahora mismo") or texto_normalizado.contains(descripcion.to_lower()):
+		return
+	var cierre := "¿Qué tal, cómo te va?" if bool(contexto.get("amable", false)) else "¿Necesitabas algo?"
+	linea["texto"] = (texto_actual + " Ahora mismo estoy " + descripcion + ". " + cierre).strip_edges()
+	lineas[0] = linea
 
 
 func _actividad_es_desplazamiento(actividad: String) -> bool:
@@ -2522,9 +2599,13 @@ func _crear_opcion_dia_social() -> Dictionary:
 	# cambió el periodo, ni ignorar la actividad real del personaje.
 	if not es_manana:
 		respuesta = respuesta.replace("La mañana", "El día")
-	var actividad_actual := str(_fuente.datos.get("actividad_actual", "")).strip_edges().to_lower() if is_instance_valid(_fuente) else ""
-	var descripcion_actividad := _obtener_descripcion_actividad_dialogo(actividad_actual)
-	if nombre in ["elian", "bruna", "darven", "saira", "narel"] and not descripcion_actividad.is_empty():
+	var contexto_actividad := _obtener_contexto_actividad_dialogo()
+	var descripcion_actividad := _obtener_descripcion_actividad_dialogo(
+		str(contexto_actividad.get("actividad", "")),
+		str(contexto_actividad.get("ubicacion", "")),
+		str(contexto_actividad.get("puesto", ""))
+	)
+	if not descripcion_actividad.is_empty() and not respuesta.to_lower().contains(descripcion_actividad.to_lower()):
 		respuesta += " Ahora mismo estoy " + descripcion_actividad + "."
 	return _crear_opcion_social("preguntar_dia", "Preguntar por su día", frase, respuesta)
 
