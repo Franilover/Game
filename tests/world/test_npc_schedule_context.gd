@@ -981,8 +981,12 @@ func _comprobar_cancelacion_acercamiento_sin_contexto(
 	# desaparece mientras el jugador mantiene abierto un diálogo modal.
 	var npc_secundario := CreatureScene.instantiate() as Creature
 	add_child(npc_secundario)
+	npc.nombre_individual = "NPC Prueba A"
+	npc_secundario.nombre_individual = "NPC Prueba B"
 	var nombre_principal := npc.get_nombre_visual().strip_edges().to_lower()
 	var nombre_secundario := npc_secundario.get_nombre_visual().strip_edges().to_lower()
+	npc.set_meta("_conversacion_ambiental_activa", true)
+	npc_secundario.set_meta("_conversacion_ambiental_activa", true)
 	npc.is_alive = false
 	conversaciones.set("_npc_por_nombre", {
 		nombre_principal: npc,
