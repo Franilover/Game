@@ -969,6 +969,19 @@ func _comprobar_reservas_puestos_interiores(
 	npc_b.global_position = puesto
 	if not NPCScheduleScript.puesto_interior_ocupado(npc_a, [npc_b], puesto):
 		errores.append("Un NPC físicamente situado en el puesto debe seguir ocupándolo.")
+
+	# Una baja no puede dejar bloqueado un mueble compartido ni una reserva
+	# que sobreviva al ciclo de vida del NPC.
+	npc_b.set_meta("rutina_paseo_interior_activo", true)
+	npc_b.set_meta("rutina_puesto_interior_reservado", puesto)
+	npc_b.is_alive = false
+	if NPCScheduleScript.reserva_puesto_interior_vigente(npc_b):
+		errores.append("Un NPC fuera de servicio no debe conservar una reserva de puesto.")
+	if NPCScheduleScript.puesto_interior_ocupado(npc_a, [npc_b], puesto):
+		errores.append("Un NPC fuera de servicio no debe bloquear físicamente un mueble.")
+	if npc_b.has_meta("rutina_puesto_interior_reservado"):
+		errores.append("La comprobación de disponibilidad no limpió la reserva de un NPC fuera de servicio.")
+	npc_b.is_alive = true
 	npc_b.global_position = Vector2(320.0, 0.0)
 	npc_b.remove_meta("rutina_paseo_interior_activo")
 	npc_b.remove_meta("rutina_puesto_interior_reservado")
