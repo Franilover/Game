@@ -1114,6 +1114,24 @@ func _comprobar_cancelacion_acercamiento_sin_contexto(
 		errores.append("La retirada del gestor de zona no liberó a los participantes.")
 	sistema_sin_zona.queue_free()
 
+	# Un participante que deja de estar presente (por entrar en un edificio,
+	# ocultarse o retirarse de la escena) tampoco puede mantener la charla viva
+	# detrás de un diálogo modal.
+	npc.visible = false
+	npc.set_meta("_conversacion_ambiental_activa", true)
+	npc_secundario.set_meta("_conversacion_ambiental_activa", true)
+	conversaciones.set("_conversacion_activa", {
+		"npc_a": nombre_principal,
+		"npc_b": nombre_secundario,
+		"lineas": []
+	})
+	conversaciones.call("_actualizar_conversacion", 0.1, jugador_modal, dialogo_modal)
+	if not (conversaciones.get("_conversacion_activa") as Dictionary).is_empty():
+		errores.append("Un participante oculto mantuvo activa una conversación ambiental.")
+	if npc_secundario.has_meta("_conversacion_ambiental_activa"):
+		errores.append("La salida de un participante no liberó al interlocutor visible.")
+	npc.visible = true
+
 	# La retirada del reloj de mundo debe cerrar encuentros y liberar marcas
 	# ambientales en vez de dejar el sistema congelado en estado activo.
 	var sistema_sin_reloj := NPCConversationScript.new() as Node
