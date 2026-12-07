@@ -93,6 +93,16 @@ func agregar_objeto(datos: Dictionary) -> bool:
 		])
 		return false
 
+	var ejemplar_id := str(objeto.get("ejemplar_id", "")).strip_edges()
+	if not ejemplar_id.is_empty():
+		for existente in state.items:
+			if str(existente.get("ejemplar_id", "")).strip_edges() == ejemplar_id:
+				_debug_call("flujo_error", [
+					"El ejemplar ya existe en el inventario.",
+					{"ejemplar_id": ejemplar_id}
+				])
+				return false
+
 	var max_stack: int = 1 if es_ejemplar else maxi(1, int(objeto.get("max_stack", 1)))
 	objeto["cantidad"] = cantidad
 	objeto["max_stack"] = max_stack

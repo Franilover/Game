@@ -53,6 +53,10 @@ func _run() -> void:
 	ejemplar_duplicado["cantidad"] = 2
 	if runtime.agregar_objeto(ejemplar_duplicado):
 		errores.append("Se permitió insertar varias copias de una identidad única.")
+	var mismo_ejemplar := ejemplar.duplicate(true)
+	mismo_ejemplar["cantidad"] = 1
+	if runtime.agregar_objeto(mismo_ejemplar):
+		errores.append("Se permitió duplicar el mismo ejemplar_id en otro slot.")
 
 	var otro_ejemplar := ejemplar.duplicate(true)
 	otro_ejemplar["ejemplar_id"] = "ejemplar_otro"
