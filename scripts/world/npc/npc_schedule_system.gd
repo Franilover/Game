@@ -3033,7 +3033,10 @@ func _aplicar_variacion_tiempo_libre(
 			and is_instance_valid(mind_guardada)
 			and mind_guardada.has_method("obtener_necesidades")
 		):
-			var necesidades_actuales: Dictionary = mind_guardada.call("obtener_necesidades", personaje_id)
+			var id_personaje_guardado := npc.get_personaje_game_id().strip_edges()
+			if id_personaje_guardado.is_empty():
+				id_personaje_guardado = nombre
+			var necesidades_actuales: Dictionary = mind_guardada.call("obtener_necesidades", id_personaje_guardado)
 			var necesidades_elegidas: Dictionary = npc.get_meta("npc_mind_necesidades_actividad", {})
 			if NPC_SCHEDULE_RULES.necesita_reconsiderar_ocio(necesidades_actuales, necesidades_elegidas):
 				npc.remove_meta("npc_mind_rutina_decidida")
