@@ -260,6 +260,7 @@ func _run() -> void:
 	_comprobar_contexto_compartido(agenda, npc_a, npc_b, errores)
 	_comprobar_orientacion_social(npc_a, npc_b, errores)
 	_comprobar_pausa_actividad_social(npc_a, errores)
+	_comprobar_mirada_dialogo(agenda, npc_a, errores)
 	_comprobar_reservas_sociales(agenda, npc_a, npc_b, errores)
 	_comprobar_memoria_diaria(agenda, npc_a, errores)
 	_comprobar_seleccion_rutina_y_copia(agenda, npc_a, errores)
@@ -392,6 +393,33 @@ func _comprobar_pausa_actividad_social(npc: Creature, errores: Array[String]) ->
 		errores.append("Un puesto libre no debe bloquearse sin ocupante ni reserva.")
 	otro.remove_from_group("torres_game_npc")
 	otro.queue_free()
+
+
+func _comprobar_mirada_dialogo(
+	agenda: NPCScheduleSystem,
+	npc: Creature,
+	errores: Array[String]
+) -> void:
+	var jugador := Node2D.new()
+	jugador.name = "JugadorPruebaMiradaDialogo"
+	jugador.add_to_group("player")
+	add_child(jugador)
+	npc.global_position = Vector2.ZERO
+	jugador.global_position = Vector2(-64.0, 0.0)
+	var direccion_original := npc.obtener_direccion_visual()
+	agenda.pausar_npc_por_dialogo(npc)
+	if not bool(npc.get_meta("dialogo_rutina_pausada", false)):
+		errores.append("Abrir una conversación debe pausar la rutina del NPC.")
+	if npc.obtener_direccion_visual() != Vector2.LEFT:
+		errores.append("Al conversar, el NPC debe orientar su mirada hacia el jugador.")
+	agenda.reanudar_npc_por_dialogo(npc)
+	if npc.obtener_direccion_visual() != direccion_original:
+		errores.append("Al terminar la conversación, el NPC debe recuperar su orientación previa.")
+	if npc.has_meta("dialogo_direccion_visual_previa"):
+		errores.append("La orientación temporal del diálogo debe liberarse al reanudar.")
+	jugador.remove_from_group("player")
+	jugador.queue_free()
+
 
 func _comprobar_reservas_sociales(
 	agenda: NPCScheduleSystem,
