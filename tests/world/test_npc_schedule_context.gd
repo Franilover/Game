@@ -62,8 +62,8 @@ func _run() -> void:
 	if preferencias_lectura_hogar.is_empty() or preferencias_lectura_hogar[0] != "mesa_documentos":
 		errores.append("La lectura doméstica debe priorizar la mesa de documentos.")
 	var preferencias_cocina_hogar := NPCScheduleScript.NPC_SCHEDULE_RULES.obtener_preferencias_mueble_hogar("preparar_comida")
-	if preferencias_cocina_hogar.is_empty() or preferencias_cocina_hogar[0] != "horno":
-		errores.append("La preparación de comida debe priorizar el horno doméstico.")
+	if preferencias_cocina_hogar.is_empty() or preferencias_cocina_hogar[0] != "fogon":
+		errores.append("La preparación de comida debe priorizar el fogón doméstico.")
 	var puesto_comercio_manana := NPCScheduleScript.obtener_indice_puesto_interior("saira", "casa_comercio", "ordenar_mercancia", 600, 4)
 	var puesto_comercio_tarde := NPCScheduleScript.obtener_indice_puesto_interior("saira", "casa_comercio", "ordenar_mercancia", 900, 4)
 	if puesto_comercio_manana == puesto_comercio_tarde:
