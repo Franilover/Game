@@ -42,6 +42,18 @@ static func obtener_tramo_intervalo_libre(
 	return 100 + siguiente_compromiso
 
 
+## Una actividad sólo se inicia si cabe en el hueco antes del próximo
+## compromiso, dejando margen para terminar y prepararse para la transición.
+static func actividad_cabe_en_intervalo(
+	duracion_actividad: int,
+	minutos_disponibles: int,
+	margen_transicion: int = 12
+) -> bool:
+	if duracion_actividad <= 0 or minutos_disponibles <= 0:
+		return false
+	return duracion_actividad + maxi(margen_transicion, 0) <= minutos_disponibles
+
+
 ## Ordena puestos alcanzables por cercanía y conserva un desempate estable.
 ## El índice inicial rota el desempate, pero nunca hace caminar al NPC más lejos
 ## cuando existe otro puesto equivalente y más próximo.
