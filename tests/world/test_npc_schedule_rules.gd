@@ -17,6 +17,7 @@ func _ready() -> void:
 	_comprobar_hora("12", -1, errores)
 	_comprobar_hora("12:30:45", 750, errores)
 	_comprobar_horario_nocturno(errores)
+	_comprobar_pausa_reloj_actividad(errores)
 	_comprobar_preferencias_mueble_estacion(errores)
 
 	_comprobar_seleccion_rutina(errores)
@@ -80,6 +81,17 @@ func _comprobar_horario_nocturno(errores: Array[String]) -> void:
 		var esperado := bool(caso["esperado"])
 		if Rules.es_horario_nocturno(minutos) != esperado:
 			errores.append("es_horario_nocturno(%d) debe ser %s." % [minutos, str(esperado)])
+
+
+func _comprobar_pausa_reloj_actividad(errores: Array[String]) -> void:
+	# Una conversación de 25 minutos desplaza el inicio de la tarea 25 minutos,
+	# incluso cuando la pausa cruza medianoche.
+	if Rules.desplazar_minuto_por_pausa(600, 25) != 625:
+		errores.append("El reloj de una actividad debe excluir la duración del diálogo.")
+	if Rules.desplazar_minuto_por_pausa(1430, 20) != 10:
+		errores.append("La pausa debe desplazar correctamente el anclaje al cruzar medianoche.")
+	if Rules.desplazar_minuto_por_pausa(600, -5) != 600:
+		errores.append("Una pausa negativa no debe retroceder el reloj de actividad.")
 
 
 func _comprobar_preferencias_mueble_estacion(errores: Array[String]) -> void:
