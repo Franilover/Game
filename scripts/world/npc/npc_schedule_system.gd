@@ -300,16 +300,25 @@ static func puesto_interior_ocupado(
 	return false
 
 
-static func obtener_duracion_actividad_interior(actividad: String) -> int:
+static func obtener_duracion_actividad_interior(actividad: String, es_hogar: bool = false) -> int:
 	var texto := actividad.strip_edges().to_lower()
 	if texto.contains("dorm"):
 		return 180
 	if texto.contains("descans"):
 		return 30
-	if texto.contains("leer") or texto.contains("estudi") or texto.contains("investig") or texto.contains("observar"):
-		return 18
 	if texto.contains("comer") or texto.contains("servir"):
 		return 12
+	if es_hogar and (
+		texto.contains("leer") or texto.contains("estudi") or texto.contains("investig")
+		or texto.contains("observar") or texto.contains("ordenar") or texto.contains("limpiar")
+		or texto.contains("herramient") or texto.contains("equipo") or texto.contains("registro")
+		or texto.contains("preparar") or texto.contains("apuntes")
+	):
+		# Una tarea doméstica ocupa un bloque largo y reconocible; evita que el
+		# NPC cambie de puesto varias veces durante la hora previa a dormir.
+		return 42
+	if texto.contains("leer") or texto.contains("estudi") or texto.contains("investig") or texto.contains("observar"):
+		return 18
 	if texto.contains("forj") or texto.contains("hornear") or texto.contains("trabaj") or texto.contains("repar") or texto.contains("preparar"):
 		return 24
 	return 15
@@ -2037,7 +2046,7 @@ func _actualizar_rutina_interior(npc: Creature, edificio_id: String, minutos: in
 			npc.set_meta("rutina_puesto_interior_inicio_minuto", minutos)
 			npc.set_meta(
 				"rutina_puesto_interior_duracion_minutos",
-				obtener_duracion_actividad_interior(actividad_paseo)
+				obtener_duracion_actividad_interior(actividad_paseo, es_ubicacion_hogar(edificio_id))
 			)
 			# Mantiene la reserva mientras ejecuta la acción en el mueble.
 			return
