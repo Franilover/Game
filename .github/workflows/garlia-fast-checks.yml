@@ -136,13 +136,14 @@ jobs:
           if $run_all || grep -qE '^(scripts/gameplay/combat/|scripts/characters/player.gd|scripts/gameplay/player/|tests/combat/|tests/player/)' <<<"$changed_files"; then
             run_scene "res://tests/combat/test_combat_temporal_contract.tscn"
           fi
-          if $run_all || grep -qE '^(scripts/gameplay/dialogue/|tests/dialogue/|.github/workflows/garlia-fast-checks.yml)' <<<"$changed_files"; then
+          if $run_all || grep -qE '^(scripts/gameplay/dialogue/|scripts/gameplay/social/relationship_system\.gd$|tests/dialogue/|.github/workflows/garlia-fast-checks.yml)' <<<"$changed_files"; then
             run_scene "res://tests/dialogue/test_dialogue_social_menu.tscn"
             run_scene "res://tests/dialogue/test_dialogue_condition_evaluator.tscn"
             run_scene "res://tests/dialogue/test_dialogue_variant_resolver.tscn"
             run_scene "res://tests/dialogue/test_dialogue_session.tscn"
             run_scene "res://tests/dialogue/test_dialogue_action_handler.tscn"
             run_scene "res://tests/dialogue/test_dialogue_social_service.tscn"
+            run_scene "res://tests/dialogue/test_dialogue_social_continuity.tscn"
             run_scene "res://tests/dialogue/test_dialogue_social_topic_resolver.tscn"
             run_scene "res://tests/dialogue/test_dialogue_social_policy_resolver.tscn"
             run_scene "res://tests/dialogue/test_dialogue_item_knowledge_resolver.tscn"
