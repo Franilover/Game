@@ -1123,6 +1123,17 @@ func _reiniciar_rutas_npc_tras_reconstruccion(celdas_modificadas: Array[Vector2]
 			continue
 		if bool(npc.get_meta("acercamiento_social_activo", false)):
 			continue
+		# Un encuentro social que falló al calcular ruta no tiene ruta activa
+		# que pueda intersectar celdas. Si la geometría cambió, liberar su
+		# backoff para que el objetivo pruebe de nuevo en el siguiente tick.
+		var objetivo_social: Variant = npc.get_meta("npc_objetivo_social", {})
+		if (
+			not celdas_modificadas.is_empty()
+			and objetivo_social is Dictionary
+			and not (objetivo_social as Dictionary).is_empty()
+			and bool(npc.get_meta("npc_objetivo_social_ruta_fallida", false))
+		):
+			_limpiar_reintento_objetivo_social(npc)
 		var ruta_fallida := bool(npc.get_meta("rutina_ruta_fallida", false))
 		var en_transito := bool(npc.get_meta("rutina_en_transito", false))
 		if not ruta_fallida and not en_transito:
