@@ -314,10 +314,14 @@ func _run() -> void:
 		"sociabilidad": 80.0,
 		"independencia": 90.0,
 		"disciplina": 75.0,
+		"prudencia": 95.0,
+		"agresividad": 10.0,
 		"rasgo_no_reconocido": 100.0
 	})
 	if not rasgos_transferidos.has("independencia") or not rasgos_transferidos.has("disciplina"):
 		errores.append("La agenda descartó independencia o disciplina al transferir la personalidad.")
+	if not rasgos_transferidos.has("prudencia") or not rasgos_transferidos.has("agresividad"):
+		errores.append("La agenda descartó los rasgos que modulan la tolerancia al riesgo.")
 	if rasgos_transferidos.has("rasgo_no_reconocido") or rasgos_transferidos.has("curiosidad"):
 		errores.append("La agenda inventó o aceptó un rasgo no presente en el perfil.")
 
