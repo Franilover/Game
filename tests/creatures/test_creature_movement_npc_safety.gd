@@ -129,6 +129,11 @@ func _run() -> void:
 				npc_fila.set_meta("rutina_edificio_objetivo", "panaderia")
 				npc_fila.set_meta("rutina_destino_global", Vector2(200.0, 0.0))
 				npc_fila.set_meta("rutina_ultimo_progreso_ms", Time.get_ticks_msec())
+			var posicion_b_original := npc_b.global_position
+			npc_b.global_position = Vector2(500.0, 0.0)
+			if movimiento._obtener_siguiente_en_fila(npc_a) != npc_c:
+				errores.append("Un NPC lejano fue considerado parte de la fila de la puerta.")
+			npc_b.global_position = posicion_b_original
 			npc_a.set_meta("rutina_ultimo_progreso_ms", Time.get_ticks_msec() - 5000)
 			var rumbo_segundo := movimiento_b._direccion_evitar_superposicion_npcs(Vector2.RIGHT)
 			var rumbo_tercero := movimiento_c._direccion_evitar_superposicion_npcs(Vector2.RIGHT)
