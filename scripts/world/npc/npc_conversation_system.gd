@@ -613,10 +613,12 @@ func actualizar(
 	_tiempo_sistema += maxf(delta, 0.0)
 	if not is_instance_valid(_zone_manager):
 		_cancelar_acercamiento()
+		_cancelar_recuerdo_ambiental()
 		_ocultar_burbujas()
 		return
 	if str(_zone_manager.obtener_tipo_actual()) != "reino_torres":
 		_cancelar_acercamiento()
+		_cancelar_recuerdo_ambiental()
 		_finalizar_conversacion()
 		return
 	if not is_instance_valid(_world_atmosphere):
