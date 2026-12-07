@@ -685,6 +685,7 @@ func cerrar() -> void:
 	_acciones.clear()
 	_recuerdo_pendiente_mostrar.clear()
 	_personaje_recuerdo_pendiente = ""
+	_indice_recuerdo_pendiente_linea = 0
 	_variante_pendiente_mostrar.clear()
 	_personaje_variante_pendiente = ""
 	_ciclo_variante_pendiente = ""
