@@ -26,6 +26,7 @@ func _ready() -> void:
 	_comprobar_satisfaccion_y_eventos(errores)
 	_comprobar_reconsideracion_ocio(errores)
 	_comprobar_aprendizaje_actividad(errores)
+	_comprobar_resultado_ponderado(errores)
 	_comprobar_respaldo_castillo(errores)
 	_comprobar_catalogo_ocio(errores)
 	_comprobar_normalizacion_opciones_ocio(errores)
@@ -367,6 +368,28 @@ func _comprobar_satisfaccion_y_eventos(errores: Array[String]) -> void:
 		errores.append("Una rutina de trabajo no debe permitir participar en eventos.")
 	if Rules.puede_participar_en_evento({"clave": "guardia"}):
 		errores.append("Una rutina de guardia no debe permitir participar en eventos.")
+
+
+func _comprobar_resultado_ponderado(errores: Array[String]) -> void:
+	var mejora_mixta := Rules.calcular_resultado_experiencia_actividad(
+		{"curiosidad": 80.0, "autonomia": 60.0},
+		{"curiosidad": 70.0, "autonomia": 35.0},
+		{"curiosidad": 0.8, "autonomia": 0.2}
+	)
+	var esperado := ((10.0 / 25.0) * 0.8 + (25.0 / 25.0) * 0.2) / 1.0
+	if not is_equal_approx(mejora_mixta, esperado):
+		errores.append("El aprendizaje debe ponderar todas las necesidades atendidas por la actividad.")
+
+	var sin_datos := Rules.calcular_resultado_experiencia_actividad(
+		{"curiosidad": 50.0}, {}, {"curiosidad": 1.0}
+	)
+	if not is_zero_approx(sin_datos):
+		errores.append("Sin medición final no debe inventarse un resultado de actividad.")
+	var sin_pesos := Rules.calcular_resultado_experiencia_actividad(
+		{"curiosidad": 50.0}, {"curiosidad": 20.0}, {"necesidad_desconocida": 1.0}
+	)
+	if not is_zero_approx(sin_pesos):
+		errores.append("Una ponderación desconocida no debe influir en el aprendizaje.")
 
 
 func _comprobar_aprendizaje_actividad(errores: Array[String]) -> void:
