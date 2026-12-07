@@ -366,11 +366,19 @@ func pausar_npc_por_dialogo(npc: Creature) -> void:
 		return
 	var tiempo := _obtener_tiempo_actual()
 	var minutos := clampi(int(floor(float(tiempo.get("hora_del_dia", 0.0)) * 60.0)), 0, 1439)
-	npc.set_meta("dialogo_rutina_pausada", true)
-	npc.set_meta("dialogo_rutina_pausa_minuto", minutos)
 	_detener_animacion_actividad_interior(npc)
 	_detener_animacion_ocio_exterior(npc)
 	_limpiar_mirada_ocio_exterior(npc, true)
+	# Conserva la orientación propia del NPC para recuperarla al despedirse.
+	var direccion_previa := npc.obtener_direccion_visual()
+	npc.set_meta("dialogo_direccion_visual_previa", direccion_previa)
+	npc.set_meta("dialogo_rutina_pausada", true)
+	npc.set_meta("dialogo_rutina_pausa_minuto", minutos)
+	# La conversación es una interacción cara a cara, también si el NPC estaba
+	# trabajando dentro de un edificio. No se modifica su posición ni su ruta.
+	var jugador := get_tree().get_first_node_in_group("player") as Node2D
+	if is_instance_valid(jugador) and jugador.get_parent() == npc.get_parent():
+		npc.mirar_hacia(jugador.global_position)
 
 
 ## Reanuda exactamente la misma tarea. El tiempo dedicado a hablar no cuenta
@@ -385,10 +393,14 @@ func reanudar_npc_por_dialogo(npc: Creature) -> void:
 	if npc.get_meta("rutina_puesto_interior_en_uso", false):
 		var inicio := int(npc.get_meta("rutina_puesto_interior_inicio_minuto", minuto_actual))
 		npc.set_meta("rutina_puesto_interior_inicio_minuto", posmod(inicio + transcurrido, 1440))
+	var direccion_previa: Variant = npc.get_meta("dialogo_direccion_visual_previa", Vector2.DOWN)
 	npc.remove_meta("dialogo_rutina_pausada")
 	npc.remove_meta("dialogo_rutina_pausa_minuto")
+	npc.remove_meta("dialogo_direccion_visual_previa")
 	if npc.get_meta("rutina_puesto_interior_en_uso", false):
 		_actualizar_animacion_actividad_interior(npc)
+	if direccion_previa is Vector2 and (direccion_previa as Vector2).length_squared() > 0.01:
+		npc.mirar_hacia(npc.global_position + (direccion_previa as Vector2) * 100.0)
 
 
 static func minutos_entre_instantes_dia(minuto_inicio: int, minuto_fin: int) -> int:
