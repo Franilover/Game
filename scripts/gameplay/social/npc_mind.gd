@@ -341,15 +341,21 @@ func actualizar_dia_habitos(personaje_id: String, dia_mundo: String) -> void:
 	if id.is_empty() or dia_actual.is_empty():
 		return
 	var estado_existente: Variant = _mentes.get(id, null)
-	if (
-		estado_existente is Dictionary
-		and str((estado_existente as Dictionary).get("ultimo_dia_habitos", "")) == dia_actual
-	):
+	if not estado_existente is Dictionary:
+		return
+	var estado_existente_dict := estado_existente as Dictionary
+	var habitos_existentes: Variant = estado_existente_dict.get("habitos", {})
+	if not habitos_existentes is Dictionary or (habitos_existentes as Dictionary).is_empty():
+		# No hay historial que envejecer. Evita duplicar y guardar la mente
+		# de cada habitante sólo para actualizar una fecha que aún no necesita.
+		return
+	var ultimo_dia_existente := str(
+		estado_existente_dict.get("ultimo_dia_habitos", "")
+	)
+	if ultimo_dia_existente == dia_actual:
 		return
 	var estado := _obtener_estado_mutable(id)
 	var ultimo_dia := str(estado.get("ultimo_dia_habitos", ""))
-	if ultimo_dia == dia_actual:
-		return
 	var dias_transcurridos := calcular_dias_transcurridos_habito(
 		ultimo_dia, dia_actual
 	)
@@ -359,7 +365,7 @@ func actualizar_dia_habitos(personaje_id: String, dia_mundo: String) -> void:
 			and dia_actual.is_valid_int()
 			and int(dia_actual) < int(ultimo_dia)
 		)
-		if ultimo_dia.is_empty() or calendario_retrocedio:
+		if calendario_retrocedio:
 			# Reancla el calendario sin penalizar hábitos por el tiempo que
 			# desapareció al retroceder el reloj.
 			estado["ultimo_dia_habitos"] = dia_actual
