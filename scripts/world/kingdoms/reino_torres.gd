@@ -542,11 +542,18 @@ func obtener_info_edificio_mapa(entrada_id: String) -> Dictionary:
 				var inicio := str(rutina.get("hora_inicio", "")).strip_edges()
 				var fin := str(rutina.get("hora_fin", "")).strip_edges()
 				if not inicio.is_empty() and not fin.is_empty():
-					var turno := inicio + "–" + fin
-					if not resumen_turnos.has(nombre):
-						resumen_turnos[nombre] = []
-					if turno not in resumen_turnos[nombre]:
-						resumen_turnos[nombre].append(turno)
+					var dias_variant: Variant = rutina.get("dias_semana", [])
+				var dias := PackedStringArray()
+				if dias_variant is Array and not (dias_variant as Array).is_empty():
+					for dia in dias_variant:
+						dias.append("D" + str(int(dia) + 1))
+				else:
+					dias.append("Todos")
+				var turno := ", ".join(dias) + " " + inicio + "–" + fin
+				if not resumen_turnos.has(nombre):
+					resumen_turnos[nombre] = []
+				if turno not in resumen_turnos[nombre]:
+					resumen_turnos[nombre].append(turno)
 		if trabaja_aqui:
 			trabajadores.append(nombre)
 		var esta_dentro := bool(npc.get_meta("rutina_en_edificio", false)) and str(npc.get_meta("rutina_edificio_id", "")) == entrada_id
@@ -560,7 +567,9 @@ func obtener_info_edificio_mapa(entrada_id: String) -> Dictionary:
 	visitantes.sort()
 	var turnos: Array[String] = []
 	for nombre in resumen_turnos:
-		var franjas: Array = resumen_turnos[nombre]
+		var franjas := PackedStringArray()
+		for franja in resumen_turnos[nombre]:
+			franjas.append(str(franja))
 		turnos.append(str(nombre) + ": " + ", ".join(franjas))
 	return {
 		"id": entrada_id,
