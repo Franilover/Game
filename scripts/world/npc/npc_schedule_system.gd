@@ -3016,7 +3016,32 @@ func _aplicar_variacion_tiempo_libre(
 		and decision_guardada is Dictionary
 		and not (decision_guardada as Dictionary).is_empty()
 	):
-		return (decision_guardada as Dictionary).duplicate(true)
+		var mind_guardada := get_node_or_null("/root/NPCMind")
+		var puede_reconsiderar := (
+			not bool(npc.get_meta("rutina_en_transito", false))
+			and not bool(npc.get_meta("rutina_en_edificio", false))
+			and not bool(npc.get_meta("rutina_puesto_interior_en_uso", false))
+			and not bool(npc.get_meta("dialogo_rutina_pausada", false))
+			and not bool(npc.get_meta("conversacion_npc_bloqueada", false))
+			and not npc.has_meta("npc_objetivo_social")
+		)
+		var minuto_inicio_decision := int(npc.get_meta("npc_mind_decision_minuto_inicio", minutos))
+		var tiempo_actividad := minutos_entre_instantes_dia(minuto_inicio_decision, minutos)
+		if (
+			puede_reconsiderar
+			and tiempo_actividad >= 30
+			and is_instance_valid(mind_guardada)
+			and mind_guardada.has_method("obtener_necesidades")
+		):
+			var necesidades_actuales: Dictionary = mind_guardada.call("obtener_necesidades", personaje_id)
+			var necesidades_elegidas: Dictionary = npc.get_meta("npc_mind_necesidades_actividad", {})
+			if NPC_SCHEDULE_RULES.necesita_reconsiderar_ocio(necesidades_actuales, necesidades_elegidas):
+				npc.remove_meta("npc_mind_rutina_decidida")
+				npc.remove_meta("npc_mind_decision_key")
+			else:
+				return (decision_guardada as Dictionary).duplicate(true)
+		else:
+			return (decision_guardada as Dictionary).duplicate(true)
 
 	var mind := get_node_or_null("/root/NPCMind")
 	var personaje_id := npc.get_personaje_game_id().strip_edges()
@@ -3112,6 +3137,7 @@ func _aplicar_variacion_tiempo_libre(
 	)
 	resultado["variacion_diaria"] = clave_dia
 	npc.set_meta("npc_mind_decision_key", clave_decision)
+	npc.set_meta("npc_mind_decision_minuto_inicio", minutos)
 	npc.set_meta("npc_mind_actividad", actividad)
 	npc.set_meta("npc_mind_contexto_habito", contexto_habito)
 	npc.set_meta("npc_mind_ubicacion", ubicacion_elegida)
