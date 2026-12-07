@@ -89,6 +89,8 @@ var _slot_grids: Array[GridContainer] = []
 @onready var item_icon_frame: PanelContainer = $Window/Margin/Column/Tabs/Inventario/InventoryContent/LeftPanel/DetailBlock/DetailContent/InfoPanel/ItemIconFrame
 @onready var skin_panel: PanelContainer = $Window/Margin/Column/Tabs/Inventario/InventoryContent/RightPanel/EquipmentArea/SkinPanel
 @onready var skin_preview_root: Node2D = $Window/Margin/Column/Tabs/Inventario/InventoryContent/RightPanel/EquipmentArea/SkinPanel/SkinPreview/Viewport/PreviewRoot
+@onready var skin_preview_container: SubViewportContainer = $Window/Margin/Column/Tabs/Inventario/InventoryContent/RightPanel/EquipmentArea/SkinPanel/SkinPreview
+var _preview_refresh_queued: bool = false
 @onready var delete_button: Button = $Window/Margin/Column/Tabs/Inventario/InventoryContent/LeftPanel/DetailBlock/DetailContent/ActionRow/DeleteButton
 @onready var use_button: Button = $Window/Margin/Column/Tabs/Inventario/InventoryContent/LeftPanel/DetailBlock/DetailContent/ActionRow/UseButton
 @onready var equip_button: Button = $Window/Margin/Column/Tabs/Inventario/InventoryContent/LeftPanel/DetailBlock/DetailContent/ActionRow/EquipButton
@@ -97,6 +99,23 @@ var _slot_grids: Array[GridContainer] = []
 @onready var _notas_texto: TextEdit = $Window/Margin/Column/Tabs/Notas/NotesText
 
 
+
+
+func _programar_actualizacion_vista_personaje() -> void:
+	if _preview_refresh_queued or not is_inside_tree():
+		return
+	_preview_refresh_queued = true
+	call_deferred("_actualizar_vista_personaje_despues_de_layout")
+
+
+func _actualizar_vista_personaje_despues_de_layout() -> void:
+	# El primer frame calcula anchors/containers del inventario. El segundo
+	# deja que SubViewportContainer propague su tamaño antes de centrar el sprite.
+	await get_tree().process_frame
+	await get_tree().process_frame
+	_preview_refresh_queued = false
+	if is_inside_tree() and visible:
+		_actualizar_vista_personaje()
 
 
 func _actualizar_vista_personaje() -> void:
@@ -190,7 +209,7 @@ func configurar(
 ) -> void:
 	_player = player
 	_world_items = world_items
-	call_deferred("_actualizar_vista_personaje")
+	_programar_actualizacion_vista_personaje()
 	call_deferred("_sincronizar_armadura_visual")
 	if _world_items != null:
 		if not _world_items.catalogo_cargado.is_connected(_al_catalogo_items_cargado):
@@ -354,6 +373,8 @@ func _ready() -> void:
 	# conservar la escala ornamental de escritorio.
 	if not get_viewport().size_changed.is_connected(_configurar_layout_inventario):
 		get_viewport().size_changed.connect(_configurar_layout_inventario)
+	if is_instance_valid(skin_preview_container) and not skin_preview_container.resized.is_connected(_programar_actualizacion_vista_personaje):
+		skin_preview_container.resized.connect(_programar_actualizacion_vista_personaje)
 	_configurar_layout_inventario()
 
 
@@ -739,7 +760,7 @@ func abrir() -> void:
 	_abierto = true
 	visible = true
 	MENU_MOTION.mostrar($Window, $Dim)
-	_actualizar_vista_personaje()
+	_programar_actualizacion_vista_personaje()
 	_notificar_estado_inventario_a_hogar(true)
 	_notificar_estado_barra_dones(true)
 	_actualizar_admin_tab()
