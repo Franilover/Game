@@ -1627,12 +1627,13 @@ func _input(event: InputEvent) -> void:
 			return
 		if hand_key.keycode == KEY_Q or hand_key.keycode == KEY_E:
 			if hand_key.pressed and not hand_key.echo:
-				if not _interaction_panel_open and not _mission_panel_open and (_inventory_ref == null or not _inventory_ref.esta_abierto()):
-					var mano_solicitada := "izquierda" if hand_key.keycode == KEY_Q else "derecha"
-					if _hand_selector_activo == mano_solicitada:
-						_cerrar_selector_mano()
-					else:
-						_abrir_selector_mano(mano_solicitada)
+				var mano_solicitada := "izquierda" if hand_key.keycode == KEY_Q else "derecha"
+				# Permitir cerrar el selector, pero nunca abrir/cambiar una mano
+				# detrás de un diálogo, pausa, consola u otro modal.
+				if _hand_selector_activo == mano_solicitada:
+					_cerrar_selector_mano()
+				elif not GameplayInputGate.esta_entrada_bloqueada(get_tree()) and not _interaction_panel_open and not _mission_panel_open and (_inventory_ref == null or not _inventory_ref.esta_abierto()):
+					_abrir_selector_mano(mano_solicitada)
 				get_viewport().set_input_as_handled()
 				return
 		if hand_key.pressed and not hand_key.echo:
