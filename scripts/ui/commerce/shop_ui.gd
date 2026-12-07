@@ -4,6 +4,7 @@ class_name GarliaShopUI
 const PIXEL_UI_THEME = preload("res://scripts/ui/pixel_ui_theme.gd")
 const MENU_LAYOUT = preload("res://scripts/ui/menu_layout.gd")
 const ITEM_ICON_RESOLVER = preload("res://scripts/ui/item_icon_resolver.gd")
+const COMMERCE_SERVICE = preload("res://scripts/ui/commerce/commerce_service.gd")
 
 const TIENDAS: Dictionary = {
 	"panaderia": {
@@ -54,6 +55,9 @@ var _panel: PanelContainer
 var _lista: VBoxContainer
 var _balance: Label
 var _estado: Label
+var _boton_comprar: Button
+var _boton_vender: Button
+var _modo := "comprar"
 var _jugador: Node = null
 var _jugador_fisica_previa := true
 var _jugador_input_previo := true
@@ -216,6 +220,28 @@ func _construir_interfaz() -> void:
 	columna.add_child(balance_panel)
 	PIXEL_UI_THEME.apply(balance_panel, false)
 
+	var pestanas := HBoxContainer.new()
+	pestanas.add_theme_constant_override("separation", 6)
+	columna.add_child(pestanas)
+	_boton_comprar = Button.new()
+	_boton_comprar.text = "Comprar"
+	_boton_comprar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_boton_comprar.pressed.connect(func() -> void:
+		_modo = "comprar"
+		_actualizar_catalogo()
+	)
+	pestanas.add_child(_boton_comprar)
+	PIXEL_UI_THEME.apply(_boton_comprar, false)
+	_boton_vender = Button.new()
+	_boton_vender.text = "Vender"
+	_boton_vender.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_boton_vender.pressed.connect(func() -> void:
+		_modo = "vender"
+		_actualizar_catalogo()
+	)
+	pestanas.add_child(_boton_vender)
+	PIXEL_UI_THEME.apply(_boton_vender, false)
+
 	var separador := HSeparator.new()
 	columna.add_child(separador)
 
@@ -274,16 +300,21 @@ func _actualizar_catalogo() -> void:
 		return str(a.get("nombre", "")) < str(b.get("nombre", ""))
 	)
 
-	if _productos.is_empty():
-		if str(_tienda.get("ubicacion", "")) == "panaderia":
-			_mostrar_estado("Todavía no hay pan registrado en el catálogo del juego.")
-		else:
-			_mostrar_estado("Esta tienda todavía no tiene productos con imagen disponibles en el catálogo.")
-		return
-
 	_estado.text = ""
-	for producto in _productos:
-		_crear_fila_producto(producto)
+	_boton_comprar.disabled = _modo == "comprar"
+	_boton_vender.disabled = _modo == "vender"
+	if _modo == "comprar":
+		if _productos.is_empty():
+			if str(_tienda.get("ubicacion", "")) == "panaderia":
+				_mostrar_estado("Todavía no hay pan registrado en el catálogo del juego.")
+			else:
+				_mostrar_estado("Esta tienda todavía no tiene productos disponibles.")
+			return
+		for producto in _productos:
+			producto["precio_tienda"] = _precio_dinamico(producto)
+			_crear_fila_producto(producto)
+	else:
+		_crear_lista_venta()
 	_actualizar_balance()
 
 
@@ -361,24 +392,142 @@ func _comprar_producto(producto: Dictionary) -> void:
 		_mostrar_estado("No se encontró tu inventario.")
 		return
 	var precio := maxi(1, int(producto.get("precio_tienda", 1)))
-	if GameState.obtener_dinero() < precio:
-		_mostrar_estado("No tienes suficientes monedas.")
+	var resultado: Dictionary = COMMERCE_SERVICE.ejecutar_compra(_inventario, GameState, producto, precio)
+	if not bool(resultado.get("ok", false)):
+		_mostrar_error_comercio(str(resultado.get("error", "")))
 		return
-	if not GameState.modificar_dinero(-precio):
-		_mostrar_estado("No se pudo completar el pago.")
-		return
-
-	var objeto := producto.duplicate(true)
-	objeto["cantidad"] = 1
-	objeto["max_stack"] = maxi(1, int(objeto.get("max_stack", 1)))
-	if not _inventario.agregar_objeto_desde_ui(objeto):
-		GameState.modificar_dinero(precio)
-		_mostrar_estado("No tienes espacio en el inventario.")
-		return
-
+	_ajustar_demanda(str(resultado.get("item_id", "")), 1)
+	_actualizar_catalogo()
 	_actualizar_balance()
 	_mostrar_estado("Compraste %s." % str(producto.get("nombre", "el objeto")))
 	Events.notification_pushed.emit("Compraste " + str(producto.get("nombre", "un objeto")))
+
+
+func _crear_lista_venta() -> void:
+	if not is_instance_valid(_inventario):
+		_mostrar_estado("No se encontró tu inventario.")
+		return
+	var objetos: Array[Dictionary] = _inventario.obtener_objetos()
+	var cantidad_vendible := 0
+	for indice in range(objetos.size()):
+		var objeto: Dictionary = objetos[indice]
+		if objeto.is_empty() or not _es_comerciable(objeto):
+			continue
+		cantidad_vendible += 1
+		var fila := HBoxContainer.new()
+		fila.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		fila.add_theme_constant_override("separation", 8)
+		_lista.add_child(fila)
+		var icono := TextureRect.new()
+		icono.custom_minimum_size = Vector2(36, 36)
+		icono.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		icono.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		icono.texture = ITEM_ICON_RESOLVER.obtener_icono(objeto)
+		icono.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		fila.add_child(icono)
+		var nombre := Label.new()
+		nombre.text = "%s ×%d" % [str(objeto.get("nombre", "Objeto")), maxi(1, int(objeto.get("cantidad", 1)))]
+		nombre.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		nombre.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		nombre.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+		fila.add_child(nombre)
+		var item_id := str(objeto.get("item_id", objeto.get("id", "")))
+		var precio := _precio_venta(objeto)
+		var vender := Button.new()
+		vender.name = "ShopSellButton"
+		vender.text = "%d ¤" % precio
+		vender.custom_minimum_size = Vector2(92, 36)
+		vender.pressed.connect(_vender_producto.bind(indice, item_id, precio))
+		fila.add_child(vender)
+		PIXEL_UI_THEME.apply(vender, false)
+	if cantidad_vendible == 0:
+		_mostrar_estado("No tienes objetos que esta tienda pueda comprar.")
+
+
+func _vender_producto(indice: int, item_id: String, precio: int) -> void:
+	var resultado: Dictionary = COMMERCE_SERVICE.ejecutar_venta(_inventario, GameState, indice, item_id, precio)
+	if not bool(resultado.get("ok", false)):
+		_mostrar_error_comercio(str(resultado.get("error", "")))
+		_actualizar_catalogo()
+		return
+	_ajustar_demanda(item_id, -1)
+	_actualizar_catalogo()
+	_actualizar_balance()
+	_mostrar_estado("Venta realizada: %d monedas." % precio)
+
+
+func _es_comerciable(item: Dictionary) -> bool:
+	var propiedades_variant: Variant = item.get("propiedades_game", {})
+	var propiedades: Dictionary = propiedades_variant as Dictionary if propiedades_variant is Dictionary else {}
+	return bool(propiedades.get("comerciable", true)) and not bool(propiedades.get("objeto_de_mision", false)) and not bool(propiedades.get("no_vendible", false)) and not str(item.get("item_id", item.get("id", ""))).strip_edges().is_empty()
+
+
+func _precio_venta(item: Dictionary) -> int:
+	var item_id := str(item.get("item_id", item.get("id", "")))
+	var stock := 5
+	return COMMERCE_SERVICE.calcular_precio_venta(_precio_base(item), stock, 5, _obtener_demanda(item_id))
+
+
+func _precio_dinamico(item: Dictionary) -> int:
+	var item_id := str(item.get("item_id", item.get("id", "")))
+	return COMMERCE_SERVICE.calcular_precio_compra(_precio_base(item), 5, 5, _obtener_demanda(item_id))
+
+
+func _precio_base(item: Dictionary) -> int:
+	var nombre := str(item.get("nombre", "")).strip_edges().to_lower()
+	return COMMERCE_SERVICE.precio_base(item, int(PRECIOS_BASE.get(nombre, 10)))
+
+
+func _obtener_demanda(item_id: String) -> int:
+	var estado_variant: Variant = GameState.get("world_state")
+	if not estado_variant is Object:
+		return 0
+	var flags_variant: Variant = (estado_variant as Object).get("flags")
+	if not flags_variant is Dictionary:
+		return 0
+	var demanda_variant: Variant = (flags_variant as Dictionary).get("mercado_demanda", {})
+	if not demanda_variant is Dictionary:
+		return 0
+	var tienda_id := str(_tienda.get("ubicacion", "comercio"))
+	var por_tienda_variant: Variant = (demanda_variant as Dictionary).get(tienda_id, {})
+	if not por_tienda_variant is Dictionary:
+		return 0
+	return int((por_tienda_variant as Dictionary).get(item_id, 0))
+
+
+func _ajustar_demanda(item_id: String, cambio: int) -> void:
+	if item_id.is_empty():
+		return
+	var estado_variant: Variant = GameState.get("world_state")
+	if not estado_variant is Object:
+		return
+	var flags_variant: Variant = (estado_variant as Object).get("flags")
+	if not flags_variant is Dictionary:
+		return
+	var flags: Dictionary = flags_variant
+	var demanda_variant: Variant = flags.get("mercado_demanda", {})
+	var demanda: Dictionary = demanda_variant.duplicate(true) if demanda_variant is Dictionary else {}
+	var tienda_id := str(_tienda.get("ubicacion", "comercio"))
+	var por_tienda_variant: Variant = demanda.get(tienda_id, {})
+	var por_tienda: Dictionary = por_tienda_variant.duplicate(true) if por_tienda_variant is Dictionary else {}
+	por_tienda[item_id] = COMMERCE_SERVICE.ajustar_demanda(int(por_tienda.get(item_id, 0)), cambio)
+	demanda[tienda_id] = por_tienda
+	flags["mercado_demanda"] = demanda
+	GameState.call_deferred("_ejecutar_guardado_rapido")
+
+
+func _mostrar_error_comercio(error: String) -> void:
+	match error:
+		"fondos_insuficientes":
+			_mostrar_estado("No tienes suficientes monedas.")
+		"inventario_lleno":
+			_mostrar_estado("No tienes espacio en el inventario.")
+		"inventario_cambio":
+			_mostrar_estado("El inventario cambió. Selecciona el objeto otra vez.")
+		"pago_rechazado":
+			_mostrar_estado("No se pudo completar la transacción.")
+		_:
+			_mostrar_estado("No se pudo completar la transacción.")
 
 
 func _al_cambiar_dinero(_cantidad: int) -> void:
