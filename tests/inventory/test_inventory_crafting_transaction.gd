@@ -103,7 +103,7 @@ func _run() -> void:
 		"wood"
 	)
 	if cantidad_material != 0:
-		errores.append("La interfaz contó un ejemplar único como material de receta.")
+		errors.append("La interfaz contó un ejemplar único como material de receta.")
 	var mezcla_materiales: Array[Dictionary] = [
 		only_exemplar[6],
 		{"id": "wood", "item_id": "wood", "nombre": "Madera", "cantidad": 3, "max_stack": 10}
@@ -121,7 +121,7 @@ func _run() -> void:
 	]
 	if crafting_ui._puede_craftear(receta_repetida, stock_insuficiente):
 		errors.append("La interfaz permitió fabricar con requisitos repetidos cuyo total supera el stock.")
-	stock_suficiente: Array[Dictionary] = [
+	var stock_suficiente: Array[Dictionary] = [
 		{"id": "wood", "item_id": "wood", "cantidad": 4, "max_stack": 10}
 	]
 	if not crafting_ui._puede_craftear(receta_repetida, stock_suficiente):
