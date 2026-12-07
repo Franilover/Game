@@ -880,6 +880,15 @@ func _comprobar_tramo_intervalo_libre(errores: Array[String]) -> void:
 	var otro_compromiso := Rules.obtener_tramo_intervalo_libre(0, 10 * 60, 240)
 	if primera == otro_compromiso:
 		errores.append("Dos intervalos libres separados por compromisos distintos deben tener claves distintas.")
+	var clave_antes_medianoche := Rules.obtener_clave_intervalo_libre(40, 23 * 60, 8 * 60, Rules.obtener_tramo_intervalo_libre(4, 23 * 60, 8 * 60))
+	var clave_despues_medianoche := Rules.obtener_clave_intervalo_libre(41, 0, 7 * 60, Rules.obtener_tramo_intervalo_libre(0, 0, 7 * 60))
+	if clave_antes_medianoche != clave_despues_medianoche:
+		errores.append("La clave de ocio debe mantenerse al cruzar medianoche dentro del mismo intervalo.")
+	var clave_semana_siguiente := Rules.obtener_clave_intervalo_libre(45, 23 * 60, 8 * 60, Rules.obtener_tramo_intervalo_libre(4, 23 * 60, 8 * 60))
+	if clave_antes_medianoche == clave_semana_siguiente:
+		errores.append("Dos semanas distintas no deben compartir la clave de una decisión autónoma.")
+	if not Rules.obtener_clave_intervalo_libre(40, 600, 0, 100).is_empty():
+		errores.append("Sin próximo compromiso no debe crearse una clave persistente de intervalo.")
 	var cruce_dia := Rules.obtener_tramo_intervalo_libre(4, 23 * 60, 8 * 60)
 	if cruce_dia != 100 + 7 * 60:
 		errores.append("Un intervalo libre que cruza el cambio de día debe conservar la clave del compromiso del día siguiente.")
