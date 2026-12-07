@@ -91,6 +91,8 @@ func _es_mapa_zona_fija() -> bool:
 func _process(delta: float) -> void:
 	if not visible:
 		return
+	if _tipo_zona == "reino_torres" and not _arrastrando_mapa:
+		_actualizar_edificio_hover(get_local_mouse_position())
 	if _es_mapa_zona_fija():
 		var velocidad_pan := 520.0 / _zoom_mapa_fijo
 		var direccion := Vector2.ZERO
@@ -219,6 +221,7 @@ func _gui_input(event: InputEvent) -> void:
 
 
 func _actualizar_edificio_hover(posicion: Vector2) -> void:
+	var posicion_anterior := _posicion_mouse_hover
 	_posicion_mouse_hover = posicion
 	var nuevo_id := ""
 	var mapa_rect := Rect2(Vector2.ZERO, size)
@@ -232,10 +235,8 @@ func _actualizar_edificio_hover(posicion: Vector2) -> void:
 			var punto_mundo := limites.position + proporcion * limites.size
 			if _zona_fija.has_method("obtener_id_edificio_mapa_en_posicion"):
 				nuevo_id = str(_zona_fija.call("obtener_id_edificio_mapa_en_posicion", punto_mundo))
-	if nuevo_id != _edificio_hover_id:
+	if nuevo_id != _edificio_hover_id or posicion.distance_squared_to(posicion_anterior) > 0.25:
 		_edificio_hover_id = nuevo_id
-		queue_redraw()
-	else:
 		queue_redraw()
 
 
@@ -428,7 +429,13 @@ func _dibujar_terreno_tilemaps(mapa_rect: Rect2, limites: Rect2) -> void:
 				centro_mapa - tamano_destino * 0.5 + origen_textura * escala_mapa,
 				tamano_destino
 			)
-			draw_texture_rect_region(textura, _ajustar_rect_pixel_art(rect_destino), region)
+			# El redondeo individual de cada celda dejaba huecos de 1 px en
+			# escalas fraccionarias. Un solapamiento subpíxel cubre esas juntas.
+			draw_texture_rect_region(textura, _expandir_rect_terreno(rect_destino), region)
+
+
+func _expandir_rect_terreno(rect: Rect2) -> Rect2:
+	return rect.grow(0.5)
 
 
 func _obtener_datos_textura_celda(capa: TileMapLayer, celda: Vector2i) -> Dictionary:
