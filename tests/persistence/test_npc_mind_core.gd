@@ -237,6 +237,62 @@ func _run() -> void:
 	if str(decision_necesidad_urgente.get("actividad", "")) != "descanso_critico":
 		errores.append("La personalidad desplazó una necesidad de descanso crítica.")
 
+	# La cantidad de etiquetas de necesidad no debe inflar una actividad:
+	# varias necesidades con la misma presión producen una media ponderada.
+	mind.registrar_personaje("necesidades_equilibradas", {
+		"necesidades": {"curiosidad": 40.0, "diversion": 40.0}
+	})
+	var necesidad_unica := mind.evaluar_actividad("necesidades_equilibradas", {
+		"id": "necesidad_unica",
+		"necesidades": {"curiosidad": 1.0}
+	})
+	var necesidades_combinadas := mind.evaluar_actividad("necesidades_equilibradas", {
+		"id": "necesidades_combinadas",
+		"necesidades": {"curiosidad": 1.0, "diversion": 1.0}
+	})
+	if not is_equal_approx(
+		float(necesidad_unica.get("componentes", {}).get("necesidades", 0.0)),
+		float(necesidades_combinadas.get("componentes", {}).get("necesidades", 0.0))
+	):
+		errores.append("Añadir etiquetas de necesidades equivalentes infló artificialmente la actividad.")
+
+	# La urgencia debe crecer más deprisa en el tramo crítico para que una
+	# necesidad al 95% no compita en igualdad con una al 70%.
+	mind.registrar_personaje("necesidad_moderada", {"necesidades": {"descanso": 70.0}})
+	mind.registrar_personaje("necesidad_critica", {"necesidades": {"descanso": 95.0}})
+	var puntuacion_moderada := mind.evaluar_actividad("necesidad_moderada", {
+		"id": "descansar",
+		"necesidades": {"descanso": 1.0}
+	})
+	var puntuacion_critica := mind.evaluar_actividad("necesidad_critica", {
+		"id": "descansar",
+		"necesidades": {"descanso": 1.0}
+	})
+	if float(puntuacion_critica.get("componentes", {}).get("necesidades", 0.0)) <= float(puntuacion_moderada.get("componentes", {}).get("necesidades", 0.0)):
+		errores.append("La presión crítica no recibió más prioridad que una necesidad moderada.")
+
+	# Prudencia y agresividad modifican la tolerancia al riesgo sin anularla.
+	mind.registrar_personaje("perfil_prudente", {
+		"rasgos": {"prudencia": 0.95, "agresividad": 0.1}
+	})
+	mind.registrar_personaje("perfil_impulsivo", {
+		"rasgos": {"prudencia": 0.1, "agresividad": 0.95}
+	})
+	var riesgo_prudente := mind.evaluar_actividad("perfil_prudente", {
+		"id": "explorar_riesgoso",
+		"riesgo": 60.0
+	})
+	var riesgo_impulsivo := mind.evaluar_actividad("perfil_impulsivo", {
+		"id": "explorar_riesgoso",
+		"riesgo": 60.0
+	})
+	var penalizacion_prudente := float(riesgo_prudente.get("componentes", {}).get("riesgo", 0.0))
+	var penalizacion_impulsiva := float(riesgo_impulsivo.get("componentes", {}).get("riesgo", 0.0))
+	if penalizacion_prudente >= penalizacion_impulsiva:
+		errores.append("La prudencia no aumentó la cautela ante una actividad arriesgada.")
+	if penalizacion_impulsiva >= 0.0:
+		errores.append("Un perfil impulsivo no debe ignorar por completo el riesgo.")
+
 	# La capa de agenda debe transferir todos los rasgos disponibles, pero no
 	# completar con valores inventados los que el perfil canónico no contiene.
 	var rasgos_transferidos := ScheduleScript.obtener_rasgos_personalidad({
@@ -446,6 +502,19 @@ func _run() -> void:
 	})
 	if float(actividad_objetivo.get("componentes", {}).get("objetivos", 0.0)) <= 0.0:
 		errores.append("Un objetivo activo no influyó en la evaluación de una actividad relacionada.")
+
+	mind.registrar_personaje("objetivo_etiquetado")
+	mind.establecer_objetivo("objetivo_etiquetado", {
+		"id": "objetivo_vida",
+		"prioridad": 0.7,
+		"etiquetas": [" TRABAJO "]
+	})
+	var actividad_etiquetada := mind.evaluar_actividad("objetivo_etiquetado", {
+		"id": "tarea_del_taller",
+		"etiquetas": ["Trabajo"]
+	})
+	if float(actividad_etiquetada.get("componentes", {}).get("objetivos", 0.0)) <= 0.0:
+		errores.append("Las etiquetas de objetivos no coincidieron al variar mayúsculas o espacios.")
 
 	if mind.obtener_objetivos_activos("ivo").size() != 1:
 		errores.append("El objetivo activo no se conservó.")
