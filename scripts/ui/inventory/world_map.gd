@@ -18,7 +18,6 @@ var _texturas: Dictionary = {}
 var _zoom: float = 1.0
 var _tipo_zona: String = "mundo_abierto"
 var _zona_fija: Node2D = null
-var _poligonos_fijos: Array[Polygon2D] = []
 var _limites_mapa_fijo := Rect2()
 var _tiempo_marcadores := 0.0
 var _centro_mapa_fijo := Vector2.ZERO
@@ -65,14 +64,10 @@ func configurar_zona(jugador: Node2D, contexto: WorldContext, tipo_zona: String,
 	_world_context = contexto
 	_tipo_zona = tipo_zona
 	_zona_fija = zona as Node2D
-	_poligonos_fijos.clear()
 	_limites_mapa_fijo = Rect2()
 	if _world_context != null:
 		_tile_size = maxi(_world_context.get_tile_size(), 1)
 	if _tipo_zona == "reino_torres" and is_instance_valid(_zona_fija):
-		for nodo in _zona_fija.find_children("*", "Polygon2D", true, false):
-			if nodo is Polygon2D:
-				_poligonos_fijos.append(nodo as Polygon2D)
 		_limites_mapa_fijo = Rect2(-1200.0, -700.0, 2400.0, 1400.0)
 		_actualizar_limites_mapa_contenido()
 	elif _tipo_zona == "reino:froslia":
@@ -333,27 +328,10 @@ func _dibujar_mapa_zona_fija(mapa_rect: Rect2) -> void:
 	if limites.size.x <= 0.0 or limites.size.y <= 0.0:
 		return
 
-	if _tipo_zona == "expedicion:bosque":
-		_dibujar_mapa_bosque(mapa_rect, limites)
-	else:
-		_dibujar_terreno_tilemaps(mapa_rect, limites)
-		for poligono in _poligonos_fijos:
-			if not is_instance_valid(poligono) or poligono.polygon.size() < 3:
-				continue
-			var puntos: PackedVector2Array = PackedVector2Array()
-			for punto in poligono.polygon:
-				var punto_global := poligono.to_global(punto)
-				var punto_local := _zona_fija.to_local(punto_global)
-				puntos.append(_punto_a_mapa(punto_local, mapa_rect, limites))
-			var color := poligono.color
-			if color.a > 0.05:
-				draw_colored_polygon(puntos, color)
-			if puntos.size() >= 3:
-				var contorno := PackedVector2Array(puntos)
-				contorno.append(puntos[0])
-				draw_polyline(contorno, Color("#302316", 0.45), 1.0, true)
-
-		_dibujar_sprites_mapa(mapa_rect, limites)
+	# Torres, Froslia y el bosque de expedición comparten el mismo camino
+	# de render: reutilizar las celdas y atlas de sus TileMap/TileMapDual.
+	_dibujar_terreno_tilemaps(mapa_rect, limites)
+	_dibujar_sprites_mapa(mapa_rect, limites)
 
 	var posicion := limites.get_center()
 	if is_instance_valid(_player) and is_instance_valid(_zona_fija):
@@ -652,37 +630,6 @@ func _actualizar_limites_mapa_contenido() -> bool:
 		return false
 	_limites_mapa_fijo = limites
 	return true
-
-
-func _dibujar_mapa_bosque(mapa_rect: Rect2, limites: Rect2) -> void:
-	# La expedición tiene un mapa fijo de 160 x 64 celdas de 32 px.
-	# Se representa su anillo boscoso y los senderos definidos por ForestMap.
-	draw_rect(mapa_rect, Color("#64734a"), true)
-	var ancho_bosque := limites.size.x * 5.0 / 160.0
-	var alto_bosque := limites.size.y * 5.0 / 64.0
-	draw_rect(Rect2(mapa_rect.position, Vector2(mapa_rect.size.x, mapa_rect.size.y * alto_bosque / limites.size.y)), Color("#29472d"), true)
-	draw_rect(Rect2(mapa_rect.position + Vector2(0.0, mapa_rect.size.y - mapa_rect.size.y * alto_bosque / limites.size.y), Vector2(mapa_rect.size.x, mapa_rect.size.y * alto_bosque / limites.size.y)), Color("#29472d"), true)
-	draw_rect(Rect2(mapa_rect.position, Vector2(mapa_rect.size.x * ancho_bosque / limites.size.x, mapa_rect.size.y)), Color("#29472d"), true)
-	draw_rect(Rect2(mapa_rect.position + Vector2(mapa_rect.size.x - mapa_rect.size.x * ancho_bosque / limites.size.x, 0.0), Vector2(mapa_rect.size.x * ancho_bosque / limites.size.x, mapa_rect.size.y)), Color("#29472d"), true)
-
-	var sendero := PackedVector2Array()
-	var puntos_mundo := [
-		Vector2(560, 120), Vector2(820, 120), Vector2(1080, 120),
-		Vector2(1360, 40), Vector2(1600, -80), Vector2(1800, -160),
-		Vector2(2080, -80), Vector2(2380, 20), Vector2(2680, 120),
-		Vector2(3100, 120), Vector2(3600, 120), Vector2(4040, 120),
-		Vector2(4480, 120)
-	]
-	for punto in puntos_mundo:
-		sendero.append(_punto_a_mapa(punto, mapa_rect, limites))
-	draw_polyline(sendero, Color("#9b7950"), 4.0, true)
-	draw_polyline(sendero, Color("#c2a477"), 1.2, true)
-	var desvio := PackedVector2Array([
-		_punto_a_mapa(Vector2(1800, -160), mapa_rect, limites),
-		_punto_a_mapa(Vector2(1880, -300), mapa_rect, limites),
-		_punto_a_mapa(Vector2(1980, -560), mapa_rect, limites)
-	])
-	draw_polyline(desvio, Color("#9b7950"), 2.0, true)
 
 
 func _obtener_limites_vista(mapa_rect: Rect2) -> Rect2:
