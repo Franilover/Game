@@ -227,7 +227,7 @@ func _ready() -> void:
 	mapa.set("_zona_fija", zona_hover)
 	var rect_mapa_hover := Rect2(Vector2.ZERO, mapa.size)
 	var limites_hover := Rect2(0, 0, 1000, 500)
-	var centro_fachada := mapa.call("_punto_a_mapa", Vector2(500, 250), rect_mapa_hover, limites_hover) as Vector2
+	var centro_fachada: Vector2 = mapa.call("_punto_a_mapa", Vector2(500, 250), rect_mapa_hover, limites_hover)
 	var id_hover_visual: String = mapa.call(
 		"_obtener_edificio_mapa_bajo_cursor",
 		centro_fachada,
