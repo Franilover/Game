@@ -142,7 +142,10 @@ func _ready() -> void:
 	_item_knowledge_resolver = DIALOGUE_ITEM_KNOWLEDGE_RESOLVER_SCRIPT.new() as DialogueItemKnowledgeResolver
 	_item_interaction_service = DIALOGUE_ITEM_INTERACTION_SERVICE_SCRIPT.new() as DialogueItemInteractionService
 	_research_memory_store = DIALOGUE_RESEARCH_MEMORY_STORE_SCRIPT.new() as DialogueResearchMemoryStore
-	_mission_memory_service = DIALOGUE_MISSION_MEMORY_SERVICE_SCRIPT.new() as DialogueMissionMemoryService
+	if _mission_memory_service == null:
+		_mission_memory_service = DIALOGUE_MISSION_MEMORY_SERVICE_SCRIPT.new() as DialogueMissionMemoryService
+	if mission_manager != null and relationship_system != null:
+		_mission_memory_service.configurar(mission_manager, relationship_system)
 
 func _crear_estilo_fondo(
 	textura: Texture2D,
