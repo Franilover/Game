@@ -61,6 +61,7 @@ func _run() -> void:
 	var limite_puerta := get_tree().create_timer(10.0)
 	while _reconstrucciones < 2 and limite_puerta.time_left > 0.0:
 		await get_tree().process_frame
+	print("NPCNavigationSystemIntegration DEBUG puerta: reconstrucciones=", _reconstrucciones, " lista=", navegacion.esta_lista(), " firma_actual=", navegacion._obtener_firma_colisiones(zona) == navegacion._firma_colisiones)
 	if _reconstrucciones < 2 or not navegacion.esta_lista():
 		errores.append("Añadir una colisión de puerta debe reconstruir la malla y habilitar una nueva navegación.")
 
@@ -76,6 +77,7 @@ func _run() -> void:
 	var limite_apertura := get_tree().create_timer(10.0)
 	while _reconstrucciones < 3 and limite_apertura.time_left > 0.0:
 		await get_tree().process_frame
+	print("NPCNavigationSystemIntegration DEBUG apertura: reconstrucciones=", _reconstrucciones, " lista=", navegacion.esta_lista(), " firma_actual=", navegacion._obtener_firma_colisiones(zona) == navegacion._firma_colisiones)
 	if _reconstrucciones < 3 or not navegacion.esta_lista():
 		errores.append("Abrir la puerta debe detectar el cambio de colisión y reconstruir la malla.")
 			
