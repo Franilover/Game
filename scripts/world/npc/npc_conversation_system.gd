@@ -612,7 +612,11 @@ func actualizar(
 ) -> void:
 	_tiempo_sistema += maxf(delta, 0.0)
 	if not is_instance_valid(_zone_manager):
+		# Si el gestor de zona desaparece durante una conversación (cambio de
+		# escena, reconstrucción o retirada del reino), liberar también a sus
+		# participantes. Ocultar las burbujas no elimina sus marcas de bloqueo.
 		_cancelar_acercamiento()
+		_finalizar_conversacion()
 		_cancelar_recuerdo_ambiental()
 		_ocultar_burbujas()
 		return
