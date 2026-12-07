@@ -400,6 +400,37 @@ static func obtener_satisfaccion_necesidades(necesidades: Dictionary) -> Diction
 
 ## Sólo reconsidera ocio cuando una necesidad ya es urgente y la actividad
 ## actual apenas contribuye a aliviarla. Evita cambios por pequeñas oscilaciones.
+## Evalúa el resultado de una actividad usando todas las necesidades que
+## pretendía atender, no sólo la de mayor peso.
+static func calcular_resultado_experiencia_actividad(
+	necesidades_inicio: Dictionary,
+	necesidades_finales: Dictionary,
+	ponderaciones: Dictionary,
+	escala: float = 25.0
+) -> float:
+	if escala <= 0.0:
+		return 0.0
+	var suma_ponderada := 0.0
+	var peso_total := 0.0
+	for clave_variant in ponderaciones:
+		var clave := str(clave_variant).strip_edges().to_lower()
+		if not ["descanso", "socializacion", "diversion", "seguridad", "curiosidad", "autonomia"].has(clave):
+			continue
+		if not necesidades_inicio.has(clave) or not necesidades_finales.has(clave):
+			continue
+		var peso := clampf(float(ponderaciones[clave_variant]), 0.0, 1.0)
+		if peso <= 0.0:
+			continue
+		var mejora := clampf(
+			(float(necesidades_inicio[clave]) - float(necesidades_finales[clave])) / escala,
+			-1.0,
+			1.0
+		)
+		suma_ponderada += mejora * peso
+		peso_total += peso
+	return clampf(suma_ponderada / peso_total, -1.0, 1.0) if peso_total > 0.0 else 0.0
+
+
 ## Reutiliza la decisión guardada salvo que haya cambiado el tramo o exista
 ## una reconsideración explícita por necesidades urgentes.
 static func debe_reutilizar_decision_ocio(
