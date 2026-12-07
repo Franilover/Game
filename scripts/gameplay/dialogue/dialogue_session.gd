@@ -8,7 +8,7 @@ enum Estado {
 	PAUSADA
 }
 
-var _estado: Estado = Estado.CERRADA
+var _estado: int = Estado.CERRADA
 var _fuente_ref: WeakRef = null
 
 var personaje_id: String = ""
@@ -50,7 +50,7 @@ func esta_pausada() -> bool:
 	return _estado == Estado.PAUSADA
 
 
-func obtener_estado() -> Estado:
+func obtener_estado() -> int:
 	return _estado
 
 
