@@ -216,6 +216,12 @@ func _run() -> void:
 		errores.append("La vigilancia marca como atascado a un NPC que sí avanzó.")
 	if NPCScheduleScript.ruta_sin_progreso(Vector2(10.0, 10.0), Vector2(10.0, 10.0), 3000, 1000):
 		errores.append("La vigilancia interrumpe una ruta antes del tiempo de tolerancia.")
+	if NPCScheduleScript.reintentos_ruta_agotados(4):
+		errores.append("La ruta no debe agotarse antes de completar los intentos de recuperación.")
+	if not NPCScheduleScript.reintentos_ruta_agotados(5):
+		errores.append("Una ruta imposible debe dejar de reintentarse tras cinco intentos por rutina.")
+	if not NPCScheduleScript.reintentos_ruta_agotados(20):
+		errores.append("El límite de reintentos debe mantenerse estable aunque se acumulen fallos.")
 	var espera_1 := NPCScheduleScript.obtener_espera_reintento_ruta_ms(1, "elian")
 	var espera_2 := NPCScheduleScript.obtener_espera_reintento_ruta_ms(2, "elian")
 	var espera_3 := NPCScheduleScript.obtener_espera_reintento_ruta_ms(3, "elian")
