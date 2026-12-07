@@ -1592,6 +1592,29 @@ func _resolver_destino_rutina_local_actual(
 	return destino
 
 
+## Las comidas sólo usan sillas/asientos que formen parte de un comedor real.
+## Se calcula al elegir puesto (no por frame) y se reutiliza el mobiliario existente.
+static func _es_actividad_comida(actividad: String) -> bool:
+	var texto := actividad.strip_edges().to_lower()
+	return texto == "comer" or texto.begins_with("comer_") or texto in ["almorzar", "cenar", "desayunar"]
+
+
+static func _obtener_asientos_junto_a_mesa(contenedor: Node) -> Array[Sprite2D]:
+	var resultado: Array[Sprite2D] = []
+	if not is_instance_valid(contenedor):
+		return resultado
+	var mesas := _obtener_muebles_por_tokens(contenedor, ["mesa"])
+	if mesas.is_empty():
+		return resultado
+	var asientos := _obtener_muebles_por_tokens(contenedor, ["silla", "asiento"])
+	for asiento in asientos:
+		for mesa in mesas:
+			if asiento.position.distance_to(mesa.position) <= 112.0:
+				resultado.append(asiento)
+				break
+	return resultado
+
+
 ## Devuelve los sprites de mobiliario cuyo nombre coincide con los tokens dados.
 ## Prioriza el orden de los tokens y conserva el orden de hijos dentro de cada tipo.
 static func _obtener_muebles_por_tokens(contenedor: Node, tokens: Array) -> Array[Sprite2D]:
@@ -2203,7 +2226,17 @@ func _actualizar_rutina_interior(npc: Creature, edificio_id: String, minutos: in
 	var actividad_mueble := "dormir" if postura == "dormir" else ("sentarse" if postura == "sentado" else actividad)
 	var preferencias: Array[String] = NPC_SCHEDULE_RULES.obtener_preferencias_mueble_hogar(actividad_mueble) if es_ubicacion_hogar(edificio_id) else obtener_preferencias_mueble_actividad(actividad_mueble)
 	if not preferencias.is_empty():
-		for mueble in _obtener_muebles_por_tokens(npc.get_parent(), preferencias):
+		var muebles_candidatos: Array[Sprite2D] = []
+		if _es_actividad_comida(actividad):
+			muebles_candidatos = _obtener_asientos_junto_a_mesa(npc.get_parent())
+			if muebles_candidatos.is_empty():
+				# No convertir una comida en una pausa sentada en cualquier rincón:
+				# esperar a que exista un conjunto mesa/asiento válido.
+				npc.set_meta("rutina_paseo_interior_siguiente", posmod(minutos + 3, 1440))
+				return
+		else:
+			muebles_candidatos = _obtener_muebles_por_tokens(npc.get_parent(), preferencias)
+		for mueble in muebles_candidatos:
 			if not is_instance_valid(mueble.texture):
 				continue
 			var nombre_mueble := mueble.name.strip_edges().to_lower()
