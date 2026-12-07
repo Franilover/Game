@@ -472,7 +472,9 @@ func registrar_recuerdo(personaje_id: String, recuerdo: Dictionary) -> void:
 		registro_actualizado["recuerdo_uid"] = uid if not uid.is_empty() else "%s:%d:%d" % [personaje_id, Time.get_ticks_usec(), indice_existente]
 		registro_actualizado["veces_conversado"] = veces
 		registro_actualizado["primer_momento"] = primera_vez
-		registro_actualizado["mencionado_en_dialogo"] = mencionado
+		# Una nueva conversación sobre el mismo tema vuelve a dejarlo disponible
+		# para retomarlo en un encuentro posterior.
+		registro_actualizado["mencionado_en_dialogo"] = false
 		registro_actualizado["importancia"] = maxf(importancia_anterior, float(nuevo_recuerdo.get("importancia", 1.0)))
 		lista[indice_existente] = registro_actualizado
 		nuevo_recuerdo = registro_actualizado.duplicate(true)
@@ -533,10 +535,16 @@ func obtener_recuerdo_pendiente_mencionar(personaje_id: String) -> Dictionary:
 		if tipo == "regalo":
 			if str(recuerdo.get("item_nombre", "")).strip_edges().is_empty():
 				continue
-		elif tipo == "evento_social" or tipo == "tema_conversacion":
+		elif tipo == "evento_social":
+			# Los acontecimientos con consecuencias conservan el umbral alto.
 			if float(recuerdo.get("importancia", 0.0)) < 3.0:
 				continue
-			if tipo == "tema_conversacion" and str(recuerdo.get("frase_jugador", "")).strip_edges().is_empty():
+		elif tipo == "tema_conversacion":
+			# Los temas cotidianos también forman parte de la continuidad.
+			# Solo se recuperan si existe un intercambio real que el NPC pueda retomar.
+			if float(recuerdo.get("importancia", 0.0)) <= 0.0:
+				continue
+			if str(recuerdo.get("frase_jugador", "")).strip_edges().is_empty():
 				continue
 		else:
 			continue
