@@ -807,10 +807,10 @@ func _actualizar_contenido_ficha_hover() -> void:
 	_ficha_hover_contenido.add_child(titulo)
 
 	if bool(info.get("es_vivienda", false)):
-		_agregar_seccion_retratos(_ficha_hover_contenido, "Residentes", info.get("residentes", []), "Sin residentes")
+		_agregar_seccion_retratos(_ficha_hover_contenido, "Residentes", info.get("residentes", []), "Sin residentes", "dentro")
 	else:
-		_agregar_seccion_retratos(_ficha_hover_contenido, "Trabaja aquí", info.get("trabajadores", []), "Sin personal")
-	_agregar_seccion_retratos(_ficha_hover_contenido, "Dentro:", info.get("dentro", []), "Nadie")
+		_agregar_seccion_retratos(_ficha_hover_contenido, "Trabaja aquí", info.get("trabajadores", []), "Sin personal", "trabajando")
+	_agregar_seccion_retratos(_ficha_hover_contenido, "Dentro:", info.get("dentro", []), "Nadie", "dentro")
 
 	_ficha_hover_contenido.queue_sort()
 	var alto := maxf(_ficha_hover.get_combined_minimum_size().y, 176.0)
@@ -823,7 +823,8 @@ func _agregar_seccion_retratos(
 	contenedor: VBoxContainer,
 	etiqueta: String,
 	personajes_variant: Variant,
-	texto_vacio: String
+	texto_vacio: String,
+	clave_presencia: String
 ) -> void:
 	var titulo := Label.new()
 	titulo.text = etiqueta
@@ -850,7 +851,7 @@ func _agregar_seccion_retratos(
 			var textura := _obtener_textura_retrato_head(npc)
 			if textura == null:
 				continue
-			fila.add_child(_crear_boton_retrato(textura, bool(personaje.get("dentro", false)), str(personaje.get("nombre", ""))))
+			fila.add_child(_crear_boton_retrato(textura, bool(personaje.get(clave_presencia, false)), str(personaje.get("nombre", ""))))
 		if fila.get_child_count() == 0:
 			var sin_retrato := Label.new()
 			sin_retrato.text = "Sin retratos disponibles"

@@ -547,6 +547,7 @@ func obtener_info_edificio_mapa(entrada_id: String) -> Dictionary:
 			"nombre": nombre,
 			"npc": npc,
 			"dentro": esta_dentro,
+			"trabajando": _npc_esta_trabajando_en_edificio(npc, entrada_id),
 		}
 		var hogar := str(datos.get("hogar_clave", "")).strip_edges().to_lower()
 		if es_vivienda and hogar == ubicacion:
@@ -576,6 +577,25 @@ func obtener_info_edificio_mapa(entrada_id: String) -> Dictionary:
 		"trabajadores": trabajadores,
 		"dentro": dentro,
 	}
+
+
+func _npc_esta_trabajando_en_edificio(npc: Creature, entrada_id: String) -> bool:
+	if not is_instance_valid(npc):
+		return false
+	if not bool(npc.get_meta("rutina_en_edificio", false)):
+		return false
+	if str(npc.get_meta("rutina_edificio_id", "")) != entrada_id:
+		return false
+	if bool(npc.get_meta("dialogo_rutina_pausada", false)) or bool(npc.get_meta("_conversacion_ambiental_activa", false)):
+		return false
+	if bool(npc.get_meta("rutina_puesto_interior_en_uso", false)):
+		return true
+	var datos_npc: Dictionary = npc.datos if npc.datos is Dictionary else {}
+	var actividad := str(npc.get_meta("actividad_actual", datos_npc.get("actividad_actual", ""))).strip_edges().to_lower()
+	for token in ["trabaj", "hornear", "cocin", "prepar", "forj", "herramient", "atender", "repar", "vigilar", "investig", "estudi", "leer", "cuidar", "limpiar", "ordenar", "revisar", "organizar", "comerci"]:
+		if actividad.contains(token):
+			return true
+	return false
 
 
 func _crear_objetivos_entrada() -> void:
