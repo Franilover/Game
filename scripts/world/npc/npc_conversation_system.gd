@@ -622,7 +622,13 @@ func actualizar(
 		_finalizar_conversacion()
 		return
 	if not is_instance_valid(_world_atmosphere):
+		# Sin reloj de mundo no pueden avanzar las iniciativas ni los encuentros.
+		# Liberamos sus participantes antes de salir para evitar bloqueos al
+		# reconstruir o retirar el contexto de la zona.
+		_cancelar_acercamiento()
+		_finalizar_conversacion()
 		_cancelar_recuerdo_ambiental()
+		_ocultar_burbujas()
 		return
 	if (
 		not _conversacion_activa.is_empty()
