@@ -495,6 +495,12 @@ func _comprobar_mirada_dialogo(
 		errores.append("Abrir una conversación debe pausar la rutina del NPC.")
 	if not NPCScheduleScript.actividad_social_bloqueada(npc):
 		errores.append("Una conversación con el jugador debe pausar también el reloj de una actividad social.")
+	npc.set_meta("rutina_ubicacion", "plaza")
+	npc.set_meta("rutina_paseo_exterior_siguiente", 720)
+	npc.remove_meta("rutina_paseo_exterior_activo")
+	agenda._actualizar_paseo_ambiental_exterior(npc, 720)
+	if bool(npc.get_meta("rutina_paseo_exterior_activo", false)):
+		errores.append("Un diálogo abierto no debe iniciar un paseo ambiental en paralelo.")
 	var firma_rutina_previa := str(npc.get_meta("rutina_firma", ""))
 	npc.set_meta("rutina_firma", "rutina_congelada_por_dialogo")
 	agenda._aplicar_rutina(npc, 0, 12 * 60)
