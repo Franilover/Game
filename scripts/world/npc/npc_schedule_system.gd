@@ -3080,8 +3080,7 @@ func _filtrar_opciones_por_tiempo_disponible(
 ## desde la posición actual cuando la malla de navegación ya está preparada.
 func _filtrar_opciones_ocio_alcanzables(npc: Creature, opciones: Array) -> Array:
 	var validas := filtrar_opciones_ocio_validas(opciones)
-	if not _navegacion_lista() or not is_instance_valid(_zona):
-		return validas
+	var navegacion_lista := _navegacion_lista() and is_instance_valid(_zona)
 	var alcanzables: Array = []
 	for opcion_variant in validas:
 		var opcion: Dictionary = opcion_variant
@@ -3091,18 +3090,17 @@ func _filtrar_opciones_ocio_alcanzables(npc: Creature, opciones: Array) -> Array
 		# o aceptar un punto interior bloqueado por la fachada.
 		var destino_local := obtener_destino_local_ubicacion(ubicacion)
 		var destino_global := _zona.to_global(destino_local)
-		var ruta := PackedVector2Array()
-		if npc.global_position.distance_to(destino_global) > DISTANCIA_LLEGADA:
-			if _navegacion_lista():
-				ruta = _crear_ruta(npc.global_position, destino_global)
+		var distancia_ruta := npc.global_position.distance_to(destino_global)
+		var minutos_viaje := 0
+		if distancia_ruta > DISTANCIA_LLEGADA:
+			if navegacion_lista:
+				var ruta := _crear_ruta(npc.global_position, destino_global)
 				if ruta.is_empty():
 					continue
-			var distancia_ruta := _medir_distancia_ruta(npc.global_position, ruta)
-			var minutos_viaje := _estimar_minutos_viaje_ocio(npc, distancia_ruta)
+				distancia_ruta = _medir_distancia_ruta(npc.global_position, ruta)
+			minutos_viaje = _estimar_minutos_viaje_ocio(npc, distancia_ruta)
 			if minutos_viaje < 0:
 				continue
-		else:
-			var minutos_viaje := 0
 		var opcion_con_viaje: Dictionary = opcion.duplicate(true)
 		opcion_con_viaje["minutos_viaje_estimados"] = minutos_viaje
 		alcanzables.append(opcion_con_viaje)
