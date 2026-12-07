@@ -98,6 +98,40 @@ func obtener_necesidades(personaje_id: String) -> Dictionary:
 	return {}
 
 
+## Persiste la última decisión autónoma del intervalo actual junto con sus anclajes.
+## Evita que cargar una partida vuelva a elegir y contabilizar otra actividad.
+func guardar_decision_rutina(personaje_id: String, clave_decision: String, decision: Dictionary) -> bool:
+	var id := personaje_id.strip_edges().to_lower()
+	var clave := clave_decision.strip_edges()
+	if id.is_empty() or clave.is_empty() or decision.is_empty():
+		return false
+	var estado := _obtener_estado_mutable(id)
+	var guardada := {"clave": clave, "estado": decision.duplicate(true)}
+	if estado.get("rutina_autonoma", {}) == guardada:
+		return true
+	estado["rutina_autonoma"] = guardada
+	_mentes[id] = estado
+	_guardar_mentes()
+	return true
+
+
+## Sólo devuelve una decisión si pertenece exactamente al intervalo solicitado.
+func obtener_decision_rutina(personaje_id: String, clave_decision: String) -> Dictionary:
+	var id := personaje_id.strip_edges().to_lower()
+	var clave := clave_decision.strip_edges()
+	if id.is_empty() or clave.is_empty():
+		return {}
+	var estado := obtener_estado(id)
+	var guardada_variant: Variant = estado.get("rutina_autonoma", {})
+	if not guardada_variant is Dictionary:
+		return {}
+	var guardada := guardada_variant as Dictionary
+	if str(guardada.get("clave", "")) != clave:
+		return {}
+	var decision_variant: Variant = guardada.get("estado", {})
+	return (decision_variant as Dictionary).duplicate(true) if decision_variant is Dictionary else {}
+
+
 func obtener_rasgos(personaje_id: String) -> Dictionary:
 	var estado := obtener_estado(personaje_id)
 	var rasgos_variant: Variant = estado.get("rasgos", {})
