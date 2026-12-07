@@ -1140,6 +1140,15 @@ func _finalizar_actividad_social(npc: Creature) -> void:
 func finalizar_acercamiento_social(npc: Creature) -> void:
 	if not is_instance_valid(npc):
 		return
+	if not npc.is_alive:
+		npc.remove_meta("acercamiento_social_activo")
+		npc.set_meta("rutina_en_transito", false)
+		npc.set_meta("rutina_firma", "")
+		var movimiento_muerto := npc.get_node_or_null("CreatureMovement") as CreatureMovement
+		if movimiento_muerto != null:
+			movimiento_muerto.reanudar_temporalmente()
+			movimiento_muerto.detener_por_rutina()
+		return
 	npc.remove_meta("acercamiento_social_activo")
 	# El diálogo ya reanudó el movimiento temporal. Detener primero la ruta
 	# de acercamiento evita que sobreviva si falta contexto para restaurar
