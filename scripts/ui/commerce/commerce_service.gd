@@ -91,7 +91,9 @@ static func ejecutar_venta(
 	if not _quitar_cantidad(inventario, indice, 1):
 		return {"ok": false, "error": "retiro_rechazado"}
 	if not bool(game_state.call("modificar_dinero", precio)):
-		inventario.call("agregar_objeto_desde_ui", actual)
+		var rollback := actual.duplicate(true)
+		rollback["cantidad"] = 1
+		inventario.call("agregar_objeto_desde_ui", rollback)
 		return {"ok": false, "error": "pago_rechazado"}
 	return {"ok": true, "item_id": item_id, "precio": precio}
 
