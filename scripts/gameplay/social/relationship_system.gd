@@ -464,7 +464,6 @@ func registrar_recuerdo(personaje_id: String, recuerdo: Dictionary) -> void:
 		var registro_actualizado := (lista[indice_existente] as Dictionary).duplicate(true)
 		var veces := maxi(1, int(registro_actualizado.get("veces_conversado", 1))) + 1
 		var uid := str(registro_actualizado.get("recuerdo_uid", ""))
-		var mencionado := bool(registro_actualizado.get("mencionado_en_dialogo", false))
 		var primera_vez := str(registro_actualizado.get("primer_momento", registro_actualizado.get("momento", "")))
 		var importancia_anterior := float(registro_actualizado.get("importancia", 1.0))
 		for campo in nuevo_recuerdo.keys():
