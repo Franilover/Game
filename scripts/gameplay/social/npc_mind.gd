@@ -621,6 +621,8 @@ func elegir_actividad(personaje_id: String, actividades: Array) -> Dictionary:
 	var mejor: Dictionary = {}
 	var mejor_puntuacion := -INF
 	var mejor_desempate := -1
+	# La identidad y el contador de decisiones resuelven empates sin depender
+	# del orden del catálogo y permiten alternar opciones realmente equivalentes.
 	var estado_previo := obtener_estado(id)
 	var numero_decision := int(estado_previo.get("decisiones_tomadas", 0))
 	for actividad_variant in actividades:
