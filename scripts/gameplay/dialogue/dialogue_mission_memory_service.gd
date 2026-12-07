@@ -65,7 +65,7 @@ func registrar_resultado(
 		"mision_objetivo_completado":
 			asunto = str(mision.get("asunto", "Completaste una parte importante del encargo «%s»." % nombre))
 			importancia = 3.7
-	var evento_id := "mision:%s:%s" % [mision_id, evento_limpio]
+	var evento_id := str(mision.get("evento_id", "mision:%s:%s" % [mision_id, evento_limpio])).strip_edges()
 	for recuerdo_variant in _obtener_recuerdos(relaciones, personaje_id):
 		if not recuerdo_variant is Dictionary:
 			continue
@@ -87,7 +87,7 @@ func registrar_resultado(
 			"asunto": asunto,
 			"mision_id": mision_id,
 			"mision_nombre": nombre,
-				"estado": evento_limpio,
+			"estado": evento_limpio,
 			"objetivo_id": str(mision.get("objetivo_id", "")),
 			"objetivo_nombre": str(mision.get("objetivo_nombre", "")),
 			"progreso": int(mision.get("progreso", 0)),
@@ -183,7 +183,8 @@ func _al_progreso_actualizado(
 		"objetivo_nombre": nombre_objetivo,
 		"progreso": progreso,
 		"requerido": cantidad_requerida,
-		"asunto": asunto
+		"asunto": asunto,
+		"evento_id": "mision:%s:objetivo:%s:%s" % [mision_id, objetivo_id, evento]
 	}, evento)
 
 
@@ -203,7 +204,8 @@ func _desconectar_senales(misiones: Object) -> void:
 		for callback in [
 			Callable(self, "_al_mision_aceptada"),
 			Callable(self, "_al_mision_rechazada"),
-			Callable(self, "_al_mision_completada")
+			Callable(self, "_al_mision_completada"),
+			Callable(self, "_al_progreso_actualizado")
 		]:
 			if senal.is_connected(callback):
 				senal.disconnect(callback)
