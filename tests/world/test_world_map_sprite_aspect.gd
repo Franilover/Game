@@ -264,6 +264,29 @@ func _ready() -> void:
 		push_error("WorldMapSpriteAspect: FAIL: la ficha no solicita la textura head del personaje.")
 		get_tree().quit(1)
 		return
+
+	# Un residente/trabajador que ya aparece en la primera fila no se repite
+	# en «Dentro», y las secciones sin retratos no deben crear controles.
+	var personaje_prueba: Dictionary = {"npc": npc_head_prueba, "nombre": "Bruna", "dentro": true, "trabajando": true}
+	var principales: Array[Dictionary] = mapa.call("_filtrar_personajes_retrato", [personaje_prueba])
+	var ids_principales: Dictionary = {npc_head_prueba.get_instance_id(): true}
+	var dentro_filtrado: Array[Dictionary] = mapa.call("_filtrar_personajes_retrato", [personaje_prueba], ids_principales)
+	if principales.size() != 1 or not dentro_filtrado.is_empty():
+		push_error("WorldMapSpriteAspect: FAIL: el mismo NPC aparece duplicado entre trabajadores/residentes y dentro.")
+		get_tree().quit(1)
+		return
+	var secciones_prueba := VBoxContainer.new()
+	mapa.call("_agregar_seccion_retratos", secciones_prueba, "Dentro:", dentro_filtrado, "dentro")
+	if secciones_prueba.get_child_count() != 0:
+		push_error("WorldMapSpriteAspect: FAIL: se creó una sección vacía de ocupantes.")
+		get_tree().quit(1)
+		return
+	mapa.call("_agregar_seccion_retratos", secciones_prueba, "Residentes", principales, "dentro")
+	if secciones_prueba.get_child_count() != 2:
+		push_error("WorldMapSpriteAspect: FAIL: una sección con retratos no creó título y fila.")
+		get_tree().quit(1)
+		return
+	secciones_prueba.free()
 	npc_head_prueba.free()
 	mapa.call("_al_salir_mapa")
 	if not str(mapa.get("_edificio_hover_id")).is_empty():
