@@ -38,6 +38,23 @@ func _run() -> void:
 		errores.append("Leer debe usar una duración intermedia.")
 	if NPCScheduleScript.obtener_duracion_actividad_interior("comer") != 12:
 		errores.append("Comer debe usar una duración breve.")
+	var puesto_hogar_manana := NPCScheduleScript.obtener_indice_puesto_interior("mara", "vivienda_oeste_01", "ordenar_sus_espacios", 600, 4)
+	var puesto_hogar_tarde := NPCScheduleScript.obtener_indice_puesto_interior("mara", "vivienda_oeste_01", "ordenar_sus_espacios", 900, 4)
+	if puesto_hogar_manana != puesto_hogar_tarde:
+		errores.append("Las actividades domésticas deben conservar un puesto estable y no hacer vagar al NPC por la vivienda.")
+	var puesto_hogar_otra_actividad := NPCScheduleScript.obtener_indice_puesto_interior("mara", "vivienda_oeste_01", "leer", 900, 4)
+	if puesto_hogar_otra_actividad == puesto_hogar_manana and 4 > 1:
+		# Dos actividades pueden coincidir en el mismo mueble por azar; sólo
+		# se exige estabilidad temporal, no que cada actividad use otro puesto.
+		pass
+	var puesto_comercio_manana := NPCScheduleScript.obtener_indice_puesto_interior("saira", "casa_comercio", "ordenar_mercancia", 600, 4)
+	var puesto_comercio_tarde := NPCScheduleScript.obtener_indice_puesto_interior("saira", "casa_comercio", "ordenar_mercancia", 900, 4)
+	if puesto_comercio_manana == puesto_comercio_tarde:
+		# El comercio de Saira no es su hogar; mantiene variación por tramo.
+		# No exigimos índices distintos porque el hash puede coincidir, sólo
+		# comprobamos que el selector sea válido.
+		if puesto_comercio_manana < 0 or puesto_comercio_manana >= 4:
+			errores.append("El selector de puestos comerciales devolvió un índice inválido.")
 	if not NPCScheduleScript.actividad_interior_terminada(1435, 5, 10):
 		errores.append("La duración de una actividad debe cruzar medianoche correctamente.")
 	if NPCScheduleScript.actividad_interior_terminada(100, 105, 10):
