@@ -171,6 +171,10 @@ jobs:
           if $run_all || grep -qE '^(scripts/world/world_data.gd|scripts/ui/(admin/admin_inventory|inventory/relationships)\.gd|tests/ui/test_omnisia_roster_ui_contract\.(gd|tscn))' <<<"$changed_files"; then
             run_scene "res://tests/ui/test_omnisia_roster_ui_contract.tscn"
           fi
+          if $run_all || grep -qE '^(scripts/ui/inventory/world_map\.gd$|tests/world/test_world_map_)' <<<"$changed_files"; then
+            run_scene "res://tests/world/test_world_map_npc_portraits.tscn"
+            run_scene "res://tests/world/test_world_map_sprite_aspect.tscn"
+          fi
           if $run_all || grep -qE '^(scenes/|scripts/ui/|tests/ui/|addons/TileMapDual/|project.godot)' <<<"$changed_files"; then
             run_scene "res://tests/ui/test_admin_inventory_scroll.tscn"
             run_scene "res://tests/ui/test_hotbar_selection_sync.tscn"
