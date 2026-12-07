@@ -28,6 +28,10 @@ func _ready() -> void:
 	):
 		errores.append("Debe guardar una consulta válida.")
 	contexto["rutina"]["ubicacion"] = "plaza"
+	if not store.tiene_consulta(game_state, "npc_bruna", "mineral_cobre"):
+		errores.append("Debe reconocer una consulta previamente registrada.")
+	if store.tiene_consulta(game_state, "npc_bruna", "objeto_inexistente"):
+		errores.append("No debe reconocer objetos que nunca se consultaron.")
 	var respuesta := store.obtener_respuesta_previa(game_state, "npc_bruna", "mineral_cobre")
 	if respuesta != "Es un mineral resistente.":
 		errores.append("Debe recuperar la respuesta previamente registrada.")
