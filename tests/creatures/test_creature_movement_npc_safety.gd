@@ -139,6 +139,18 @@ func _run() -> void:
 				errores.append("El seguidor más próximo no recibió prioridad tras bloquearse el líder.")
 			if rumbo_lider.length_squared() > 0.001:
 				errores.append("El líder bloqueado no cedió ante la prioridad temporal.")
+			# Si el beneficiario tampoco avanza durante su turno, se le aplica
+			# un cooldown para que el siguiente habitante pueda intentar pasar.
+			var ahora_prueba_ms := Time.get_ticks_msec()
+			npc_a.set_meta("rutina_puerta_solicitante_id", npc_c.get_instance_id())
+			npc_a.set_meta("rutina_puerta_solicitante_hasta_ms", ahora_prueba_ms - 1)
+			npc_a.set_meta("rutina_puerta_solicitante_posicion", npc_c.global_position)
+			npc_a.set_meta("rutina_puerta_solicitante_progreso_ms", int(npc_c.get_meta("rutina_ultimo_progreso_ms", 0)))
+			npc_a.set_meta("rutina_puerta_solicitante_destino", "panaderia")
+			if not movimiento_c._solicitar_prioridad_puerta(npc_b, npc_a):
+				errores.append("La fila no avanzó al siguiente NPC tras fallar el primer beneficiario.")
+			if int(npc_c.get_meta("rutina_puerta_fallo_hasta_ms", 0)) <= ahora_prueba_ms:
+				errores.append("El seguidor bloqueado no recibió cooldown para esa entrada.")
 			movimiento._limpiar_prioridad_puerta()
 			movimiento_b._limpiar_prioridad_puerta()
 			movimiento._limpiar_cesion_paso()
