@@ -91,7 +91,7 @@ func _es_mapa_zona_fija() -> bool:
 func _process(delta: float) -> void:
 	if not visible:
 		return
-	if _tipo_zona == "reino_torres" and not _arrastrando_mapa:
+	if _tipo_zona == "reino_torres":
 		_actualizar_edificio_hover(get_local_mouse_position())
 	if _es_mapa_zona_fija():
 		var velocidad_pan := 520.0 / _zoom_mapa_fijo
@@ -701,13 +701,17 @@ func _punto_a_mapa(punto: Vector2, mapa_rect: Rect2, limites: Rect2) -> Vector2:
 
 
 func _dibujar_ficha_edificio_hover() -> void:
-	if not is_instance_valid(_zona_fija) or not _zona_fija.has_method("obtener_info_edificio_mapa"):
+	if _edificio_hover_id.is_empty():
 		return
-	var info_variant: Variant = _zona_fija.call("obtener_info_edificio_mapa", _edificio_hover_id)
-	if not info_variant is Dictionary or (info_variant as Dictionary).is_empty():
-		return
-	var info: Dictionary = info_variant
-	var lineas: Array[String] = [str(info.get("nombre", "Edificio"))]
+	var info: Dictionary = {}
+	if is_instance_valid(_zona_fija) and _zona_fija.has_method("obtener_info_edificio_mapa"):
+		var info_variant: Variant = _zona_fija.call("obtener_info_edificio_mapa", _edificio_hover_id)
+		if info_variant is Dictionary:
+			info = info_variant
+	# El nombre del edificio debe aparecer aunque todavía no haya datos
+	# de ocupación disponibles; no ocultar por completo la ficha.
+	var nombre := str(info.get("nombre", _edificio_hover_id.replace("_", " ").capitalize()))
+	var lineas: Array[String] = [nombre]
 	if bool(info.get("es_vivienda", false)):
 		_agregar_linea_lista_mapa_o_vacio(lineas, "Residentes", info.get("residentes", []), "Sin residentes asignados")
 	else:
