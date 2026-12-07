@@ -269,7 +269,45 @@ func _evacuacionar_habitantes(hay_amenaza_interior: bool) -> void:
 				if is_instance_valid(criatura_evento) and criatura_evento.is_alive and criatura_evento.global_position.distance_to(npc.global_position) <= 220.0:
 					amenaza_cercana = true
 					break
-		_npc_schedule.call("iniciar_evacuacion_invasion", npc, refugios, amenaza_cercana)
+		var evacuacion_iniciada := bool(
+			_npc_schedule.call("iniciar_evacuacion_invasion", npc, refugios, amenaza_cercana)
+		)
+		if evacuacion_iniciada:
+			_registrar_recuerdo_evacuacion(npc)
+
+
+## Sólo los habitantes cuya rutina fue interrumpida por la amenaza guardan
+## una memoria personal. Los NPC lejanos no reciben recuerdos de algo que no vivieron.
+func _registrar_recuerdo_evacuacion(npc: Creature) -> void:
+	if not is_instance_valid(npc) or not is_instance_valid(_dialogue_system):
+		return
+	var relaciones := _dialogue_system.relationship_system
+	if not is_instance_valid(relaciones) or not relaciones.has_method("registrar_recuerdo"):
+		return
+	var personaje_id := npc.get_personaje_game_id().strip_edges()
+	if personaje_id.is_empty():
+		return
+	var evento_id := "%s:%d" % [_especie_actual.to_lower(), _inicio_minuto_mundo]
+	if str(npc.get_meta("invasion_recuerdo_id", "")) == evento_id:
+		return
+	var refugio := str(npc.get_meta("invasion_refugio_entrada_id", "")).strip_edges()
+	var descripcion := "Durante la incursión de %s tuve que refugiarme." % _especie_actual
+	if not refugio.is_empty():
+		descripcion += " Me resguardé en %s." % refugio.replace("_", " ")
+	npc.set_meta("invasion_recuerdo_id", evento_id)
+	relaciones.call("registrar_recuerdo", personaje_id, {
+		"tipo": "evento_social",
+		"evento": "invasion_refugio",
+		"evento_id": evento_id,
+		"importancia": 3.0,
+		"contexto": {
+			"asunto": descripcion,
+			"especie": _especie_actual,
+			"refugio": refugio,
+			"experiencia": "evacuacion"
+		},
+		"momento": Time.get_datetime_string_from_system(true)
+	})
 
 
 func _obtener_refugios_locales(reino: Node2D) -> Array[Dictionary]:
