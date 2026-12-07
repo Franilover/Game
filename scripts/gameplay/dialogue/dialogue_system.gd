@@ -1024,7 +1024,8 @@ func _seleccionar_dialogo(datos: Dictionary) -> Dictionary:
 		"personaje_id": personaje_id,
 		"relationship_system": relationship_system,
 		"mission_manager": mission_manager,
-		"contexto_temporal": contexto_temporal
+		"contexto_temporal": contexto_temporal,
+		"contexto_ciclo": contexto_temporal if relationship_system != null and relationship_system.has_method("obtener_contexto_temporal") else {}
 	}
 	if _variant_resolver == null:
 		_variant_resolver = DIALOGUE_VARIANT_RESOLVER.new()
