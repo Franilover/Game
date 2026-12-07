@@ -1008,7 +1008,7 @@ func _crear_dialogo_recuerdo_social(recuerdo: Dictionary) -> Dictionary:
 		var frase := ""
 		match evento:
 			"invasion_refugio":
-				frase = "Todavía recuerdo la incursión. " + detalle if not detalle.is_empty() else "Todavía recuerdo la incursión y el momento en que tuvimos que buscar refugio."
+				frase = "Todavía recuerdo la incursión y el momento en que tuvimos que buscar refugio."
 			"promesa_cumplida":
 				frase = "Cumpliste lo que me prometiste. No lo he olvidado."
 			"promesa_rota":
