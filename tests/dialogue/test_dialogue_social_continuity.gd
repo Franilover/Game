@@ -126,6 +126,12 @@ func _ready() -> void:
 	if not relaciones.obtener_recuerdo_pendiente_mision("npc_bruna", "mision_001").is_empty():
 		errores.append("Un avance ya mencionado no debe repetirse en el siguiente seguimiento.")
 
+	# El encuentro ambiental puede recuperar el siguiente hito de misión sin
+	# conocer previamente su ID, pero nunca consume recuerdos ajenos.
+	var recuerdo_ambiental := relaciones.obtener_recuerdo_pendiente_mision("npc_bruna")
+	if str(recuerdo_ambiental.get("mision_id", "")) != "mision_002":
+		errores.append("La reacción ambiental debe encontrar un hito de misión aún pendiente.")
+
 	if not errores.is_empty():
 		for error in errores:
 			push_error("DialogueSocialContinuity: FAIL: " + error)
