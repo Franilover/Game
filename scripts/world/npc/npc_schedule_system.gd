@@ -3228,6 +3228,15 @@ func _aplicar_variacion_tiempo_libre(
 		str(tiempo.get("mes", 0)),
 		str(tiempo.get("dia", dia_semana))
 	]
+	var dias_por_anio_habito := (
+		maxi(1, int(_world_atmosphere.dias_por_anio))
+		if is_instance_valid(_world_atmosphere)
+		else 365
+	)
+	var dia_habito_absoluto := (
+		int(tiempo.get("anio", 0)) * dias_por_anio_habito
+		+ maxi(int(tiempo.get("dia", dia_semana + 1)) - 1, 0)
+	)
 	var clave_decision := clave_dia + "|" + str(tramo)
 	var decision_guardada: Variant = npc.get_meta("npc_mind_rutina_decidida", {})
 	if NPC_SCHEDULE_RULES.debe_reutilizar_decision_ocio(
@@ -3372,7 +3381,7 @@ func _aplicar_variacion_tiempo_libre(
 				elif not necesidad_anterior.is_empty():
 					var presion_final := float(necesidades_actuales.get(necesidad_anterior, presion_inicial))
 					resultado = clampf((presion_inicial - presion_final) / 25.0, -1.0, 1.0)
-				mind.call("registrar_resultado_actividad", personaje_id, actividad_anterior, resultado, str(npc.get_meta("npc_mind_contexto_habito", "general")), clave_dia)
+				mind.call("registrar_resultado_actividad", personaje_id, actividad_anterior, resultado, str(npc.get_meta("npc_mind_contexto_habito", "general")), str(dia_habito_absoluto))
 			if (
 				not ubicacion_anterior.is_empty()
 				and experiencia_actividad_valida
