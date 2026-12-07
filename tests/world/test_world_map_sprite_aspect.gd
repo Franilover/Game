@@ -1,0 +1,36 @@
+extends Node
+
+const WorldMapScript = preload("res://scripts/ui/inventory/world_map.gd")
+
+
+func _ready() -> void:
+	var mapa := WorldMapScript.new()
+	var rect_horizontal: Rect2 = mapa.call("_rect_ajustado_a_proporcion", Vector2(50, 50), Vector2(20, 20), 2.0)
+	if not is_equal_approx(rect_horizontal.size.x / rect_horizontal.size.y, 2.0):
+		push_error("WorldMapSpriteAspect: FAIL: el sprite horizontal perdió su proporción.")
+		get_tree().quit(1)
+		return
+	if rect_horizontal.size != Vector2(20, 10):
+		push_error("WorldMapSpriteAspect: FAIL: el sprite horizontal no se ajustó dentro del espacio disponible.")
+		get_tree().quit(1)
+		return
+
+	var rect_vertical: Rect2 = mapa.call("_rect_ajustado_a_proporcion", Vector2(50, 50), Vector2(20, 20), 0.5)
+	if not is_equal_approx(rect_vertical.size.x / rect_vertical.size.y, 0.5):
+		push_error("WorldMapSpriteAspect: FAIL: el sprite vertical perdió su proporción.")
+		get_tree().quit(1)
+		return
+	if rect_vertical.size != Vector2(10, 20):
+		push_error("WorldMapSpriteAspect: FAIL: el sprite vertical no se ajustó dentro del espacio disponible.")
+		get_tree().quit(1)
+		return
+
+	var rect_invalido: Rect2 = mapa.call("_rect_ajustado_a_proporcion", Vector2.ZERO, Vector2.ZERO, 1.0)
+	if rect_invalido.size != Vector2.ZERO:
+		push_error("WorldMapSpriteAspect: FAIL: no se protegió el tamaño inválido.")
+		get_tree().quit(1)
+		return
+
+	print("WorldMapSpriteAspect: PASS horizontal=true vertical=true invalid_size=true")
+	mapa.free()
+	get_tree().quit(0)
