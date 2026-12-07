@@ -682,12 +682,11 @@ func _aplicar_perfil_autoritativo(personaje_id: String, perfil: Dictionary) -> v
 	var estado := _obtener_estado_mutable(personaje_id)
 	var rasgos: Dictionary = estado.get("rasgos", {}).duplicate(true)
 	var cambiado := false
-	for clave_variant in perfil_rasgos:
-		var clave := str(clave_variant).strip_edges().to_lower()
-		if not rasgos.has(clave):
-			continue
-		var valor := _normalizar_rasgo(perfil_rasgos[clave_variant])
-		if not is_equal_approx(float(rasgos[clave]), valor):
+	# El perfil canónico es la foto completa de los rasgos: si uno deja de
+	# venir en la fila, vuelve al valor neutral en vez de conservar un dato viejo.
+	for clave in RASGOS_NEUTRALES:
+		var valor := _normalizar_rasgo(perfil_rasgos.get(clave, RASGOS_NEUTRALES[clave]))
+		if not is_equal_approx(float(rasgos.get(clave, RASGOS_NEUTRALES[clave])), valor):
 			rasgos[clave] = valor
 			cambiado = true
 	if not cambiado:
