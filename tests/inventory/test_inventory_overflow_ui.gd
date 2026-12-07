@@ -17,6 +17,39 @@ func _run() -> void:
 	add_child(inventory)
 	await get_tree().process_frame
 
+	# La primera apertura debe esperar a que el SubViewport y sus contenedores
+	# terminen de resolver el layout antes de centrar la vista del personaje.
+	var player := Player.new()
+	var visual := Node2D.new()
+	visual.name = "Visual"
+	var sprite := Sprite2D.new()
+	var imagen := Image.create(32, 64, false, Image.FORMAT_RGBA8)
+	imagen.fill(Color.WHITE)
+	sprite.texture = ImageTexture.create_from_image(imagen)
+	sprite.position = Vector2(-2.0, -22.0)
+	visual.add_child(sprite)
+	player.add_child(visual)
+	inventory._player = player
+	inventory.abrir()
+	await get_tree().process_frame
+	await get_tree().process_frame
+	await get_tree().process_frame
+	var preview_viewport := inventory.get_node("Window/Margin/Column/Tabs/Inventario/InventoryContent/RightPanel/EquipmentArea/SkinPanel/SkinPreview/Viewport") as SubViewport
+	var preview_root := inventory.skin_preview_root
+	if preview_root.get_child_count() != 1:
+		push_error("InventoryOverflowUI: la primera apertura no creó la vista del personaje.")
+		get_tree().quit(1)
+		return
+	var preview_character := preview_root.get_child(0) as Node2D
+	var preview_sprite := preview_character.get_node("Sprite2D") as Sprite2D
+	var posicion_esperada := Vector2(preview_viewport.size) * 0.5 - preview_sprite.position * preview_character.scale.x
+	if preview_character.position.distance_to(posicion_esperada) > 0.5:
+		push_error("InventoryOverflowUI: la vista del personaje no quedó centrada en la primera apertura.")
+		get_tree().quit(1)
+		return
+	inventory.cerrar()
+	player.free()
+
 	var items: Array = []
 	for indice in range(30):
 		items.append({
