@@ -101,12 +101,19 @@ func _crear_interfaz() -> void:
 	var titulo_jugador := Label.new()
 	titulo_jugador.text = "INVENTARIO"
 	panel_jugador.add_child(titulo_jugador)
+	var scroll_jugador := ScrollContainer.new()
+	scroll_jugador.name = "ScrollJugador"
+	scroll_jugador.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	scroll_jugador.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	scroll_jugador.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	panel_jugador.add_child(scroll_jugador)
 	var rejilla_jugador := GridContainer.new()
 	rejilla_jugador.name = "GridJugador"
 	rejilla_jugador.columns = 6
+	rejilla_jugador.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	rejilla_jugador.add_theme_constant_override("h_separation", 3)
 	rejilla_jugador.add_theme_constant_override("v_separation", 3)
-	panel_jugador.add_child(rejilla_jugador)
+	scroll_jugador.add_child(rejilla_jugador)
 
 	var fondo_cofre := PanelContainer.new()
 	fondo_cofre.set_meta("ui_background_role", "button")
@@ -132,7 +139,7 @@ func _crear_interfaz() -> void:
 	rejilla_cofre.add_theme_constant_override("v_separation", 3)
 	panel_cofre.add_child(rejilla_cofre)
 
-	_crear_slots(rejilla_jugador, "jugador", 18, _slots_jugador)
+	_crear_slots(rejilla_jugador, "jugador", maxi(18, _obtener_items("jugador").size()), _slots_jugador)
 	_crear_slots(rejilla_cofre, "cofre", 32, _slots_cofre)
 
 	PIXEL_UI_THEME.apply(_panel)
