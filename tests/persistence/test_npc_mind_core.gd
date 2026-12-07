@@ -123,6 +123,52 @@ func _run() -> void:
 	if mind.obtener_fuerza_habito("perfil_actualizable", "leer", "ocio") <= 0.0:
 		errores.append("Actualizar la identidad borró el hábito aprendido.")
 
+	# Dos NPC con las mismas necesidades pueden preferir actividades distintas
+	# cuando sus rasgos canónicos difieren.
+	mind.registrar_personaje("perfil_independiente", {
+		"rasgos": {"independencia": 95.0, "sociabilidad": 10.0}
+	})
+	mind.registrar_personaje("perfil_social", {
+		"rasgos": {"independencia": 10.0, "sociabilidad": 95.0}
+	})
+	var actividad_independiente := {
+		"id": "actividad_independiente",
+		"necesidades": {"autonomia": 0.5},
+		"afinidad_rasgos": {"independencia": 0.95}
+	}
+	var actividad_social := {
+		"id": "actividad_social",
+		"necesidades": {"autonomia": 0.5},
+		"afinidad_rasgos": {"sociabilidad": 0.95}
+	}
+	var afinidad_independiente := mind.evaluar_actividad(
+		"perfil_independiente", actividad_independiente
+	)
+	var afinidad_social_para_independiente := mind.evaluar_actividad(
+		"perfil_independiente", actividad_social
+	)
+	var afinidad_social := mind.evaluar_actividad("perfil_social", actividad_social)
+	var afinidad_independiente_para_social := mind.evaluar_actividad(
+		"perfil_social", actividad_independiente
+	)
+	if float(afinidad_independiente.get("componentes", {}).get("personalidad", 0.0)) <= float(afinidad_social_para_independiente.get("componentes", {}).get("personalidad", 0.0)):
+		errores.append("La independencia alta no favoreció la actividad autónoma.")
+	if float(afinidad_social.get("componentes", {}).get("personalidad", 0.0)) <= float(afinidad_independiente_para_social.get("componentes", {}).get("personalidad", 0.0)):
+		errores.append("La sociabilidad alta no favoreció la actividad social.")
+
+	# La capa de agenda debe transferir todos los rasgos disponibles, pero no
+	# completar con valores inventados los que el perfil canónico no contiene.
+	var rasgos_transferidos := ScheduleScript.obtener_rasgos_personalidad({
+		"sociabilidad": 80.0,
+		"independencia": 90.0,
+		"disciplina": 75.0,
+		"rasgo_no_reconocido": 100.0
+	})
+	if not rasgos_transferidos.has("independencia") or not rasgos_transferidos.has("disciplina"):
+		errores.append("La agenda descartó independencia o disciplina al transferir la personalidad.")
+	if rasgos_transferidos.has("rasgo_no_reconocido") or rasgos_transferidos.has("curiosidad"):
+		errores.append("La agenda inventó o aceptó un rasgo no presente en el perfil.")
+
 	mind.avanzar_tiempo("ivo", 2.0)
 	var tras_tiempo := mind.obtener_necesidades("ivo")
 	if float(tras_tiempo.get("descanso", 0.0)) <= 15.0:
