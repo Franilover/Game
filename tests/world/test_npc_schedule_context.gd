@@ -22,6 +22,10 @@ class MindSocialStub extends Node:
 		objetivo_completado = true
 		exito = resultado
 
+class DialogueOpenStub extends Node:
+	func esta_abierto() -> bool:
+		return true
+
 
 class ZonaInteriorPrueba extends Node2D:
 	var _interior_activo := true
@@ -950,6 +954,28 @@ func _comprobar_cancelacion_acercamiento_sin_contexto(
 		errores.append("La cancelación conservó la firma de la rutina anterior.")
 	if not (conversaciones.get("_acercamiento_activo") as Dictionary).is_empty():
 		errores.append("El sistema de conversación no liberó su estado de acercamiento.")
+	conversaciones.queue_free()
+
+	# Si el NPC muere mientras su diálogo sigue abierto, el acercamiento
+	# debe liberarse inmediatamente y no esperar al cierre de la ventana.
+	var dialogo_abierto := DialogueOpenStub.new()
+	add_child(dialogo_abierto)
+	var jugador_prueba := Node2D.new()
+	add_child(jugador_prueba)
+	npc.is_alive = false
+	conversaciones.set("_acercamiento_activo", {
+		"npc": npc,
+		"personaje_id": "",
+		"dialogo_iniciado": true
+	})
+	conversaciones.call("_actualizar_acercamiento", 0.1, jugador_prueba, dialogo_abierto)
+	if not (conversaciones.get("_acercamiento_activo") as Dictionary).is_empty():
+		errores.append("La muerte de un NPC dejó bloqueado el acercamiento mientras el diálogo seguía abierto.")
+	if bool(npc.get_meta("acercamiento_social_activo", false)):
+		errores.append("La muerte de un NPC conservó la marca de acercamiento social.")
+	npc.is_alive = true
+	jugador_prueba.queue_free()
+	dialogo_abierto.queue_free()
 	conversaciones.queue_free()
 
 
