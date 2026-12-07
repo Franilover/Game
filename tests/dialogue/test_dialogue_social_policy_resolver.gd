@@ -23,7 +23,9 @@ func _ready() -> void:
 	if resolver.cumple_requisitos_tema(tema_mara, relacion, recuerdos, "mara"):
 		errores.append("Mara debe reservar su pasado hasta alcanzar 35 de confianza.")
 	var tema_ivo := {"clave": "cansancio"}
-	if resolver.cumple_requisitos_tema(tema_ivo, relacion, recuerdos, "ivo"):
+	var relacion_ivo := relacion.duplicate(true)
+	relacion_ivo["confianza"] = 20.0
+	if resolver.cumple_requisitos_tema(tema_ivo, relacion_ivo, recuerdos, "ivo"):
 		errores.append("Ivo debe reservar su cansancio hasta alcanzar 25 de confianza.")
 
 	var tema_recuerdo := {"clave": "confidencia", "requiere_tema": "familia"}
