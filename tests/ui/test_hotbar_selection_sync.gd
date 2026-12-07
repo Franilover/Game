@@ -67,7 +67,7 @@ func _run() -> void:
 		hud._mostrar_detalle_item_mano(1)
 		if not hud._hand_item_hover_label.visible or hud._hand_item_hover_label.text != "Objeto de mano  ×1":
 			errors.append("El hover Q no mostró el nombre y cantidad del objeto.")
-		elif hud._hand_item_hover_label.position.x <= hud._hand_selector_buttons[1].position.x:
+		elif hud._hand_item_hover_label.get_global_rect().position.x <= hud._hand_selector_buttons[1].get_global_rect().end.x:
 			errors.append("El detalle hover de Q no apareció a la derecha del espacio.")
 		if not hud._hand_selector.get_theme_stylebox("panel") is StyleBoxEmpty:
 			errors.append("El selector Q/E conserva un fondo de panel.")
@@ -84,7 +84,7 @@ func _run() -> void:
 		hud._mostrar_detalle_item_mano(0)
 		if not hud._hand_item_hover_label.visible or hud._hand_item_hover_label.text != "Piedra pulida  ×4":
 			errors.append("El hover E no mostró el nombre y cantidad del objeto.")
-		elif hud._hand_item_hover_label.position.x >= hud._hand_selector_buttons[0].position.x:
+		elif hud._hand_item_hover_label.get_global_rect().end.x >= hud._hand_selector_buttons[0].get_global_rect().position.x:
 			errors.append("El detalle hover de E no apareció a la izquierda del espacio.")
 		hud._ocultar_detalle_item_mano()
 		hud._al_pulsar_selector_mano(2)
