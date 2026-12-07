@@ -22,8 +22,6 @@ const MUEBLE_PUERTA: Texture2D = preload("res://assets/art/kingdom/Torres/Edific
 const MUEBLE_MESA_DOCUMENTOS: Texture2D = preload("res://assets/art/kingdom/Torres/Edificios/Muebles/mesa documentos.png")
 const MUEBLE_MESA_PLATOS: Texture2D = preload("res://assets/art/kingdom/Torres/Edificios/Muebles/mesa platos.png")
 const MERCADO_PUESTO: Texture2D = preload("res://assets/art/kingdom/Torres/Edificios/Mercado Puesto.png")
-const PRODUCTO_PAN: Texture2D = preload("res://assets/art/items/Pan.png")
-const PRODUCTO_MANZANA: Texture2D = preload("res://assets/art/items/Manzana.png")
 const PIXEL_UI_THEME: Script = preload("res://scripts/ui/pixel_ui_theme.gd")
 const MENU_LAYOUT: Script = preload("res://scripts/ui/menu_layout.gd")
 const CONTEXTUAL_ACTION_TARGET_SCRIPT = preload("res://scripts/gameplay/interaction/contextual_action_target.gd")
@@ -87,9 +85,6 @@ var _brillos_charcos_torres: Array[Polygon2D] = []
 var _sistema_clima_torres: Node = null
 var _nivel_charcos_torres: float = 0.0
 var _tiempo_ambiente_torres: float = 0.0
-var _aviso_evento_torres: Label = null
-var _decoracion_evento_torres: Node2D = null
-var _evento_decoracion_actual: String = ""
 var _menu_posada_layer: CanvasLayer = null
 var _menu_posada_panel: PanelContainer = null
 var _menu_posada_contenido: VBoxContainer = null
@@ -261,8 +256,6 @@ func _ready() -> void:
 	_crear_luces_faroles()
 	_crear_ventanas_hogares()
 	_crear_charcos_torres()
-	_crear_aviso_evento_torres()
-	_crear_contenedor_decoracion_eventos()
 	# Las capas estáticas deben reconstruir su caché antes de añadir
 	# elementos procedurales. En Godot 4.4+ TileMapDual no infiere los cambios
 	# iniciales de las celdas serializadas de la escena.
@@ -1119,8 +1112,6 @@ func _actualizar_ambiente_torres(delta: float) -> void:
 	var paso := _tiempo_ambiente_torres
 	_tiempo_ambiente_torres = 0.0
 	_actualizar_ventanas_hogares()
-	_actualizar_aviso_evento_torres()
-	_actualizar_decoracion_evento_torres()
 	if _charcos_torres.is_empty():
 		return
 	if not is_instance_valid(_sistema_clima_torres):
@@ -1144,168 +1135,6 @@ func _actualizar_ambiente_torres(delta: float) -> void:
 			if is_instance_valid(brillo):
 				brillo.modulate.a = _nivel_charcos_torres * 0.48
 
-
-
-## Indicador discreto sobre la plaza para que el jugador sepa cuándo hay
-## mercado, comida vecinal o celebración estacional.
-func _crear_aviso_evento_torres() -> void:
-	_aviso_evento_torres = Label.new()
-	_aviso_evento_torres.name = "AvisoEventoComunitario"
-	_aviso_evento_torres.position = Vector2(-120.0, -154.0)
-	_aviso_evento_torres.size = Vector2(240.0, 22.0)
-	_aviso_evento_torres.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_aviso_evento_torres.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	_aviso_evento_torres.add_theme_color_override("font_color", Color("#f4dfb5"))
-	_aviso_evento_torres.add_theme_color_override("font_outline_color", Color("#33271f"))
-	_aviso_evento_torres.add_theme_constant_override("outline_size", 3)
-	_aviso_evento_torres.add_theme_font_size_override("font_size", 12)
-	_aviso_evento_torres.z_index = 12
-	_aviso_evento_torres.visible = false
-	add_child(_aviso_evento_torres)
-
-
-func _actualizar_aviso_evento_torres() -> void:
-	if not is_instance_valid(_aviso_evento_torres):
-		return
-	if _interior_activo or not is_instance_valid(_atmosfera_mundo):
-		_aviso_evento_torres.visible = false
-		return
-	if not _atmosfera_mundo.has_method("obtener_tiempo"):
-		_aviso_evento_torres.visible = false
-		return
-	var tiempo: Dictionary = _atmosfera_mundo.call("obtener_tiempo")
-	if not bool(tiempo.get("calendario_cargado", false)):
-		_aviso_evento_torres.visible = false
-		return
-	var minutos := int(floor(float(tiempo.get("hora_del_dia", 0.0)) * 60.0))
-	var dia := int(tiempo.get("dia", 1))
-	var dia_semana := posmod(dia - 1, 5)
-	var dia_estacion := int(tiempo.get("dia_de_estacion", 0))
-	var titulo := ""
-	if dia_estacion == 1 and minutos >= 840 and minutos < 1200:
-		titulo = "CELEBRACION DE TEMPORADA"
-	elif dia_semana == 4 and minutos >= 540 and minutos < 1020:
-		titulo = "MERCADO VECINAL"
-	elif dia_semana == 4 and minutos >= 1020 and minutos < 1200:
-		titulo = "COMIDA COMUNITARIA"
-	if titulo.is_empty():
-		_aviso_evento_torres.visible = false
-		return
-	if is_instance_valid(_jugador):
-		var centro_plaza := to_global(Vector2.ZERO)
-		if _jugador.global_position.distance_to(centro_plaza) > 420.0:
-			_aviso_evento_torres.visible = false
-			return
-	_aviso_evento_torres.text = titulo
-	_aviso_evento_torres.visible = true
-
-
-
-## Los acontecimientos modifican físicamente la plaza. Los puestos y adornos
-## sólo existen durante su evento; al terminar se retiran sin alterar el mapa base.
-func _crear_contenedor_decoracion_eventos() -> void:
-	_decoracion_evento_torres = Node2D.new()
-	_decoracion_evento_torres.name = "DecoracionEventosComunitarios"
-	_decoracion_evento_torres.z_index = 4
-	_decoracion_evento_torres.visible = false
-	add_child(_decoracion_evento_torres)
-
-
-func _actualizar_decoracion_evento_torres() -> void:
-	if not is_instance_valid(_decoracion_evento_torres) or _interior_activo:
-		return
-	if not is_instance_valid(_atmosfera_mundo):
-		_atmosfera_mundo = get_tree().root.find_child("WorldAtmosphere", true, false)
-	if not is_instance_valid(_atmosfera_mundo) or not _atmosfera_mundo.has_method("obtener_tiempo"):
-		return
-	var tiempo: Dictionary = _atmosfera_mundo.call("obtener_tiempo")
-	if not bool(tiempo.get("calendario_cargado", false)):
-		return
-
-	var minutos := int(floor(float(tiempo.get("hora_del_dia", 0.0)) * 60.0))
-	var dia := int(tiempo.get("dia", 1))
-	var dia_semana := posmod(dia - 1, 5)
-	var dia_estacion := int(tiempo.get("dia_de_estacion", 0))
-	var evento := ""
-	if dia_estacion == 1 and minutos >= 840 and minutos < 1200:
-		evento = "temporada"
-	elif dia_semana == 4 and minutos >= 540 and minutos < 1020:
-		evento = "mercado"
-	elif dia_semana == 4 and minutos >= 1020 and minutos < 1200:
-		evento = "comida"
-
-	if evento == _evento_decoracion_actual:
-		return
-	_evento_decoracion_actual = evento
-	for hijo: Node in _decoracion_evento_torres.get_children():
-		_decoracion_evento_torres.remove_child(hijo)
-		hijo.queue_free()
-	_decoracion_evento_torres.visible = not evento.is_empty()
-	if evento.is_empty():
-		return
-
-	match evento:
-		"mercado":
-			# Mercadería limitada a los sprites originales de pan y manzana.
-			_crear_puesto_evento("PuestoMercadoOeste", Vector2(-112.0, -54.0), false, 4)
-			_crear_producto_puesto_evento("PanMercadoOeste", PRODUCTO_PAN, Vector2(-118.0, -42.0), 5)
-			_crear_producto_puesto_evento("ManzanaMercadoOeste", PRODUCTO_MANZANA, Vector2(-105.0, -42.0), 5)
-			_crear_puesto_evento("PuestoMercadoEste", Vector2(112.0, -54.0), true, 4)
-			_crear_producto_puesto_evento("PanMercadoEste", PRODUCTO_PAN, Vector2(105.0, -42.0), 5)
-			_crear_producto_puesto_evento("ManzanaMercadoEste", PRODUCTO_MANZANA, Vector2(118.0, -42.0), 5)
-		"comida":
-			# La mesa con platos ya contiene su comida: no se superponen
-			# raciones, adornos ni asientos generados por código.
-			for indice in range(3):
-				var x := -104.0 + float(indice) * 104.0
-				var mesa := Sprite2D.new()
-				mesa.name = "MesaComunitaria_%02d" % indice
-				mesa.texture = MUEBLE_MESA_PLATOS
-				mesa.position = Vector2(x, 66.0)
-				mesa.scale = Vector2(0.9, 0.8)
-				mesa.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-				mesa.z_index = 4
-				_decoracion_evento_torres.add_child(mesa)
-		"temporada":
-			# La celebración se anuncia, pero sus adornos esperan sprites propios.
-			pass
-
-
-func _crear_puesto_evento(nombre: String, posicion: Vector2, invertir: bool, z: int) -> void:
-	if not is_instance_valid(_decoracion_evento_torres) or MERCADO_PUESTO == null:
-		return
-	var sprite := Sprite2D.new()
-	sprite.name = nombre
-	sprite.texture = MERCADO_PUESTO
-	sprite.position = posicion
-	sprite.centered = true
-	sprite.flip_h = invertir
-	sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	# El puesto conserva su proporción y se adapta a la huella de los puestos
-	# que ya ocupaban la plaza, sin deformar el dibujo original.
-	var tamano := MERCADO_PUESTO.get_size()
-	if tamano.x > 0.0 and tamano.y > 0.0:
-		var escala := minf(84.0 / tamano.x, 76.0 / tamano.y)
-		sprite.scale = Vector2.ONE * escala
-	sprite.z_index = z
-	_decoracion_evento_torres.add_child(sprite)
-
-
-func _crear_producto_puesto_evento(nombre: String, textura: Texture2D, posicion: Vector2, z: int) -> void:
-	if not is_instance_valid(_decoracion_evento_torres) or textura == null:
-		return
-	var sprite := Sprite2D.new()
-	sprite.name = nombre
-	sprite.texture = textura
-	sprite.position = posicion
-	sprite.centered = true
-	sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	var tamano := textura.get_size()
-	if tamano.x > 0.0 and tamano.y > 0.0:
-		var escala := minf(13.0 / tamano.x, 13.0 / tamano.y)
-		sprite.scale = Vector2.ONE * escala
-	sprite.z_index = z
-	_decoracion_evento_torres.add_child(sprite)
 
 
 func _crear_luces_faroles() -> void:
@@ -1634,7 +1463,7 @@ func _entrar_al_interior(entrada: Dictionary) -> void:
 	_visibilidad_exterior.clear()
 	_estados_colision_exterior.clear()
 	for child: Node in get_children():
-		if child == _capa_interior or child == _aviso_evento_torres:
+		if child == _capa_interior:
 			continue
 		if child is CanvasItem:
 			_visibilidad_exterior[child.get_instance_id()] = (child as CanvasItem).visible
@@ -2014,7 +1843,7 @@ func _salir_del_interior() -> void:
 	_capa_interior.visible = false
 	_capa_interior.process_mode = Node.PROCESS_MODE_DISABLED
 	for child: Node in get_children():
-		if child == _capa_interior or child == _aviso_evento_torres:
+		if child == _capa_interior:
 			continue
 		if child is CanvasItem and _visibilidad_exterior.has(child.get_instance_id()):
 			(child as CanvasItem).visible = bool(_visibilidad_exterior[child.get_instance_id()])
