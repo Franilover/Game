@@ -877,7 +877,7 @@ func _comprobar_roundtrip_mentes_real(errores: Array[String]) -> void:
 		var estado_ivo := mind_recargada.obtener_estado("ivo")
 		var decision_recuperada := mind_recargada.obtener_decision_rutina("ivo", "2026:11:16|100")
 		if decision_recuperada != decision_rutina:
-			errores.append("La decisión autónoma y sus anclajes no sobrevivieron al roundtrip JSON.")
+			errores.append("La decisión autónoma y sus anclajes no sobrevivieron al roundtrip JSON. Recuperada=" + JSON.stringify(decision_recuperada))
 		if not mind_recargada.obtener_decision_rutina("ivo", "2026:11:16|101").is_empty():
 			errores.append("Una decisión de otro intervalo se recuperó como si siguiera vigente.")
 		var habito: Dictionary = estado_ivo.get("habitos", {}).get("pasear|manana", {})
