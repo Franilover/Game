@@ -2611,7 +2611,7 @@ func _npc_puede_participar_historia(npc_a: Creature, npc_b: Creature) -> bool:
 			return false
 		if not npc.get_meta("rutina_en_edificio", false) or str(npc.get_meta("rutina_edificio_id", "")) != edificio_actual:
 			return false
-		for meta_clave in ["rutina_en_transito", "actividad_social_activa", "acercamiento_social_activo", "conversacion_npc_bloqueada", "cinematica_npc_activa"]:
+		for meta_clave in ["rutina_en_transito", "actividad_social_activa", "acercamiento_social_activo", "dialogo_rutina_pausada", "conversacion_npc_bloqueada", "cinematica_npc_activa"]:
 			if npc.get_meta(meta_clave, false):
 				return false
 		if npc.velocity.length() > 5.0:
