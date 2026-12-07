@@ -59,15 +59,19 @@ static func obtener_preferencias_mueble_actividad(actividad: String) -> Array[St
 static func obtener_preferencias_mueble_hogar(actividad: String) -> Array[String]:
 	var texto := actividad.strip_edges().to_lower()
 	if texto.contains("revisar_herramient") or texto.contains("herramient"):
-		return ["mesa", "banco", "estanteria"]
+		return ["yunque", "mesa_documentos", "mesa", "armario"]
 	if texto.contains("ordenar") or texto.contains("limpiar"):
-		return ["estanteria", "armario", "mesa", "hogar"]
+		return ["armario", "cofre", "mesa"]
 	if texto.contains("cocinar") or texto.contains("preparar_comida"):
-		return ["horno", "cocina", "hogar", "mesa"]
+		return ["horno", "mesa_platos", "mesa"]
 	if texto.contains("comer"):
-		return ["mesa", "silla", "asiento"]
+		return ["mesa_platos", "mesa", "silla", "asiento"]
+	if texto.contains("leer") or texto.contains("estudi") or texto.contains("apuntes") or texto.contains("registro"):
+		return ["mesa_documentos", "mesa", "calendario"]
+	if texto.contains("equipo") or texto.contains("asuntos_internos"):
+		return ["armario", "cofre", "mesa_documentos"]
 	if texto.contains("cuidar_plantas") or texto.contains("regar"):
-		return ["planta", "maceta", "jardin"]
+		return ["mesa", "armario"]
 	return obtener_preferencias_mueble_actividad(texto)
 
 
@@ -209,28 +213,32 @@ static func seleccionar_rutina_dia_libre(nombre_npc: String, minutos: int) -> Di
 
 	if minutos >= 540 and minutos < 720:
 		clave = "dia_libre_manana"
-		actividad = "pasear"
+		# La mañana libre tiene una actividad doméstica reconocible. Los vecinos
+		# permanecen en su vivienda y usan sus muebles; no salen a recorrer
+		# edificios sólo para rellenar tiempo.
+		ubicacion = hogar
 		match nombre:
+			"elian":
+				actividad = "preparar_comida"
+			"bruna":
+				actividad = "revisar_sus_herramientas"
 			"darven":
-				ubicacion = "cuartel"
-				actividad = "recorrer_alrededores"
+				actividad = "revisar_su_equipo"
+			"saira":
+				actividad = "organizar_sus_registros"
 			"narel":
-				ubicacion = "archivo_real"
 				actividad = "leer"
 			"mara":
-				ubicacion = hogar
 				actividad = "ordenar_sus_espacios"
 			"ivo":
-				ubicacion = hogar
 				actividad = "descansar"
 			"nima":
-				ubicacion = "casa_estudio"
 				actividad = "revisar_apuntes"
 			"abel", "liam":
 				ubicacion = "castillo"
-				actividad = "atender_asuntos_del_castillo"
+				actividad = "organizar_asuntos_internos"
 			_:
-				ubicacion = "plaza"
+				actividad = "descansar"
 	elif minutos >= 840 and minutos < 1020:
 		clave = "dia_libre_tarde"
 		actividad = "pasear"
