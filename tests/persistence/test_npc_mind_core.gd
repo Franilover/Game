@@ -327,6 +327,22 @@ func _run() -> void:
 		errores.append("Un hábito no perdió vigencia después de más de catorce días sin práctica.")
 	if MindScript.calcular_dias_transcurridos_habito("120", "110") != 0:
 		errores.append("Un retroceso del calendario no debe envejecer los hábitos.")
+	mind.actualizar_dia_habitos("ivo", "140")
+	var dias_sin_practicar := int(
+		mind.obtener_estado("ivo").get("habitos", {}).get("pasear|manana", {}).get(
+			"dias_sin_practicar", 0
+		)
+	)
+	if dias_sin_practicar != 38:
+		errores.append("El cambio de día no envejeció los hábitos aunque no hubiera otra experiencia.")
+	mind.actualizar_dia_habitos("ivo", "140")
+	var dias_tras_mismo_dia := int(
+		mind.obtener_estado("ivo").get("habitos", {}).get("pasear|manana", {}).get(
+			"dias_sin_practicar", 0
+		)
+	)
+	if dias_tras_mismo_dia != 38:
+		errores.append("El mismo día del mundo envejeció los hábitos más de una vez.")
 
 	await get_tree().process_frame
 	var mind_habito_recargada := MindScript.new() as NPCMindService
