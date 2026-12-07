@@ -175,9 +175,10 @@ func _al_progreso_actualizado(
 	var nombre_mision := str(mision.get("nombre", "el encargo")).strip_edges()
 	var asunto := ""
 	if evento == "mision_objetivo_completado":
-		asunto = "Completaste esta parte de mi encargo: %s." % nombre_objetivo
+		asunto = "Has completado «%s»: %s." % [nombre_mision, nombre_objetivo]
 	else:
-		asunto = "Has avanzado bastante con esta parte de mi encargo: %s (%d/%d)." % [
+		asunto = "Has avanzado con «%s»: %s (%d/%d)." % [
+			nombre_mision,
 			nombre_objetivo,
 			progreso,
 			cantidad_requerida
