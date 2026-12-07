@@ -449,6 +449,15 @@ func _comprobar_reconsideracion_ocio(errores: Array[String]) -> void:
 	):
 		errores.append("Una necesidad desconocida no debe forzar una reconsideración.")
 
+	if Rules.destino_ocio_es_alternativa("plaza", "plaza", "dia:1|100", "dia:1|100"):
+		errores.append("El lugar cuya ruta agotó sus reintentos debe excluirse en la misma decisión.")
+	if not Rules.destino_ocio_es_alternativa("biblioteca", "plaza", "dia:1|100", "dia:1|100"):
+		errores.append("Un destino alternativo viable debe seguir disponible.")
+	if not Rules.destino_ocio_es_alternativa("plaza", "plaza", "dia:1|101", "dia:1|100"):
+		errores.append("Un lugar fallido debe volver a considerarse en un intervalo nuevo.")
+	if not Rules.destino_ocio_es_alternativa("plaza", "", "dia:1|100", "dia:1|100"):
+		errores.append("Sin un destino fallido registrado, ninguna opción debe excluirse.")
+
 
 func _comprobar_respaldo_castillo(errores: Array[String]) -> void:
 	var antes := Rules.seleccionar_rutina_respaldo_castillo(479)
