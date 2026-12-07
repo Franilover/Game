@@ -41,12 +41,12 @@ func registrar_interaccion(
 		)
 		_registrar_recuerdo(
 			relaciones, personaje_id, clave_limpia, titulo, frase_jugador,
-			respuesta_npc, importancia, despedida
+			respuesta_npc, importancia, despedida, contexto
 		)
 	else:
 		_registrar_recuerdo(
 			relaciones, personaje_id, clave_limpia, titulo, frase_jugador,
-			respuesta_npc, importancia, despedida
+			respuesta_npc, importancia, despedida, contexto
 		)
 		evento_id = _registrar_evento(
 			relaciones, personaje_id, evento_limpio, clave_limpia, contexto
@@ -62,7 +62,8 @@ func _registrar_recuerdo(
 	frase_jugador: String,
 	respuesta_npc: String,
 	importancia: float,
-	despedida: bool
+	despedida: bool,
+	contexto: Dictionary = {}
 ) -> void:
 	if despedida or clave.is_empty() or not relaciones.has_method("registrar_recuerdo"):
 		return
@@ -74,7 +75,11 @@ func _registrar_recuerdo(
 		"respuesta_npc": respuesta_npc,
 		"importancia": importancia,
 		"momento": Time.get_datetime_string_from_system(true)
-	})
+	}
+	var contexto_conversacion: Variant = contexto.get("continuidad_dialogo", {})
+	if contexto_conversacion is Dictionary and not (contexto_conversacion as Dictionary).is_empty():
+		recuerdo["contexto_conversacion"] = (contexto_conversacion as Dictionary).duplicate(true)
+	relaciones.call("registrar_recuerdo", personaje_id, recuerdo)
 
 
 func _registrar_evento(
