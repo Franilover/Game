@@ -36,7 +36,8 @@ const DISTANCIA_CEDER_PASO_NPC := 27.0
 const FACTOR_PROGRESO_NPC := 0.25
 const TIEMPO_REACCION_ATASCO_NPC := 0.8
 const TIEMPO_BLOQUEO_LIDER_PUERTA_MS := 2500
-const DURACION_PRIORIDAD_PUERTA_MS := 5000
+const DURACION_PRIORIDAD_PUERTA_MS := 4000
+const COOLDOWN_SEGUIDOR_PUERTA_MS := 7000
 const DISTANCIA_PRUEBA_DESVIO_NPC := 8.0
 # Las rutinas aceleran y giran progresivamente; el desplazamiento por waypoints
 # no debe cambiar de rumbo como si el personaje se teletransportara entre ejes.
@@ -379,6 +380,7 @@ func _solicitar_prioridad_puerta(seguidor: Creature, lider: Creature) -> bool:
 	var solicitante_id := int(lider.get_meta("rutina_puerta_solicitante_id", -1))
 	if bloqueo_hasta_ms > ahora_ms:
 		return solicitante_id == seguidor.get_instance_id()
+	_procesar_prioridad_puerta_vencida(lider, ahora_ms)
 	var siguiente := _obtener_siguiente_en_fila(lider)
 	if siguiente == null:
 		return false
@@ -386,10 +388,55 @@ func _solicitar_prioridad_puerta(seguidor: Creature, lider: Creature) -> bool:
 	var prioridad_hasta_ms := ahora_ms + DURACION_PRIORIDAD_PUERTA_MS
 	lider.set_meta("rutina_puerta_solicitante_id", siguiente_id)
 	lider.set_meta("rutina_puerta_solicitante_hasta_ms", prioridad_hasta_ms)
+	lider.set_meta("rutina_puerta_solicitante_posicion", siguiente.global_position)
+	lider.set_meta("rutina_puerta_solicitante_progreso_ms", int(siguiente.get_meta("rutina_ultimo_progreso_ms", 0)))
+	lider.set_meta("rutina_puerta_solicitante_destino", str(lider.get_meta("rutina_edificio_objetivo", "")))
 	lider.set_meta("rutina_puerta_ceder_a_id", siguiente_id)
 	lider.set_meta("rutina_puerta_ceder_hasta_ms", prioridad_hasta_ms)
 	siguiente.set_meta("rutina_puerta_prioridad_hasta_ms", prioridad_hasta_ms)
 	return siguiente == seguidor
+
+
+func _procesar_prioridad_puerta_vencida(lider: Creature, ahora_ms: int) -> void:
+	if not is_instance_valid(lider):
+		return
+	var vencimiento_ms := int(lider.get_meta("rutina_puerta_solicitante_hasta_ms", 0))
+	if vencimiento_ms <= 0 or vencimiento_ms > ahora_ms:
+		return
+	var solicitante_id := int(lider.get_meta("rutina_puerta_solicitante_id", -1))
+	var destino_puerta := str(lider.get_meta("rutina_puerta_solicitante_destino", ""))
+	for nodo in get_tree().get_nodes_in_group("torres_game_npc"):
+		if not nodo is Creature or nodo.get_instance_id() != solicitante_id:
+			continue
+		var solicitante := nodo as Creature
+		var posicion_inicial_variant: Variant = lider.get_meta("rutina_puerta_solicitante_posicion", null)
+		var progreso_inicial := int(lider.get_meta("rutina_puerta_solicitante_progreso_ms", -1))
+		var progreso_actual := int(solicitante.get_meta("rutina_ultimo_progreso_ms", -1))
+		var sigue_en_esa_puerta := (
+			solicitante.visible
+			and solicitante.is_alive
+			and bool(solicitante.get_meta("rutina_en_transito", false))
+			and str(solicitante.get_meta("rutina_edificio_objetivo", "")) == destino_puerta
+		)
+		var no_progreso := (
+			posicion_inicial_variant is Vector2
+			and solicitante.global_position.distance_to(posicion_inicial_variant) < 8.0
+			and progreso_actual <= progreso_inicial
+		)
+		if sigue_en_esa_puerta and no_progreso:
+			solicitante.set_meta("rutina_puerta_fallo_destino", destino_puerta)
+			solicitante.set_meta("rutina_puerta_fallo_hasta_ms", ahora_ms + COOLDOWN_SEGUIDOR_PUERTA_MS)
+		break
+	for clave in [
+		"rutina_puerta_solicitante_id",
+		"rutina_puerta_solicitante_hasta_ms",
+		"rutina_puerta_solicitante_posicion",
+		"rutina_puerta_solicitante_progreso_ms",
+		"rutina_puerta_solicitante_destino",
+		"rutina_puerta_ceder_a_id",
+		"rutina_puerta_ceder_hasta_ms"
+	]:
+		lider.remove_meta(clave)
 
 
 func _obtener_siguiente_en_fila(lider: Creature) -> Creature:
@@ -407,12 +454,19 @@ func _obtener_siguiente_en_fila(lider: Creature) -> Creature:
 		):
 			continue
 		var candidato := nodo as Creature
+		var ahora_ms := Time.get_ticks_msec()
+		var destino_puerta := str(lider.get_meta("rutina_edificio_objetivo", ""))
+		var en_cooldown_puerta := (
+			str(candidato.get_meta("rutina_puerta_fallo_destino", "")) == destino_puerta
+			and int(candidato.get_meta("rutina_puerta_fallo_hasta_ms", 0)) > ahora_ms
+		)
 		if (
 			not candidato.visible
 			or not candidato.is_alive
 			or candidato.get_parent() != lider.get_parent()
 			or not _comparten_entrada_destino(candidato, lider)
-			or int(candidato.get_meta("rutina_puerta_prioridad_hasta_ms", 0)) > Time.get_ticks_msec()
+			or int(candidato.get_meta("rutina_puerta_prioridad_hasta_ms", 0)) > ahora_ms
+			or en_cooldown_puerta
 		):
 			continue
 		var destino_variant: Variant = candidato.get_meta("rutina_destino_global", null)
@@ -451,6 +505,9 @@ func _limpiar_prioridad_puerta() -> void:
 		"rutina_puerta_prioridad_hasta_ms",
 		"rutina_puerta_solicitante_id",
 		"rutina_puerta_solicitante_hasta_ms",
+		"rutina_puerta_solicitante_posicion",
+		"rutina_puerta_solicitante_progreso_ms",
+		"rutina_puerta_solicitante_destino",
 		"rutina_puerta_ceder_a_id",
 		"rutina_puerta_ceder_hasta_ms"
 	]:
