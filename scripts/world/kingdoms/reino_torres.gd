@@ -519,6 +519,7 @@ func obtener_info_edificio_mapa(entrada_id: String) -> Dictionary:
 	var dentro: Array[String] = []
 	var visitantes: Array[String] = []
 	var resumen_turnos: Dictionary = {}
+
 	for npc in get_tree().get_nodes_in_group("torres_game_npc"):
 		if not is_instance_valid(npc) or not npc is Creature or not npc.is_alive:
 			continue
@@ -529,38 +530,47 @@ func obtener_info_edificio_mapa(entrada_id: String) -> Dictionary:
 		var hogar := str(datos.get("hogar_clave", "")).strip_edges().to_lower()
 		if es_vivienda and hogar == ubicacion:
 			residentes.append(nombre)
-		var rutinas: Variant = datos.get("rutinas", [])
-		var trabaja_aqui := false
-		if rutinas is Array:
-			for rutina_variant in rutinas:
-				if not rutina_variant is Dictionary:
-					continue
-				var rutina: Dictionary = rutina_variant
-				if str(rutina.get("ubicacion_clave", "")).strip_edges().to_lower() != ubicacion:
-					continue
-				trabaja_aqui = true
-				var inicio := str(rutina.get("hora_inicio", "")).strip_edges()
-				var fin := str(rutina.get("hora_fin", "")).strip_edges()
-				if not inicio.is_empty() and not fin.is_empty():
-					var dias_variant: Variant = rutina.get("dias_semana", [])
-				var dias := PackedStringArray()
-				if dias_variant is Array and not (dias_variant as Array).is_empty():
-					for dia in dias_variant:
-						dias.append("D" + str(int(dia) + 1))
-				else:
-					dias.append("Todos")
-				var turno := ", ".join(dias) + " " + inicio + "–" + fin
-				if not resumen_turnos.has(nombre):
-					resumen_turnos[nombre] = []
-				if turno not in resumen_turnos[nombre]:
-					resumen_turnos[nombre].append(turno)
+
+		# ubicacion_clave identifica la asignación laboral. Una visita de ocio
+		# a una tienda o taller no convierte al NPC en empleado.
+		var ubicacion_trabajo := str(datos.get("ubicacion_clave", "")).strip_edges().to_lower()
+		var trabaja_aqui := not ubicacion_trabajo.is_empty() and ubicacion_trabajo == ubicacion
 		if trabaja_aqui:
 			trabajadores.append(nombre)
-		var esta_dentro := bool(npc.get_meta("rutina_en_edificio", false)) and str(npc.get_meta("rutina_edificio_id", "")) == entrada_id
+			var rutinas: Variant = datos.get("rutinas", [])
+			if rutinas is Array:
+				for rutina_variant in rutinas:
+					if not rutina_variant is Dictionary:
+						continue
+					var rutina: Dictionary = rutina_variant
+					if str(rutina.get("ubicacion_clave", "")).strip_edges().to_lower() != ubicacion:
+						continue
+					var inicio := str(rutina.get("hora_inicio", "")).strip_edges()
+					var fin := str(rutina.get("hora_fin", "")).strip_edges()
+					if inicio.is_empty() or fin.is_empty():
+						continue
+					var dias := PackedStringArray()
+					var dias_variant: Variant = rutina.get("dias_semana", [])
+					if dias_variant is Array and not (dias_variant as Array).is_empty():
+						for dia in dias_variant:
+							dias.append("D" + str(int(dia) + 1))
+					else:
+						dias.append("Todos")
+					var turno := ", ".join(dias) + " " + inicio + "–" + fin
+					if not resumen_turnos.has(nombre):
+						resumen_turnos[nombre] = []
+					if turno not in resumen_turnos[nombre]:
+						resumen_turnos[nombre].append(turno)
+
+		var esta_dentro := (
+			bool(npc.get_meta("rutina_en_edificio", false))
+			and str(npc.get_meta("rutina_edificio_id", "")) == entrada_id
+		)
 		if esta_dentro:
 			dentro.append(nombre)
 			if nombre not in residentes and nombre not in trabajadores:
 				visitantes.append(nombre)
+
 	residentes.sort()
 	trabajadores.sort()
 	dentro.sort()
@@ -571,6 +581,7 @@ func obtener_info_edificio_mapa(entrada_id: String) -> Dictionary:
 		for franja in resumen_turnos[nombre]:
 			franjas.append(str(franja))
 		turnos.append(str(nombre) + ": " + ", ".join(franjas))
+
 	return {
 		"id": entrada_id,
 		"nombre": str(entrada.get("nombre", entrada_id)),
