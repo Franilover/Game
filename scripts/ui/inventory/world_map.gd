@@ -419,14 +419,7 @@ func _obtener_color_capa_terreno(capa: TileMapLayer) -> Color:
 	return Color("#526b3d")
 
 
-func _dibujar_sprites_mapa(mapa_rect: Rect2, limites: Rect2) -> void:
-	if not is_instance_valid(_zona_fija):
-		return
-
-	# Reutiliza los sprites que ya forman el reino: casas, castillo, árboles,
-	# pozo y postes. Se dibujan a escala de mapa y se excluyen los NPC porque
-	# tienen sus propios marcadores dinámicos.
-	var sprites: Array[Node] = _zona_fija.find_children("*", "Sprite2D", true, false)
+func _ordenar_sprites_mapa(sprites: Array[Node]) -> void:
 	# El orden de la escena no siempre coincide con la profundidad visual del
 	# mundo. Dibujar primero lo que queda más atrás evita cruces arbitrarios.
 	sprites.sort_custom(func(a: Node, b: Node) -> bool:
@@ -436,6 +429,17 @@ func _dibujar_sprites_mapa(mapa_rect: Rect2, limites: Rect2) -> void:
 			return sprite_a.z_index < sprite_b.z_index
 		return sprite_a.global_position.y < sprite_b.global_position.y
 	)
+
+
+func _dibujar_sprites_mapa(mapa_rect: Rect2, limites: Rect2) -> void:
+	if not is_instance_valid(_zona_fija):
+		return
+
+	# Reutiliza los sprites que ya forman el reino: casas, castillo, árboles,
+	# pozo y postes. Se dibujan a escala de mapa y se excluyen los NPC porque
+	# tienen sus propios marcadores dinámicos.
+	var sprites: Array[Node] = _zona_fija.find_children("*", "Sprite2D", true, false)
+	_ordenar_sprites_mapa(sprites)
 	for nodo_sprite: Node in sprites:
 		var sprite := nodo_sprite as Sprite2D
 		if sprite == null or sprite.texture == null or not sprite.is_visible_in_tree():
