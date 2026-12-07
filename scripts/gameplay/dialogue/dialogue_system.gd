@@ -3064,15 +3064,17 @@ func _seleccionar_tema_conversacion(opcion: Dictionary) -> void:
 	_social_service.registrar_interaccion(
 		relationship_system,
 		personaje_id,
-		"menu_social",
-		evento,
-		clave_tema,
-		str(opcion.get("texto", "")),
-		jugador,
-		respuesta,
-		float(opcion.get("importancia", 1.0)),
-		es_despedida,
-		{"continuidad_dialogo": _obtener_continuidad_dialogo()}
+		{
+			"origen": "menu_social",
+			"evento": evento,
+			"clave": clave_tema,
+			"titulo": str(opcion.get("texto", "")),
+			"frase_jugador": jugador,
+			"respuesta_npc": respuesta,
+			"importancia": float(opcion.get("importancia", 1.0)),
+			"despedida": es_despedida,
+			"contexto": {"continuidad_dialogo": _obtener_continuidad_dialogo()}
+		}
 	)
 	_menu_social_actual = ""
 	if _selector_conversacion != null:
@@ -3241,15 +3243,17 @@ func _seleccionar_respuesta(indice: int) -> void:
 	_social_service.registrar_interaccion(
 		relationship_system,
 		personaje_id,
-		"respuesta_dialogo",
-		evento,
-		clave_opcion,
-		str(opcion.get("texto", "")),
-		texto_jugador,
-		texto_npc,
-		float(opcion.get("importancia", 1.0)),
-		bool(opcion.get("despedida", false)),
-		contexto_respuesta
+		{
+			"origen": "respuesta_dialogo",
+			"evento": evento,
+			"clave": clave_opcion,
+			"titulo": str(opcion.get("texto", "")),
+			"frase_jugador": texto_jugador,
+			"respuesta_npc": texto_npc,
+			"importancia": float(opcion.get("importancia", 1.0)),
+			"despedida": bool(opcion.get("despedida", false)),
+			"contexto": contexto_respuesta
+		}
 	)
 
 	var es_despedida := bool(opcion.get("despedida", false))
