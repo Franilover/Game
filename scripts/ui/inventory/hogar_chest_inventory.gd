@@ -174,7 +174,7 @@ func _input(event: InputEvent) -> void:
 
 
 func _al_pulsar_slot(slot: InventorySlot) -> void:
-	if not is_instance_valid(_inventario) or not is_instance_valid(_interior) or not is_instance_valid(slot):
+	if not is_instance_valid(_inventario) or not _tiene_contenedor_activo() or not is_instance_valid(slot):
 		return
 	var contenedor := str(slot.get_meta("inventory_container", ""))
 	var indice := int(slot.get_meta("inventory_index", -1))
@@ -277,15 +277,35 @@ func _intercambiar_o_apilar(
 	return true
 
 
+func _tiene_contenedor_activo() -> bool:
+	return is_instance_valid(_interior) or is_instance_valid(_contenedor)
+
+
+func _obtener_identidad_objeto(objeto: Dictionary) -> String:
+	var identidad := str(objeto.get("id", "")).strip_edges()
+	if identidad.is_empty():
+		identidad = str(objeto.get("item_id", "")).strip_edges()
+	return identidad
+
+
 func _puede_apilar(a: Dictionary, b: Dictionary) -> bool:
 	if a.is_empty() or b.is_empty():
 		return false
+	# Los ejemplares conservan identidad propia y nunca se fusionan.
+	if bool(a.get("es_ejemplar", false)) or bool(b.get("es_ejemplar", false)):
+		return false
+	if not str(a.get("ejemplar_id", "")).strip_edges().is_empty():
+		return false
+	if not str(b.get("ejemplar_id", "")).strip_edges().is_empty():
+		return false
 	if int(a.get("max_stack", 1)) <= 1 or int(b.get("max_stack", 1)) <= 1:
 		return false
-	var id_a := str(a.get("id", a.get("item_id", ""))).strip_edges()
-	var id_b := str(b.get("id", b.get("item_id", ""))).strip_edges()
-	if not id_a.is_empty() and not id_b.is_empty():
-		return id_a == id_b
+	var id_a := _obtener_identidad_objeto(a)
+	var id_b := _obtener_identidad_objeto(b)
+	# Si cualquiera tiene ID, ambos deben tener la misma identidad.
+	# El nombre solo es un fallback para objetos legacy sin ID.
+	if not id_a.is_empty() or not id_b.is_empty():
+		return not id_a.is_empty() and id_a == id_b
 	var nombre_a := str(a.get("nombre", "")).strip_edges().to_lower()
 	var nombre_b := str(b.get("nombre", "")).strip_edges().to_lower()
 	return not nombre_a.is_empty() and nombre_a == nombre_b

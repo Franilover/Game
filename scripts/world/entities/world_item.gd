@@ -107,7 +107,7 @@ func _recoger_automaticamente() -> void:
 
 	_consumido_por_criatura = true
 	_registrar_recoleccion_expedicion()
-	var item_id := str(datos.get("item_id", datos.get("id", ""))).strip_edges()
+	var item_id := _obtener_item_id(datos)
 	if not item_id.is_empty() and is_instance_valid(_mission_manager):
 		_mission_manager.registrar_recoleccion(item_id, int(datos.get("cantidad", 1)))
 	Events.notification_pushed.emit(
@@ -134,7 +134,7 @@ func _draw() -> void:
 func consumir_por_criatura(item_ids_permitidos: Array) -> bool:
 	if _consumido_por_criatura or datos_objeto.is_empty():
 		return false
-	var item_id := str(datos_objeto.get("item_id", datos_objeto.get("id", ""))).strip_edges()
+	var item_id := _obtener_item_id(datos_objeto)
 	if item_id.is_empty() or item_id not in item_ids_permitidos:
 		return false
 	var cantidad := int(datos_objeto.get("cantidad", 1))
@@ -175,12 +175,19 @@ func interact(persona: Node) -> void:
 	
 	if inventario.agregar_objeto(datos):
 		_registrar_recoleccion_expedicion()
-		var item_id := str(datos.get("id", datos.get("item_id", ""))).strip_edges()
+		var item_id := _obtener_item_id(datos)
 		if not item_id.is_empty():
 			if _mission_manager != null and is_instance_valid(_mission_manager):
 				_mission_manager.registrar_recoleccion(item_id, int(datos.get("cantidad", 1)))
 		queue_free()
 
+
+
+func _obtener_item_id(datos: Dictionary) -> String:
+	var item_id := str(datos.get("item_id", "")).strip_edges()
+	if item_id.is_empty():
+		item_id = str(datos.get("id", "")).strip_edges()
+	return item_id
 
 
 func _registrar_coleccionable_expedicion() -> void:
