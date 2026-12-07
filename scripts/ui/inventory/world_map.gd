@@ -142,12 +142,18 @@ func _refrescar() -> void:
 
 
 func _gui_input(event: InputEvent) -> void:
+	# Los controles táctiles de zoom complementan los gestos de pellizco.
 	# En mapas de zonas fijas el gesto de un dedo desplaza el mapa.
 	# Se convierte el movimiento de pantalla a coordenadas del mundo visible,
 	# manteniendo el mismo comportamiento que el arrastre con botón central.
-	if event is InputEventScreenTouch and _es_mapa_zona_fija():
+	if event is InputEventScreenTouch:
 		var toque := event as InputEventScreenTouch
 		var punto_local := get_global_transform_with_canvas().affine_inverse() * toque.position
+		if toque.pressed and _mostrar_controles_zoom() and _procesar_toque_zoom(punto_local):
+			accept_event()
+			return
+		if not _es_mapa_zona_fija():
+			return
 		if toque.pressed and _touch_pan_index == -1 and Rect2(Vector2.ZERO, size).has_point(punto_local):
 			_touch_pan_index = toque.index
 			_ultima_posicion_touch = punto_local
@@ -182,11 +188,7 @@ func _gui_input(event: InputEvent) -> void:
 			return
 		if boton.pressed and (boton.button_index == MOUSE_BUTTON_WHEEL_UP or boton.button_index == MOUSE_BUTTON_WHEEL_DOWN):
 			var factor := 1.15 if boton.button_index == MOUSE_BUTTON_WHEEL_UP else 1.0 / 1.15
-			if _es_mapa_zona_fija():
-				_zoom_mapa_fijo = clampf(_zoom_mapa_fijo * factor, 1.0, 5.0)
-				_limitar_centro_mapa()
-			else:
-				_zoom = clampf(_zoom * factor, MAP_TILE_PIXELS_MIN / MAP_TILE_PIXELS_BASE, MAP_TILE_PIXELS_MAX / MAP_TILE_PIXELS_BASE)
+			_aplicar_zoom(factor)
 			accept_event()
 			queue_redraw()
 			return
@@ -204,16 +206,21 @@ func _gui_input(event: InputEvent) -> void:
 		return
 	elif event is InputEventMagnifyGesture:
 		var gesto := event as InputEventMagnifyGesture
-		if _es_mapa_zona_fija():
-			_zoom_mapa_fijo = clampf(_zoom_mapa_fijo * gesto.factor, 1.0, 5.0)
-			_limitar_centro_mapa()
-		else:
-			_zoom = clampf(_zoom * gesto.factor, MAP_TILE_PIXELS_MIN / MAP_TILE_PIXELS_BASE, MAP_TILE_PIXELS_MAX / MAP_TILE_PIXELS_BASE)
+		_aplicar_zoom(gesto.factor)
 		accept_event()
 		queue_redraw()
 	elif event is InputEventKey and event.pressed and not event.echo:
 		if event.keycode in [KEY_W, KEY_A, KEY_S, KEY_D, KEY_UP, KEY_DOWN, KEY_LEFT, KEY_RIGHT]:
 			accept_event()
+
+
+func _aplicar_zoom(factor: float) -> void:
+	if _es_mapa_zona_fija():
+		_zoom_mapa_fijo = clampf(_zoom_mapa_fijo * factor, 1.0, 5.0)
+		_limitar_centro_mapa()
+	else:
+		_zoom = clampf(_zoom * factor, MAP_TILE_PIXELS_MIN / MAP_TILE_PIXELS_BASE, MAP_TILE_PIXELS_MAX / MAP_TILE_PIXELS_BASE)
+	queue_redraw()
 
 
 func _al_exploracion_actualizada() -> void:
@@ -246,6 +253,7 @@ func _draw() -> void:
 
 	if _es_mapa_zona_fija():
 		_dibujar_mapa_zona_fija(mapa_rect)
+		_dibujar_controles_zoom()
 		return
 
 	var centro := _obtener_tile_jugador()
@@ -267,6 +275,47 @@ func _draw() -> void:
 		(float(centro.y - inicio_y) + 0.5) * tile_pixels
 	)
 	_dibujar_marcador_jugador(posicion_jugador)
+	_dibujar_controles_zoom()
+
+
+func _mostrar_controles_zoom() -> bool:
+	return DisplayServer.is_touchscreen_available() or get_viewport().get_visible_rect().size.x < 760.0
+
+
+func _obtener_rect_controles_zoom() -> Array[Rect2]:
+	var margen := 8.0
+	var ancho := 32.0
+	var alto := 28.0
+	var x := size.x - margen - ancho
+	var y := size.y - margen - alto
+	return [
+		Rect2(x, y - alto - 4.0, ancho, alto),
+		Rect2(x, y, ancho, alto)
+	]
+
+
+func _procesar_toque_zoom(posicion: Vector2) -> bool:
+	var controles := _obtener_rect_controles_zoom()
+	if controles[0].has_point(posicion):
+		_aplicar_zoom(1.25)
+		return true
+	if controles[1].has_point(posicion):
+		_aplicar_zoom(0.8)
+		return true
+	return false
+
+
+func _dibujar_controles_zoom() -> void:
+	if not _mostrar_controles_zoom():
+		return
+	var controles := _obtener_rect_controles_zoom()
+	for i in range(controles.size()):
+		var rect := controles[i]
+		draw_rect(rect, Color("#191009", 0.92), true)
+		draw_rect(rect, Color("#9b7950"), false, 1.0)
+		var simbolo := "+" if i == 0 else "−"
+		var tamano_texto := ThemeDB.fallback_font.get_string_size(simbolo, HORIZONTAL_ALIGNMENT_CENTER, -1, 18)
+		draw_string(ThemeDB.fallback_font, rect.position + Vector2((rect.size.x - tamano_texto.x) * 0.5, (rect.size.y + tamano_texto.y * 0.55) * 0.5), simbolo, HORIZONTAL_ALIGNMENT_LEFT, -1, 18, Color("#f0d9a6"))
 
 
 func _dibujar_mapa_zona_fija(mapa_rect: Rect2) -> void:
