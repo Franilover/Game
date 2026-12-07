@@ -42,6 +42,23 @@ static func obtener_tramo_intervalo_libre(
 	return 100 + siguiente_compromiso
 
 
+## Identifica un intervalo libre por la fecha absoluta de su próximo compromiso.
+## La clave no cambia al cruzar medianoche ni al pasar del quinto al primer día.
+static func obtener_clave_intervalo_libre(
+	dia_absoluto: int,
+	minutos: int,
+	minutos_hasta_compromiso: int,
+	tramo: int
+) -> String:
+	if minutos_hasta_compromiso <= 0 or tramo < 0:
+		return ""
+	var minutos_actuales := posmod(minutos, 1440)
+	var dias_hasta_compromiso := int(floor(
+		float(minutos_actuales + minutos_hasta_compromiso) / 1440.0
+	))
+	var dia_compromiso_absoluto := dia_absoluto + dias_hasta_compromiso
+	return "intervalo:%d|%d" % [dia_compromiso_absoluto, tramo]
+
 ## Una actividad sólo se inicia si cabe en el hueco antes del próximo
 ## compromiso, dejando margen para terminar y prepararse para la transición.
 static func actividad_cabe_en_intervalo(
