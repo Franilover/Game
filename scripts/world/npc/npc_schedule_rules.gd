@@ -174,6 +174,12 @@ static func es_horario_nocturno(minutos: int) -> bool:
 	)
 
 
+## Calcula cuánto duró una pausa dentro del reloj diario, incluso al cruzar medianoche.
+## Los minutos de entrada se normalizan para tolerar anclajes heredados o fuera de rango.
+static func calcular_minutos_pausa(minuto_inicio: int, minuto_fin: int) -> int:
+	return posmod(posmod(minuto_fin, 1440) - posmod(minuto_inicio, 1440), 1440)
+
+
 ## Desplaza un anclaje del reloj diario para excluir una pausa de interacción.
 ## El resultado conserva el formato de minuto del día y admite cruces de medianoche.
 static func desplazar_minuto_por_pausa(minuto_referencia: int, minutos_pausa: int) -> int:
