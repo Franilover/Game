@@ -27,7 +27,7 @@ func construir_opciones(
 	if contenido_variant is Dictionary:
 		var contenido := contenido_variant as Dictionary
 		var temas_nuevos_variant: Variant = contenido.get("temas", {})
-		if temas_nuevos_variant is Dictionary:
+		if contenido.has("temas") and temas_nuevos_variant is Dictionary:
 			estructura_narrativa_nueva = true
 			var temas_nuevos := temas_nuevos_variant as Dictionary
 			var clave_categoria := "preguntas" if categoria_normalizada == "preguntar" else categoria_normalizada
