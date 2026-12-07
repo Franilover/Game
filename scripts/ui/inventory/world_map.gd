@@ -26,10 +26,13 @@ var _arrastrando_mapa := false
 var _ultima_posicion_mouse := Vector2.ZERO
 var _touch_pan_index: int = -1
 var _ultima_posicion_touch := Vector2.ZERO
+var _edificio_hover_id := ""
+var _posicion_mouse_hover := Vector2.ZERO
 
 
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_STOP
+	mouse_exited.connect(_al_salir_mapa)
 	clip_contents = true
 	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	set_process(true)
@@ -188,20 +191,23 @@ func _gui_input(event: InputEvent) -> void:
 			accept_event()
 			queue_redraw()
 			return
-	elif event is InputEventMouseMotion and _arrastrando_mapa:
+	elif event is InputEventMouseMotion:
 		var movimiento := event as InputEventMouseMotion
-		var mapa_rect := Rect2(Vector2.ZERO, size)
-		if mapa_rect.size.x <= 0.0 or mapa_rect.size.y <= 0.0:
+		if _arrastrando_mapa:
+			var mapa_rect := Rect2(Vector2.ZERO, size)
+			if mapa_rect.size.x <= 0.0 or mapa_rect.size.y <= 0.0:
+				return
+			var limites_vista := _obtener_limites_vista(mapa_rect)
+			_centro_mapa_fijo -= Vector2(
+				movimiento.relative.x * limites_vista.size.x / mapa_rect.size.x,
+				movimiento.relative.y * limites_vista.size.y / mapa_rect.size.y
+			)
+			_limitar_centro_mapa()
+			accept_event()
+			queue_redraw()
 			return
-		var limites_vista := _obtener_limites_vista(mapa_rect)
-		_centro_mapa_fijo -= Vector2(
-			movimiento.relative.x * limites_vista.size.x / mapa_rect.size.x,
-			movimiento.relative.y * limites_vista.size.y / mapa_rect.size.y
-		)
-		_limitar_centro_mapa()
-		accept_event()
-		queue_redraw()
-		return
+		if _es_mapa_zona_fija():
+			_actualizar_edificio_hover(movimiento.position)
 	elif event is InputEventMagnifyGesture:
 		var gesto := event as InputEventMagnifyGesture
 		_aplicar_zoom(gesto.factor)
@@ -210,6 +216,33 @@ func _gui_input(event: InputEvent) -> void:
 	elif event is InputEventKey and event.pressed and not event.echo:
 		if event.keycode in [KEY_W, KEY_A, KEY_S, KEY_D, KEY_UP, KEY_DOWN, KEY_LEFT, KEY_RIGHT]:
 			accept_event()
+
+
+func _actualizar_edificio_hover(posicion: Vector2) -> void:
+	_posicion_mouse_hover = posicion
+	var nuevo_id := ""
+	var mapa_rect := Rect2(Vector2.ZERO, size)
+	if mapa_rect.has_point(posicion) and is_instance_valid(_zona_fija):
+		var limites := _obtener_limites_vista(mapa_rect)
+		if limites.size.x > 0.0 and limites.size.y > 0.0:
+			var proporcion := Vector2(
+				(posicion.x - mapa_rect.position.x) / mapa_rect.size.x,
+				(posicion.y - mapa_rect.position.y) / mapa_rect.size.y
+			)
+			var punto_mundo := limites.position + proporcion * limites.size
+			if _zona_fija.has_method("obtener_id_edificio_mapa_en_posicion"):
+				nuevo_id = str(_zona_fija.call("obtener_id_edificio_mapa_en_posicion", punto_mundo))
+	if nuevo_id != _edificio_hover_id:
+		_edificio_hover_id = nuevo_id
+		queue_redraw()
+	else:
+		queue_redraw()
+
+
+func _al_salir_mapa() -> void:
+	if not _edificio_hover_id.is_empty():
+		_edificio_hover_id = ""
+		queue_redraw()
 
 
 func _aplicar_zoom(factor: float, punto_ancla: Vector2 = Vector2(-1.0, -1.0)) -> void:
@@ -355,6 +388,8 @@ func _dibujar_mapa_zona_fija(mapa_rect: Rect2) -> void:
 	_dibujar_marcador_jugador(_punto_a_mapa(posicion, mapa_rect, limites))
 	if _tipo_zona in ["reino_torres", "reino:froslia"]:
 		_dibujar_marcadores_aldeanos(mapa_rect, limites)
+	if _tipo_zona == "reino_torres" and not _edificio_hover_id.is_empty():
+		_dibujar_ficha_edificio_hover()
 
 
 func _dibujar_terreno_tilemaps(mapa_rect: Rect2, limites: Rect2) -> void:
@@ -648,6 +683,52 @@ func _punto_a_mapa(punto: Vector2, mapa_rect: Rect2, limites: Rect2) -> Vector2:
 		(punto.x - limites.position.x) / limites.size.x * mapa_rect.size.x,
 		(punto.y - limites.position.y) / limites.size.y * mapa_rect.size.y
 	)
+
+
+func _dibujar_ficha_edificio_hover() -> void:
+	if not is_instance_valid(_zona_fija) or not _zona_fija.has_method("obtener_info_edificio_mapa"):
+		return
+	var info_variant: Variant = _zona_fija.call("obtener_info_edificio_mapa", _edificio_hover_id)
+	if not info_variant is Dictionary or (info_variant as Dictionary).is_empty():
+		return
+	var info: Dictionary = info_variant
+	var lineas: Array[String] = [str(info.get("nombre", "Edificio"))]
+	if bool(info.get("es_vivienda", false)):
+		_agregar_linea_lista_mapa(lineas, "Residentes", info.get("residentes", []))
+	else:
+		_agregar_linea_lista_mapa(lineas, "Trabajan aquí", info.get("trabajadores", []))
+		_agregar_linea_lista_mapa(lineas, "Turnos", info.get("turnos", []))
+	_agregar_linea_lista_mapa(lineas, "Dentro ahora", info.get("dentro", []))
+	_agregar_linea_lista_mapa(lineas, "Visitas", info.get("visitantes", []))
+	if lineas.size() == 1:
+		lineas.append("Sin personal o residentes asignados")
+	var ancho := 248.0
+	var alto := 14.0 + float(lineas.size()) * 16.0
+	var margen := 8.0
+	var posicion := _posicion_mouse_hover + Vector2(14.0, 14.0)
+	if posicion.x + ancho > size.x - margen:
+		posicion.x = _posicion_mouse_hover.x - ancho - 14.0
+	if posicion.y + alto > size.y - margen:
+		posicion.y = size.y - alto - margen
+	posicion.x = clampf(posicion.x, margen, maxf(margen, size.x - ancho - margen))
+	posicion.y = clampf(posicion.y, margen, maxf(margen, size.y - alto - margen))
+	var panel := Rect2(posicion, Vector2(ancho, alto))
+	draw_rect(panel, Color("#21180f", 0.96), true)
+	draw_rect(panel, Color("#9b7950", 0.95), false, 1.0)
+	var fuente := ThemeDB.fallback_font
+	for indice in range(lineas.size()):
+		var texto := lineas[indice]
+		if texto.length() > 38:
+			texto = texto.left(35) + "…"
+		var color := Color("#f0d9a6") if indice == 0 else Color("#e0d2b9")
+		draw_string(fuente, posicion + Vector2(9.0, 18.0 + float(indice) * 16.0), texto, HORIZONTAL_ALIGNMENT_LEFT, ancho - 18.0, 12, color)
+
+
+func _agregar_linea_lista_mapa(lineas: Array[String], etiqueta: String, valor: Variant) -> void:
+	var elementos: Array = valor if valor is Array else []
+	if elementos.is_empty():
+		return
+	lineas.append(etiqueta + ": " + ", ".join(elementos))
 
 
 func _dibujar_marcador_jugador(posicion: Vector2) -> void:
