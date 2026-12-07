@@ -57,6 +57,45 @@ func _ready() -> void:
 	if str(tema_reciente.get("tema", "")) != "tema reciente" or int(tema_reciente.get("_indice_recuerdo", -1)) != 1:
 		errores.append("La memoria compartida debe conservar el índice del recuerdo más reciente.")
 
+	var rumor_publico := {
+		"clave": "evento:feria",
+		"tema": "feria",
+		"tipo": "noticia",
+		"titulo": "La feria",
+		"detalle": "La feria llegará a Torres.",
+		"compartible": true,
+		"privacidad": "publico"
+	}
+	var rumor_seleccionado := RelationshipSystemScript.seleccionar_conocimiento_contextual(
+		[rumor_publico],
+		[],
+		"feria"
+	)
+	if str(rumor_seleccionado.get("clave", "")) != "evento:feria":
+		errores.append("Debe seleccionar un dato público relacionado con el tema exacto.")
+	var tema_distinto := RelationshipSystemScript.seleccionar_conocimiento_contextual(
+		[rumor_publico],
+		[],
+		"forja"
+	)
+	if not tema_distinto.is_empty():
+		errores.append("No debe transmitir información ajena al tema de la conversación.")
+	var ya_conocido := RelationshipSystemScript.seleccionar_conocimiento_contextual(
+		[rumor_publico],
+		[{"clave": "evento:feria"}],
+		"feria"
+	)
+	if not ya_conocido.is_empty():
+		errores.append("No debe retransmitir un dato que el destinatario ya conoce.")
+	var confidencial := rumor_publico.duplicate(true)
+	confidencial["privacidad"] = "confidencial"
+	if not RelationshipSystemScript.seleccionar_conocimiento_contextual([confidencial], [], "feria").is_empty():
+		errores.append("La información confidencial no debe propagarse como rumor.")
+	var no_compartible := rumor_publico.duplicate(true)
+	no_compartible["compartible"] = false
+	if not RelationshipSystemScript.seleccionar_conocimiento_contextual([no_compartible], [], "feria").is_empty():
+		errores.append("La información marcada como no compartible debe permanecer privada.")
+
 	if not errores.is_empty():
 		for error in errores:
 			push_error("DialogueMissionAmbientReaction: FAIL: " + error)
