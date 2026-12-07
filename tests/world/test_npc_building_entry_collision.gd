@@ -188,17 +188,17 @@ func _run() -> void:
 	await get_tree().process_frame
 	zona.call("_devolver_npcs_del_interior_al_exterior", npcs_colectivos)
 	for indice in range(npcs_colectivos.size()):
-		var npc_colectivo := npcs_colectivos[indice]
-		if npc_colectivo.get_parent() != contenedor_exterior:
+		var npc_salida := npcs_colectivos[indice]
+		if npc_salida.get_parent() != contenedor_exterior:
 			errores.append("La salida completa no devolvió todos los NPCs al contenedor exterior.")
-		if npc_colectivo.visible or npc_colectivo.is_in_group("interactable"):
+		if npc_salida.visible or npc_salida.is_in_group("interactable"):
 			errores.append("La salida completa dejó visible o interactuable a un NPC.")
-		if npc_colectivo.collision_layer != 0 or npc_colectivo.collision_mask != 0:
+		if npc_salida.collision_layer != 0 or npc_salida.collision_mask != 0:
 			errores.append("La salida completa reactivó prematuramente las colisiones exteriores.")
-		if absf(npc_colectivo.global_position.y - posicion_puerta_esperada.y) > 0.1:
+		if absf(npc_salida.global_position.y - posicion_puerta_esperada.y) > 0.1:
 			errores.append("La salida colectiva alteró la distancia de salida respecto al umbral.")
 		for otro_indice in range(indice + 1, npcs_colectivos.size()):
-			if npc_colectivo.global_position.distance_to(npcs_colectivos[otro_indice].global_position) < 39.0:
+			if npc_salida.global_position.distance_to(npcs_colectivos[otro_indice].global_position) < 39.0:
 				errores.append("Dos NPCs salieron de la misma puerta ocupando posiciones superpuestas.")
 				break
 
