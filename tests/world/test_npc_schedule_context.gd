@@ -46,6 +46,34 @@ func _run() -> void:
 		errores.append("Una tarea doméstica debe durar lo suficiente para que el NPC no cambie de actividad constantemente.")
 	if NPCScheduleScript.obtener_duracion_actividad_interior("leer") != 18:
 		errores.append("La lectura en un edificio público debe conservar su duración normal.")
+
+	# El mismo inicio debe funcionar si el NPC llega caminando o si ya estaba
+	# junto al mueble cuando se asignó la tarea.
+	var npc_ya_en_puesto := CreatureScene.instantiate() as Creature
+	add_child(npc_ya_en_puesto)
+	NPCScheduleScript._iniciar_actividad_puesto_interior(
+		npc_ya_en_puesto,
+		"leer",
+		1500,
+		false,
+		Vector2(120.0, 80.0),
+		Vector2(100.0, 60.0)
+	)
+	if not npc_ya_en_puesto.get_meta("rutina_paseo_interior_activo", false):
+		errores.append("Un NPC que ya está junto al puesto no inició su actividad interior.")
+	if not npc_ya_en_puesto.get_meta("rutina_puesto_interior_en_uso", false):
+		errores.append("El puesto no quedó marcado como ocupado al iniciar directamente.")
+	if npc_ya_en_puesto.get_meta("rutina_en_transito", true):
+		errores.append("Un NPC que ya estaba en el puesto siguió marcado en tránsito.")
+	if int(npc_ya_en_puesto.get_meta("rutina_puesto_interior_inicio_minuto", -1)) != 60:
+		errores.append("El inicio de actividad no normalizó el minuto al cruzar medianoche.")
+	if int(npc_ya_en_puesto.get_meta("rutina_puesto_interior_duracion_minutos", 0)) != 18:
+		errores.append("El inicio directo no asignó la duración de lectura.")
+	if npc_ya_en_puesto.get_meta("rutina_puesto_interior_reservado", Vector2.ZERO) != Vector2(120.0, 80.0):
+		errores.append("El inicio directo no conservó la reserva del puesto.")
+	if npc_ya_en_puesto.get_meta("rutina_puesto_interior_mueble_posicion", Vector2.ZERO) != Vector2(100.0, 60.0):
+		errores.append("El inicio directo no conservó el mueble seleccionado.")
+	npc_ya_en_puesto.queue_free()
 	if NPCScheduleScript.minutos_entre_instantes_dia(1190, 1210) != 20:
 		errores.append("La pausa de una conversación debe contabilizar correctamente los minutos transcurridos.")
 	if NPCScheduleScript.minutos_entre_instantes_dia(1435, 5) != 10:
