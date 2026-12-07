@@ -320,6 +320,19 @@ func obtener_fuerza_habito(personaje_id: String, actividad: String, contexto: St
 	return clampf(consolidacion * refuerzo * vigencia, 0.0, 1.0)
 
 
+## El planificador entrega un ordinal de día absoluto. Las fechas antiguas
+## con formato compuesto siguen siendo compatibles y avanzan un día por cambio.
+static func calcular_dias_transcurridos_habito(
+	ultimo_dia: String,
+	dia_actual: String
+) -> int:
+	if dia_actual.strip_edges().is_empty() or ultimo_dia == dia_actual:
+		return 0
+	if ultimo_dia.is_valid_int() and dia_actual.is_valid_int():
+		return maxi(int(dia_actual) - int(ultimo_dia), 0)
+	return 1
+
+
 func _actualizar_habito(
 	estado: Dictionary,
 	actividad: String,
@@ -332,13 +345,21 @@ func _actualizar_habito(
 	var habitos_variant: Variant = estado.get("habitos", {})
 	var habitos: Dictionary = habitos_variant.duplicate(true) if habitos_variant is Dictionary else {}
 	var ultimo_dia_global := str(estado.get("ultimo_dia_habitos", ""))
-	if ultimo_dia_global != dia_mundo:
+	var dias_transcurridos := calcular_dias_transcurridos_habito(
+		ultimo_dia_global, dia_mundo
+	)
+	if dias_transcurridos > 0:
 		for clave_habito in habitos:
 			if not habitos[clave_habito] is Dictionary:
 				continue
 			var registro_dia: Dictionary = habitos[clave_habito]
-			registro_dia["dias_sin_practicar"] = mini(365, int(registro_dia.get("dias_sin_practicar", 0)) + 1)
+			registro_dia["dias_sin_practicar"] = mini(
+				365,
+				int(registro_dia.get("dias_sin_practicar", 0)) + dias_transcurridos
+			)
 			habitos[clave_habito] = registro_dia
+		estado["ultimo_dia_habitos"] = dia_mundo
+	elif ultimo_dia_global.is_empty():
 		estado["ultimo_dia_habitos"] = dia_mundo
 	var clave := actividad + "|" + contexto
 	var registro_variant: Variant = habitos.get(clave, {})
