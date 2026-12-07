@@ -7,9 +7,11 @@ class FakeRelationships:
 	extends RefCounted
 	var recuerdos: Array[Dictionary] = []
 	var eventos: Array[Dictionary] = []
+	var orden: Array[String] = []
 
 	func registrar_recuerdo(personaje_id: String, recuerdo: Dictionary) -> void:
 		recuerdos.append({"personaje_id": personaje_id, "recuerdo": recuerdo.duplicate(true)})
+		orden.append("recuerdo")
 
 	func registrar_evento_social(
 		personaje_id: String, evento: String, evento_id: String, contexto: Dictionary
@@ -20,6 +22,7 @@ class FakeRelationships:
 			"evento_id": evento_id,
 			"contexto": contexto.duplicate(true)
 		})
+		orden.append("evento")
 		return {"registrado": true}
 
 	func obtener_contexto_temporal() -> Dictionary:
@@ -59,6 +62,22 @@ func _ready() -> void:
 		var contexto: Dictionary = evento.get("contexto", {})
 		if str(contexto.get("origen", "")) != "menu_social":
 			errores.append("El contexto debe conservar el origen del menú social.")
+
+	if relaciones.orden != ["recuerdo", "evento"]:
+		errores.append("El menú social debe mantener primero el recuerdo y luego el evento.")
+
+	servicio.registrar_interaccion(
+		relaciones,
+		"npc_bruna",
+		"respuesta_dialogo",
+		"mentir",
+		"respuesta_mentira",
+		"Una respuesta",
+		"No fue así.",
+		"Me has mentido."
+	)
+	if relaciones.orden.slice(2) != ["evento", "recuerdo"]:
+		errores.append("Las respuestas normales deben mantener primero el evento y luego el recuerdo.")
 
 	servicio.registrar_interaccion(
 		relaciones,
