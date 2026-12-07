@@ -182,6 +182,9 @@ func _run() -> void:
 	mind.registrar_resultado_lugar("ivo", "plaza", -1.0)
 	if mind.obtener_preferencia_lugar("ivo", "plaza") >= 0.0:
 		errores.append("Una experiencia negativa no redujo la preferencia por el lugar.")
+	# La persistencia se agrupa al final del frame; esperar antes de simular
+	# una recarga evita confundir una escritura diferida con pérdida de datos.
+	await get_tree().process_frame
 	var mind_lugar_recargada := MindScript.new() as NPCMindService
 	mind_lugar_recargada.configurar(game_state)
 	if not is_equal_approx(mind_lugar_recargada.obtener_preferencia_lugar("ivo", "plaza"), mind.obtener_preferencia_lugar("ivo", "plaza")):
@@ -229,6 +232,7 @@ func _run() -> void:
 	var dias_despues_repeticion := int(mind.obtener_estado("ivo").get("habitos", {}).get("pasear|manana", {}).get("dias_practicados", 0))
 	if dias_antes_repeticion != dias_despues_repeticion:
 		errores.append("Varias ejecuciones en un mismo día contaron como días de hábito distintos.")
+	await get_tree().process_frame
 	var mind_habito_recargada := MindScript.new() as NPCMindService
 	mind_habito_recargada.configurar(game_state)
 	if mind_habito_recargada.obtener_fuerza_habito("ivo", "pasear", "manana") <= 0.0:
@@ -267,6 +271,7 @@ func _run() -> void:
 	if not mind.establecer_objetivo("ivo", {"id": "visitar_ivo_amigo", "tipo": "visitar_amigo", "prioridad": 0.8}):
 		errores.append("Los objetivos completados bloquearon nuevos objetivos sociales.")
 
+	await get_tree().process_frame
 	var persistido: Dictionary = game_state.saved.get("ivo", {})
 	if persistido.is_empty():
 		errores.append("El estado mental no se escribió en GameState.")
