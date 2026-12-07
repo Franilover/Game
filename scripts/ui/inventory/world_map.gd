@@ -580,43 +580,51 @@ func _dibujar_marcadores_aldeanos(mapa_rect: Rect2, limites: Rect2) -> void:
 		if textura == null:
 			continue
 
-		# El tamaño es deliberadamente pequeño y uniforme para que los sprites
-		# se lean como habitantes sin tapar edificios ni caminos del mapa.
-		var proporcion := textura.get_size()
-		if proporcion.x <= 0.0 or proporcion.y <= 0.0:
+		var tamano := _obtener_tamano_marcador_npc(textura, mapa_rect, limites, aldeano)
+		if tamano.x <= 0.0 or tamano.y <= 0.0:
 			continue
-		var escala := minf(8.0 / proporcion.x, 10.0 / proporcion.y)
-		var tamano := proporcion * escala
 		var rect_sprite := Rect2(punto - tamano * 0.5, tamano)
-		# Mostrar la piel real del habitante directamente sobre el mapa.
-		draw_texture_rect(textura, rect_sprite, false)
+		# La imagen frontal permanece estática aunque el NPC camine o cambie
+		# de dirección en el mundo. Su tamaño acompaña al zoom del terreno.
+		draw_texture_rect(textura, _ajustar_rect_pixel_art(rect_sprite), false)
 
 
 func _obtener_textura_mapa_npc(npc: Node) -> Texture2D:
-	# Los NPC pueden usar Sprite2D o AnimatedSprite2D. En ambos casos se toma
-	# el fotograma visible actual, sin modificar su animación en el mundo.
-	var sprites: Array[Node] = npc.find_children("*", "Sprite2D", true, false)
-	for nodo_sprite in sprites:
+	if npc == null or not is_instance_valid(npc):
+		return null
+	# Creature conserva la textura frontal original incluso mientras su
+	# Sprite2D usa temporalmente una hoja de caminata de varios fotogramas.
+	if npc.has_method("obtener_textura_mapa_frente"):
+		var textura_frontal: Variant = npc.call("obtener_textura_mapa_frente")
+		if textura_frontal is Texture2D:
+			return textura_frontal as Texture2D
+	# Respaldo para NPC que todavía no exponen la API de pose frontal.
+	for nodo_sprite in npc.find_children("*", "Sprite2D", true, false):
 		var sprite := nodo_sprite as Sprite2D
-		# El mapa representa también NPC en LOD reducido o temporalmente ocultos.
-		# Su Sprite2D conserva la textura aunque el nodo no se dibuje en el mundo.
-		if sprite != null and sprite.texture != null:
-			return sprite.texture
-
-	var animados: Array[Node] = npc.find_children("*", "AnimatedSprite2D", true, false)
-	for nodo_animado in animados:
-		var sprite_animado := nodo_animado as AnimatedSprite2D
-		if sprite_animado == null:
+		if sprite == null or sprite.texture == null:
 			continue
-		if sprite_animado.sprite_frames == null:
+		if sprite.hframes > 1 or sprite.vframes > 1:
 			continue
-		var animacion := sprite_animado.animation
-		if not sprite_animado.sprite_frames.has_animation(animacion):
-			continue
-		var fotograma := sprite_animado.frame
-		if fotograma >= 0 and fotograma < sprite_animado.sprite_frames.get_frame_count(animacion):
-			return sprite_animado.sprite_frames.get_frame_texture(animacion, fotograma)
+		return sprite.texture
 	return null
+
+
+func _obtener_tamano_marcador_npc(
+	textura: Texture2D,
+	mapa_rect: Rect2,
+	limites: Rect2,
+	npc: Node2D
+) -> Vector2:
+	if textura == null or textura.get_width() <= 0 or textura.get_height() <= 0:
+		return Vector2.ZERO
+	if mapa_rect.size.y <= 0.0 or limites.size.y <= 0.0:
+		return Vector2.ZERO
+	var escala_entidad := absf(npc.global_scale.y) if is_instance_valid(npc) else 1.0
+	var alto_mapa := 48.0 * escala_entidad * mapa_rect.size.y / limites.size.y
+	# Evita que desaparezca a escala de vista general o tape el mapa al máximo zoom.
+	alto_mapa = clampf(alto_mapa, 8.0, 48.0)
+	var proporcion := float(textura.get_width()) / float(textura.get_height())
+	return Vector2(alto_mapa * proporcion, alto_mapa)
 
 
 func _actualizar_limites_mapa_contenido() -> bool:
