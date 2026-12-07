@@ -2931,6 +2931,11 @@ func _npc_puede_ajustar_separacion(npc: Creature) -> bool:
 func _actualizar_paseo_ambiental_exterior(npc: Creature, minutos: int) -> void:
 	if not is_instance_valid(npc):
 		return
+	# La conversación con el jugador debe impedir que se inicie un paseo
+	# ambiental en paralelo. Se conserva la orientación cara a cara.
+	if npc.get_meta("dialogo_rutina_pausada", false) or npc.get_meta("conversacion_npc_bloqueada", false):
+		_detener_animacion_ocio_exterior(npc)
+		return
 	# En días laborales, un NPC con oficio no hace paseos ambientales al azar.
 	# Sus desplazamientos sólo proceden de la rutina laboral (por ejemplo,
 	# la ronda de Darven); el día 5 sí puede disfrutar de su descanso.
