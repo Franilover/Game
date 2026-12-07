@@ -3197,13 +3197,24 @@ func _aplicar_variacion_tiempo_libre(
 		bool(npc.get_meta("npc_mind_reconsideracion_pendiente", false))
 	):
 		var mind_guardada := get_node_or_null("/root/NPCMind")
-		var puede_reconsiderar := (
-			not bool(npc.get_meta("rutina_en_transito", false))
-			and not bool(npc.get_meta("rutina_en_edificio", false))
-			and not bool(npc.get_meta("rutina_puesto_interior_en_uso", false))
-			and not bool(npc.get_meta("dialogo_rutina_pausada", false))
-			and not bool(npc.get_meta("conversacion_npc_bloqueada", false))
-			and not npc.has_meta("npc_objetivo_social")
+		var movimiento_decision := npc.get_node_or_null("CreatureMovement") as CreatureMovement
+		var ruta_decision_activa := (
+			is_instance_valid(movimiento_decision)
+			and movimiento_decision.rutina_en_ejecucion()
+		)
+		var interaccion_social_activa := (
+			npc.has_meta("npc_objetivo_social")
+			or bool(npc.get_meta("actividad_social_activa", false))
+			or bool(npc.get_meta("acercamiento_social_activo", false))
+		)
+		var puede_reconsiderar := not NPC_SCHEDULE_RULES.bloquea_reconsideracion_ocio(
+			bool(npc.get_meta("rutina_en_transito", false)),
+			ruta_decision_activa,
+			bool(npc.get_meta("rutina_en_edificio", false)),
+			bool(npc.get_meta("rutina_puesto_interior_en_uso", false)),
+			bool(npc.get_meta("dialogo_rutina_pausada", false))
+			or bool(npc.get_meta("conversacion_npc_bloqueada", false)),
+			interaccion_social_activa
 		)
 		var minuto_inicio_decision := int(npc.get_meta("npc_mind_decision_minuto_inicio", minutos))
 		var tiempo_actividad := minutos_entre_instantes_dia(minuto_inicio_decision, minutos)
