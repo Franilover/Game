@@ -1,0 +1,35 @@
+extends Node
+
+const CommerceService = preload("res://scripts/ui/commerce/commerce_service.gd")
+
+
+func _ready() -> void:
+	var errores: Array[String] = []
+	var precio_base := CommerceService.calcular_precio_compra(100, 5, 5, 0)
+	var precio_escaso := CommerceService.calcular_precio_compra(100, 1, 5, 0)
+	var precio_demandado := CommerceService.calcular_precio_compra(100, 5, 5, 5)
+	var precio_saturado := CommerceService.calcular_precio_venta(100, 10, 5, 0)
+	var precio_venta_normal := CommerceService.calcular_precio_venta(100, 2, 5, 0)
+	if precio_base != 100:
+		errores.append("El precio base no debe cambiar con stock objetivo y demanda neutros.")
+	if precio_escaso <= precio_base:
+		errores.append("La escasez debe elevar el precio de compra.")
+	if precio_demandado <= precio_base:
+		errores.append("La demanda positiva debe elevar el precio de compra.")
+	if precio_saturado >= precio_venta_normal:
+		errores.append("El exceso de existencias debe reducir el precio de venta.")
+	if precio_escaso > 180 or precio_escaso < 65:
+		errores.append("El precio de compra debe respetar los límites económicos.")
+	if CommerceService.ajustar_demanda(10, 1) != 10:
+		errores.append("La demanda debe respetar su límite superior.")
+	if CommerceService.ajustar_demanda(-6, -1) != -6:
+		errores.append("La demanda debe respetar su límite inferior.")
+	if CommerceService.precio_base({"nombre": "Objeto"}, 17) != 17:
+		errores.append("El precio base debe aceptar el fallback de catálogo.")
+	if not errores.is_empty():
+		for error in errores:
+			push_error("CommerceService: FAIL: " + error)
+		get_tree().quit(1)
+		return
+	print("CommerceService: PASS")
+	get_tree().quit(0)
