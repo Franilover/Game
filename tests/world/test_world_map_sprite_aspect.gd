@@ -6,8 +6,13 @@ const WorldMapScript = preload("res://scripts/ui/inventory/world_map.gd")
 class FakeBuildingMapZone:
 	extends Node2D
 
+	var fachada: Sprite2D
+
 	func obtener_id_edificio_mapa_en_posicion(posicion: Vector2) -> String:
 		return "panaderia" if Rect2(0.0, 0.0, 1000.0, 500.0).has_point(posicion) else ""
+
+	func obtener_id_edificio_mapa_por_sprite(sprite: Sprite2D) -> String:
+		return "panaderia" if sprite == fachada else ""
 
 class FakeBuildingSpriteZone:
 	extends Node2D
@@ -207,6 +212,30 @@ func _ready() -> void:
 	mapa.call("_actualizar_edificio_hover", mapa.size * 0.5)
 	if str(mapa.get("_edificio_hover_id")) != "panaderia":
 		push_error("WorldMapSpriteAspect: FAIL: el cursor no detectó el edificio bajo el puntero.")
+		get_tree().quit(1)
+		return
+
+	# La detección visual debe probar el mismo rectángulo escalado y ajustado
+	# que se dibuja, no sólo la coordenada de origen del sprite en el mundo.
+	var zona_hover := FakeBuildingMapZone.new()
+	var fachada_hover := Sprite2D.new()
+	fachada_hover.texture = ImageTexture.create_from_image(Image.create(96, 64, false, Image.FORMAT_RGBA8))
+	fachada_hover.position = Vector2(500, 250)
+	zona_hover.fachada = fachada_hover
+	zona_hover.add_child(fachada_hover)
+	add_child(zona_hover)
+	mapa.set("_zona_fija", zona_hover)
+	var rect_mapa_hover := Rect2(Vector2.ZERO, mapa.size)
+	var limites_hover := Rect2(0, 0, 1000, 500)
+	var centro_fachada := mapa.call("_punto_a_mapa", Vector2(500, 250), rect_mapa_hover, limites_hover) as Vector2
+	var id_hover_visual: String = mapa.call(
+		"_obtener_edificio_mapa_bajo_cursor",
+		centro_fachada,
+		rect_mapa_hover,
+		limites_hover
+	)
+	if id_hover_visual != "panaderia":
+		push_error("WorldMapSpriteAspect: FAIL: el hover no coincide con el rectángulo visible de la fachada.")
 		get_tree().quit(1)
 		return
 	var lineas_ficha: Array[String] = []
