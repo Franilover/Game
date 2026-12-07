@@ -11,6 +11,7 @@ const DIALOGUE_VARIANT_RESOLVER = preload("res://scripts/gameplay/dialogue/dialo
 const DIALOGUE_CONDITION_EVALUATOR = preload("res://scripts/gameplay/dialogue/dialogue_condition_evaluator.gd")
 const DIALOGUE_SESSION_SCRIPT = preload("res://scripts/gameplay/dialogue/dialogue_session.gd")
 const DIALOGUE_ACTION_HANDLER_SCRIPT = preload("res://scripts/gameplay/dialogue/dialogue_action_handler.gd")
+const DIALOGUE_SOCIAL_SERVICE_SCRIPT = preload("res://scripts/gameplay/dialogue/dialogue_social_service.gd")
 
 
 signal dialogue_started(speaker: String)
@@ -60,6 +61,7 @@ var _variant_resolver: DialogueVariantResolver = null
 var _condition_evaluator: DialogueConditionEvaluator = null
 var _sesion_actual: DialogueSession = null
 var _action_handler: DialogueActionHandler = null
+var _social_service: DialogueSocialService = null
 
 var _abierto: bool = false
 var _dialogo_en_transito: bool = false
@@ -122,6 +124,7 @@ func _ready() -> void:
 	add_to_group("dialogue_system")
 	_sesion_actual = DIALOGUE_SESSION_SCRIPT.new() as DialogueSession
 	_action_handler = DIALOGUE_ACTION_HANDLER_SCRIPT.new() as DialogueActionHandler
+	_social_service = DIALOGUE_SOCIAL_SERVICE_SCRIPT.new() as DialogueSocialService
 
 func _crear_estilo_fondo(
 	textura: Texture2D,
@@ -3191,20 +3194,20 @@ func _seleccionar_tema_conversacion(opcion: Dictionary) -> void:
 
 	var evento := str(opcion.get("evento", "interesarse")).strip_edges()
 	var es_despedida := bool(opcion.get("despedida", false))
-	if relationship_system != null and not personaje_id.is_empty():
-		if not clave_tema.is_empty() and not es_despedida:
-			relationship_system.registrar_recuerdo(personaje_id, {
-				"tipo": "tema_conversacion",
-				"clave": clave_tema,
-				"titulo": str(opcion.get("texto", "")),
-				"frase_jugador": jugador,
-				"respuesta_npc": respuesta,
-				"importancia": float(opcion.get("importancia", 1.0)),
-				"momento": Time.get_datetime_string_from_system(true)
-			})
-		if not evento.is_empty():
-			var contexto := {"origen": "menu_social", "tema": str(opcion.get("texto", "")), "clave_tema": clave_tema, "respuesta_jugador": jugador}
-			relationship_system.registrar_evento_social(personaje_id, evento, _crear_id_evento_respuesta(personaje_id, evento, clave_tema), contexto)
+	if _social_service == null:
+		_social_service = DIALOGUE_SOCIAL_SERVICE_SCRIPT.new() as DialogueSocialService
+	_social_service.registrar_interaccion(
+		relationship_system,
+		personaje_id,
+		"menu_social",
+		evento,
+		clave_tema,
+		str(opcion.get("texto", "")),
+		jugador,
+		respuesta,
+		float(opcion.get("importancia", 1.0)),
+		es_despedida
+	)
 	_menu_social_actual = ""
 	if _selector_conversacion != null:
 		_selector_conversacion.visible = false
@@ -3351,26 +3354,24 @@ func _seleccionar_respuesta(indice: int) -> void:
 	var personaje_id := _fuente.get_personaje_game_id().strip_edges() if is_instance_valid(_fuente) else ""
 	var evento := str(opcion.get("evento", "")).strip_edges().to_lower()
 	var clave_opcion := str(opcion.get("clave", texto_jugador)).strip_edges()
-	if not personaje_id.is_empty() and relationship_system != null:
-		if not evento.is_empty():
-			var contexto := {
-				"origen": "respuesta_dialogo",
-				"clave_dialogo": str(_lineas[0].get("texto", "")) if not _lineas.is_empty() else "",
-				"respuesta_jugador": texto_jugador,
-				"clave_opcion": clave_opcion
-			}
-			var evento_id := _crear_id_evento_respuesta(personaje_id, evento, clave_opcion)
-			relationship_system.registrar_evento_social(personaje_id, evento, evento_id, contexto)
-		if not clave_opcion.is_empty() and not bool(opcion.get("despedida", false)):
-			relationship_system.registrar_recuerdo(personaje_id, {
-				"tipo": "tema_conversacion",
-				"clave": clave_opcion,
-				"titulo": str(opcion.get("texto", "")),
-				"frase_jugador": texto_jugador,
-				"respuesta_npc": texto_npc,
-				"importancia": float(opcion.get("importancia", 1.0)),
-				"momento": Time.get_datetime_string_from_system(true)
-			})
+	if _social_service == null:
+		_social_service = DIALOGUE_SOCIAL_SERVICE_SCRIPT.new() as DialogueSocialService
+	var contexto_respuesta := {
+		"clave_dialogo": str(_lineas[0].get("texto", "")) if not _lineas.is_empty() else ""
+	}
+	_social_service.registrar_interaccion(
+		relationship_system,
+		personaje_id,
+		"respuesta_dialogo",
+		evento,
+		clave_opcion,
+		str(opcion.get("texto", "")),
+		texto_jugador,
+		texto_npc,
+		float(opcion.get("importancia", 1.0)),
+		bool(opcion.get("despedida", false)),
+		contexto_respuesta
+	)
 
 	var es_despedida := bool(opcion.get("despedida", false))
 	_establecer_menu_principal_social(_usa_menu_social and not es_despedida and is_instance_valid(_fuente))
@@ -3387,27 +3388,6 @@ func _seleccionar_respuesta(indice: int) -> void:
 		_sesion_actual.actualizar_lineas(_lineas)
 	_mostrar_linea_actual()
 	_actualizar_boton_accion()
-
-
-func _crear_id_evento_respuesta(
-	personaje_id: String,
-	evento: String,
-	identificador_opcion: String = ""
-) -> String:
-	var dia_clave := Time.get_date_string_from_system()
-	if relationship_system != null and relationship_system.has_method("obtener_contexto_temporal"):
-		var contexto_temporal_variant: Variant = relationship_system.call("obtener_contexto_temporal")
-		if contexto_temporal_variant is Dictionary:
-			var contexto_temporal := contexto_temporal_variant as Dictionary
-			if bool(contexto_temporal.get("calendario_cargado", false)):
-				dia_clave = "mundo:%d:%d" % [
-					int(contexto_temporal.get("anio", 0)),
-					int(contexto_temporal.get("dia", 1))
-				]
-	var sufijo_opcion := ""
-	if not identificador_opcion.strip_edges().is_empty():
-		sufijo_opcion = ":%s" % str(hash(identificador_opcion.strip_edges()))
-	return "%s:dialogo:%s:%s%s" % [personaje_id, evento, dia_clave, sufijo_opcion]
 
 
 func _obtener_mensaje_reaccion_social(evento: String, nombre: String) -> String:
