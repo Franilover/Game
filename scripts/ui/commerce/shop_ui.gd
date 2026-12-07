@@ -110,7 +110,7 @@ func _ready() -> void:
 func _ajustar_menu_al_viewport() -> void:
 	if not is_instance_valid(_panel) or not _panel.is_inside_tree():
 		return
-	var viewport_size := get_viewport_rect().size
+	var viewport_size := get_viewport().get_visible_rect().size
 	var compacto := viewport_size.x < 600.0
 	_panel.custom_minimum_size = Vector2(
 		minf(620.0, maxf(280.0, viewport_size.x - 24.0)),
@@ -288,7 +288,7 @@ func _actualizar_catalogo() -> void:
 
 
 func _crear_fila_producto(producto: Dictionary) -> void:
-	var compacto := get_viewport_rect().size.x < 600.0
+	var compacto := get_viewport().get_visible_rect().size.x < 600.0
 	var fila: Control = VBoxContainer.new() if compacto else HBoxContainer.new()
 	fila.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	fila.add_theme_constant_override("separation", 5 if compacto else 10)
