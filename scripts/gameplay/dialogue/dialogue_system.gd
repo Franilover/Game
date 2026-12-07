@@ -2200,6 +2200,12 @@ func _obtener_descripcion_actividad_dialogo(
 		return "preparando una hornada"
 	if clave.contains("revisar_herramient") or clave.contains("herramient"):
 		return "revisando mis herramientas en casa" if es_hogar else "revisando las herramientas"
+	if clave.contains("revisar_su_equipo") or clave.contains("equipo"):
+		return "revisando mi equipo y dejándolo preparado"
+	if clave.contains("organizar_sus_registros"):
+		return "organizando mis registros y cuentas"
+	if clave.contains("organizar_asuntos_internos"):
+		return "revisando los asuntos de la casa" if es_hogar else "organizando los asuntos del castillo"
 	if clave.contains("ordenar") or clave.contains("limpiar"):
 		if es_hogar:
 			return "ordenando un poco la casa"
