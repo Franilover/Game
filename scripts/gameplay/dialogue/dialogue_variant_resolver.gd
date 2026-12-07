@@ -5,11 +5,11 @@ class_name DialogueVariantResolver
 ## No conoce DialogueSystem ni invoca métodos privados del coordinador.
 
 var _contexto: Dictionary = {}
-var _evaluador: DialogueConditionEvaluator = null
+var _evaluador: Variant = null
 var _rutina_factory: Callable = Callable()
 
 
-func configurar(contexto: Dictionary, evaluador: DialogueConditionEvaluator, rutina_factory: Callable = Callable()) -> void:
+func configurar(contexto: Dictionary, evaluador: Variant, rutina_factory: Callable = Callable()) -> void:
 	_contexto = contexto.duplicate(false)
 	_evaluador = evaluador
 	_rutina_factory = rutina_factory
