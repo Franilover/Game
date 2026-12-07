@@ -228,12 +228,7 @@ func _actualizar_edificio_hover(posicion: Vector2) -> void:
 	if mapa_rect.has_point(posicion) and is_instance_valid(_zona_fija):
 		var limites := _obtener_limites_vista(mapa_rect)
 		if limites.size.x > 0.0 and limites.size.y > 0.0:
-			var proporcion := Vector2(
-				(posicion.x - mapa_rect.position.x) / mapa_rect.size.x,
-				(posicion.y - mapa_rect.position.y) / mapa_rect.size.y
-			)
-			var punto_mundo := limites.position + proporcion * limites.size
-			# La detección se hace contra los mismos rectángulos de pantalla que
+				# La detección se hace contra los mismos rectángulos de pantalla que
 			# dibuja el mapa. Así no diverge por el ajuste de proporción del canvas.
 			nuevo_id = _obtener_edificio_mapa_bajo_cursor(posicion, mapa_rect, limites)
 	if nuevo_id != _edificio_hover_id or posicion.distance_squared_to(posicion_anterior) > 0.25:
