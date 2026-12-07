@@ -1464,12 +1464,14 @@ func _aplicar_rutina(npc: Creature, dia_semana: int, minutos: int) -> void:
 						and not ubicacion_ocio_fallida.is_empty()
 						and not clave_ocio_fallida.is_empty()
 					):
-						npc.set_meta("npc_mind_ocio_destino_fallido", ubicacion_ocio_fallida)
-						npc.set_meta("npc_mind_ocio_destino_fallido_key", clave_ocio_fallida)
-						npc.set_meta("npc_mind_reconsideracion_pendiente", true)
-						# Evita que la firma agotada bloquee la nueva elección.
-						npc.remove_meta("rutina_ruta_reintentos_agotados")
-						npc.remove_meta("rutina_ruta_fallida")
+						var fallo_ya_registrado := (
+							str(npc.get_meta("npc_mind_ocio_destino_fallido", "")) == ubicacion_ocio_fallida
+							and str(npc.get_meta("npc_mind_ocio_destino_fallido_key", "")) == clave_ocio_fallida
+						)
+						if not fallo_ya_registrado:
+							npc.set_meta("npc_mind_ocio_destino_fallido", ubicacion_ocio_fallida)
+							npc.set_meta("npc_mind_ocio_destino_fallido_key", clave_ocio_fallida)
+							npc.set_meta("npc_mind_reconsideracion_pendiente", true)
 						return
 					return
 				if ruta_fallida and Time.get_ticks_msec() < reintento_en:
