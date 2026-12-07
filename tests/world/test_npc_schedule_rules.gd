@@ -317,7 +317,7 @@ func _comprobar_siguiente_rutina(errores: Array[String]) -> void:
 
 
 
-## Recorre dos semanas lógicas mediante muestras de 15 minutos. Comprueba
+## Recorre el ciclo semanal completo mediante muestras de 15 minutos. Comprueba
 ## turnos diurnos, una guardia que cruza medianoche, el quinto día libre y
 ## que cada próximo inicio calculado realmente activa una rutina.
 func _comprobar_ciclo_semanal_continuo(errores: Array[String]) -> void:
@@ -383,14 +383,18 @@ func _comprobar_ciclo_semanal_continuo(errores: Array[String]) -> void:
 	if siguiente_semana != 9 * 60:
 		errores.append("El calendario no regresó al primer turno al completar el quinto día.")
 	var primer_turno_nueva_semana := Rules.seleccionar_rutina(agenda, 0, 8 * 60)
-	if str((primer_turno_nueva_semana.get("rutina", {}) as Dictionary).get("clave", "")) != "turno_dia_0":
+	var rutina_inicio_semana: Dictionary = primer_turno_nueva_semana.get("rutina", {})
+	if str(rutina_inicio_semana.get("clave", "")) != "turno_dia_0":
 		errores.append("El primer turno no se reactivó al comenzar una nueva semana.")
 
 	# La misma franja libre debe conservar su clave al cruzar el límite semanal.
-	var tramo_antes_del_cambio := Rules.obtener_tramo_intervalo_libre(4, 23 * 60, 10 * 60)
-	var tramo_despues_del_cambio := Rules.obtener_tramo_intervalo_libre(0, 8 * 60, 60)
+	var tramo_antes_del_cambio := Rules.obtener_tramo_intervalo_libre(4, 23 * 60, 9 * 60)
+	var tramo_despues_del_cambio := Rules.obtener_tramo_intervalo_libre(0, 7 * 60, 60)
 	if tramo_antes_del_cambio != tramo_despues_del_cambio:
-		errores.append("Un intervalo libre que cruza el límite semanal cambió de identidad antes del compromiso.")
+		errores.append(
+			"Un intervalo libre que cruza el límite semanal cambió de identidad "
+			+ "antes del compromiso."
+		)
 
 
 func _comprobar_satisfaccion_y_eventos(errores: Array[String]) -> void:
