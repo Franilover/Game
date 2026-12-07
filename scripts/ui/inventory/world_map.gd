@@ -728,7 +728,10 @@ func _agregar_linea_lista_mapa(lineas: Array[String], etiqueta: String, valor: V
 	var elementos: Array = valor if valor is Array else []
 	if elementos.is_empty():
 		return
-	lineas.append(etiqueta + ": " + ", ".join(elementos))
+	var partes := PackedStringArray()
+	for elemento in elementos:
+		partes.append(str(elemento))
+	lineas.append(etiqueta + ": " + ", ".join(partes))
 
 
 func _dibujar_marcador_jugador(posicion: Vector2) -> void:
