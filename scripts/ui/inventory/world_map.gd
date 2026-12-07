@@ -25,6 +25,8 @@ var _centro_mapa_fijo := Vector2.ZERO
 var _zoom_mapa_fijo := 1.0
 var _arrastrando_mapa := false
 var _ultima_posicion_mouse := Vector2.ZERO
+var _touch_pan_index: int = -1
+var _ultima_posicion_touch := Vector2.ZERO
 
 
 func _ready() -> void:
@@ -140,6 +142,37 @@ func _refrescar() -> void:
 
 
 func _gui_input(event: InputEvent) -> void:
+	# En mapas de zonas fijas el gesto de un dedo desplaza el mapa.
+	# Se convierte el movimiento de pantalla a coordenadas del mundo visible,
+	# manteniendo el mismo comportamiento que el arrastre con botón central.
+	if event is InputEventScreenTouch and _es_mapa_zona_fija():
+		var toque := event as InputEventScreenTouch
+		var punto_local := get_global_transform_with_canvas().affine_inverse() * toque.position
+		if toque.pressed and _touch_pan_index == -1 and Rect2(Vector2.ZERO, size).has_point(punto_local):
+			_touch_pan_index = toque.index
+			_ultima_posicion_touch = punto_local
+			accept_event()
+			return
+		if not toque.pressed and toque.index == _touch_pan_index:
+			_touch_pan_index = -1
+			accept_event()
+			return
+	elif event is InputEventScreenDrag and _es_mapa_zona_fija():
+		var arrastre := event as InputEventScreenDrag
+		if arrastre.index == _touch_pan_index:
+			var punto_local := get_global_transform_with_canvas().affine_inverse() * arrastre.position
+			var mapa_rect := Rect2(Vector2.ZERO, size)
+			if mapa_rect.size.x > 0.0 and mapa_rect.size.y > 0.0:
+				var limites_vista := _obtener_limites_vista(mapa_rect)
+				_centro_mapa_fijo -= Vector2(
+					(punto_local.x - _ultima_posicion_touch.x) * limites_vista.size.x / mapa_rect.size.x,
+					(punto_local.y - _ultima_posicion_touch.y) * limites_vista.size.y / mapa_rect.size.y
+				)
+				_limitar_centro_mapa()
+				queue_redraw()
+			_ultima_posicion_touch = punto_local
+			accept_event()
+			return
 	if event is InputEventMouseButton:
 		var boton := event as InputEventMouseButton
 		if boton.button_index == MOUSE_BUTTON_MIDDLE:
