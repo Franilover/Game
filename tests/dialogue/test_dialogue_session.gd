@@ -14,12 +14,18 @@ func _ready() -> void:
 		errores.append("Una sesión nueva debe comenzar cerrada.")
 	if not session.iniciar(npc, "npc_bruna", contexto, dialogo, 2):
 		errores.append("La sesión debe aceptar una apertura válida.")
+	contexto["datos"]["lugar"] = "plaza"
+	dialogo["lineas"][0]["texto"] = "Texto modificado fuera de la sesión."
 	if not session.esta_activa() or session.personaje_id != "npc_bruna":
 		errores.append("La apertura debe establecer identidad y estado activo.")
 	if session.obtener_fuente() != npc:
 		errores.append("La sesión debe conservar una referencia débil al NPC.")
 	if not session.contexto.has("actividad") or not session.datos_dialogo.has("clave"):
 		errores.append("La sesión debe conservar la instantánea del contexto y del diálogo.")
+	if str(session.contexto.get("datos", {}).get("lugar", "")) != "forja":
+		errores.append("El contexto debe estar aislado de cambios externos.")
+	if str(session.datos_dialogo.get("lineas", [])[0].get("texto", "")) != "Estoy trabajando.":
+		errores.append("El contenido debe estar aislado de cambios externos.")
 	if session.iniciar(npc, "npc_otro", {}, dialogo, 1):
 		errores.append("No se debe permitir una segunda apertura sobre una sesión activa.")
 	if not session.actualizar_progreso(1):
