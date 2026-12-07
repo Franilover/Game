@@ -694,14 +694,12 @@ func _dibujar_ficha_edificio_hover() -> void:
 	var info: Dictionary = info_variant
 	var lineas: Array[String] = [str(info.get("nombre", "Edificio"))]
 	if bool(info.get("es_vivienda", false)):
-		_agregar_linea_lista_mapa(lineas, "Residentes", info.get("residentes", []))
+		_agregar_linea_lista_mapa_o_vacio(lineas, "Residentes", info.get("residentes", []), "Sin residentes asignados")
 	else:
-		_agregar_linea_lista_mapa(lineas, "Trabajan aquí", info.get("trabajadores", []))
-		_agregar_linea_lista_mapa(lineas, "Turnos", info.get("turnos", []))
-	_agregar_linea_lista_mapa(lineas, "Dentro ahora", info.get("dentro", []))
+		_agregar_linea_lista_mapa_o_vacio(lineas, "Trabajan aquí", info.get("trabajadores", []), "Sin personal asignado")
+		_agregar_linea_lista_mapa_o_vacio(lineas, "Horario / turnos", info.get("turnos", []), "Sin horario registrado")
+	_agregar_linea_lista_mapa_o_vacio(lineas, "Dentro ahora", info.get("dentro", []), "Nadie")
 	_agregar_linea_lista_mapa(lineas, "Visitas", info.get("visitantes", []))
-	if lineas.size() == 1:
-		lineas.append("Sin personal o residentes asignados")
 	var ancho := 248.0
 	var alto := 14.0 + float(lineas.size()) * 16.0
 	var margen := 8.0
@@ -722,6 +720,19 @@ func _dibujar_ficha_edificio_hover() -> void:
 			texto = texto.left(35) + "…"
 		var color := Color("#f0d9a6") if indice == 0 else Color("#e0d2b9")
 		draw_string(fuente, posicion + Vector2(9.0, 18.0 + float(indice) * 16.0), texto, HORIZONTAL_ALIGNMENT_LEFT, ancho - 18.0, 12, color)
+
+
+func _agregar_linea_lista_mapa_o_vacio(
+	lineas: Array[String],
+	etiqueta: String,
+	valor: Variant,
+	texto_vacio: String
+) -> void:
+	var elementos: Array = valor if valor is Array else []
+	if elementos.is_empty():
+		lineas.append(etiqueta + ": " + texto_vacio)
+		return
+	_agregar_linea_lista_mapa(lineas, etiqueta, elementos)
 
 
 func _agregar_linea_lista_mapa(lineas: Array[String], etiqueta: String, valor: Variant) -> void:
