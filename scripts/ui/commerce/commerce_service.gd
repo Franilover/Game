@@ -84,7 +84,7 @@ static func ejecutar_venta(
 		return {"ok": false, "error": "servicio_no_disponible"}
 	if indice < 0 or precio <= 0:
 		return {"ok": false, "error": "producto_invalido"}
-	var actual: Dictionary = inventario.call("obtener_item", indice)
+	var actual: Dictionary = _obtener_item(inventario, indice)
 	var identidad := str(actual.get("item_id", actual.get("id", "")))
 	if actual.is_empty() or identidad != item_id:
 		return {"ok": false, "error": "inventario_cambio"}
@@ -94,6 +94,14 @@ static func ejecutar_venta(
 		inventario.call("agregar_objeto_desde_ui", actual)
 		return {"ok": false, "error": "pago_rechazado"}
 	return {"ok": true, "item_id": item_id, "precio": precio}
+
+
+static func _obtener_item(inventario: Object, indice: int) -> Dictionary:
+	if inventario.has_method("obtener_item"):
+		return inventario.call("obtener_item", indice)
+	if inventario.has_method("obtener_objeto"):
+		return inventario.call("obtener_objeto", indice)
+	return {}
 
 
 static func _quitar_cantidad(inventario: Object, indice: int, cantidad: int) -> bool:
@@ -108,7 +116,7 @@ static func _buscar_ultimo_item(inventario: Object, item_id: String) -> int:
 	var items: Variant = inventario.get("items")
 	if items is Array:
 		for indice in range((items as Array).size() - 1, -1, -1):
-			var item: Dictionary = inventario.call("obtener_item", indice)
+			var item: Dictionary = _obtener_item(inventario, indice)
 			if str(item.get("item_id", item.get("id", ""))) == item_id:
 				return indice
 	var runtime: Variant = inventario.get("runtime")
