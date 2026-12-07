@@ -160,6 +160,46 @@ func _run() -> void:
 	if float(afinidad_social.get("componentes", {}).get("personalidad", 0.0)) <= float(afinidad_independiente_para_social.get("componentes", {}).get("personalidad", 0.0)):
 		errores.append("La sociabilidad alta no favoreció la actividad social.")
 
+	# Declarar más rasgos no puede inflar la puntuación por acumulación.
+	var afinidad_varios_rasgos := mind.evaluar_actividad("perfil_independiente", {
+		"id": "afinidad_varios_rasgos",
+		"afinidad_rasgos": {
+			"independencia": 0.95,
+			"sociabilidad": 0.1,
+			"curiosidad": 0.5
+		}
+	})
+	var afinidad_un_rasgo := mind.evaluar_actividad("perfil_independiente", {
+		"id": "afinidad_un_rasgo",
+		"afinidad_rasgos": {"independencia": 0.95}
+	})
+	if not is_equal_approx(
+		float(afinidad_varios_rasgos.get("componentes", {}).get("personalidad", 0.0)),
+		float(afinidad_un_rasgo.get("componentes", {}).get("personalidad", 0.0))
+	):
+		errores.append("Añadir afinidades coincidentes no debe multiplicar artificialmente el peso de personalidad.")
+
+	# El empate no depende del orden accidental del catálogo. La identidad y
+	# el número de decisión producen el mismo desempate estable en ambas copias.
+	var estado_empate_a := FakeGameState.new()
+	var estado_empate_b := FakeGameState.new()
+	var mente_empate_a := MindScript.new() as NPCMindService
+	var mente_empate_b := MindScript.new() as NPCMindService
+	mente_empate_a.configurar(estado_empate_a)
+	mente_empate_b.configurar(estado_empate_b)
+	mente_empate_a.registrar_personaje("npc_empate")
+	mente_empate_b.registrar_personaje("npc_empate")
+	var opciones_empate := [{"id": "alternativa_a"}, {"id": "alternativa_b"}]
+	var decision_empate_a := mente_empate_a.elegir_actividad("npc_empate", opciones_empate)
+	var opciones_empate_invertidas := [{"id": "alternativa_b"}, {"id": "alternativa_a"}]
+	var decision_empate_b := mente_empate_b.elegir_actividad("npc_empate", opciones_empate_invertidas)
+	if str(decision_empate_a.get("actividad", "")) != str(decision_empate_b.get("actividad", "")):
+		errores.append("El desempate de actividades equivalentes dependió del orden del catálogo.")
+	mente_empate_a.free()
+	mente_empate_b.free()
+	estado_empate_a.free()
+	estado_empate_b.free()
+
 	# Comprueba la decisión final, no sólo el componente de puntuación:
 	# dos habitantes con necesidades iguales deben poder escoger alternativas distintas.
 	var alternativas_personalidad := [
@@ -287,9 +327,9 @@ func _run() -> void:
 		{"id": "leer"},
 		{"id": "pasear"}
 	])
-	if str(eleccion_variedad_1.get("actividad", "")) != "leer":
-		errores.append("La primera decisión de variedad no respetó el orden en empate.")
-	if str(eleccion_variedad_2.get("actividad", "")) != "pasear":
+	var actividad_variedad_1 := str(eleccion_variedad_1.get("actividad", ""))
+	var actividad_variedad_2 := str(eleccion_variedad_2.get("actividad", ""))
+	if actividad_variedad_1.is_empty() or actividad_variedad_2.is_empty() or actividad_variedad_1 == actividad_variedad_2:
 		errores.append("La memoria reciente no favoreció una alternativa equivalente.")
 	var penalizacion_repeticion := mind.evaluar_actividad("ivo", {"id": "pasear"})
 	if float(penalizacion_repeticion.get("componentes", {}).get("variedad", 0.0)) >= 0.0:
