@@ -1928,7 +1928,9 @@ func _obtener_contexto_actividad_dialogo() -> Dictionary:
 func _obtener_nombre_puesto_interior_actual() -> String:
 	if not is_instance_valid(_fuente):
 		return ""
-	var posicion_variant: Variant = _fuente.get_meta("rutina_puesto_interior_mueble_posicion", null)
+	if not _fuente.has_meta("rutina_puesto_interior_mueble_posicion"):
+		return ""
+	var posicion_variant: Variant = _fuente.get_meta("rutina_puesto_interior_mueble_posicion")
 	if not posicion_variant is Vector2:
 		return ""
 	var contenedor := _fuente.get_parent()
@@ -1957,7 +1959,9 @@ func _obtener_descripcion_actividad_dialogo(
 	var lugar := ubicacion.strip_edges().to_lower()
 	var mueble := puesto.strip_edges().to_lower()
 	var es_hogar := lugar.begins_with("casa_") or lugar.begins_with("vivienda_") or lugar == "castillo"
-	if (clave.contains("forj") or clave.contains("herramient") or clave.contains("trabaj")) and (mueble.contains("yunque") or lugar == "forja"):
+	if clave.contains("forj"):
+		return "trabajando en el yunque" if mueble.contains("yunque") else "trabajando en la forja"
+	if (clave.contains("herramient") or clave.contains("trabaj")) and (mueble.contains("yunque") or lugar == "forja"):
 		return "trabajando en el yunque" if mueble.contains("yunque") else "trabajando en la forja"
 	if clave.contains("hornear") or clave.contains("hornada"):
 		return "preparando una hornada"
@@ -2473,6 +2477,17 @@ func _obtener_mision_disponible_para_npc() -> Dictionary:
 	return {}
 
 
+func _actividad_es_descanso_o_comida(actividad: String) -> bool:
+	var clave := actividad.strip_edges().to_lower()
+	return (
+		clave.contains("descans")
+		or clave.contains("reposar")
+		or clave.contains("dorm")
+		or clave == "comer"
+		or clave.contains("comiendo")
+	)
+
+
 func _crear_opcion_trabajo_social() -> Dictionary:
 	var nombre := _nombre_social_actual()
 	if nombre == "saira" and GameState.has_method("obtener_conversaciones_npc"):
@@ -2500,7 +2515,7 @@ func _crear_opcion_trabajo_social() -> Dictionary:
 		"narel":
 			respuesta = "Paso bastante tiempo revisando documentos y comparando observaciones. Una investigación rara vez avanza en línea recta."
 	var descripcion_actividad := _obtener_descripcion_actividad_dialogo(actividad)
-	if not descripcion_actividad.is_empty():
+	if not descripcion_actividad.is_empty() and not _actividad_es_descanso_o_comida(actividad):
 		respuesta += " Ahora mismo estoy " + descripcion_actividad + "."
 	match nombre:
 		"mara":
