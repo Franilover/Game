@@ -1047,6 +1047,23 @@ func _crear_dialogo_recuerdo_social(recuerdo: Dictionary) -> Dictionary:
 		return {}
 	if texto.is_empty():
 		return {}
+	if tipo == "tema_conversacion":
+		var continuidad_variant: Variant = recuerdo.get("contexto_conversacion", {})
+		if continuidad_variant is Dictionary:
+			var rutina_variant: Variant = (continuidad_variant as Dictionary).get("rutina", {})
+			if rutina_variant is Dictionary:
+				var rutina_recuerdo := rutina_variant as Dictionary
+				var descripcion := _obtener_descripcion_actividad_dialogo(
+					str(rutina_recuerdo.get("actividad", "")),
+					str(rutina_recuerdo.get("ubicacion", "")),
+					str(rutina_recuerdo.get("puesto", ""))
+				)
+				if not descripcion.is_empty():
+					var detalle_contextual := "La última vez estaba " + descripcion
+					var destino_recuerdo := str(rutina_recuerdo.get("destino", "")).strip_edges()
+					if not destino_recuerdo.is_empty():
+						detalle_contextual += " en " + destino_recuerdo
+					texto = detalle_contextual + ". " + texto
 	return {
 		"clave": "recuerdo_social",
 		"lineas": [{"hablante": nombre, "texto": texto}]
