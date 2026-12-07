@@ -1131,8 +1131,8 @@ func obtener_textura_retrato_head() -> Texture2D:
 			continue
 		vistos[clave.to_lower()] = true
 		var base := "res://assets/art/kingdom/Torres/Personajes/heads/" + clave
-		for extension in [".png", ".PNG"]:
-			var ruta := base + extension
+		for extension: String in [".png", ".PNG"]:
+			var ruta: String = base + extension
 			if not ResourceLoader.exists(ruta):
 				continue
 			var textura: Texture2D = SHARED_ASSET_LIBRARY.textura(ruta)
