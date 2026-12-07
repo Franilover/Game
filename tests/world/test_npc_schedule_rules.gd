@@ -406,6 +406,17 @@ func _comprobar_aprendizaje_actividad(errores: Array[String]) -> void:
 	if Rules.debe_reutilizar_decision_ocio(true, false, false):
 		errores.append("Una decisión vacía o inválida no debe reutilizarse.")
 
+	if not Rules.bloquea_reconsideracion_ocio(true, false, false, false, false, false):
+		errores.append("Un NPC marcado en tránsito no debe cambiar de destino.")
+	if not Rules.bloquea_reconsideracion_ocio(false, true, false, false, false, false):
+		errores.append("Una ruta activa debe proteger el destino aunque el indicador de tránsito esté desincronizado.")
+	if not Rules.bloquea_reconsideracion_ocio(false, false, false, true, false, false):
+		errores.append("Un NPC que está usando un puesto no debe reconsiderar su actividad.")
+	if not Rules.bloquea_reconsideracion_ocio(false, false, false, false, false, true):
+		errores.append("Una interacción social activa debe conservar su destino.")
+	if Rules.bloquea_reconsideracion_ocio(false, false, false, false, false, false):
+		errores.append("Un NPC libre y sin ruta activa debe poder reconsiderar una necesidad urgente.")
+
 	if not Rules.puede_aprender_experiencia_actividad("plaza", "plaza", 20.0):
 		errores.append("Una estancia real de 20 segundos debe permitir aprendizaje.")
 	if Rules.puede_aprender_experiencia_actividad("forja", "plaza", 60.0):
