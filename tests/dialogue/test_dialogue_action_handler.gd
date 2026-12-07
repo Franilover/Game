@@ -24,7 +24,9 @@ class FakeRelationships:
 	var personaje: String = ""
 	var contexto: Dictionary = {}
 
-	func registrar_evento_social(personaje_id: String, nombre_evento: String, evento_id: String, datos: Dictionary) -> Dictionary:
+	func registrar_evento_social(
+		personaje_id: String, nombre_evento: String, evento_id: String, datos: Dictionary
+	) -> Dictionary:
 		personaje = personaje_id
 		evento = nombre_evento
 		contexto = datos.duplicate(true)
@@ -52,7 +54,12 @@ func _ready() -> void:
 	var jugador := Node.new()
 
 	var social := handler.ejecutar(
-		{"tipo": "evento_social", "evento": "apoyar", "evento_id": "bruna_forja", "contexto": {"lugar": "forja"}},
+		{
+			"tipo": "evento_social",
+			"evento": "apoyar",
+			"evento_id": "bruna_forja",
+			"contexto": {"lugar": "forja"}
+		},
 		fuente,
 		jugador,
 		relaciones,
@@ -73,7 +80,10 @@ func _ready() -> void:
 		relaciones,
 		misiones
 	)
-	if not bool(mision.get("exito", false)) or str(mision.get("notificacion", "")) != "Misión aceptada: Herramientas para Bruna":
+	if (
+		not bool(mision.get("exito", false))
+		or str(mision.get("notificacion", "")) != "Misión aceptada: Herramientas para Bruna"
+	):
 		errores.append("La aceptación debe devolver el nombre de la misión para notificar.")
 
 	var seguimiento := handler.ejecutar(
