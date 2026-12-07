@@ -26,6 +26,7 @@ func _ready() -> void:
 	_comprobar_tramo_intervalo_libre(errores)
 	_comprobar_orden_puestos_por_distancia(errores)
 	_comprobar_actividad_cabe_en_intervalo(errores)
+	_comprobar_fin_actividad_ocio(errores)
 	_comprobar_estimacion_tiempo_viaje(errores)
 	_comprobar_satisfaccion_y_eventos(errores)
 	_comprobar_reconsideracion_ocio(errores)
@@ -801,6 +802,17 @@ func _comprobar_actividad_cabe_en_intervalo(errores: Array[String]) -> void:
 		errores.append("No debe iniciarse ocio sin tiempo disponible.")
 	if not Rules.actividad_cabe_en_intervalo(15, 15, 0):
 		errores.append("El margen configurable debe poder desactivarse explícitamente.")
+
+
+func _comprobar_fin_actividad_ocio(errores: Array[String]) -> void:
+	if Rules.actividad_ocio_terminada(41, 42):
+		errores.append("Una actividad no debe terminar antes de completar su bloque.")
+	if not Rules.actividad_ocio_terminada(42, 42):
+		errores.append("Una actividad debe poder avanzar al completar exactamente su duración.")
+	if not Rules.actividad_ocio_terminada(55, 42):
+		errores.append("Una actividad que superó su duración debe quedar lista para la transición.")
+	if Rules.actividad_ocio_terminada(90, 0):
+		errores.append("Una duración inválida no debe provocar una transición espontánea.")
 
 
 func _comprobar_estimacion_tiempo_viaje(errores: Array[String]) -> void:
