@@ -441,7 +441,7 @@ static func obtener_minutos_hasta_siguiente_rutina(
 		return 0
 	var mejor := 5 * 1440
 	var rutinas: Array = rutinas_variant
-	for desplazamiento_dia in range(5):
+	for desplazamiento_dia in range(6):
 		var dia_candidato := posmod(dia_semana + desplazamiento_dia, 5)
 		for rutina_variant in rutinas:
 			if not rutina_variant is Dictionary:
