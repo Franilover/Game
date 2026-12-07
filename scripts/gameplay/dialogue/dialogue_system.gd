@@ -658,7 +658,7 @@ func cerrar() -> void:
 
 
 func _avanzar() -> void:
-	if not _abierto or (_sesion_actual != null and not _sesion_actual.esta_activa()):
+	if not _abierto or (_sesion_actual != null and _sesion_actual.esta_pausada()):
 		return
 	# El avance del teclado nunca debe saltarse un selector, inventario de
 	# interacción o tienda que esté abierto sobre la conversación.
