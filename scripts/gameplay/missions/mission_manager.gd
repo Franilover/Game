@@ -4,6 +4,7 @@ class_name MissionManagerService
 
 signal misiones_cargadas
 signal mision_aceptada(mision: Dictionary)
+signal mision_rechazada(mision: Dictionary)
 signal mision_solicitada(mision: Dictionary)
 signal progreso_actualizado(mision_id: String, objetivo_id: String, progreso: int, requerido: int)
 signal mision_completada(mision: Dictionary)
@@ -219,6 +220,29 @@ func registrar_origen_mision(identificador: String, personaje_origen_id: String)
 	var mision_id := str(mision.get("id", "")).strip_edges()
 	if not mision_id.is_empty():
 		_origen_misiones[mision_id] = origen
+
+
+## Registra un rechazo explícito sin bloquear futuras ofertas del mismo encargo.
+## La misión permanece disponible; solo se emite el acontecimiento para el NPC origen.
+func rechazar_mision(identificador: String, personaje_origen_id: String = "") -> bool:
+	var mision := obtener_mision(identificador)
+	if mision.is_empty():
+		mision = buscar_mision_por_clave(identificador)
+	if mision.is_empty():
+		return false
+	var mision_id := str(mision.get("id", "")).strip_edges()
+	if mision_id.is_empty() or str(_estado.get(mision_id, "disponible")) != "disponible":
+		return false
+	var origen := personaje_origen_id.strip_edges()
+	if not origen.is_empty():
+		_origen_misiones[mision_id] = origen
+	var origen_guardado := str(_origen_misiones.get(mision_id, "")).strip_edges()
+	if origen_guardado.is_empty():
+		return false
+	var datos_emision := mision.duplicate(true)
+	datos_emision["npc_origen_personaje_game_id"] = origen_guardado
+	mision_rechazada.emit(datos_emision)
+	return true
 
 
 func aceptar_mision(identificador: String, personaje_origen_id: String = "") -> bool:
@@ -569,7 +593,11 @@ func _completar_mision(mision: Dictionary) -> void:
 					(recompensa_variant as Dictionary).duplicate(true)
 				)
 
-	mision_completada.emit(mision)
+	var datos_completados := mision.duplicate(true)
+	var origen := str(_origen_misiones.get(mision_id, "")).strip_edges()
+	if not origen.is_empty():
+		datos_completados["npc_origen_personaje_game_id"] = origen
+	mision_completada.emit(datos_completados)
 	recompensa_disponible.emit(
 		mision,
 		recompensas_resultado
