@@ -23,7 +23,6 @@ var _tiempo_marcadores := 0.0
 var _centro_mapa_fijo := Vector2.ZERO
 var _zoom_mapa_fijo := 1.0
 var _arrastrando_mapa := false
-var _boton_arrastre_mapa: MouseButton = MOUSE_BUTTON_MIDDLE
 var _ultima_posicion_mouse := Vector2.ZERO
 var _touch_pan_index: int = -1
 var _ultima_posicion_touch := Vector2.ZERO
@@ -178,7 +177,6 @@ func _gui_input(event: InputEvent) -> void:
 	if event is InputEventMouseButton:
 		var boton := event as InputEventMouseButton
 		if boton.button_index == MOUSE_BUTTON_MIDDLE or (boton.button_index == MOUSE_BUTTON_LEFT and _es_mapa_zona_fija()):
-			_boton_arrastre_mapa = boton.button_index
 			_arrastrando_mapa = boton.pressed
 			_ultima_posicion_mouse = boton.position
 			if boton.button_index == MOUSE_BUTTON_MIDDLE or boton.pressed:
