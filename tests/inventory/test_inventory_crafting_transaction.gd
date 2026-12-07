@@ -129,6 +129,12 @@ func _run() -> void:
 	var receta_invalida := {"ingredientes": [{"item_id": "wood", "cantidad": 0}]}
 	if crafting_ui._puede_craftear(receta_invalida, stock_suficiente):
 		errors.append("La interfaz aceptó una receta con cantidad de ingrediente no positiva.")
+	if crafting_ui._es_receta_exclusiva_estacion({"propiedades": {}, "categoria": "herramientas"}):
+		errors.append("Una receta general fue marcada como exclusiva de estación.")
+	if not crafting_ui._es_receta_exclusiva_estacion({"propiedades": {"edificio_id": "forja", "actividad_clave": "fabricar_herramienta"}}):
+		errors.append("Una receta asignada explícitamente a la forja apareció como crafteo general.")
+	if not crafting_ui._es_receta_exclusiva_estacion({"propiedades": {"estacion": "herbolario"}}):
+		errors.append("Una receta del Herbolario apareció como crafteo general.")
 	crafting_ui.free()
 	runtime.establecer_items(only_exemplar)
 	var before_exemplar := runtime.state.items.duplicate(true)
