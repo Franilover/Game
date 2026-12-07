@@ -335,8 +335,8 @@ func _run() -> void:
 	if float(penalizacion_repeticion.get("componentes", {}).get("variedad", 0.0)) >= 0.0:
 		errores.append("La actividad recién elegida no recibió una penalización de repetición.")
 	var historial_variedad: Array = mind.obtener_estado("ivo").get("historial_actividades", [])
-	if historial_variedad.size() > 4 or str(historial_variedad[0]) != "pasear":
-		errores.append("El historial reciente no conservó el orden o el límite esperado.")
+	if historial_variedad.size() > 4 or str(historial_variedad[0]) != actividad_variedad_2:
+		errores.append("El historial reciente no conservó el orden de las decisiones ni su límite.")
 	mind.modificar_necesidad("ivo", "descanso", 80.0)
 	var eleccion_urgente := mind.elegir_actividad("ivo", [
 		{"id": "descansar_urgente", "necesidades": {"descanso": 1.0}},
