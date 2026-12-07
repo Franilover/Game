@@ -35,7 +35,7 @@ const DISTANCIA_SEPARACION_NPC := 34.0
 const DISTANCIA_CEDER_PASO_NPC := 27.0
 const FACTOR_PROGRESO_NPC := 0.25
 const TIEMPO_REACCION_ATASCO_NPC := 0.8
-const TIEMPO_BLOQUEO_LIDER_PUERTA_MS := 3500
+const TIEMPO_BLOQUEO_LIDER_PUERTA_MS := 2500
 const DURACION_PRIORIDAD_PUERTA_MS := 5000
 const DISTANCIA_PRUEBA_DESVIO_NPC := 8.0
 # Las rutinas aceleran y giran progresivamente; el desplazamiento por waypoints
