@@ -3618,9 +3618,9 @@ func _crear_respuesta_pregunta_item(objeto: Dictionary, personaje_id: String, it
 
 
 func _npc_ya_consulto_item(personaje_id: String, item_id: String) -> bool:
-	var consultas := _obtener_consultas_investigacion()
-	var npc_variant: Variant = consultas.get(personaje_id, {})
-	return npc_variant is Dictionary and (npc_variant as Dictionary).has(item_id)
+	if _research_memory_store == null:
+		_research_memory_store = DIALOGUE_RESEARCH_MEMORY_STORE_SCRIPT.new() as DialogueResearchMemoryStore
+	return _research_memory_store.tiene_consulta(GameState, personaje_id, item_id)
 
 
 func _registrar_consulta_investigacion(personaje_id: String, item_id: String, nombre_item: String, respuesta: String) -> void:
