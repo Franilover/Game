@@ -3254,6 +3254,12 @@ func _aplicar_variacion_tiempo_libre(
 		+ maxi(int(tiempo.get("dia", dia_semana + 1)) - 1, 0)
 	)
 	var clave_decision := clave_dia + "|" + str(tramo)
+	if es_intervalo_libre:
+		clave_decision = NPC_SCHEDULE_RULES.obtener_clave_intervalo_libre(
+			dia_habito_absoluto, minutos, minutos_hasta_compromiso, tramo
+		)
+		if clave_decision.is_empty():
+			return rutina_base
 	# La metadata del nodo NPC se reconstruye al cargar una partida. Recuperar
 	# la decisión persistida evita una segunda elección y conserva su progreso.
 	if str(npc.get_meta("npc_mind_decision_key", "")) != clave_decision:
