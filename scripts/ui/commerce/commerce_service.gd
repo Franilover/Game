@@ -1,0 +1,113 @@
+extends RefCounted
+class_name GarliaCommerceService
+## Reglas compartidas de precios y transacciones para NPCMarketShop y GarliaShopUI.
+## La economía vive en el estado de partida; este servicio sólo calcula y valida.
+
+const DEMANDA_MINIMA := -6
+const DEMANDA_MAXIMA := 10
+const MULTIPLICADOR_MINIMO := 0.65
+const MULTIPLICADOR_MAXIMO := 1.8
+
+
+static func precio_base(item: Dictionary, fallback: int = 10) -> int:
+	var propiedades_variant: Variant = item.get("propiedades_game", {})
+	var propiedades: Dictionary = propiedades_variant as Dictionary if propiedades_variant is Dictionary else {}
+	for clave in ["precio", "precio_compra", "valor_compra", "valor"]:
+		var valor: Variant = propiedades.get(clave, item.get(clave, null))
+		if valor is int or valor is float:
+			return maxi(1, int(round(float(valor))))
+	return maxi(1, fallback)
+
+
+static func calcular_precio_compra(
+	base: int,
+	stock_actual: int,
+	stock_objetivo: int,
+	demanda: int = 0
+) -> int:
+	var objetivo := maxi(1, stock_objetivo)
+	var escasez := clampf(float(objetivo - stock_actual) / float(objetivo), -1.0, 1.0)
+	var factor := 1.0 + float(demanda) * 0.055 + escasez * 0.18
+	return maxi(1, int(round(float(maxi(1, base)) * clampf(factor, MULTIPLICADOR_MINIMO, MULTIPLICADOR_MAXIMO))))
+
+
+static func calcular_precio_venta(
+	base: int,
+	stock_actual: int,
+	stock_objetivo: int,
+	demanda: int = 0
+) -> int:
+	var objetivo := maxi(1, stock_objetivo)
+	var saturacion := clampf(float(stock_actual) / float(objetivo), 0.0, 2.0)
+	var factor := 0.5 - saturacion * 0.12 + float(demanda) * 0.025
+	return maxi(1, int(round(float(maxi(1, base)) * clampf(factor, 0.25, 0.75))))
+
+
+static func ajustar_demanda(actual: int, cambio: int) -> int:
+	return clampi(actual + cambio, DEMANDA_MINIMA, DEMANDA_MAXIMA)
+
+
+static func ejecutar_compra(
+	inventario: Object,
+	game_state: Object,
+	producto: Dictionary,
+	precio: int
+) -> Dictionary:
+	if not is_instance_valid(inventario) or not is_instance_valid(game_state):
+		return {"ok": false, "error": "servicio_no_disponible"}
+	var item_id := str(producto.get("item_id", producto.get("id", ""))).strip_edges()
+	if item_id.is_empty() or precio <= 0:
+		return {"ok": false, "error": "producto_invalido"}
+	if int(game_state.call("obtener_dinero")) < precio:
+		return {"ok": false, "error": "fondos_insuficientes"}
+	var objeto := producto.duplicate(true)
+	objeto["cantidad"] = 1
+	objeto["max_stack"] = maxi(1, int(objeto.get("max_stack", 1)))
+	if not bool(inventario.call("agregar_objeto_desde_ui", objeto)):
+		return {"ok": false, "error": "inventario_lleno"}
+	if not bool(game_state.call("modificar_dinero", -precio)):
+		var indice := _buscar_ultimo_item(inventario, item_id)
+		if indice >= 0:
+			inventario.call("quitar_cantidad_desde_ui", indice, 1)
+		return {"ok": false, "error": "pago_rechazado"}
+	return {"ok": true, "item_id": item_id, "precio": precio}
+
+
+static func ejecutar_venta(
+	inventario: Object,
+	game_state: Object,
+	indice: int,
+	item_id: String,
+	precio: int
+) -> Dictionary:
+	if not is_instance_valid(inventario) or not is_instance_valid(game_state):
+		return {"ok": false, "error": "servicio_no_disponible"}
+	if indice < 0 or precio <= 0:
+		return {"ok": false, "error": "producto_invalido"}
+	var actual: Dictionary = inventario.call("obtener_item", indice)
+	var identidad := str(actual.get("item_id", actual.get("id", "")))
+	if actual.is_empty() or identidad != item_id:
+		return {"ok": false, "error": "inventario_cambio"}
+	if not bool(inventario.call("quitar_cantidad_desde_ui", indice, 1)):
+		return {"ok": false, "error": "retiro_rechazado"}
+	if not bool(game_state.call("modificar_dinero", precio)):
+		inventario.call("agregar_objeto_desde_ui", actual)
+		return {"ok": false, "error": "pago_rechazado"}
+	return {"ok": true, "item_id": item_id, "precio": precio}
+
+
+static func _buscar_ultimo_item(inventario: Object, item_id: String) -> int:
+	var runtime: Variant = inventario.get("runtime")
+	if not runtime is Object:
+		return -1
+	var state: Variant = (runtime as Object).get("state")
+	if not state is Object:
+		return -1
+	var items: Variant = (state as Object).get("items")
+	if not items is Array:
+		return -1
+	for indice in range((items as Array).size() - 1, -1, -1):
+		var item: Dictionary = inventario.call("obtener_item", indice)
+		if str(item.get("item_id", item.get("id", ""))) == item_id:
+			return indice
+	return -1
