@@ -195,6 +195,8 @@ func _gui_input(event: InputEvent) -> void:
 				)
 				_limitar_centro_mapa()
 				queue_redraw()
+				if _tipo_zona == "reino_torres":
+					_actualizar_edificio_hover(get_local_mouse_position())
 			_ultima_posicion_touch = punto_local
 			accept_event()
 			return
@@ -211,6 +213,8 @@ func _gui_input(event: InputEvent) -> void:
 			_aplicar_zoom(factor, boton.position)
 			accept_event()
 			queue_redraw()
+			if _tipo_zona == "reino_torres":
+				_actualizar_edificio_hover(boton.position)
 			return
 	elif event is InputEventMouseMotion:
 		var movimiento := event as InputEventMouseMotion
@@ -226,6 +230,8 @@ func _gui_input(event: InputEvent) -> void:
 			_limitar_centro_mapa()
 			accept_event()
 			queue_redraw()
+			if _tipo_zona == "reino_torres":
+				_actualizar_edificio_hover(movimiento.position)
 			return
 		if _es_mapa_zona_fija():
 			_actualizar_edificio_hover(movimiento.position)
@@ -234,6 +240,8 @@ func _gui_input(event: InputEvent) -> void:
 		_aplicar_zoom(gesto.factor)
 		accept_event()
 		queue_redraw()
+		if _tipo_zona == "reino_torres":
+			_actualizar_edificio_hover(get_local_mouse_position())
 	elif event is InputEventKey and event.pressed and not event.echo:
 		if event.keycode in [KEY_W, KEY_A, KEY_S, KEY_D, KEY_UP, KEY_DOWN, KEY_LEFT, KEY_RIGHT]:
 			accept_event()
