@@ -1565,6 +1565,9 @@ func transmitir_conocimiento_npc(
 		conocimiento["cadena_transmision"] = cadena
 		conocimiento["fuente"] = origen
 		conocimiento["transmitido_por"] = origen
+		var nombre_fuente := str(contexto.get("origen_nombre", "")).strip_edges()
+		if not nombre_fuente.is_empty():
+			conocimiento["transmitido_por_nombre"] = nombre_fuente
 		conocimiento["verificacion"] = "testimonio_no_verificado"
 		conocimiento.erase("confianza_creencia")
 		conocimiento.erase("estado_epistemico")
