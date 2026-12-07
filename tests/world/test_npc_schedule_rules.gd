@@ -175,19 +175,19 @@ func _comprobar_seleccion_rutina(errores: Array[String]) -> void:
 
 func _comprobar_rutinas_dia_libre(errores: Array[String]) -> void:
 	var casos_manana: Array[Dictionary] = [
-		{"npc": "Darven", "ubicacion": "casa_darven", "actividad": "revisar_su_equipo"},
-		{"npc": "Narel", "ubicacion": "casa_narel", "actividad": "leer"},
+		{"npc": "Darven", "ubicacion": "cuartel", "actividad": "recorrer_alrededores"},
+		{"npc": "Narel", "ubicacion": "archivo_real", "actividad": "leer"},
 		{"npc": "Mara", "ubicacion": "vivienda_oeste_01", "actividad": "ordenar_sus_espacios"},
 		{"npc": "Ivo", "ubicacion": "vivienda_oeste_02", "actividad": "descansar"},
-		{"npc": "Nima", "ubicacion": "vivienda_oeste_03", "actividad": "revisar_apuntes"},
+		{"npc": "Nima", "ubicacion": "casa_estudio", "actividad": "revisar_apuntes"},
 		{"npc": "Abel", "ubicacion": "castillo", "actividad": "atender_asuntos_del_castillo"},
 		{"npc": "Liam", "ubicacion": "castillo", "actividad": "atender_asuntos_del_castillo"},
-		{"npc": "Saira", "ubicacion": "casa_saira", "actividad": "organizar_sus_registros"},
-		{"npc": "Elian", "ubicacion": "casa_elian", "actividad": "preparar_comida"},
-		{"npc": "Bruna", "ubicacion": "casa_bruna", "actividad": "ordenar_sus_espacios"}
+		{"npc": "Saira", "ubicacion": "plaza", "actividad": "pasear"},
+		{"npc": "Elian", "ubicacion": "plaza", "actividad": "pasear"},
+		{"npc": "Bruna", "ubicacion": "plaza", "actividad": "pasear"}
 	]
 	for caso in casos_manana:
-		var rutina: Dictionary = Rules.seleccionar_rutina_dia_libre(caso["npc"], 480)
+		var rutina: Dictionary = Rules.seleccionar_rutina_dia_libre(caso["npc"], 600)
 		if str(rutina.get("ubicacion_clave", "")) != str(caso["ubicacion"]):
 			errores.append("Destino matutino incorrecto para %s." % caso["npc"])
 		if str(rutina.get("actividad_clave", "")) != str(caso["actividad"]):
@@ -219,8 +219,20 @@ func _comprobar_rutinas_dia_libre(errores: Array[String]) -> void:
 	var regreso := Rules.seleccionar_rutina_dia_libre("Mara", 1200)
 	if str(regreso.get("clave", "")) != "dia_libre_regreso" or str(regreso.get("ubicacion_clave", "")) != "vivienda_oeste_01":
 		errores.append("El regreso al hogar debe comenzar a las 20:00.")
+	var actividad_hogar_regreso := {
+		"Elian": "preparar_comida", "Bruna": "revisar_sus_herramientas",
+		"Darven": "revisar_su_equipo", "Saira": "organizar_sus_registros",
+		"Narel": "leer", "Mara": "ordenar_sus_espacios",
+		"Ivo": "descansar", "Nima": "revisar_apuntes"
+	}
+	for personaje in actividad_hogar_regreso:
+		var rutina_hogar := Rules.seleccionar_rutina_dia_libre(personaje, 1200)
+		if str(rutina_hogar.get("ubicacion_clave", "")) != ScheduleSystem.obtener_clave_hogar(personaje):
+			errores.append("El bloque nocturno de %s debe permanecer en su vivienda." % personaje)
+		if str(rutina_hogar.get("actividad_clave", "")) != str(actividad_hogar_regreso[personaje]):
+			errores.append("El bloque nocturno de %s debe conservar su actividad doméstica." % personaje)
 
-	var nombre_normalizado := Rules.seleccionar_rutina_dia_libre("  MARA  ", 480)
+	var nombre_normalizado := Rules.seleccionar_rutina_dia_libre("  MARA  ", 600)
 	if str(nombre_normalizado.get("actividad_clave", "")) != "ordenar_sus_espacios":
 		errores.append("El nombre del NPC debe normalizar espacios y mayúsculas.")
 
