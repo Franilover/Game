@@ -109,7 +109,26 @@ func _run() -> void:
 		{"id": "wood", "item_id": "wood", "nombre": "Madera", "cantidad": 3, "max_stack": 10}
 	]
 	if crafting_ui._obtener_cantidad_item(mezcla_materiales, "wood") != 3:
-		errores.append("La interfaz no separó materiales comunes de ejemplares únicos.")
+		errors.append("La interfaz no separó materiales comunes de ejemplares únicos.")
+	var receta_repetida := {
+		"ingredientes": [
+			{"item_id": "wood", "cantidad": 2},
+			{"item_id": "wood", "cantidad": 2}
+		]
+	}
+	var stock_insuficiente: Array[Dictionary] = [
+		{"id": "wood", "item_id": "wood", "cantidad": 3, "max_stack": 10}
+	]
+	if crafting_ui._puede_craftear(receta_repetida, stock_insuficiente):
+		errors.append("La interfaz permitió fabricar con requisitos repetidos cuyo total supera el stock.")
+	stock_suficiente: Array[Dictionary] = [
+		{"id": "wood", "item_id": "wood", "cantidad": 4, "max_stack": 10}
+	]
+	if not crafting_ui._puede_craftear(receta_repetida, stock_suficiente):
+		errors.append("La interfaz rechazó requisitos repetidos cuando el total sí estaba disponible.")
+	var receta_invalida := {"ingredientes": [{"item_id": "wood", "cantidad": 0}]}
+	if crafting_ui._puede_craftear(receta_invalida, stock_suficiente):
+		errors.append("La interfaz aceptó una receta con cantidad de ingrediente no positiva.")
 	crafting_ui.free()
 	runtime.establecer_items(only_exemplar)
 	var before_exemplar := runtime.state.items.duplicate(true)
