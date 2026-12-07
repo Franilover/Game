@@ -2887,6 +2887,23 @@ func _marcar_npc_dentro_edificio(npc: Creature, edificio_id: String) -> void:
 		movimiento.detener_por_rutina()
 	if is_instance_valid(_zona) and _zona.has_method("desactivar_colision_npc_exterior"):
 		_zona.call("desactivar_colision_npc_exterior", npc)
+	# La ruta exterior terminó: no arrastrar watchdog, reintentos ni reservas
+	# de puerta al interior. Se conserva la firma/actividad del horario actual.
+	for clave in [
+		"rutina_destino_global",
+		"rutina_ultima_posicion_vigilada",
+		"rutina_ultimo_progreso_ms",
+		"rutina_ruta_fallida",
+		"rutina_ruta_reintento_ms",
+		"rutina_ruta_intentos",
+		"rutina_reintento_firma",
+		"rutina_ruta_reintentos_agotados",
+		"rutina_error_firma",
+		"rutina_atasco_firma",
+		"rutina_cediendo_paso",
+		"rutina_cediendo_paso_desde_ms",
+	]:
+		npc.remove_meta(clave)
 	npc.set_meta("rutina_en_edificio", true)
 	npc.set_meta("rutina_en_transito", false)
 	npc.set_meta("rutina_edificio_id", edificio_id)
