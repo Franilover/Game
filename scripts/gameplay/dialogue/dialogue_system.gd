@@ -3247,7 +3247,7 @@ func _seleccionar_tema_conversacion(opcion: Dictionary) -> void:
 	_lineas = [{"hablante": _fuente.get_nombre_visual(), "texto": respuesta}]
 	_indice_linea = 0
 	if _sesion_actual != null:
-		_sesion_actual.actualizar_dialogo({"lineas": _lineas}, _lineas.size())
+		_sesion_actual.actualizar_lineas(_lineas)
 	_mostrar_linea_actual()
 	_actualizar_boton_accion()
 
@@ -3408,7 +3408,7 @@ func _seleccionar_respuesta(indice: int) -> void:
 	})
 	_indice_linea = _lineas.size() - 1
 	if _sesion_actual != null:
-		_sesion_actual.actualizar_dialogo({"lineas": _lineas}, _lineas.size())
+		_sesion_actual.actualizar_lineas(_lineas)
 	_mostrar_linea_actual()
 	_actualizar_boton_accion()
 
