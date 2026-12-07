@@ -106,6 +106,42 @@ func _run() -> void:
 	if movimiento_mismo_edificio_b.distance_to(Vector2.LEFT) > 0.01:
 		errores.append("El NPC más próximo a la puerta no conservó el paso.")
 
+
+	# Si el líder deja de avanzar, sólo el siguiente habitante recibe
+	# prioridad temporal; el resto de la fila conserva su espera.
+	var npc_c := CreatureScene.instantiate() as Creature
+	if npc_c == null:
+		errores.append("No se pudo crear el tercer NPC para probar la fila.")
+	else:
+		get_tree().root.add_child(npc_c)
+		npc_c.add_to_group("torres_game_npc")
+		await get_tree().process_frame
+		var movimiento_c := npc_c.get_node_or_null("CreatureMovement") as CreatureMovement
+		if movimiento_c == null:
+			errores.append("El tercer NPC no contiene CreatureMovement.")
+		else:
+			npc_a.global_position = Vector2(18.0, 0.0)
+			npc_b.global_position = Vector2.ZERO
+			npc_c.global_position = Vector2(-18.0, 0.0)
+			for npc_fila in [npc_a, npc_b, npc_c]:
+				npc_fila.set_meta("rutina_en_transito", true)
+				npc_fila.set_meta("rutina_destino_es_edificio", true)
+				npc_fila.set_meta("rutina_edificio_objetivo", "panaderia")
+				npc_fila.set_meta("rutina_destino_global", Vector2(200.0, 0.0))
+				npc_fila.set_meta("rutina_ultimo_progreso_ms", Time.get_ticks_msec())
+			npc_a.set_meta("rutina_ultimo_progreso_ms", Time.get_ticks_msec() - 5000)
+			var rumbo_segundo := movimiento_b._direccion_evitar_superposicion_npcs(Vector2.RIGHT)
+			var rumbo_tercero := movimiento_c._direccion_evitar_superposicion_npcs(Vector2.RIGHT)
+			var rumbo_lider := movimiento._direccion_evitar_superposicion_npcs(Vector2.RIGHT)
+			if rumbo_segundo.length_squared() <= 0.001:
+				errores.append("El siguiente NPC no recibió prioridad tras bloquearse el líder.")
+			if rumbo_tercero.length_squared() > 0.001:
+				errores.append("Más de un seguidor recibió prioridad para la misma puerta.")
+			if rumbo_lider.length_squared() > 0.001:
+				errores.append("El líder bloqueado no cedió ante la prioridad temporal.")
+			npc_c.remove_from_group("torres_game_npc")
+			npc_c.queue_free()
+
 	# Un NPC atascado conserva un desvío estable; no cambia de lado
 	# repetidamente, lo que antes hacía vibrar el sprite sin avanzar.
 	movimiento._seguro_inicializado = true
