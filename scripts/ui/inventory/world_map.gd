@@ -427,6 +427,15 @@ func _dibujar_sprites_mapa(mapa_rect: Rect2, limites: Rect2) -> void:
 	# pozo y postes. Se dibujan a escala de mapa y se excluyen los NPC porque
 	# tienen sus propios marcadores dinámicos.
 	var sprites: Array[Node] = _zona_fija.find_children("*", "Sprite2D", true, false)
+	# El orden de la escena no siempre coincide con la profundidad visual del
+	# mundo. Dibujar primero lo que queda más atrás evita cruces arbitrarios.
+	sprites.sort_custom(func(a: Node, b: Node) -> bool:
+		var sprite_a := a as Sprite2D
+		var sprite_b := b as Sprite2D
+		if sprite_a.z_index != sprite_b.z_index:
+			return sprite_a.z_index < sprite_b.z_index
+		return sprite_a.global_position.y < sprite_b.global_position.y
+	)
 	for nodo_sprite: Node in sprites:
 		var sprite := nodo_sprite as Sprite2D
 		if sprite == null or sprite.texture == null or not sprite.is_visible_in_tree():
@@ -457,7 +466,16 @@ func _dibujar_sprites_mapa(mapa_rect: Rect2, limites: Rect2) -> void:
 		# mundo. Ajustar dentro del rectángulo conserva la proporción del sprite.
 		var proporcion_sprite := tamano_sprite.x / maxf(tamano_sprite.y, 0.001)
 		var rect_sprite := _rect_ajustado_a_proporcion(centro_mapa, tamano_mapa, proporcion_sprite)
+		# Un borde cartográfico oscuro común separa las ilustraciones del terreno
+		# y reduce la sensación de mezclar sprites sin relación entre sí.
+		var usar_marco := rect_sprite.size.x >= 4.0 and rect_sprite.size.y >= 4.0
+		if usar_marco:
+			var sombra := Rect2(rect_sprite.position + Vector2(0.6, 1.0), rect_sprite.size).grow(0.7)
+			draw_rect(sombra, Color("#1b150e", 0.42), true)
+			draw_rect(rect_sprite.grow(0.55), Color("#302719", 0.82), true)
 		draw_texture_rect(sprite.texture, rect_sprite, false)
+		if usar_marco:
+			draw_rect(rect_sprite.grow(0.35), Color("#a58a5d", 0.42), false, 0.65)
 
 
 func _rect_ajustado_a_proporcion(centro: Vector2, tamano_maximo: Vector2, proporcion: float) -> Rect2:
