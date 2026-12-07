@@ -144,6 +144,7 @@ func _run() -> void:
 			var ahora_prueba_ms := Time.get_ticks_msec()
 			npc_a.set_meta("rutina_puerta_solicitante_id", npc_c.get_instance_id())
 			npc_a.set_meta("rutina_puerta_solicitante_hasta_ms", ahora_prueba_ms - 1)
+			npc_c.set_meta("rutina_puerta_prioridad_hasta_ms", ahora_prueba_ms - 1)
 			npc_a.set_meta("rutina_puerta_solicitante_posicion", npc_c.global_position)
 			npc_a.set_meta("rutina_puerta_solicitante_progreso_ms", int(npc_c.get_meta("rutina_ultimo_progreso_ms", 0)))
 			npc_a.set_meta("rutina_puerta_solicitante_destino", "panaderia")
