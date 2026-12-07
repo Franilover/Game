@@ -5,6 +5,7 @@ const NPCScheduleScript = preload("res://scripts/world/npc/npc_schedule_system.g
 const NPCConversationScript = preload("res://scripts/world/npc/npc_conversation_system.gd")
 const WorldAtmosphereScript = preload("res://scripts/world/climate/world_atmosphere.gd")
 const NPCNavigationScript = preload("res://scripts/world/npc/npc_navigation_system.gd")
+const ReinoTorresScript = preload("res://scripts/world/kingdoms/reino_torres.gd")
 
 
 class ZoneManagerPrueba extends Node:
@@ -47,6 +48,7 @@ func _ready() -> void:
 func _run() -> void:
 	var errores: Array[String] = []
 	_comprobar_interaccion_panaderia(errores)
+	_comprobar_ficha_ocupacion_edificios(errores)
 	_comprobar_reintento_social_tras_reconstruccion(errores)
 	if NPCScheduleScript.resolver_actividad_paseo_interior("trabajar", "dormir") != "trabajar":
 		errores.append("La producción debe conservar la actividad reservada del puesto interior.")
@@ -1259,6 +1261,45 @@ func _comprobar_retorno_a_rutina_con_contexto(
 	navegacion.queue_free()
 	zona_manager.queue_free()
 	zona.queue_free()
+	await get_tree().process_frame
+
+
+
+func _comprobar_ficha_ocupacion_edificios(errores: Array[String]) -> void:
+	var reino := ReinoTorresScript.new() as Node2D
+	add_child(reino)
+	var bruna := CreatureScene.instantiate() as Creature
+	bruna.nombre_individual = "Bruna"
+	bruna.datos = {
+		"rutinas": [{
+			"clave": "forja_manana",
+			"activo": true,
+			"actividad_clave": "trabajar_en_forja",
+			"ubicacion_clave": "forja"
+		}]
+	}
+	bruna.add_to_group("torres_game_npc")
+	bruna.set_meta("rutina_en_edificio", true)
+	bruna.set_meta("rutina_edificio_id", "forja")
+	bruna.set_meta("actividad_actual", "trabajar_en_forja")
+	reino.add_child(bruna)
+	var info_forja: Dictionary = reino.call("obtener_info_edificio_mapa", "forja")
+	var trabajadores: Array = info_forja.get("trabajadores", [])
+	var dentro: Array = info_forja.get("dentro", [])
+	if trabajadores.size() != 1 or str(trabajadores[0].get("nombre", "")) != "Bruna":
+		errores.append("La ficha de la forja debe obtener a Bruna desde rutinas[].ubicacion_clave.")
+	if dentro.size() != 1 or str(dentro[0].get("nombre", "")) != "Bruna":
+		errores.append("La ficha debe incluir a Bruna cuando rutina_en_edificio/rutina_edificio_id confirman su llegada.")
+	if not bool(trabajadores[0].get("trabajando", false)):
+		errores.append("La presencia física y la actividad de trabajo deben marcar el retrato como activo.")
+
+	var casa := reino.call("obtener_info_edificio_mapa", "casa_bruna") as Dictionary
+	var residentes: Array = casa.get("residentes", [])
+	if residentes.size() != 1 or str(residentes[0].get("nombre", "")) != "Bruna":
+		errores.append("La ficha de la casa debe resolver la residencia mediante el mapa canónico de hogares.")
+	bruna.remove_from_group("torres_game_npc")
+	bruna.queue_free()
+	reino.queue_free()
 	await get_tree().process_frame
 
 

@@ -532,31 +532,32 @@ func obtener_info_edificio_mapa(entrada_id: String) -> Dictionary:
 	var trabajadores: Array[Dictionary] = []
 	var dentro: Array[Dictionary] = []
 
-	for npc in get_tree().get_nodes_in_group("torres_game_npc"):
-		if not is_instance_valid(npc) or not npc is Creature or not npc.is_alive:
+	for npc in _obtener_npcs_para_ficha_mapa():
+		if not is_instance_valid(npc) or not npc.is_alive:
 			continue
-		var nombre: String = str(npc.get_nombre_visual()).strip_edges()
+		var nombre := npc.get_nombre_visual().strip_edges()
 		if nombre.is_empty():
 			nombre = str(npc.name)
 		var datos: Dictionary = npc.datos if npc.datos is Dictionary else {}
+		var nombre_clave := nombre.to_lower()
+		var hogar := str(
+			datos.get("hogar_clave", NPCScheduleSystem.obtener_clave_hogar(nombre_clave, "plaza"))
+		).strip_edges().to_lower()
 		var esta_dentro := (
 			bool(npc.get_meta("rutina_en_edificio", false))
-			and str(npc.get_meta("rutina_edificio_id", "")) == entrada_id
+			and str(npc.get_meta("rutina_edificio_id", "")).strip_edges() == entrada_id
 		)
 		var ficha_npc := {
 			"nombre": nombre,
 			"npc": npc,
 			"dentro": esta_dentro,
-			"trabajando": _npc_esta_trabajando_en_edificio(npc, entrada_id),
+			"trabajando": esta_dentro and _npc_esta_trabajando_en_edificio(npc, entrada_id),
 		}
-		var hogar := str(datos.get("hogar_clave", "")).strip_edges().to_lower()
+
 		if es_vivienda and hogar == ubicacion:
 			residentes.append(ficha_npc.duplicate())
 
-		# La asignación laboral se obtiene de los datos del personaje; la
-		# presencia real se determina por la metadata que actualiza su rutina.
-		var ubicacion_trabajo := str(datos.get("ubicacion_clave", "")).strip_edges().to_lower()
-		if not ubicacion_trabajo.is_empty() and ubicacion_trabajo == ubicacion:
+		if not es_vivienda and _npc_tiene_puesto_en_edificio(npc, ubicacion):
 			trabajadores.append(ficha_npc.duplicate())
 
 		if esta_dentro:
@@ -579,23 +580,80 @@ func obtener_info_edificio_mapa(entrada_id: String) -> Dictionary:
 	}
 
 
+## El grupo es la vía rápida habitual. El recorrido de la escena cubre NPC
+## que estén materializados en una habitación interior o que hayan perdido
+## temporalmente el grupo durante una transición.
+func _obtener_npcs_para_ficha_mapa() -> Array[Creature]:
+	var resultado: Array[Creature] = []
+	var vistos: Dictionary = {}
+	for nodo in get_tree().get_nodes_in_group("torres_game_npc"):
+		_agregar_npc_ficha_mapa(nodo, resultado, vistos)
+	var raiz := get_tree().root
+	if is_instance_valid(raiz):
+		for nodo in raiz.find_children("*", "", true, false):
+			if nodo is Creature:
+				_agregar_npc_ficha_mapa(nodo, resultado, vistos)
+	return resultado
+
+
+func _agregar_npc_ficha_mapa(nodo: Node, resultado: Array[Creature], vistos: Dictionary) -> void:
+	if not is_instance_valid(nodo) or not nodo is Creature:
+		return
+	var npc := nodo as Creature
+	if not npc.is_in_group("torres_game_npc") and npc.get_personaje_game_id().strip_edges().is_empty():
+		return
+	var id_instancia := npc.get_instance_id()
+	if vistos.has(id_instancia):
+		return
+	vistos[id_instancia] = true
+	resultado.append(npc)
+
+
+## La asignación laboral está en cada rutina, no en la raíz de datos del NPC.
+func _npc_tiene_puesto_en_edificio(npc: Creature, ubicacion: String) -> bool:
+	var datos: Dictionary = npc.datos if npc.datos is Dictionary else {}
+	var rutinas_variant: Variant = datos.get("rutinas", [])
+	if rutinas_variant is Array:
+		for rutina_variant in rutinas_variant as Array:
+			if not rutina_variant is Dictionary:
+				continue
+			var rutina: Dictionary = rutina_variant
+			if not bool(rutina.get("activo", true)):
+				continue
+			if str(rutina.get("ubicacion_clave", "")).strip_edges().to_lower() != ubicacion:
+				continue
+			var actividad := str(rutina.get("actividad_clave", rutina.get("clave", ""))).strip_edges().to_lower()
+			if _actividad_corresponde_a_trabajo(actividad):
+				return true
+	var ubicacion_respaldo := str(datos.get("ubicacion_clave", "")).strip_edges().to_lower()
+	return ubicacion_respaldo == ubicacion and (not rutinas_variant is Array or (rutinas_variant as Array).is_empty())
+
+
+func _actividad_corresponde_a_trabajo(actividad: String) -> bool:
+	for token in [
+		"trabaj", "atender", "prepar", "hornear", "forj", "herramient",
+		"vigilar", "guard", "investig", "repar", "comerci", "mercancia",
+		"abrir_", "cerrar_", "registrar", "estudiar", "consultar_archivo"
+	]:
+		if actividad.contains(token):
+			return true
+	return false
+
+
 func _npc_esta_trabajando_en_edificio(npc: Creature, entrada_id: String) -> bool:
 	if not is_instance_valid(npc):
 		return false
 	if not bool(npc.get_meta("rutina_en_edificio", false)):
 		return false
-	if str(npc.get_meta("rutina_edificio_id", "")) != entrada_id:
+	if str(npc.get_meta("rutina_edificio_id", "")).strip_edges() != entrada_id:
 		return false
 	if bool(npc.get_meta("dialogo_rutina_pausada", false)) or bool(npc.get_meta("_conversacion_ambiental_activa", false)):
 		return false
 	if bool(npc.get_meta("rutina_puesto_interior_en_uso", false)):
 		return true
-	var datos_npc: Dictionary = npc.datos if npc.datos is Dictionary else {}
-	var actividad := str(npc.get_meta("actividad_actual", datos_npc.get("actividad_actual", ""))).strip_edges().to_lower()
-	for token in ["trabaj", "hornear", "cocin", "prepar", "forj", "herramient", "atender", "repar", "vigilar", "investig", "estudi", "leer", "cuidar", "limpiar", "ordenar", "revisar", "organizar", "comerci"]:
-		if actividad.contains(token):
-			return true
-	return false
+	var datos: Dictionary = npc.datos if npc.datos is Dictionary else {}
+	var actividad := str(npc.get_meta("actividad_actual", datos.get("actividad_actual", ""))).strip_edges().to_lower()
+	return _actividad_corresponde_a_trabajo(actividad)
 
 
 func _crear_objetivos_entrada() -> void:

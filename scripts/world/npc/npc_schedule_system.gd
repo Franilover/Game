@@ -4749,12 +4749,17 @@ func _seleccionar_rutina_dia_libre(npc: Creature, minutos: int) -> Dictionary:
 func _seleccionar_rutina(rutinas_variant: Variant, dia_semana: int, minutos: int, nombre_npc: String = "?") -> Dictionary:
 	var resultado := NPC_SCHEDULE_RULES.seleccionar_rutina(rutinas_variant, dia_semana, minutos)
 	var mejor: Dictionary = resultado.get("rutina", {})
-	if mejor.is_empty() and rutinas_variant is Array:
-		var diagnostico_rechazos: Array[String] = resultado.get("rechazos", [])
-		var firma_fallo := "%s|%d|%d|%s" % [nombre_npc, dia_semana, minutos, str(diagnostico_rechazos)]
-		if str(get_meta("ultimo_diagnostico_selector", "")) != firma_fallo:
+	# No encontrar una rutina activa es normal durante los intervalos libres.
+	# El diagnóstico queda disponible sólo si se habilita expresamente en runtime.
+	if mejor.is_empty() and rutinas_variant is Array and bool(get_meta("debug_selector_rutina", false)):
+		var vistos_variant: Variant = get_meta("diagnosticos_selector_emitidos", {})
+		var vistos: Dictionary = vistos_variant if vistos_variant is Dictionary else {}
+		var clave_diagnostico := "%s|%d|%d" % [nombre_npc.strip_edges().to_lower(), dia_semana, (rutinas_variant as Array).size()]
+		if not vistos.has(clave_diagnostico):
+			var diagnostico_rechazos: Array[String] = resultado.get("rechazos", [])
 			print("NPCScheduleSystem: SELECTOR SIN COINCIDENCIA | npc=", nombre_npc, " dia=", dia_semana, " minuto=", minutos, " total=", (rutinas_variant as Array).size(), " | ", str(diagnostico_rechazos))
-			set_meta("ultimo_diagnostico_selector", firma_fallo)
+			vistos[clave_diagnostico] = true
+			set_meta("diagnosticos_selector_emitidos", vistos)
 	return mejor
 
 
