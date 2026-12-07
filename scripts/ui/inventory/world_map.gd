@@ -806,59 +806,78 @@ func _actualizar_contenido_ficha_hover() -> void:
 	titulo.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_ficha_hover_contenido.add_child(titulo)
 
-	if bool(info.get("es_vivienda", false)):
-		_agregar_seccion_retratos(_ficha_hover_contenido, "Residentes", info.get("residentes", []), "Sin residentes", "dentro")
-	else:
-		_agregar_seccion_retratos(_ficha_hover_contenido, "Trabaja aquí", info.get("trabajadores", []), "Sin personal", "trabajando")
-	_agregar_seccion_retratos(_ficha_hover_contenido, "Dentro:", info.get("dentro", []), "Nadie", "dentro")
+	# La primera fila identifica a residentes o trabajadores. Esos mismos
+	# NPC no deben repetirse en «Dentro»: su opacidad ya indica su presencia.
+	var es_vivienda := bool(info.get("es_vivienda", false))
+	var clave_primaria := "residentes" if es_vivienda else "trabajadores"
+	var etiqueta_primaria := "Residentes" if es_vivienda else "Trabaja aquí"
+	var clave_opacidad := "dentro" if es_vivienda else "trabajando"
+	var principales := _filtrar_personajes_retrato(info.get(clave_primaria, []))
+	var ids_principales: Dictionary = {}
+	for personaje: Dictionary in principales:
+		var npc := personaje.get("npc") as Node
+		if is_instance_valid(npc):
+			ids_principales[npc.get_instance_id()] = true
+
+	_agregar_seccion_retratos(_ficha_hover_contenido, etiqueta_primaria, principales, clave_opacidad)
+	var dentro_sin_repetir := _filtrar_personajes_retrato(info.get("dentro", []), ids_principales)
+	_agregar_seccion_retratos(_ficha_hover_contenido, "Dentro:", dentro_sin_repetir, "dentro")
 
 	_ficha_hover_contenido.queue_sort()
-	var alto := maxf(_ficha_hover.get_combined_minimum_size().y, 176.0)
+	var alto := _ficha_hover.get_combined_minimum_size().y
 	_ficha_hover.custom_minimum_size = Vector2(284.0, alto)
 	_ficha_hover.size = Vector2(284.0, alto)
 	_posicionar_ficha_hover()
 
 
+func _filtrar_personajes_retrato(personajes_variant: Variant, excluidos: Dictionary = {}) -> Array[Dictionary]:
+	var resultado: Array[Dictionary] = []
+	var vistos: Dictionary = excluidos.duplicate()
+	if not personajes_variant is Array:
+		return resultado
+	for personaje_variant in personajes_variant:
+		if not personaje_variant is Dictionary:
+			continue
+		var personaje: Dictionary = personaje_variant
+		var npc := personaje.get("npc") as Node
+		if not is_instance_valid(npc):
+			continue
+		var id_npc := npc.get_instance_id()
+		if vistos.has(id_npc) or _obtener_textura_retrato_head(npc) == null:
+			continue
+		vistos[id_npc] = true
+		resultado.append(personaje)
+	return resultado
+
+
 func _agregar_seccion_retratos(
 	contenedor: VBoxContainer,
 	etiqueta: String,
-	personajes_variant: Variant,
-	texto_vacio: String,
+	personajes: Array[Dictionary],
 	clave_presencia: String
 ) -> void:
+	# Una sección vacía no ocupa espacio ni deja un rótulo sin contenido.
+	if personajes.is_empty():
+		return
 	var titulo := Label.new()
 	titulo.text = etiqueta
 	titulo.add_theme_font_size_override("font_size", 10)
 	titulo.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	contenedor.add_child(titulo)
 
-	var personajes: Array = personajes_variant if personajes_variant is Array else []
 	var fila := HBoxContainer.new()
 	fila.add_theme_constant_override("separation", 4)
 	fila.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	if personajes.is_empty():
-		var vacio := Label.new()
-		vacio.text = texto_vacio
-		vacio.add_theme_font_size_override("font_size", 10)
-		vacio.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		fila.add_child(vacio)
-	else:
-		for personaje_variant in personajes:
-			if not personaje_variant is Dictionary:
-				continue
-			var personaje: Dictionary = personaje_variant
-			var npc := personaje.get("npc") as Node
-			var textura := _obtener_textura_retrato_head(npc)
-			if textura == null:
-				continue
-			fila.add_child(_crear_boton_retrato(textura, bool(personaje.get(clave_presencia, false)), str(personaje.get("nombre", ""))))
-		if fila.get_child_count() == 0:
-			var sin_retrato := Label.new()
-			sin_retrato.text = "Sin retratos disponibles"
-			sin_retrato.add_theme_font_size_override("font_size", 10)
-			sin_retrato.mouse_filter = Control.MOUSE_FILTER_IGNORE
-			fila.add_child(sin_retrato)
+	for personaje: Dictionary in personajes:
+		var npc := personaje.get("npc") as Node
+		var textura := _obtener_textura_retrato_head(npc)
+		if textura == null:
+			continue
+		fila.add_child(_crear_boton_retrato(textura, bool(personaje.get(clave_presencia, false)), str(personaje.get("nombre", ""))))
 
+	if fila.get_child_count() == 0:
+		titulo.queue_free()
+		return
 	var desplazamiento := ScrollContainer.new()
 	desplazamiento.custom_minimum_size = Vector2(252.0, 50.0)
 	desplazamiento.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -915,7 +934,7 @@ func _posicionar_ficha_hover() -> void:
 		return
 	var margen := 8.0
 	var ancho := maxf(_ficha_hover.size.x, 284.0)
-	var alto := maxf(_ficha_hover.size.y, 176.0)
+	var alto := maxf(_ficha_hover.size.y, _ficha_hover.custom_minimum_size.y)
 	var posicion := _posicion_mouse_hover + Vector2(14.0, 14.0)
 	if posicion.x + ancho > size.x - margen:
 		posicion.x = _posicion_mouse_hover.x - ancho - 14.0
