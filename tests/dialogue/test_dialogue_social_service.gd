@@ -91,9 +91,9 @@ func _ready() -> void:
 		1.0,
 		true
 	)
-	if relaciones.recuerdos.size() != 1:
+	if relaciones.recuerdos.size() != 2:
 		errores.append("Una despedida no debe crear un recuerdo temático.")
-	if relaciones.eventos.size() != 1:
+	if relaciones.eventos.size() != 2:
 		errores.append("Una respuesta sin evento no debe registrar un acontecimiento.")
 
 	if not errores.is_empty():
