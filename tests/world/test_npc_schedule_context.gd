@@ -976,6 +976,36 @@ func _comprobar_cancelacion_acercamiento_sin_contexto(
 	npc.is_alive = true
 	jugador_prueba.queue_free()
 	dialogo_abierto.queue_free()
+
+	# Una conversación ambiental también debe liberarse si un participante
+	# desaparece mientras el jugador mantiene abierto un diálogo modal.
+	var npc_secundario := CreatureScene.instantiate() as Creature
+	add_child(npc_secundario)
+	var nombre_principal := npc.get_nombre_visual().strip_edges().to_lower()
+	var nombre_secundario := npc_secundario.get_nombre_visual().strip_edges().to_lower()
+	npc.is_alive = false
+	conversaciones.set("_npc_por_nombre", {
+		nombre_principal: npc,
+		nombre_secundario: npc_secundario
+	})
+	conversaciones.set("_conversacion_activa", {
+		"npc_a": nombre_principal,
+		"npc_b": nombre_secundario,
+		"lineas": []
+	})
+	var jugador_modal := Node2D.new()
+	add_child(jugador_modal)
+	var dialogo_modal := DialogueOpenStub.new()
+	add_child(dialogo_modal)
+	conversaciones.call("_actualizar_conversacion", 0.1, jugador_modal, dialogo_modal)
+	if not (conversaciones.get("_conversacion_activa") as Dictionary).is_empty():
+		errores.append("La muerte de un participante dejó una conversación ambiental activa detrás de un diálogo modal.")
+	if npc_secundario.has_meta("_conversacion_ambiental_activa"):
+		errores.append("La cancelación no liberó el estado ambiental del participante superviviente.")
+	npc.is_alive = true
+	jugador_modal.queue_free()
+	dialogo_modal.queue_free()
+	npc_secundario.queue_free()
 	conversaciones.queue_free()
 
 
