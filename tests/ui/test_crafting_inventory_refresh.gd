@@ -25,12 +25,20 @@ func _run() -> void:
 	await get_tree().process_frame
 
 	ui.configurar(inventario, null)
+	if ui._panel_detalle.visible:
+		errores.append("El panel de detalle de crafteo ocupó espacio antes de seleccionar una receta.")
+	await get_tree().process_frame
 	ui._receta_seleccionada = {
 		"nombre": "Tabla",
 		"ingredientes": [{"item_id": "madera", "cantidad": 1}, {"item_id": "madera", "cantidad": 1}],
 		"resultado": {"item_id": "tabla", "cantidad": 1}
 	}
 	ui._actualizar_panel_detalle()
+	await get_tree().process_frame
+	if not ui._panel_detalle.visible:
+		errores.append("El panel de detalle no apareció al seleccionar una receta.")
+	if ui._lista_scroll.size.x <= 0.0:
+		errores.append("La lista de recetas no recibió un ancho válido tras mostrar el detalle.")
 	if not ui._detalle_ingredientes.text.contains("0/2"):
 		errores.append("La receta no mostró el stock inicial del inventario.")
 
