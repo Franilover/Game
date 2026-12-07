@@ -2017,10 +2017,13 @@ func _actualizar_rutina_interior(npc: Creature, edificio_id: String, minutos: in
 		if (npc.get_meta("rutina_paseo_interior_activo", false) == true):
 			_detener_paseo_interior(npc)
 		return
-	if (npc.get_meta("_conversacion_ambiental_activa", false) == true) or (npc.get_meta("dialogo_rutina_pausada", false) == true):
+	if npc.get_meta("dialogo_rutina_pausada", false) == true:
+		# El diálogo con el jugador congela la tarea sin borrar ruta ni reserva.
 		_detener_animacion_actividad_interior(npc)
-		if (npc.get_meta("rutina_paseo_interior_activo", false) == true):
-			# La conversación tiene prioridad: libera el puesto y pausa el paseo.
+		return
+	if npc.get_meta("_conversacion_ambiental_activa", false) == true:
+		_detener_animacion_actividad_interior(npc)
+		if npc.get_meta("rutina_paseo_interior_activo", false) == true:
 			_detener_paseo_interior(npc)
 		return
 	if edificio_id == "castillo":
@@ -2428,7 +2431,7 @@ func _detener_animacion_actividad_interior(npc: Creature) -> void:
 ## Idle exterior con variaciones pequeñas por personaje. Se detiene durante
 ## conversaciones, desplazamientos y cinemáticas para no competir con sus gestos.
 func _actualizar_animacion_ocio_exterior(npc: Creature) -> void:
-	if not is_instance_valid(npc) or (npc.get_meta("animacion_ocio_exterior_activa", false) == true):
+	if not is_instance_valid(npc) or npc.get_meta("dialogo_rutina_pausada", false) or (npc.get_meta("animacion_ocio_exterior_activa", false) == true):
 		return
 	var sprite := npc.get_node_or_null("Sprite2D") as Sprite2D
 	if not is_instance_valid(sprite):
