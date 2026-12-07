@@ -1344,6 +1344,7 @@ func _aplicar_rutina(npc: Creature, dia_semana: int, minutos: int) -> void:
 	if firma_anterior != firma_nueva:
 		if not _esperar_desfase_cambio_rutina(npc, firma_nueva):
 			return
+		npc.remove_meta("rutina_destino_alcanzado")
 		npc.remove_meta("rutina_paseo_exterior_activo")
 		npc.remove_meta("rutina_paseo_exterior_siguiente")
 		_limpiar_reintentos_ruta(npc)
@@ -1381,6 +1382,11 @@ func _aplicar_rutina(npc: Creature, dia_semana: int, minutos: int) -> void:
 
 	if firma_anterior == firma_nueva:
 		var movimiento_actual := npc.get_node_or_null("CreatureMovement") as CreatureMovement
+		if (
+			not esta_dentro
+			and npc.get_meta("rutina_destino_alcanzado", false) == true
+		):
+			return
 		if not esta_dentro and movimiento_actual != null:
 			if movimiento_actual.rutina_terminada():
 				var destino_alcanzado: Variant = npc.get_meta("rutina_destino_global", null)
@@ -1390,15 +1396,23 @@ func _aplicar_rutina(npc: Creature, dia_semana: int, minutos: int) -> void:
 					if not edificio_id.is_empty():
 						_marcar_npc_dentro_edificio(npc, edificio_id)
 				else:
-					# Una ruta puede terminar en la última celda libre cercana a
-					# una puerta. Eso no equivale a haber cruzado el umbral:
-					# conservar al NPC fuera y reintentar desde su posición real.
+					# En destinos exteriores como la plaza, llegar dentro del
+					# umbral es suficiente. No volver a lanzar AStar cada pocos
+					# segundos intentando alcanzar el mismo punto exacto.
 					movimiento_actual.detener_por_rutina()
-					var ahora_llegada_ms := Time.get_ticks_msec()
 					npc.set_meta("rutina_en_transito", false)
-					_programar_reintento_ruta(npc, ahora_llegada_ms, firma_nueva)
-					npc.set_meta("rutina_ultima_posicion_vigilada", npc.global_position)
-					npc.set_meta("rutina_ultimo_progreso_ms", ahora_llegada_ms)
+					npc.set_meta("rutina_destino_alcanzado", true)
+					_limpiar_reintentos_ruta(npc)
+					for clave_llegada in [
+						"rutina_ultima_posicion_vigilada",
+						"rutina_ultimo_progreso_ms",
+						"rutina_ruta_fallida",
+						"rutina_ruta_reintento_ms",
+						"rutina_ruta_intentos",
+						"rutina_reintento_firma",
+						"rutina_ruta_reintentos_agotados"
+					]:
+						npc.remove_meta(clave_llegada)
 			elif movimiento_actual.rutina_en_ejecucion():
 				npc.set_meta("rutina_en_transito", true)
 				# No contar el tiempo detenido por diálogos o cinemáticas como
