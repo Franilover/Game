@@ -71,5 +71,37 @@ func _run() -> void:
 			get_tree().quit(1)
 			return
 
+	# Las mutaciones que llegan directamente al controlador deben refrescar la
+	# ranura, el detalle y la selección sin depender de que la UI las invoque.
+	inventory.items[0] = {
+		"id": "selected_stack",
+		"nombre": "Pila seleccionada",
+		"cantidad": 2,
+		"max_stack": 10
+	}
+	inventory.actualizar()
+	inventory.seleccionar_slot(0)
+	if not inventory.inventory_controller.quitar_cantidad_desde_ui(0, 1):
+		push_error("InventoryOverflowUI: no pudo reducir la pila seleccionada.")
+		get_tree().quit(1)
+		return
+	if int(inventory.objeto_seleccionado.get("cantidad", 0)) != 1:
+		push_error("InventoryOverflowUI: el detalle conservó una cantidad antigua tras el consumo parcial.")
+		get_tree().quit(1)
+		return
+	var slot_actualizado := inventory.slot_nodes[0] as InventorySlot
+	if int(slot_actualizado.obtener_datos().get("cantidad", 0)) != 1:
+		push_error("InventoryOverflowUI: la ranura no reflejó el consumo parcial.")
+		get_tree().quit(1)
+		return
+	if not inventory.inventory_controller.quitar_cantidad_desde_ui(0, 1):
+		push_error("InventoryOverflowUI: no pudo vaciar la pila seleccionada.")
+		get_tree().quit(1)
+		return
+	if inventory.indice_seleccionado != -1 or inventory.detail_block.visible:
+		push_error("InventoryOverflowUI: mantuvo seleccionada una ranura vacía.")
+		get_tree().quit(1)
+		return
+
 	print("InventoryOverflowUI: PASS")
 	get_tree().quit(0)

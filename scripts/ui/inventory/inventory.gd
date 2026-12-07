@@ -331,6 +331,8 @@ func _ready() -> void:
 	add_child(inventory_controller)
 	if not inventory_controller.mano_objeto_cambiado.is_connected(_al_cambio_mano_desde_controlador):
 		inventory_controller.mano_objeto_cambiado.connect(_al_cambio_mano_desde_controlador)
+	if not inventory_controller.inventario_cambio.is_connected(_al_cambio_inventario_desde_controlador):
+		inventory_controller.inventario_cambio.connect(_al_cambio_inventario_desde_controlador)
 
 	_inicializar_items()
 	_inicializar_hotbar()
@@ -1959,6 +1961,34 @@ func consumir_durabilidad_objeto_activo() -> bool:
 	inventory_changed.emit()
 	_emitir_objeto_activo()
 	return true
+
+func _al_cambio_inventario_desde_controlador() -> void:
+	if not is_inside_tree():
+		return
+
+	# El controlador es el punto común de mutación, incluso cuando la acción
+	# llega desde estaciones, equipo, HUD u otra interfaz.
+	actualizar()
+	_actualizar_slots_equipamiento()
+
+	if indice_seleccionado >= 0:
+		if indice_seleccionado >= items.size() or items[indice_seleccionado].is_empty():
+			seleccionar_slot(-1)
+		else:
+			var datos_actuales := _enriquecer_datos_objeto(items[indice_seleccionado])
+			if datos_actuales != objeto_seleccionado:
+				objeto_seleccionado = datos_actuales
+				_mostrar_informacion()
+				inventory_selection_changed.emit(
+					indice_seleccionado,
+					objeto_seleccionado.duplicate(true)
+				)
+
+	# La hotbar puede apuntar a una ranura distinta de la que está seleccionada.
+	# Emitir ambos cambios mantiene sincronizados el HUD y las vistas abiertas.
+	inventory_changed.emit()
+	_emitir_objeto_activo()
+
 
 func _emitir_objeto_activo() -> void:
 	active_item_changed.emit(
