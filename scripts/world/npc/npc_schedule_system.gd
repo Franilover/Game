@@ -2246,10 +2246,13 @@ func _actualizar_animacion_actividad_interior(npc: Creature) -> void:
 		tween.tween_property(sprite, "position", destino_sprite, 0.18)
 		tween.tween_callback(Callable(self, "_iniciar_idle_postura_npc").bind(npc, sprite, postura, destino_sprite))
 	elif _actividad_usa_puesto_de_trabajo(actividad):
-		var muebles_trabajo := _obtener_muebles_por_tokens(
-			npc.get_parent(),
-			NPC_SCHEDULE_RULES.obtener_preferencias_mueble_actividad(actividad)
+		var edificio_actual := str(npc.get_meta("rutina_edificio_id", ""))
+		var preferencias_trabajo: Array[String] = (
+			NPC_SCHEDULE_RULES.obtener_preferencias_mueble_hogar(actividad)
+			if es_ubicacion_hogar(edificio_actual)
+			else NPC_SCHEDULE_RULES.obtener_preferencias_mueble_actividad(actividad)
 		)
+		var muebles_trabajo := _obtener_muebles_por_tokens(npc.get_parent(), preferencias_trabajo)
 		var mueble_trabajo: Sprite2D = _buscar_mueble_reservado(npc, muebles_trabajo)
 		var destino_trabajo := sprite.position
 		if is_instance_valid(mueble_trabajo):
@@ -2308,16 +2311,37 @@ func _iniciar_idle_actividad_puesto(
 	tween.set_loops()
 	tween.set_trans(Tween.TRANS_SINE)
 	tween.set_ease(Tween.EASE_IN_OUT)
-	if actividad.contains("leer") or actividad.contains("nota") or actividad.contains("estudi") or actividad.contains("investig"):
-		tween.tween_property(sprite, "rotation", 0.018, 0.8)
-		tween.tween_interval(0.7)
-		tween.tween_property(sprite, "rotation", -0.012, 0.65)
+	var clave := actividad.strip_edges().to_lower()
+	if clave.contains("leer") or clave.contains("nota") or clave.contains("estudi") or clave.contains("investig") or clave.contains("registro"):
+		# Lectura y estudio: pequeñas inclinaciones, con pausas largas.
+		tween.tween_property(sprite, "rotation", 0.018, 0.85)
+		tween.tween_interval(0.9)
+		tween.tween_property(sprite, "rotation", -0.012, 0.7)
 		tween.tween_property(sprite, "rotation", 0.0, 0.35)
-		tween.tween_interval(0.8)
+		tween.tween_interval(1.1)
+	elif clave.contains("herramient") or clave.contains("equipo") or clave.contains("forj") or clave.contains("repar"):
+		# Revisar o manipular herramientas: dos movimientos breves y una pausa.
+		tween.tween_property(sprite, "position:y", destino.y - 1.2, 0.22)
+		tween.tween_property(sprite, "rotation", -0.012, 0.18)
+		tween.tween_property(sprite, "position:y", destino.y, 0.24)
+		tween.tween_property(sprite, "rotation", 0.0, 0.18)
+		tween.tween_interval(0.85)
+	elif clave.contains("ordenar") or clave.contains("limpiar") or clave.contains("organizar"):
+		# Tareas domésticas: un alcance corto, vuelve al centro y continúa después.
+		var lado := -1.0 if absi(hash(npc.get_nombre_visual() + clave)) % 2 == 0 else 1.0
+		tween.tween_property(sprite, "position:x", destino.x + lado * 1.5, 0.3)
+		tween.tween_property(sprite, "position:y", destino.y - 0.8, 0.22)
+		tween.tween_property(sprite, "position", destino, 0.3)
+		tween.tween_interval(0.75)
+	elif clave.contains("preparar") or clave.contains("cocinar") or clave.contains("hornear") or clave.contains("comer"):
+		# Cocina y comida: actividad suave, sin movimientos constantes.
+		tween.tween_property(sprite, "position:y", destino.y - 1.0, 0.28)
+		tween.tween_property(sprite, "position:y", destino.y, 0.32)
+		tween.tween_interval(0.9)
 	else:
-		tween.tween_property(sprite, "position:y", destino.y - 1.0, 0.32)
-		tween.tween_property(sprite, "position:y", destino.y, 0.36)
-		tween.tween_interval(0.4)
+		tween.tween_property(sprite, "position:y", destino.y - 0.7, 0.42)
+		tween.tween_property(sprite, "position:y", destino.y, 0.48)
+		tween.tween_interval(1.0)
 	npc.set_meta("animacion_actividad_interior_tween", tween)
 
 
