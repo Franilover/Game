@@ -24,6 +24,8 @@ var _hand_selector: PanelContainer = null
 var _hand_selector_grid: Control = null
 var _hand_selector_buttons: Array[Button] = []
 var _hand_selector_activo: String = ""
+var _hand_item_hover_label: Label = null
+var _hand_item_hover_index: int = -1
 var _left_hand_display: Button = null
 var _right_hand_display: Button = null
 var _world_atmosphere_ref: WorldAtmosphere = null
@@ -1460,6 +1462,44 @@ func _actualizar_opciones_selector_mano() -> void:
 		button.text = "" if not datos.is_empty() else str(i + 1)
 		button.icon = ItemIconResolver.obtener_icono(datos) if not datos.is_empty() else null
 		button.tooltip_text = ""
+	if _hand_item_hover_index >= 0:
+		_mostrar_detalle_item_mano(_hand_item_hover_index)
+
+
+func _mostrar_detalle_item_mano(indice: int) -> void:
+	if not is_instance_valid(_hand_item_hover_label) or _hand_selector_activo.is_empty() or not is_instance_valid(_inventory_ref):
+		return
+	var indice_inventario := indice if _hand_selector_activo == "izquierda" else 12 + indice
+	var datos: Dictionary = _inventory_ref.obtener_objeto(indice_inventario)
+	if datos.is_empty():
+		_ocultar_detalle_item_mano()
+		return
+	var nombre := str(datos.get("nombre", datos.get("name", "Objeto"))).strip_edges()
+	if nombre.is_empty():
+		nombre = "Objeto"
+	var cantidad := maxi(0, int(datos.get("cantidad", 1)))
+	_hand_item_hover_index = indice
+	_hand_item_hover_label.text = "%s  ×%d" % [nombre, cantidad]
+	_hand_item_hover_label.reset_size()
+	_hand_item_hover_label.size = _hand_item_hover_label.get_combined_minimum_size()
+	var boton := _hand_selector_buttons[indice]
+	var boton_rect := boton.get_global_rect()
+	var hud_rect := get_global_rect()
+	var separacion := 10.0
+	var x_global := boton_rect.end.x + separacion if _hand_selector_activo == "izquierda" else boton_rect.position.x - _hand_item_hover_label.size.x - separacion
+	var y_global := boton_rect.position.y + (boton_rect.size.y - _hand_item_hover_label.size.y) * 0.5
+	_hand_item_hover_label.position = Vector2(
+		clampf(x_global - hud_rect.position.x, 4.0, maxf(4.0, size.x - _hand_item_hover_label.size.x - 4.0)),
+		clampf(y_global - hud_rect.position.y, 4.0, maxf(4.0, size.y - _hand_item_hover_label.size.y - 4.0))
+	)
+	_hand_item_hover_label.show()
+	_hand_item_hover_label.move_to_front()
+
+
+func _ocultar_detalle_item_mano() -> void:
+	_hand_item_hover_index = -1
+	if is_instance_valid(_hand_item_hover_label):
+		_hand_item_hover_label.hide()
 
 
 func _actualizar_hueco_mano(slot: Button, mano: String) -> void:
@@ -1477,6 +1517,8 @@ func _crear_selector_manos() -> void:
 		push_error("HUD: no se pudo instanciar hud_hand_item_selector.tscn.")
 		return
 	PIXEL_UI_THEME.apply(_hand_selector)
+	# El selector es una columna flotante de números e iconos, sin panel ni fondos.
+	_hand_selector.add_theme_stylebox_override("panel", StyleBoxEmpty.new())
 	_hand_selector_grid = _hand_selector.get_node_or_null("Buttons") as VBoxContainer
 	if _hand_selector_grid == null:
 		push_error("HUD: falta Buttons en hud_hand_item_selector.tscn.")
@@ -1487,9 +1529,27 @@ func _crear_selector_manos() -> void:
 		if button == null:
 			push_error("HUD: falta Slot%d en el selector de manos." % (i + 1))
 			continue
+		button.add_theme_stylebox_override("normal", StyleBoxEmpty.new())
+		button.add_theme_stylebox_override("hover", StyleBoxEmpty.new())
+		button.add_theme_stylebox_override("pressed", StyleBoxEmpty.new())
+		button.add_theme_stylebox_override("disabled", StyleBoxEmpty.new())
 		button.pressed.connect(_al_pulsar_selector_mano.bind(i))
+		button.mouse_entered.connect(_mostrar_detalle_item_mano.bind(i))
+		button.mouse_exited.connect(_ocultar_detalle_item_mano)
 		_hand_selector_buttons.append(button)
 	add_child(_hand_selector)
+	_hand_item_hover_label = Label.new()
+	_hand_item_hover_label.name = "HandItemHoverDetails"
+	_hand_item_hover_label.visible = false
+	_hand_item_hover_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_hand_item_hover_label.z_index = 120
+	_hand_item_hover_label.add_theme_color_override("font_color", Color("#FFF3D6"))
+	_hand_item_hover_label.add_theme_color_override("font_outline_color", Color("#302014"))
+	_hand_item_hover_label.add_theme_constant_override("outline_size", 3)
+	_hand_item_hover_label.add_theme_font_size_override("font_size", 12)
+	_hand_item_hover_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_hand_item_hover_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	add_child(_hand_item_hover_label)
 
 
 func _abrir_selector_mano(mano: String) -> void:
@@ -1536,6 +1596,7 @@ func _confirmar_selector_mano(posicion: Vector2) -> void:
 
 func _cerrar_selector_mano() -> void:
 	_hand_selector_activo = ""
+	_ocultar_detalle_item_mano()
 	if is_instance_valid(_hand_selector):
 		_hand_selector.hide()
 	_actualizar_estilo_huecos_manos()
