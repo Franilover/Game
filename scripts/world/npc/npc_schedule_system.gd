@@ -258,6 +258,7 @@ static func actividad_social_bloqueada(npc: Creature) -> bool:
 	return (
 		(npc.get_meta("_conversacion_ambiental_activa", false) == true)
 		or (npc.get_meta("conversacion_npc_bloqueada", false) == true)
+		or (npc.get_meta("dialogo_rutina_pausada", false) == true)
 		or (npc.get_meta("cinematica_npc_activa", false) == true)
 	)
 
@@ -1300,6 +1301,11 @@ func _resolver_rutina_base_y_eventos(
 
 
 func _aplicar_rutina(npc: Creature, dia_semana: int, minutos: int) -> void:
+	# La conversación con el jugador congela la agenda completa, no sólo el
+	# movimiento. Evita que un cambio de horario saque al NPC de su tarea
+	# mientras el diálogo sigue abierto.
+	if npc.get_meta("dialogo_rutina_pausada", false):
+		return
 	var horario_nocturno := NPC_SCHEDULE_RULES.es_horario_nocturno(minutos)
 	if horario_nocturno and ((npc.get_meta("acercamiento_social_activo", false) == true) or (npc.get_meta("actividad_social_activa", false) == true)):
 		# Cancela acercamientos y charlas iniciadas antes de la hora de dormir.
