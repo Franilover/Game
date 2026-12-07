@@ -143,6 +143,7 @@ jobs:
             run_scene "res://tests/dialogue/test_dialogue_session.tscn"
             run_scene "res://tests/dialogue/test_dialogue_action_handler.tscn"
             run_scene "res://tests/dialogue/test_dialogue_social_service.tscn"
+            run_scene "res://tests/dialogue/test_dialogue_social_topic_resolver.tscn"
           fi
           if $run_all || grep -qE '^(scripts/creatures/|tests/creatures/)' <<<"$changed_files"; then
             run_scene "res://tests/creatures/test_creature_ai_target_policy.tscn"
