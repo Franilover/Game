@@ -400,6 +400,11 @@ static func obtener_clave_hogar(nombre_npc: String, ubicacion_respaldo: String =
 
 ## En una vivienda el habitante conserva su puesto durante toda la actividad.
 ## En edificios públicos puede rotar de estación, pero sólo en intervalos amplios.
+static func es_ubicacion_hogar(edificio_id: String) -> bool:
+	var edificio := edificio_id.strip_edges().to_lower()
+	return HOGARES_NPC.values().has(edificio) or edificio == "castillo"
+
+
 static func obtener_indice_puesto_interior(
 	nombre_npc: String,
 	edificio_id: String,
@@ -410,9 +415,8 @@ static func obtener_indice_puesto_interior(
 	var cantidad := maxi(cantidad_puestos, 1)
 	var nombre := nombre_npc.strip_edges().to_lower()
 	var edificio := edificio_id.strip_edges().to_lower()
-	var es_hogar := HOGARES_NPC.values().has(edificio) or edificio == "castillo"
 	var firma := nombre + "|" + edificio
-	if es_hogar:
+	if es_ubicacion_hogar(edificio):
 		firma += "|" + actividad.strip_edges().to_lower()
 	else:
 		firma += "|" + str(minutos / 5)
@@ -2072,9 +2076,8 @@ func _actualizar_rutina_interior(npc: Creature, edificio_id: String, minutos: in
 	npc.set_meta("postura_npc", postura)
 	if npc.has_method("_actualizar_sprite_direccional_npc"):
 		npc.call("_actualizar_sprite_direccional_npc")
-	var preferencias := obtener_preferencias_mueble_actividad(
-		"dormir" if postura == "dormir" else ("sentarse" if postura == "sentado" else actividad)
-	)
+	var actividad_mueble := "dormir" if postura == "dormir" else ("sentarse" if postura == "sentado" else actividad)
+	var preferencias: Array[String] = NPC_SCHEDULE_RULES.obtener_preferencias_mueble_hogar(actividad_mueble) if es_ubicacion_hogar(edificio_id) else obtener_preferencias_mueble_actividad(actividad_mueble)
 	if not preferencias.is_empty():
 		for mueble in _obtener_muebles_por_tokens(npc.get_parent(), preferencias):
 			if not is_instance_valid(mueble.texture):
