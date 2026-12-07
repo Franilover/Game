@@ -305,7 +305,7 @@ func _run() -> void:
 
 
 	var fuerza_habito_inicial := mind.obtener_fuerza_habito("ivo", "pasear", "manana")
-	for dia_habito in ["2026:11:01", "2026:11:02", "2026:11:03"]:
+	for dia_habito in ["100", "101", "102"]:
 		mind.registrar_resultado_actividad("ivo", "pasear", 0.8, "manana", dia_habito)
 	var fuerza_habito_consolidado := mind.obtener_fuerza_habito("ivo", "pasear", "manana")
 	if fuerza_habito_inicial != 0.0 or fuerza_habito_consolidado <= 0.0:
@@ -313,10 +313,21 @@ func _run() -> void:
 	if mind.obtener_fuerza_habito("ivo", "pasear", "noche") != 0.0:
 		errores.append("Un hábito de mañana influyó indebidamente en el contexto nocturno.")
 	var dias_antes_repeticion := int(mind.obtener_estado("ivo").get("habitos", {}).get("pasear|manana", {}).get("dias_practicados", 0))
-	mind.registrar_resultado_actividad("ivo", "pasear", 0.8, "manana", "2026:11:03")
+	mind.registrar_resultado_actividad("ivo", "pasear", 0.8, "manana", "102")
 	var dias_despues_repeticion := int(mind.obtener_estado("ivo").get("habitos", {}).get("pasear|manana", {}).get("dias_practicados", 0))
 	if dias_antes_repeticion != dias_despues_repeticion:
 		errores.append("Varias ejecuciones en un mismo día contaron como días de hábito distintos.")
+
+	mind.registrar_resultado_actividad("ivo", "leer", 0.7, "archivo", "102")
+	mind.registrar_resultado_actividad("ivo", "leer", 0.7, "archivo", "120")
+	var habito_antiguo: Dictionary = mind.obtener_estado("ivo").get("habitos", {}).get("pasear|manana", {})
+	if int(habito_antiguo.get("dias_sin_practicar", 0)) != 18:
+		errores.append("Los hábitos no acumularon todos los días transcurridos sin práctica.")
+	if mind.obtener_fuerza_habito("ivo", "pasear", "manana") != 0.0:
+		errores.append("Un hábito no perdió vigencia después de más de catorce días sin práctica.")
+	if MindScript.calcular_dias_transcurridos_habito("120", "110") != 0:
+		errores.append("Un retroceso del calendario no debe envejecer los hábitos.")
+
 	await get_tree().process_frame
 	var mind_habito_recargada := MindScript.new() as NPCMindService
 	mind_habito_recargada.configurar(game_state)
