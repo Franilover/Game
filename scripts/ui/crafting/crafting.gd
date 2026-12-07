@@ -127,6 +127,10 @@ func _renderizar_recetas() -> void:
 			}
 		(grupos[clave]["recetas"] as Array).append(receta)
 
+	if grupos.is_empty():
+		_estado.text = "Sin recetas generales. Consulta la estación correspondiente."
+		return
+
 	var claves: Array = grupos.keys()
 	claves.sort_custom(func(a: Variant, b: Variant) -> bool:
 		var grupo_a: Dictionary = grupos[a]
