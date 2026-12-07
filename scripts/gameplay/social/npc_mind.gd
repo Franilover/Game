@@ -340,6 +340,12 @@ func actualizar_dia_habitos(personaje_id: String, dia_mundo: String) -> void:
 	var dia_actual := dia_mundo.strip_edges()
 	if id.is_empty() or dia_actual.is_empty():
 		return
+	var estado_existente: Variant = _mentes.get(id, null)
+	if (
+		estado_existente is Dictionary
+		and str((estado_existente as Dictionary).get("ultimo_dia_habitos", "")) == dia_actual
+	):
+		return
 	var estado := _obtener_estado_mutable(id)
 	var ultimo_dia := str(estado.get("ultimo_dia_habitos", ""))
 	if ultimo_dia == dia_actual:
