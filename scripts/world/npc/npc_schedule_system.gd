@@ -447,7 +447,7 @@ func reanudar_npc_por_dialogo(npc: Creature) -> void:
 	var tiempo := _obtener_tiempo_actual()
 	var minuto_actual := clampi(int(floor(float(tiempo.get("hora_del_dia", 0.0)) * 60.0)), 0, 1439)
 	var minuto_pausa := int(npc.get_meta("dialogo_rutina_pausa_minuto", minuto_actual))
-	var transcurrido := posmod(minuto_actual - minuto_pausa, 1440)
+	var transcurrido := NPC_SCHEDULE_RULES.calcular_minutos_pausa(minuto_pausa, minuto_actual)
 	# La conversación pausa también el bloque de ocio autónomo. Sin desplazar
 	# estos anclajes, al despedirse el NPC podría considerar terminada su tarea
 	# sólo por el tiempo que pasó hablando con el jugador.
