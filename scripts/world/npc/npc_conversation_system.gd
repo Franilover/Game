@@ -1432,7 +1432,7 @@ func _npc_puede_participar_reunion(npc: Creature) -> bool:
 		or str(npc.get_meta("rutina_actual", "")) != "reunion_nocturna_castillo"
 	):
 		return false
-	for meta_clave in ["conversacion_npc_bloqueada", "cinematica_npc_activa", "acercamiento_social_activo", "actividad_social_activa"]:
+	for meta_clave in ["dialogo_rutina_pausada", "conversacion_npc_bloqueada", "cinematica_npc_activa", "acercamiento_social_activo", "actividad_social_activa"]:
 		if npc.get_meta(meta_clave, false):
 			return false
 	return npc.velocity.length() <= 5.0
