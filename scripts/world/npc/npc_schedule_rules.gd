@@ -221,7 +221,7 @@ static func seleccionar_rutina_dia_libre(nombre_npc: String, minutos: int) -> Di
 			"elian":
 				actividad = "preparar_comida"
 			"bruna":
-				actividad = "revisar_sus_herramientas"
+				actividad = "ordenar_sus_espacios"
 			"darven":
 				actividad = "revisar_su_equipo"
 			"saira":
@@ -236,7 +236,7 @@ static func seleccionar_rutina_dia_libre(nombre_npc: String, minutos: int) -> Di
 				actividad = "revisar_apuntes"
 			"abel", "liam":
 				ubicacion = "castillo"
-				actividad = "organizar_asuntos_internos"
+				actividad = "atender_asuntos_del_castillo"
 			_:
 				actividad = "descansar"
 	elif minutos >= 840 and minutos < 1020:
