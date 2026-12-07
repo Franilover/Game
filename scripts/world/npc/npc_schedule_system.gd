@@ -3634,6 +3634,10 @@ func _actualizar_mente_npc(npc: Creature, minutos: int, tiempo: Dictionary) -> v
 	if minuto_actual < 0:
 		return
 
+	var dia_absoluto_habitos := int(floor(float(minuto_actual) / float(minutos_por_dia)))
+	if mind.has_method("actualizar_dia_habitos"):
+		mind.call("actualizar_dia_habitos", personaje_id, str(dia_absoluto_habitos))
+
 	if not npc.has_meta("npc_mind_minuto_absoluto_procesado"):
 		npc.set_meta("npc_mind_minuto_absoluto_procesado", minuto_actual)
 		return
