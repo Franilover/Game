@@ -80,6 +80,9 @@ func _ready() -> void:
 		var contexto: Dictionary = evento.get("contexto", {})
 		if str(contexto.get("origen", "")) != "menu_social":
 			errores.append("El contexto debe conservar el origen del menú social.")
+		var continuidad_evento: Variant = contexto.get("continuidad_dialogo", {})
+		if not continuidad_evento is Dictionary or not (continuidad_evento as Dictionary).has("rutina"):
+			errores.append("El evento debe conservar el contexto de rutina del encuentro.")
 
 	if relaciones.orden != ["recuerdo", "evento"]:
 		errores.append("El menú social debe mantener primero el recuerdo y luego el evento.")
