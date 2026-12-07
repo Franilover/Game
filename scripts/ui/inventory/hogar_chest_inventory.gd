@@ -231,14 +231,19 @@ func _transferir(contenedor_origen: String, indice_origen: int, contenedor_desti
 		return
 	var origen_items: Array = _obtener_items(contenedor_origen)
 	var destino_items: Array = origen_items if contenedor_origen == contenedor_destino else _obtener_items(contenedor_destino)
+	var jugador_original: Array = _duplicar_items(_obtener_items("jugador"))
 	if not _intercambiar_o_apilar(origen_items, indice_origen, destino_items, indice_destino):
 		return
 	if contenedor_origen == "cofre" or contenedor_destino == "cofre":
 		var datos_cofre: Array = origen_items if contenedor_origen == "cofre" else destino_items
+		var resultado_guardado: Variant = null
 		if is_instance_valid(_contenedor):
-			_contenedor.call("establecer_contenido_cofre", datos_cofre)
+			resultado_guardado = _contenedor.call("establecer_contenido_cofre", _duplicar_items(datos_cofre))
 		elif is_instance_valid(_interior):
-			_interior.call("establecer_contenido_cofre", _indice_cofre, datos_cofre)
+			resultado_guardado = _interior.call("establecer_contenido_cofre", _indice_cofre, _duplicar_items(datos_cofre))
+		if resultado_guardado is bool and not resultado_guardado:
+			_restaurar_items_jugador(jugador_original)
+			return
 	_actualizar_inventario_jugador()
 	_refrescar()
 
@@ -250,10 +255,10 @@ func _obtener_items(contenedor: String) -> Array:
 		return []
 	if is_instance_valid(_contenedor):
 		var items_contenedor: Variant = _contenedor.call("obtener_contenido_cofre")
-		return items_contenedor if items_contenedor is Array else []
+		return _duplicar_items(items_contenedor) if items_contenedor is Array else []
 	if is_instance_valid(_interior):
 		var items_cofre: Variant = _interior.call("obtener_contenido_cofre", _indice_cofre)
-		return items_cofre if items_cofre is Array else []
+		return _duplicar_items(items_cofre) if items_cofre is Array else []
 	return []
 
 
@@ -277,6 +282,22 @@ func _tiene_contenedor_activo() -> bool:
 
 func _puede_apilar(a: Dictionary, b: Dictionary) -> bool:
 	return InventoryRuntime.puede_apilar_objetos(a, b)
+
+func _duplicar_items(items: Array) -> Array:
+	var copia: Array = []
+	for item in items:
+		copia.append(item.duplicate(true) if item is Dictionary else {})
+	return copia
+
+
+func _restaurar_items_jugador(items_originales: Array) -> void:
+	if not is_instance_valid(_inventario):
+		return
+	var items_actuales := _obtener_items("jugador")
+	items_actuales.clear()
+	for item in items_originales:
+		items_actuales.append(item.duplicate(true) if item is Dictionary else {})
+
 
 func _actualizar_inventario_jugador() -> void:
 	_inventario.call("actualizar")

@@ -24,13 +24,21 @@ class ContenedorPrueba:
 	extends Node
 	var contenido: Array[Dictionary] = []
 
-	func obtener_contenido_cofre() -> Array:
-		return contenido
+	var rechazar_guardado := false
 
-	func establecer_contenido_cofre(nuevos_items: Array) -> void:
+	func obtener_contenido_cofre() -> Array:
+		var copia: Array = []
+		for item in contenido:
+			copia.append(item.duplicate(true) if item is Dictionary else {})
+		return copia
+
+	func establecer_contenido_cofre(nuevos_items: Array) -> bool:
+		if rechazar_guardado:
+			return false
 		contenido.clear()
 		for item in nuevos_items:
 			contenido.append(item.duplicate(true) if item is Dictionary else {})
+		return true
 
 	func cerrar_cofre() -> void:
 		pass
@@ -157,6 +165,15 @@ func _run() -> void:
 	cofre_ui._transferir("jugador", 27, "cofre", 2)
 	if str(inventario.items[27].get("id", "")) != "madera_id" or str(contenedor_ui.contenido[2].get("id", "")) != "madera_distinta":
 		errores.append("El cofre fusionó objetos distintos que comparten nombre.")
+
+	# Si el contenedor rechaza persistir, el inventario del jugador se revierte.
+	inventario.items[26] = {"id": "gema", "nombre": "Gema", "cantidad": 2, "max_stack": 10}
+	var jugador_antes := inventario.items[26].duplicate(true)
+	contenedor_ui.rechazar_guardado = true
+	cofre_ui._transferir("jugador", 26, "cofre", 3)
+	if inventario.items[26] != jugador_antes:
+		errores.append("Una transferencia no persistida retiró el objeto del jugador.")
+	contenedor_ui.rechazar_guardado = false
 	cofre_ui.free()
 	contenedor_ui.free()
 	inventario.free()
