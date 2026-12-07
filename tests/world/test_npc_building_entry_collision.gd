@@ -121,6 +121,17 @@ func _run() -> void:
 	zona.set("_contenedor_npcs_exterior", contenedor_exterior)
 	zona.set("_capa_interior", capa_interior)
 	npc.set_meta("rutina_edificio_id", "panaderia")
+	# Simula metadatos incompletos: el flag principal desapareció, pero una
+	# reserva interior y el watchdog de la ruta anterior siguen presentes.
+	npc.set_meta("rutina_puesto_interior_reservado", Vector2(120.0, 80.0))
+	npc.set_meta("rutina_puesto_interior_en_uso", true)
+	npc.set_meta("rutina_puesto_interior_inicio_minuto", 510)
+	npc.set_meta("rutina_puesto_interior_duracion_minutos", 42)
+	npc.set_meta("rutina_puesto_interior_mueble_posicion", Vector2(120.0, 60.0))
+	npc.set_meta("rutina_destino_global", Vector2(300.0, 200.0))
+	npc.set_meta("rutina_ruta_fallida", true)
+	npc.set_meta("rutina_ruta_intentos", 4)
+	npc.set_meta("rutina_ruta_reintento_ms", 999999)
 	npc.reparent(habitacion, true)
 	npc.add_to_group("interactable")
 	sistema._salir_de_edificio_para_cambiar_rutina(npc, "panaderia")
@@ -134,6 +145,17 @@ func _run() -> void:
 		errores.append("El NPC no reapareció en el umbral exterior de su edificio anterior.")
 	if bool(npc.get_meta("rutina_en_edificio", true)) or str(npc.get_meta("rutina_edificio_id", "x")) != "":
 		errores.append("La transición no limpió el estado del edificio anterior.")
+	for clave_limpieza in [
+		"rutina_puesto_interior_reservado", "rutina_puesto_interior_en_uso",
+		"rutina_puesto_interior_inicio_minuto", "rutina_puesto_interior_duracion_minutos",
+		"rutina_puesto_interior_mueble_posicion", "rutina_paseo_interior_activo",
+		"rutina_paseo_interior_actividad", "rutina_destino_global",
+		"rutina_ruta_intentos", "rutina_ruta_reintento_ms"
+	]:
+		if npc.has_meta(clave_limpieza):
+			errores.append("La salida del edificio conservó estado obsoleto: %s." % clave_limpieza)
+	if bool(npc.get_meta("rutina_en_transito", true)):
+		errores.append("La salida del edificio conservó el indicador de tránsito anterior.")
 	if npc.visible or npc.is_in_group("interactable"):
 		errores.append("El NPC quedó visible o interactuable antes de reanudar su ruta.")
 	if npc.collision_layer != 0 or npc.collision_mask != 0:
