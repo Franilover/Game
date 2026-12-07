@@ -103,8 +103,8 @@ func _renderizar_recetas() -> void:
 	_estado.text = ""
 	var grupos: Dictionary = {}
 	for receta in _recetas:
-		# Los procesos botánicos pertenecen exclusivamente a las mesas del Herbolario.
-		if _es_receta_exclusiva_herbolario(receta):
+		# Las recetas ligadas a un edificio/actividad se muestran sólo en su estación.
+		if _es_receta_exclusiva_estacion(receta):
 			continue
 		var resultado_variant: Variant = receta.get("resultado", {})
 		var resultado: Dictionary = resultado_variant as Dictionary if resultado_variant is Dictionary else {}
@@ -502,9 +502,19 @@ func _craftear(receta: Dictionary) -> void:
 	_actualizar_panel_detalle()
 
 
-func _es_receta_exclusiva_herbolario(receta: Dictionary) -> bool:
+func _es_receta_exclusiva_estacion(receta: Dictionary) -> bool:
 	var propiedades_variant: Variant = receta.get("propiedades", {})
 	var propiedades: Dictionary = propiedades_variant if propiedades_variant is Dictionary else {}
 	var estacion := str(propiedades.get("estacion", "")).strip_edges().to_lower()
+	var edificio_id := str(propiedades.get("edificio_id", "")).strip_edges()
+	var actividad_clave := str(propiedades.get("actividad_clave", "")).strip_edges()
 	var categoria := str(receta.get("categoria", "")).strip_edges().to_lower()
-	return estacion.begins_with("herbolario") or categoria.contains("herbolario") or categoria.contains("botan")
+	# Los metadatos de estación son explícitos: no inferimos el edificio
+	# a partir del nombre de la receta ni inventamos equivalencias.
+	return (
+		not estacion.is_empty()
+		or not edificio_id.is_empty()
+		or not actividad_clave.is_empty()
+		or categoria.contains("herbolario")
+		or categoria.contains("botan")
+	)
