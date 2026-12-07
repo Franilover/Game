@@ -744,12 +744,12 @@ func actualizar(delta: float = INTERVALO_ACTUALIZACION) -> void:
 ## Libera una sola vez las tareas temporales de un habitante que acaba de morir.
 ## La instancia permanece en escena para su transición visual, pero no puede
 ## seguir reteniendo a su compañero ni una reserva de puesto.
-func _limpiar_estado_npc_muerto(npc: Creature) -> void:
+func _limpiar_estado_npc_muerto(npc: Creature, mind_override: Node = null) -> void:
 	if not is_instance_valid(npc) or npc.get_meta("_npc_estado_muerte_limpiado", false):
 		return
 	var objetivo: Dictionary = npc.get_meta("npc_objetivo_social", {})
 	if not objetivo.is_empty():
-		var mind := get_node_or_null("/root/NPCMind")
+		var mind := mind_override if is_instance_valid(mind_override) else get_node_or_null("/root/NPCMind")
 		var personaje_id := npc.get_personaje_game_id().strip_edges()
 		if is_instance_valid(mind) and mind.has_method("completar_objetivo"):
 			_cancelar_objetivo_social_npc(npc, mind, personaje_id)
