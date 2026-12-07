@@ -105,7 +105,6 @@ func _run() -> void:
 		errores.append("El ejemplar no usa exactamente el sprite del objeto base.")
 
 	world_items.free()
-	runtime.free()
 	_finalizar(errores)
 
 
