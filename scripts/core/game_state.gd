@@ -2383,14 +2383,19 @@ func evaluar_arbol_habilidades(nodos: Array) -> Array[Dictionary]:
 
 
 ## Sólo aprende nodos disponibles según evidencias actuales y prerrequisitos.
-func aprender_habilidad(nodos: Array, nodo_id: String) -> Dictionary:
+func aprender_habilidad(
+	nodos: Array,
+	nodo_id: String,
+	contexto_aprendizaje: Dictionary = {}
+) -> Dictionary:
 	if not _hay_runtime_partida_activo():
 		return {"ok": false, "motivo": "partida_no_activa"}
 	var resultado: Dictionary = DOMAIN_SKILL_TREE_STATE.aprender(
 		world_state.flags,
 		nodos,
 		nodo_id,
-		obtener_evidencias_progresion()
+		obtener_evidencias_progresion(),
+		contexto_aprendizaje
 	)
 	if bool(resultado.get("ok", false)) and not bool(resultado.get("ya_aprendido", false)):
 		_al_cambio_guardable()
