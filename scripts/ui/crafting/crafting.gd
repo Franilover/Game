@@ -281,7 +281,7 @@ func _renderizar_inventario_yunque() -> void:
 	_lista.add_child(titulo)
 	var rejilla := GridContainer.new()
 	rejilla.name = "AnvilInventoryGrid"
-	rejilla.columns = 6
+	rejilla.columns = 4
 	rejilla.add_theme_constant_override("h_separation", 5)
 	rejilla.add_theme_constant_override("v_separation", 5)
 	rejilla.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -309,11 +309,16 @@ func _al_soltar_mineral_yunque(datos: Dictionary) -> void:
 		if not canonico.has(clave):
 			continue
 		var valor_actual: Variant = objeto.get(clave, null)
+		if clave in ["propiedades_game", "propiedades", "propiedades_fisicas"] and valor_actual is Dictionary and canonico[clave] is Dictionary:
+			var combinadas: Dictionary = (canonico[clave] as Dictionary).duplicate(true)
+			for propiedad in (valor_actual as Dictionary).keys():
+				if not combinadas.has(propiedad):
+					combinadas[propiedad] = (valor_actual as Dictionary)[propiedad]
+			objeto[clave] = combinadas
+			continue
 		var vacio := valor_actual == null
 		if valor_actual is String:
 			vacio = str(valor_actual).strip_edges().is_empty()
-		elif valor_actual is Dictionary:
-			vacio = (valor_actual as Dictionary).is_empty()
 		if vacio:
 			objeto[clave] = canonico[clave].duplicate(true) if canonico[clave] is Dictionary else canonico[clave]
 	if not _es_mineral_yunque(objeto):
@@ -350,9 +355,12 @@ func _es_mineral_yunque(datos: Dictionary) -> bool:
 
 
 func _propiedades_item_yunque(datos: Dictionary) -> Dictionary:
-	var propiedades_variant: Variant = datos.get("propiedades_game", datos.get("propiedades", {}))
-	if propiedades_variant is Dictionary:
-		return propiedades_variant as Dictionary
+	var propiedades_game: Variant = datos.get("propiedades_game", {})
+	if propiedades_game is Dictionary and not (propiedades_game as Dictionary).is_empty():
+		return propiedades_game as Dictionary
+	var propiedades: Variant = datos.get("propiedades", {})
+	if propiedades is Dictionary and not (propiedades as Dictionary).is_empty():
+		return propiedades as Dictionary
 	var fisicas_variant: Variant = datos.get("propiedades_fisicas", {})
 	if fisicas_variant is Dictionary:
 		return fisicas_variant as Dictionary
@@ -573,6 +581,11 @@ func _ajustar_columnas_recetas() -> void:
 		return
 	var ancho := _lista.size.x
 	if ancho <= 0.0:
+		return
+	if _estacion_filtro == "forja":
+		var columnas_inventario := clampi(floori((ancho + 5.0) / 53.0), 2, 6)
+		for rejilla_variant in _lista.find_children("AnvilInventoryGrid", "GridContainer", true, false):
+			(rejilla_variant as GridContainer).columns = columnas_inventario
 		return
 	var tactil := DisplayServer.is_touchscreen_available() or get_viewport().get_visible_rect().size.x < 760.0
 	var lado_tarjeta := 76.0 if tactil else 64.0
