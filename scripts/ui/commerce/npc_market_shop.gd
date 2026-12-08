@@ -455,16 +455,11 @@ func _registrar_ingreso_vendedor(cantidad: int) -> void:
 
 
 func _obtener_ingresos_vendedor() -> int:
-	if not is_instance_valid(_npc):
-		return 0
 	var flags := _obtener_flags_partida()
 	var ingresos_variant: Variant = flags.get("mercado_ingresos_vendedores", {})
 	if not ingresos_variant is Dictionary:
 		return 0
-	var id_vendedor := _npc.get_personaje_game_id().strip_edges().to_lower()
-	if id_vendedor.is_empty():
-		id_vendedor = _npc.get_nombre_visual().strip_edges().to_lower()
-	return int((ingresos_variant as Dictionary).get(id_vendedor, 0))
+	return int((ingresos_variant as Dictionary).get(_id_comerciante(), 0))
 
 
 func _obtener_dia_clave() -> String:
