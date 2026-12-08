@@ -303,7 +303,16 @@ func _renderizar_inventario_yunque() -> void:
 	if _inventory == null or not _inventory.has_method("obtener_objetos"):
 		return
 	var objetos: Array[Dictionary] = _inventory.obtener_objetos()
-	var capacidad := maxi(int(_inventory.get("slot_count")), objetos.size())
+	# Las estaciones reciben InventoryController, no el nodo visual
+	# GarliaInventory; su snapshot ya incluye todas las ranuras disponibles.
+	var capacidad := objetos.size()
+	if capacidad == 0:
+		var vacio := Label.new()
+		vacio.text = "Inventario vacío"
+		vacio.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		vacio.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		rejilla.add_child(vacio)
+		return
 	for indice in range(capacidad):
 		var slot := INVENTORY_SLOT_SCENE.instantiate() as Button
 		if not is_instance_valid(slot):
