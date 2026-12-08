@@ -151,7 +151,7 @@ func configurar_catalogo(nodos: Array) -> void:
 	_reconstruir_dominios()
 	_reconstruir_nodos()
 	if _catalogo.is_empty():
-		_mensaje.text = "Pestaña en proceso :P"
+		_mensaje.text = "Sin habilidades disponibles."
 		_mensaje.visible = true
 		_mostrar_detalle_vacio("Pestaña en proceso :P", "")
 	else:
@@ -231,7 +231,7 @@ func _reconstruir_nodos() -> void:
 		conector.add_theme_color_override("font_color", Color(0.65, 0.52, 0.35, 1))
 		fila.add_child(conector)
 		var boton := Button.new()
-		boton.text = _nombre_nodo(nodo) + "  ·  " + _etiqueta_estado(str(estado.get("estado", "desconocido")))
+		boton.text = _nombre_nodo(nodo)
 		boton.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		boton.custom_minimum_size = Vector2(0, 28)
 		boton.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -289,7 +289,7 @@ func _mostrar_nodo(nodo_id: String) -> void:
 	var estado_texto := str(estado.get("estado", "desconocido"))
 	_titulo.text = _nombre_nodo(nodo)
 	_estado.text = _etiqueta_estado(estado_texto)
-	_descripcion.text = str(nodo.get("descripcion", nodo.get("resumen", "Sin descripción publicada.")))
+	_descripcion.text = str(nodo.get("descripcion", nodo.get("resumen", "")))
 	var faltantes_variant: Variant = estado.get("faltantes", [])
 	var faltantes: Array = faltantes_variant as Array if faltantes_variant is Array else []
 	if faltantes.is_empty():
@@ -305,10 +305,10 @@ func _mostrar_nodo(nodo_id: String) -> void:
 	_efecto.text = efecto_descripcion
 	var fuente_variant: Variant = nodo.get("fuente_aprendizaje", {})
 	var fuente: Dictionary = fuente_variant as Dictionary if fuente_variant is Dictionary else {}
-	_fuente.text = "Fuente requerida: %s" % str(fuente.get("nombre", fuente.get("referencia", "por definir"))) if not fuente.is_empty() else "Aprendizaje autónomo."
+	_fuente.text = "%s" % str(fuente.get("nombre", fuente.get("referencia", "por definir"))) if not fuente.is_empty() else ""
 	var efecto_disponible := SKILL_EFFECTS.puede_aplicar(nodo)
 	if estado_texto == "disponible" and not efecto_disponible:
-		_estado.text = "EN INTEGRACIÓN"
+		_estado.text = "No disponible"
 	_aprender.visible = estado_texto == "disponible" and efecto_disponible and fuente.is_empty()
 	_aprender.disabled = not _aprender.visible
 	if estado_texto == "disponible" and efecto_disponible and not fuente.is_empty():
@@ -334,7 +334,7 @@ func _al_aprender() -> void:
 		return
 	var resultado: Dictionary = GameState.aprender_habilidad([], _nodo_actual)
 	if not bool(resultado.get("ok", false)):
-		_estado.text = "No se pudo aprender: " + str(resultado.get("motivo", "requisitos pendientes"))
+		_estado.text = "Aún no puedes aprenderla.
 		return
 	actualizar()
 	_mostrar_nodo(_nodo_actual)
@@ -386,10 +386,10 @@ func _nombre_dominio(dominio: String) -> String:
 func _etiqueta_estado(estado: String) -> String:
 	match estado:
 		"aprendido":
-			return "APRENDIDO"
+			return "Aprendida"
 		"disponible":
-			return "DISPONIBLE"
+			return "Disponible"
 		"bloqueado":
-			return "BLOQUEADO"
+			return "Bloqueada"
 		_:
-			return "OCULTO"
+			return "No disponible"
