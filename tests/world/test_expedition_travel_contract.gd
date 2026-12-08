@@ -18,6 +18,26 @@ func _run() -> void:
 		_fail("El spritesheet lateral de Saltus no avanza cuadros al caminar.")
 		return
 	var flags_originales: Dictionary = GameState.world_state.flags.duplicate(true)
+	var diario_original: Dictionary = GameState.discovery_state.field_journal.duplicate(true)
+	GameState.discovery_state.field_journal = {
+		"antiguo:bosque": {
+			"tipo": "bioma", "id": "antiguo", "zona_tipo": "expedicion:bosque",
+			"registrado_en": "2000-01-01T00:00:00"
+		},
+		"actual:bosque": {
+			"tipo": "criatura", "id": "actual", "zona_tipo": "expedicion:bosque",
+			"registrado_en": Time.get_datetime_string_from_system(true)
+		}
+	}
+	var hallazgos_salida: Array[Dictionary] = GameState.obtener_hallazgos_zona_desde(
+		"expedicion:bosque",
+		int(Time.get_unix_time_from_system()) - 2
+	)
+	if hallazgos_salida.size() != 1 or str(hallazgos_salida[0].get("id", "")) != "actual":
+		_fail("El resumen de expedición incluyó hallazgos antiguos de otras salidas.")
+		return
+	GameState.discovery_state.field_journal = diario_original
+	GameState._sincronizar_descubrimientos()
 	var froslia_script := load("res://scripts/world/kingdoms/reino_froslia.gd") as Script
 	if froslia_script == null or not froslia_script.can_instantiate():
 		_fail("El script de Froslia no se pudo cargar e instanciar; revisar sus recursos y preloads.")
