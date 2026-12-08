@@ -18,6 +18,7 @@ func _ready() -> void:
 	_comprobar_hora("12:30:45", 750, errores)
 	_comprobar_horario_nocturno(errores)
 	_comprobar_pausa_reloj_actividad(errores)
+	_comprobar_produccion_con_interior_cerrado(errores)
 	_comprobar_preferencias_mueble_estacion(errores)
 
 	_comprobar_seleccion_rutina(errores)
@@ -98,6 +99,23 @@ func _comprobar_pausa_reloj_actividad(errores: Array[String]) -> void:
 		errores.append("La reanudación debe medir correctamente una pausa que cruza medianoche.")
 	if Rules.calcular_minutos_pausa(10, 10) != 0:
 		errores.append("Una conversación sin tiempo transcurrido no debe desplazar la actividad.")
+
+
+func _comprobar_produccion_con_interior_cerrado(errores: Array[String]) -> void:
+	var casos: Array[Dictionary] = [
+		{"activo": false, "dentro": true, "puesto": true, "terminada": true, "esperado": true},
+		{"activo": false, "dentro": true, "puesto": true, "terminada": false, "esperado": false},
+		{"activo": false, "dentro": false, "puesto": true, "terminada": true, "esperado": false},
+		{"activo": false, "dentro": true, "puesto": false, "terminada": true, "esperado": false},
+		{"activo": true, "dentro": true, "puesto": true, "terminada": true, "esperado": false}
+	]
+	for caso in casos:
+		var obtenido := ScheduleSystem.debe_completar_produccion_con_interior_cerrado(
+			bool(caso["activo"]), bool(caso["dentro"]),
+			bool(caso["puesto"]), bool(caso["terminada"])
+		)
+		if obtenido != bool(caso["esperado"]):
+			errores.append("La producción en interior cerrado no respetó las condiciones de trabajo real: %s." % str(caso))
 
 
 func _comprobar_preferencias_mueble_estacion(errores: Array[String]) -> void:
