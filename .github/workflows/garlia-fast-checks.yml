@@ -131,7 +131,7 @@ jobs:
             run_scene "res://tests/inventory/test_inventory_overflow_ui.tscn"
             run_scene "res://tests/inventory/test_inventory_container_contract.tscn"
           fi
-          if $run_all || grep -qE '^(scripts/infrastructure/save_file_repository.gd|scripts/core/game_state.gd|scripts/state/|tests/persistence/)' <<<"$changed_files"; then
+          if $run_all || grep -qE '^(scripts/infrastructure/save_file_repository.gd|scripts/core/game_state.gd|scripts/state/|scripts/characters/player.gd|scripts/creatures/creature.gd|scripts/gameplay/player/player_exploration_controller.gd|tests/persistence/|tests/world/test_discovery_state_contract\.)' <<<"$changed_files"; then
             run_scene "res://tests/persistence/test_save_file_repository_contract.tscn" 45 "ERROR: SaveFileRepository: la ruta de destino está ocupada por un directorio"
             run_scene "res://tests/persistence/test_game_state_save_payload_contract.tscn"
             run_scene "res://tests/persistence/test_game_state_roundtrip.tscn" 90
