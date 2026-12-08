@@ -274,6 +274,16 @@ La propuesta detallada de dominios, evidencias y contrato de nodo está en [DOMA
 - Los Dones permanecen en su sistema propio. Un árbol de dominio puede habilitar condiciones o acceso, pero no duplicar aprendizaje, asignación, coste ni efectos de Dones.
 - Los nodos, requisitos, efectos y balance deben venir de datos canónicos autorizados. No se crean filas ni se modifican tablas de Supabase sin aprobación explícita.
 
+### Continuidad social en condiciones de diálogo
+
+El `RelationshipSystem` ya conserva asuntos pendientes y promesas entre NPC con identidad, participantes y estado persistente. El evaluador de diálogo ahora puede consultarlos sin crear otro registro social:
+
+- `{"tipo":"asunto_pendiente","campo":"reparar_herramienta"}` exige un asunto pendiente del NPC que habla. `valor` puede limitar la consulta a `personaje_relacionado`.
+- `{"tipo":"promesa_pendiente","campo":"llevar_harina","valor":"npc_elian"}` exige una promesa pendiente cuyo promitente sea el NPC que habla y cuyo destinatario coincida.
+- `operador":"no_existe"` permite condicionar una variante a que ese asunto o promesa ya no esté pendiente.
+
+Las promesas se consultan desde el punto de vista del promitente, de acuerdo con el contrato actual de `obtener_promesas_pendientes_npc`. No se ha ampliado la API para que el destinatario vea la promesa como propia. Las pruebas usan registros aislados y verifican coincidencia, ausencia y destinatario. Esto añade infraestructura de condiciones; no crea textos ni cambia diálogos canónicos de Supabase.
+
 ### Orden de trabajo resultante
 
 1. Cerrar y probar la semántica de avistamiento/estudio y el diario de campo.
