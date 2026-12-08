@@ -4,6 +4,10 @@ class_name CraftingUI
 
 const PIXEL_UI_THEME = preload("res://scripts/ui/pixel_ui_theme.gd")
 const ITEM_ICON_RESOLVER = preload("res://scripts/ui/item_icon_resolver.gd")
+const ESPADAS_EXCLUIDAS_ESTACIONES := [
+	"2eac0eb8-c33a-47ed-a7b6-dd0342d55ee8", # Espada de Madera
+	"2655370c-2cf7-410e-8a3f-945feb3214d2" # Espada de Piedra
+]
 var _recetas: Array[Dictionary] = []
 @onready var _lista: VBoxContainer = $Margin/Column/Content/RecipeScroll/RecipeList
 @onready var _lista_scroll: ScrollContainer = $Margin/Column/Content/RecipeScroll
@@ -129,6 +133,8 @@ func _renderizar_recetas() -> void:
 	var grupos: Dictionary = {}
 	var recetas_bloqueadas_por_habilidad := 0
 	for receta in _recetas:
+		if _es_espada_excluida_de_estacion(receta):
+			continue
 		# Las recetas ligadas a un edificio/actividad se muestran sólo en su estación.
 		if _es_receta_exclusiva_estacion(receta):
 			continue
@@ -618,6 +624,20 @@ func _craftear(receta: Dictionary) -> void:
 	# Mantener la receta seleccionada permite fabricar varias unidades seguidas.
 	# El inventario ya emitió inventory_changed; sólo refrescar sus requisitos.
 	_actualizar_panel_detalle()
+
+
+func _es_espada_excluida_de_estacion(receta: Dictionary) -> bool:
+	if _estacion_filtro not in ["forja", "horno"]:
+		return false
+	var resultado_variant: Variant = receta.get("resultado", {})
+	var resultado: Dictionary = resultado_variant as Dictionary if resultado_variant is Dictionary else {}
+	var item_id := str(resultado.get("item_id", "")).strip_edges().to_lower()
+	if item_id in ESPADAS_EXCLUIDAS_ESTACIONES:
+		return true
+	var nombre := str(resultado.get("nombre", receta.get("nombre", ""))).strip_edges().to_lower()
+	if nombre.is_empty():
+		return false
+	return nombre in ["espada de madera", "espada de piedra"]
 
 
 func _es_receta_exclusiva_estacion(receta: Dictionary) -> bool:
