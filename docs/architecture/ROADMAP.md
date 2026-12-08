@@ -378,7 +378,7 @@ Diseño y fases de implementación: [EXPLORATION_PROGRESSION.md](../gameplay/EXP
 - [ ] Fase B: cartografía con estados de conocimiento y puntos de interés.
 - [~] Selección de carga prevista en Centro de Expediciones, validada contra el inventario runtime y persistida por ciclo; falta definir transferencia física/almacén y requisitos reales por ruta.
 - [ ] Generalizar el contrato de expedición a Saltus y futuras rutas sin romper sus ciclos específicos.
-- [~] Fase E: primera capa de evidencias de progresión derivada de descubrimientos, estudios y hitos de expedición; sin XP, nodos ni efectos todavía.
+- [~] Fase E: evidencias de descubrimientos, estudios, hitos de expedición, fabricación confirmada y daño efectivo; falta definir nodos/requisitos/efectos sin XP genérica.
 
 La primera implementación debe cerrar la semántica de descubrimiento antes de añadir recompensas, niveles o grandes cantidades de contenido.
 
@@ -393,7 +393,7 @@ Diseño y auditoría funcional: [EXPLORATION_PROGRESSION.md](../gameplay/EXPLORA
 - [~] Conectar descubrimientos/estudios con objetivos tipados de MissionManager, sin crear misiones fuera del catálogo.
 - [~] Unificar objetivo, hitos, pausa/reanudación y resumen de la ruta de Bosque sobre ZoneManager; el Centro muestra el resumen y faltan preparación validada por inventario y generalizar Saltus.
 - [~] Añadir condiciones de diálogo basadas en descubrimientos/estudios persistidos; falta conectar pistas, rumores y consecuencias narrativas con capítulos y recuerdos existentes.
-- [ ] Definir el modelo de dominios de práctica y nodos de habilidad; no añadir XP genérica ni duplicar Dones.
+- [~] Validar fuentes de práctica para exploración, investigación, oficios y combate; falta definir nodos/requisitos/efectos y el dominio de relaciones/comercio sin duplicar Dones.
 - [ ] Conectar reacciones de NPC y regiones a hechos persistidos y verificables.
 
 **Regla:** esta línea no autoriza cambios de canon ni de Supabase. Las definiciones de nodos, requisitos y efectos necesitan aprobación antes de persistirse como datos canónicos.
