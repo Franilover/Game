@@ -2844,22 +2844,7 @@ func _registrar_produccion_actividad_interior(
 	# Elian entrega a Saira el pan recién producido. Es un traslado de stock,
 	# no una venta ficticia: las unidades salen de la panadería y entran en
 	# Casa de Comercio de forma atómica y con referencia idempotente.
-	var propiedades_receta_variant: Variant = receta.get("propiedades", {})
-	var propiedades_receta: Dictionary = propiedades_receta_variant if propiedades_receta_variant is Dictionary else {}
-	var actividad_receta := str(propiedades_receta.get("actividad_clave", "")).strip_edges().to_lower()
-	var actividad_produccion := actividad.strip_edges().to_lower()
-	# La rutina canónica de Elian se llama "hornear"; la receta identifica
-	# específicamente "hornear_pan". Aceptar ambas claves evita que el stock
-	# recién producido quede atrapado en la panadería.
-	var es_horneado_pan := (
-		edificio_id.strip_edges().to_lower() == "panaderia"
-		and (
-			actividad_produccion == "hornear"
-			or actividad_produccion == "hornear_pan"
-			or actividad_receta == "hornear_pan"
-		)
-	)
-	if completada and es_horneado_pan:
+	if completada and es_actividad_horneado_pan(edificio_id, actividad, receta):
 		var pan := _world_items.buscar_item_por_nombre("Pan")
 		var pan_id := str(pan.get("item_id", "")).strip_edges()
 		var stock_panaderia := game_state.call("obtener_existencias_edificio", "panaderia") as Dictionary
@@ -2887,6 +2872,16 @@ func _registrar_produccion_actividad_interior(
 
 ## Animaciones discretas según la tarea actual. No sustituyen sprites ni
 ## inventan gestos complejos: dan vida a las tareas mientras el NPC trabaja.
+static func es_actividad_horneado_pan(edificio_id: String, actividad: String, receta: Dictionary) -> bool:
+	if edificio_id.strip_edges().to_lower() != "panaderia":
+		return false
+	var actividad_produccion := actividad.strip_edges().to_lower()
+	var propiedades_variant: Variant = receta.get("propiedades", {})
+	var propiedades: Dictionary = propiedades_variant if propiedades_variant is Dictionary else {}
+	var actividad_receta := str(propiedades.get("actividad_clave", "")).strip_edges().to_lower()
+	return actividad_produccion in ["hornear", "hornear_pan"] or actividad_receta == "hornear_pan"
+
+
 func _actualizar_animacion_actividad_interior(npc: Creature) -> void:
 	if not is_instance_valid(npc):
 		return
