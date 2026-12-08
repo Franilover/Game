@@ -74,6 +74,12 @@ func _run() -> void:
 	await get_tree().process_frame
 	if ui._lista.get_child_count() != 0 or not ui._estado.text.contains("requieren aprender"):
 		errores.append("La receta restringida apareció antes de aprender su habilidad.")
+	inventario.items = [{"id": "madera", "item_id": "madera", "cantidad": 1, "max_stack": 10}]
+	ui._craftear(ui._recetas[0])
+	if inventario.items.size() != 1 or int(inventario.items[0].get("cantidad", 0)) != 1:
+		errores.append("La ruta directa de fabricación consumió materiales sin desbloquear la habilidad.")
+	if not ui._estado.text.contains("aprender la técnica"):
+		errores.append("La ruta directa no informó el requisito de habilidad.")
 	GameState.world_state.flags["habilidades_efectos_v1"] = {
 		"version": 1,
 		"recetas": {"receta_tecnica_prueba": true}
