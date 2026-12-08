@@ -93,8 +93,8 @@ func _ready() -> void:
 		errores.append("El consumo repetido debe ser idempotente")
 	cuenta = Households.obtener_cuenta(flags, "ivo")
 	balance = Ledger.obtener_balance(flags, "Torres", "1:primavera:1", "pan")
-	if int(cuenta.get("inventario", {}).get("pan", -1)) != 1 or int(balance.get("consumo", -1)) != 1:
-		errores.append("Reintentar el consumo no debe volver a descontar inventario")
+	if int(cuenta.get("inventario", {}).get("pan", 0)) != 0 or int(balance.get("consumo", -1)) != 1:
+		errores.append("Reintentar el consumo no debe volver a descontar inventario ni alterar el día anterior")
 
 
 	# La compra de pan a Saira acredita su cuenta comercial, no la panadería.
