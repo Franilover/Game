@@ -5,6 +5,7 @@ class_name CraftingUI
 const PIXEL_UI_THEME = preload("res://scripts/ui/pixel_ui_theme.gd")
 const ITEM_ICON_RESOLVER = preload("res://scripts/ui/item_icon_resolver.gd")
 const ANVIL_MINIGAME_SCENE: PackedScene = preload("res://scenes/ui/crafting/anvil_forging_minigame.tscn")
+const INVENTORY_SLOT_SCENE: PackedScene = preload("res://scenes/ui/inventory/inventory_slot.tscn")
 const ESPADAS_EXCLUIDAS_ESTACIONES := [
 	"2eac0eb8-c33a-47ed-a7b6-dd0342d55ee8", # Espada de Madera
 	"2655370c-2cf7-410e-8a3f-945feb3214d2" # Espada de Piedra
@@ -21,6 +22,10 @@ var _layout_refresh_queued: bool = false
 @onready var _detalle_ingredientes: GridContainer = $Margin/Column/Content/DetailPanel/DetailMargin/DetailColumn/RecipeVisuals/Ingredients
 @onready var _boton_craftear: Button = $Margin/Column/Content/DetailPanel/DetailMargin/DetailColumn/CraftButton
 @onready var _panel_detalle: PanelContainer = $Margin/Column/Content/DetailPanel
+@onready var _detalle_visuales: HBoxContainer = $Margin/Column/Content/DetailPanel/DetailMargin/DetailColumn/RecipeVisuals
+@onready var _anvil_drop_slot: Button = $Margin/Column/Content/DetailPanel/DetailMargin/DetailColumn/AnvilDropSlot
+@onready var _anvil_recipes_list: VBoxContainer = $Margin/Column/Content/DetailPanel/DetailMargin/DetailColumn/AnvilRecipesScroll/AnvilRecipesList
+var _mineral_yunque: Dictionary = {}
 var _receta_seleccionada: Dictionary = {}
 var _tarjeta_receta_seleccionada: Button = null
 var _inventory: Node = null
@@ -64,6 +69,8 @@ func _ready() -> void:
 	_aplicar_estilos_superficie_tema()
 	_boton_craftear.text = "Fabricar"
 	_boton_craftear.pressed.connect(_craftear_seleccionado)
+	if _anvil_drop_slot.has_signal("objeto_recibido"):
+		_anvil_drop_slot.connect("objeto_recibido", Callable(self, "_al_soltar_mineral_yunque"))
 	_panel_detalle.visible = true
 	clip_contents = true
 	_contenido.clip_contents = true
@@ -114,6 +121,12 @@ func _al_catalogo_cargado(_items: Array) -> void:
 
 
 func _al_inventario_cambiado() -> void:
+	if _estacion_filtro == "forja":
+		_renderizar_inventario_yunque()
+		_renderizar_recetas_yunque()
+		if not _receta_seleccionada.is_empty():
+			_actualizar_panel_detalle()
+		return
 	if not _receta_seleccionada.is_empty():
 		_actualizar_panel_detalle()
 	for resumen_variant in _lista.find_children("RecipeMaterials", "Label", true, false):
@@ -140,6 +153,10 @@ func _renderizar_recetas() -> void:
 	_receta_seleccionada.clear()
 	_tarjeta_receta_seleccionada = null
 	_actualizar_panel_detalle()
+	if _estacion_filtro == "forja":
+		_renderizar_inventario_yunque()
+		_renderizar_recetas_yunque()
+		return
 	if _recetas.is_empty():
 		_estado.text = "Sin recetas"
 		return
@@ -243,6 +260,156 @@ func _renderizar_recetas() -> void:
 				_crear_tarjeta_receta(receta_variant as Dictionary, rejilla)
 
 	call_deferred("_ajustar_columnas_recetas")
+
+
+func _renderizar_inventario_yunque() -> void:
+	for hijo in _lista.get_children():
+		_lista.remove_child(hijo)
+		hijo.queue_free()
+	var titulo := Label.new()
+	titulo.text = "INVENTARIO"
+	titulo.add_theme_font_size_override("font_size", 11)
+	titulo.add_theme_color_override("font_color", Color("#E6D0A6"))
+	_lista.add_child(titulo)
+	var rejilla := GridContainer.new()
+	rejilla.name = "AnvilInventoryGrid"
+	rejilla.columns = 6
+	rejilla.add_theme_constant_override("h_separation", 5)
+	rejilla.add_theme_constant_override("v_separation", 5)
+	rejilla.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_lista.add_child(rejilla)
+	if _inventory == null or not _inventory.has_method("obtener_objetos"):
+		return
+	var objetos: Array[Dictionary] = _inventory.obtener_objetos()
+	for indice in range(objetos.size()):
+		var slot := INVENTORY_SLOT_SCENE.instantiate() as Button
+		if not is_instance_valid(slot):
+			continue
+		slot.custom_minimum_size = Vector2(48, 48)
+		slot.set_meta("inventory_index", indice)
+		slot.set_meta("inventory_container", "jugador")
+		rejilla.add_child(slot)
+		if slot.has_method("configurar"):
+			slot.call("configurar", objetos[indice])
+
+
+func _al_soltar_mineral_yunque(datos: Dictionary) -> void:
+	if not _es_mineral_yunque(datos):
+		_mineral_yunque.clear()
+		_receta_seleccionada.clear()
+		_tarjeta_receta_seleccionada = null
+		_anvil_drop_slot.call("establecer_mineral", {})
+		_estado.text = "Coloca un mineral para consultar las piezas."
+		_renderizar_recetas_yunque()
+		_actualizar_panel_detalle()
+		return
+	_mineral_yunque = datos.duplicate(true)
+	_receta_seleccionada.clear()
+	_tarjeta_receta_seleccionada = null
+	_anvil_drop_slot.call("establecer_mineral", _mineral_yunque)
+	_renderizar_recetas_yunque()
+	_actualizar_panel_detalle()
+
+
+func _es_mineral_yunque(datos: Dictionary) -> bool:
+	if datos.is_empty():
+		return false
+	var categoria := str(datos.get("categoria_clave", "")).to_lower()
+	var tipo := str(datos.get("tipo", datos.get("tipo_objeto", ""))).to_lower()
+	var propiedades := _propiedades_item_yunque(datos)
+	var estado := str(propiedades.get("estado", "")).to_lower()
+	var familia := str(propiedades.get("familia", "")).to_lower()
+	return (
+		categoria.contains("mineral")
+		or tipo.contains("mineral")
+		or estado == "mineral"
+		or familia == "mineral"
+	)
+
+
+func _propiedades_item_yunque(datos: Dictionary) -> Dictionary:
+	var propiedades_variant: Variant = datos.get("propiedades_game", datos.get("propiedades", {}))
+	if propiedades_variant is Dictionary:
+		return propiedades_variant as Dictionary
+	var fisicas_variant: Variant = datos.get("propiedades_fisicas", {})
+	if fisicas_variant is Dictionary:
+		return fisicas_variant as Dictionary
+	return {}
+
+
+func _material_de_item_yunque(item_id: String) -> String:
+	var item := _buscar_item_catalogo(item_id)
+	if item.is_empty():
+		return ""
+	var propiedades := _propiedades_item_yunque(item)
+	var material := str(propiedades.get("material", "")).strip_edges().to_lower()
+	if not material.is_empty():
+		return material
+	var fisicas_variant: Variant = item.get("propiedades_fisicas", {})
+	if fisicas_variant is Dictionary:
+		return str((fisicas_variant as Dictionary).get("material", "")).strip_edges().to_lower()
+	return ""
+
+
+func _receta_corresponde_al_mineral_yunque(receta: Dictionary) -> bool:
+	if _mineral_yunque.is_empty():
+		return false
+	var propiedades_variant: Variant = receta.get("propiedades", {})
+	var propiedades: Dictionary = propiedades_variant as Dictionary if propiedades_variant is Dictionary else {}
+	var estacion := str(propiedades.get("estacion", "")).strip_edges().to_lower()
+	if estacion != "forja":
+		return false
+	var material := str(_propiedades_item_yunque(_mineral_yunque).get("material", "")).strip_edges().to_lower()
+	if material.is_empty():
+		return false
+	var ingredientes_variant: Variant = receta.get("ingredientes", [])
+	if not ingredientes_variant is Array:
+		return false
+	for ingrediente_variant in ingredientes_variant as Array:
+		if not ingrediente_variant is Dictionary:
+			continue
+		var ingrediente := ingrediente_variant as Dictionary
+		var item_id := str(ingrediente.get("item_id", "")).strip_edges()
+		if item_id == str(_mineral_yunque.get("item_id", _mineral_yunque.get("id", ""))).strip_edges():
+			return true
+		if _material_de_item_yunque(item_id) == material:
+			return true
+	var resultado_variant: Variant = receta.get("resultado", {})
+	if resultado_variant is Dictionary:
+		var resultado := resultado_variant as Dictionary
+		if _material_de_item_yunque(str(resultado.get("item_id", ""))) == material:
+			return true
+	return false
+
+
+func _renderizar_recetas_yunque() -> void:
+	for hijo in _anvil_recipes_list.get_children():
+		_anvil_recipes_list.remove_child(hijo)
+		hijo.queue_free()
+	if _mineral_yunque.is_empty():
+		_estado.text = "Arrastra un mineral del inventario al hueco."
+		return
+	var rejilla := GridContainer.new()
+	rejilla.name = "AnvilRecipeGrid"
+	rejilla.columns = 2
+	rejilla.add_theme_constant_override("h_separation", 5)
+	rejilla.add_theme_constant_override("v_separation", 5)
+	rejilla.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_anvil_recipes_list.add_child(rejilla)
+	var encontradas := 0
+	for receta in _recetas:
+		if _es_espada_excluida_de_estacion(receta):
+			continue
+		if not _receta_habilitada_por_habilidad(receta):
+			continue
+		if not _receta_corresponde_al_mineral_yunque(receta):
+			continue
+		_crear_tarjeta_receta(receta, rejilla)
+		encontradas += 1
+	if encontradas == 0:
+		_estado.text = "No hay piezas disponibles para este mineral."
+	else:
+		_estado.text = ""
 
 
 func _crear_tarjeta_receta(receta: Dictionary, rejilla: GridContainer) -> void:
