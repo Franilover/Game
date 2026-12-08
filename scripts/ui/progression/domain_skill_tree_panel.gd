@@ -144,7 +144,7 @@ func _construir_interfaz() -> void:
 	detalle.add_child(_fuente)
 
 	_aprender = Button.new()
-	_aprender.text = "APRENDER"
+	_aprender.text = "Aprender"
 	_aprender.custom_minimum_size = Vector2(0, 28)
 	_aprender.pressed.connect(_al_aprender)
 	detalle.add_child(_aprender)
@@ -168,7 +168,7 @@ func configurar_catalogo(nodos: Array) -> void:
 	if _catalogo.is_empty():
 		_mensaje.text = "Sin habilidades disponibles."
 		_mensaje.visible = true
-		_mostrar_detalle_vacio("Pestaña en proceso :P", "")
+		_mostrar_detalle_vacio("Sin habilidades disponibles.", "")
 	else:
 		var primero := _primer_nodo_visible()
 		if primero.is_empty():
@@ -176,9 +176,9 @@ func configurar_catalogo(nodos: Array) -> void:
 			_nodo_actual = ""
 			_reconstruir_dominios()
 			_reconstruir_nodos()
-			_mensaje.text = "Pestaña en proceso :P"
+			_mensaje.text = "Sin habilidades disponibles."
 			_mensaje.visible = true
-			_mostrar_detalle_vacio("Pestaña en proceso :P", "")
+			_mostrar_detalle_vacio("Sin habilidades disponibles.", "")
 			return
 		_mensaje.visible = false
 		if _nodo_actual.is_empty() or _buscar_nodo(_nodo_actual).is_empty():
@@ -308,12 +308,12 @@ func _mostrar_nodo(nodo_id: String) -> void:
 	var faltantes_variant: Variant = estado.get("faltantes", [])
 	var faltantes: Array = faltantes_variant as Array if faltantes_variant is Array else []
 	if faltantes.is_empty():
-		_requisitos.text = "Requisitos cumplidos."
+		_requisitos.text = ""
 	else:
 		var lineas_faltantes := PackedStringArray()
 		for valor in faltantes:
 			lineas_faltantes.append("• " + str(valor))
-		_requisitos.text = "Requisitos pendientes:\n" + "\n".join(lineas_faltantes)
+		_requisitos.text = "" + "\n".join(lineas_faltantes)
 	var efecto_descripcion := str(nodo.get("efecto_descripcion", "")).strip_edges()
 	if efecto_descripcion.is_empty():
 		efecto_descripcion = SKILL_EFFECTS.obtener_descripcion_efecto(nodo)
@@ -329,7 +329,7 @@ func _mostrar_nodo(nodo_id: String) -> void:
 	if estado_texto == "disponible" and efecto_disponible and not fuente.is_empty():
 		_aprender.visible = true
 		_aprender.disabled = true
-		_aprender.text = "APRENDER EN LA FUENTE"
+		_aprender.text = "Aprender en la fuente"
 	else:
 		_aprender.text = "APRENDER"
 
