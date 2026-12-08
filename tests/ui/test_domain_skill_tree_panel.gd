@@ -62,6 +62,9 @@ func _run() -> void:
 	var titulo := panel.get("_titulo") as Label
 	panel.call("_al_seleccionar_nodo", "cartografia_base")
 	_expect(titulo.text == "Cartografía básica", "La selección debe mostrar el nombre del nodo.")
+	panel.call("_al_seleccionar_nodo", "cartografia_avanzada")
+	var requisitos := panel.get("_requisitos") as RichTextLabel
+	_expect(requisitos.text.contains("\\n"), "Los requisitos pendientes deben separarse en líneas legibles.")
 	var aprender := panel.get("_aprender") as Button
 	_expect(aprender.visible and not aprender.disabled, "Un nodo disponible sin fuente externa debe habilitar aprendizaje.")
 	panel.call("_al_seleccionar_dominio", "investigacion")
@@ -69,6 +72,8 @@ func _run() -> void:
 	_expect(lista.get_child_count() == 1, "La rama debe actualizar su lista al cambiar de dominio.")
 	panel.call("_al_seleccionar_nodo", "fuente_externa")
 	_expect(aprender.disabled and aprender.text == "APRENDER EN LA FUENTE", "Una habilidad con instructor no debe poder aprenderse desde cualquier lugar.")
+	panel.call("configurar_catalogo", [{"id": "reservada", "dominio_id": "exploracion", "nombre": "Reservada", "visible": false}])
+	_expect(bool(panel.get("_mensaje").visible), "Un catálogo sin nodos visibles debe explicar por qué no hay ramas.")
 	panel.queue_free()
 	if _failed:
 		get_tree().quit(1)
