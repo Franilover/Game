@@ -48,6 +48,10 @@ func configurar(nuevos_datos: Dictionary) -> void:
 		_etiqueta.visible = false
 	
 	_actualizar_icono()
+	if not is_instance_valid(_icono) or _icono.texture == null:
+		push_warning("WorldItem: se descartó un objeto sin sprite válido: %s" % nombre)
+		queue_free()
+		return
 	queue_redraw()
 
 
