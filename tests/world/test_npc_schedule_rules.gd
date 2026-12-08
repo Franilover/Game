@@ -103,6 +103,12 @@ func _comprobar_pausa_reloj_actividad(errores: Array[String]) -> void:
 
 
 func _comprobar_produccion_con_interior_cerrado(errores: Array[String]) -> void:
+	if not ScheduleSystem.interior_objetivo_activo(true, "panaderia", "PANADERIA"):
+		errores.append("Debe reconocer como abierto el interior concreto del NPC.")
+	if ScheduleSystem.interior_objetivo_activo(true, "forja", "panaderia"):
+		errores.append("Abrir la forja no debe bloquear la producción en la panadería cerrada.")
+	if ScheduleSystem.interior_objetivo_activo(false, "panaderia", "panaderia"):
+		errores.append("Un interior cerrado no debe marcarse como activo.")
 	var casos: Array[Dictionary] = [
 		{"activo": false, "dentro": true, "puesto": true, "terminada": true, "esperado": true},
 		{"activo": false, "dentro": true, "puesto": true, "terminada": false, "esperado": false},
