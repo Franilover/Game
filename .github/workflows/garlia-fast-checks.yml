@@ -195,6 +195,9 @@ jobs:
           if $run_all || grep -qE '^(scripts/world/world_data.gd|scripts/ui/(admin/admin_inventory|inventory/relationships)\.gd|tests/ui/test_omnisia_roster_ui_contract\.(gd|tscn))' <<<"$changed_files"; then
             run_scene "res://tests/ui/test_omnisia_roster_ui_contract.tscn"
           fi
+          if $run_all || grep -qE '^tests/library/' <<<"$changed_files"; then
+            run_scene "res://tests/library/test_library_field_journal_contract.tscn"
+          fi
           if $run_all || grep -qE '^(scripts/ui/inventory/world_map\.gd$|tests/world/test_world_map_)' <<<"$changed_files"; then
             run_scene "res://tests/world/test_world_map_npc_portraits.tscn"
             run_scene "res://tests/world/test_world_map_sprite_aspect.tscn"
@@ -205,7 +208,6 @@ jobs:
             run_scene "res://tests/ui/test_crafting_inventory_refresh.tscn"
             run_scene "res://tests/ui/test_ui_base_settings.tscn"
             run_scene "res://tests/ui/test_story_catalog_contract.tscn"
-            run_scene "res://tests/ui/test_library_field_journal_contract.tscn"
             run_scene "res://tests/ui/test_save_selector_presentation_contract.tscn"
           fi
           if ! $run_all && [[ -z "$changed_files" ]]; then
