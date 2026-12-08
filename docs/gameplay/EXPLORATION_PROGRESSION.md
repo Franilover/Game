@@ -235,7 +235,7 @@ Esta sección registra el estado observado en la rama de trabajo; distingue sist
 
 **Pendiente**
 - La preparación de equipo todavía no tiene interfaz ni validación de inventario. No se simula: se implementará cuando cada requisito pueda verificarse con inventario y herramientas reales.
-- El resumen todavía es una API de datos; falta una pantalla de cierre legible en el Centro de Expediciones.
+- El Centro de Expediciones ya muestra estado, objetivo, cantidad de hitos y hallazgos de la última salida; falta una vista ampliada del registro y el cierre narrativo.
 - Saltus y Marino conservan sus estados específicos. Marino sigue bloqueado; no se declara generalizada la expedición hasta unificar esos contratos sin romper sus reglas.
 
 ### Fase 6 — Progresión y reactividad del mundo
