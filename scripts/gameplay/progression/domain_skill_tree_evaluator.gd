@@ -20,7 +20,7 @@ static func evaluar(
 		if nodo_id.is_empty() or ids_vistos.has(nodo_id):
 			continue
 		ids_vistos[nodo_id] = true
-		var visible := bool(nodo.get("visible", true))
+		var visible := bool(nodo.get("visible", false))
 		var aprendido := bool(nodos_aprendidos.get(nodo_id, false))
 		var faltantes: Array[String] = []
 		if visible and not aprendido:
