@@ -532,7 +532,10 @@ func obtener_resumen_expedicion() -> Dictionary:
 	var estado := obtener_estado_expedicion()
 	var tipo_zona := TIPO_EXPEDICION_BOSQUE
 	var hallazgos: Array[Dictionary] = []
-	if is_instance_valid(GameState) and GameState.has_method("obtener_hallazgos_zona"):
+	var inicio_unix := int(estado.get("fecha_inicio_unix", 0))
+	if is_instance_valid(GameState) and GameState.has_method("obtener_hallazgos_zona_desde"):
+		hallazgos = GameState.obtener_hallazgos_zona_desde(tipo_zona, inicio_unix)
+	elif is_instance_valid(GameState) and GameState.has_method("obtener_hallazgos_zona"):
 		hallazgos = GameState.obtener_hallazgos_zona(tipo_zona)
 	var ruta_variant: Variant = GameState.world_state.flags.get("expedicion_ruta", {})
 	var coleccionables_variant: Variant = GameState.world_state.flags.get("expedicion_coleccionables", {})
