@@ -55,9 +55,17 @@ static func calcular_precio_compra(
 	demanda: int = 0
 ) -> int:
 	var objetivo := maxi(1, stock_objetivo)
-	var escasez := clampf(float(objetivo - stock_actual) / float(objetivo), -1.0, 1.0)
-	var factor := 1.0 + float(demanda) * 0.055 + escasez * 0.18
-	return maxi(1, int(round(float(maxi(1, base)) * clampf(factor, MULTIPLICADOR_MINIMO, MULTIPLICADOR_MAXIMO))))
+	var precio_referencia := maxi(1, base)
+	var factor_demanda := 1.0 + float(demanda) * 0.055
+	# La escasez se cobra por unidad que falta respecto al stock objetivo.
+	# Esto evita que bienes baratos como el pan oculten varios niveles de escasez
+	# por culpa del redondeo de un multiplicador porcentual.
+	var unidades_faltantes := maxi(0, objetivo - stock_actual)
+	var recargo_por_unidad := maxi(1, int(ceil(float(precio_referencia) * 0.18)))
+	var precio_calculado := float(precio_referencia) * factor_demanda + float(unidades_faltantes * recargo_por_unidad)
+	var minimo := float(precio_referencia) * MULTIPLICADOR_MINIMO
+	var maximo := float(precio_referencia) * MULTIPLICADOR_MAXIMO
+	return maxi(1, int(round(clampf(precio_calculado, minimo, maximo))))
 
 
 static func calcular_precio_venta(
