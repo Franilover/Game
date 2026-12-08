@@ -16,6 +16,7 @@ const GUARDADO_RAPIDO_ESPERA_S: float = 1.0
 # ni, por consecuencia, todos los guardados locales.
 const RESTAURACION_VITAL_TIMEOUT_S: float = 5.0
 const PERF_FRAME_LOG_INTERVAL_USEC: int = 2_000_000
+const TORRES_ECONOMY_LEDGER = preload("res://scripts/core/torres_economy_ledger.gd")
 const MAIN_SCENE_PATH: String = "res://scenes/world/main.tscn"
 
 var player_state := PlayerState.new()
@@ -1089,6 +1090,27 @@ func ejecutar_receta_en_existencias_edificio(edificio_id: String, receta: Dictio
 	world_state.flags["existencias_edificios"] = todas
 	_notificar_cambio_existencias_edificio(edificio)
 	return true
+
+
+## Economía regional: registrar hechos confirmados, sin alterar precios ni inventarios.
+func registrar_evento_economico(
+	region: String,
+	dia: String,
+	item_id: String,
+	flujo: String,
+	cantidad: int,
+	evento_id: String
+) -> Dictionary:
+	var resultado: Dictionary = TORRES_ECONOMY_LEDGER.registrar_evento(
+		world_state.flags, region, dia, item_id, flujo, cantidad, evento_id
+	)
+	if bool(resultado.get("ok", false)) and not bool(resultado.get("duplicado", false)):
+		_al_cambio_guardable()
+	return resultado
+
+
+func obtener_balance_economico(region: String, dia: String, item_id: String = "") -> Dictionary:
+	return TORRES_ECONOMY_LEDGER.obtener_balance(world_state.flags, region, dia, item_id)
 
 
 func _notificar_cambio_existencias_edificio(edificio_id: String = "") -> void:
