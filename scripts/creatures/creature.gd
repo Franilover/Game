@@ -132,6 +132,7 @@ func _ready() -> void:
 	_crear_movimiento()
 	_sprite_animator.configurar(get_node_or_null("Sprite2D") as Sprite2D)
 	_crear_indicador_comercio()
+	_actualizar_indicador_comercio()
 
 	queue_redraw()
 
