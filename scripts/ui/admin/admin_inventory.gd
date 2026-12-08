@@ -17,6 +17,8 @@ var _estado: Label
 var _cantidad: SpinBox
 var _boton_accion: Button
 var _botones: Dictionary = {}
+var _selector_seccion_admin: OptionButton = null
+var _panel_economia_admin: VBoxContainer = null
 var _contenido_catalogo: HBoxContainer
 var _panel_tiempo: ScrollContainer
 var _atmosfera: WorldAtmosphere = null
@@ -147,13 +149,15 @@ func _actualizar_visibilidad() -> void:
 
 	# El contenedor completo y todos sus modos son exclusivos de cuentas admin.
 	visible = admin
-	for clave in _botones:
-		(_botones[clave] as Button).visible = admin
+	if is_instance_valid(_selector_seccion_admin):
+		_selector_seccion_admin.visible = admin
 	if not admin:
 		return
 
-	if _botones.has("tiempo"):
-		(_botones["tiempo"] as Button).disabled = not _puede_controlar_tiempo()
+	if is_instance_valid(_selector_seccion_admin):
+		for indice in range(_selector_seccion_admin.item_count):
+			if str(_selector_seccion_admin.get_item_metadata(indice)) == "tiempo":
+				_selector_seccion_admin.set_item_disabled(indice, not _puede_controlar_tiempo())
 	if _modo == "dialogos":
 		_al_mundo_actualizado_dialogos()
 	elif _modo == "aventuras":
@@ -177,15 +181,18 @@ func _crear_ui() -> void:
 	encabezado.add_theme_constant_override("separation", 3)
 	titulo_columna.add_child(encabezado)
 
-	for entrada in [["criaturas", "Criaturas"], ["objetos", "Objetos"], ["aldeanos", "Aldeanos"], ["eventos", "Eventos"], ["dones", "Dones"], ["edificios", "Edificios"], ["aventuras", "Aventuras"], ["tiempo", "Tiempo"]]:
-		var boton := Button.new()
-		boton.text = str(entrada[1])
-		boton.toggle_mode = true
-		boton.custom_minimum_size = Vector2(0, 24)
-		boton.pressed.connect(_cambiar_modo.bind(str(entrada[0])))
-		PIXEL_UI_THEME.apply(boton, false)
-		encabezado.add_child(boton)
-		_botones[str(entrada[0])] = boton
+	var etiqueta_seccion := Label.new()
+	etiqueta_seccion.text = "Sección"
+	etiqueta_seccion.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	encabezado.add_child(etiqueta_seccion)
+	_selector_seccion_admin = OptionButton.new()
+	_selector_seccion_admin.custom_minimum_size = Vector2(180, 28)
+	for entrada in [["criaturas", "Criaturas"], ["objetos", "Objetos"], ["aldeanos", "Aldeanos"], ["dialogos", "Diálogos"], ["economia", "Economía"], ["eventos", "Eventos"], ["dones", "Dones"], ["edificios", "Edificios"], ["aventuras", "Aventuras"], ["tiempo", "Tiempo"]]:
+		_selector_seccion_admin.add_item(str(entrada[1]))
+		_selector_seccion_admin.set_item_metadata(_selector_seccion_admin.item_count - 1, str(entrada[0]))
+	_selector_seccion_admin.item_selected.connect(_al_seleccionar_seccion_admin)
+	PIXEL_UI_THEME.apply(_selector_seccion_admin, false)
+	encabezado.add_child(_selector_seccion_admin)
 
 	_filtros_edificios = HBoxContainer.new()
 	_filtros_edificios.name = "FiltrosEdificios"
@@ -309,8 +316,15 @@ func _crear_ui() -> void:
 	_contenido_catalogo.add_child(_panel_dones_admin)
 	_crear_panel_aventuras()
 	_crear_panel_eventos_invasion()
+	_crear_panel_economia_admin()
 
 	_cambiar_modo("criaturas")
+
+
+func _al_seleccionar_seccion_admin(indice: int) -> void:
+	if not is_instance_valid(_selector_seccion_admin) or indice < 0 or indice >= _selector_seccion_admin.item_count:
+		return
+	_cambiar_modo(str(_selector_seccion_admin.get_item_metadata(indice)))
 
 
 func _cambiar_modo(modo: String) -> void:
@@ -323,14 +337,22 @@ func _cambiar_modo(modo: String) -> void:
 		_retrato_dialogo_admin.custom_minimum_size = Vector2(0, 84) if modo == "dialogos" else Vector2.ZERO
 	if is_instance_valid(_nombre_retrato_dialogo_admin):
 		_nombre_retrato_dialogo_admin.visible = false
-	for clave in _botones:
-		var boton: Button = _botones[clave]
-		boton.button_pressed = clave == _modo
+	if is_instance_valid(_selector_seccion_admin):
+		for indice in range(_selector_seccion_admin.item_count):
+			if str(_selector_seccion_admin.get_item_metadata(indice)) == _modo:
+				_selector_seccion_admin.select(indice)
+				break
 
 	var es_tiempo := _modo == "tiempo"
-	_contenido_catalogo.visible = not es_tiempo
+	var es_economia := _modo == "economia"
+	_contenido_catalogo.visible = not es_tiempo and not es_economia
 	_filtros_edificios.visible = _modo == "edificios"
 	_panel_tiempo.visible = es_tiempo
+	if is_instance_valid(_panel_economia_admin):
+		_panel_economia_admin.visible = es_economia
+	if es_economia:
+		_actualizar_panel_economia_admin()
+		return
 	if es_tiempo:
 		_actualizar_panel_tiempo()
 		return
@@ -363,6 +385,70 @@ func _cambiar_modo(modo: String) -> void:
 	_seleccion.clear()
 	_cargar_lista()
 	_mostrar_detalle()
+
+
+func _crear_panel_economia_admin() -> void:
+	_panel_economia_admin = VBoxContainer.new()
+	_panel_economia_admin.name = "EconomiaAdminPanel"
+	_panel_economia_admin.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_panel_economia_admin.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_panel_economia_admin.visible = false
+	_panel_economia_admin.add_theme_constant_override("separation", 8)
+	_contenido_catalogo.add_child(_panel_economia_admin)
+
+
+func _actualizar_panel_economia_admin() -> void:
+	if not is_instance_valid(_panel_economia_admin) or not is_instance_valid(GameState):
+		return
+	for hijo in _panel_economia_admin.get_children():
+		hijo.queue_free()
+	var titulo := Label.new()
+	titulo.text = "ECONOMÍA DE LA PARTIDA"
+	titulo.add_theme_font_size_override("font_size", 16)
+	_panel_economia_admin.add_child(titulo)
+	var cuentas: Dictionary = {}
+	var flags: Dictionary = GameState.world_state.flags
+	var economia_hogares: Variant = flags.get("economia_hogares_v1", {})
+	if economia_hogares is Dictionary:
+		var hogares: Variant = (economia_hogares as Dictionary).get("hogares", {})
+		if hogares is Dictionary:
+			cuentas = hogares as Dictionary
+	var total := 0
+	var lista := ScrollContainer.new()
+	lista.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	lista.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	lista.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	_panel_economia_admin.add_child(lista)
+	var contenido := VBoxContainer.new()
+	contenido.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	lista.add_child(contenido)
+	var personajes := WorldData.obtener_personajes_game()
+	personajes.sort_custom(func(x: Dictionary, y: Dictionary) -> bool: return str(x.get("nombre", "")).to_lower() < str(y.get("nombre", "")).to_lower())
+	for personaje in personajes:
+		var id := str(personaje.get("id", ""))
+		var saldo := _obtener_saldo_personaje(id)
+		total += saldo
+		var fila := Label.new()
+		fila.text = "%s  ·  %s monedas" % [str(personaje.get("nombre", "Personaje")), _formatear_monedas(saldo)]
+		contenido.add_child(fila)
+	var resumen := Label.new()
+	resumen.text = "Personajes: %d   ·   Dinero registrado: %s monedas" % [personajes.size(), _formatear_monedas(total)]
+	_panel_economia_admin.add_child(resumen)
+	var pagadores_variant: Variant = flags.get("economia_pagadores_v1", {})
+	if pagadores_variant is Dictionary:
+		var pagadores: Variant = (pagadores_variant as Dictionary).get("pagadores", {})
+		if pagadores is Dictionary and not (pagadores as Dictionary).is_empty():
+			var subtitulo := Label.new()
+			subtitulo.text = "Cuentas de pagadores y negocios"
+			_panel_economia_admin.add_child(subtitulo)
+			for clave_variant in (pagadores as Dictionary).keys():
+				var cuenta_variant: Variant = (pagadores as Dictionary)[clave_variant]
+				if not cuenta_variant is Dictionary:
+					continue
+				var saldo_pagador := int((cuenta_variant as Dictionary).get("saldo", 0))
+				var fila_pagador := Label.new()
+				fila_pagador.text = "%s  ·  %s monedas" % [str(clave_variant), _formatear_monedas(saldo_pagador)]
+				contenido.add_child(fila_pagador)
 
 
 func _crear_panel_aventuras() -> void:
@@ -1067,7 +1153,10 @@ func _cargar_aldeanos() -> void:
 		)
 		for personaje in habitantes:
 			var nombre := str(personaje.get("nombre", "Personaje"))
-			_crear_celda_sprite(cuadricula, nombre, _obtener_retrato_cara_aldeano(personaje), personaje)
+			var saldo := _obtener_saldo_personaje(str(personaje.get("id", "")))
+			var datos_fila := personaje.duplicate(true)
+			datos_fila["_saldo_economico_actual"] = saldo
+			_crear_celda_sprite(cuadricula, nombre + "\n" + _formatear_monedas(saldo), _obtener_retrato_cara_aldeano(personaje), datos_fila)
 		_lista.add_child(seccion)
 
 
@@ -1753,6 +1842,17 @@ func _seleccionar_registro_dialogo(indice: int) -> void:
 	_mostrar_detalle()
 
 
+func _obtener_saldo_personaje(personaje_id: String) -> int:
+	if personaje_id.is_empty() or not is_instance_valid(GameState):
+		return 0
+	var cuenta: Dictionary = GameState.obtener_cuenta_hogar(personaje_id)
+	return maxi(0, int(cuenta.get("saldo", 0)))
+
+
+func _formatear_monedas(cantidad: int) -> String:
+	return String.num_int64(cantidad).reverse().insert(",", 0) if cantidad >= 1000 else str(cantidad)
+
+
 func _mostrar_detalle_aldeano() -> void:
 	var nombre := str(_seleccion.get("nombre", "Personaje"))
 	var personaje_id := str(_seleccion.get("id", ""))
@@ -1768,6 +1868,11 @@ func _mostrar_detalle_aldeano() -> void:
 	titulo.text = nombre
 	titulo.add_theme_font_size_override("font_size", 18)
 	_detalle.add_child(titulo)
+	var saldo_actual := _obtener_saldo_personaje(personaje_id)
+	var dinero := Label.new()
+	dinero.text = "Dinero actual en esta partida: %s monedas" % _formatear_monedas(saldo_actual)
+	dinero.add_theme_font_size_override("font_size", 13)
+	_detalle.add_child(dinero)
 
 	var estado_actual := Label.new()
 	if npc != null:
