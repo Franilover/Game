@@ -396,7 +396,7 @@ func _crear_panel_economia_admin() -> void:
 	_panel_economia_admin.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_panel_economia_admin.visible = false
 	_panel_economia_admin.add_theme_constant_override("separation", 8)
-	_contenido_catalogo.add_child(_panel_economia_admin)
+	_contenido_catalogo.get_parent().add_child(_panel_economia_admin)
 
 
 func _actualizar_panel_economia_admin() -> void:
@@ -1455,9 +1455,12 @@ func _crear_cuadricula() -> GridContainer:
 
 
 func _crear_celda_sprite(contenedor: GridContainer, nombre: String, textura: Texture2D, datos: Dictionary) -> void:
+	var partes_nombre := nombre.split("\\n", false, 1)
+	var nombre_visible := str(partes_nombre[0]) if not partes_nombre.is_empty() else nombre
+	var texto_secundario := str(partes_nombre[1]) if partes_nombre.size() > 1 else ""
 	var boton := Button.new()
 	boton.text = ""
-	boton.tooltip_text = nombre
+	boton.tooltip_text = nombre_visible
 	boton.custom_minimum_size = Vector2(52, 52)
 	boton.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	boton.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
@@ -1485,12 +1488,23 @@ func _crear_celda_sprite(contenedor: GridContainer, nombre: String, textura: Tex
 		var iniciales := Label.new()
 		iniciales.name = "SpriteFallback"
 		iniciales.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-		iniciales.text = nombre.substr(0, 2).to_upper()
+		iniciales.text = nombre_visible.substr(0, 2).to_upper()
 		iniciales.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		iniciales.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		iniciales.add_theme_font_size_override("font_size", 16)
 		iniciales.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		boton.add_child(iniciales)
+	if not texto_secundario.is_empty():
+		var etiqueta_saldo := Label.new()
+		etiqueta_saldo.name = "SaldoActual"
+		etiqueta_saldo.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
+		etiqueta_saldo.offset_top = -14.0
+		etiqueta_saldo.offset_bottom = -1.0
+		etiqueta_saldo.text = texto_secundario
+		etiqueta_saldo.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		etiqueta_saldo.add_theme_font_size_override("font_size", 8)
+		etiqueta_saldo.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		boton.add_child(etiqueta_saldo)
 
 
 func _obtener_sprite_criatura(nombre: String) -> Texture2D:
@@ -1871,6 +1885,12 @@ func _mostrar_detalle_aldeano() -> void:
 	titulo.add_theme_font_size_override("font_size", 18)
 	_detalle.add_child(titulo)
 	var saldo_actual := _obtener_saldo_personaje(personaje_id)
+	var perfil_economico: Dictionary = SupabaseClient.obtener_perfil_economico_personaje(personaje_id) if is_instance_valid(SupabaseClient) and SupabaseClient.has_method("obtener_perfil_economico_personaje") else {}
+	if bool(perfil_economico.get("patrimonio_familiar", false)):
+		var fortuna := Label.new()
+		fortuna.text = "Fortuna familiar: acceso prácticamente ilimitado"
+		fortuna.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		_detalle.add_child(fortuna)
 	var dinero := Label.new()
 	dinero.text = "Dinero actual en esta partida: %s monedas" % _formatear_monedas(saldo_actual)
 	dinero.add_theme_font_size_override("font_size", 13)
