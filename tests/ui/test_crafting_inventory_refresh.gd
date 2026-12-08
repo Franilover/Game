@@ -55,9 +55,6 @@ func _run() -> void:
 	if ui._panel_detalle.visible:
 		errores.append("El panel de detalle de crafteo ocupó espacio antes de seleccionar una receta.")
 	var recetas_forja := [
-		{"nombre": "Preparar carbón", "propiedades": {"estacion": "forja", "edificio_id": "forja"}},
-		{"nombre": "Fundir hierro", "propiedades": {"estacion": "forja", "edificio_id": "forja"}},
-		{"nombre": "Fundir cobre", "propiedades": {"estacion": "forja", "edificio_id": "forja"}},
 		{"nombre": "Forjar punta de hacha", "propiedades": {"estacion": "forja", "edificio_id": "forja"}},
 		{"nombre": "Forjar punta de azada", "propiedades": {"estacion": "forja", "edificio_id": "forja"}},
 		{"nombre": "Forjar punta de pala", "propiedades": {"estacion": "forja", "edificio_id": "forja"}},
@@ -67,13 +64,26 @@ func _run() -> void:
 		{"nombre": "Montar pala de hierro", "propiedades": {"estacion": "forja", "edificio_id": "forja"}},
 		{"nombre": "Montar pico de hierro", "propiedades": {"estacion": "forja", "edificio_id": "forja"}}
 	]
-	if recetas_forja.size() != 11:
-		errores.append("El catálogo de forja debe exponer las once recetas previstas.")
+	if recetas_forja.size() != 8:
+		errores.append("La forja debe conservar las ocho recetas de componentes y montaje.")
 	ui._estacion_filtro = "forja"
 	for receta in recetas_forja:
 		if ui._es_receta_exclusiva_estacion(receta):
 			errores.append("La forja ocultó la receta: " + str(receta.nombre))
 			break
+	var recetas_horno := [
+		{"nombre": "Preparar carbón", "propiedades": {"estacion": "horno", "edificio_id": "horno"}},
+		{"nombre": "Fundir hierro", "propiedades": {"estacion": "horno", "edificio_id": "horno"}},
+		{"nombre": "Fundir cobre", "propiedades": {"estacion": "horno", "edificio_id": "horno"}}
+	]
+	ui._estacion_filtro = "horno"
+	for receta in recetas_horno:
+		if ui._es_receta_exclusiva_estacion(receta):
+			errores.append("El horno ocultó la receta: " + str(receta.nombre))
+			break
+	if not ui._es_receta_exclusiva_estacion({"propiedades": {"estacion": "forja", "edificio_id": "forja"}}):
+		errores.append("El horno permitió una receta reservada a la forja.")
+	ui._estacion_filtro = "forja"
 	if not ui._es_receta_exclusiva_estacion({"propiedades": {"estacion": "panaderia"}}):
 		errores.append("La forja permitió una receta de otra estación.")
 	if not ui._es_receta_exclusiva_estacion({"propiedades": {"estacion": "forja", "edificio_id": "panaderia"}}):
@@ -186,13 +196,13 @@ func _run() -> void:
 		"nombre": "Preparar carbón",
 		"ingredientes": [{"item_id": ids.carbon_crudo, "cantidad": 2}],
 		"resultado": {"item_id": ids.carbon, "cantidad": 1},
-		"propiedades": {"estacion": "forja", "edificio_id": "forja"}
+		"propiedades": {"estacion": "horno", "edificio_id": "horno"}
 	}
 	var fundir_hierro := {
 		"nombre": "Fundir hierro",
 		"ingredientes": [{"item_id": ids.hierro, "cantidad": 2}, {"item_id": ids.carbon, "cantidad": 1}],
 		"resultado": {"item_id": ids.lingote, "cantidad": 1},
-		"propiedades": {"estacion": "forja", "edificio_id": "forja"}
+		"propiedades": {"estacion": "horno", "edificio_id": "horno"}
 	}
 	var forjar_punta := {
 		"nombre": "Forjar punta de hacha",
