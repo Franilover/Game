@@ -17,7 +17,8 @@ var _estado: Label
 var _cantidad: SpinBox
 var _boton_accion: Button
 var _botones: Dictionary = {}
-var _selector_seccion_admin: OptionButton = null
+var _menu_secciones_admin: PopupMenu = null
+var _boton_admin_navegacion: Button = null
 var _panel_economia_admin: VBoxContainer = null
 var _contenido_catalogo: HBoxContainer
 var _panel_tiempo: ScrollContainer
@@ -91,6 +92,12 @@ func configurar(jugador: Player, spawner: WorldEntitySpawner, inventario: Garlia
 	_world_entity_spawner = spawner
 	_inventario = inventario
 	_world_items = world_items
+	if is_instance_valid(_inventario):
+		_boton_admin_navegacion = _inventario.get_node_or_null("Window/Margin/Column/TabButtons/Admin") as Button
+		if is_instance_valid(_boton_admin_navegacion):
+			var callback := Callable(self, "_abrir_menu_desde_boton_admin")
+			if not _boton_admin_navegacion.pressed.is_connected(callback):
+				_boton_admin_navegacion.pressed.connect(callback)
 	if is_instance_valid(_world_items):
 		if not _world_items.catalogo_cargado.is_connected(_al_catalogo_objetos_disponible):
 			_world_items.catalogo_cargado.connect(_al_catalogo_objetos_disponible)
@@ -149,15 +156,15 @@ func _actualizar_visibilidad() -> void:
 
 	# El contenedor completo y todos sus modos son exclusivos de cuentas admin.
 	visible = admin
-	if is_instance_valid(_selector_seccion_admin):
-		_selector_seccion_admin.visible = admin
+	if is_instance_valid(_boton_admin_navegacion):
+		_boton_admin_navegacion.visible = admin
 	if not admin:
 		return
 
-	if is_instance_valid(_selector_seccion_admin):
-		for indice in range(_selector_seccion_admin.item_count):
-			if str(_selector_seccion_admin.get_item_metadata(indice)) == "tiempo":
-				_selector_seccion_admin.set_item_disabled(indice, not _puede_controlar_tiempo())
+	if is_instance_valid(_menu_secciones_admin):
+		for indice in range(_menu_secciones_admin.item_count):
+			if str(_menu_secciones_admin.get_item_metadata(indice)) == "tiempo":
+				_menu_secciones_admin.set_item_disabled(indice, not _puede_controlar_tiempo())
 	if _modo == "dialogos":
 		_al_mundo_actualizado_dialogos()
 	elif _modo == "aventuras":
@@ -183,18 +190,15 @@ func _crear_ui() -> void:
 	encabezado.add_theme_constant_override("separation", 3)
 	titulo_columna.add_child(encabezado)
 
-	var etiqueta_seccion := Label.new()
-	etiqueta_seccion.text = "Sección"
-	etiqueta_seccion.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	encabezado.add_child(etiqueta_seccion)
-	_selector_seccion_admin = OptionButton.new()
-	_selector_seccion_admin.custom_minimum_size = Vector2(180, 28)
+	# Las secciones salen del botón Admin; no ocupan una fila adicional.
+	encabezado.visible = false
+	_menu_secciones_admin = PopupMenu.new()
+	_menu_secciones_admin.name = "AdminSectionsPopup"
 	for entrada in [["criaturas", "Criaturas"], ["objetos", "Objetos"], ["aldeanos", "Aldeanos"], ["dialogos", "Diálogos"], ["economia", "Economía"], ["eventos", "Eventos"], ["dones", "Dones"], ["edificios", "Edificios"], ["aventuras", "Aventuras"], ["tiempo", "Tiempo"]]:
-		_selector_seccion_admin.add_item(str(entrada[1]))
-		_selector_seccion_admin.set_item_metadata(_selector_seccion_admin.item_count - 1, str(entrada[0]))
-	_selector_seccion_admin.item_selected.connect(_al_seleccionar_seccion_admin)
-	PIXEL_UI_THEME.apply(_selector_seccion_admin, false)
-	encabezado.add_child(_selector_seccion_admin)
+		_menu_secciones_admin.add_item(str(entrada[1]))
+		_menu_secciones_admin.set_item_metadata(_menu_secciones_admin.item_count - 1, str(entrada[0]))
+	_menu_secciones_admin.id_pressed.connect(_al_seleccionar_seccion_menu)
+	add_child(_menu_secciones_admin)
 
 	_filtros_edificios = HBoxContainer.new()
 	_filtros_edificios.name = "FiltrosEdificios"
@@ -323,10 +327,20 @@ func _crear_ui() -> void:
 	_cambiar_modo("criaturas")
 
 
-func _al_seleccionar_seccion_admin(indice: int) -> void:
-	if not is_instance_valid(_selector_seccion_admin) or indice < 0 or indice >= _selector_seccion_admin.item_count:
+func _al_seleccionar_seccion_menu(id: int) -> void:
+	if not is_instance_valid(_menu_secciones_admin) or id < 0 or id >= _menu_secciones_admin.item_count:
 		return
-	_cambiar_modo(str(_selector_seccion_admin.get_item_metadata(indice)))
+	_cambiar_modo(str(_menu_secciones_admin.get_item_metadata(id)))
+
+
+func _abrir_menu_desde_boton_admin() -> void:
+	if not _es_admin() or not is_instance_valid(_menu_secciones_admin) or not is_instance_valid(_boton_admin_navegacion):
+		return
+	var rect := _boton_admin_navegacion.get_global_rect()
+	var posicion := Vector2i(roundi(rect.position.x), roundi(rect.position.y + rect.size.y))
+	_menu_secciones_admin.position = posicion
+	_menu_secciones_admin.reset_size()
+	_menu_secciones_admin.popup()
 
 
 func _cambiar_modo(modo: String) -> void:
@@ -339,11 +353,9 @@ func _cambiar_modo(modo: String) -> void:
 		_retrato_dialogo_admin.custom_minimum_size = Vector2(0, 84) if modo == "dialogos" else Vector2.ZERO
 	if is_instance_valid(_nombre_retrato_dialogo_admin):
 		_nombre_retrato_dialogo_admin.visible = false
-	if is_instance_valid(_selector_seccion_admin):
-		for indice in range(_selector_seccion_admin.item_count):
-			if str(_selector_seccion_admin.get_item_metadata(indice)) == _modo:
-				_selector_seccion_admin.select(indice)
-				break
+	if is_instance_valid(_menu_secciones_admin):
+		for indice in range(_menu_secciones_admin.item_count):
+			_menu_secciones_admin.set_item_checked(indice, str(_menu_secciones_admin.get_item_metadata(indice)) == _modo)
 
 	var es_tiempo := _modo == "tiempo"
 	var es_economia := _modo == "economia"
