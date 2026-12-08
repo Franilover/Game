@@ -20,6 +20,7 @@ func _ready() -> void:
 	_comprobar_pausa_reloj_actividad(errores)
 	_comprobar_produccion_con_interior_cerrado(errores)
 	_comprobar_vigencia_reserva_puesto(errores)
+	_comprobar_limpieza_metadatos_muerte(errores)
 	_comprobar_diagnostico_produccion(errores)
 	_comprobar_preferencias_mueble_estacion(errores)
 
@@ -1022,3 +1023,21 @@ func _comprobar_vigencia_reserva_puesto(errores: Array[String]) -> void:
 		)
 		if obtenido != bool(caso["esperado"]):
 			errores.append("La reserva del puesto no coincide con el estado real del NPC: %s." % str(caso))
+
+
+func _comprobar_limpieza_metadatos_muerte(errores: Array[String]) -> void:
+	var claves: Array[String] = ScheduleSystem.METADATOS_RUTINA_TEMPORALES_MUERTE
+	var obligatorias: Array[String] = [
+		"rutina_puesto_interior_reservado",
+		"rutina_puesto_interior_en_uso",
+		"rutina_puesto_interior_ultima_posicion",
+		"rutina_puesto_interior_ultimo_progreso_ms",
+		"rutina_paseo_interior_siguiente",
+		"dialogo_rutina_pausada",
+		"dialogo_rutina_pausa_minuto"
+	]
+	for clave in obligatorias:
+		if not claves.has(clave):
+			errores.append("La muerte del NPC debe limpiar metadata temporal: %s." % clave)
+	if claves.size() != claves.duplicate().size():
+		errores.append("La lista de metadata temporal no debe contener claves duplicadas.")
