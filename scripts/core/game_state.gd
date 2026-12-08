@@ -1108,6 +1108,7 @@ func transferir_existencias_entre_edificios(
 	if bool(resultado.get("ok", false)) and not bool(resultado.get("duplicado", false)):
 		_notificar_cambio_existencias_edificio(origen_id.strip_edges().to_lower())
 		_notificar_cambio_existencias_edificio(destino_id.strip_edges().to_lower())
+		_al_cambio_guardable()
 	return resultado
 
 
