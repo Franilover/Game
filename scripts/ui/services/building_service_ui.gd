@@ -47,6 +47,7 @@ var _receta_seleccionada := ""
 var _bancal_seleccionado := "BancalOeste"
 var _seccion_biblioteca := "criaturas"
 var _seccion_clinica := "basico"
+var _seleccion_equipo_expedicion: Dictionary = {}
 signal solicitar_destino_viaje(destino_id: String)
 signal solicitar_expedicion_saltus
 signal solicitar_exploracion_3d
@@ -1385,6 +1386,7 @@ func _construir_centro_expediciones() -> void:
 	columnas.add_child(columna_biomas)
 	_agregar_titulo_detalle(columna_biomas, "Biomas")
 	_agregar_boton_detalle(columna_biomas, "Bosque", _emitir_solicitud_destino_viaje.bind("bioma_bosque"))
+	_agregar_boton_detalle(columna_biomas, "Iniciar Bosque con la preparación", _iniciar_bosque_con_preparacion)
 
 	var panel_resumen := VBoxContainer.new()
 	panel_resumen.name = "ExpeditionSummary"
@@ -1411,6 +1413,138 @@ func _construir_centro_expediciones() -> void:
 	else:
 		estado_resumen.text = "Todavía no hay expediciones registradas."
 	panel_resumen.add_child(estado_resumen)
+	_construir_preparacion_equipo_expedicion(panel_resumen)
+
+
+## Muestra el equipo real disponible y permite guardar una selección de carga.
+## No retira ni duplica objetos: registra una planificación contrastada con el inventario.
+func _construir_preparacion_equipo_expedicion(contenedor: VBoxContainer) -> void:
+	var separador := HSeparator.new()
+	contenedor.add_child(separador)
+	_agregar_titulo_detalle(contenedor, "Preparar equipo")
+	_agregar_texto_detalle(contenedor, "Marca los objetos de tu inventario que planeas llevar. La selección se valida al guardarla; los objetos permanecen en tu inventario.")
+	if not is_instance_valid(_inventario):
+		_agregar_texto_detalle(contenedor, "No se pudo consultar el inventario del jugador.")
+		return
+
+	var equipo_actual := _inventario.obtener_equipamiento()
+	if not equipo_actual.is_empty():
+		_agregar_texto_detalle(contenedor, "Equipo equipado")
+		for slot_variant in equipo_actual.keys():
+			var slot := str(slot_variant)
+			var objeto_variant: Variant = equipo_actual.get(slot_variant, {})
+			if not objeto_variant is Dictionary:
+				continue
+			var objeto := objeto_variant as Dictionary
+			if objeto.is_empty():
+				continue
+			var nombre := str(objeto.get("nombre", objeto.get("item_id", objeto.get("id", "Objeto"))))
+			_agregar_texto_detalle(contenedor, "%s: %s" % [slot.capitalize(), nombre])
+
+	var disponibles := _obtener_resumen_inventario_expedicion()
+	var preparados_variant: Variant = GameState.world_state.flags.get("expedicion_carga_preparada", [])
+	var preparados: Dictionary = {}
+	if preparados_variant is Array:
+		for entrada_variant in preparados_variant as Array:
+			if not entrada_variant is Dictionary:
+				continue
+			var entrada := entrada_variant as Dictionary
+			var item_id := str(entrada.get("item_id", "")).strip_edges()
+			if not item_id.is_empty():
+				preparados[item_id] = int(entrada.get("cantidad", 0))
+	_seleccion_equipo_expedicion.clear()
+	var ids: Array[String] = []
+	for clave in disponibles.keys():
+		ids.append(str(clave))
+	ids.sort()
+	if ids.is_empty():
+		_agregar_texto_detalle(contenedor, "No hay objetos disponibles en la mochila.")
+	else:
+		_agregar_texto_detalle(contenedor, "Objetos disponibles")
+		for item_id in ids:
+			var datos: Dictionary = disponibles[item_id]
+			var cantidad := int(datos.get("cantidad", 0))
+			var check := CheckBox.new()
+			check.text = "%s · %d" % [str(datos.get("nombre", item_id)), cantidad]
+			check.button_pressed = preparados.has(item_id) and int(preparados[item_id]) > 0
+			check.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			check.toggled.connect(_al_cambiar_seleccion_equipo_expedicion.bind(item_id))
+			contenedor.add_child(check)
+			_seleccion_equipo_expedicion[item_id] = check.button_pressed
+	var boton_guardar := _agregar_boton_detalle(
+		contenedor,
+		"Guardar preparación de equipo",
+		_guardar_preparacion_equipo_expedicion
+	)
+	boton_guardar.name = "SaveExpeditionLoadout"
+	var estado_carga := Label.new()
+	estado_carga.name = "ExpeditionLoadoutState"
+	estado_carga.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	var cantidad_preparada := preparados.size()
+	estado_carga.text = "Preparación guardada: %d tipos de objeto." % cantidad_preparada if cantidad_preparada > 0 else "Aún no has guardado una preparación."
+	contenedor.add_child(estado_carga)
+
+
+func _obtener_resumen_inventario_expedicion() -> Dictionary:
+	var resultado: Dictionary = {}
+	if not is_instance_valid(_inventario) or not is_instance_valid(_world_items):
+		return resultado
+	for objeto_variant in _inventario.runtime.state.items:
+		if not objeto_variant is Dictionary:
+			continue
+		var objeto := objeto_variant as Dictionary
+		if objeto.is_empty() or bool(objeto.get("es_ejemplar", false)):
+			continue
+		var item_id := str(objeto.get("item_id", objeto.get("id", ""))).strip_edges()
+		if item_id.is_empty():
+			continue
+		var cantidad := maxi(1, int(objeto.get("cantidad", 1)))
+		if not resultado.has(item_id):
+			var canonico := _world_items.buscar_item_por_id(item_id)
+			var nombre := str(objeto.get("nombre", canonico.get("nombre", item_id)))
+			resultado[item_id] = {"nombre": nombre, "cantidad": 0}
+		var datos: Dictionary = resultado[item_id]
+		datos["cantidad"] = int(datos.get("cantidad", 0)) + cantidad
+		resultado[item_id] = datos
+	return resultado
+
+
+func _al_cambiar_seleccion_equipo_expedicion(marcado: bool, item_id: String) -> void:
+	_seleccion_equipo_expedicion[item_id] = marcado
+
+
+func _guardar_preparacion_equipo_expedicion() -> bool:
+	if not is_instance_valid(_inventario):
+		return false
+	var disponibles := _obtener_resumen_inventario_expedicion()
+	var carga: Array[Dictionary] = []
+	for item_id_variant in _seleccion_equipo_expedicion.keys():
+		var item_id := str(item_id_variant)
+		if not bool(_seleccion_equipo_expedicion[item_id]):
+			continue
+		if not disponibles.has(item_id):
+			Events.notification_pushed.emit("El inventario cambió. Revisa la preparación antes de guardarla.")
+			return false
+		var datos: Dictionary = disponibles[item_id]
+		var cantidad := int(datos.get("cantidad", 0))
+		if cantidad <= 0:
+			return false
+		carga.append({"item_id": item_id, "cantidad": cantidad})
+	var zone_manager := get_tree().get_first_node_in_group("zone_manager")
+	if not is_instance_valid(zone_manager) or not zone_manager.has_method("preparar_carga_expedicion"):
+		Events.notification_pushed.emit("No se pudo guardar la preparación de equipo.")
+		return false
+	if not bool(zone_manager.call("preparar_carga_expedicion", carga)):
+		Events.notification_pushed.emit("No se pudo guardar la preparación de equipo.")
+		return false
+	Events.notification_pushed.emit("Preparación de equipo guardada.")
+	return true
+
+
+func _iniciar_bosque_con_preparacion() -> void:
+	if not _guardar_preparacion_equipo_expedicion():
+		return
+	_emitir_solicitud_destino_viaje("bioma_bosque")
 
 
 ## Vincula una misión activa con la próxima salida al Bosque.
@@ -1469,6 +1603,8 @@ func _construir_misiones_expedicion(contenedor: VBoxContainer) -> void:
 
 
 func _preparar_expedicion_mision(mision_id: String) -> void:
+	if not _guardar_preparacion_equipo_expedicion():
+		return
 	var zone_manager := get_tree().get_first_node_in_group("zone_manager")
 	if not is_instance_valid(zone_manager) or not zone_manager.has_method("preparar_objetivo_expedicion"):
 		return
