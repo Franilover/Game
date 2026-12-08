@@ -11,11 +11,14 @@ const MARTILLO_TEXTURE: Texture2D = preload("res://assets/art/items/Herramientas
 const SECUENCIA_ZONAS := [1, 0, 2, 1]
 const SECUENCIA_FUERZAS := [2, 1, 2, 0]
 const INDICACIONES := [
-	"El centro conserva demasiado metal. Arrastra el martillo por el centro.",
-	"El borde izquierdo está desigual. Trabaja ese extremo.",
-	"El extremo derecho necesita reducirse. Moldea el borde derecho.",
-	"La pieza ya tiene forma. Da una pasada suave por el centro."
+	"ZONA: CENTRO  ·  PASADA: LARGA (fuerte).",
+	"ZONA: IZQUIERDA  ·  PASADA: MEDIA (normal).",
+	"ZONA: DERECHA  ·  PASADA: LARGA (fuerte).",
+	"ZONA: CENTRO  ·  PASADA: CORTA (suave)."
 ]
+
+const NOMBRES_ZONAS := ["IZQUIERDA", "CENTRO", "DERECHA"]
+const NOMBRES_FUERZA := ["SUAVE", "NORMAL", "FUERTE"]
 
 class PiezaForja extends Control:
 	var etapa := 0
@@ -69,6 +72,22 @@ class PiezaForja extends Control:
 			draw_circle(marca, 3.0, Color("#F4D18B", 0.75))
 
 
+class GuiaGolpe extends Control:
+	var zona_objetivo := 1
+
+	func _ready() -> void:
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+	func _draw() -> void:
+		var ancho_zona := size.x * 0.68 / 3.0
+		var rect := Rect2(
+			Vector2(size.x * 0.16 + ancho_zona * float(zona_objetivo), size.y * 0.41),
+			Vector2(ancho_zona, size.y * 0.24)
+		)
+		draw_rect(rect, Color(1.0, 0.69, 0.25, 0.15), true)
+		draw_rect(rect, Color(1.0, 0.78, 0.38, 0.95), false, 2.0)
+
+
 var _nombre_pieza := "Punta de hacha de hierro"
 var _paso := 0
 var _puntos := 0
@@ -86,6 +105,8 @@ var _texto_temperatura: Label
 var _texto_paso: Label
 var _texto_objetivo: Label
 var _texto_estado: Label
+var _texto_golpe: Label
+var _guia_golpe: GuiaGolpe
 var _zona_interaccion: Control
 var _pieza_view: PiezaForja
 var _imagen_martillo: TextureRect
@@ -148,7 +169,7 @@ func _construir_interfaz() -> void:
 	columna.add_child(titulo)
 
 	var subtitulo := Label.new()
-	subtitulo.text = "MANTÉN CLIC Y ARRASTRA EL MARTILLO SOBRE EL HIERRO"
+	subtitulo.text = "1. MIRA LA ZONA MARCADA   ·   2. MANTÉN CLIC Y ARRASTRA SOBRE EL METAL"
 	subtitulo.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	subtitulo.add_theme_font_size_override("font_size", 10)
 	subtitulo.add_theme_color_override("font_color", Color("#BBA27B"))
@@ -203,6 +224,11 @@ func _construir_interfaz() -> void:
 	_pieza_view.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_zona_interaccion.add_child(_pieza_view)
 
+	_guia_golpe = GuiaGolpe.new()
+	_guia_golpe.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_guia_golpe.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_zona_interaccion.add_child(_guia_golpe)
+
 	_imagen_martillo = TextureRect.new()
 	_imagen_martillo.texture = MARTILLO_TEXTURE
 	_imagen_martillo.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
@@ -234,6 +260,11 @@ func _construir_interfaz() -> void:
 	_texto_objetivo.add_theme_font_size_override("font_size", 10)
 	_texto_objetivo.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	bloque_info.add_child(_texto_objetivo)
+
+	_texto_golpe = Label.new()
+	_texto_golpe.add_theme_font_size_override("font_size", 10)
+	_texto_golpe.add_theme_color_override("font_color", Color("#E6D0A6"))
+	bloque_info.add_child(_texto_golpe)
 
 	_texto_estado = Label.new()
 	_texto_estado.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -273,7 +304,12 @@ func _input(evento: InputEvent) -> void:
 		var boton := evento as InputEventMouseButton
 		var local := _zona_interaccion.make_canvas_position_local(boton.position)
 		if boton.pressed:
-			if not _zona_interaccion.get_global_rect().has_point(get_global_mouse_position()):
+			var area_metal := Rect2(
+				Vector2(_zona_interaccion.size.x * 0.16, _zona_interaccion.size.y * 0.41),
+				Vector2(_zona_interaccion.size.x * 0.68, _zona_interaccion.size.y * 0.24)
+			)
+			if not area_metal.has_point(local):
+				_texto_estado.text = "Empieza sobre el hierro resaltado, no sobre el yunque."
 				return
 			_arrastrando = true
 			_inicio_golpe = local
@@ -301,8 +337,21 @@ func _input(evento: InputEvent) -> void:
 			_suma_x_arrastre += _posicion_cursor.x
 			_muestras_arrastre += 1
 			_recorrido.append(_posicion_cursor)
+			_actualizar_texto_fuerza()
 			get_viewport().set_input_as_handled()
 		_actualizar_martillo()
+
+
+func _actualizar_texto_fuerza() -> void:
+	if not is_instance_valid(_texto_golpe):
+		return
+	var ancho_zona := _zona_interaccion.size.x * 0.68 / 3.0
+	var proporcion := _longitud_arrastre / maxf(1.0, ancho_zona)
+	var fuerza := 0 if proporcion < 0.12 else (1 if proporcion < 0.25 else 2)
+	_texto_golpe.text = "RECORRIDO: %s  ·  %s" % [
+		"corto" if fuerza == 0 else ("medio" if fuerza == 1 else "largo"),
+		NOMBRES_FUERZA[fuerza]
+	]
 
 
 func _actualizar_martillo() -> void:
@@ -319,7 +368,9 @@ func _registrar_pasada() -> void:
 		return
 	var x_medio := _suma_x_arrastre / float(maxi(1, _muestras_arrastre))
 	var zona := clampi(int((x_medio / maxf(1.0, _zona_interaccion.size.x)) * 3.0), 0, 2)
-	var fuerza := 0 if distancia < 42.0 else (1 if distancia < 92.0 else 2)
+	var ancho_zona := _zona_interaccion.size.x * 0.68 / 3.0
+	var proporcion := distancia / maxf(1.0, ancho_zona)
+	var fuerza := 0 if proporcion < 0.12 else (1 if proporcion < 0.25 else 2)
 	var zona_correcta := zona == int(SECUENCIA_ZONAS[_paso])
 	var fuerza_correcta := fuerza == int(SECUENCIA_FUERZAS[_paso])
 	if zona_correcta:
@@ -364,10 +415,16 @@ func _actualizar_interfaz() -> void:
 		return
 	_texto_paso.text = "PASADA %d DE %d" % [_paso + 1, SECUENCIA_ZONAS.size()]
 	_texto_objetivo.text = INDICACIONES[_paso]
+	_guia_golpe.zona_objetivo = int(SECUENCIA_ZONAS[_paso])
+	_guia_golpe.queue_redraw()
+	_texto_golpe.text = "RECORRIDO: %s  ·  %s" % [
+		"corto" if int(SECUENCIA_FUERZAS[_paso]) == 0 else ("medio" if int(SECUENCIA_FUERZAS[_paso]) == 1 else "largo"),
+		NOMBRES_FUERZA[int(SECUENCIA_FUERZAS[_paso])]
+	]
 	for i in range(_indicadores_paso.size()):
 		_indicadores_paso[i].color = Color("#D5A45B") if i < _paso else Color("#78664C")
 	if _paso == 0:
-		_texto_estado.text = "Desliza el martillo por la superficie. La distancia de tu pasada cambia la fuerza."
+		_texto_estado.text = "La franja dorada indica dónde trabajar. Arrastrar más lejos aumenta la fuerza."
 
 
 func _actualizar_temperatura() -> void:
