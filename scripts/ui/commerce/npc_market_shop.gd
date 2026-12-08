@@ -497,13 +497,13 @@ func _cargar_stock_persistente() -> void:
 	var todos: Dictionary = todos_variant as Dictionary if todos_variant is Dictionary else {}
 	var stock_variant: Variant = todos.get(_clave_stock(), {})
 	_stock = stock_variant.duplicate(true) if stock_variant is Dictionary else {}
-	var dia_numero := int(_dia_clave)
+	var dia_semilla := absi(_dia_clave.hash())
 	var cambio_stock := false
 	for producto in _productos:
 		var item_id := str(producto.get("item_id", ""))
 		if item_id.is_empty() or _stock.has(item_id):
 			continue
-		_stock[item_id] = STOCK_MINIMO + posmod(item_id.hash() + dia_numero, STOCK_MAXIMO - STOCK_MINIMO + 1)
+		_stock[item_id] = COMMERCE_SERVICE.stock_inicial(item_id, dia_semilla, STOCK_MINIMO, STOCK_MAXIMO)
 		cambio_stock = true
 	if cambio_stock or _stock.is_empty():
 		_guardar_stock_persistente()
