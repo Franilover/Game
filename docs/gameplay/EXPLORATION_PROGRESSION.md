@@ -192,6 +192,13 @@ Esta sección registra el estado observado en la rama de trabajo; distingue sist
 - No hay una red general de pistas/rumores que conecte lugares, personajes y acontecimientos sin convertir todo en una misión obligatoria.
 - Las decisiones persistentes entre capítulos y sus consecuencias a largo plazo no están resueltas por la base de hitos.
 
+**Condiciones narrativas por descubrimiento**
+- `DialogueConditionEvaluator` ya puede evaluar hechos del mundo: biomas, ecosistemas, hábitats y criaturas descubiertas.
+- Para criaturas también distingue `estudiado`; permite `no_descubierto` para variantes de rumor que solo deben aparecer antes de conocer una región.
+- La condición solo consulta el estado de la partida; no inventa diálogos, misiones ni canon.
+- Contrato de ejemplo: `{"tipo":"descubrimiento","campo":"criatura","valor":"<id>","operador":"estudiado"}`.
+- Prueba de regresión añadida a `test_dialogue_condition_evaluator`.
+
 **Implementación iniciada**
 - DiscoveryState registra procedencia espacial y origen de los hallazgos en diario_campo.
 - El terreno registra biomas, ecosistemas y hábitats; una especie requiere avistamiento real.
