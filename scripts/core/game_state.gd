@@ -1144,6 +1144,25 @@ func obtener_cuenta_hogar(hogar_id: String) -> Dictionary:
 	return HOUSEHOLD_ECONOMY.obtener_cuenta(world_state.flags, hogar_id)
 
 
+
+## Acredita una nómina o ingreso ya calculado por una fuente válida.
+## No determina salarios ni crea cuentas por sí mismo.
+func acreditar_ingreso_hogar(
+	hogar_id: String,
+	importe: int,
+	fuente: String,
+	region: String,
+	dia: String,
+	referencia: String
+) -> Dictionary:
+	var resultado: Dictionary = HOUSEHOLD_ECONOMY.acreditar_ingreso(
+		world_state.flags, hogar_id, importe, fuente, region, dia, referencia
+	)
+	if bool(resultado.get("ok", false)) and not bool(resultado.get("duplicado", false)):
+		_al_cambio_guardable()
+	return resultado
+
+
 ## Registra el consumo cuando el hogar utiliza un bien que ya tenía almacenado.
 func consumir_inventario_hogar(
 	hogar_id: String,
