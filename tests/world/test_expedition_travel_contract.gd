@@ -133,6 +133,15 @@ func _run() -> void:
 	if not manager.preparar_objetivo_expedicion("mision:contrato_exploracion"):
 		_fail("El Centro de Expediciones no pudo preparar una misión antes de salir.")
 		return
+	if not manager.preparar_carga_expedicion([
+		{"item_id": "herramienta_prueba", "cantidad": 2},
+		{"item_id": "herramienta_prueba", "cantidad": 1}
+	]):
+		_fail("No se pudo guardar la carga preparada.")
+		return
+	if manager.preparar_carga_expedicion([{"item_id": "", "cantidad": 1}]):
+		_fail("Se aceptó un objeto sin ID en la carga.")
+		return
 	zona_torres.emit_signal("destino_viaje_solicitado", "expedicion_bosque")
 	for _frame in range(120):
 		if manager.obtener_tipo_actual() == "expedicion:bosque":
@@ -165,6 +174,17 @@ func _run() -> void:
 		return
 	if GameState.world_state.flags.has("expedicion_objetivo_preparado"):
 		_fail("El objetivo preparado quedó pendiente después de iniciar la expedición.")
+		return
+	if GameState.world_state.flags.has("expedicion_carga_preparada"):
+		_fail("La carga preparada quedó pendiente después de iniciar la expedición.")
+		return
+	var carga_variant: Variant = estado.get("carga_preparada", [])
+	if not carga_variant is Array or (carga_variant as Array).size() != 1:
+		_fail("La carga no se normalizó ni se transfirió al ciclo de expedición.")
+		return
+	var carga_item: Dictionary = (carga_variant as Array)[0]
+	if str(carga_item.get("item_id", "")) != "herramienta_prueba" or int(carga_item.get("cantidad", 0)) != 3:
+		_fail("La cantidad preparada no coincide con la selección.")
 		return
 	var origen_variant: Variant = estado.get("origen_posicion", {})
 	if not origen_variant is Dictionary:
