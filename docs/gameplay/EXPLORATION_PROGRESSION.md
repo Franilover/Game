@@ -1,0 +1,173 @@
+# Garlia — Sistema de exploración, progresión y gameplay
+
+**Estado:** diseño de implementación activo  
+**Rama:** `work/design-and-architecture`  
+**Autoridad de datos:** Supabase para el canon; save local para el progreso de cada partida.
+
+## Objetivo
+
+Convertir exploración, conocimiento, preparación y consecuencias en un ciclo de juego conectado. El jugador debe tener motivos para salir de Torres, tomar decisiones antes y durante el viaje, volver con hallazgos útiles y notar que el mundo responde a lo que aprendió.
+
+No se añadirá una barra genérica de experiencia como sustituto de la progresión. El avance se expresa mediante conocimiento registrado, herramientas y permisos obtenidos, técnicas dominadas, rutas conocidas, relaciones y acceso a actividades. Los valores de balance y los requisitos canónicos no se inventan en Godot.
+
+## Auditoría de la base existente
+
+Ya existen piezas que deben reutilizarse:
+
+- `PlayerExplorationController` detecta cambios de tile y consulta bioma, ecosistema, hábitats y criaturas del contexto.
+- `DiscoveryState` persiste criaturas, biomas, ecosistemas, hábitats y tiles explorados.
+- `GameStateService` coordina el snapshot local, emite señales de descubrimiento y expone consultas del mapa.
+- `MissionManagerService` gestiona el ciclo de vida de misiones y sus objetivos.
+- `WorldContext` expone consultas del terreno y contexto ambiental.
+- `WorldDataService` adapta el snapshot de datos del mundo.
+
+La brecha principal es de integración de gameplay: los descubrimientos no constituyen todavía un ciclo de investigación y expedición completo; los objetivos de misión, el mapa, el conocimiento y la preparación no están articulados como una progresión coherente.
+
+### Riesgo de descubrimiento prematuro
+
+Actualmente `WorldTerrain.get_criaturas_at(tile)` devuelve las criaturas asociadas a los hábitats de ese tile. `PlayerExplorationController` las incluye en el paquete de descubrimiento, y `Player._al_terreno_descubierto` las entrega a `GameState.registrar_descubrimiento_mundo()`. Esto mezcla presencia potencial de una especie en el hábitat con observación real por parte del jugador.
+
+La regla de diseño debe distinguir:
+- **Distribución conocida del mundo:** datos canónicos de qué especies pueden habitar una zona.
+- **Avistamiento:** el jugador tuvo contacto visual o una observación válida de una criatura concreta.
+- **Estudio:** el jugador completó una acción deliberada de investigación y registró información adicional.
+
+No debe desbloquearse una especie en la enciclopedia sólo por pisar un tile donde su hábitat podría existir. Antes de cambiar esa ruta se debe localizar el punto de observación real de Creature/WorldEntityManager y añadir una prueba de regresión.
+
+## Pilares de progresión
+
+### 1. Cartografía
+
+El mapa debe diferenciar:
+- Terreno recorrido y conocido.
+- Biomas y ecosistemas identificados.
+- Hábitats registrados.
+- Puntos de interés visitados.
+- Rutas seguras o verificadas.
+- Lugares que el jugador conoce por rumores, pero aún no ha visitado.
+
+La exploración por tiles debe continuar siendo eficiente y compatible con los saves actuales. No se debe guardar una recompensa por tile ni disparar escrituras completas por cada paso. Los descubrimientos nuevos se agrupan y el guardado sigue el coordinador actual de GameState.
+
+### 2. Diario de campo y conocimiento naturalista
+
+El diario debe registrar hallazgos con procedencia y nivel de certeza:
+- Identificación de bioma/ecosistema/hábitat.
+- Avistamiento de criatura.
+- Observación repetida o comportamiento relevante.
+- Fenómeno ambiental/Oris documentado.
+- Material o recurso localizado y confirmado.
+
+Un registro puede pasar por estados como desconocido, indicio, observado y estudiado, sólo cuando existan acciones de gameplay que justifiquen cada transición. No se simulará investigación mediante contadores sin interacción.
+
+El Garudex sigue siendo su sección propia y conserva la regla de que los Garumis se conocen por contacto y vínculo, no por captura ni combate.
+
+### 3. Preparación y expediciones
+
+Una expedición es una actividad con principio, decisiones y cierre:
+1. Elegir destino y objetivo.
+2. Consultar información conocida y rumores disponibles.
+3. Preparar herramientas, equipo y suministros.
+4. Salir y recorrer una ruta.
+5. Descubrir, observar, recolectar o investigar.
+6. Gestionar riesgos y recursos durante el trayecto.
+7. Regresar, registrar hallazgos y resolver consecuencias.
+
+No se debe introducir desgaste, hambre, sed, oxígeno u otra necesidad nueva sin diseño y aprobación. Las reglas existentes de Eterium, salud, inventario, clima y mundo son las restricciones iniciales.
+
+El sistema debe permitir exploración libre sin obligar a iniciar una misión formal.
+
+### 4. Dominio y capacidades
+
+La progresión se organiza por actividades que el jugador realmente practica:
+- Exploración y cartografía.
+- Investigación naturalista y fenómenos de Oris.
+- Recolección y trabajo de materiales.
+- Fabricación y uso de herramientas.
+- Combate y defensa.
+- Relaciones, comercio y oficios.
+
+El dominio no debe convertirse en seis barras de XP. Se expresa en registros de práctica, técnicas, permisos, planos o acceso a nuevas actividades cuando el canon y el diseño lo justifiquen. No se agregan atributos, niveles ni recompensas numéricas hasta definir sus efectos y balance.
+
+### 5. Mundo reactivo
+
+Los descubrimientos deben alimentar sistemas existentes:
+- Misiones y diálogos pueden consultar conocimiento real del jugador.
+- NPC con oficios pertinentes pueden reaccionar a materiales, rutas y hallazgos.
+- Comercios pueden habilitar intercambios por productos realmente descubiertos o suministrados.
+- Edificios pueden ofrecer servicios de investigación, preparación o expedición.
+- Las regiones pueden cambiar su información disponible, sin regenerar arbitrariamente el canon.
+
+La reacción debe ser idempotente y persistible. Un mismo hallazgo no debe pagar dos veces ni duplicar recompensas al cargar una partida.
+
+## Arquitectura propuesta
+
+No crear una segunda autoridad de datos ni convertir GameState en un monolito nuevo.
+
+- **Supabase / WorldData:** identidad, relaciones y datos canónicos de biomas, ecosistemas, hábitats, criaturas, objetos, recetas, misiones y requisitos.
+- **DiscoveryState:** snapshot persistible de qué conoce esta partida y su estado de investigación.
+- **Exploration runtime:** detecta hechos del mundo (tile nuevo, avistamiento real, punto de interés visitado); no decide recompensas ni presenta UI.
+- **Progression service:** traduce hechos validados a cambios de dominio idempotentes y evalúa requisitos. No contiene copias del catálogo.
+- **Expedition service:** gestiona preparación, estado de expedición, objetivo, cierre y resultado.
+- **MissionManager:** continúa siendo dueño del ciclo de vida de misiones; recibe eventos o consultas de progreso, no una implementación paralela.
+- **UI:** mapa, diario, preparación y resumen de expedición muestran estado; no mutan directamente el progreso.
+- **GameState:** coordina persistencia local e inyección de dependencias. No debe adquirir lógica de diseño de recompensas.
+
+Los eventos de dominio deben ser pequeños, versionables y comprobables. Las operaciones que cambian estado deben ser idempotentes.
+
+## Fases de implementación
+
+### Fase A — Integridad de descubrimientos
+1. Separar distribución potencial de especies y avistamiento real.
+2. Definir una API única para registrar avistamientos y estudios.
+3. Verificar qué sistema conoce la visibilidad/interacción real de las criaturas.
+4. Mantener compatibilidad de lectura de saves antiguos.
+5. Añadir contratos de idempotencia, persistencia y no descubrimiento prematuro.
+
+**Criterio de salida:** caminar por un hábitat no completa la enciclopedia; observar una criatura real sí registra el avistamiento una sola vez; recargar conserva el resultado.
+
+### Fase B — Cartografía útil
+1. Auditar el mapa actual y el formato de terreno explorado.
+2. Distinguir terreno recorrido, zonas identificadas y puntos de interés.
+3. Añadir marcadores de hallazgos con origen/certeza.
+4. Evitar coste por frame y guardados por tile.
+5. Cubrir mapas grandes y roundtrip de saves.
+
+**Criterio de salida:** el mapa comunica qué se sabe, qué se vio y qué queda por investigar sin confundirlos.
+
+### Fase C — Diario de campo
+1. Vista de registros de biomas, ecosistemas, hábitats y criaturas.
+2. Estados de conocimiento basados en acciones verificables.
+3. Evidencias, notas y contexto ambiental procedentes de WorldData.
+4. Integración con Garudex sin alterar su identidad de sistema.
+5. Pruebas de persistencia, filtros y datos incompletos.
+
+**Criterio de salida:** el jugador puede consultar qué descubrió, dónde y cómo lo sabe.
+
+### Fase D — Expediciones
+1. Preparación y objetivo.
+2. Requisitos de equipo/herramientas derivados de datos existentes.
+3. Estado de viaje y cierre seguro.
+4. Resumen de resultados y registro de hallazgos.
+5. Integración gradual con rutas, clima, inventario y misiones.
+
+**Criterio de salida:** una expedición puede iniciarse, interrumpirse, guardarse, reanudarse y cerrarse sin duplicar resultados ni perder objetos.
+
+### Fase E — Progresión y mundo reactivo
+1. Mapear permisos/licencias y progresión ya existentes.
+2. Definir dominios de práctica con efectos concretos.
+3. Habilitar objetivos de misión basados en descubrimientos.
+4. Conectar NPC, comercios y edificios con conocimiento real.
+5. Balancear recompensas y desbloqueos usando datos y pruebas.
+
+**Criterio de salida:** cada desbloqueo tiene una causa comprensible, una consecuencia jugable y persistencia comprobada.
+
+## Reglas de implementación y calidad
+
+- No cambiar tablas, RPC, políticas ni datos de Supabase sin aprobación explícita.
+- No inventar biomas, criaturas, objetos, recetas, misiones, herramientas ni nombres canónicos.
+- No añadir XP genérica ni números de balance sin pruebas y decisión de diseño.
+- No crear UI antes de que exista el contrato de dominio que la alimenta.
+- No volver a implementar sistemas que ya existen; extenderlos desde su dueño real.
+- Cada fase debe incluir contratos automatizados, compatibilidad de saves y revisión de coste de runtime.
+- CI correcta demuestra compilación/contratos, no sustituye pruebas visuales ni una sesión real de gameplay.
+- La prioridad inmediata es la Fase A; no iniciar contenido masivo hasta que la semántica de descubrimiento sea fiable.
