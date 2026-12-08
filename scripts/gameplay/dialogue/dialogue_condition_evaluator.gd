@@ -104,8 +104,39 @@ func evaluar_condicion(condicion: Dictionary) -> bool:
 				if identificador.to_lower() == campo.to_lower() or nombre.to_lower() == campo.to_lower():
 					return true
 			return false
+		"descubrimiento":
+			return _cumple_requisito_descubrimiento(campo, valor_texto, operador)
 		_:
 			return false
+
+
+## Las variantes de diálogo pueden depender de hechos que el jugador descubrió.
+## campo acepta biomas/ecosistemas/habitats/criaturas; valor es el ID canónico.
+## operador: ==/descubierto, !=/no_descubierto o estudiado (solo criaturas).
+func _cumple_requisito_descubrimiento(categoria: String, identidad: String, operador: String) -> bool:
+	var nivel := categoria.strip_edges().to_lower()
+	var id := identidad.strip_edges()
+	if nivel in ["bioma", "biomas"]:
+		nivel = "biomas"
+	elif nivel in ["ecosistema", "ecosistemas"]:
+		nivel = "ecosistemas"
+	elif nivel in ["habitat", "habitats", "hábitat", "hábitats"]:
+		nivel = "habitats"
+	elif nivel in ["criatura", "criaturas"]:
+		nivel = "criaturas"
+	else:
+		return false
+	if id.is_empty() or not is_instance_valid(GameState):
+		return false
+	var modo := operador.strip_edges().to_lower()
+	if modo == "estudiado":
+		return nivel == "criaturas" and GameState.esta_criatura_estudiada(id)
+	var descubierto := GameState.tiene_descubrimiento_mundo(nivel, id)
+	if modo in ["!=", "no_descubierto"]:
+		return not descubierto
+	if modo in ["==", "descubierto", ""]:
+		return descubierto
+	return false
 
 
 func cumple_requisito_social(requisito: Dictionary, relacion: Dictionary) -> bool:
