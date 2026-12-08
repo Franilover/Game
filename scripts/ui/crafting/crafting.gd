@@ -43,10 +43,11 @@ func configurar(inventario: Node, world_items: GarliaWorldItems = null, estacion
 	if modo_yunque:
 		_mineral_yunque.clear()
 		_anvil_drop_slot.call("establecer_mineral", {})
-	if is_instance_valid(_inventory) and _inventory != inventario and _inventory.has_signal("inventory_changed"):
+	if is_instance_valid(_inventory) and _inventory != inventario:
 		var conexion_anterior := Callable(self, "_al_inventario_cambiado")
-		if _inventory.is_connected("inventory_changed", conexion_anterior):
-			_inventory.disconnect("inventory_changed", conexion_anterior)
+		for senal_anterior in ["inventory_changed", "inventario_cambio"]:
+			if _inventory.has_signal(senal_anterior) and _inventory.is_connected(senal_anterior, conexion_anterior):
+				_inventory.disconnect(senal_anterior, conexion_anterior)
 	_inventory = inventario
 	if is_instance_valid(_inventory):
 		var conexion_inventario := Callable(self, "_al_inventario_cambiado")
@@ -63,10 +64,6 @@ func configurar(inventario: Node, world_items: GarliaWorldItems = null, estacion
 		if not _world_items.recetas_cargadas.is_connected(_al_recetas_cargadas):
 			_world_items.recetas_cargadas.connect(_al_recetas_cargadas)
 		_recetas = _world_items.obtener_recetas()
-		# La mochila debe aparecer al abrir la forja aunque el catálogo de
-		# recetas todavía esté cargando desde Supabase.
-		if modo_yunque:
-			call_deferred("_inicializar_vista_yunque")
 		if _world_items.recetas_disponibles:
 			call_deferred("_renderizar_recetas")
 	elif is_instance_valid(_estado):
