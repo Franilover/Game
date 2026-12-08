@@ -188,6 +188,11 @@ func _run() -> void:
 		"ingredientes": [{"item_id": "harina", "cantidad": 2}],
 		"resultado": {"item_id": "pan", "cantidad": 3}
 	}
+	var diagnostico_sin_harina := economia_edificios.diagnosticar_receta_en_existencias_edificio("panaderia", receta_pan)
+	if bool(diagnostico_sin_harina.get("valida", true)) or str(diagnostico_sin_harina.get("motivo", "")) != "insumos_insuficientes":
+		errores.append("La producción no identificó la falta de ingredientes sin alterar existencias.")
+	if int(economia_edificios.obtener_existencias_edificio("panaderia").get("harina", 0)) != 2:
+		errores.append("El diagnóstico de insumos insuficientes alteró las existencias.")
 	if not economia_edificios.ejecutar_receta_en_existencias_edificio("panaderia", receta_pan):
 		errores.append("La producción de pan no actualizó las existencias de la panadería.")
 	if int(economia_edificios.obtener_existencias_edificio("panaderia").get("pan", 0)) != 3:
