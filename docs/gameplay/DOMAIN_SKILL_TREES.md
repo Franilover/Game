@@ -169,3 +169,16 @@ Se añadió `DomainSkillTreeStateService` y su fachada en `GameState`:
 El servicio no concede efectos: las futuras capacidades seguirán ejecutándose desde sus sistemas propietarios. Tampoco incluye nodos de ejemplo en runtime ni realiza llamadas a Supabase. Las definiciones deben proceder del catálogo aprobado.
 
 - El contrato de pruebas verifica fuentes ausentes, fuentes con tipo incorrecto y una fuente válida.
+
+
+## Quinta capa técnica: entrada de catálogo desde WorldData
+
+Se preparó la lectura opcional de `habilidades_dominios_game` desde el snapshot de mundo:
+
+- `WorldDataService.obtener_habilidades_dominios_game()` devuelve copias defensivas de las definiciones.
+- Se ignoran registros sin `id`, sin `dominio_id` y IDs duplicados, manteniendo el orden original de los registros válidos.
+- El validador del snapshot reconoce el nuevo campo como catálogo opcional y exige que sea un array cuando está presente.
+- `GameState.obtener_catalogo_habilidades_dominios()` y `evaluar_arbol_habilidades()` usan esa fuente cuando el llamador no proporciona nodos.
+- Si el snapshot todavía no contiene el campo, el catálogo queda vacío y no se habilita ningún aprendizaje. No hay nodos de respaldo locales.
+
+Esto deja preparado el transporte sin crear tablas, filas, migraciones ni cambios canónicos en Supabase. Para activar contenido real, el catálogo debe incorporarse al snapshot desde la fuente aprobada.
