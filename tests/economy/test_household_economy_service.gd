@@ -5,6 +5,7 @@ const Households = preload("res://scripts/core/household_economy_service.gd")
 const Ledger = preload("res://scripts/core/torres_economy_ledger.gd")
 const StockTransfers = preload("res://scripts/core/building_stock_transfer_service.gd")
 const Payroll = preload("res://scripts/core/household_payroll_service.gd")
+const NPCSchedule = preload("res://scripts/world/npc/npc_schedule_system.gd")
 
 
 func _ready() -> void:
@@ -163,8 +164,8 @@ func _ready() -> void:
 	var caja_forja: Dictionary = pagadores.get("negocio:forja", {})
 	if not bool(nomina.get("ok", false)) or int(cuenta_nomina.get("saldo", -1)) != 24:
 		errores.append("La nómina debe crear la cuenta del trabajador y acreditar el salario")
-	if int(caja_forja.get("saldo", 0)) != -24:
-		errores.append("La nómina debe reflejar la deuda equivalente en la caja empleadora")
+	if int(caja_forja.get("saldo", 0)) != 0 or int(caja_forja.get("deuda_nomina", 0)) != 24:
+		errores.append("La nómina no debe dejar caja negativa; la deuda debe ser positiva y separada")
 	var nomina_repetida := Payroll.pagar_salario_diario(
 		flags_nomina, "npc-bruna", "negocio", "forja", 24,
 		"Torres", "1:primavera:1", "nomina:npc-bruna:1:primavera:1"
@@ -173,7 +174,7 @@ func _ready() -> void:
 	economia_pagadores = flags_nomina.get("economia_pagadores_v1", {})
 	pagadores = economia_pagadores.get("pagadores", {})
 	caja_forja = pagadores.get("negocio:forja", {})
-	if not bool(nomina_repetida.get("duplicado", false)) or int(cuenta_nomina.get("saldo", -1)) != 24 or int(caja_forja.get("saldo", 0)) != -24:
+	if not bool(nomina_repetida.get("duplicado", false)) or int(cuenta_nomina.get("saldo", -1)) != 24 or int(caja_forja.get("saldo", 0)) != 0 or int(caja_forja.get("deuda_nomina", 0)) != 24:
 		errores.append("Una nómina repetida no debe duplicar salario ni deuda")
 	# Bono diario de Ivo: se acredita aparte del salario y no se duplica por tick.
 	var flags_bono: Dictionary = {}
@@ -198,6 +199,27 @@ func _ready() -> void:
 	cuenta_bono = Households.obtener_cuenta(flags_bono, "npc-ivo")
 	if not bool(bono_dia_siguiente.get("ok", false)) or int(cuenta_bono.get("saldo", -1)) != 50:
 		errores.append("El bono debe volver a acreditarse al comenzar un nuevo día")
+
+	# Partidas antiguas: convertir el saldo negativo heredado en deuda positiva.
+	var flags_legacy: Dictionary = {"economia_pagadores_v1": {"pagadores": {
+		"negocio:panaderia": {"saldo": -44, "nomina_acumulada": 44}
+	}}}
+	var nomina_legacy := Payroll.pagar_salario_diario(
+		flags_legacy, "npc-elian", "negocio", "panaderia", 22,
+		"Torres", "1:primavera:2", "nomina:npc-elian:1:primavera:2"
+	)
+	var economia_legacy: Dictionary = flags_legacy.get("economia_pagadores_v1", {})
+	var pagadores_legacy: Dictionary = economia_legacy.get("pagadores", {})
+	var caja_legacy: Dictionary = pagadores_legacy.get("negocio:panaderia", {})
+	if not bool(nomina_legacy.get("ok", false)) or int(caja_legacy.get("saldo", -1)) != 0 or int(caja_legacy.get("deuda_nomina", 0)) != 66:
+		errores.append("Un saldo negativo antiguo debe migrar a deuda positiva sin volver a negativizar caja")
+
+	# La rutina de Elian usa "hornear", mientras la receta usa "hornear_pan".
+	var receta_pan := {"propiedades": {"actividad_clave": "hornear_pan"}}
+	if not NPCSchedule.es_actividad_horneado_pan("panaderia", "hornear", receta_pan):
+		errores.append("La rutina canónica hornear debe activar la entrega mayorista de pan")
+	if NPCSchedule.es_actividad_horneado_pan("forja", "hornear", receta_pan):
+		errores.append("Una rutina de forja no debe activar la entrega de pan")
 
 	var nomina_invalida := Payroll.pagar_salario_diario(
 		flags_nomina, "npc-bruna", "negocio", "forja", 0,
