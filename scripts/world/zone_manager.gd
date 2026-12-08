@@ -381,7 +381,7 @@ func iniciar_expedicion(id_expedicion: String = "primera_expedicion") -> bool:
 	if estado_expedicion.is_empty():
 		estado_expedicion = {
 			"id": id_expedicion,
-			"objetivo_id": "",
+			"objetivo_id": str(flags.get("expedicion_objetivo_preparado", "")).strip_edges(),
 			"hitos_registrados": [],
 			"fecha_inicio_unix": int(Time.get_unix_time_from_system()),
 			"cantidad_reanudaciones": 0
@@ -404,6 +404,7 @@ func iniciar_expedicion(id_expedicion: String = "primera_expedicion") -> bool:
 		flags.erase("expedicion_estado")
 		_salida_reino_pendiente = false
 		return false
+	flags.erase("expedicion_objetivo_preparado")
 
 	# Es el mismo punto de entrada que Main utiliza al salir de un reino.
 	# Colocarlo aquí permite que el guardado inmediato capture coordenadas válidas.
@@ -488,6 +489,21 @@ func obtener_estado_expedicion() -> Dictionary:
 
 ## El objetivo es una referencia estable definida por el sistema de expedición;
 ## aquí no se inventa ni se persiste una definición de misión.
+## Guarda la misión de exploración elegida antes de salir de Torres/Froslia.
+## El objetivo se copia al ciclo nuevo al entrar al Bosque; una expedición pausada
+## conserva su objetivo anterior al reanudarse.
+func preparar_objetivo_expedicion(objetivo_id: String) -> bool:
+	var identidad := objetivo_id.strip_edges()
+	if identidad.is_empty() or tipo_actual not in [TIPO_REINO_TORRES, "reino:froslia"]:
+		return false
+	var estado_previo := obtener_estado_expedicion()
+	if str(estado_previo.get("estado_ciclo", "")) == "pausada":
+		return false
+	GameState.world_state.flags["expedicion_objetivo_preparado"] = identidad
+	_guardar_partida_si_disponible()
+	return true
+
+
 func establecer_objetivo_expedicion(objetivo_id: String) -> bool:
 	var identidad := objetivo_id.strip_edges()
 	if identidad.is_empty() or tipo_actual != TIPO_EXPEDICION_BOSQUE or not esta_en_expedicion():
