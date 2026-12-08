@@ -376,16 +376,25 @@ func iniciar_expedicion(id_expedicion: String = "primera_expedicion") -> bool:
 
 	var origen_tipo := tipo_actual
 	var posicion_retorno := _obtener_posicion_retorno_segura(jugador)
-	flags["expedicion_estado"] = {
-		"id": id_expedicion,
-		"activa": true,
-		"origen_tipo": origen_tipo,
-		"origen_posicion": {
-			"x": posicion_retorno.x,
-			"y": posicion_retorno.y
-		},
-		"retorno_pendiente": false
-	}
+	var continuar_viaje := estado_previo is Dictionary and str((estado_previo as Dictionary).get("id", "")) == id_expedicion and str((estado_previo as Dictionary).get("estado_ciclo", "")) == "pausada"
+	var estado_expedicion: Dictionary = (estado_previo as Dictionary).duplicate(true) if continuar_viaje else {}
+	if estado_expedicion.is_empty():
+		estado_expedicion = {
+			"id": id_expedicion,
+			"objetivo_id": "",
+			"hitos_registrados": [],
+			"fecha_inicio_unix": int(Time.get_unix_time_from_system()),
+			"cantidad_reanudaciones": 0
+		}
+	estado_expedicion["activa"] = true
+	estado_expedicion["estado_ciclo"] = "en_curso"
+	estado_expedicion["origen_tipo"] = origen_tipo
+	estado_expedicion["origen_posicion"] = {"x": posicion_retorno.x, "y": posicion_retorno.y}
+	estado_expedicion["retorno_pendiente"] = false
+	estado_expedicion["ultima_actualizacion_unix"] = int(Time.get_unix_time_from_system())
+	if continuar_viaje:
+		estado_expedicion["cantidad_reanudaciones"] = int(estado_expedicion.get("cantidad_reanudaciones", 0)) + 1
+	flags["expedicion_estado"] = estado_expedicion
 	if origen_tipo == TIPO_REINO_TORRES:
 		GameState.marcar_reino_torres_visitado()
 	_salida_reino_pendiente = true
@@ -431,6 +440,9 @@ func salir_expedicion() -> bool:
 
 	estado["activa"] = false
 	estado["retorno_pendiente"] = true
+	estado["estado_ciclo"] = "completada" if _primera_expedicion_finalizada() else "pausada"
+	estado["ultima_actualizacion_unix"] = int(Time.get_unix_time_from_system())
+	estado["resumen_final"] = obtener_resumen_expedicion()
 	flags["expedicion_estado"] = estado
 	await _cambiar_zona(escena_origen, origen_tipo)
 	if tipo_actual != origen_tipo:
@@ -470,6 +482,72 @@ func obtener_estado_expedicion() -> Dictionary:
 	if estado_variant is Dictionary:
 		return (estado_variant as Dictionary).duplicate(true)
 	return {}
+
+
+## El objetivo es una referencia estable definida por el sistema de expedición;
+## aquí no se inventa ni se persiste una definición de misión.
+func establecer_objetivo_expedicion(objetivo_id: String) -> bool:
+	var identidad := objetivo_id.strip_edges()
+	if identidad.is_empty() or not esta_en_expedicion():
+		return false
+	var estado := obtener_estado_expedicion()
+	if str(estado.get("objetivo_id", "")) == identidad:
+		return false
+	estado["objetivo_id"] = identidad
+	estado["ultima_actualizacion_unix"] = int(Time.get_unix_time_from_system())
+	GameState.world_state.flags["expedicion_estado"] = estado
+	_guardar_partida_si_disponible()
+	return true
+
+
+## Registra hitos de gameplay sin duplicarlos. detalle admite datos de evidencia,
+## nunca definiciones canónicas ni texto de catálogo.
+func registrar_hito_expedicion(hito_id: String, detalle: Dictionary = {}) -> bool:
+	var identidad := hito_id.strip_edges()
+	if identidad.is_empty() or not esta_en_expedicion():
+		return false
+	var estado := obtener_estado_expedicion()
+	var hitos_variant: Variant = estado.get("hitos_registrados", [])
+	var hitos: Array = hitos_variant.duplicate(true) if hitos_variant is Array else []
+	for hito_variant in hitos:
+		if hito_variant is Dictionary and str((hito_variant as Dictionary).get("id", "")) == identidad:
+			return false
+	hitos.append({
+		"id": identidad,
+		"detalle": detalle.duplicate(true),
+		"registrado_en": Time.get_datetime_string_from_system(true)
+	})
+	estado["hitos_registrados"] = hitos
+	estado["ultima_actualizacion_unix"] = int(Time.get_unix_time_from_system())
+	GameState.world_state.flags["expedicion_estado"] = estado
+	_guardar_partida_si_disponible()
+	return true
+
+
+## Resumen unificado: ruta, hitos, coleccionables y diario de campo.
+func obtener_resumen_expedicion() -> Dictionary:
+	var estado := obtener_estado_expedicion()
+	var tipo_zona := TIPO_EXPEDICION_BOSQUE
+	var hallazgos: Array[Dictionary] = []
+	if is_instance_valid(GameState) and GameState.has_method("obtener_hallazgos_zona"):
+		hallazgos = GameState.obtener_hallazgos_zona(tipo_zona)
+	var ruta_variant: Variant = GameState.world_state.flags.get("expedicion_ruta", {})
+	var coleccionables_variant: Variant = GameState.world_state.flags.get("expedicion_coleccionables", {})
+	var ruta: Dictionary = (ruta_variant as Dictionary).duplicate(true) if ruta_variant is Dictionary else {}
+	var coleccionables: Dictionary = (coleccionables_variant as Dictionary).duplicate(true) if coleccionables_variant is Dictionary else {}
+	var hitos_variant: Variant = estado.get("hitos_registrados", [])
+	var hitos: Array = hitos_variant.duplicate(true) if hitos_variant is Array else []
+	return {
+		"id": str(estado.get("id", "")),
+		"objetivo_id": str(estado.get("objetivo_id", "")),
+		"estado_ciclo": str(estado.get("estado_ciclo", "")),
+		"fecha_inicio_unix": int(estado.get("fecha_inicio_unix", 0)),
+		"cantidad_reanudaciones": int(estado.get("cantidad_reanudaciones", 0)),
+		"hitos": hitos,
+		"ruta": ruta,
+		"coleccionables": coleccionables,
+		"hallazgos": hallazgos
+	}
 
 
 func esta_en_expedicion() -> bool:
