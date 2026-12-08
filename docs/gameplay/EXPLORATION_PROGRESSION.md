@@ -251,6 +251,8 @@ Esta sección registra el estado observado en la rama de trabajo; distingue sist
 - Las reacciones de NPC/regiones a hallazgos no forman aún un sistema común y no deben resolverse con diálogos genéricos o recompensas automáticas.
 
 **Dirección recomendada para habilidades**
+
+La propuesta detallada de dominios, evidencias y contrato de nodo está en [DOMAIN_SKILL_TREES.md](DOMAIN_SKILL_TREES.md). Es un documento de diseño, no canon ni autorización para modificar Supabase.
 - Usar ramas de dominio, no niveles globales: exploración/cartografía, estudio naturalista/Oris, oficio y herramientas, combate/defensa y relaciones/comercio.
 - Cada nodo debe desbloquear una capacidad comprobable: una técnica, permiso, método de estudio, plano ya existente o acceso a una actividad. Evitar nodos que solo sumen porcentajes sin cambiar decisiones del jugador.
 - La práctica se registra como evidencia de acciones reales; no como una barra de XP universal.
