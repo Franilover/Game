@@ -40,6 +40,19 @@ func _ready() -> void:
 		errores.append("Las existencias deben reiniciarse con la fecha completa del calendario.")
 	if CommerceService.clave_dia_mundo({}) != "sin_reloj":
 		errores.append("Los reinos sin reloj deben usar una clave estable y segura.")
+	for demanda in range(-6, 11):
+		for stock in range(-10, 16):
+			var compra_extrema := CommerceService.calcular_precio_compra(100, stock, 5, demanda)
+			var venta_extrema := CommerceService.calcular_precio_venta(100, stock, 5, demanda)
+			if compra_extrema < 65 or compra_extrema > 180:
+				errores.append("El precio de compra salió del rango incluso con valores extremos.")
+				break
+			if venta_extrema < 25 or venta_extrema > 75:
+				errores.append("El precio de venta salió del rango incluso con valores extremos.")
+				break
+			if venta_extrema >= compra_extrema:
+				errores.append("El diferencial comercial debe impedir arbitraje inmediato.")
+				break
 	if not errores.is_empty():
 		for error in errores:
 			push_error("CommerceService: FAIL: " + error)
