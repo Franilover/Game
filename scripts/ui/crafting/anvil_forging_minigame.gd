@@ -328,7 +328,12 @@ func _registrar_pasada() -> void:
 		_puntos += 1
 	if _temperatura < 42.0 or _temperatura > 96.0:
 		_puntos = maxi(0, _puntos - 1)
-	_pieza_view.aplicar_golpe(zona, fuerza, _recorrido)
+	var recorrido_pieza := PackedVector2Array()
+	for punto in _recorrido:
+		var punto_canvas: Vector2 = _zona_interaccion.get_global_transform_with_canvas() * punto
+		var punto_pieza: Vector2 = _pieza_view.get_global_transform_with_canvas().affine_inverse() * punto_canvas
+		recorrido_pieza.append(punto_pieza)
+	_pieza_view.aplicar_golpe(zona, fuerza, recorrido_pieza)
 	_animar_martillo()
 	_temperatura = maxf(0.0, _temperatura - 8.0)
 	_paso += 1
