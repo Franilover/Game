@@ -82,3 +82,23 @@ Una pantalla sobria con una rama por dominio, nodos conectados y tres estados cl
 - No crear un árbol de combate que contradiga licencias, Eterium o armas existentes.
 - No agregar nodos, requisitos, recompensas o balances arbitrarios al catálogo.
 - No introducir cambios de Supabase antes de la aprobación explícita.
+## Auditoría de fuentes de evidencia ya disponibles
+
+| Dominio candidato | Fuente existente comprobada | Estado |
+|---|---|---|
+| Exploración/cartografía | `GameState.registrar_descubrimiento_mundo`, `registrar_avistamiento_criatura`, `registrar_estudio_criatura`; `ZoneManager.registrar_hito_expedicion` | Parcialmente utilizable |
+| Investigación naturalista/Oris | Avistamiento y estudio en `DiscoveryState`; condiciones de diálogo pueden comprobar criatura estudiada | Parcial; no existe todavía un registro general de experimentos Oris |
+| Relaciones/comercio | `RelationshipSystem.relacion_cambiada`, `recuerdo_registrado`, recuerdos de diálogo y gestor de economía | Hay hechos, falta definir qué significa dominio sin premiar repetición |
+| Oficios/herramientas | Recetas canónicas, producción de NPC y stock de edificios | No se ha validado aún un evento unificado de práctica del jugador |
+| Combate/defensa | Sistema de combate y Dones tienen sus propios efectos | No se ha validado aún un evento unificado de técnica dominada por el jugador |
+
+**Decisión de implementación:** no crear aún un servicio que otorgue progreso a partir de estos eventos. Primero hay que identificar los puntos de confirmación de acciones exitosas del jugador (no intentos, animaciones ni acciones de NPC) en oficios y combate. Para exploración, usar los hechos ya registrados y evitar volver a contar un mismo descubrimiento como progreso infinito.
+
+## Infraestructura narrativa añadida
+
+El evaluador de variantes de diálogo acepta ahora una condición declarativa:
+- `{"tipo":"descubrimiento","campo":"bioma","valor":"<id>"}` exige que el bioma esté descubierto.
+- `{"tipo":"descubrimiento","campo":"criatura","valor":"<id>","operador":"estudiado"}` exige estudio real previo.
+- `operador: "no_descubierto"` permite rumores o variantes que solo aparecen antes del hallazgo.
+
+Esto es infraestructura de condiciones; no añade variantes, textos ni hechos canónicos por sí sola.
