@@ -199,6 +199,13 @@ Esta sección registra el estado observado en la rama de trabajo; distingue sist
 - Contrato de ejemplo: `{"tipo":"descubrimiento","campo":"criatura","valor":"<id>","operador":"estudiado"}`.
 - Prueba de regresión añadida a `test_dialogue_condition_evaluator`.
 
+**Condiciones narrativas por conocimiento individual**
+- El evaluador también consulta el registro de conocimiento del NPC concreto que habla, no un conjunto global.
+- `{"tipo":"conocimiento_npc","campo":"luces_cantera"}` exige que ese NPC conozca el dato.
+- `{"tipo":"conocimiento_npc","campo":"luces_cantera","operador":"verificacion","valor":"rumor_no_verificado"}` distingue un testimonio no confirmado de un hecho confirmado.
+- `operador: "no_conoce"` permite que un personaje pregunte por algo que todavía no le han contado.
+- Las transmisiones ya existentes entre habitantes siguen siendo la fuente del conocimiento; esta condición sólo permite que el diálogo reaccione a él.
+
 **Implementación iniciada**
 - DiscoveryState registra procedencia espacial y origen de los hallazgos en diario_campo.
 - El terreno registra biomas, ecosistemas y hábitats; una especie requiere avistamiento real.
