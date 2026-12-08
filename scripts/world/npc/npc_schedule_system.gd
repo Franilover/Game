@@ -405,6 +405,19 @@ static func interior_objetivo_activo(interior_activo: bool, interior_actual: Str
 	return interior_activo and interior_actual.strip_edges().to_lower() == edificio_id.strip_edges().to_lower()
 
 
+## Una reserva en uso exige que el NPC siga físicamente en el puesto.
+## Durante el trayecto basta con conservar una ruta activa hacia ese destino.
+static func reserva_puesto_sigue_ocupada(
+	distancia_al_puesto: float,
+	distancia_llegada: float,
+	puesto_en_uso: bool,
+	ruta_activa: bool
+) -> bool:
+	if distancia_al_puesto <= maxf(distancia_llegada, 0.0):
+		return true
+	return not puesto_en_uso and ruta_activa
+
+
 static func reserva_puesto_interior_vigente(npc: Creature) -> bool:
 	if not is_instance_valid(npc) or npc.is_queued_for_deletion() or not npc.is_alive:
 		return false
@@ -413,10 +426,13 @@ static func reserva_puesto_interior_vigente(npc: Creature) -> bool:
 	var reserva: Variant = npc.get_meta("rutina_puesto_interior_reservado", null)
 	if not reserva is Vector2:
 		return false
-	if npc.global_position.distance_to(reserva as Vector2) <= DISTANCIA_LLEGADA:
-		return true
 	var movimiento := npc.get_node_or_null("CreatureMovement") as CreatureMovement
-	return is_instance_valid(movimiento) and movimiento.rutina_en_ejecucion()
+	return reserva_puesto_sigue_ocupada(
+		npc.global_position.distance_to(reserva as Vector2),
+		DISTANCIA_LLEGADA,
+		bool(npc.get_meta("rutina_puesto_interior_en_uso", false)),
+		is_instance_valid(movimiento) and movimiento.rutina_en_ejecucion()
+	)
 
 
 func _obtener_npcs_torres() -> Array:
