@@ -61,7 +61,12 @@ func _ready() -> void:
 	_boton_craftear.text = "Fabricar"
 	_boton_craftear.pressed.connect(_craftear_seleccionado)
 	_panel_detalle.visible = false
+	clip_contents = true
+	_contenido.clip_contents = true
+	_lista_scroll.clip_contents = true
 	_contenido.resized.connect(_programar_ajuste_columnas_recetas)
+	_lista.resized.connect(_programar_ajuste_columnas_recetas)
+	_lista_scroll.resized.connect(_programar_ajuste_columnas_recetas)
 	_programar_ajuste_columnas_recetas()
 	# Las recetas se cargan y cachean desde GarliaWorldItems.
 
