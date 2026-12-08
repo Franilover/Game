@@ -1,0 +1,111 @@
+# Propuesta de catálogo — habilidades por dominios
+
+**Estado:** borrador para revisión del usuario.  
+**Autoridad:** no es canon; no crear filas ni migraciones en Supabase hasta aprobación explícita.  
+**Objetivo:** convertir acciones ya realizadas por el jugador en conocimiento y capacidades concretas, sin XP global ni niveles arbitrarios.
+
+## Reglas que gobiernan el catálogo
+
+1. Una habilidad debe cambiar una posibilidad real del juego. Una descripción bonita o un porcentaje sin consumidor no cuenta como efecto.
+2. La evidencia procede de acciones confirmadas del jugador. No cuentan intentos, acciones de NPC/IA, distribución potencial de criaturas ni repeticiones infinitas de una misma acción.
+3. Los descubrimientos y la práctica son evidencias; no son puntos que se gasten.
+4. Aprender puede requerir una fuente del mundo (libro, instructor, edificio, estación o hallazgo). La fuente debe existir y validarse en runtime.
+5. Las licencias siguen siendo autoridad del sistema de licencias; los Dones siguen siendo autoridad de DonesSystemService; recetas e inventario siguen siendo autoridad de sus sistemas.
+6. No se bloquea la historia principal ni se exige completar todas las ramas.
+7. Los IDs de este documento son identificadores de propuesta, no IDs canónicos publicados.
+
+## Dominios propuestos
+
+| Dominio | Propósito | Evidencia disponible | Estado |
+|---|---|---|---|
+| Exploración y cartografía | Comprender regiones, orientarse y preparar recorridos | Biomas, ecosistemas, hábitats, tiles y hitos de expedición | Fuente disponible; efectos por integrar |
+| Investigación naturalista y Oris | Observar, estudiar y documentar vida y fenómenos | Avistamientos, estudios y diario de campo | Fuente disponible para criaturas; Oris aún requiere evidencia propia |
+| Oficios y herramientas | Dominar procesos de fabricación y transformación | Recetas, productos y categorías fabricadas con éxito | Fuente disponible |
+| Combate y defensa | Desarrollar criterio y técnicas de combate | Impactos efectivos y armas usadas por el jugador | Fuente parcial; no equivale a dominio técnico |
+| Relaciones y comercio | Negociar, conocer redes y gestionar acuerdos | Transacciones y hechos sociales existentes | Reservado: falta una fuente de evidencia exclusiva del jugador |
+
+## Nodos candidatos
+
+### Exploración y cartografía
+
+| ID de propuesta | Habilidad | Requisitos candidatos | Fuente de aprendizaje | Efecto jugable propuesto | Estado técnico |
+|---|---|---|---|---|---|
+| `exploracion.lectura_del_terreno` | Lectura del terreno | Descubrir 2 hábitats distintos | Diario de campo o Centro de Expediciones | El mapa puede distinguir hábitats ya documentados de terreno solo recorrido; no revela zonas desconocidas | Efecto nuevo; requiere capa visual de mapa |
+| `exploracion.rutas_seguras` | Rutas seguras | Registrar 2 hitos distintos de una expedición y regresar | Centro de Expediciones | Permite guardar y consultar rutas completadas como rutas conocidas, sin teletransporte | Efecto nuevo; requiere historial de expediciones completadas |
+
+### Investigación naturalista y Oris
+
+| ID de propuesta | Habilidad | Requisitos candidatos | Fuente de aprendizaje | Efecto jugable propuesto | Estado técnico |
+|---|---|---|---|---|---|
+| `investigacion.observacion_sistematica` | Observación sistemática | Avistar 3 criaturas distintas | Archivo, libro de ciencias o investigador habilitado | Habilita una ficha de observación estructurada para registrar rasgos vistos; no marca una criatura como estudiada automáticamente | Efecto nuevo; requiere acción y persistencia de observación |
+| `investigacion.estudio_comparado` | Estudio comparado | Estudiar 2 criaturas distintas | Archivo o estación de investigación existente | Permite comparar en el diario únicamente rasgos realmente registrados en ambas fichas | Efecto nuevo; requiere datos comparables y UI |
+
+**Límite Oris:** no se propone todavía una habilidad que otorgue comprensión de fenómenos TASI/IUM por acumular estudios de criaturas. Se necesita una fuente de evidencia específica de experimentos, instrumentos y resultados Oris antes de diseñar esa rama.
+
+### Oficios y herramientas
+
+| ID de propuesta | Habilidad | Requisitos candidatos | Fuente de aprendizaje | Efecto jugable propuesto | Estado técnico |
+|---|---|---|---|---|---|
+| `oficios.tecnica_de_recetas` | Técnica de recetas | Fabricar con éxito 2 recetas distintas de una misma categoría | Taller o libro de oficio que exista en el mundo | Desbloquea una receta concreta que el catálogo canónico marque como dependiente de esta habilidad | Compatible con el efecto técnico `desbloquear_receta`; requiere que la receta y el nodo sean aprobados y vinculados |
+| `oficios.procesamiento_especializado` | Procesamiento especializado | Fabricar 3 productos distintos y practicar 2 recetas de transformación | Herbolario o estación correspondiente | Habilita una operación de procesamiento concreta ya existente, no una bonificación genérica de rendimiento | Efecto por definir tras auditar las operaciones reales de cada estación |
+
+No se debe publicar un nodo de receta sin una receta real con `propiedades.requiere_habilidad = true`, su ID canónico y un consumidor que respete el desbloqueo.
+
+### Combate y defensa
+
+| ID de propuesta | Habilidad | Requisitos candidatos | Fuente de aprendizaje | Efecto jugable propuesto | Estado técnico |
+|---|---|---|---|---|---|
+| `combate.lectura_de_amenazas` | Lectura de amenazas | Enfrentar criaturas distintas y sobrevivir a encuentros registrados | Instructor de guardia o manual existente | Muestra información de amenaza que el jugador haya observado; no revela estadísticas ocultas ni debilidades sin evidencia | Efecto nuevo; requiere registro de encuentros y UI |
+| `combate.tecnica_de_arma` | Técnica de arma | Usar eficazmente un tipo de arma en encuentros distintos | Instructor autorizado | Habilita una técnica concreta del arma; nunca concede la licencia para portarla | Efecto nuevo; requiere definir técnica real y validar licencia por separado |
+
+**Límite de balance:** no se proponen daño adicional, velocidad de ataque, críticos, reducción de daño ni regeneración. Primero se deben definir técnicas visibles y medibles que no contradigan el combate ni el sistema de licencias.
+
+### Relaciones y comercio — reservado
+
+No se proponen nodos publicables todavía. La economía de NPC, salarios y transferencias no son evidencia de aprendizaje del jugador. Antes de diseñar esta rama debe existir un registro específico de acciones del jugador (negociaciones completadas, contratos aceptados/cumplidos, comercio gestionado), separado de las rutinas autónomas de aldeanos.
+
+## Reglas de aprendizaje y presentación
+
+- Estados: desconocido, bloqueado, disponible y aprendido.
+- Los nodos desconocidos no aparecen como contenido ya descubierto.
+- Los nodos bloqueados explican qué evidencia concreta falta.
+- Un nodo disponible solo puede aprenderse en su fuente declarada, salvo que se apruebe expresamente el aprendizaje autónomo.
+- La interfaz no muestra XP, niveles globales ni puntos sin uso.
+- Aprender un nodo es idempotente y queda guardado por partida.
+- Los efectos se aplican atómicamente con el aprendizaje. Si el efecto no está implementado, el nodo no se puede aprender.
+- Los requisitos se basan preferentemente en variedad y hechos únicos, no en repetir golpes o fabricar el mismo objeto muchas veces.
+
+## Qué ya existe en el código y qué falta
+
+| Pieza | Estado |
+|---|---|
+| Evidencias de exploración, avistamiento y estudio | Existe y se persiste en DiscoveryState |
+| Hitos de expedición | Existe, pero falta un historial general robusto de expediciones completadas |
+| Evidencias de fabricación confirmada | Existe; registra recetas, productos, categorías y fabricaciones |
+| Evidencias de combate efectivo | Existe; registra impactos y armas, pero no encuentros/maestría |
+| Evaluador de nodos, prerrequisitos y visibilidad | Existe |
+| Estado aprendido por partida | Existe |
+| Lectura de catálogo desde WorldData/Supabase snapshot | Existe; si el snapshot no trae registros, devuelve catálogo vacío |
+| Efecto de desbloquear receta | Existe como infraestructura; necesita nodo y receta canónicos vinculados |
+| Efectos de exploración, investigación y combate | No implementados |
+| Fuente de aprendizaje real desde instructores/libros/estaciones | Parcial; la validación de contexto existe, falta integrar interacciones reales |
+| Catálogo de nodos | No publicado; pendiente de aprobación |
+
+## Orden de trabajo recomendado
+
+1. Aprobar o corregir los dominios y los nodos candidatos.
+2. Auditar las fuentes del mundo que actuarán como libros, instructores y estaciones; no inventar ubicaciones.
+3. Cerrar un efecto real por dominio, con pruebas de que modifica el gameplay y persiste.
+4. Crear una migración SQL y registros de catálogo en Supabase solo tras aprobación.
+5. Confirmar que el snapshot entrega el catálogo a WorldData y que la pestaña muestra ramas y requisitos.
+6. Probar una partida nueva, una partida existente y un guardado/carga para verificar compatibilidad.
+
+## Decisiones que requieren aprobación
+
+- Los cinco dominios propuestos y el nombre definitivo de cada uno.
+- Los ocho nodos candidatos y sus requisitos.
+- Las fuentes de aprendizaje concretas.
+- Los efectos jugables, especialmente los que requieren nuevas mecánicas.
+- Qué rama se publica primero.
+
+Hasta esa aprobación, el runtime debe seguir mostrando que no hay habilidades publicadas. No se añadirán nodos ficticios de ejemplo ni datos canónicos locales para ocultar el catálogo vacío.
