@@ -134,6 +134,14 @@ static func construir_resumen(
 			"productos_fabricados": productos_fabricados.size(),
 			"categorias_practicadas": categorias_oficio.size()
 		},
+		"artes_tecnicas": {
+			"estado_fuente": "validada",
+			"evidencias": _prefijar("receta", recetas_practicadas) + _prefijar("producto", productos_fabricados) + _prefijar("categoria_oficio", categorias_oficio),
+			"fabricaciones_exitosas": int(oficios.get("fabricaciones_exitosas", 0)),
+			"recetas_practicadas": recetas_practicadas.size(),
+			"productos_fabricados": productos_fabricados.size(),
+			"categorias_practicadas": categorias_oficio.size()
+		},
 		"combate": {
 			"estado_fuente": "validada",
 			"evidencias": _prefijar("arma", armas_usadas),
@@ -141,7 +149,20 @@ static func construir_resumen(
 			"danio_efectivo_total": int(combate.get("danio_efectivo_total", 0)),
 			"armas_usadas": armas_usadas.size()
 		},
-		"relaciones_comercio": {"estado_fuente": "sin_fuente_validada", "evidencias": []}
+		"combate_defensa": {
+			"estado_fuente": "validada",
+			"evidencias": _prefijar("arma", armas_usadas),
+			"impactos_efectivos": int(combate.get("impactos_efectivos", 0)),
+			"danio_efectivo_total": int(combate.get("danio_efectivo_total", 0)),
+			"armas_usadas": armas_usadas.size()
+		},
+		"relaciones_comercio": {"estado_fuente": "sin_fuente_validada", "evidencias": []},
+		"influencia": {
+			"estado_fuente": "sin_fuente_validada",
+			"evidencias": [],
+			"conversaciones_significativas": 0,
+			"negociaciones_completadas": 0
+		}
 	}
 
 
