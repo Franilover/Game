@@ -56,7 +56,11 @@ func _construir_interfaz() -> void:
 	_botones_dominios = HBoxContainer.new()
 	_botones_dominios.add_theme_constant_override("separation", 4)
 	_botones_dominios.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	raiz.add_child(_botones_dominios)
+	var panel_dominios := PanelContainer.new()
+	panel_dominios.set_meta("ui_background_role", "floating")
+	panel_dominios.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	panel_dominios.add_child(_botones_dominios)
+	raiz.add_child(panel_dominios)
 
 	_mensaje = Label.new()
 	_mensaje.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -76,7 +80,13 @@ func _construir_interfaz() -> void:
 	scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	contenido.add_child(scroll)
+	var panel_lista := PanelContainer.new()
+	panel_lista.set_meta("ui_background_role", "floating")
+	panel_lista.custom_minimum_size = Vector2(205, 0)
+	panel_lista.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	panel_lista.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	panel_lista.add_child(scroll)
+	contenido.add_child(panel_lista)
 
 	_lista_nodos = VBoxContainer.new()
 	_lista_nodos.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -87,7 +97,12 @@ func _construir_interfaz() -> void:
 	detalle.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	detalle.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	detalle.add_theme_constant_override("separation", 5)
-	contenido.add_child(detalle)
+	var panel_detalle := PanelContainer.new()
+	panel_detalle.set_meta("ui_background_role", "floating")
+	panel_detalle.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	panel_detalle.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	panel_detalle.add_child(detalle)
+	contenido.add_child(panel_detalle)
 
 	_titulo = Label.new()
 	_titulo.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
