@@ -74,6 +74,8 @@ func _run() -> void:
 			break
 	if not ui._es_receta_exclusiva_estacion({"propiedades": {"estacion": "panaderia"}}):
 		errores.append("La forja permitió una receta de otra estación.")
+	if not ui._es_receta_exclusiva_estacion({"propiedades": {"estacion": "forja", "edificio_id": "panaderia"}}):
+		errores.append("Una receta con metadatos de estaciones contradictorios se mostró en la forja.")
 	ui._estacion_filtro = ""
 	await get_tree().process_frame
 	ui._receta_seleccionada = {

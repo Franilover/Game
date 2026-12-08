@@ -574,7 +574,12 @@ func _es_receta_exclusiva_estacion(receta: Dictionary) -> bool:
 	# Una estación explícita muestra sólo sus propias recetas. El menú
 	# general sigue ocultando recetas exclusivas de edificios.
 	if not _estacion_filtro.is_empty():
-		return estacion != _estacion_filtro and edificio_id != _estacion_filtro and actividad_clave != _estacion_filtro
+		# Si una receta declara varios anclajes, todos deben apuntar a esta
+		# estación. Un metadato contradictorio no debe filtrarse a otra UI.
+		for anclaje in [estacion, edificio_id, actividad_clave]:
+			if not anclaje.is_empty() and anclaje != _estacion_filtro:
+				return true
+		return false
 	return (
 		(not estacion.is_empty() and estacion != "mano")
 		or not edificio_id.is_empty()
