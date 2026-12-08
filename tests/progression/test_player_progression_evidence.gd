@@ -141,7 +141,7 @@ func _ready() -> void:
 		errores.append("El evaluador no respetó un nodo aprendido.")
 	if str(estados_por_id.get("cartografia_avanzada", {}).get("estado", "")) != "bloqueado":
 		errores.append("El evaluador no bloqueó un nodo con requisitos/prerrequisitos pendientes.")
-	if not (estados_por_id.get("cartografia_avanzada", {}).get("faltantes", []) as Array).has("prerrequisito:cartografia_inicial") == false:
+	if (estados_por_id.get("cartografia_avanzada", {}).get("faltantes", []) as Array).has("prerrequisito:cartografia_inicial"):
 		errores.append("El nodo avanzado marcó como faltante un prerrequisito ya aprendido.")
 	if str(estados_por_id.get("investigacion_oculta", {}).get("estado", "")) != "desconocido":
 		errores.append("El evaluador reveló un nodo marcado como oculto.")
