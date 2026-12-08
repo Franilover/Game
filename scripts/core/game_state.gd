@@ -17,6 +17,7 @@ const GUARDADO_RAPIDO_ESPERA_S: float = 1.0
 const RESTAURACION_VITAL_TIMEOUT_S: float = 5.0
 const PERF_FRAME_LOG_INTERVAL_USEC: int = 2_000_000
 const TORRES_ECONOMY_LEDGER = preload("res://scripts/core/torres_economy_ledger.gd")
+const HOUSEHOLD_ECONOMY = preload("res://scripts/core/household_economy_service.gd")
 const MAIN_SCENE_PATH: String = "res://scenes/world/main.tscn"
 
 var player_state := PlayerState.new()
@@ -1128,6 +1129,42 @@ func registrar_produccion_receta_economica(region: String, dia: String, evento_i
 
 func obtener_balance_economico(region: String, dia: String, item_id: String = "") -> Dictionary:
 	return TORRES_ECONOMY_LEDGER.obtener_balance(world_state.flags, region, dia, item_id)
+
+
+## Cuentas domésticas: el saldo inicial sólo se define explícitamente por el sistema
+## de población/administración; entrar a una tienda nunca crea dinero.
+func configurar_cuenta_hogar(hogar_id: String, saldo_inicial: int) -> Dictionary:
+	var resultado: Dictionary = HOUSEHOLD_ECONOMY.configurar_cuenta(world_state.flags, hogar_id, saldo_inicial)
+	if bool(resultado.get("ok", false)) and not bool(resultado.get("existente", false)):
+		_al_cambio_guardable()
+	return resultado
+
+
+func obtener_cuenta_hogar(hogar_id: String) -> Dictionary:
+	return HOUSEHOLD_ECONOMY.obtener_cuenta(world_state.flags, hogar_id)
+
+
+## Compra atómica: valida saldo y existencias, añade el bien al hogar y registra
+## consumo regional en la misma propuesta de estado antes de confirmarla.
+func ejecutar_compra_hogar(
+	hogar_id: String,
+	edificio_id: String,
+	item_id: String,
+	cantidad: int,
+	precio_unitario: int,
+	region: String,
+	dia: String,
+	transaccion_id: String
+) -> Dictionary:
+	var resultado: Dictionary = HOUSEHOLD_ECONOMY.ejecutar_compra(
+		world_state.flags, hogar_id, edificio_id, item_id, cantidad,
+		precio_unitario, region, dia, transaccion_id
+	)
+	if bool(resultado.get("ok", false)) and not bool(resultado.get("duplicado", false)):
+		_notificar_cambio_existencias_edificio(edificio_id.strip_edges().to_lower())
+		_al_cambio_guardable()
+	return resultado
+
 
 
 func _notificar_cambio_existencias_edificio(edificio_id: String = "") -> void:
