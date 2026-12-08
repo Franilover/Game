@@ -1211,7 +1211,8 @@ func _construir_biblioteca() -> void:
 		{"id":"garumis", "nombre":"Garumis", "descripcion":"Linajes, especies y registros del Garudex."},
 		{"id":"biomas", "nombre":"Biomas", "descripcion":"Regiones naturales registradas."},
 		{"id":"ecosistemas", "nombre":"Ecosistemas", "descripcion":"Comunidades y relaciones ambientales."},
-		{"id":"habitats", "nombre":"Hábitats", "descripcion":"Lugares donde viven las criaturas."}
+		{"id":"habitats", "nombre":"Hábitats", "descripcion":"Lugares donde viven las criaturas."},
+		{"id":"diario", "nombre":"Diario de campo", "descripcion":"Evidencias y observaciones de tus expediciones."}
 	]
 	for categoria in categorias:
 		var id := str(categoria.get("id", ""))
@@ -1224,6 +1225,8 @@ func _construir_biblioteca() -> void:
 
 
 func _contar_descubrimientos(categoria: String) -> int:
+	if categoria == "diario":
+		return GameState.obtener_diario_campo().size()
 	var registros: Dictionary = GameState.obtener_descubrimientos_mundo()
 	var valor: Variant = registros.get(categoria, {})
 	if valor is Dictionary:
@@ -1240,14 +1243,70 @@ func _seleccionar_seccion_biblioteca(id: String, detalle: VBoxContainer) -> void
 
 func _mostrar_detalle_biblioteca(id: String, detalle: VBoxContainer) -> void:
 	_limpiar_detalle(detalle)
-	var nombres := {"criaturas":"Criaturas", "garumis":"Garumis", "biomas":"Biomas", "ecosistemas":"Ecosistemas", "habitats":"Hábitats"}
+	var nombres := {"criaturas":"Criaturas", "garumis":"Garumis", "biomas":"Biomas", "ecosistemas":"Ecosistemas", "habitats":"Hábitats", "diario":"Diario de campo"}
 
 	_agregar_titulo_detalle(detalle, str(nombres.get(id, "Archivo")))
+	if id == "diario":
+		_mostrar_entradas_diario_campo(detalle)
+		return
 	var cantidad := Label.new()
 	cantidad.text = "Catálogo de linajes y especies" if id == "garumis" else "%d registros descubiertos" % _contar_descubrimientos(id)
 	cantidad.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	detalle.add_child(cantidad)
 	_agregar_boton_detalle(detalle, "Abrir Garudex" if id == "garumis" else "Abrir enciclopedia", _abrir_enciclopedia.bind(id))
+
+
+func _mostrar_entradas_diario_campo(detalle: VBoxContainer) -> void:
+	var entradas: Array[Dictionary] = GameState.obtener_diario_campo()
+	var cantidad := Label.new()
+	cantidad.text = "%d evidencias registradas" % entradas.size()
+	cantidad.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	detalle.add_child(cantidad)
+	if entradas.is_empty():
+		var vacio := Label.new()
+		vacio.text = "Todavía no has registrado hallazgos. Explora el mundo y observa las criaturas que encuentres."
+		vacio.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		vacio.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		detalle.add_child(vacio)
+		return
+
+	var nombres_tipo := {
+		"bioma": "Bioma descubierto",
+		"ecosistema": "Ecosistema descubierto",
+		"habitat": "Hábitat descubierto",
+		"criatura": "Criatura avistada",
+		"estudio_criatura": "Estudio de criatura"
+	}
+	for entrada in entradas:
+		var tipo := str(entrada.get("tipo", "hallazgo"))
+		var identidad := str(entrada.get("id", ""))
+		var tile_variant: Variant = entrada.get("tile", {})
+		var tile: Dictionary = tile_variant if tile_variant is Dictionary else {}
+		var posicion := Vector2i(int(tile.get("x", 0)), int(tile.get("y", 0)))
+		var zona := str(entrada.get("zona_tipo", ""))
+		var origen := str(entrada.get("origen", ""))
+		var fecha := str(entrada.get("registrado_en", ""))
+		var registro := VBoxContainer.new()
+		registro.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		registro.add_theme_constant_override("separation", 2)
+		var titulo := Label.new()
+		titulo.text = "%s: %s" % [str(nombres_tipo.get(tipo, "Hallazgo")), identidad]
+		titulo.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		titulo.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		registro.add_child(titulo)
+		var contexto := Label.new()
+		contexto.text = "Zona: %s  ·  Tile: %d, %d" % [zona if not zona.is_empty() else "Sin especificar", posicion.x, posicion.y]
+		contexto.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		contexto.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		registro.add_child(contexto)
+		var evidencia := Label.new()
+		evidencia.text = "Evidencia: %s  ·  %s" % [origen if not origen.is_empty() else "Exploración", fecha]
+		evidencia.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		evidencia.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		registro.add_child(evidencia)
+		detalle.add_child(registro)
+		var separador := HSeparator.new()
+		detalle.add_child(separador)
 
 
 func _abrir_enciclopedia(modo: String = "criaturas") -> void:
