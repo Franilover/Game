@@ -58,6 +58,32 @@ func _run() -> void:
 	if not ui._detalle_ingredientes.text.contains("0/2"):
 		errores.append("La receta conservó stock obsoleto después de consumir materiales.")
 
+	# La receta de prueba sólo aparece tras aprender la habilidad que la habilita.
+	var flags_originales: Dictionary = GameState.world_state.flags.duplicate(true)
+	GameState.world_state.flags = flags_originales.duplicate(true)
+	GameState.world_state.flags.erase("habilidades_efectos_v1")
+	ui._recetas = [{
+		"id": "receta_tecnica_prueba",
+		"nombre": "Pieza de prueba",
+		"categoria": "oficios",
+		"propiedades": {"requiere_habilidad": true},
+		"resultado": {"item_id": "pieza_prueba", "nombre": "Pieza de prueba"},
+		"ingredientes": [{"item_id": "madera", "cantidad": 1}]
+	}]
+	ui._renderizar_recetas()
+	await get_tree().process_frame
+	if ui._lista.get_child_count() != 0 or not ui._estado.text.contains("requieren aprender"):
+		errores.append("La receta restringida apareció antes de aprender su habilidad.")
+	GameState.world_state.flags["habilidades_efectos_v1"] = {
+		"version": 1,
+		"recetas": {"receta_tecnica_prueba": true}
+	}
+	GameState.habilidades_actualizadas.emit()
+	await get_tree().process_frame
+	if ui._lista.get_child_count() != 1:
+		errores.append("La lista no se actualizó al aprender la habilidad de la receta.")
+	GameState.world_state.flags = flags_originales
+
 	ui.queue_free()
 	inventario.queue_free()
 	await get_tree().process_frame
