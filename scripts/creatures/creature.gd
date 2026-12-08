@@ -1731,6 +1731,7 @@ func interact(
 
 
 func abrir_dialogo() -> void:
+	_actualizar_indicador_comercio()
 	if not is_instance_valid(_dialogue_system_dependency):
 		return
 	if not _dialogue_system_dependency.has_method("abrir_desde"):
