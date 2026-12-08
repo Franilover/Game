@@ -72,6 +72,16 @@ func _run() -> void:
 	if not receta_no_asignada.is_empty():
 		errores.append("El abastecimiento infirió materiales sin metadata de edificio.")
 
+	var receta_sin_actividad := receta_asignada.duplicate(true)
+	var propiedades_sin_actividad: Dictionary = receta_sin_actividad["propiedades"].duplicate(true)
+	propiedades_sin_actividad.erase("actividad_clave")
+	receta_sin_actividad["propiedades"] = propiedades_sin_actividad
+	var ingredientes_sin_actividad := WorldItemsScript.obtener_ids_ingredientes_para_edificio(
+		[receta_sin_actividad], "panaderia", catalogo
+	)
+	if not ingredientes_sin_actividad.is_empty():
+		errores.append("El abastecimiento aceptó ingredientes de una receta sin actividad ejecutable.")
+
 	if not errores.is_empty():
 		for error in errores:
 			push_error("WorldItemsRecipeStock: FAIL: " + error)
