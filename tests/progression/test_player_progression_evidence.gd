@@ -132,7 +132,13 @@ func _ready() -> void:
 				"contadores": [{"dominio": "oficios", "campo": "fabricaciones_exitosas", "minimo": 2}]
 			}
 		},
-		{"id": "nodo_aprendido", "dominio_id": "combate", "visible": true}
+		{"id": "nodo_aprendido", "dominio_id": "combate", "visible": true},
+		{
+			"id": "tecnica_con_instructor",
+			"dominio_id": "combate",
+			"visible": true,
+			"fuente_aprendizaje": {"tipo": "instructor", "referencia": "maestro_combate"}
+		}
 	]
 	var aprendidos := {"cartografia_inicial": true, "nodo_aprendido": true}
 	var estados: Array[Dictionary] = SKILL_TREE_EVALUATOR.evaluar(nodos, evidencias_completas, aprendidos)
@@ -185,6 +191,23 @@ func _ready() -> void:
 	)
 	if not bool(aprendizaje_repetido.get("ok", false)) or not bool(aprendizaje_repetido.get("ya_aprendido", false)):
 		errores.append("Aprender dos veces el mismo nodo no fue idempotente.")
+	var fuente_ausente: Dictionary = SKILL_TREE_STATE.aprender(
+		flags_habilidades, nodos, "tecnica_con_instructor", evidencias_completas
+	)
+	if bool(fuente_ausente.get("ok", false)) or fuente_ausente.get("motivo", "") != "fuente_aprendizaje_requerida":
+		errores.append("El estado permitió aprender sin acudir a la fuente declarada.")
+	var fuente_incorrecta: Dictionary = SKILL_TREE_STATE.aprender(
+		flags_habilidades, nodos, "tecnica_con_instructor", evidencias_completas,
+		{"tipo": "libro", "referencia": "maestro_combate"}
+	)
+	if bool(fuente_incorrecta.get("ok", false)):
+		errores.append("El estado aceptó un tipo de fuente de aprendizaje incorrecto.")
+	var fuente_correcta: Dictionary = SKILL_TREE_STATE.aprender(
+		flags_habilidades, nodos, "tecnica_con_instructor", evidencias_completas,
+		{"tipo": "instructor", "referencia": "maestro_combate"}
+	)
+	if not bool(fuente_correcta.get("ok", false)):
+		errores.append("El estado rechazó la fuente de aprendizaje declarada.")
 	var aprendizaje_inexistente: Dictionary = SKILL_TREE_STATE.aprender(
 		flags_habilidades, nodos, "nodo_que_no_existe", evidencias_completas
 	)
