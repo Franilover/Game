@@ -195,7 +195,7 @@ jobs:
             run_scene "res://tests/creatures/test_garumi_noncombat_contract.tscn"
             run_scene "res://tests/creatures/test_npc_walk_spritesheets.tscn"
           fi
-          if $run_all || grep -qE '^(scripts/world/world_data.gd|scripts/ui/(admin/admin_inventory|inventory/relationships)\.gd|tests/ui/test_omnisia_roster_ui_contract\.(gd|tscn))' <<<"$changed_files"; then
+          if $run_all || grep -qE '^(scripts/world/world_data.gd|scripts/ui/(admin/admin_inventory|inventory/relationships)\.gd|tests/ui/test_omnisia_roster_ui_contract\.(gd|tscn)|tests/world/test_world_snapshot_validator\\.gd)' <<<"$changed_files"; then
             run_scene "res://tests/ui/test_omnisia_roster_ui_contract.tscn"
           fi
           if $run_all || grep -qE '^tests/library/' <<<"$changed_files"; then
