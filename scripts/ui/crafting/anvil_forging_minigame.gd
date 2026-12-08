@@ -7,44 +7,86 @@ signal cancelado
 const PIXEL_UI_THEME = preload("res://scripts/ui/pixel_ui_theme.gd")
 const YUNQUE_TEXTURE: Texture2D = preload("res://assets/art/kingdom/Torres/Edificios/Muebles/Yunque.png")
 const MARTILLO_TEXTURE: Texture2D = preload("res://assets/art/items/Herramientas/Martillo Forja.png")
-const PIEZA_TEXTURE: Texture2D = preload("res://assets/art/items/Herramientas/Punta Hacha de Hierro.png")
 
-const ZONAS := ["Izquierda", "Centro", "Derecha"]
-const FUERZAS := ["Suave", "Media", "Fuerte"]
-const DESCRIPCIONES_FUERZA := [
-	"Para alisar y terminar",
-	"Para corregir la forma",
-	"Para dar forma al metal"
-]
 const SECUENCIA_ZONAS := [1, 0, 2, 1]
 const SECUENCIA_FUERZAS := [2, 1, 2, 0]
 const INDICACIONES := [
-	"El centro conserva demasiado metal. Dale forma con un golpe firme.",
-	"El borde izquierdo está desigual. Corrígelo con fuerza media.",
-	"El extremo derecho necesita reducirse. Usa un golpe firme.",
-	"La pieza ya tiene forma. Suaviza el centro para terminar."
+	"El centro conserva demasiado metal. Arrastra el martillo por el centro.",
+	"El borde izquierdo está desigual. Trabaja ese extremo.",
+	"El extremo derecho necesita reducirse. Moldea el borde derecho.",
+	"La pieza ya tiene forma. Da una pasada suave por el centro."
 ]
+
+class PiezaForja extends Control:
+	var etapa := 0
+	var marcas: Array[Vector2] = []
+	var deformacion := [0.0, 0.0, 0.0]
+	var caliente := true
+
+	func _ready() -> void:
+		mouse_filter = Control.MOUSE_FILTER_STOP
+		queue_redraw()
+
+	func aplicar_golpe(zona: int, fuerza: int, recorrido: PackedVector2Array) -> void:
+		etapa += 1
+		deformacion[zona] = minf(1.0, float(deformacion[zona]) + 0.22 * float(fuerza + 1))
+		for punto in recorrido:
+			marcas.append(punto)
+		queue_redraw()
+
+	func _draw() -> void:
+		var w := size.x
+		var h := size.y
+		var centro_y := h * 0.57
+		var ancho := w * 0.68
+		var alto := h * 0.20
+		var izquierda := (w - ancho) * 0.5
+		var d_izq: float = deformacion[0]
+		var d_centro: float = deformacion[1]
+		var d_der: float = deformacion[2]
+		var punta := 0.0 if etapa == 0 else minf(0.12 + float(etapa) * 0.055, 0.34)
+		var puntos := PackedVector2Array([
+			Vector2(izquierda, centro_y),
+			Vector2(izquierda + ancho * 0.13, centro_y - alto * (0.72 - d_izq * 0.20)),
+			Vector2(izquierda + ancho * 0.40, centro_y - alto * (1.0 - d_centro * 0.20)),
+			Vector2(izquierda + ancho * 0.72, centro_y - alto * (0.94 - d_der * 0.18)),
+			Vector2(izquierda + ancho * (1.0 - punta), centro_y - alto * 0.42),
+			Vector2(izquierda + ancho, centro_y),
+			Vector2(izquierda + ancho * (1.0 - punta), centro_y + alto * 0.42),
+			Vector2(izquierda + ancho * 0.72, centro_y + alto * (0.94 - d_der * 0.18)),
+			Vector2(izquierda + ancho * 0.40, centro_y + alto * (1.0 - d_centro * 0.20)),
+			Vector2(izquierda + ancho * 0.13, centro_y + alto * (0.72 - d_izq * 0.20))
+		])
+		draw_colored_polygon(puntos, Color("#8E5130") if caliente else Color("#62504A"))
+		draw_polyline(puntos + PackedVector2Array([puntos[0]]), Color("#E9A45B"), 3.0, false)
+		var brillo := PackedVector2Array([
+			Vector2(izquierda + ancho * 0.12, centro_y - alto * 0.30),
+			Vector2(izquierda + ancho * 0.39, centro_y - alto * 0.48),
+			Vector2(izquierda + ancho * 0.70, centro_y - alto * 0.43)
+		])
+		draw_polyline(brillo, Color("#F7C47A"), 3.0, false)
+		for marca in marcas:
+			draw_circle(marca, 3.0, Color("#F4D18B", 0.75))
+
 
 var _nombre_pieza := "Punta de hacha de hierro"
 var _paso := 0
 var _puntos := 0
 var _temperatura := 88.0
-var _zona_elegida := 1
-var _fuerza_elegida := 1
 var _terminado := false
+var _arrastrando := false
+var _inicio_golpe := Vector2.ZERO
+var _posicion_cursor := Vector2.ZERO
+var _recorrido := PackedVector2Array()
 var _barra_temperatura: ProgressBar
 var _texto_temperatura: Label
 var _texto_paso: Label
 var _texto_objetivo: Label
 var _texto_estado: Label
-var _texto_fuerza: Label
+var _zona_interaccion: Control
+var _pieza_view: PiezaForja
 var _imagen_martillo: TextureRect
-var _imagen_pieza: TextureRect
-var _botones_zona: Array[Button] = []
-var _botones_fuerza: Array[Button] = []
 var _indicadores_paso: Array[ColorRect] = []
-var _boton_golpear: Button
-var _animacion_golpe: Tween
 
 
 func configurar(nombre_pieza: String = "Punta de hacha de hierro") -> void:
@@ -79,10 +121,7 @@ func _construir_interfaz() -> void:
 	fondo.add_child(centro)
 
 	var panel := PanelContainer.new()
-	panel.custom_minimum_size = Vector2(
-		minf(760.0, get_viewport_rect().size.x - 28.0),
-		minf(490.0, get_viewport_rect().size.y - 20.0)
-	)
+	panel.custom_minimum_size = Vector2(minf(760.0, get_viewport_rect().size.x - 28.0), minf(490.0, get_viewport_rect().size.y - 20.0))
 	panel.set_meta("ui_background_role", "floating")
 	centro.add_child(panel)
 	PIXEL_UI_THEME.apply(panel, false)
@@ -104,7 +143,7 @@ func _construir_interfaz() -> void:
 	columna.add_child(titulo)
 
 	var subtitulo := Label.new()
-	subtitulo.text = "Observa la pieza, elige dónde golpear y ajusta la fuerza."
+	subtitulo.text = "Mantén el clic y arrastra el martillo sobre el hierro para darle forma."
 	subtitulo.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	subtitulo.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	subtitulo.add_theme_font_size_override("font_size", 11)
@@ -123,12 +162,11 @@ func _construir_interfaz() -> void:
 
 	var fila_principal := HBoxContainer.new()
 	fila_principal.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	fila_principal.add_theme_constant_override("separation", 16)
+	fila_principal.add_theme_constant_override("separation", 14)
 	columna.add_child(fila_principal)
 
-	# Escena ilustrada con los sprites reales de la forja del reino.
 	var escenario := PanelContainer.new()
-	escenario.custom_minimum_size = Vector2(310, 0)
+	escenario.custom_minimum_size = Vector2(390, 0)
 	escenario.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	escenario.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	PIXEL_UI_THEME.apply(escenario, false)
@@ -136,68 +174,65 @@ func _construir_interfaz() -> void:
 
 	var escenario_columna := VBoxContainer.new()
 	escenario_columna.alignment = BoxContainer.ALIGNMENT_CENTER
-	escenario_columna.add_theme_constant_override("separation", 3)
 	escenario.add_child(escenario_columna)
 
-	var etiqueta_escenario := Label.new()
-	etiqueta_escenario.text = "PIEZA SOBRE EL YUNQUE"
-	etiqueta_escenario.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	etiqueta_escenario.add_theme_font_size_override("font_size", 10)
-	etiqueta_escenario.add_theme_color_override("font_color", Color("#BBA27B"))
-	escenario_columna.add_child(etiqueta_escenario)
+	var etiqueta := Label.new()
+	etiqueta.text = "YUNQUE · ARRASTRA SOBRE EL METAL"
+	etiqueta.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	etiqueta.add_theme_font_size_override("font_size", 10)
+	etiqueta.add_theme_color_override("font_color", Color("#BBA27B"))
+	escenario_columna.add_child(etiqueta)
 
-	var zona_ilustracion := Control.new()
-	zona_ilustracion.custom_minimum_size = Vector2(280, 205)
-	zona_ilustracion.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	escenario_columna.add_child(zona_ilustracion)
+	_zona_interaccion = Control.new()
+	_zona_interaccion.custom_minimum_size = Vector2(350, 250)
+	_zona_interaccion.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_zona_interaccion.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_zona_interaccion.mouse_filter = Control.MOUSE_FILTER_STOP
+	_zona_interaccion.gui_input.connect(_al_interactuar_con_pieza)
+	escenario_columna.add_child(_zona_interaccion)
 
 	var yunque := TextureRect.new()
 	yunque.texture = YUNQUE_TEXTURE
 	yunque.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	yunque.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	yunque.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	yunque.anchor_left = 0.08
+	yunque.anchor_left = 0.04
 	yunque.anchor_top = 0.40
-	yunque.anchor_right = 0.92
+	yunque.anchor_right = 0.96
 	yunque.anchor_bottom = 0.98
-	zona_ilustracion.add_child(yunque)
+	yunque.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_zona_interaccion.add_child(yunque)
 
-	_imagen_pieza = TextureRect.new()
-	_imagen_pieza.texture = PIEZA_TEXTURE
-	_imagen_pieza.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	_imagen_pieza.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	_imagen_pieza.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	_imagen_pieza.custom_minimum_size = Vector2(82, 82)
-	_imagen_pieza.anchor_left = 0.35
-	_imagen_pieza.anchor_top = 0.30
-	_imagen_pieza.anchor_right = 0.65
-	_imagen_pieza.anchor_bottom = 0.72
-	zona_ilustracion.add_child(_imagen_pieza)
+	_pieza_view = PiezaForja.new()
+	_pieza_view.anchor_left = 0.04
+	_pieza_view.anchor_top = 0.05
+	_pieza_view.anchor_right = 0.96
+	_pieza_view.anchor_bottom = 0.95
+	_pieza_view.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_zona_interaccion.add_child(_pieza_view)
 
 	_imagen_martillo = TextureRect.new()
 	_imagen_martillo.texture = MARTILLO_TEXTURE
 	_imagen_martillo.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	_imagen_martillo.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	_imagen_martillo.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	_imagen_martillo.custom_minimum_size = Vector2(74, 74)
-	_imagen_martillo.anchor_left = 0.66
-	_imagen_martillo.anchor_top = 0.02
-	_imagen_martillo.anchor_right = 0.94
-	_imagen_martillo.anchor_bottom = 0.40
-	_imagen_martillo.pivot_offset = Vector2(37, 62)
-	zona_ilustracion.add_child(_imagen_martillo)
+	_imagen_martillo.size = Vector2(62, 62)
+	_imagen_martillo.pivot_offset = Vector2(31, 48)
+	_imagen_martillo.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_imagen_martillo.visible = false
+	_zona_interaccion.add_child(_imagen_martillo)
 
-	var pie_escenario := Label.new()
-	pie_escenario.text = "El metal se enfría mientras trabajas."
-	pie_escenario.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	pie_escenario.add_theme_font_size_override("font_size", 10)
-	pie_escenario.add_theme_color_override("font_color", Color("#BBA27B"))
-	escenario_columna.add_child(pie_escenario)
+	var pie := Label.new()
+	pie.text = "El hierro pierde calor con el tiempo. Cada pasada cuenta."
+	pie.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	pie.add_theme_font_size_override("font_size", 10)
+	pie.add_theme_color_override("font_color", Color("#BBA27B"))
+	escenario_columna.add_child(pie)
 
 	var controles := VBoxContainer.new()
-	controles.custom_minimum_size = Vector2(330, 0)
+	controles.custom_minimum_size = Vector2(260, 0)
 	controles.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	controles.add_theme_constant_override("separation", 7)
+	controles.add_theme_constant_override("separation", 9)
 	fila_principal.add_child(controles)
 
 	_texto_temperatura = Label.new()
@@ -219,107 +254,109 @@ func _construir_interfaz() -> void:
 
 	_texto_objetivo = Label.new()
 	_texto_objetivo.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_texto_objetivo.custom_minimum_size = Vector2(0, 52)
-	_texto_objetivo.add_theme_font_size_override("font_size", 11)
+	_texto_objetivo.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_texto_objetivo.add_theme_font_size_override("font_size", 12)
 	controles.add_child(_texto_objetivo)
-
-	var titulo_zona := Label.new()
-	titulo_zona.text = "1 · ELIGE LA ZONA"
-	titulo_zona.add_theme_font_size_override("font_size", 10)
-	titulo_zona.add_theme_color_override("font_color", Color("#BBA27B"))
-	controles.add_child(titulo_zona)
-
-	var fila_zonas := HBoxContainer.new()
-	fila_zonas.add_theme_constant_override("separation", 5)
-	controles.add_child(fila_zonas)
-	for indice in range(ZONAS.size()):
-		var boton := _crear_boton(["BORDE IZQ.", "CENTRO", "BORDE DER."][indice])
-		boton.toggle_mode = true
-		boton.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		boton.custom_minimum_size = Vector2(0, 38)
-		boton.pressed.connect(_seleccionar_zona.bind(indice))
-		fila_zonas.add_child(boton)
-		_botones_zona.append(boton)
-
-	var titulo_fuerza := Label.new()
-	titulo_fuerza.text = "2 · AJUSTA LA FUERZA"
-	titulo_fuerza.add_theme_font_size_override("font_size", 10)
-	titulo_fuerza.add_theme_color_override("font_color", Color("#BBA27B"))
-	controles.add_child(titulo_fuerza)
-
-	for indice in range(FUERZAS.size()):
-		var boton := _crear_boton(FUERZAS[indice].to_upper() + "  ·  " + DESCRIPCIONES_FUERZA[indice])
-		boton.toggle_mode = true
-		boton.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		boton.custom_minimum_size = Vector2(0, 34)
-		boton.pressed.connect(_seleccionar_fuerza.bind(indice))
-		controles.add_child(boton)
-		_botones_fuerza.append(boton)
-
-	_texto_fuerza = Label.new()
-	_texto_fuerza.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_texto_fuerza.custom_minimum_size = Vector2(0, 26)
-	_texto_fuerza.add_theme_font_size_override("font_size", 10)
-	_texto_fuerza.add_theme_color_override("font_color", Color("#D8C5A5"))
-	controles.add_child(_texto_fuerza)
 
 	_texto_estado = Label.new()
 	_texto_estado.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_texto_estado.custom_minimum_size = Vector2(0, 30)
-	_texto_estado.add_theme_font_size_override("font_size", 10)
-	_texto_estado.add_theme_color_override("font_color", Color("#E6D0A6"))
+	_texto_estado.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_texto_estado.add_theme_font_size_override("font_size", 11)
+	_texto_estado.add_theme_color_override("font_color", Color("#D8C5A5"))
 	controles.add_child(_texto_estado)
 
 	var fila_acciones := HBoxContainer.new()
 	fila_acciones.add_theme_constant_override("separation", 8)
 	columna.add_child(fila_acciones)
-
-	var volver := _crear_boton("Volver")
+	var volver := Button.new()
+	volver.text = "Volver"
 	volver.custom_minimum_size = Vector2(110, 34)
+	PIXEL_UI_THEME.apply(volver, false)
 	volver.pressed.connect(_cancelar)
 	fila_acciones.add_child(volver)
 
-	_boton_golpear = _crear_boton("GOLPEAR")
-	_boton_golpear.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_boton_golpear.custom_minimum_size = Vector2(0, 38)
-	_boton_golpear.pressed.connect(_golpear)
-	fila_acciones.add_child(_boton_golpear)
+
+func _al_interactuar_con_pieza(evento: InputEvent) -> void:
+	if _terminado or _paso >= SECUENCIA_ZONAS.size():
+		return
+	if evento is InputEventMouseButton and evento.button_index == MOUSE_BUTTON_LEFT:
+		var boton := evento as InputEventMouseButton
+		if boton.pressed:
+			_arrastrando = true
+			_inicio_golpe = boton.position
+			_posicion_cursor = boton.position
+			_recorrido = PackedVector2Array([boton.position])
+			_imagen_martillo.visible = true
+			_actualizar_martillo()
+		elif _arrastrando:
+			_arrastrando = false
+			_recorrido.append(boton.position)
+			_registrar_pasada()
+	elif evento is InputEventMouseMotion:
+		var movimiento := evento as InputEventMouseMotion
+		_posicion_cursor = movimiento.position
+		if _arrastrando:
+			_recorrido.append(movimiento.position)
+		_actualizar_martillo()
 
 
-func _crear_boton(texto: String) -> Button:
-	var boton := Button.new()
-	boton.text = texto
-	boton.custom_minimum_size = Vector2(0, 30)
-	PIXEL_UI_THEME.apply(boton, false)
-	return boton
+func _actualizar_martillo() -> void:
+	if not is_instance_valid(_imagen_martillo):
+		return
+	_imagen_martillo.position = _posicion_cursor - Vector2(24, 50)
+	_imagen_martillo.rotation_degrees = -22.0 if _arrastrando else 0.0
 
 
-func _seleccionar_zona(indice: int) -> void:
-	_zona_elegida = indice
-	for i in range(_botones_zona.size()):
-		_botones_zona[i].set_pressed_no_signal(i == indice)
+func _registrar_pasada() -> void:
+	var distancia := _inicio_golpe.distance_to(_posicion_cursor)
+	if distancia < 12.0:
+		_texto_estado.text = "Arrastra un poco el martillo sobre el hierro; un clic quieto no lo moldea."
+		return
+	var zona := clampi(int((_inicio_golpe.x / maxf(1.0, _zona_interaccion.size.x)) * 3.0), 0, 2)
+	var fuerza := 0 if distancia < 42.0 else (1 if distancia < 92.0 else 2)
+	var zona_correcta := zona == int(SECUENCIA_ZONAS[_paso])
+	var fuerza_correcta := fuerza == int(SECUENCIA_FUERZAS[_paso])
+	if zona_correcta:
+		_puntos += 1
+	if fuerza_correcta:
+		_puntos += 1
+	if _temperatura < 42.0 or _temperatura > 96.0:
+		_puntos = maxi(0, _puntos - 1)
+	_pieza_view.aplicar_golpe(zona, fuerza, _recorrido)
+	_animar_martillo()
+	_temperatura = maxf(0.0, _temperatura - 8.0)
+	_paso += 1
+	_imagen_martillo.visible = false
+	if zona_correcta and fuerza_correcta:
+		_texto_estado.text = "Buen trabajo. El metal cedió y la forma va tomando cuerpo."
+	elif not zona_correcta and not fuerza_correcta:
+		_texto_estado.text = "El golpe quedó fuera de la zona y la fuerza no fue adecuada."
+	elif not zona_correcta:
+		_texto_estado.text = "La fuerza estuvo bien, pero trabaja otra parte de la pieza."
+	else:
+		_texto_estado.text = "Acertaste la zona. Ajusta la longitud de tu arrastre para cambiar la fuerza."
+	if _paso >= SECUENCIA_ZONAS.size():
+		_finalizar()
+	else:
+		_actualizar_interfaz()
 
 
-func _seleccionar_fuerza(indice: int) -> void:
-	_fuerza_elegida = indice
-	for i in range(_botones_fuerza.size()):
-		_botones_fuerza[i].set_pressed_no_signal(i == indice)
-	if is_instance_valid(_texto_fuerza):
-		_texto_fuerza.text = "Elegiste fuerza %s: %s." % [FUERZAS[indice].to_lower(), DESCRIPCIONES_FUERZA[indice].to_lower()]
+func _animar_martillo() -> void:
+	_imagen_martillo.rotation_degrees = 18.0
+	var tween := create_tween()
+	tween.tween_property(_imagen_martillo, "rotation_degrees", 0.0, 0.12)
 
 
 func _actualizar_interfaz() -> void:
 	_actualizar_temperatura()
 	if _paso >= SECUENCIA_ZONAS.size():
 		return
-	_texto_paso.text = "GOLPE %d DE %d" % [_paso + 1, SECUENCIA_ZONAS.size()]
+	_texto_paso.text = "PASADA %d DE %d" % [_paso + 1, SECUENCIA_ZONAS.size()]
 	_texto_objetivo.text = INDICACIONES[_paso]
 	for i in range(_indicadores_paso.size()):
 		_indicadores_paso[i].color = Color("#D5A45B") if i < _paso else Color("#78664C")
-	_seleccionar_zona(int(SECUENCIA_ZONAS[_paso]))
-	_seleccionar_fuerza(int(SECUENCIA_FUERZAS[_paso]))
-	_texto_estado.text = "La zona y la fuerza recomendadas están marcadas. Puedes cambiarlas."
-	# La demostración inicial enseña la acción correcta, sin ocultar los controles.
+	if _paso == 0:
+		_texto_estado.text = "Arrastra poco para un toque suave; más distancia aplica más fuerza."
 
 
 func _actualizar_temperatura() -> void:
@@ -329,52 +366,11 @@ func _actualizar_temperatura() -> void:
 	_texto_temperatura.text = "CALOR DEL METAL · %d%%" % roundi(_temperatura)
 
 
-func _animar_golpe() -> void:
-	if not is_instance_valid(_imagen_martillo):
-		return
-	if _animacion_golpe and _animacion_golpe.is_running():
-		_animacion_golpe.kill()
-	_imagen_martillo.rotation_degrees = -28.0
-	_animacion_golpe = create_tween()
-	_animacion_golpe.tween_property(_imagen_martillo, "rotation_degrees", 18.0, 0.09)
-	_animacion_golpe.tween_property(_imagen_martillo, "rotation_degrees", -5.0, 0.12)
-	_animacion_golpe.tween_property(_imagen_martillo, "rotation_degrees", 0.0, 0.08)
-
-
-func _golpear() -> void:
-	if _terminado or _paso >= SECUENCIA_ZONAS.size():
-		return
-	var zona_correcta: bool = _zona_elegida == int(SECUENCIA_ZONAS[_paso])
-	var fuerza_correcta: bool = _fuerza_elegida == int(SECUENCIA_FUERZAS[_paso])
-	_animar_golpe()
-	if zona_correcta:
-		_puntos += 1
-	if fuerza_correcta:
-		_puntos += 1
-	if _temperatura < 42.0 or _temperatura > 96.0:
-		_puntos = maxi(0, _puntos - 1)
-	_temperatura = maxf(0.0, _temperatura - 8.0)
-	_paso += 1
-	if not zona_correcta and not fuerza_correcta:
-		_texto_estado.text = "El golpe no dio en la zona ni tuvo la fuerza adecuada. Observa la siguiente indicación."
-	elif not zona_correcta:
-		_texto_estado.text = "La fuerza estuvo bien, pero golpeaste otra zona."
-	elif not fuerza_correcta:
-		_texto_estado.text = "Acertaste la zona. La fuerza no era la adecuada."
-	else:
-		_texto_estado.text = "¡Buen golpe! La pieza tomó la forma esperada."
-	if _paso >= SECUENCIA_ZONAS.size():
-		_finalizar()
-	else:
-		_actualizar_interfaz()
-
-
 func _finalizar() -> void:
 	if _terminado:
 		return
 	_terminado = true
-	var calidad := calcular_calidad(_puntos, _temperatura)
-	resuelto.emit(calidad, _puntos, _temperatura)
+	resuelto.emit(calcular_calidad(_puntos, _temperatura), _puntos, _temperatura)
 	queue_free()
 
 
