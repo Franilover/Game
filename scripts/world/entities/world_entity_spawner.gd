@@ -535,9 +535,6 @@ func preparar_datos_props_chunk(chunk_coord: Vector2i) -> void:
 					# sin permitir que vetas u otros recursos especializados aparezcan
 					# en ecosistemas/hábitats distintos de los definidos en Supabase.
 					candidatos = _spawn_rules.obtener_props_genericos_sin_anclaje_ecologico(candidatos_bioma)
-					candidatos = candidatos.filter(func(prop: Dictionary) -> bool:
-						return not str(prop.get("nombre", "")).strip_edges().is_empty()
-					)
 				candidatos_props_por_contexto[clave_contexto] = candidatos
 			if candidatos.is_empty():
 				continue

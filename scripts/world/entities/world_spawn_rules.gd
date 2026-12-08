@@ -430,9 +430,10 @@ func obtener_props_genericos_sin_anclaje_ecologico(candidatos: Array) -> Array[D
 		if not prop_variant is Dictionary:
 			continue
 		var prop := prop_variant as Dictionary
+		var nombre := str(prop.get("nombre", "")).strip_edges()
 		var ecosistema_id := str(prop.get("ecosistema_id", "")).strip_edges()
 		var habitat_id := str(prop.get("habitat_id", "")).strip_edges()
-		if ecosistema_id.is_empty() and habitat_id.is_empty():
+		if not nombre.is_empty() and ecosistema_id.is_empty() and habitat_id.is_empty():
 			resultado.append(prop)
 	return resultado
 
