@@ -320,13 +320,20 @@ func _actualizar_catalogo() -> void:
 		for producto in _productos:
 			producto["precio_tienda"] = _precio_dinamico(producto)
 			_crear_fila_producto(producto)
-		if _productos.all(func(producto: Dictionary) -> bool:
-			return int(_stock.get(str(producto.get("item_id", "")), 0)) <= 0
-		):
+		if _todos_productos_agotados():
 			_mostrar_estado("La tienda agotó sus existencias de hoy.")
 	else:
 		_crear_lista_venta()
 	_actualizar_balance()
+
+
+func _todos_productos_agotados() -> bool:
+	if _productos.is_empty():
+		return false
+	for producto in _productos:
+		if int(_stock.get(str(producto.get("item_id", "")), 0)) > 0:
+			return false
+	return true
 
 
 func _crear_fila_producto(producto: Dictionary) -> void:
