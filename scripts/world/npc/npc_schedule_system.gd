@@ -3,6 +3,7 @@ class_name NPCScheduleSystem
 
 const NPC_SCHEDULE_RULES = preload("res://scripts/world/npc/npc_schedule_rules.gd")
 const NPC_NAVIGATION_SCRIPT = preload("res://scripts/world/npc/npc_navigation_system.gd")
+const COMMERCE_SERVICE = preload("res://scripts/ui/commerce/commerce_service.gd")
 
 const INTERVALO_ACTUALIZACION := 0.5
 const MAX_MINUTOS_MENTE_POR_TICK := 60
@@ -2106,35 +2107,75 @@ func _registrar_compra_habitante(npc: Creature, edificio_id: String) -> void:
 	if not is_instance_valid(npc) or not (npc.get_meta("habitante_sin_oficio", false) == true):
 		return
 	var actividad := str(npc.get_meta("rutina_actual", ""))
-	if not actividad.begins_with("comprar_"):
+	if not actividad.begins_with("comprar_") or not is_instance_valid(_world_atmosphere):
 		return
-	if not is_instance_valid(_world_atmosphere):
+	var dia := _clave_fecha_actual()
+	if dia.is_empty():
 		return
-	var tiempo := _obtener_tiempo_actual()
-	var clave_dia := "%s-%s-%s" % [
-		str(tiempo.get("anio", 0)),
-		str(tiempo.get("mes", 0)),
-		str(tiempo.get("dia", 0))
-	]
-	var compras_variant: Variant = npc.get_meta("compras_realizadas", {})
-	var compras: Dictionary = compras_variant.duplicate(true) if compras_variant is Dictionary else {}
-	var clave_compra := clave_dia + "|" + actividad
-	if compras.has(clave_compra):
+	var personaje_id := npc.get_personaje_game_id().strip_edges()
+	if personaje_id.is_empty():
+		personaje_id = npc.get_nombre_visual().strip_edges().to_lower()
+	if personaje_id.is_empty():
 		return
+
+	# La panadería es el primer comprador visible conectado a una transacción
+	# real. El artículo y su precio salen del catálogo compartido, nunca de un ID
+	# o precio duplicado en la rutina del NPC.
+	if actividad == "comprar_pan" and edificio_id.strip_edges().to_lower() == "panaderia":
+		var cuenta := GameState.obtener_cuenta_hogar(personaje_id)
+		if cuenta.is_empty():
+			npc.datos["ultima_intencion_compra"] = {
+				"dia": dia, "tienda": edificio_id, "actividad": actividad,
+				"estado": "cuenta_no_configurada"
+			}
+			return
+		if not is_instance_valid(_world_items):
+			npc.datos["ultima_intencion_compra"] = {
+				"dia": dia, "tienda": edificio_id, "actividad": actividad,
+				"estado": "catalogo_no_disponible"
+			}
+			return
+		var pan := _world_items.buscar_item_por_nombre("Pan")
+		var item_id := str(pan.get("item_id", "")).strip_edges()
+		if item_id.is_empty():
+			npc.datos["ultima_intencion_compra"] = {
+				"dia": dia, "tienda": edificio_id, "actividad": actividad,
+				"estado": "pan_no_en_catalogo"
+			}
+			return
+		var precio_base := COMMERCE_SERVICE.precio_base_catalogo(pan, 10)
+		var precio := COMMERCE_SERVICE.calcular_precio_compra(precio_base)
+		var transaccion_id := "rutina:%s:%s:comprar_pan" % [personaje_id, dia]
+		var resultado: Dictionary = GameState.ejecutar_compra_hogar(
+			personaje_id, edificio_id, item_id, 1, precio,
+			"Torres", dia, transaccion_id
+		)
+		npc.datos["ultima_intencion_compra"] = {
+			"dia": dia, "tienda": edificio_id, "actividad": actividad,
+			"estado": "completada" if bool(resultado.get("ok", false)) else str(resultado.get("error", "compra_rechazada"))
+		}
+		if bool(resultado.get("ok", false)):
+			var compras_variant: Variant = npc.get_meta("compras_realizadas", {})
+			var compras: Dictionary = compras_variant.duplicate(true) if compras_variant is Dictionary else {}
+			compras[dia + "|" + actividad] = resultado.get("transaccion", {}).duplicate(true)
+			npc.set_meta("compras_realizadas", compras)
+			npc.datos["ultima_compra_verificada"] = resultado.get("transaccion", {}).duplicate(true)
+		return
+
+	# Otras rutinas aún representan una visita/intención: no se registran como
+	# compras ni como consumo mientras no tengan artículo canónico y cuenta.
 	var articulos := {
-		"comprar_pan": "pan",
 		"comprar_comida": "comida preparada",
 		"comprar_mercaderia": "artículos de uso diario",
 		"comprar_articulos": "artículos variados"
 	}
-	compras[clave_compra] = {
-		"dia": clave_dia,
+	npc.datos["ultima_intencion_compra"] = {
+		"dia": dia,
 		"tienda": edificio_id,
 		"actividad": actividad,
-		"articulo": str(articulos.get(actividad, "provisiones"))
+		"articulo": str(articulos.get(actividad, "provisiones")),
+		"estado": "sin_transaccion_configurada"
 	}
-	npc.set_meta("compras_realizadas", compras)
-	npc.datos["ultima_compra_ambiental"] = compras[clave_compra]
 
 
 ## Evita que Ivo programe la compra de pan cuando Elian no trabaja
