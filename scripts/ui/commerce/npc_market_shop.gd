@@ -214,12 +214,26 @@ func _comprar(item_id: String) -> void:
 	if producto.is_empty():
 		_estado.text = "El catálogo ya no contiene ese objeto."
 		return
+	var pan_de_saira := _es_pan(item_id) and str(_tienda_config.get("ubicacion", "")).strip_edges().to_lower() == "casa_comercio"
+	if pan_de_saira and not bool(_game_state.call("ajustar_existencias_edificio", "casa_comercio", item_id, -1)):
+		_estado.text = "El pan ya no está disponible. Actualizando existencias."
+		_cargar_stock_persistente()
+		_actualizar_lista()
+		return
 	var precio := _precio_producto(item_id)
 	var resultado: Dictionary = COMMERCE_SERVICE.ejecutar_compra(_inventario, _game_state, producto, precio)
 	if not bool(resultado.get("ok", false)):
+		if pan_de_saira:
+			_game_state.call("ajustar_existencias_edificio", "casa_comercio", item_id, 1)
 		_mostrar_error_transaccion(str(resultado.get("error", "")))
+		_cargar_stock_persistente()
+		_actualizar_lista()
 		return
-	_stock[item_id] = cantidad_stock - 1
+	if pan_de_saira:
+		var existencias: Dictionary = _game_state.call("obtener_existencias_edificio", "casa_comercio")
+		_stock[item_id] = maxi(0, int(existencias.get(item_id, 0)))
+	else:
+		_stock[item_id] = cantidad_stock - 1
 	_registrar_ingreso_vendedor(precio)
 	_guardar_stock_persistente()
 	_estado.text = "Compraste %s." % str(producto.get("nombre", "el objeto"))
@@ -229,12 +243,22 @@ func _comprar(item_id: String) -> void:
 func _vender(indice: int, item_id: String, precio: int) -> void:
 	if not is_instance_valid(_inventario) or not is_instance_valid(_game_state):
 		return
+	var pan_de_saira := _es_pan(item_id) and str(_tienda_config.get("ubicacion", "")).strip_edges().to_lower() == "casa_comercio"
+	if pan_de_saira and not bool(_game_state.call("ajustar_existencias_edificio", "casa_comercio", item_id, 1)):
+		_estado.text = "No se pudo añadir el pan a las existencias."
+		return
 	var resultado: Dictionary = COMMERCE_SERVICE.ejecutar_venta(_inventario, _game_state, indice, item_id, precio)
 	if not bool(resultado.get("ok", false)):
+		if pan_de_saira:
+			_game_state.call("ajustar_existencias_edificio", "casa_comercio", item_id, -1)
 		_mostrar_error_transaccion(str(resultado.get("error", "")))
 		_actualizar_lista()
 		return
-	_stock[item_id] = mini(STOCK_MAXIMO * 2, int(_stock.get(item_id, 0)) + 1)
+	if pan_de_saira:
+		var existencias: Dictionary = _game_state.call("obtener_existencias_edificio", "casa_comercio")
+		_stock[item_id] = maxi(0, int(existencias.get(item_id, 0)))
+	else:
+		_stock[item_id] = mini(STOCK_MAXIMO * 2, int(_stock.get(item_id, 0)) + 1)
 	_estado.text = "Vendiste %s por %d monedas." % [str(resultado.get("item_id", "el objeto")), precio]
 	_guardar_stock_persistente()
 	_actualizar_lista()
@@ -317,6 +341,25 @@ func _generar_catalogo_personal() -> void:
 		inicio_catalogo = posmod(_id_comerciante().hash(), candidatos.size())
 	for offset in range(mini(MAX_PRODUCTOS, candidatos.size())):
 		_productos.append(candidatos[posmod(inicio_catalogo + offset, candidatos.size())].duplicate(true))
+	# El pan está garantizado en el catálogo minorista de Saira, aunque sus
+	# etiquetas no lo coloquen entre los productos mejor puntuados.
+	if str(_tienda_config.get("vendedor", "")).strip_edges().to_lower() == "saira":
+		var pan := _world_items.buscar_item_por_nombre("Pan")
+		var pan_id := str(pan.get("item_id", "")).strip_edges()
+		if not pan_id.is_empty():
+			var incluido := false
+			for producto in _productos:
+				if str(producto.get("item_id", "")) == pan_id:
+					incluido = true
+					break
+			if not incluido:
+				_productos.push_front({
+					"item_id": pan_id,
+					"nombre": str(pan.get("nombre", "Pan")),
+					"precio": _precio_base(pan)
+				})
+				if _productos.size() > MAX_PRODUCTOS:
+					_productos.resize(MAX_PRODUCTOS)
 
 
 func _perfil_comerciante() -> Array[String]:
@@ -448,8 +491,14 @@ func _cargar_stock_persistente() -> void:
 	var dia_semilla := absi(_dia_clave.hash())
 	var cambio_stock := false
 	for producto in _productos:
-		var item_id := str(producto.get("item_id", ""))
-		if item_id.is_empty() or _stock.has(item_id):
+		var item_id := str(producto.get("item_id", "")).strip_edges()
+		if item_id.is_empty():
+			continue
+		if _es_pan(item_id) and str(_tienda_config.get("ubicacion", "")).strip_edges().to_lower() == "casa_comercio":
+			var existencias: Dictionary = _game_state.call("obtener_existencias_edificio", "casa_comercio")
+			_stock[item_id] = maxi(0, int(existencias.get(item_id, 0)))
+			continue
+		if _stock.has(item_id):
 			continue
 		_stock[item_id] = COMMERCE_SERVICE.stock_inicial(item_id, dia_semilla, STOCK_MINIMO, STOCK_MAXIMO)
 		cambio_stock = true
@@ -463,7 +512,18 @@ func _guardar_stock_persistente() -> void:
 	var flags := _obtener_flags_partida()
 	var todos_variant: Variant = flags.get("mercado_stock", {})
 	var todos: Dictionary = todos_variant.duplicate(true) if todos_variant is Dictionary else {}
-	todos[_clave_stock()] = _stock.duplicate(true)
+	var stock_guardable := _stock.duplicate(true)
+	var pan := _world_items.buscar_item_por_nombre("Pan") if is_instance_valid(_world_items) else {}
+	var pan_id := str(pan.get("item_id", "")).strip_edges()
+	if str(_tienda_config.get("ubicacion", "")).strip_edges().to_lower() == "casa_comercio" and not pan_id.is_empty():
+		stock_guardable.erase(pan_id)
+	todos[_clave_stock()] = stock_guardable
 	flags["mercado_stock"] = todos
-	if is_instance_valid(_game_state):
-		_game_state.call_deferred("_ejecutar_guardado_rapido")
+	_game_state.call_deferred("_ejecutar_guardado_rapido")
+
+
+func _es_pan(item_id: String) -> bool:
+	if not is_instance_valid(_world_items):
+		return false
+	var pan := _world_items.buscar_item_por_nombre("Pan")
+	return not str(pan.get("item_id", "")).is_empty() and str(pan.get("item_id", "")) == item_id
