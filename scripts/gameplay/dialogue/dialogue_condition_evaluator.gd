@@ -106,6 +106,43 @@ func evaluar_condicion(condicion: Dictionary) -> bool:
 			return false
 		"descubrimiento":
 			return _cumple_requisito_descubrimiento(campo, valor_texto, operador)
+		"conocimiento_npc":
+			return _cumple_requisito_conocimiento_npc(campo, valor_texto, operador)
+		_:
+			return false
+
+
+## Comprueba lo que este NPC concreto conoce; no consulta el conocimiento global.
+## operador: conoce/==, no_conoce/!= o verificacion (valor indica el estado).
+func _cumple_requisito_conocimiento_npc(clave: String, valor: String, operador: String) -> bool:
+	var id_personaje := _personaje_id.strip_edges()
+	var clave_conocimiento := clave.strip_edges()
+	if id_personaje.is_empty() or clave_conocimiento.is_empty():
+		return false
+	if not is_instance_valid(GameState) or not GameState.has_method("obtener_conocimientos_npc"):
+		return false
+	var conocimientos: Variant = GameState.call("obtener_conocimientos_npc", id_personaje)
+	if not conocimientos is Array:
+		return false
+	var encontrado := false
+	var registro: Dictionary = {}
+	for conocimiento_variant in conocimientos as Array:
+		if not conocimiento_variant is Dictionary:
+			continue
+		var conocimiento := conocimiento_variant as Dictionary
+		if str(conocimiento.get("clave", "")).strip_edges().to_lower() != clave_conocimiento.to_lower():
+			continue
+		encontrado = true
+		registro = conocimiento
+		break
+	var modo := operador.strip_edges().to_lower()
+	match modo:
+		"", "==", "conoce":
+			return encontrado
+		"!=", "no_conoce":
+			return not encontrado
+		"verificacion":
+			return encontrado and not valor.strip_edges().is_empty() and str(registro.get("verificacion", "")).strip_edges().to_lower() == valor.strip_edges().to_lower()
 		_:
 			return false
 
