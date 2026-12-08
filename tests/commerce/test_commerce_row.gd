@@ -20,13 +20,13 @@ func _ready() -> void:
 		errores.append("La fila de compra debe crear su botón de acción.")
 	elif boton_compra.text != "Comprar · 12 ¤":
 		errores.append("La fila de compra debe mostrar acción y precio compartidos.")
-	var compra_emitida := false
+	var compra_emitida: Array[bool] = [false]
 	compra.accion_solicitada.connect(func(_item: Dictionary, _indice: int, _precio: int) -> void:
-		compra_emitida = true
+		compra_emitida[0] = true
 	)
 	if is_instance_valid(boton_compra):
 		boton_compra.pressed.emit()
-	if not compra_emitida:
+	if not compra_emitida[0]:
 		errores.append("La fila de compra debe emitir la solicitud de transacción.")
 
 	var venta = CommerceRow.new()
