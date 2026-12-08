@@ -72,6 +72,7 @@ signal descubrimiento_mundo(nivel: String, id: String)
 signal garumis_vinculados_actualizados
 signal garumis_amigos_actualizados
 signal dinero_cambiado(cantidad: int)
+signal existencias_edificio_cambiadas(edificio_id: String)
 
 
 func configurar_dependencias(
@@ -1049,7 +1050,7 @@ func ajustar_existencias_edificio(edificio_id: String, item_id: String, variacio
 		stock[item] = nueva
 	todas[edificio] = stock
 	world_state.flags["existencias_edificios"] = todas
-	_notificar_cambio_existencias_edificio()
+	_notificar_cambio_existencias_edificio(edificio)
 	return true
 
 
@@ -1069,11 +1070,14 @@ func ejecutar_receta_en_existencias_edificio(edificio_id: String, receta: Dictio
 		return false
 	todas[edificio] = (nuevo_stock_variant as Dictionary).duplicate(true)
 	world_state.flags["existencias_edificios"] = todas
-	_notificar_cambio_existencias_edificio()
+	_notificar_cambio_existencias_edificio(edificio)
 	return true
 
 
-func _notificar_cambio_existencias_edificio() -> void:
+func _notificar_cambio_existencias_edificio(edificio_id: String = "") -> void:
+	var clave := edificio_id.strip_edges().to_lower()
+	if not clave.is_empty():
+		existencias_edificio_cambiadas.emit(clave)
 	if GarliaMultiplayer.es_servidor_dedicado():
 		var store := get_node_or_null("/root/GlobalWorldStore")
 		if is_instance_valid(store) and store.has_method("guardar_desde_runtime"):
