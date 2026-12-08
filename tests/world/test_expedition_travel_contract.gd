@@ -217,6 +217,9 @@ func _run() -> void:
 	var resumen_en_ruta: Dictionary = manager.obtener_resumen_expedicion()
 	if str(resumen_en_ruta.get("objetivo_id", "")) != "reconocer_ruta" or (resumen_en_ruta.get("hitos", []) as Array).size() != 2:
 		_fail("El resumen no refleja objetivo e hitos del viaje.")
+	var carga_resumen: Variant = resumen_en_ruta.get("carga_preparada", [])
+	if not carga_resumen is Array or (carga_resumen as Array).size() != 1:
+		_fail("El resumen no conserva la carga preparada del viaje.")
 		return
 
 	manager.consumir_salida_reino_pendiente()
