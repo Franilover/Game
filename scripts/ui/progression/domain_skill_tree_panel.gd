@@ -140,9 +140,18 @@ func configurar_catalogo(nodos: Array) -> void:
 		_mensaje.visible = true
 		_mostrar_detalle_vacio("Catálogo sin contenido", "Las ramas aparecerán cuando se publiquen definiciones aprobadas.")
 	else:
+		var primero := _primer_nodo_visible()
+		if primero.is_empty():
+			_dominio_actual = ""
+			_nodo_actual = ""
+			_reconstruir_dominios()
+			_reconstruir_nodos()
+			_mensaje.text = "El catálogo existe, pero todavía no hay habilidades visibles."
+			_mensaje.visible = true
+			_mostrar_detalle_vacio("Ramas reservadas", "Las habilidades aparecerán cuando sus condiciones de descubrimiento se cumplan.")
+			return
 		_mensaje.visible = false
 		if _nodo_actual.is_empty() or _buscar_nodo(_nodo_actual).is_empty():
-			var primero := _primer_nodo_visible()
 			_nodo_actual = str(primero.get("id", ""))
 		_mostrar_nodo(_nodo_actual)
 
@@ -270,7 +279,7 @@ func _mostrar_nodo(nodo_id: String) -> void:
 		var lineas_faltantes := PackedStringArray()
 		for valor in faltantes:
 			lineas_faltantes.append("• " + str(valor))
-		_requisitos.text = "Requisitos pendientes:\\n" + "\\n".join(lineas_faltantes)
+		_requisitos.text = "Requisitos pendientes:\n" + "\n".join(lineas_faltantes)
 	var efecto_descripcion := str(nodo.get("efecto_descripcion", "")).strip_edges()
 	if efecto_descripcion.is_empty():
 		var tipo_efecto := str(nodo.get("efecto_tipo", "")).strip_edges()
@@ -313,7 +322,8 @@ func _al_aprender() -> void:
 
 func _primer_nodo_visible() -> Dictionary:
 	for nodo in _catalogo:
-		if str(nodo.get("dominio_id", "")) == _dominio_actual and bool(nodo.get("visible", false)):
+		var estado := _estado_nodo(str(nodo.get("id", "")))
+		if str(nodo.get("dominio_id", "")) == _dominio_actual and bool(estado.get("visible", nodo.get("visible", false))):
 			return nodo
 	return {}
 
