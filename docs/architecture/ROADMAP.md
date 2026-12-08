@@ -370,11 +370,14 @@ Diseño y fases de implementación: [EXPLORATION_PROGRESSION.md](../gameplay/EXP
 
 - [x] Auditar la base existente: PlayerExplorationController, DiscoveryState, GameState, WorldContext y MissionManager.
 - [x] Definir los pilares de cartografía, diario de campo, expediciones, dominio y mundo reactivo sin duplicar el canon de Supabase.
-- [!] Corregir como primera prioridad la diferencia entre especies potenciales de un hábitat y criaturas realmente avistadas: la ruta actual de exploración transmite las criaturas del hábitat como si ya se hubieran descubierto.
-- [ ] Fase A: contrato único de avistamiento/estudio, idempotencia, compatibilidad de saves y pruebas.
+- [x] Separar distribución potencial de hábitat y avistamiento real; el diario registra avistamientos y estudios con evidencia.
+- [x] Conectar descubrimientos de bioma/ecosistema/hábitat y avistamiento/estudio con objetivos tipados de MissionManager.
+- [x] Fase C inicial: Diario de campo persistente con zona, coordenadas, evidencia y fecha.
+- [x] Fase D inicial: ciclo de expedición Bosque persistible, pausa/reanudación, hitos y resumen.
+- [x] Preparar una salida desde el Centro de Expediciones vinculándola con una misión activa de exploración.
 - [ ] Fase B: cartografía con estados de conocimiento y puntos de interés.
-- [ ] Fase C: diario de campo basado en evidencias.
-- [ ] Fase D: ciclo de expediciones persistible.
+- [ ] Completar preparación de equipo con requisitos validados contra inventario/herramientas reales.
+- [ ] Generalizar el contrato de expedición a Saltus y futuras rutas sin romper sus ciclos específicos.
 - [ ] Fase E: progresión por dominio y reacciones del mundo.
 
 La primera implementación debe cerrar la semántica de descubrimiento antes de añadir recompensas, niveles o grandes cantidades de contenido.
