@@ -77,6 +77,7 @@ signal enciclopedia_actualizada(criatura_id: String)
 signal mapa_exploracion_actualizada
 signal descubrimientos_mundo_actualizados
 signal descubrimiento_mundo(nivel: String, id: String)
+signal habilidades_actualizadas
 signal garumis_vinculados_actualizados
 signal garumis_amigos_actualizados
 signal dinero_cambiado(cantidad: int)
@@ -2433,6 +2434,7 @@ func aprender_habilidad(
 	if hubo_cambio:
 		world_state.flags = flags_propuestos
 		_al_cambio_guardable()
+		habilidades_actualizadas.emit()
 	resultado["efecto"] = efecto
 	return resultado
 
