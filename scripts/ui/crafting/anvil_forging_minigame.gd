@@ -11,10 +11,10 @@ const MARTILLO_TEXTURE: Texture2D = preload("res://assets/art/items/Herramientas
 const SECUENCIA_ZONAS := [1, 0, 2, 1]
 const SECUENCIA_FUERZAS := [2, 1, 2, 0]
 const INDICACIONES := [
-	"ZONA: CENTRO  ·  PASADA: LARGA (fuerte).",
-	"ZONA: IZQUIERDA  ·  PASADA: MEDIA (normal).",
-	"ZONA: DERECHA  ·  PASADA: LARGA (fuerte).",
-	"ZONA: CENTRO  ·  PASADA: CORTA (suave)."
+	"CENTRO: arrastra horizontalmente casi todo el ancho de la franja.",
+	"IZQUIERDA: arrastra horizontalmente cerca de la mitad de la franja.",
+	"DERECHA: arrastra horizontalmente casi todo el ancho de la franja.",
+	"CENTRO: haz un recorrido horizontal corto."
 ]
 
 const NOMBRES_ZONAS := ["IZQUIERDA", "CENTRO", "DERECHA"]
@@ -98,6 +98,7 @@ var _inicio_golpe := Vector2.ZERO
 var _posicion_cursor := Vector2.ZERO
 var _recorrido := PackedVector2Array()
 var _longitud_arrastre := 0.0
+var _desplazamiento_horizontal := 0.0
 var _suma_x_arrastre := 0.0
 var _muestras_arrastre := 0
 var _barra_temperatura: ProgressBar
@@ -316,6 +317,7 @@ func _input(evento: InputEvent) -> void:
 			_posicion_cursor = local
 			_recorrido = PackedVector2Array([local])
 			_longitud_arrastre = 0.0
+			_desplazamiento_horizontal = 0.0
 			_suma_x_arrastre = local.x
 			_muestras_arrastre = 1
 			_imagen_martillo.visible = true
@@ -335,6 +337,7 @@ func _input(evento: InputEvent) -> void:
 			if not _recorrido.is_empty():
 				_longitud_arrastre += _recorrido[_recorrido.size() - 1].distance_to(_posicion_cursor)
 			_suma_x_arrastre += _posicion_cursor.x
+			_desplazamiento_horizontal = absf(_posicion_cursor.x - _inicio_golpe.x)
 			_muestras_arrastre += 1
 			_recorrido.append(_posicion_cursor)
 			_actualizar_texto_fuerza()
@@ -346,12 +349,10 @@ func _actualizar_texto_fuerza() -> void:
 	if not is_instance_valid(_texto_golpe):
 		return
 	var ancho_zona := _zona_interaccion.size.x * 0.68 / 3.0
-	var proporcion := _longitud_arrastre / maxf(1.0, ancho_zona)
-	var fuerza := 0 if proporcion < 0.12 else (1 if proporcion < 0.25 else 2)
-	_texto_golpe.text = "RECORRIDO: %s  ·  %s" % [
-		"corto" if fuerza == 0 else ("medio" if fuerza == 1 else "largo"),
-		NOMBRES_FUERZA[fuerza]
-	]
+	var proporcion := _desplazamiento_horizontal / maxf(1.0, ancho_zona)
+	var fuerza := 0 if proporcion < 0.30 else (1 if proporcion < 0.58 else 2)
+	var medida := "corta" if fuerza == 0 else ("media" if fuerza == 1 else "larga")
+	_texto_golpe.text = "PASADA %s  ·  FUERZA %s" % [medida, NOMBRES_FUERZA[fuerza]]
 
 
 func _actualizar_martillo() -> void:
@@ -372,8 +373,8 @@ func _registrar_pasada() -> void:
 	var ancho_trabajo := _zona_interaccion.size.x * 0.68
 	var zona := clampi(int(((x_medio - inicio_zonas) / maxf(1.0, ancho_trabajo)) * 3.0), 0, 2)
 	var ancho_zona := _zona_interaccion.size.x * 0.68 / 3.0
-	var proporcion := distancia / maxf(1.0, ancho_zona)
-	var fuerza := 0 if proporcion < 0.12 else (1 if proporcion < 0.25 else 2)
+	var proporcion := _desplazamiento_horizontal / maxf(1.0, ancho_zona)
+	var fuerza := 0 if proporcion < 0.30 else (1 if proporcion < 0.58 else 2)
 	var zona_correcta := zona == int(SECUENCIA_ZONAS[_paso])
 	var fuerza_correcta := fuerza == int(SECUENCIA_FUERZAS[_paso])
 	if zona_correcta:
@@ -397,9 +398,9 @@ func _registrar_pasada() -> void:
 	elif not zona_correcta and not fuerza_correcta:
 		_texto_estado.text = "El golpe quedó fuera de la zona y la fuerza no fue adecuada."
 	elif not zona_correcta:
-		_texto_estado.text = "La fuerza estuvo bien, pero trabaja otra parte de la pieza."
+		_texto_estado.text = "La pasada tuvo la longitud adecuada, pero empieza en la franja resaltada."
 	else:
-		_texto_estado.text = "Acertaste la zona. Ajusta la longitud de tu arrastre para cambiar la fuerza."
+		_texto_estado.text = "Zona correcta. Ajusta cuánto te desplazas horizontalmente para cambiar la fuerza."
 	if _paso >= SECUENCIA_ZONAS.size():
 		_finalizar()
 	else:
@@ -421,13 +422,13 @@ func _actualizar_interfaz() -> void:
 	_guia_golpe.zona_objetivo = int(SECUENCIA_ZONAS[_paso])
 	_guia_golpe.queue_redraw()
 	_texto_golpe.text = "RECORRIDO: %s  ·  %s" % [
-		"corto" if int(SECUENCIA_FUERZAS[_paso]) == 0 else ("medio" if int(SECUENCIA_FUERZAS[_paso]) == 1 else "largo"),
+		"corta" if int(SECUENCIA_FUERZAS[_paso]) == 0 else ("media" if int(SECUENCIA_FUERZAS[_paso]) == 1 else "larga"),
 		NOMBRES_FUERZA[int(SECUENCIA_FUERZAS[_paso])]
 	]
 	for i in range(_indicadores_paso.size()):
 		_indicadores_paso[i].color = Color("#D5A45B") if i < _paso else Color("#78664C")
 	if _paso == 0:
-		_texto_estado.text = "La franja dorada indica dónde trabajar. Arrastrar más lejos aumenta la fuerza."
+		_texto_estado.text = "Empieza y termina dentro de la franja. Arrastra de lado a lado, sin soltar el clic."
 
 
 func _actualizar_temperatura() -> void:
