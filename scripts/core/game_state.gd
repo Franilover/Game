@@ -21,6 +21,7 @@ const HOUSEHOLD_ECONOMY = preload("res://scripts/core/household_economy_service.
 const HOUSEHOLD_PAYROLL = preload("res://scripts/core/household_payroll_service.gd")
 const BUILDING_STOCK_TRANSFER = preload("res://scripts/core/building_stock_transfer_service.gd")
 const BUILDING_IMPORT = preload("res://scripts/core/building_import_service.gd")
+const PLAYER_PROGRESSION_EVIDENCE = preload("res://scripts/gameplay/progression/player_progression_evidence.gd")
 const MAIN_SCENE_PATH: String = "res://scenes/world/main.tscn"
 
 var player_state := PlayerState.new()
@@ -2324,6 +2325,19 @@ func esta_criatura_estudiada(criatura_id: String) -> bool:
 
 func obtener_terreno_explorado() -> Dictionary:
 	return discovery_state.explored_tiles.duplicate(true)
+
+## Evidencias derivadas para la futura progresión por dominios.
+## No guarda progreso paralelo ni otorga XP/desbloqueos.
+func obtener_evidencias_progresion() -> Dictionary:
+	var descubrimientos := discovery_state.to_dictionary()
+	var expedicion: Dictionary = {}
+	var zone_manager := get_tree().get_first_node_in_group("zone_manager")
+	if is_instance_valid(zone_manager) and zone_manager.has_method("obtener_estado_expedicion"):
+		var estado_variant: Variant = zone_manager.call("obtener_estado_expedicion")
+		if estado_variant is Dictionary:
+			expedicion = (estado_variant as Dictionary).duplicate(true)
+	return PLAYER_PROGRESSION_EVIDENCE.construir_resumen(descubrimientos, expedicion)
+
 
 
 func esta_explorado(tile: Vector2i) -> bool:
