@@ -76,7 +76,11 @@ func _run() -> void:
 	var habilidades_tab := inventory.get_node("Window/Margin/Column/Tabs/Habilidades") as Control
 	var notas_tab := inventory.get_node("Window/Margin/Column/Tabs/Notas") as Control
 	var boton_habilidades := inventory.get_node("Window/Margin/Column/TabButtons/Habilidades") as Button
+	var boton_crafteo := inventory.get_node("Window/Margin/Column/TabButtons/Crafteo") as Button
 	var boton_notas := inventory.get_node("Window/Margin/Column/TabButtons/Notas") as Button
+	var barra_tabs := inventory.get_node("Window/Margin/Column/TabButtons") as HBoxContainer
+	_expect(barra_tabs.get_children().find(boton_habilidades) == barra_tabs.get_children().find(boton_crafteo) + 1, "Habilidades debe quedar inmediatamente después de Crafteo en la barra.")
+	_expect(tabs.get_tab_idx_from_control(habilidades_tab) == tabs.get_tab_idx_from_control(inventory.get_node("Window/Margin/Column/Tabs/Crafteo")) + 1, "El contenido de Habilidades debe quedar inmediatamente después de Crafteo.")
 	boton_habilidades.pressed.emit()
 	_expect(tabs.current_tab == tabs.get_tab_idx_from_control(habilidades_tab), "Habilidades debe abrir su pestaña.")
 	boton_notas.pressed.emit()
