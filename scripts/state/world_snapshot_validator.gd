@@ -11,7 +11,8 @@ const CAMPOS_OPCIONALES: Array[String] = [
 	"reinos_game",
 	"props_game",
 	"lugares_game",
-	"garumis_game"
+	"garumis_game",
+	"habilidades_dominios_game"
 ]
 
 
