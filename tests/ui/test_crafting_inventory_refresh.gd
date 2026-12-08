@@ -208,6 +208,16 @@ func _run() -> void:
 	]
 	ui._inventory = inventario
 	ui._world_items = world_items
+	var resumen_fundicion := ui._resumen_materiales_receta({
+		"ingredientes": [
+			{"item_id": ids.hierro, "cantidad": 2},
+			{"item_id": ids.carbon, "cantidad": 1}
+		]
+	})
+	if not resumen_fundicion.contains("2 × Mineral de Hierro") or not resumen_fundicion.contains("1 × Carbon"):
+		errores.append("La receta del horno no muestra claramente sus materiales y cantidades.")
+	if not resumen_fundicion.contains("2 disponibles") or not resumen_fundicion.contains("0 disponibles"):
+		errores.append("La receta del horno no muestra las cantidades disponibles en inventario.")
 	var preparar_carbon := {
 		"nombre": "Preparar carbón",
 		"ingredientes": [{"item_id": ids.carbon_crudo, "cantidad": 2}],
