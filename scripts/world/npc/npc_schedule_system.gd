@@ -2781,6 +2781,26 @@ func _registrar_produccion_actividad_interior(
 		)
 		if not bool(contabilidad.get("ok", false)):
 			push_warning("NPCScheduleSystem: producción completada sin registro económico (%s): %s" % [clave_evento, str(contabilidad.get("error", "desconocido"))])
+
+	# Elian entrega a Saira el pan recién producido. Es un traslado de stock,
+	# no una venta ficticia: las unidades salen de la panadería y entran en
+	# Casa de Comercio de forma atómica y con referencia idempotente.
+	if completada and actividad.strip_edges().to_lower() == "hornear_pan":
+		var pan := _world_items.buscar_item_por_nombre("Pan")
+		var pan_id := str(pan.get("item_id", "")).strip_edges()
+		var stock_panaderia := game_state.call("obtener_existencias_edificio", "panaderia") as Dictionary
+		var cantidad_entrega := int(stock_panaderia.get(pan_id, 0)) if not pan_id.is_empty() else 0
+		if cantidad_entrega > 0 and game_state.has_method("transferir_existencias_entre_edificios"):
+			var fecha_entrega := _clave_fecha_actual()
+			var referencia_entrega := "torres:elian:saira:pan:%s:%d" % [fecha_entrega, minutos]
+			var entrega: Dictionary = game_state.call(
+				"transferir_existencias_entre_edificios",
+				"panaderia", "casa_comercio", pan_id, cantidad_entrega, referencia_entrega
+			)
+			if not bool(entrega.get("ok", false)):
+				push_warning("NPCScheduleSystem: Elian no pudo entregar pan a Saira: %s" % str(entrega.get("error", "desconocido")))
+			else:
+				npc.set_meta("rutina_ultima_entrega_saira", entrega.get("traslado", {}).duplicate(true))
 	npc.set_meta("rutina_ultima_produccion", NPC_SCHEDULE_RULES.crear_diagnostico_produccion(
 		edificio_id, actividad, minutos, estado, receta
 	))
