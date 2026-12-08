@@ -2304,14 +2304,14 @@ static func normalizar_npc_tras_reubicacion_interior(npc: Node) -> void:
 	var movimiento := npc.get_node_or_null("CreatureMovement") as CreatureMovement
 	if is_instance_valid(movimiento):
 		movimiento.detener_por_rutina()
-	var tween_variant: Variant = npc.get_meta("animacion_actividad_interior_tween", null)
+	var tween_variant: Variant = npc.get_meta("animacion_actividad_interior_tween") if npc.has_meta("animacion_actividad_interior_tween") else null
 	if tween_variant is Tween and is_instance_valid(tween_variant):
 		(tween_variant as Tween).kill()
 	var sprite := npc.get_node_or_null("Sprite2D") as Sprite2D
 	if is_instance_valid(sprite):
-		var posicion: Variant = npc.get_meta("animacion_actividad_interior_posicion", null)
-		var escala: Variant = npc.get_meta("animacion_actividad_interior_escala", null)
-		var rotacion: Variant = npc.get_meta("animacion_actividad_interior_rotacion", null)
+		var posicion: Variant = npc.get_meta("animacion_actividad_interior_posicion") if npc.has_meta("animacion_actividad_interior_posicion") else null
+		var escala: Variant = npc.get_meta("animacion_actividad_interior_escala") if npc.has_meta("animacion_actividad_interior_escala") else null
+		var rotacion: Variant = npc.get_meta("animacion_actividad_interior_rotacion") if npc.has_meta("animacion_actividad_interior_rotacion") else null
 		if posicion is Vector2:
 			sprite.position = posicion
 		if escala is Vector2:
