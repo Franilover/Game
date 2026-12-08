@@ -40,7 +40,8 @@ static func ejecutar_compra(
 	precio_unitario: int,
 	region: String,
 	dia: String,
-	transaccion_id: String
+	transaccion_id: String,
+	pagador_clave: String = ""
 ) -> Dictionary:
 	var hogar := hogar_id.strip_edges()
 	var edificio := edificio_id.strip_edges().to_lower()
@@ -95,6 +96,28 @@ static func ejecutar_compra(
 	todas_existencias[edificio] = stock
 	propuesta["existencias_edificios"] = todas_existencias
 	cuenta["saldo"] = saldo - total
+	# El pago llega a la caja del comerciante en la misma operación que
+	# descuenta el stock y cobra al hogar. Nunca se pierde en un contador aparte.
+	var pagador_id := pagador_clave.strip_edges().to_lower()
+	if pagador_id.is_empty():
+		pagador_id = edificio
+	var economia_pagadores_variant: Variant = propuesta.get("economia_pagadores_v1", {})
+	var economia_pagadores: Dictionary = economia_pagadores_variant.duplicate(true) if economia_pagadores_variant is Dictionary else {}
+	var pagadores_variant: Variant = economia_pagadores.get("pagadores", {})
+	var pagadores: Dictionary = pagadores_variant.duplicate(true) if pagadores_variant is Dictionary else {}
+	var clave_pagador := "negocio:" + pagador_id
+	var cuenta_pagador_variant: Variant = pagadores.get(clave_pagador, {})
+	var cuenta_pagador: Dictionary = cuenta_pagador_variant.duplicate(true) if cuenta_pagador_variant is Dictionary else {}
+	var caja_actual := maxi(0, int(cuenta_pagador.get("saldo", 0)))
+	if caja_actual + total > MAXIMO:
+		return {"ok": false, "error": "caja_comercio_llena"}
+	cuenta_pagador["saldo"] = caja_actual + total
+	cuenta_pagador["tipo"] = "negocio"
+	cuenta_pagador["clave"] = pagador_id
+	cuenta_pagador["ingresos_ventas"] = int(cuenta_pagador.get("ingresos_ventas", 0)) + total
+	pagadores[clave_pagador] = cuenta_pagador
+	economia_pagadores["pagadores"] = pagadores
+	propuesta["economia_pagadores_v1"] = economia_pagadores
 	inventario[item] = nueva_cantidad
 	cuenta["inventario"] = inventario
 	var registro := {
@@ -107,6 +130,7 @@ static func ejecutar_compra(
 		"cantidad": cantidad,
 		"precio_unitario": precio_unitario,
 		"total": total,
+		"vendedor": pagador_id,
 		"saldo_restante": saldo - total
 	}
 	transacciones[clave_transaccion] = registro
