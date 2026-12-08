@@ -1174,6 +1174,31 @@ func pagar_salario_diario_hogar(
 	dia: String,
 	referencia: String
 ) -> Dictionary:
+	return _pagar_ingreso_programado_hogar(personaje_id, pagador_tipo, pagador_clave, importe, region, dia, referencia)
+
+
+## Prestación diaria (por ejemplo, el bono de ayuda de Ivo), separada de la nómina.
+func pagar_bono_diario_hogar(
+	personaje_id: String,
+	pagador_tipo: String,
+	pagador_clave: String,
+	importe: int,
+	region: String,
+	dia: String,
+	referencia: String
+) -> Dictionary:
+	return _pagar_ingreso_programado_hogar(personaje_id, pagador_tipo, pagador_clave, importe, region, dia, referencia)
+
+
+func _pagar_ingreso_programado_hogar(
+	personaje_id: String,
+	pagador_tipo: String,
+	pagador_clave: String,
+	importe: int,
+	region: String,
+	dia: String,
+	referencia: String
+) -> Dictionary:
 	var resultado: Dictionary = HOUSEHOLD_PAYROLL.pagar_salario_diario(
 		world_state.flags, personaje_id, pagador_tipo, pagador_clave,
 		importe, region, dia, referencia
