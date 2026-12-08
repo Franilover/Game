@@ -531,9 +531,13 @@ func preparar_datos_props_chunk(chunk_coord: Vector2i) -> void:
 						candidatos.append(prop)
 
 				if candidatos.is_empty():
-					for prop_variant in candidatos_bioma:
-						if prop_variant is Dictionary and not str((prop_variant as Dictionary).get("nombre", "")).strip_edges().is_empty():
-							candidatos.append(prop_variant as Dictionary)
+					# Mantener un fallback para props antiguos sin anclaje ecológico,
+					# sin permitir que vetas u otros recursos especializados aparezcan
+					# en ecosistemas/hábitats distintos de los definidos en Supabase.
+					candidatos = _spawn_rules.obtener_props_genericos_sin_anclaje_ecologico(candidatos_bioma)
+					candidatos = candidatos.filter(func(prop: Dictionary) -> bool:
+						return not str(prop.get("nombre", "")).strip_edges().is_empty()
+					)
 				candidatos_props_por_contexto[clave_contexto] = candidatos
 			if candidatos.is_empty():
 				continue

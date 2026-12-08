@@ -25,6 +25,16 @@ func _run() -> void:
 	await get_tree().process_frame
 
 	ui.configurar(inventario, null)
+	var receta_forja := {"propiedades": {"estacion": "forja", "edificio_id": "forja"}}
+	var receta_panaderia := {"propiedades": {"estacion": "panaderia", "edificio_id": "panaderia"}}
+	ui._estacion_filtro = "forja"
+	if ui._es_receta_exclusiva_estacion(receta_forja):
+		errores.append("La estación Forja ocultó una receta asignada a la propia forja.")
+	if not ui._es_receta_exclusiva_estacion(receta_panaderia):
+		errores.append("La estación Forja mostró una receta asignada a la panadería.")
+	ui._estacion_filtro = ""
+	if not ui._es_receta_exclusiva_estacion(receta_forja):
+		errores.append("El crafteo general mostró una receta exclusiva de la forja.")
 	if ui._panel_detalle.visible:
 		errores.append("El panel de detalle de crafteo ocupó espacio antes de seleccionar una receta.")
 	await get_tree().process_frame

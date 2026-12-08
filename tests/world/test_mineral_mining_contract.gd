@@ -45,6 +45,13 @@ func _run_tests() -> void:
 		}) == asset_minera,
 		"El spawner debe respetar el asset_path canónico de la veta."
 	)
+	var props_fallback := spawn_rules.obtener_props_genericos_sin_anclaje_ecologico([
+		{"id": "arbusto_generico", "nombre": "Arbusto"},
+		{"id": "veta_hierro", "nombre": "Veta de hierro", "ecosistema_id": "montana", "habitat_id": "suelo"},
+		{"id": "prop_habitat", "nombre": "Piedra", "habitat_id": "roca"}
+	])
+	assert(props_fallback.size() == 1, "El fallback ecológico sólo debe conservar props sin ecosistema ni hábitat asignados.")
+	assert(str(props_fallback[0].get("id", "")) == "arbusto_generico", "Una veta especializada no debe aparecer fuera de su ecosistema/hábitat.")
 	spawn_rules.free()
 
 	var inventory := InventoryStub.new()

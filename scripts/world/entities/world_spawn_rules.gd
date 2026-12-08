@@ -421,6 +421,22 @@ func buscar_tile_para_personaje(
 	return candidatos[rng.randi_range(0, candidatos.size() - 1)]
 
 
+func obtener_props_genericos_sin_anclaje_ecologico(candidatos: Array) -> Array[Dictionary]:
+	# El fallback sólo puede usar props sin ubicación ecológica propia.
+	# Los recursos/minerales con ecosistema_id o habitat_id deben respetar
+	# exactamente el contexto declarado en Supabase.
+	var resultado: Array[Dictionary] = []
+	for prop_variant in candidatos:
+		if not prop_variant is Dictionary:
+			continue
+		var prop := prop_variant as Dictionary
+		var ecosistema_id := str(prop.get("ecosistema_id", "")).strip_edges()
+		var habitat_id := str(prop.get("habitat_id", "")).strip_edges()
+		if ecosistema_id.is_empty() and habitat_id.is_empty():
+			resultado.append(prop)
+	return resultado
+
+
 func elegir_prop(candidatos: Array, rng: RandomNumberGenerator) -> Dictionary:
 	# Los candidatos proceden de una caché dinámica por contexto ecológico;
 	# aceptar Array evita exigir que el llamador convierta la caché a Array[Dictionary].
