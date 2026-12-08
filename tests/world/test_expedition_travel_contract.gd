@@ -130,6 +130,9 @@ func _run() -> void:
 	if not zona_torres.has_signal("destino_viaje_solicitado"):
 		_fail("Torres no expone el selector de destinos de viaje.")
 		return
+	if not manager.preparar_objetivo_expedicion("mision:contrato_exploracion"):
+		_fail("El Centro de Expediciones no pudo preparar una misión antes de salir.")
+		return
 	zona_torres.emit_signal("destino_viaje_solicitado", "expedicion_bosque")
 	for _frame in range(120):
 		if manager.obtener_tipo_actual() == "expedicion:bosque":
@@ -156,6 +159,12 @@ func _run() -> void:
 	var estado: Dictionary = manager.obtener_estado_expedicion()
 	if str(estado.get("id", "")) != "primera_expedicion":
 		_fail("No se conservó el ID estable de expedición.")
+		return
+	if str(estado.get("objetivo_id", "")) != "mision:contrato_exploracion":
+		_fail("La misión preparada no se transfirió al ciclo de expedición.")
+		return
+	if GameState.world_state.flags.has("expedicion_objetivo_preparado"):
+		_fail("El objetivo preparado quedó pendiente después de iniciar la expedición.")
 		return
 	var origen_variant: Variant = estado.get("origen_posicion", {})
 	if not origen_variant is Dictionary:
