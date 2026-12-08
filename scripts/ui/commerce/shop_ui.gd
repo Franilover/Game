@@ -471,7 +471,17 @@ func _producto_aceptado_por_tienda(item: Dictionary) -> bool:
 		return true
 	var nombre := str(item.get("nombre", "")).strip_edges().to_lower()
 	var productos: Array = _tienda.get("productos", [])
-	return nombre in productos
+	if nombre in productos:
+		return true
+	if not is_instance_valid(_world_items):
+		return false
+	var item_id := str(item.get("item_id", item.get("id", ""))).strip_edges()
+	if item_id.is_empty():
+		return false
+	var ingredientes_aceptados := _world_items.obtener_ingredientes_aceptados_para_edificio(
+		str(_tienda.get("ubicacion", ""))
+	)
+	return ingredientes_aceptados.has(item_id)
 
 
 func _es_comerciable(item: Dictionary) -> bool:
