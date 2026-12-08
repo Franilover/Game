@@ -8,6 +8,7 @@ const WorldSnapshotValidatorScript = preload("res://scripts/state/world_snapshot
 signal mundo_listo
 signal mundo_actualizado
 signal props_game_actualizados
+signal habilidades_dominios_game_actualizadas
 signal error_mundo(mensaje: String)
 
 
@@ -178,6 +179,10 @@ func _al_mundo_remoto(
 	# índices de personajes se hayan inicializado desde un cache parcial.
 	_actualizar_rutinas_personajes_game_en_vivo(mundo_remoto)
 
+	# El catálogo de habilidades es contenido independiente de la topología.
+	# Se puede reconciliar en caliente aunque la partida esté generando el mundo.
+	_actualizar_habilidades_dominios_en_vivo(mundo_remoto)
+
 	# Siempre guardamos una versión remota nueva para que
 	# el siguiente arranque pueda usarla incluso offline.
 	if firma != _firma_actual:
@@ -226,6 +231,27 @@ func _partida_activa() -> bool:
 		return false
 
 	return escena.get_node_or_null("World/WorldGenerator") != null
+
+
+func _actualizar_habilidades_dominios_en_vivo(datos_remotos: Dictionary) -> void:
+	var habilidades_variant: Variant = datos_remotos.get("habilidades_dominios_game", [])
+	var nuevas: Array[Dictionary] = []
+	var ids_vistos: Dictionary = {}
+	if habilidades_variant is Array:
+		for habilidad_variant in habilidades_variant as Array:
+			if not habilidad_variant is Dictionary:
+				continue
+			var habilidad := (habilidad_variant as Dictionary).duplicate(true)
+			var habilidad_id := str(habilidad.get("id", "")).strip_edges()
+			var dominio_id := str(habilidad.get("dominio_id", "")).strip_edges()
+			if habilidad_id.is_empty() or dominio_id.is_empty() or ids_vistos.has(habilidad_id):
+				continue
+			ids_vistos[habilidad_id] = true
+			nuevas.append(habilidad)
+	_habilidades_dominios_game = nuevas
+	mundo["habilidades_dominios_game"] = nuevas.duplicate(true)
+	habilidades_dominios_game_actualizadas.emit()
+	print("WorldData: catálogo de habilidades sincronizado en vivo → ", nuevas.size(), " nodos.")
 
 
 func _actualizar_configuracion_ia_en_vivo(mundo_remoto: Dictionary) -> void:
