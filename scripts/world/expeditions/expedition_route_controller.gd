@@ -61,7 +61,7 @@ func procesar_posicion_jugador(posicion: Vector2) -> void:
 func _registrar_hito_ciclo(hito_id: String, evidencia: Dictionary) -> void:
 	var manager := get_tree().get_first_node_in_group("zone_manager")
 	if is_instance_valid(manager) and manager.has_method("registrar_hito_expedicion"):
-		manager.call("registrar_hito_expedicion", hito_id, evidencia)
+		manager.call("registrar_hito_expedicion", hito_id, evidencia, false)
 
 
 func obtener_estado_ruta() -> Dictionary:
