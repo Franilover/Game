@@ -177,19 +177,19 @@ func _inicializar_navegacion_tabs() -> void:
 	var boton_notas: Button = $Window/Margin/Column/TabButtons/Notas
 
 	boton_inventario.pressed.connect(func() -> void:
-		tabs.current_tab = 0
+		tabs.current_tab = tabs.get_tab_idx_from_control($Window/Margin/Column/Tabs/Inventario)
 	)
 	boton_crafteo.pressed.connect(func() -> void:
-		tabs.current_tab = 1
+		tabs.current_tab = tabs.get_tab_idx_from_control($Window/Margin/Column/Tabs/Crafteo)
 	)
 	boton_mapa.pressed.connect(func() -> void:
-		tabs.current_tab = 2
+		tabs.current_tab = tabs.get_tab_idx_from_control($Window/Margin/Column/Tabs/Mapa)
 	)
 	boton_relaciones.pressed.connect(func() -> void:
-		tabs.current_tab = 3
+		tabs.current_tab = tabs.get_tab_idx_from_control($Window/Margin/Column/Tabs/Relaciones)
 	)
 	boton_admin.pressed.connect(func() -> void:
-		tabs.current_tab = 4
+		tabs.current_tab = tabs.get_tab_idx_from_control($Window/Margin/Column/Tabs/Admin)
 		var admin_tab := $Window/Margin/Column/Tabs/Admin as AdminInventory
 		if admin_tab != null:
 			admin_tab.abrir(_player)
@@ -2042,6 +2042,7 @@ func _configurar_layout_inventario() -> void:
 	var botones := [
 		$Window/Margin/Column/TabButtons/Inventario,
 		$Window/Margin/Column/TabButtons/Crafteo,
+		$Window/Margin/Column/TabButtons/Habilidades,
 		$Window/Margin/Column/TabButtons/Mapa,
 		$Window/Margin/Column/TabButtons/Relaciones,
 		$Window/Margin/Column/TabButtons/Admin,
