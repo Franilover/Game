@@ -71,6 +71,15 @@ func _aplicar_estilos_superficie_tema() -> void:
 		(node as PanelContainer).add_theme_stylebox_override("panel", estilo_boton)
 
 
+func _receta_habilitada_por_habilidad(receta: Dictionary) -> bool:
+	var propiedades_variant: Variant = receta.get("propiedades", {})
+	var propiedades: Dictionary = propiedades_variant as Dictionary if propiedades_variant is Dictionary else {}
+	if not bool(propiedades.get("requiere_habilidad", false)):
+		return true
+	var receta_id := str(receta.get("id", receta.get("receta_id", ""))).strip_edges()
+	return GameState.esta_receta_desbloqueada_por_habilidad(receta_id)
+
+
 func _al_recetas_cargadas(nuevas_recetas: Array) -> void:
 	_recetas.clear()
 	for receta_variant in nuevas_recetas:
@@ -106,9 +115,13 @@ func _renderizar_recetas() -> void:
 
 	_estado.text = ""
 	var grupos: Dictionary = {}
+	var recetas_bloqueadas_por_habilidad := 0
 	for receta in _recetas:
 		# Las recetas ligadas a un edificio/actividad se muestran sólo en su estación.
 		if _es_receta_exclusiva_estacion(receta):
+			continue
+		if not _receta_habilitada_por_habilidad(receta):
+			recetas_bloqueadas_por_habilidad += 1
 			continue
 		var resultado_variant: Variant = receta.get("resultado", {})
 		var resultado: Dictionary = resultado_variant as Dictionary if resultado_variant is Dictionary else {}
@@ -132,7 +145,11 @@ func _renderizar_recetas() -> void:
 		(grupos[clave]["recetas"] as Array).append(receta)
 
 	if grupos.is_empty():
-		_estado.text = "Sin recetas generales. Consulta la estación correspondiente."
+		_estado.text = (
+			"Hay recetas reservadas que requieren aprender una técnica."
+			if recetas_bloqueadas_por_habilidad > 0
+			else "Sin recetas generales. Consulta la estación correspondiente."
+		)
 		return
 
 	var claves: Array = grupos.keys()
