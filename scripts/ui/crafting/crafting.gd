@@ -6,6 +6,7 @@ const PIXEL_UI_THEME = preload("res://scripts/ui/pixel_ui_theme.gd")
 const ITEM_ICON_RESOLVER = preload("res://scripts/ui/item_icon_resolver.gd")
 var _recetas: Array[Dictionary] = []
 @onready var _lista: VBoxContainer = $Margin/Column/Content/RecipeScroll/RecipeList
+@onready var _lista_scroll: ScrollContainer = $Margin/Column/Content/RecipeScroll
 @onready var _contenido: HBoxContainer = $Margin/Column/Content
 var _layout_refresh_queued: bool = false
 @onready var _estado: Label = $Margin/Column/Status
@@ -181,7 +182,7 @@ func _renderizar_recetas() -> void:
 		var seccion := PanelContainer.new()
 		seccion.name = "Categoria_" + str(clave_variant)
 		seccion.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		var fondo_categoria := PIXEL_UI_THEME.button_surface_style()
+		var fondo_categoria := PIXEL_UI_THEME.floating_surface_style() if _estacion_filtro == "horno" else PIXEL_UI_THEME.button_surface_style()
 		if fondo_categoria != null:
 			seccion.add_theme_stylebox_override("panel", fondo_categoria)
 		_lista.add_child(seccion)
