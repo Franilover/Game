@@ -14,7 +14,6 @@ func _ready() -> void:
 	tooltip_text = ""
 	icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	expand_icon = true
-	icon_max_width = 44
 
 
 func _can_drop_data(_position: Vector2, data: Variant) -> bool:
