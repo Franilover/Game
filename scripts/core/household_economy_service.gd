@@ -1,0 +1,133 @@
+extends RefCounted
+class_name HouseholdEconomyService
+## Cuentas monetarias e inventario de hogares. No asigna riqueza inicial:
+## una cuenta sólo existe después de una configuración explícita.
+
+const FLAG_KEY := "economia_hogares_v1"
+const TORRES_ECONOMY_LEDGER = preload("res://scripts/core/torres_economy_ledger.gd")
+const MAXIMO := 1000000
+
+
+static func configurar_cuenta(flags: Dictionary, hogar_id: String, saldo_inicial: int) -> Dictionary:
+	var id := hogar_id.strip_edges()
+	if id.is_empty():
+		return {"ok": false, "error": "hogar_invalido"}
+	if saldo_inicial < 0 or saldo_inicial > MAXIMO:
+		return {"ok": false, "error": "saldo_invalido"}
+	var economia := _obtener_economia(flags)
+	var hogares := _obtener_diccionario(economia.get("hogares", {}))
+	if hogares.has(id):
+		return {"ok": true, "existente": true, "cuenta": (hogares[id] as Dictionary).duplicate(true)}
+	hogares[id] = {"saldo": saldo_inicial, "inventario": {}, "transacciones": {}}
+	economia["hogares"] = hogares
+	flags[FLAG_KEY] = economia
+	return {"ok": true, "existente": false, "cuenta": (hogares[id] as Dictionary).duplicate(true)}
+
+
+static func obtener_cuenta(flags: Dictionary, hogar_id: String) -> Dictionary:
+	var economia := _obtener_economia(flags)
+	var hogares := _obtener_diccionario(economia.get("hogares", {}))
+	var cuenta_variant: Variant = hogares.get(hogar_id.strip_edges(), {})
+	return (cuenta_variant as Dictionary).duplicate(true) if cuenta_variant is Dictionary else {}
+
+
+static func ejecutar_compra(
+	flags: Dictionary,
+	hogar_id: String,
+	edificio_id: String,
+	item_id: String,
+	cantidad: int,
+	precio_unitario: int,
+	region: String,
+	dia: String,
+	transaccion_id: String
+) -> Dictionary:
+	var hogar := hogar_id.strip_edges()
+	var edificio := edificio_id.strip_edges().to_lower()
+	var item := item_id.strip_edges()
+	var id := transaccion_id.strip_edges()
+	if hogar.is_empty() or edificio.is_empty() or item.is_empty() or region.strip_edges().is_empty() or dia.strip_edges().is_empty() or id.is_empty():
+		return {"ok": false, "error": "identificador_incompleto"}
+	if cantidad <= 0 or cantidad > MAXIMO or precio_unitario <= 0 or precio_unitario > MAXIMO:
+		return {"ok": false, "error": "cantidad_o_precio_invalido"}
+	var total := cantidad * precio_unitario
+	if total > MAXIMO:
+		return {"ok": false, "error": "total_invalido"}
+
+	var propuesta := flags.duplicate(true)
+	var economia := _obtener_economia(propuesta)
+	var hogares := _obtener_diccionario(economia.get("hogares", {}))
+	var cuenta_variant: Variant = hogares.get(hogar, {})
+	if not cuenta_variant is Dictionary:
+		return {"ok": false, "error": "cuenta_no_configurada"}
+	var cuenta: Dictionary = (cuenta_variant as Dictionary).duplicate(true)
+	var transacciones := _obtener_diccionario(cuenta.get("transacciones", {}))
+	var clave_transaccion := dia.strip_edges() + "|" + id
+	if transacciones.has(clave_transaccion):
+		return {"ok": true, "duplicado": true, "transaccion": (transacciones[clave_transaccion] as Dictionary).duplicate(true)}
+	var saldo_variant: Variant = cuenta.get("saldo", -1)
+	if not (saldo_variant is int or saldo_variant is float):
+		return {"ok": false, "error": "saldo_invalido"}
+	var saldo := int(saldo_variant)
+	if saldo < total:
+		return {"ok": false, "error": "fondos_insuficientes", "saldo": saldo, "total": total}
+
+	var todas_existencias := _obtener_diccionario(propuesta.get("existencias_edificios", {}))
+	var stock := _obtener_diccionario(todas_existencias.get(edificio, {}))
+	var stock_variant: Variant = stock.get(item, 0)
+	if not (stock_variant is int or stock_variant is float) or int(stock_variant) < cantidad:
+		return {"ok": false, "error": "stock_insuficiente", "stock": int(stock_variant) if stock_variant is int or stock_variant is float else 0}
+	var inventario := _obtener_diccionario(cuenta.get("inventario", {}))
+	var actual_variant: Variant = inventario.get(item, 0)
+	if not (actual_variant is int or actual_variant is float) or int(actual_variant) < 0:
+		return {"ok": false, "error": "inventario_invalido"}
+	var nueva_cantidad := int(actual_variant) + cantidad
+	if nueva_cantidad > MAXIMO:
+		return {"ok": false, "error": "inventario_lleno"}
+
+	var evento_id := "hogar:%s:compra:%s" % [hogar, id]
+	var evento := TORRES_ECONOMY_LEDGER.registrar_evento(
+		propuesta, region, dia, item, "consumo", cantidad, evento_id
+	)
+	if not bool(evento.get("ok", false)):
+		return {"ok": false, "error": "registro_economico_fallido", "detalle": evento}
+	if bool(evento.get("duplicado", false)):
+		return {"ok": false, "error": "evento_economico_ya_registrado"}
+
+	var stock_restante := int(stock_variant) - cantidad
+	if stock_restante == 0:
+		stock.erase(item)
+	else:
+		stock[item] = stock_restante
+	todas_existencias[edificio] = stock
+	propuesta["existencias_edificios"] = todas_existencias
+	cuenta["saldo"] = saldo - total
+	inventario[item] = nueva_cantidad
+	cuenta["inventario"] = inventario
+	var registro := {
+		"id": id,
+		"dia": dia.strip_edges(),
+		"region": region.strip_edges(),
+		"edificio": edificio,
+		"item_id": item,
+		"cantidad": cantidad,
+		"precio_unitario": precio_unitario,
+		"total": total,
+		"saldo_restante": saldo - total
+	}
+	transacciones[clave_transaccion] = registro
+	cuenta["transacciones"] = transacciones
+	hogares[hogar] = cuenta
+	economia["hogares"] = hogares
+	propuesta[FLAG_KEY] = economia
+	flags.clear()
+	flags.merge(propuesta, true)
+	return {"ok": true, "duplicado": false, "transaccion": registro.duplicate(true)}
+
+
+static func _obtener_economia(flags: Dictionary) -> Dictionary:
+	return _obtener_diccionario(flags.get(FLAG_KEY, {}))
+
+
+static func _obtener_diccionario(valor: Variant) -> Dictionary:
+	return (valor as Dictionary).duplicate(true) if valor is Dictionary else {}
