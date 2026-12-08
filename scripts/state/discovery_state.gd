@@ -44,7 +44,7 @@ func registrar_hallazgo(tipo: String, id: String, tile: Vector2i, origen: String
 	return true
 
 
-func registrar_estudio_criatura(id: String, evidencia: String = "") -> bool:
+func registrar_estudio_criatura(id: String, evidencia: String = "", zona_tipo: String = "") -> bool:
 	var identidad := id.strip_edges()
 	if identidad.is_empty() or not creatures.has(identidad):
 		return false
@@ -60,7 +60,7 @@ func registrar_estudio_criatura(id: String, evidencia: String = "") -> bool:
 	var tile_variant: Variant = observacion.get("primer_tile", {})
 	var tile_datos: Dictionary = tile_variant as Dictionary if tile_variant is Dictionary else {}
 	var tile := Vector2i(int(tile_datos.get("x", 0)), int(tile_datos.get("y", 0)))
-	registrar_hallazgo("estudio_criatura", identidad, tile, evidencia.strip_edges())
+	registrar_hallazgo("estudio_criatura", identidad, tile, evidencia.strip_edges(), zona_tipo)
 	return true
 
 
