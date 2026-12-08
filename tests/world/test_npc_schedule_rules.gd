@@ -19,6 +19,7 @@ func _ready() -> void:
 	_comprobar_horario_nocturno(errores)
 	_comprobar_pausa_reloj_actividad(errores)
 	_comprobar_produccion_con_interior_cerrado(errores)
+	_comprobar_diagnostico_produccion(errores)
 	_comprobar_preferencias_mueble_estacion(errores)
 
 	_comprobar_seleccion_rutina(errores)
@@ -116,6 +117,32 @@ func _comprobar_produccion_con_interior_cerrado(errores: Array[String]) -> void:
 		)
 		if obtenido != bool(caso["esperado"]):
 			errores.append("La producción en interior cerrado no respetó las condiciones de trabajo real: %s." % str(caso))
+
+
+func _comprobar_diagnostico_produccion(errores: Array[String]) -> void:
+	var receta := {"id": "receta_prueba"}
+	var completada := Rules.crear_diagnostico_produccion(
+		" Panaderia ", " HORNEAR ", 1500, "completada", receta
+	)
+	if str(completada.get("estado", "")) != "completada" or not bool(completada.get("completada", false)):
+		errores.append("Una producción exitosa debe registrar un estado completado explícito.")
+	if str(completada.get("edificio_id", "")) != "panaderia" or str(completada.get("actividad_clave", "")) != "hornear":
+		errores.append("El diagnóstico debe normalizar edificio y actividad.")
+	if int(completada.get("minuto", -1)) != 60 or str(completada.get("receta_id", "")) != "receta_prueba":
+		errores.append("El diagnóstico debe conservar receta y minuto dentro del día.")
+
+	var estados := [
+		"catalogo_no_disponible", "receta_no_configurada",
+		"game_state_no_disponible", "ejecucion_rechazada"
+	]
+	for estado in estados:
+		var diagnostico := Rules.crear_diagnostico_produccion("forja", "reparar", 90, estado)
+		if str(diagnostico.get("estado", "")) != estado:
+			errores.append("El diagnóstico debe conservar el motivo: %s." % estado)
+		if bool(diagnostico.get("completada", true)):
+			errores.append("Un intento no completado no debe registrarse como exitoso: %s." % estado)
+		if not str(diagnostico.get("receta_id", "x")).is_empty():
+			errores.append("Un intento sin receta no debe inventar un identificador.")
 
 
 func _comprobar_preferencias_mueble_estacion(errores: Array[String]) -> void:
