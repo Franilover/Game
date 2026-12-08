@@ -2592,6 +2592,16 @@ func _registrar_produccion_actividad_interior(
 			edificio_id, actividad, minutos, "game_state_no_disponible", receta
 		))
 		return
+	if game_state.has_method("diagnosticar_receta_en_existencias_edificio"):
+		var diagnostico_variant: Variant = game_state.call(
+			"diagnosticar_receta_en_existencias_edificio", edificio_id, receta
+		)
+		if diagnostico_variant is Dictionary and not bool((diagnostico_variant as Dictionary).get("valida", false)):
+			var motivo := str((diagnostico_variant as Dictionary).get("motivo", "ejecucion_rechazada"))
+			npc.set_meta("rutina_ultima_produccion", NPC_SCHEDULE_RULES.crear_diagnostico_produccion(
+				edificio_id, actividad, minutos, motivo, receta
+			))
+			return
 	var completada := bool(game_state.call("ejecutar_receta_en_existencias_edificio", edificio_id, receta))
 	var estado := "completada" if completada else "ejecucion_rechazada"
 	npc.set_meta("rutina_ultima_produccion", NPC_SCHEDULE_RULES.crear_diagnostico_produccion(
