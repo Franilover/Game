@@ -121,6 +121,7 @@ func _ready() -> void:
 			}
 		},
 		{"id": "investigacion_oculta", "dominio_id": "investigacion", "visible": false},
+		{"id": "nodo_sin_visibilidad", "dominio_id": "investigacion"},
 		{
 			"id": "oficio_practico",
 			"dominio_id": "oficios",
@@ -145,6 +146,8 @@ func _ready() -> void:
 		errores.append("El nodo avanzado marcó como faltante un prerrequisito ya aprendido.")
 	if str(estados_por_id.get("investigacion_oculta", {}).get("estado", "")) != "desconocido":
 		errores.append("El evaluador reveló un nodo marcado como oculto.")
+	if str(estados_por_id.get("nodo_sin_visibilidad", {}).get("estado", "")) != "desconocido":
+		errores.append("Un nodo sin visibilidad explícita se reveló por defecto.")
 	if str(estados_por_id.get("oficio_practico", {}).get("estado", "")) != "disponible":
 		errores.append("El evaluador no habilitó un nodo cuyos requisitos de oficio sí se cumplen.")
 	if str(estados_por_id.get("nodo_aprendido", {}).get("estado", "")) != "aprendido":
