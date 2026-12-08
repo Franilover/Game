@@ -46,6 +46,10 @@ static func calcular_precio_venta(
 static func ajustar_demanda(actual: int, cambio: int) -> int:
 	return clampi(actual + cambio, DEMANDA_MINIMA, DEMANDA_MAXIMA)
 
+static func clave_economia(region: String = "torres") -> String:
+	var clave := region.strip_edges().to_lower()
+	return "economia:%s" % clave if not clave.is_empty() else "economia:general"
+
 
 static func clave_dia_mundo(tiempo: Dictionary) -> String:
 	if tiempo.is_empty():
