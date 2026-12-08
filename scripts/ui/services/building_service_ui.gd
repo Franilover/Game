@@ -190,7 +190,7 @@ func _actualizar() -> void:
 	_estado.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_estado.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 
-	if _tipo not in ["forja", "panaderia", "carpinteria", "vivero", "herbolario_elaboracion", "herbolario_procesamiento", "herbolario", "centro_expediciones"]:
+	if _tipo not in ["forja", "horno", "panaderia", "carpinteria", "vivero", "herbolario_elaboracion", "herbolario_procesamiento", "herbolario", "centro_expediciones"]:
 		var titulo := Label.new()
 		titulo.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		titulo.add_theme_font_size_override("font_size", 18)
@@ -219,6 +219,7 @@ func _actualizar() -> void:
 	match _tipo:
 		"cuartel": _construir_menu_cuartel()
 		"forja": _construir_forja()
+		"horno": _construir_horno()
 		"panaderia": _construir_panaderia()
 		"carpinteria": _construir_carpinteria()
 		"cuartel_licencia": _construir_cuartel_licencia()
@@ -256,6 +257,22 @@ func _aplicar_fondo_seccion_boton(panel: PanelContainer) -> void:
 	var superficie := PIXEL_UI_THEME.floating_surface_style()
 	if superficie != null:
 		panel.add_theme_stylebox_override("panel", superficie)
+
+
+func _construir_horno() -> void:
+	_agregar_titulo_detalle(_contenido, "Horno")
+	if not is_instance_valid(_inventario) or not is_instance_valid(_world_items):
+		_agregar_texto("No se pudo acceder al inventario.")
+		return
+	var panel := CRAFTING_PANEL_SCENE.instantiate() as CraftingUI
+	if panel == null:
+		push_error("Horno: no se pudo crear el panel de procesamiento.")
+		return
+	panel.custom_minimum_size = Vector2(0, 360)
+	panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	panel.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_contenido.add_child(panel)
+	panel.configurar(_inventario, _world_items, "horno")
 
 
 func _construir_forja() -> void:
