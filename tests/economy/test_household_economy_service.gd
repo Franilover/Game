@@ -1,0 +1,80 @@
+extends Node
+
+const Households = preload("res://scripts/core/household_economy_service.gd")
+const Ledger = preload("res://scripts/core/torres_economy_ledger.gd")
+
+
+func _ready() -> void:
+	var flags := {"existencias_edificios": {"panaderia": {"pan": 5}}}
+	var errores: Array[String] = []
+	if not Households.obtener_cuenta(flags, "ivo").is_empty():
+		errores.append("Un hogar sin configuración no debe recibir saldo automático")
+
+	var creada := Households.configurar_cuenta(flags, "ivo", 30)
+	if not bool(creada.get("ok", false)) or int(creada.get("cuenta", {}).get("saldo", -1)) != 30:
+		errores.append("Debe crear una cuenta con el saldo inicial explícito")
+	var repetida := Households.configurar_cuenta(flags, "ivo", 999)
+	if not bool(repetida.get("existente", false)) or int(repetida.get("cuenta", {}).get("saldo", -1)) != 30:
+		errores.append("Reconfigurar no debe sobrescribir el saldo de un hogar existente")
+
+	var sin_fondos := Households.ejecutar_compra(
+		flags, "ivo", "panaderia", "pan", 4, 10, "Torres", "1:primavera:1", "ivo:pan:1"
+	)
+	if bool(sin_fondos.get("ok", false)) or str(sin_fondos.get("error", "")) != "fondos_insuficientes":
+		errores.append("Debe rechazar compras superiores al saldo")
+	if int((flags.get("existencias_edificios", {}) as Dictionary).get("panaderia", {}).get("pan", -1)) != 5:
+		errores.append("Una compra sin fondos no debe modificar existencias")
+
+	var sin_stock := Households.ejecutar_compra(
+		flags, "ivo", "panaderia", "pan", 6, 1, "Torres", "1:primavera:1", "ivo:pan:2"
+	)
+	if bool(sin_stock.get("ok", false)) or str(sin_stock.get("error", "")) != "stock_insuficiente":
+		errores.append("Debe rechazar compras superiores al stock")
+
+	var compra := Households.ejecutar_compra(
+		flags, "ivo", "panaderia", "pan", 2, 10, "Torres", "1:primavera:1", "ivo:pan:3"
+	)
+	if not bool(compra.get("ok", false)) or bool(compra.get("duplicado", true)):
+		errores.append("La compra válida debe completarse una sola vez")
+	var cuenta := Households.obtener_cuenta(flags, "ivo")
+	if int(cuenta.get("saldo", -1)) != 10:
+		errores.append("El hogar debe pagar 20 monedas")
+	if int(cuenta.get("inventario", {}).get("pan", -1)) != 2:
+		errores.append("Los dos panes deben entrar al inventario doméstico")
+	var existencias: Dictionary = flags.get("existencias_edificios", {})
+	if int(existencias.get("panaderia", {}).get("pan", -1)) != 3:
+		errores.append("La panadería debe descontar dos panes")
+	var balance := Ledger.obtener_balance(flags, "Torres", "1:primavera:1", "pan")
+	if int(balance.get("consumo", -1)) != 2:
+		errores.append("La compra confirmada debe registrar dos panes de consumo regional")
+
+	var duplicada := Households.ejecutar_compra(
+		flags, "ivo", "panaderia", "pan", 2, 10, "Torres", "1:primavera:1", "ivo:pan:3"
+	)
+	if not bool(duplicada.get("ok", false)) or not bool(duplicada.get("duplicado", false)):
+		errores.append("Reintentar una compra confirmada debe devolver el mismo resultado")
+	cuenta = Households.obtener_cuenta(flags, "ivo")
+	balance = Ledger.obtener_balance(flags, "Torres", "1:primavera:1", "pan")
+	if int(cuenta.get("saldo", -1)) != 10 or int(balance.get("consumo", -1)) != 2:
+		errores.append("Un reintento no debe cobrar ni consumir dos veces")
+
+	var otro_hogar := Households.configurar_cuenta(flags, "mara", 7)
+	if not bool(otro_hogar.get("ok", false)) or int(Households.obtener_cuenta(flags, "mara").get("saldo", -1)) != 7:
+		errores.append("Cada hogar debe mantener su propio saldo")
+
+	var serializado := JSON.stringify(flags)
+	var restaurado: Variant = JSON.parse_string(serializado)
+	if not restaurado is Dictionary:
+		errores.append("Las cuentas domésticas deben persistir en JSON")
+	else:
+		var cuenta_restaurada := Households.obtener_cuenta(restaurado as Dictionary, "ivo")
+		if int(cuenta_restaurada.get("saldo", -1)) != 10 or int(cuenta_restaurada.get("inventario", {}).get("pan", -1)) != 2:
+			errores.append("Saldo e inventario deben conservarse tras cargar")
+
+	if errores.is_empty():
+		print("HOUSEHOLD_ECONOMY_SERVICE_TEST: PASS")
+	else:
+		for error in errores:
+			push_error(error)
+		push_error("HOUSEHOLD_ECONOMY_SERVICE_TEST: FAIL (%d)" % errores.size())
+	get_tree().quit()
