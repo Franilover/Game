@@ -36,100 +36,81 @@ theme_override_font_sizes/font_size = 10
 theme_override_colors/font_color = Color(0.78, 0.66, 0.46, 1)
 text = "Cargando recetas..."
 
-[node name="AnvilInventoryPanel" type="PanelContainer" parent="Margin/Column"]
+[node name="AnvilTopRow" type="HBoxContainer" parent="Margin/Column"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 6
+
+[node name="AnvilInventoryPanel" type="PanelContainer" parent="Margin/Column/AnvilTopRow"]
 visible = false
 custom_minimum_size = Vector2(0, 138)
 layout_mode = 2
 size_flags_horizontal = 3
+size_flags_vertical = 3
 
-[node name="AnvilInventoryMargin" type="MarginContainer" parent="Margin/Column/AnvilInventoryPanel"]
+[node name="AnvilInventoryMargin" type="MarginContainer" parent="Margin/Column/AnvilTopRow/AnvilInventoryPanel"]
 layout_mode = 2
 theme_override_constants/margin_left = 6
 theme_override_constants/margin_top = 4
 theme_override_constants/margin_right = 6
 theme_override_constants/margin_bottom = 4
 
-[node name="AnvilInventoryColumn" type="VBoxContainer" parent="Margin/Column/AnvilInventoryPanel/AnvilInventoryMargin"]
+[node name="AnvilInventoryColumn" type="VBoxContainer" parent="Margin/Column/AnvilTopRow/AnvilInventoryPanel/AnvilInventoryMargin"]
 layout_mode = 2
 theme_override_constants/separation = 3
 
-[node name="AnvilInventoryTitle" type="Label" parent="Margin/Column/AnvilInventoryPanel/AnvilInventoryMargin/AnvilInventoryColumn"]
+[node name="AnvilInventoryTitle" type="Label" parent="Margin/Column/AnvilTopRow/AnvilInventoryPanel/AnvilInventoryMargin/AnvilInventoryColumn"]
 layout_mode = 2
 theme_override_font_sizes/font_size = 11
 theme_override_colors/font_color = Color(0.9, 0.82, 0.65, 1)
 text = "INVENTARIO"
 
-[node name="AnvilInventoryScroll" type="ScrollContainer" parent="Margin/Column/AnvilInventoryPanel/AnvilInventoryMargin/AnvilInventoryColumn"]
+[node name="AnvilInventoryScroll" type="ScrollContainer" parent="Margin/Column/AnvilTopRow/AnvilInventoryPanel/AnvilInventoryMargin/AnvilInventoryColumn"]
 custom_minimum_size = Vector2(0, 96)
 layout_mode = 2
 size_flags_horizontal = 3
 horizontal_scroll_mode = 0
 vertical_scroll_mode = 1
 
-[node name="AnvilInventorySections" type="VBoxContainer" parent="Margin/Column/AnvilInventoryPanel/AnvilInventoryMargin/AnvilInventoryColumn/AnvilInventoryScroll"]
+[node name="AnvilInventorySections" type="HBoxContainer" parent="Margin/Column/AnvilTopRow/AnvilInventoryPanel/AnvilInventoryMargin/AnvilInventoryColumn/AnvilInventoryScroll"]
 layout_mode = 2
 size_flags_horizontal = 3
-theme_override_constants/separation = 4
+theme_override_constants/separation = 6
 
-[node name="Content" type="HBoxContainer" parent="Margin/Column"]
-clip_contents = true
-layout_mode = 2
-size_flags_horizontal = 3
-size_flags_vertical = 3
-theme_override_constants/separation = 8
-
-[node name="RecipeScroll" type="ScrollContainer" parent="Margin/Column/Content"]
-clip_contents = true
-layout_mode = 2
-size_flags_horizontal = 3
-size_flags_vertical = 3
-vertical_scroll_mode = 1
-horizontal_scroll_mode = 0
-
-[node name="RecipeList" type="VBoxContainer" parent="Margin/Column/Content/RecipeScroll"]
-layout_mode = 2
-size_flags_horizontal = 3
-theme_override_constants/separation = 8
-
-[node name="DetailPanel" type="PanelContainer" parent="Margin/Column/Content"]
-	metadata/ui_background_role = "priority"
-custom_minimum_size = Vector2(210, 0)
+[node name="AnvilSelectorPanel" type="PanelContainer" parent="Margin/Column/AnvilTopRow"]
+custom_minimum_size = Vector2(78, 0)
 layout_mode = 2
 size_flags_horizontal = 0
 size_flags_vertical = 3
 
-[node name="DetailMargin" type="MarginContainer" parent="Margin/Column/Content/DetailPanel"]
+[node name="AnvilSelectorMargin" type="MarginContainer" parent="Margin/Column/AnvilTopRow/AnvilSelectorPanel"]
 layout_mode = 2
 theme_override_constants/margin_left = 5
 theme_override_constants/margin_top = 5
 theme_override_constants/margin_right = 5
 theme_override_constants/margin_bottom = 5
 
-[node name="DetailColumn" type="VBoxContainer" parent="Margin/Column/Content/DetailPanel/DetailMargin"]
+[node name="AnvilSelectorColumn" type="VBoxContainer" parent="Margin/Column/AnvilTopRow/AnvilSelectorPanel/AnvilSelectorMargin"]
 layout_mode = 2
 theme_override_constants/separation = 4
 
-[node name="RecipeName" type="Label" parent="Margin/Column/Content/DetailPanel/DetailMargin/DetailColumn"]
-visible = false
+[node name="AnvilSelectorTitle" type="Label" parent="Margin/Column/AnvilTopRow/AnvilSelectorPanel/AnvilSelectorMargin/AnvilSelectorColumn"]
 layout_mode = 2
-text = ""
+theme_override_font_sizes/font_size = 9
+text = "MINERAL"
+horizontal_alignment = 1
 
-[node name="AnvilDropSlot" type="Button" parent="Margin/Column/Content/DetailPanel/DetailMargin/DetailColumn"]
-custom_minimum_size = Vector2(64, 64)
-layout_mode = 2
-text = "Mineral"
-script = ExtResource("2_anvil_drop")
-
-[node name="AnvilRecipesScroll" type="ScrollContainer" parent="Margin/Column/Content/DetailPanel/DetailMargin/DetailColumn"]
-custom_minimum_size = Vector2(0, 104)
-layout_mode = 2
-size_flags_vertical = 3
-vertical_scroll_mode = 1
-horizontal_scroll_mode = 0
-
-[node name="AnvilRecipesList" type="VBoxContainer" parent="Margin/Column/Content/DetailPanel/DetailMargin/DetailColumn/AnvilRecipesScroll"]
+[node name="AnvilRecipesPanel" type="PanelContainer" parent="Margin/Column"]
 layout_mode = 2
 size_flags_horizontal = 3
+size_flags_vertical = 3
+
+[node name="AnvilRecipesMargin" type="MarginContainer" parent="Margin/Column/AnvilRecipesPanel"]
+layout_mode = 2
+theme_override_constants/margin_left = 6
+theme_override_constants/margin_top = 5
+theme_override_constants/margin_right = 6
+theme_override_constants/margin_bottom = 5
 
 [node name="RecipeVisuals" type="HBoxContainer" parent="Margin/Column/Content/DetailPanel/DetailMargin/DetailColumn"]
 layout_mode = 2
