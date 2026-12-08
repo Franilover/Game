@@ -52,6 +52,12 @@ func _ready() -> void:
 	var relaciones: Dictionary = resumen.get("relaciones_comercio", {})
 	if str(relaciones.get("estado_fuente", "")) != "sin_fuente_validada" or not (relaciones.get("evidencias", []) as Array).is_empty():
 		errores.append("Relaciones/comercio inventó evidencias no validadas.")
+	var influencia: Dictionary = resumen.get("influencia", {})
+	if str(influencia.get("estado_fuente", "")) != "sin_fuente_validada" or int(influencia.get("negociaciones_completadas", -1)) != 0:
+		errores.append("Influencia no mantuvo sus evidencias sociales como pendientes de instrumentación.")
+	var artes: Dictionary = resumen.get("artes_tecnicas", {})
+	if int(artes.get("recetas_practicadas", 0)) != 0 or str(artes.get("estado_fuente", "")) != "validada":
+		errores.append("Artes y técnicas no expuso la evidencia real de fabricación.")
 
 	var flags: Dictionary = {}
 	var fabricacion := EVIDENCE_SCRIPT.registrar_fabricacion(
@@ -97,7 +103,7 @@ func _ready() -> void:
 	if str((vacio.get("combate", {}) as Dictionary).get("estado_fuente", "")) != "validada":
 		errores.append("La fuente de daño efectivo no quedó identificada como validada.")
 	var resumen_partida: Dictionary = GameState.obtener_evidencias_progresion()
-	for dominio in ["exploracion", "investigacion", "expediciones", "oficios", "combate", "relaciones_comercio"]:
+	for dominio in ["exploracion", "investigacion", "expediciones", "oficios", "artes_tecnicas", "combate", "combate_defensa", "relaciones_comercio", "influencia"]:
 		if not resumen_partida.has(dominio):
 			errores.append("GameState no expuso el dominio de progresión %s." % dominio)
 
