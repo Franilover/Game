@@ -209,3 +209,15 @@ La pestaña **Habilidades** ya está integrada en el inventario del jugador y co
 - El panel no ejecuta efectos de gameplay. El efecto de cada nodo debe conectarse al sistema propietario correspondiente antes de publicar ese nodo.
 
 La interfaz se implementó antes de poblar el catálogo para poder probar navegación, visibilidad y requisitos sin alterar el canon. La siguiente etapa técnica es validar y enrutar efectos concretos hacia los sistemas existentes; después se proponen nodos y se solicita aprobación antes de migrar el catálogo a Supabase.
+## Primer efecto de gameplay conectado
+
+Se integró el efecto `desbloquear_receta` para el dominio de Oficios:
+
+- El nodo declara `efecto_tipo = desbloquear_receta` y `efecto_referencia = <id de receta>`.
+- GameState prepara aprendizaje y efecto sobre una copia de flags y confirma ambos juntos; si el efecto no está soportado, no guarda el aprendizaje.
+- CraftingUI oculta únicamente las recetas que declaran explícitamente `propiedades.requiere_habilidad = true` hasta que se desbloquee su ID.
+- Las recetas existentes que no declaran ese requisito siguen disponibles como antes.
+- El efecto es idempotente y persiste dentro del guardado local de la partida.
+- Los tipos de efecto sin manejador siguen bloqueados en la interfaz y no pueden aprenderse.
+
+Esto habilita una primera consecuencia real sin modificar recetas ni añadir nodos al catálogo. La siguiente integración debe añadir un efecto sólo cuando exista un sistema propietario y un contrato de prueba que demuestre su resultado.
