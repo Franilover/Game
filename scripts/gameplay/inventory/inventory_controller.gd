@@ -394,6 +394,14 @@ func agregar_objeto_desde_ui(datos: Dictionary) -> bool:
 
 ## Operación de interfaz para entregar objetos a otro personaje.
 ## No representa una acción de gameplay y por eso no depende del input gate.
+## Penalización de una estación: retira materiales sin entregar un resultado.
+func consumir_ingredientes_desde_ui(ingredientes: Array) -> bool:
+	if not runtime.consumir_ingredientes(ingredientes):
+		return false
+	inventario_cambio.emit()
+	return true
+
+
 func quitar_cantidad_desde_ui(indice: int, cantidad: int = 1) -> bool:
 	var resultado: bool = runtime.quitar_cantidad(indice, cantidad)
 	if resultado:
