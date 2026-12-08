@@ -50,7 +50,7 @@ const PRECIOS_BASE: Dictionary = {
 }
 
 var _vendedor: Node = null
-var _inventario: GarliaInventory = null
+var _inventario: InventoryController = null
 var _world_items: GarliaWorldItems = null
 var _tienda: Dictionary = {}
 var _productos: Array[Dictionary] = []
@@ -93,7 +93,7 @@ static func tienda_para_npc(npc: Node) -> Dictionary:
 	return resultado
 
 
-func configurar(vendedor: Node, inventario: GarliaInventory, world_items: GarliaWorldItems, jugador: Node) -> void:
+func configurar(vendedor: Node, inventario: InventoryController, world_items: GarliaWorldItems, jugador: Node) -> void:
 	_vendedor = vendedor
 	_inventario = inventario
 	_world_items = world_items
@@ -101,7 +101,7 @@ func configurar(vendedor: Node, inventario: GarliaInventory, world_items: Garlia
 	_tienda = tienda_para_npc(vendedor)
 	_dia_clave = _obtener_dia_clave()
 
-func configurar_vista_admin(ubicacion: String, inventario: GarliaInventory, world_items: GarliaWorldItems, jugador: Node) -> void:
+func configurar_vista_admin(ubicacion: String, inventario: InventoryController, world_items: GarliaWorldItems, jugador: Node) -> void:
 	_vendedor = null
 	_inventario = inventario
 	_world_items = world_items
