@@ -2175,7 +2175,7 @@ func _registrar_compra_habitante(npc: Creature, edificio_id: String) -> void:
 		var transaccion_id := "rutina:%s:%s:comprar_pan" % [personaje_id, dia]
 		var resultado: Dictionary = GameState.ejecutar_compra_hogar(
 			personaje_id, edificio_id, item_id, cantidad_a_comprar, precio,
-			"Torres", dia, transaccion_id
+			"Torres", dia, transaccion_id, "saira"
 		)
 		npc.datos["ultima_intencion_compra"] = {
 			"dia": dia, "tienda": edificio_id, "actividad": actividad,
@@ -2212,6 +2212,11 @@ func _registrar_nomina_diaria_npc(npc: Creature) -> void:
 	if perfil.is_empty():
 		return
 	var personaje_id := npc.get_personaje_game_id().strip_edges()
+	if bool(perfil.get("patrimonio_familiar", false)) and not personaje_id.is_empty():
+		# Abel dispone del patrimonio de la familia real. Se inicializa una sola
+		# vez como acceso patrimonial, no como salario ni ingreso diario.
+		if GameState.obtener_cuenta_hogar(personaje_id).is_empty():
+			GameState.configurar_cuenta_hogar(personaje_id, 1000000)
 	if personaje_id.is_empty():
 		return
 	var dia := _clave_fecha_actual()
