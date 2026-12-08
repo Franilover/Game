@@ -247,9 +247,10 @@ Esta sección registra el estado observado en la rama de trabajo; distingue sist
 - `ExpeditionRouteController` informa los checkpoints físicos y el refugio secreto al ciclo general. Los hitos se deduplican.
 - Se amplió `test_expedition_travel_contract` para cubrir objetivo, hitos, pausa, reanudación y conservación de progreso.
 - `preparar_objetivo_expedicion` permite elegir desde Torres/Froslia una misión activa antes de salir; al iniciar un ciclo nuevo, ZoneManager transfiere ese identificador al estado persistente y limpia la selección temporal. Una expedición pausada conserva su objetivo anterior.
+- El Centro de Expediciones consulta el inventario runtime, muestra equipo equipado y objetos apilables disponibles, y permite seleccionar la carga prevista. Al guardar, contrasta los IDs y cantidades con el inventario vivo; ZoneManager persiste la selección y la transfiere al nuevo ciclo. La carga queda como planificación: los objetos siguen en el inventario y no se simula peso, consumo ni transferencia física.
 
 **Pendiente**
-- La preparación de equipo todavía no tiene interfaz ni validación de inventario. No se simula: se implementará cuando cada requisito pueda verificarse con inventario y herramientas reales.
+- La selección de carga prevista ya tiene interfaz y validación de cantidades contra el inventario runtime. Falta definir si los objetos se transfieren a un almacén de expedición o permanecen en la mochila; no hay todavía peso, consumo ni requisitos obligatorios por ruta.
 - El Centro de Expediciones ya muestra estado, objetivo, cantidad de hitos y hallazgos de la última salida; el resumen filtra evidencias por fecha de inicio para no contar hallazgos de expediciones anteriores.
 - La Biblioteca incorpora una sección Diario de campo que consulta los registros persistidos y muestra tipo de hallazgo, evidencia, fecha, zona y coordenadas.
 - Saltus y Marino conservan sus estados específicos. Marino sigue bloqueado; no se declara generalizada la expedición hasta unificar esos contratos sin romper sus reglas.
