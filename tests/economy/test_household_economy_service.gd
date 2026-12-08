@@ -167,6 +167,23 @@ func _ready() -> void:
 	caja_forja = pagadores.get("negocio:forja", {})
 	if not bool(nomina_repetida.get("duplicado", false)) or int(cuenta_nomina.get("saldo", -1)) != 24 or int(caja_forja.get("saldo", 0)) != -24:
 		errores.append("Una nómina repetida no debe duplicar salario ni deuda")
+	# Bono diario de Ivo: se acredita aparte del salario y no se duplica por tick.
+	var flags_bono: Dictionary = {}
+	var bono := Payroll.pagar_salario_diario(
+		flags_bono, "npc-ivo", "reino", "torres", 25,
+		"Torres", "1:primavera:1", "bono:npc-ivo:1:primavera:1"
+	)
+	var cuenta_bono := Households.obtener_cuenta(flags_bono, "npc-ivo")
+	if not bool(bono.get("ok", false)) or int(cuenta_bono.get("saldo", -1)) != 25:
+		errores.append("El bono diario de Ivo debe acreditar 25 monedas")
+	var bono_repetido := Payroll.pagar_salario_diario(
+		flags_bono, "npc-ivo", "reino", "torres", 25,
+		"Torres", "1:primavera:1", "bono:npc-ivo:1:primavera:1"
+	)
+	cuenta_bono = Households.obtener_cuenta(flags_bono, "npc-ivo")
+	if not bool(bono_repetido.get("duplicado", false)) or int(cuenta_bono.get("saldo", -1)) != 25:
+		errores.append("El bono repetido dentro del mismo día no debe duplicarse")
+
 	var nomina_invalida := Payroll.pagar_salario_diario(
 		flags_nomina, "npc-bruna", "negocio", "forja", 0,
 		"Torres", "1:primavera:1", "nomina:invalida"
