@@ -461,53 +461,16 @@ func _es_comerciable(item: Dictionary) -> bool:
 func _precio_venta(item: Dictionary) -> int:
 	var item_id := str(item.get("item_id", item.get("id", "")))
 	var stock := int(_stock.get(item_id, 0))
-	return COMMERCE_SERVICE.calcular_precio_venta(_precio_base(item), stock, STOCK_MINIMO + 1, _obtener_demanda(item_id))
+	return COMMERCE_SERVICE.calcular_precio_venta(_precio_base(item))
 
 
 func _precio_dinamico(item: Dictionary) -> int:
 	var item_id := str(item.get("item_id", item.get("id", "")))
-	return COMMERCE_SERVICE.calcular_precio_compra(_precio_base(item), int(_stock.get(item_id, 0)), STOCK_MINIMO + 1, _obtener_demanda(item_id))
+	return COMMERCE_SERVICE.calcular_precio_compra(_precio_base(item))
 
 
 func _precio_base(item: Dictionary) -> int:
 	return COMMERCE_SERVICE.precio_base_catalogo(item, 10)
-
-
-func _obtener_demanda(item_id: String) -> int:
-	var estado_variant: Variant = GameState.get("world_state")
-	if not estado_variant is Object:
-		return 0
-	var flags_variant: Variant = (estado_variant as Object).get("flags")
-	if not flags_variant is Dictionary:
-		return 0
-	var demanda_variant: Variant = (flags_variant as Dictionary).get("mercado_demanda", {})
-	if not demanda_variant is Dictionary:
-		return 0
-	var tienda_id := COMMERCE_SERVICE.clave_economia("torres")
-	var por_tienda_variant: Variant = (demanda_variant as Dictionary).get(tienda_id, {})
-	if not por_tienda_variant is Dictionary:
-		return 0
-	return int((por_tienda_variant as Dictionary).get(item_id, 0))
-
-
-func _ajustar_demanda(item_id: String, cambio: int) -> void:
-	if item_id.is_empty():
-		return
-	var estado_variant: Variant = GameState.get("world_state")
-	if not estado_variant is Object:
-		return
-	var flags_variant: Variant = (estado_variant as Object).get("flags")
-	if not flags_variant is Dictionary:
-		return
-	var flags: Dictionary = flags_variant
-	var demanda_variant: Variant = flags.get("mercado_demanda", {})
-	var demanda: Dictionary = demanda_variant.duplicate(true) if demanda_variant is Dictionary else {}
-	var tienda_id := COMMERCE_SERVICE.clave_economia("torres")
-	var por_tienda_variant: Variant = demanda.get(tienda_id, {})
-	var por_tienda: Dictionary = por_tienda_variant.duplicate(true) if por_tienda_variant is Dictionary else {}
-	por_tienda[item_id] = COMMERCE_SERVICE.ajustar_demanda(int(por_tienda.get(item_id, 0)), cambio)
-	demanda[tienda_id] = por_tienda
-	flags["mercado_demanda"] = demanda
 
 
 func _obtener_dia_clave() -> String:
