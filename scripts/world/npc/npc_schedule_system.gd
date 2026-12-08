@@ -755,6 +755,7 @@ func actualizar(delta: float = INTERVALO_ACTUALIZACION) -> void:
 	var minutos := clampi(int(floor(float(tiempo.get("hora_del_dia", 0.0)) * 60.0)), 0, 1439)
 
 	_npcs_actualizacion = get_tree().get_nodes_in_group("torres_game_npc")
+	_registrar_importacion_diaria_harina_saira(_npcs_actualizacion)
 	_actualizacion_en_curso = true
 	_tiempo_mundo_actualizacion = tiempo
 	_jugador_actualizacion = get_tree().get_first_node_in_group("player") as Node2D
@@ -2814,6 +2815,8 @@ func _registrar_produccion_actividad_interior(
 		))
 		return
 	var game_state := get_node_or_null("/root/GameState")
+	if is_instance_valid(game_state) and es_actividad_horneado_pan(edificio_id, actividad, receta):
+		_abastecer_ingredientes_desde_saira(game_state, receta, minutos)
 	if not is_instance_valid(game_state) or not game_state.has_method("ejecutar_receta_en_existencias_edificio"):
 		npc.set_meta("rutina_ultima_produccion", NPC_SCHEDULE_RULES.crear_diagnostico_produccion(
 			edificio_id, actividad, minutos, "game_state_no_disponible", receta
@@ -2852,7 +2855,7 @@ func _registrar_produccion_actividad_interior(
 		# al inventario minorista de Saira.
 		var cantidad_entrega := BuildingStockTransferService.calcular_cantidad_mayorista(
 			int(stock_panaderia.get(pan_id, 0)) if not pan_id.is_empty() else 0,
-			2
+			1
 		)
 		if cantidad_entrega > 0 and game_state.has_method("transferir_existencias_entre_edificios"):
 			var fecha_entrega := _clave_fecha_actual()
@@ -2872,6 +2875,68 @@ func _registrar_produccion_actividad_interior(
 
 ## Animaciones discretas según la tarea actual. No sustituyen sprites ni
 ## inventan gestos complejos: dan vida a las tareas mientras el NPC trabaja.
+func _registrar_importacion_diaria_harina_saira(npcs: Array) -> void:
+	if not is_instance_valid(_world_items):
+		return
+	var game_state := get_node_or_null("/root/GameState")
+	if not is_instance_valid(game_state) or not game_state.has_method("registrar_importacion_edificio"):
+		return
+	var harina := _world_items.buscar_item_por_nombre("Harina")
+	var harina_id := str(harina.get("item_id", "")).strip_edges()
+	if harina_id.is_empty():
+		return
+	var habitantes := 0
+	for npc_variant in npcs:
+		if npc_variant is Creature and is_instance_valid(npc_variant) and (npc_variant as Creature).is_alive:
+			habitantes += 1
+	if habitantes <= 0:
+		return
+	# Dos panes por habitante y dos unidades de harina por receta: la importación
+	# cubre una jornada de demanda y se repone sólo hasta el objetivo pendiente.
+	var objetivo_diario := habitantes * 4
+	var stock_saira: Dictionary = game_state.call("obtener_existencias_edificio", "casa_comercio")
+	var faltante := maxi(0, objetivo_diario - int(stock_saira.get(harina_id, 0)))
+	if faltante <= 0:
+		return
+	var dia := _clave_fecha_actual()
+	if dia.is_empty():
+		return
+	var resultado: Dictionary = game_state.call(
+		"registrar_importacion_edificio",
+		"casa_comercio", harina_id, faltante, "Torres", dia,
+		"saira:importacion:harina:" + dia
+	)
+	if not bool(resultado.get("ok", false)):
+		push_warning("NPCScheduleSystem: Saira no pudo recibir harina importada: %s" % str(resultado.get("error", "desconocido")))
+
+
+func _abastecer_ingredientes_desde_saira(game_state: Node, receta: Dictionary, minutos: int) -> void:
+	var ingredientes_variant: Variant = receta.get("ingredientes", [])
+	if not ingredientes_variant is Array:
+		return
+	var stock_panaderia: Dictionary = game_state.call("obtener_existencias_edificio", "panaderia")
+	var stock_saira: Dictionary = game_state.call("obtener_existencias_edificio", "casa_comercio")
+	for ingrediente_variant in ingredientes_variant as Array:
+		if not ingrediente_variant is Dictionary:
+			continue
+		var ingrediente: Dictionary = ingrediente_variant
+		var item_id := str(ingrediente.get("item_id", "")).strip_edges()
+		var requerido := maxi(0, int(ingrediente.get("cantidad", 0)))
+		if item_id.is_empty() or requerido <= 0:
+			continue
+		var faltante := maxi(0, requerido - int(stock_panaderia.get(item_id, 0)))
+		if faltante <= 0 or int(stock_saira.get(item_id, 0)) < faltante:
+			continue
+		var referencia := "saira:mayorista:elian:%s:%d:%s" % [_clave_fecha_actual(), minutos, item_id]
+		var traslado: Dictionary = game_state.call(
+			"transferir_existencias_entre_edificios",
+			"casa_comercio", "panaderia", item_id, faltante, referencia
+		)
+		if bool(traslado.get("ok", false)) and not bool(traslado.get("duplicado", false)):
+			stock_panaderia[item_id] = int(stock_panaderia.get(item_id, 0)) + faltante
+			stock_saira[item_id] = int(stock_saira.get(item_id, 0)) - faltante
+
+
 static func es_actividad_horneado_pan(edificio_id: String, actividad: String, receta: Dictionary) -> bool:
 	if edificio_id.strip_edges().to_lower() != "panaderia":
 		return false
