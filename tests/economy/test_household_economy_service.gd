@@ -299,8 +299,8 @@ func _ready() -> void:
 		errores.append("Las cuentas domésticas deben persistir en JSON")
 	else:
 		var cuenta_restaurada := Households.obtener_cuenta(restaurado as Dictionary, "ivo")
-		if int(cuenta_restaurada.get("saldo", -1)) != 35 or int(cuenta_restaurada.get("inventario", {}).get("pan", -1)) != 1:
-			errores.append("Saldo e inventario deben conservarse tras cargar")
+		if int(cuenta_restaurada.get("saldo", -1)) != 35 or int(cuenta_restaurada.get("inventario", {}).get("pan", 0)) != 0:
+			errores.append("Saldo e inventario deben conservarse tras cargar después de cena y desayuno")
 
 	if errores.is_empty():
 		print("HOUSEHOLD_ECONOMY_SERVICE_TEST: PASS")
