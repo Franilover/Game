@@ -10,6 +10,25 @@ const RADIO_COLISION_NPC := NPC_NAVIGATION_SCRIPT.RADIO_COLISION_NPC
 const DISTANCIA_LLEGADA := NPC_NAVIGATION_SCRIPT.DISTANCIA_LLEGADA
 const MAX_REINTENTOS_RUTA_POR_RUTINA := 5
 
+const METADATOS_RUTINA_TEMPORALES_MUERTE: Array[String] = [
+	"acercamiento_social_activo",
+	"npc_objetivo_social_reservado_por",
+	"rutina_puesto_interior_reservado",
+	"rutina_puesto_interior_en_uso",
+	"rutina_puesto_interior_inicio_minuto",
+	"rutina_puesto_interior_duracion_minutos",
+	"rutina_puesto_interior_mueble_posicion",
+	"rutina_puesto_interior_ultima_posicion",
+	"rutina_puesto_interior_ultimo_progreso_ms",
+	"rutina_paseo_interior_activo",
+	"rutina_paseo_interior_actividad",
+	"rutina_paseo_interior_siguiente",
+	"rutina_destino_global",
+	"rutina_en_transito",
+	"dialogo_rutina_pausada",
+	"dialogo_rutina_pausa_minuto"
+]
+
 # Coordenadas locales relativas al origen de cada edificio. El destino real
 # se sitúa 28 px al sur de este punto, en el umbral de la entrada.
 # Se mantienen sincronizadas con ReinoTorres.ENTRADAS y SPRITE_BUILDINGS.
@@ -814,21 +833,7 @@ func _limpiar_estado_npc_muerto(npc: Creature, mind_override: Node = null) -> vo
 		# no debe heredar el bloqueo del diálogo que precedió a la muerte.
 		movimiento.reanudar_temporalmente()
 		movimiento.detener()
-	for clave in [
-		"acercamiento_social_activo",
-		"npc_objetivo_social_reservado_por",
-		"rutina_puesto_interior_reservado",
-		"rutina_puesto_interior_en_uso",
-		"rutina_puesto_interior_inicio_minuto",
-		"rutina_puesto_interior_duracion_minutos",
-		"rutina_puesto_interior_mueble_posicion",
-		"rutina_paseo_interior_activo",
-		"rutina_paseo_interior_actividad",
-		"rutina_destino_global",
-		"rutina_en_transito",
-		"dialogo_rutina_pausada",
-		"dialogo_rutina_pausa_minuto"
-	]:
+	for clave in METADATOS_RUTINA_TEMPORALES_MUERTE:
 		npc.remove_meta(clave)
 	npc.set_meta("rutina_firma", "")
 	npc.set_meta("_npc_estado_muerte_limpiado", true)
