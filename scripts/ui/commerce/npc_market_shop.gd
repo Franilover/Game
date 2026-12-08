@@ -4,6 +4,7 @@ class_name NPCMarketShop
 const PIXEL_UI_THEME = preload("res://scripts/ui/pixel_ui_theme.gd")
 const ITEM_ICON_RESOLVER = preload("res://scripts/ui/item_icon_resolver.gd")
 const COMMERCE_SERVICE = preload("res://scripts/ui/commerce/commerce_service.gd")
+const COMMERCE_ROW = preload("res://scripts/ui/commerce/commerce_row.gd")
 const MAX_PRODUCTOS := 7
 const STOCK_MINIMO := 2
 const STOCK_MAXIMO := 5
@@ -174,110 +175,38 @@ func _actualizar_lista() -> void:
 
 
 func _crear_fila_producto(producto: Dictionary, stock: int) -> void:
-	var tarjeta := PanelContainer.new()
-	tarjeta.name = "ShopProductCard"
-	tarjeta.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	var estilo := StyleBoxFlat.new()
-	estilo.bg_color = Color("#302719")
-	estilo.border_color = Color("#705638")
-	estilo.set_border_width_all(1)
-	estilo.set_corner_radius_all(4)
-	estilo.content_margin_left = 8.0
-	estilo.content_margin_right = 8.0
-	estilo.content_margin_top = 5.0
-	estilo.content_margin_bottom = 5.0
-	tarjeta.add_theme_stylebox_override("panel", estilo)
-	_lista.add_child(tarjeta)
-	var fila := HBoxContainer.new()
-	fila.add_theme_constant_override("separation", 10)
-	tarjeta.add_child(fila)
-	var item_completo := _world_items.buscar_item_por_id(str(producto.get("item_id", ""))) if is_instance_valid(_world_items) else {}
-	var icono := TextureRect.new()
-	icono.custom_minimum_size = Vector2(36, 36)
-	icono.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	icono.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	icono.texture = ITEM_ICON_RESOLVER.obtener_icono(item_completo) if not item_completo.is_empty() else null
-	icono.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	fila.add_child(icono)
-	var datos := VBoxContainer.new()
-	datos.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	datos.alignment = BoxContainer.ALIGNMENT_CENTER
-	datos.add_theme_constant_override("separation", 1)
-	fila.add_child(datos)
-	var nombre := Label.new()
-	nombre.text = str(producto.get("nombre", "Objeto"))
-	nombre.add_theme_color_override("font_color", Color("#F0DFC0"))
-	nombre.add_theme_font_size_override("font_size", 12)
-	nombre.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-	datos.add_child(nombre)
-	var existencia := Label.new()
-	existencia.text = "×%d" % stock
-	existencia.add_theme_color_override("font_color", Color("#BBA98A"))
-	existencia.add_theme_font_size_override("font_size", 9)
-	datos.add_child(existencia)
-	var precio := maxi(1, int(producto.get("precio", 1)))
-	var boton := Button.new()
-	boton.name = "ShopBuyButton"
-	boton.text = "%d ¤" % precio
-	boton.custom_minimum_size = Vector2(92, 34)
-	boton.disabled = _obtener_saldo() < precio
-	boton.pressed.connect(_comprar.bind(str(producto.get("item_id", ""))))
-	fila.add_child(boton)
-	PIXEL_UI_THEME.apply(boton, false)
+	var item_id := str(producto.get("item_id", ""))
+	var item_completo := _world_items.buscar_item_por_id(item_id) if is_instance_valid(_world_items) else producto.duplicate(true)
+	if item_completo.is_empty():
+		item_completo = producto.duplicate(true)
+	var precio := _precio_producto(item_id)
+	var fila = COMMERCE_ROW.new()
+	fila.name = "ShopProductCard"
+	fila.configurar(item_completo, "comprar", precio, stock, -1, _obtener_saldo() >= precio)
+	fila.accion_solicitada.connect(_al_accion_fila.bind("comprar"))
+	_lista.add_child(fila)
 
 
 func _crear_fila_venta(objeto: Dictionary, indice: int) -> void:
-	var tarjeta := PanelContainer.new()
-	tarjeta.name = "ShopProductCard"
-	tarjeta.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	var estilo := StyleBoxFlat.new()
-	estilo.bg_color = Color("#302719")
-	estilo.border_color = Color("#705638")
-	estilo.set_border_width_all(1)
-	estilo.set_corner_radius_all(4)
-	estilo.content_margin_left = 8.0
-	estilo.content_margin_right = 8.0
-	estilo.content_margin_top = 5.0
-	estilo.content_margin_bottom = 5.0
-	tarjeta.add_theme_stylebox_override("panel", estilo)
-	_lista.add_child(tarjeta)
-	var fila := HBoxContainer.new()
-	fila.add_theme_constant_override("separation", 10)
-	tarjeta.add_child(fila)
-	var icono := TextureRect.new()
-	icono.custom_minimum_size = Vector2(36, 36)
-	icono.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	icono.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	icono.texture = ITEM_ICON_RESOLVER.obtener_icono(objeto)
-	icono.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	fila.add_child(icono)
-	var datos := VBoxContainer.new()
-	datos.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	datos.alignment = BoxContainer.ALIGNMENT_CENTER
-	datos.add_theme_constant_override("separation", 1)
-	fila.add_child(datos)
-	var nombre := Label.new()
-	var cantidad := maxi(1, int(objeto.get("cantidad", 1)))
-	nombre.text = str(objeto.get("nombre", "Objeto"))
-	nombre.add_theme_color_override("font_color", Color("#F0DFC0"))
-	nombre.add_theme_font_size_override("font_size", 12)
-	nombre.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-	datos.add_child(nombre)
-	var existencia := Label.new()
-	existencia.text = "×%d" % cantidad
-	existencia.add_theme_color_override("font_color", Color("#BBA98A"))
-	existencia.add_theme_font_size_override("font_size", 9)
-	datos.add_child(existencia)
 	var item_id := str(objeto.get("item_id", objeto.get("id", "")))
-	var precio := COMMERCE_SERVICE.calcular_precio_venta(_precio_base(objeto), int(_stock.get(item_id, 0)), STOCK_MINIMO + 1, _obtener_demanda(item_id))
-	var boton := Button.new()
-	boton.name = "ShopSellButton"
-	boton.text = "%d ¤" % precio
-	boton.custom_minimum_size = Vector2(92, 34)
-	boton.pressed.connect(_vender.bind(indice, str(objeto.get("item_id", objeto.get("id", ""))), precio))
-	fila.add_child(boton)
-	PIXEL_UI_THEME.apply(boton, false)
+	var precio := COMMERCE_SERVICE.calcular_precio_venta(
+		_precio_base(objeto),
+		int(_stock.get(item_id, 0)),
+		STOCK_MINIMO + 1,
+		_obtener_demanda(item_id)
+	)
+	var fila = COMMERCE_ROW.new()
+	fila.name = "ShopProductCard"
+	fila.configurar(objeto, "vender", precio, int(objeto.get("cantidad", 1)), indice)
+	fila.accion_solicitada.connect(_al_accion_fila.bind("vender"))
+	_lista.add_child(fila)
 
+
+func _al_accion_fila(item: Dictionary, indice: int, precio: int, modo: String) -> void:
+	if modo == "comprar":
+		_comprar(str(item.get("item_id", item.get("id", ""))))
+	else:
+		_vender(indice, str(item.get("item_id", item.get("id", ""))), precio)
 
 func _comprar(item_id: String) -> void:
 	if item_id.is_empty() or not is_instance_valid(_inventario) or not is_instance_valid(_world_items) or not is_instance_valid(_game_state):
