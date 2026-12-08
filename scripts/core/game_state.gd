@@ -981,28 +981,32 @@ func _actualizar_guardado_en_segundo_plano(esperar: bool = false) -> void:
 static func calcular_existencias_tras_receta(existencias: Dictionary, receta: Dictionary) -> Dictionary:
 	var ingredientes_variant: Variant = receta.get("ingredientes", null)
 	var resultado_variant: Variant = receta.get("resultado", null)
-	if not ingredientes_variant is Array or not resultado_variant is Dictionary:
-		return {"valida": false, "existencias": existencias.duplicate(true)}
+	if not ingredientes_variant is Array or (ingredientes_variant as Array).is_empty():
+		return {"valida": false, "motivo": "receta_invalida", "existencias": existencias.duplicate(true)}
+	if not resultado_variant is Dictionary:
+		return {"valida": false, "motivo": "resultado_invalido", "existencias": existencias.duplicate(true)}
 	var resultado := resultado_variant as Dictionary
 	var item_resultado := str(resultado.get("item_id", "")).strip_edges()
 	var cantidad_resultado := int(resultado.get("cantidad", 0))
 	if item_resultado.is_empty() or cantidad_resultado <= 0:
-		return {"valida": false, "existencias": existencias.duplicate(true)}
+		return {"valida": false, "motivo": "resultado_invalido", "existencias": existencias.duplicate(true)}
 	var propuesta := existencias.duplicate(true)
 	for ingrediente_variant in ingredientes_variant:
 		if not ingrediente_variant is Dictionary:
-			return {"valida": false, "existencias": existencias.duplicate(true)}
+			return {"valida": false, "motivo": "receta_invalida", "existencias": existencias.duplicate(true)}
 		var ingrediente := ingrediente_variant as Dictionary
 		var item_id := str(ingrediente.get("item_id", "")).strip_edges()
 		var cantidad := int(ingrediente.get("cantidad", 0))
 		if item_id.is_empty() or cantidad <= 0:
-			return {"valida": false, "existencias": existencias.duplicate(true)}
+			return {"valida": false, "motivo": "receta_invalida", "existencias": existencias.duplicate(true)}
 		var disponible_variant: Variant = propuesta.get(item_id, 0)
 		if not (disponible_variant is int or disponible_variant is float):
-			return {"valida": false, "existencias": existencias.duplicate(true)}
+			return {"valida": false, "motivo": "stock_invalido", "existencias": existencias.duplicate(true)}
 		var disponible := int(disponible_variant)
-		if disponible < cantidad or disponible < 0:
-			return {"valida": false, "existencias": existencias.duplicate(true)}
+		if disponible < 0:
+			return {"valida": false, "motivo": "stock_invalido", "existencias": existencias.duplicate(true)}
+		if disponible < cantidad:
+			return {"valida": false, "motivo": "insumos_insuficientes", "existencias": existencias.duplicate(true)}
 		var restante := disponible - cantidad
 		if restante == 0:
 			propuesta.erase(item_id)
@@ -1010,13 +1014,26 @@ static func calcular_existencias_tras_receta(existencias: Dictionary, receta: Di
 			propuesta[item_id] = restante
 	var cantidad_actual_variant: Variant = propuesta.get(item_resultado, 0)
 	if not (cantidad_actual_variant is int or cantidad_actual_variant is float):
-		return {"valida": false, "existencias": existencias.duplicate(true)}
-	var cantidad_final := int(cantidad_actual_variant) + cantidad_resultado
+		return {"valida": false, "motivo": "stock_invalido", "existencias": existencias.duplicate(true)}
+	var cantidad_actual := int(cantidad_actual_variant)
+	if cantidad_actual < 0:
+		return {"valida": false, "motivo": "stock_invalido", "existencias": existencias.duplicate(true)}
+	var cantidad_final := cantidad_actual + cantidad_resultado
 	if cantidad_final < 0 or cantidad_final > 1000000:
-		return {"valida": false, "existencias": existencias.duplicate(true)}
+		return {"valida": false, "motivo": "resultado_invalido", "existencias": existencias.duplicate(true)}
 	propuesta[item_resultado] = cantidad_final
-	return {"valida": true, "existencias": propuesta}
+	return {"valida": true, "motivo": "completada", "existencias": propuesta}
 
+
+func diagnosticar_receta_en_existencias_edificio(edificio_id: String, receta: Dictionary) -> Dictionary:
+	var edificio := edificio_id.strip_edges().to_lower()
+	if edificio.is_empty() or receta.is_empty():
+		return {"valida": false, "motivo": "receta_invalida", "existencias": {}}
+	var todas_variant: Variant = world_state.flags.get("existencias_edificios", {})
+	var todas: Dictionary = todas_variant as Dictionary if todas_variant is Dictionary else {}
+	var stock_variant: Variant = todas.get(edificio, {})
+	var stock: Dictionary = stock_variant as Dictionary if stock_variant is Dictionary else {}
+	return calcular_existencias_tras_receta(stock, receta)
 
 func obtener_existencias_edificio(edificio_id: String) -> Dictionary:
 	var clave := edificio_id.strip_edges().to_lower()
