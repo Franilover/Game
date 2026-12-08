@@ -806,6 +806,7 @@ func actualizar(delta: float = INTERVALO_ACTUALIZACION) -> void:
 	if is_instance_valid(_zona) and _zona.has_method("sincronizar_npcs_del_interior"):
 		_zona.call("sincronizar_npcs_del_interior")
 	_actualizar_interaccion_panaderia()
+	_sincronizar_stock_pan_saira()
 
 
 ## Libera una sola vez las tareas temporales de un habitante que acaba de morir.
@@ -2875,6 +2876,41 @@ func _registrar_produccion_actividad_interior(
 
 ## Animaciones discretas según la tarea actual. No sustituyen sprites ni
 ## inventan gestos complejos: dan vida a las tareas mientras el NPC trabaja.
+func _sincronizar_stock_pan_saira() -> void:
+	if not is_instance_valid(_world_items):
+		return
+	var game_state := get_node_or_null("/root/GameState")
+	if not is_instance_valid(game_state) or not game_state.has_method("obtener_existencias_edificio"):
+		return
+	var pan := _world_items.buscar_item_por_nombre("Pan")
+	var pan_id := str(pan.get("item_id", "")).strip_edges()
+	if pan_id.is_empty():
+		return
+	var stock_panaderia: Dictionary = game_state.call("obtener_existencias_edificio", "panaderia")
+	var stock_saira: Dictionary = game_state.call("obtener_existencias_edificio", "casa_comercio")
+	var cantidad_panaderia := int(stock_panaderia.get(pan_id, 0))
+	var cantidad_saira := int(stock_saira.get(pan_id, 0))
+	# La primera entrega abastece a Saira; después se conserva una unidad en
+	# la panadería para la venta directa de Elian.
+	var reserva_minorista := 1 if cantidad_saira > 0 else 0
+	var cantidad_entrega := BuildingStockTransferService.calcular_cantidad_mayorista(
+		cantidad_panaderia, reserva_minorista
+	)
+	if cantidad_entrega <= 0:
+		return
+	var dia := _clave_fecha_actual()
+	var minutos := int(floor(float(_world_atmosphere.obtener_tiempo().get("hora_del_dia", 0.0)) * 60.0)) if is_instance_valid(_world_atmosphere) else 0
+	var referencia := "elian:saira:pan:%s:%d:%d:%d" % [
+		dia, minutos, cantidad_panaderia, cantidad_saira
+	]
+	var resultado: Dictionary = game_state.call(
+		"transferir_existencias_entre_edificios",
+		"panaderia", "casa_comercio", pan_id, cantidad_entrega, referencia
+	)
+	if not bool(resultado.get("ok", false)):
+		push_warning("NPCScheduleSystem: no se pudo sincronizar el pan con Saira: %s" % str(resultado.get("error", "desconocido")))
+
+
 func _registrar_importacion_diaria_harina_saira(npcs: Array) -> void:
 	if not is_instance_valid(_world_items):
 		return
