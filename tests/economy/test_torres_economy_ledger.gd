@@ -28,6 +28,15 @@ func _ready() -> void:
 	if int(torres.get("consumo", -1)) != 18 or int(froslia.get("consumo", -1)) != 9:
 		errores.append("Los balances de regiones deben permanecer aislados")
 
+	var serializado := JSON.stringify(flags)
+	var restaurado_variant: Variant = JSON.parse_string(serializado)
+	if not restaurado_variant is Dictionary:
+		errores.append("El ledger debe poder serializarse en el guardado JSON")
+	else:
+		var balance_restaurado := Ledger.obtener_balance(restaurado_variant as Dictionary, "Torres", "1:primavera:1", "pan")
+		if int(balance_restaurado.get("saldo", -999)) != 11:
+			errores.append("El balance debe conservarse tras serializar y restaurar")
+
 	var total := Ledger.obtener_balance(flags, "Torres", "1:primavera:1")
 	var productos: Dictionary = total.get("productos", {})
 	if int(total.get("saldo", -999)) != 11 or not productos.has("pan"):
