@@ -8,6 +8,28 @@ const DEMANDA_MAXIMA := 10
 const MULTIPLICADOR_MINIMO := 0.65
 const MULTIPLICADOR_MAXIMO := 1.8
 
+const PRECIOS_BASE: Dictionary = {
+	"pan": 4,
+	"manzana": 3,
+	"espada de madera": 20,
+	"espada de piedra": 35,
+	"flecha de madera": 2,
+	"escudo": 28,
+	"botas de hierro": 45,
+	"pala de madera": 12,
+	"pico de madera": 14,
+	"pala de piedra": 20,
+	"pico de piedra": 24,
+	"pluma aoris": 4,
+	"carta aoris": 18,
+	"arco aoris": 30,
+	"espada aoris": 90,
+	"casco aoris": 80,
+	"pechera aoris": 100,
+	"botas aoris": 60,
+	"sombrero aoris": 70
+}
+
 
 static func precio_base(item: Dictionary, fallback: int = 10) -> int:
 	var propiedades_variant: Variant = item.get("propiedades_game", {})
@@ -17,6 +39,13 @@ static func precio_base(item: Dictionary, fallback: int = 10) -> int:
 		if valor is int or valor is float:
 			return maxi(1, int(round(float(valor))))
 	return maxi(1, fallback)
+
+
+## Resuelve el precio de referencia en un único lugar para todas las tiendas.
+## Los metadatos explícitos del catálogo prevalecen sobre la tabla de compatibilidad.
+static func precio_base_catalogo(item: Dictionary, fallback: int = 10) -> int:
+	var nombre := str(item.get("nombre", "")).strip_edges().to_lower()
+	return precio_base(item, int(PRECIOS_BASE.get(nombre, fallback)))
 
 
 static func calcular_precio_compra(
