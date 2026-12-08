@@ -1455,7 +1455,7 @@ func _crear_cuadricula() -> GridContainer:
 
 
 func _crear_celda_sprite(contenedor: GridContainer, nombre: String, textura: Texture2D, datos: Dictionary) -> void:
-	var partes_nombre := nombre.split("\\n", false, 1)
+	var partes_nombre := nombre.split("\n", false, 1)
 	var nombre_visible := str(partes_nombre[0]) if not partes_nombre.is_empty() else nombre
 	var texto_secundario := str(partes_nombre[1]) if partes_nombre.size() > 1 else ""
 	var boton := Button.new()
@@ -1500,7 +1500,7 @@ func _crear_celda_sprite(contenedor: GridContainer, nombre: String, textura: Tex
 		etiqueta_saldo.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
 		etiqueta_saldo.offset_top = -14.0
 		etiqueta_saldo.offset_bottom = -1.0
-		etiqueta_saldo.text = texto_secundario
+		etiqueta_saldo.text = nombre_visible + " · " + texto_secundario
 		etiqueta_saldo.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		etiqueta_saldo.add_theme_font_size_override("font_size", 8)
 		etiqueta_saldo.mouse_filter = Control.MOUSE_FILTER_IGNORE
