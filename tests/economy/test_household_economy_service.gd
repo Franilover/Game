@@ -49,6 +49,11 @@ func _ready() -> void:
 	var existencias: Dictionary = flags.get("existencias_edificios", {})
 	if int(existencias.get("panaderia", {}).get("pan", -1)) != 3:
 		errores.append("La panadería debe descontar dos panes")
+	var economia_venta: Dictionary = flags.get("economia_pagadores_v1", {})
+	var pagadores_venta: Dictionary = economia_venta.get("pagadores", {})
+	var caja_panaderia: Dictionary = pagadores_venta.get("negocio:panaderia", {})
+	if int(caja_panaderia.get("saldo", -1)) != 20 or int(caja_panaderia.get("ingresos_ventas", -1)) != 20:
+		errores.append("El pago del hogar debe acreditarse en la caja del negocio vendedor")
 	var balance := Ledger.obtener_balance(flags, "Torres", "1:primavera:1", "pan")
 	if int(balance.get("consumo", -1)) != 0:
 		errores.append("Comprar pan no debe contabilizarlo como consumido")
@@ -82,6 +87,32 @@ func _ready() -> void:
 	if int(cuenta.get("inventario", {}).get("pan", -1)) != 1 or int(balance.get("consumo", -1)) != 1:
 		errores.append("Reintentar el consumo no debe volver a descontar inventario")
 
+
+	# La compra de pan a Saira acredita su cuenta comercial, no la panadería.
+	var flags_compra_saira: Dictionary = {"existencias_edificios": {"casa_comercio": {"pan": 2}}}
+	Households.configurar_cuenta(flags_compra_saira, "aldeano", 8)
+	var compra_saira := Households.ejecutar_compra(
+		flags_compra_saira, "aldeano", "casa_comercio", "pan", 2, 4,
+		"Torres", "1:primavera:1", "aldeano:pan:saira", "saira"
+	)
+	var economia_saira: Dictionary = flags_compra_saira.get("economia_pagadores_v1", {})
+	var pagadores_saira: Dictionary = economia_saira.get("pagadores", {})
+	var caja_saira: Dictionary = pagadores_saira.get("negocio:saira", {})
+	if not bool(compra_saira.get("ok", false)) or int(caja_saira.get("saldo", -1)) != 8:
+		errores.append("La compra minorista debe acreditar ocho monedas a Saira")
+
+	# Ventas directas del jugador también llegan a caja y no se duplican.
+	var ingreso_saira := Households.registrar_ingreso_negocio(
+		flags_compra_saira, "saira", 5, "1:primavera:1", "venta_jugador:prueba"
+	)
+	var ingreso_saira_duplicado := Households.registrar_ingreso_negocio(
+		flags_compra_saira, "saira", 5, "1:primavera:1", "venta_jugador:prueba"
+	)
+	economia_saira = flags_compra_saira.get("economia_pagadores_v1", {})
+	pagadores_saira = economia_saira.get("pagadores", {})
+	caja_saira = pagadores_saira.get("negocio:saira", {})
+	if not bool(ingreso_saira.get("ok", false)) or not bool(ingreso_saira_duplicado.get("duplicado", false)) or int(caja_saira.get("saldo", -1)) != 13:
+		errores.append("Los ingresos de venta del jugador deben acreditarse una sola vez")
 
 	var ingreso_sin_cuenta := Households.acreditar_ingreso(
 		flags, "sin_cuenta", 15, "salario", "Torres", "1:primavera:1", "turno:sin_cuenta:1"
