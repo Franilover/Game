@@ -4,9 +4,33 @@ class_name PlayerProgressionEvidenceService
 ## Proyección de hechos ya guardados. No otorga XP, desbloqueos ni modifica el save.
 ## Los nodos del futuro árbol deberán declarar qué evidencias concretas requieren.
 
+static func registrar_fabricacion(
+	flags: Dictionary,
+	receta: Dictionary,
+	resultado: Dictionary
+) -> Dictionary:
+	var item_id := str(resultado.get("item_id", resultado.get("id", ""))).strip_edges()
+	if item_id.is_empty():
+		return {"ok": false, "motivo": "producto_sin_identidad"}
+	var raiz := _diccionario(flags.get("progresion_evidencias_v1", {}))
+	var oficios := _diccionario(raiz.get("oficios", {}))
+	var recetas := _diccionario(oficios.get("recetas", {}))
+	var productos := _diccionario(oficios.get("productos", {}))
+	var categorias := _diccionario(oficios.get("categorias", {}))
+	var receta_id := str(receta.get("id", "")).strip_edges()
+	var categoria := _obtener_categoria(resultado, receta)
+	var nueva_receta := not receta_id.is_empty() and not recetas.has(receta_id)
+	var nuevo_producto := not productos.has(item_id)
+	if not receta_id.is_empty():
+		recetas[receta_id] = true
+	productos[item_id] = true
+	if not categoria.is_empty():
+		categorias[categoria] = true
+	of icios_placeholder
 static func construir_resumen(
 	descubrimientos: Dictionary,
-	estado_expedicion: Dictionary = {}
+	estado_expedicion: Dictionary = {},
+	evidencias_guardadas: Dictionary = {}
 ) -> Dictionary:
 	var biomas := _identidades(descubrimientos.get("biomas", {}))
 	var ecosistemas := _identidades(descubrimientos.get("ecosistemas", {}))
@@ -28,6 +52,12 @@ static func construir_resumen(
 	var hitos := _identidades_hitos(estado_expedicion.get("hitos_registrados", []))
 	var expedicion_activa := not str(estado_expedicion.get("id", "")).strip_edges().is_empty()
 	var estado_expedicion_texto := str(estado_expedicion.get("estado_ciclo", "")).strip_edges()
+	var oficios := _diccionario(evidencias_guardadas.get("oficios", {}))
+	var combate := _diccionario(evidencias_guardadas.get("combate", {}))
+	var recetas_practicadas := _identidades(oficios.get("recetas", {}))
+	var productos_fabricados := _identidades(oficios.get("productos", {}))
+	var categorias_oficio := _identidades(oficios.get("categorias", {}))
+	var armas_usadas := _identidades(combate.get("armas", {}))
 
 	return {
 		"exploracion": {
@@ -52,10 +82,30 @@ static func construir_resumen(
 			"estado_ciclo": estado_expedicion_texto,
 			"hitos_registrados": hitos.size()
 		},
-		"oficios": {"estado_fuente": "sin_fuente_validada", "evidencias": []},
-		"combate": {"estado_fuente": "sin_fuente_validada", "evidencias": []},
+		"oficios": {
+			"estado_fuente": "validada",
+			"evidencias": _prefijar("receta", recetas_practicadas) + _prefijar("producto", productos_fabricados) + _prefijar("categoria_oficio", categorias_oficio),
+			"fabricaciones_exitosas": int(oficios.get("fabricaciones_exitosas", 0)),
+			"recetas_practicadas": recetas_practicadas.size(),
+			"productos_fabricados": productos_fabricados.size(),
+			"categorias_practicadas": categorias_oficio.size()
+		},
+		"combate": {
+			"estado_fuente": "validada",
+			"evidencias": _prefijar("arma", armas_usadas),
+			"impactos_efectivos": int(combate.get("impactos_efectivos", 0)),
+			"danio_efectivo_total": int(combate.get("danio_efectivo_total", 0)),
+			"armas_usadas": armas_usadas.size()
+		},
 		"relaciones_comercio": {"estado_fuente": "sin_fuente_validada", "evidencias": []}
 	}
+
+
+static func _obtener_categoria(resultado: Dictionary, receta: Dictionary) -> String:
+	var categoria_variant: Variant = resultado.get("categoria", receta.get("categoria", ""))
+	if categoria_variant is Dictionary:
+		return str((categoria_variant as Dictionary).get("clave", (categoria_variant as Dictionary).get("nombre", ""))).strip_edges().to_lower()
+	return str(categoria_variant).strip_edges().to_lower().replace(" ", "_")
 
 
 static func _identidades(valor: Variant) -> Array[String]:
