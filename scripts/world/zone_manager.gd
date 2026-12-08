@@ -394,6 +394,7 @@ func iniciar_expedicion(id_expedicion: String = "primera_expedicion") -> bool:
 	estado_expedicion["ultima_actualizacion_unix"] = int(Time.get_unix_time_from_system())
 	if continuar_viaje:
 		estado_expedicion["cantidad_reanudaciones"] = int(estado_expedicion.get("cantidad_reanudaciones", 0)) + 1
+		estado_expedicion["resumen_final"] = {}
 	flags["expedicion_estado"] = estado_expedicion
 	if origen_tipo == TIPO_REINO_TORRES:
 		GameState.marcar_reino_torres_visitado()
