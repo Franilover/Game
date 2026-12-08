@@ -378,7 +378,7 @@ Diseño y fases de implementación: [EXPLORATION_PROGRESSION.md](../gameplay/EXP
 - [ ] Fase B: cartografía con estados de conocimiento y puntos de interés.
 - [~] Selección de carga prevista en Centro de Expediciones, validada contra el inventario runtime y persistida por ciclo; falta definir transferencia física/almacén y requisitos reales por ruta.
 - [ ] Generalizar el contrato de expedición a Saltus y futuras rutas sin romper sus ciclos específicos.
-- [ ] Fase E: progresión por dominio y reacciones del mundo.
+- [~] Fase E: primera capa de evidencias de progresión derivada de descubrimientos, estudios y hitos de expedición; sin XP, nodos ni efectos todavía.
 
 La primera implementación debe cerrar la semántica de descubrimiento antes de añadir recompensas, niveles o grandes cantidades de contenido.
 
