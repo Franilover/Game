@@ -1,6 +1,7 @@
 extends SceneTree
 
 const WorldPropScript = preload("res://scripts/world/entities/world_prop.gd")
+const WorldSpawnRulesScript = preload("res://scripts/world/entities/world_spawn_rules.gd")
 
 class InventoryStub:
 	extends Node
@@ -15,6 +16,18 @@ func _initialize() -> void:
 
 
 func _run_tests() -> void:
+	var spawn_rules = WorldSpawnRulesScript.new()
+	var asset_minera := "res://assets/art/items/Minerales/Mineral Hierro.png"
+	assert(FileAccess.file_exists(asset_minera), "El sprite mineral debe estar incluido en el proyecto.")
+	assert(
+		spawn_rules.construir_asset_path_prop({
+			"nombre": "Veta de hierro",
+			"propiedades": {"asset_path": asset_minera}
+		}) == asset_minera,
+		"El spawner debe respetar el asset_path canónico de la veta."
+	)
+	spawn_rules.free()
+
 	var inventory := InventoryStub.new()
 	var persona := Node.new()
 	var casos := [
