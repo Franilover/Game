@@ -169,7 +169,9 @@ text = "×"
 
 [node name="Tabs" type="TabContainer" parent="Window/Margin/Column" unique_id=3001000100]
 layout_mode = 2
+size_flags_horizontal = 3
 size_flags_vertical = 3
+clip_contents = true
 tabs_visible = false
 current_tab = 0
 theme_override_colors/font_selected_color = Color(0.95, 0.88, 0.7, 1)
@@ -393,7 +395,9 @@ theme_override_constants/separation = 3
 
 [node name="Crafteo" parent="Window/Margin/Column/Tabs" unique_id=3001000105 instance=ExtResource("7_crafting")]
 layout_mode = 2
+size_flags_horizontal = 3
 size_flags_vertical = 3
+clip_contents = true
 
 [node name="Habilidades" type="Control" parent="Window/Margin/Column/Tabs"]
 layout_mode = 2
