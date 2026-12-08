@@ -208,8 +208,8 @@ jobs:
             run_scene "res://tests/world/test_world_map_sprite_aspect.tscn"
           fi
           if $run_all || grep -qE '^(scenes/|scripts/ui/|tests/ui/|addons/TileMapDual/|project.godot)' <<<"$changed_files"; then
-            run_scene "res://tests/ui/test_admin_inventory_scroll.tscn"
             run_scene "res://tests/ui/test_domain_skill_tree_panel.tscn"
+            run_scene "res://tests/ui/test_admin_inventory_scroll.tscn"
             run_scene "res://tests/ui/test_hotbar_selection_sync.tscn"
             run_scene "res://tests/ui/test_crafting_inventory_refresh.tscn"
             run_scene "res://tests/ui/test_ui_base_settings.tscn"
