@@ -225,7 +225,6 @@ func _comprar(item_id: String) -> void:
 		_mostrar_error_transaccion(str(resultado.get("error", "")))
 		return
 	_stock[item_id] = cantidad_stock - 1
-	_ajustar_demanda(item_id, 1)
 	_registrar_ingreso_vendedor(precio)
 	_guardar_stock_persistente()
 	_estado.text = "Compraste %s." % str(producto.get("nombre", "el objeto"))
@@ -241,7 +240,6 @@ func _vender(indice: int, item_id: String, precio: int) -> void:
 		_actualizar_lista()
 		return
 	_stock[item_id] = mini(STOCK_MAXIMO * 2, int(_stock.get(item_id, 0)) + 1)
-	_ajustar_demanda(item_id, -1)
 	_estado.text = "Vendiste %s por %d monedas." % [str(resultado.get("item_id", "el objeto")), precio]
 	_guardar_stock_persistente()
 	_actualizar_lista()
