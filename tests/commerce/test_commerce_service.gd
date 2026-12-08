@@ -33,6 +33,13 @@ func _ready() -> void:
 		errores.append("El stock inicial debe ser determinista para comercio y día.")
 	if CommerceService.stock_inicial("", 3, 2, 5) != 2:
 		errores.append("Un producto sin ID debe recibir el mínimo seguro.")
+	var fecha_a := CommerceService.clave_dia_mundo({"anio": 2, "estacion_id": "primavera", "dia": 12})
+	var fecha_b := CommerceService.clave_dia_mundo({"anio": 2, "estacion_id": "primavera", "dia": 13})
+	var fecha_anio_nuevo := CommerceService.clave_dia_mundo({"anio": 3, "estacion_id": "primavera", "dia": 12})
+	if fecha_a == fecha_b or fecha_a == fecha_anio_nuevo:
+		errores.append("Las existencias deben reiniciarse con la fecha completa del calendario.")
+	if CommerceService.clave_dia_mundo({}) != "sin_reloj":
+		errores.append("Los reinos sin reloj deben usar una clave estable y segura.")
 	if not errores.is_empty():
 		for error in errores:
 			push_error("CommerceService: FAIL: " + error)
