@@ -44,9 +44,11 @@ func _run() -> void:
 
 	# Simula la respuesta remota mientras WorldData mantiene congelada la topología
 	# del mundo: el catálogo de habilidades debe actualizarse y emitir su señal.
-	WorldData.call("_actualizar_habilidades_dominios_en_vivo", {"habilidades_dominios_game": nodos})
+	WorldData.call("_al_habilidades_dominios_cargadas", nodos)
+	SupabaseClient.habilidades_dominios_game_cargadas.emit(nodos)
 	await get_tree().process_frame
-	_expect((panel.get("_catalogo") as Array).size() == 10, "El panel debe recibir el catálogo remoto en caliente.")
+	_expect((panel.get("_catalogo") as Array).size() == 10, "El panel debe recibir el catálogo remoto en caliente desde Supabase.")
+	_expect(GameState.obtener_catalogo_habilidades_dominios().size() == 10, "GameState debe exponer las habilidades recibidas por WorldData.")
 	var botones_dominios := panel.get("_botones_dominios") as HBoxContainer
 	var lista_nodos := panel.get("_lista_nodos") as VBoxContainer
 	_expect(botones_dominios != null and botones_dominios.get_child_count() == 5, "Deben aparecer las cinco ramas acordadas.")
