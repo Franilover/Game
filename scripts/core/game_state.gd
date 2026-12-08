@@ -2374,9 +2374,18 @@ func obtener_habilidades_aprendidas() -> Dictionary:
 	return DOMAIN_SKILL_TREE_STATE.obtener_aprendidos(world_state.flags)
 
 
-func evaluar_arbol_habilidades(nodos: Array) -> Array[Dictionary]:
+func obtener_catalogo_habilidades_dominios() -> Array[Dictionary]:
+	if is_instance_valid(WorldData) and WorldData.has_method("obtener_habilidades_dominios_game"):
+		return WorldData.obtener_habilidades_dominios_game()
+	return []
+
+
+func evaluar_arbol_habilidades(nodos: Array = []) -> Array[Dictionary]:
+	var catalogo := nodos
+	if catalogo.is_empty():
+		catalogo = obtener_catalogo_habilidades_dominios()
 	return DOMAIN_SKILL_TREE_STATE.evaluar(
-		nodos,
+		catalogo,
 		obtener_evidencias_progresion(),
 		world_state.flags
 	)
@@ -2390,9 +2399,14 @@ func aprender_habilidad(
 ) -> Dictionary:
 	if not _hay_runtime_partida_activo():
 		return {"ok": false, "motivo": "partida_no_activa"}
+	var catalogo := nodos
+	if catalogo.is_empty():
+		catalogo = obtener_catalogo_habilidades_dominios()
+	if catalogo.is_empty():
+		return {"ok": false, "motivo": "catalogo_no_disponible"}
 	var resultado: Dictionary = DOMAIN_SKILL_TREE_STATE.aprender(
 		world_state.flags,
-		nodos,
+		catalogo,
 		nodo_id,
 		obtener_evidencias_progresion(),
 		contexto_aprendizaje
