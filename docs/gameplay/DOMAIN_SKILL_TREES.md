@@ -125,3 +125,16 @@ Reglas de esta capa:
 - No cambia Supabase ni el catálogo canónico.
 
 Contrato de regresión: `tests/progression/test_player_progression_evidence.tscn`.
+
+
+## Segunda capa técnica: práctica confirmada en oficios y combate
+
+Las fuentes ya no se limitan a exploración e investigación:
+
+- **Oficios:** la fabricación manual y el procesamiento en las mesas del Herbolario registran práctica únicamente después de que `InventoryRuntime.fabricar` confirma el consumo de ingredientes y la entrega del resultado. Se conservan el número de fabricaciones, recetas únicas, productos únicos y categorías practicadas.
+- **Combate:** `CombatSystem` registra el impacto únicamente después de que `CombatDamage` devuelve daño efectivo positivo y sólo cuando el atacante es el jugador activo. Incluye melee, armas y proyectiles. Los contactos sin daño, ataques rechazados y acciones de NPC/IA no cuentan como práctica del jugador.
+- **Persistencia:** ambos registros se agregan bajo `world_state.flags.progresion_evidencias_v1` y usan el guardado agrupado de GameState. No crean escrituras independientes ni duplican el inventario.
+- **Sin XP:** estos contadores son evidencias para requisitos concretos; todavía no asignan puntos, niveles ni efectos de habilidades.
+- **Sin canon nuevo:** no se cambió Supabase ni se inventaron recetas, armas o balance.
+
+Contrato de regresión ampliado: `tests/progression/test_player_progression_evidence.tscn`. Comprueba fabricación repetida, recetas/productos únicos, rechazo de datos incompletos, impactos con daño efectivo y rechazo de impactos con daño cero.
