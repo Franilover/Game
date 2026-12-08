@@ -102,7 +102,7 @@ jobs:
           fi
           if $run_all || grep -qE '^(scripts/core/torres_economy_ledger\.gd$|scripts/core/game_state\.gd$|tests/economy/)' <<<"$changed_files"; then
             run_scene "res://tests/economy/test_torres_economy_ledger.tscn"
-            echo "Regional economy ledger contracts passed: daily flows, idempotency, balance and regional isolation."
+            echo "Regional economy ledger contracts passed: daily flows, idempotency, grouped household consumption, recipe input aggregation, balance and regional isolation."
           fi
           if $run_all || grep -qE '^(scripts/ui/commerce/|tests/commerce/|\.github/workflows/garlia-fast-checks\.yml$)' <<<"$changed_files"; then
             run_scene "res://tests/commerce/test_commerce_service.tscn"
