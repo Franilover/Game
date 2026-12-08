@@ -24,6 +24,25 @@ const MINUTO_INICIO_HORARIO_NOCTURNO := 21 * 60
 const MINUTO_FIN_HORARIO_NOCTURNO := 6 * 60
 
 
+## Diagnóstico estable de cada intento de producción; permite distinguir una
+## receta aún no asignada de una ejecución rechazada por sus requisitos.
+static func crear_diagnostico_produccion(
+	edificio_id: String,
+	actividad: String,
+	minutos: int,
+	estado: String,
+	receta: Dictionary = {}
+) -> Dictionary:
+	return {
+		"edificio_id": edificio_id.strip_edges().to_lower(),
+		"actividad_clave": actividad.strip_edges().to_lower(),
+		"receta_id": str(receta.get("id", "")),
+		"minuto": posmod(minutos, 1440),
+		"estado": estado.strip_edges().to_lower(),
+		"completada": estado.strip_edges().to_lower() == "completada"
+	}
+
+
 ## Identifica un intervalo libre por su próximo compromiso, no por la hora
 ## actual. Así el NPC mantiene la misma elección durante todo el hueco y no
 ## cambia de destino cada vez que avanza el reloj.
