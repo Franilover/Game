@@ -812,6 +812,8 @@ func _al_cambiar_filtro_reino(indice: int) -> void:
 
 
 func _detectar_menu_edificio(edificio: Dictionary) -> bool:
+	if _edificio_tiene_tienda(str(edificio.get("id", ""))):
+		return true
 	var acciones_variant: Variant = edificio.get("acciones", [])
 	if not acciones_variant is Array:
 		return false
