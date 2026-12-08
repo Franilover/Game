@@ -8,26 +8,21 @@ func _ready() -> void:
 	var precio_base := CommerceService.calcular_precio_compra(100, 5, 5, 0)
 	var precio_escaso := CommerceService.calcular_precio_compra(100, 1, 5, 0)
 	var precio_demandado := CommerceService.calcular_precio_compra(100, 5, 5, 5)
+	var precio_compra_tras_venta := CommerceService.calcular_precio_compra(100, 0, 5, 10)
 	var precio_saturado := CommerceService.calcular_precio_venta(100, 10, 5, 0)
 	var precio_venta_normal := CommerceService.calcular_precio_venta(100, 2, 5, 0)
-	if precio_base != 100:
-		errores.append("El precio base no debe cambiar con stock objetivo y demanda neutros.")
-	if precio_escaso <= precio_base:
-		errores.append("La escasez debe elevar el precio de compra.")
-	if precio_demandado <= precio_base:
-		errores.append("La demanda positiva debe elevar el precio de compra.")
-	if precio_saturado >= precio_venta_normal:
-		errores.append("El exceso de existencias debe reducir el precio de venta.")
-	# Escasez gradual en bienes baratos: cada unidad que falta debe notarse.
-	var pan_normal := CommerceService.calcular_precio_compra(4, 3, 3, 0)
-	var pan_stock_bajo := CommerceService.calcular_precio_compra(4, 2, 3, 0)
-	var pan_stock_critico := CommerceService.calcular_precio_compra(4, 1, 3, 0)
-	var pan_agotado := CommerceService.calcular_precio_compra(4, 0, 3, 0)
-	if [pan_normal, pan_stock_bajo, pan_stock_critico, pan_agotado] != [4, 5, 6, 7]:
-		errores.append("El pan debe reflejar cada nivel de escasez: 4, 5, 6 y 7 monedas.")
-	var pan_demanda_alta := CommerceService.calcular_precio_compra(4, 3, 3, 5)
-	if pan_demanda_alta <= pan_normal:
-		errores.append("La demanda positiva debe afectar también a productos de bajo precio.")
+	if [precio_base, precio_escaso, precio_demandado, precio_compra_tras_venta] != [100, 100, 100, 100]:
+		errores.append("Una transacción, el stock local o la demanda sin agregación no deben alterar el precio de mostrador.")
+	if precio_saturado != 50 or precio_venta_normal != 50:
+		errores.append("La recompra debe conservar un margen fijo independiente del stock de la tienda.")
+	var pan_precios := [
+		CommerceService.calcular_precio_compra(4, 3, 3, 0),
+		CommerceService.calcular_precio_compra(4, 2, 3, 0),
+		CommerceService.calcular_precio_compra(4, 1, 3, 0),
+		CommerceService.calcular_precio_compra(4, 0, 3, 0)
+	]
+	if pan_precios != [4, 4, 4, 4]:
+		errores.append("Comprar la última unidad no debe subir automáticamente el precio del pan.")
 	if precio_escaso > 180 or precio_escaso < 65:
 		errores.append("El precio de compra debe respetar los límites económicos.")
 	if CommerceService.ajustar_demanda(10, 1) != 10:
@@ -73,14 +68,11 @@ func _ready() -> void:
 		for stock in range(-10, 16):
 			var compra_extrema := CommerceService.calcular_precio_compra(100, stock, 5, demanda)
 			var venta_extrema := CommerceService.calcular_precio_venta(100, stock, 5, demanda)
-			if compra_extrema < 65 or compra_extrema > 180:
-				errores.append("El precio de compra salió del rango incluso con valores extremos.")
+			if compra_extrema != 100:
+				errores.append("El precio publicado de compra debe ser estable ante stock y demanda no agregada.")
 				break
-			if venta_extrema < 25 or venta_extrema > 75:
-				errores.append("El precio de venta salió del rango incluso con valores extremos.")
-				break
-			if venta_extrema >= compra_extrema:
-				errores.append("El diferencial comercial debe impedir arbitraje inmediato.")
+			if venta_extrema != 50:
+				errores.append("El precio publicado de venta debe mantener el margen fijo.")
 				break
 	if not errores.is_empty():
 		for error in errores:
