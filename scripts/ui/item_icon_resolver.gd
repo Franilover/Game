@@ -18,6 +18,13 @@ const EXTENSIONES_IMAGEN: Array[String] = [
 # Los archivos que solo se descubren con DirAccess pueden quedar fuera de una exportación.
 const TEXTURAS_INCLUIDAS: Array[Texture2D] = [
 	preload("res://assets/art/items/Arco Aoris.png"),
+	preload("res://assets/art/items/Arco Hierro.png"),
+	preload("res://assets/art/items/Azada Hierro.png"),
+	preload("res://assets/art/items/Espada de Hierro.png"),
+	preload("res://assets/art/items/Flecha de Hierro.png"),
+	preload("res://assets/art/items/Hacha de Hierro.png"),
+	preload("res://assets/art/items/Pala de Hierro.png"),
+	preload("res://assets/art/items/Pico de Hierro.png"),
 	preload("res://assets/art/items/Arco Madera.png"),
 	preload("res://assets/art/items/Carta Aoris.png"),
 	preload("res://assets/art/items/Casco Aoris.png"),
@@ -148,7 +155,9 @@ static func obtener_icono(
 		# Cada herramienta y arma utiliza su ilustración propia del catálogo.
 		"azadademadera": "Azada Madera.png",
 		"azadadepiedra": "Azada Piedra.png",
-		"arcodemadera": "Arco Madera.png"
+		"arcodemadera": "Arco Madera.png",
+		"arcodehierro": "Arco Hierro.png",
+		"azadadehierro": "Azada Hierro.png"
 	}
 	if clave == "florverde":
 		var ruta_flor_verde := PROPS_ASSET_ROOT.path_join("Flor Verdel.png")
