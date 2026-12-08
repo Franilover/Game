@@ -5,6 +5,12 @@ class_name BuildingStockTransferService
 const FLAG_KEY := "traslados_existencias_v1"
 const MAXIMO := 1000000
 
+
+## Conserva una reserva minorista en el edificio de origen y entrega sólo el excedente.
+static func calcular_cantidad_mayorista(stock_total: int, reserva_minorista: int) -> int:
+	return maxi(0, maxi(0, stock_total) - maxi(0, reserva_minorista))
+
+
 static func transferir(
 	flags: Dictionary,
 	origen_id: String,
