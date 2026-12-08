@@ -2104,10 +2104,13 @@ func _seleccionar_refugio_lluvia(npc: Creature, hogar: String) -> String:
 
 
 func _registrar_compra_habitante(npc: Creature, edificio_id: String) -> void:
-	if not is_instance_valid(npc) or not (npc.get_meta("habitante_sin_oficio", false) == true):
+	if not is_instance_valid(npc) or not is_instance_valid(_world_atmosphere):
 		return
-	var actividad := str(npc.get_meta("rutina_actual", ""))
-	if not actividad.begins_with("comprar_") or not is_instance_valid(_world_atmosphere):
+	var actividad := str(npc.get_meta("rutina_actual", "")).strip_edges().to_lower()
+	if actividad == "cenar" or actividad == "desayunar":
+		_registrar_consumo_pan_habitante(npc, edificio_id, actividad)
+		return
+	if not actividad.begins_with("comprar_"):
 		return
 	var dia := _clave_fecha_actual()
 	if dia.is_empty():
@@ -2121,7 +2124,7 @@ func _registrar_compra_habitante(npc: Creature, edificio_id: String) -> void:
 	# La panadería es el primer comprador visible conectado a una transacción
 	# real. El artículo y su precio salen del catálogo compartido, nunca de un ID
 	# o precio duplicado en la rutina del NPC.
-	if actividad == "comprar_pan" and edificio_id.strip_edges().to_lower() == "panaderia":
+	if actividad == "comprar_pan" and edificio_id.strip_edges().to_lower() == "casa_comercio":
 		var cuenta := GameState.obtener_cuenta_hogar(personaje_id)
 		if cuenta.is_empty():
 			npc.datos["ultima_intencion_compra"] = {
@@ -2143,11 +2146,20 @@ func _registrar_compra_habitante(npc: Creature, edificio_id: String) -> void:
 				"estado": "pan_no_en_catalogo"
 			}
 			return
+		var inventario: Dictionary = cuenta.get("inventario", {})
+		var cantidad_actual := int(inventario.get(item_id, 0))
+		var cantidad_a_comprar := maxi(0, 2 - cantidad_actual)
+		if cantidad_a_comprar == 0:
+			npc.datos["ultima_intencion_compra"] = {
+				"dia": dia, "tienda": edificio_id, "actividad": actividad,
+				"estado": "reserva_diaria_completa", "cantidad": cantidad_actual
+			}
+			return
 		var precio_base := COMMERCE_SERVICE.precio_base_catalogo(pan, 10)
 		var precio := COMMERCE_SERVICE.calcular_precio_compra(precio_base)
 		var transaccion_id := "rutina:%s:%s:comprar_pan" % [personaje_id, dia]
 		var resultado: Dictionary = GameState.ejecutar_compra_hogar(
-			personaje_id, edificio_id, item_id, 1, precio,
+			personaje_id, edificio_id, item_id, cantidad_a_comprar, precio,
 			"Torres", dia, transaccion_id
 		)
 		npc.datos["ultima_intencion_compra"] = {
@@ -2175,6 +2187,39 @@ func _registrar_compra_habitante(npc: Creature, edificio_id: String) -> void:
 		"actividad": actividad,
 		"articulo": str(articulos.get(actividad, "provisiones")),
 		"estado": "sin_transaccion_configurada"
+	}
+
+
+## Cada aldeano mantiene una reserva de dos panes: uno para la cena
+## del día y otro para el desayuno siguiente. El consumo se registra al comer.
+func _registrar_consumo_pan_habitante(npc: Creature, edificio_id: String, actividad: String) -> void:
+	if not is_instance_valid(npc) or not is_instance_valid(_world_atmosphere):
+		return
+	if not NPC_SCHEDULE_RULES.es_ubicacion_hogar(edificio_id):
+		return
+	var personaje_id := npc.get_personaje_game_id().strip_edges()
+	if personaje_id.is_empty():
+		personaje_id = npc.get_nombre_visual().strip_edges().to_lower()
+	if personaje_id.is_empty():
+		return
+	var cuenta := GameState.obtener_cuenta_hogar(personaje_id)
+	if cuenta.is_empty() or not is_instance_valid(_world_items):
+		return
+	var pan := _world_items.buscar_item_por_nombre("Pan")
+	var item_id := str(pan.get("item_id", "")).strip_edges()
+	if item_id.is_empty():
+		return
+	var dia := _clave_fecha_actual()
+	if dia.is_empty():
+		return
+	var evento_id := "rutina:%s:%s:%s" % [personaje_id, dia, actividad]
+	var resultado: Dictionary = GameState.consumir_inventario_hogar(
+		personaje_id, item_id, 1, "Torres", dia, evento_id
+	)
+	npc.datos["ultimo_consumo_pan"] = {
+		"dia": dia,
+		"actividad": actividad,
+		"estado": "completado" if bool(resultado.get("ok", false)) else str(resultado.get("error", "consumo_rechazado"))
 	}
 
 
