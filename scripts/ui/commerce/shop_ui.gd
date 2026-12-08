@@ -52,6 +52,7 @@ var _inventario: GarliaInventory = null
 var _world_items: GarliaWorldItems = null
 var _tienda: Dictionary = {}
 var _productos: Array[Dictionary] = []
+var _stock: Dictionary = {}
 var _panel: PanelContainer
 var _lista: VBoxContainer
 var _balance: Label
