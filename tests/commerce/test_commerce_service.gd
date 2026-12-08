@@ -26,6 +26,21 @@ func _ready() -> void:
 		errores.append("La demanda debe respetar su límite inferior.")
 	if CommerceService.precio_base({"nombre": "Objeto"}, 17) != 17:
 		errores.append("El precio base debe aceptar el fallback de catálogo.")
+	var pan_catalogo := {"nombre": "Pan", "tipo": "recurso"}
+	var pan_precio_tienda_normal := CommerceService.precio_base_catalogo(pan_catalogo, 10)
+	var pan_precio_mercado_npc := CommerceService.precio_base_catalogo(pan_catalogo, 10)
+	if pan_precio_tienda_normal != 4 or pan_precio_mercado_npc != 4:
+		errores.append("Pan debe conservar el mismo precio base en tienda normal y mercado NPC.")
+	var pan_precio_canonico := CommerceService.precio_base_catalogo({
+		"nombre": "Pan",
+		"tipo": "recurso",
+		"propiedades_game": {"precio": 7}
+	}, 10)
+	if pan_precio_canonico != 7:
+		errores.append("Un precio explícito del catálogo debe prevalecer sobre la tabla de compatibilidad.")
+	var objeto_sin_precio := CommerceService.precio_base_catalogo({"nombre": "Objeto nuevo"}, 13)
+	if objeto_sin_precio != 13:
+		errores.append("Los objetos sin precio deben conservar el fallback seguro.")
 	var stock_semilla := CommerceService.stock_inicial("pan", 3, 2, 5)
 	if stock_semilla < 2 or stock_semilla > 5:
 		errores.append("El stock inicial debe respetar los límites diarios.")
