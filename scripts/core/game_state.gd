@@ -18,6 +18,7 @@ const RESTAURACION_VITAL_TIMEOUT_S: float = 5.0
 const PERF_FRAME_LOG_INTERVAL_USEC: int = 2_000_000
 const TORRES_ECONOMY_LEDGER = preload("res://scripts/core/torres_economy_ledger.gd")
 const HOUSEHOLD_ECONOMY = preload("res://scripts/core/household_economy_service.gd")
+const BUILDING_STOCK_TRANSFER = preload("res://scripts/core/building_stock_transfer_service.gd")
 const MAIN_SCENE_PATH: String = "res://scenes/world/main.tscn"
 
 var player_state := PlayerState.new()
@@ -1071,6 +1072,23 @@ func ajustar_existencias_edificio(edificio_id: String, item_id: String, variacio
 	world_state.flags["existencias_edificios"] = todas
 	_notificar_cambio_existencias_edificio(edificio)
 	return true
+
+
+## Traslado interno de mercancía: conserva unidades y evita repetir una entrega.
+func transferir_existencias_entre_edificios(
+	origen_id: String,
+	destino_id: String,
+	item_id: String,
+	cantidad: int,
+	traslado_id: String
+) -> Dictionary:
+	var resultado: Dictionary = BUILDING_STOCK_TRANSFER.transferir(
+		world_state.flags, origen_id, destino_id, item_id, cantidad, traslado_id
+	)
+	if bool(resultado.get("ok", false)) and not bool(resultado.get("duplicado", false)):
+		_notificar_cambio_existencias_edificio(origen_id.strip_edges().to_lower())
+		_notificar_cambio_existencias_edificio(destino_id.strip_edges().to_lower())
+	return resultado
 
 
 func ejecutar_receta_en_existencias_edificio(edificio_id: String, receta: Dictionary) -> bool:
