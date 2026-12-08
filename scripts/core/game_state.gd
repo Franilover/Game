@@ -1828,12 +1828,12 @@ func registrar_descubrimiento_mundo(
 
 	var bioma_id := str(bioma.get("id", ""))
 	if discovery_state.registrar_bioma(bioma_id):
-		discovery_state.registrar_hallazgo("bioma", bioma_id, tile, "exploracion")
+		discovery_state.registrar_hallazgo("bioma", bioma_id, tile, "exploracion", str(world_state.flags.get("zona_actual_tipo", "")))
 		nuevos.append({"nivel": "bioma", "id": bioma_id})
 
 	var ecosistema_id := str(ecosistema.get("id", ""))
 	if discovery_state.registrar_ecosistema(ecosistema_id):
-		discovery_state.registrar_hallazgo("ecosistema", ecosistema_id, tile, "exploracion")
+		discovery_state.registrar_hallazgo("ecosistema", ecosistema_id, tile, "exploracion", str(world_state.flags.get("zona_actual_tipo", "")))
 		nuevos.append({"nivel": "ecosistema", "id": ecosistema_id})
 
 	for habitat_variant in habitats:
@@ -1841,7 +1841,7 @@ func registrar_descubrimiento_mundo(
 			continue
 		var habitat_id := str((habitat_variant as Dictionary).get("id", ""))
 		if discovery_state.registrar_habitat(habitat_id):
-			discovery_state.registrar_hallazgo("habitat", habitat_id, tile, "exploracion")
+			discovery_state.registrar_hallazgo("habitat", habitat_id, tile, "exploracion", str(world_state.flags.get("zona_actual_tipo", "")))
 			nuevos.append({"nivel": "habitat", "id": habitat_id})
 
 	if nuevos.is_empty():
@@ -1871,7 +1871,7 @@ func registrar_avistamiento_criatura(criatura_id: String, posicion: Vector2) -> 
 	var tile := Vector2i.ZERO
 	if is_instance_valid(_world_context) and _world_context.has_method("get_tile_at"):
 		tile = _world_context.get_tile_at(posicion)
-	if not discovery_state.registrar_avistamiento_criatura(identidad, tile):
+	if not discovery_state.registrar_avistamiento_criatura(identidad, tile, str(world_state.flags.get("zona_actual_tipo", ""))):
 		return false
 	_sincronizar_descubrimientos()
 	descubrimiento_mundo.emit("criatura", identidad)
@@ -1884,7 +1884,7 @@ func registrar_avistamiento_criatura(criatura_id: String, posicion: Vector2) -> 
 
 ## El estudio exige un avistamiento previo y conserva la evidencia que lo justifica.
 func registrar_estudio_criatura(criatura_id: String, evidencia: String = "") -> bool:
-	if not discovery_state.registrar_estudio_criatura(criatura_id, evidencia):
+	if not discovery_state.registrar_estudio_criatura(criatura_id, evidencia, str(world_state.flags.get("zona_actual_tipo", ""))):
 		return false
 	_sincronizar_descubrimientos()
 	descubrimientos_mundo_actualizados.emit()
@@ -1899,6 +1899,25 @@ func obtener_diario_campo() -> Array[Dictionary]:
 	for entrada_variant in discovery_state.field_journal.values():
 		if entrada_variant is Dictionary:
 			resultado.append((entrada_variant as Dictionary).duplicate(true))
+	resultado.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+		return str(a.get("registrado_en", "")) > str(b.get("registrado_en", ""))
+	)
+	return resultado
+
+
+## Devuelve los hallazgos cuya primera evidencia ocurrió dentro de una zona concreta.
+## ZoneManager puede usarlo para preparar un resumen de expedición sin duplicar datos.
+func obtener_hallazgos_zona(zona_tipo: String) -> Array[Dictionary]:
+	var tipo := zona_tipo.strip_edges()
+	if tipo.is_empty():
+		return []
+	var resultado: Array[Dictionary] = []
+	for entrada_variant in discovery_state.field_journal.values():
+		if not entrada_variant is Dictionary:
+			continue
+		var entrada := entrada_variant as Dictionary
+		if str(entrada.get("zona_tipo", "")) == tipo:
+			resultado.append(entrada.duplicate(true))
 	resultado.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
 		return str(a.get("registrado_en", "")) > str(b.get("registrado_en", ""))
 	)
