@@ -35,8 +35,7 @@ func obtener_descubrimiento(world_context: Node, tile: Vector2i) -> Dictionary:
 	var resultado := {
 		"bioma": {},
 		"ecosistema": {},
-		"habitats": [],
-		"criaturas": []
+		"habitats": []
 	}
 
 	if world_context == null or not is_instance_valid(world_context):
@@ -57,9 +56,5 @@ func obtener_descubrimiento(world_context: Node, tile: Vector2i) -> Dictionary:
 		if habitats is Array:
 			resultado["habitats"] = (habitats as Array).duplicate(true)
 
-	if world_context.has_method("get_criaturas_at"):
-		var criaturas: Variant = world_context.call("get_criaturas_at", tile)
-		if criaturas is Array:
-			resultado["criaturas"] = (criaturas as Array).duplicate(true)
 
 	return resultado
