@@ -17,7 +17,7 @@ const TIENDAS: Dictionary = {
 	},
 	"forja": {
 		"nombre": "Forja",
-		"productos": ["espada de madera", "espada de piedra"],
+		"productos": ["espada de madera", "espada de piedra", "hacha de hierro", "azada de hierro", "pala de hierro", "pico de hierro"],
 		"actividades": ["forjar", "revisar_herramientas"]
 	},
 	"casa_comercio": {
