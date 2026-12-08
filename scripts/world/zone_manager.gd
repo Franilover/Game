@@ -490,7 +490,7 @@ func obtener_estado_expedicion() -> Dictionary:
 ## aquí no se inventa ni se persiste una definición de misión.
 func establecer_objetivo_expedicion(objetivo_id: String) -> bool:
 	var identidad := objetivo_id.strip_edges()
-	if identidad.is_empty() or not esta_en_expedicion():
+	if identidad.is_empty() or tipo_actual != TIPO_EXPEDICION_BOSQUE or not esta_en_expedicion():
 		return false
 	var estado := obtener_estado_expedicion()
 	if str(estado.get("objetivo_id", "")) == identidad:
@@ -506,7 +506,7 @@ func establecer_objetivo_expedicion(objetivo_id: String) -> bool:
 ## nunca definiciones canónicas ni texto de catálogo.
 func registrar_hito_expedicion(hito_id: String, detalle: Dictionary = {}) -> bool:
 	var identidad := hito_id.strip_edges()
-	if identidad.is_empty() or not esta_en_expedicion():
+	if identidad.is_empty() or tipo_actual != TIPO_EXPEDICION_BOSQUE or not esta_en_expedicion():
 		return false
 	var estado := obtener_estado_expedicion()
 	var hitos_variant: Variant = estado.get("hitos_registrados", [])
