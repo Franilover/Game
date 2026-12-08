@@ -48,10 +48,11 @@ func configurar(inventario: Node, world_items: GarliaWorldItems = null, estacion
 		if _inventory.is_connected("inventory_changed", conexion_anterior):
 			_inventory.disconnect("inventory_changed", conexion_anterior)
 	_inventory = inventario
-	if is_instance_valid(_inventory) and _inventory.has_signal("inventory_changed"):
+	if is_instance_valid(_inventory):
 		var conexion_inventario := Callable(self, "_al_inventario_cambiado")
-		if not _inventory.is_connected("inventory_changed", conexion_inventario):
-			_inventory.connect("inventory_changed", conexion_inventario)
+		for senal_inventario in ["inventory_changed", "inventario_cambio"]:
+			if _inventory.has_signal(senal_inventario) and not _inventory.is_connected(senal_inventario, conexion_inventario):
+				_inventory.connect(senal_inventario, conexion_inventario)
 	_world_items = world_items
 	_panel_detalle.visible = true
 	_boton_craftear.text = "Procesar" if _estacion_filtro == "horno" else "Fabricar"
@@ -62,10 +63,16 @@ func configurar(inventario: Node, world_items: GarliaWorldItems = null, estacion
 		if not _world_items.recetas_cargadas.is_connected(_al_recetas_cargadas):
 			_world_items.recetas_cargadas.connect(_al_recetas_cargadas)
 		_recetas = _world_items.obtener_recetas()
+		# La mochila debe aparecer al abrir la forja aunque el catálogo de
+		# recetas todavía esté cargando desde Supabase.
+		if modo_yunque:
+			call_deferred("_inicializar_vista_yunque")
 		if _world_items.recetas_disponibles:
 			call_deferred("_renderizar_recetas")
 	elif is_instance_valid(_estado):
 		_estado.text = "No se ha conectado el catálogo compartido."
+	if modo_yunque:
+		call_deferred("_inicializar_vista_yunque")
 
 
 func _ready() -> void:
@@ -128,6 +135,13 @@ func _al_recetas_cargadas(nuevas_recetas: Array) -> void:
 
 func _al_catalogo_cargado(_items: Array) -> void:
 	_renderizar_recetas()
+
+
+func _inicializar_vista_yunque() -> void:
+	if not is_inside_tree() or _estacion_filtro != "forja":
+		return
+	_renderizar_inventario_yunque()
+	_renderizar_recetas_yunque()
 
 
 func _al_inventario_cambiado() -> void:
