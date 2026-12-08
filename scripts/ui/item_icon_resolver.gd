@@ -23,6 +23,8 @@ const TEXTURAS_INCLUIDAS: Array[Texture2D] = [
 	preload("res://assets/art/items/Espada de Hierro.png"),
 	preload("res://assets/art/items/Flecha de Hierro.png"),
 	preload("res://assets/art/items/Hacha de Hierro.png"),
+	preload("res://assets/art/items/Hacha de Madera.png"),
+	preload("res://assets/art/items/Hacha de Piedra.png"),
 	preload("res://assets/art/items/Pala de Hierro.png"),
 	preload("res://assets/art/items/Pico de Hierro.png"),
 	preload("res://assets/art/items/Arco Madera.png"),
