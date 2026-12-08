@@ -450,6 +450,18 @@ func elegir_prop(candidatos: Array, rng: RandomNumberGenerator) -> Dictionary:
 
 
 func construir_asset_path_prop(prop: Dictionary) -> String:
+	# props_game puede declarar una representación visual explícita. Esto
+	# permite que vetas y recursos especializados reutilicen arte ya existente
+	# sin duplicar reglas ni depender del nombre del archivo.
+	var propiedades_variant: Variant = prop.get("propiedades", {})
+	if propiedades_variant is Dictionary:
+		var asset_declarado := str((propiedades_variant as Dictionary).get("asset_path", "")).strip_edges()
+		if not asset_declarado.is_empty() and FileAccess.file_exists(asset_declarado):
+			return asset_declarado
+	var asset_directo := str(prop.get("asset_path", "")).strip_edges()
+	if not asset_directo.is_empty() and FileAccess.file_exists(asset_directo):
+		return asset_directo
+
 	var nombre := str(prop.get("nombre", "")).strip_edges()
 	if nombre.is_empty():
 		return ""
