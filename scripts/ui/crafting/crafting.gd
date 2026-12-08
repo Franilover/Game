@@ -292,7 +292,8 @@ func _renderizar_inventario_yunque() -> void:
 	if _inventory == null or not _inventory.has_method("obtener_objetos"):
 		return
 	var objetos: Array[Dictionary] = _inventory.obtener_objetos()
-	for indice in range(objetos.size()):
+	var capacidad := maxi(int(_inventory.get("slot_count")), objetos.size())
+	for indice in range(capacidad):
 		var slot := INVENTORY_SLOT_SCENE.instantiate() as Button
 		if not is_instance_valid(slot):
 			continue
@@ -301,7 +302,8 @@ func _renderizar_inventario_yunque() -> void:
 		slot.set_meta("inventory_container", "jugador")
 		rejilla.add_child(slot)
 		if slot.has_method("configurar"):
-			slot.call("configurar", objetos[indice])
+			var datos_slot: Dictionary = objetos[indice] if indice < objetos.size() else {}
+			slot.call("configurar", datos_slot)
 	call_deferred("_ajustar_columnas_recetas")
 
 
@@ -391,7 +393,8 @@ func _receta_corresponde_al_mineral_yunque(receta: Dictionary) -> bool:
 	var propiedades_variant: Variant = receta.get("propiedades", {})
 	var propiedades: Dictionary = propiedades_variant as Dictionary if propiedades_variant is Dictionary else {}
 	var estacion := str(propiedades.get("estacion", "")).strip_edges().to_lower()
-	if estacion != "forja":
+	var tipo_proceso := str(propiedades.get("tipo_proceso", "")).strip_edges().to_lower()
+	if estacion != "forja" or tipo_proceso != "forjado":
 		return false
 	var material := str(_propiedades_item_yunque(_mineral_yunque).get("material", "")).strip_edges().to_lower()
 	if material.is_empty():
