@@ -504,7 +504,7 @@ func establecer_objetivo_expedicion(objetivo_id: String) -> bool:
 
 ## Registra hitos de gameplay sin duplicarlos. detalle admite datos de evidencia,
 ## nunca definiciones canónicas ni texto de catálogo.
-func registrar_hito_expedicion(hito_id: String, detalle: Dictionary = {}) -> bool:
+func registrar_hito_expedicion(hito_id: String, detalle: Dictionary = {}, guardar: bool = true) -> bool:
 	var identidad := hito_id.strip_edges()
 	if identidad.is_empty() or tipo_actual != TIPO_EXPEDICION_BOSQUE or not esta_en_expedicion():
 		return false
@@ -522,7 +522,8 @@ func registrar_hito_expedicion(hito_id: String, detalle: Dictionary = {}) -> boo
 	estado["hitos_registrados"] = hitos
 	estado["ultima_actualizacion_unix"] = int(Time.get_unix_time_from_system())
 	GameState.world_state.flags["expedicion_estado"] = estado
-	_guardar_partida_si_disponible()
+	if guardar:
+		_guardar_partida_si_disponible()
 	return true
 
 
