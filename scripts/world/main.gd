@@ -167,7 +167,16 @@ func _ready() -> void:
 	if not is_instance_valid(_npc_schedule_system):
 		push_error("Main: falta Systems/NPCScheduleSystem.")
 	else:
-		_npc_schedule_system.configurar(_world_atmosphere, _zone_manager, RelationshipSystem, _npc_navigation_system, _world_items)
+		# La escena puede conservar una instancia Node sin el script correcto
+		# tras cambios de recursos. Reasignar el controlador esperado antes
+		# de configurarlo evita que el fallo aparezca en cada _process.
+		if not _npc_schedule_system.has_method("actualizar"):
+			push_warning("Main: NPCScheduleSystem no tenía el controlador esperado; restaurando npc_schedule_system.gd.")
+			_npc_schedule_system.set_script(NPC_SCHEDULE_SYSTEM_SCRIPT)
+		if _npc_schedule_system.has_method("configurar"):
+			_npc_schedule_system.configurar(_world_atmosphere, _zone_manager, RelationshipSystem, _npc_navigation_system, _world_items)
+		else:
+			push_error("Main: no se pudo instalar NPCScheduleSystem; las rutinas de NPC quedan desactivadas.")
 
 	if not is_instance_valid(_npc_conversation_system):
 		push_error("Main: falta Systems/NPCConversationSystem.")
@@ -1431,8 +1440,12 @@ func _obtener_presentacion_habitante_local(clave: String) -> String:
 
 func _actualizar_rutinas_npcs_torres() -> void:
 	if is_instance_valid(_npc_schedule_system):
-		_npc_schedule_system.actualizar(0.5)
-	if is_instance_valid(_npc_conversation_system):
+		if _npc_schedule_system.has_method("actualizar"):
+			_npc_schedule_system.actualizar(0.5)
+		elif not _npc_schedule_system.get_meta("error_controlador_rutinas_reportado", false):
+			_npc_schedule_system.set_meta("error_controlador_rutinas_reportado", true)
+			push_error("Main: NPCScheduleSystem no expone actualizar(); se omite el tick para evitar errores repetidos.")
+	if is_instance_valid(_npc_conversation_system) and _npc_conversation_system.has_method("actualizar"):
 		_npc_conversation_system.actualizar(0.5, _player, _dialogue_system, MissionManager)
 
 
