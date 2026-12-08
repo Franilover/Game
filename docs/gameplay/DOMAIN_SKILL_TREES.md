@@ -1,0 +1,84 @@
+# Propuesta: progresión por dominios de práctica
+
+Estado: propuesta de diseño. No es canon ni autoriza cambios en Supabase.
+
+## Diagnóstico del código
+
+- No existe un árbol de habilidades del personaje jugador ni un sistema general de XP/niveles del jugador.
+- Sí existe progresión de Garumis con XP y niveles. Es propia de Garumis y no debe reutilizarse para el jugador.
+- DonesSystemService ya tiene catálogo, aprendizaje, requisitos, asignaciones y efectos; la interfaz está temporalmente desactivada. No duplicar ese sistema.
+- Las licencias, oficios, recetas, herramientas, combate, relaciones y exploración ya tienen sistemas que pueden actuar como requisitos o efectos verificables.
+- DiscoveryState y el diario de campo ya empiezan a registrar evidencias de exploración, avistamiento y estudio.
+
+## Decisión de diseño recomendada
+
+La progresión del jugador debería representar conocimiento y dominio adquirido, no una barra universal de experiencia. El jugador mejora al realizar acciones relevantes, descubrir métodos y aprender de personas o lugares. Los desbloqueos deben abrir decisiones o capacidades reales.
+
+### Dominios candidatos
+
+Son categorías de trabajo para diseñar el sistema, todavía no IDs canónicos:
+
+1. **Exploración y cartografía** — orientación, lectura de rutas, documentación de regiones y reconocimiento de lugares.
+2. **Investigación naturalista y Oris** — observación, estudio, comparación de hábitats y análisis de fenómenos.
+3. **Oficios y herramientas** — técnicas de producción, mantenimiento y uso especializado de herramientas.
+4. **Combate y defensa** — técnicas, lectura de amenazas y dominio de armas; sin reemplazar licencias ni Dones.
+5. **Relaciones y comercio** — negociación, conocimiento de redes económicas y acceso a acuerdos sociales.
+
+Los Dones permanecen fuera de estos dominios. Un nodo puede requerir un Don o permitir aplicar una capacidad, pero no aprende, equipa ni modifica el Don.
+
+## Cómo se desbloquea
+
+- **Evidencia:** el runtime registra acciones reales con identificadores estables: descubrir un hábitat, estudiar una criatura, completar un hito de expedición, fabricar una receta, reparar una herramienta, ejecutar una técnica o resolver una negociación.
+- **Requisito:** cada nodo comprueba evidencias, condiciones del mundo, licencias, herramientas, relación o capítulo. No se desbloquea por repetir una acción sin contexto.
+- **Aprendizaje:** el nodo se habilita cuando se cumplen requisitos. El aprendizaje puede necesitar una fuente coherente existente —por ejemplo, un instructor, edificio, libro o descubrimiento— si ese vínculo está definido.
+- **Efecto:** el nodo cambia una posibilidad del juego: nueva interacción, método de estudio, técnica, permiso, acceso o receta existente. No entregar porcentajes sin consecuencia jugable.
+- **Persistencia:** el catálogo y las definiciones serán canónicos en Supabase tras aprobación; el estado desbloqueado por partida se guarda localmente. No duplicar definiciones en GameState.
+
+## Contrato de nodo propuesto
+
+Cada nodo debería tener, como mínimo:
+
+| Campo | Propósito |
+|---|---|
+| id | Identidad estable del nodo |
+| dominio_id | Rama a la que pertenece |
+| requisitos | Evidencias y condiciones verificables |
+| fuente_aprendizaje | Instructor, libro, lugar o método, si aplica |
+| efecto_tipo | Capacidad concreta que habilita |
+| efecto_referencia | ID del sistema/objeto/acción afectado |
+| prerrequisitos | Nodos previos, sin obligar a una única ruta |
+| visible | Si el jugador ya conoce que existe |
+| orden_visual | Organización de la interfaz, no potencia |
+
+El runtime solo debe evaluar el contrato y aplicar efectos mediante los sistemas propietarios. Por ejemplo, una licencia sigue perteneciendo al sistema de licencias; una receta sigue perteneciendo al catálogo de recetas; un Don sigue perteneciendo a Dones.
+
+## Estructura de árbol y libertad
+
+- Cada dominio puede tener varias ramas, con cruces limitados cuando exista una relación real entre conocimientos.
+- Los nodos iniciales deben ser accesibles por estilos distintos de juego.
+- No bloquear la historia principal detrás de un árbol.
+- Evitar puntos de habilidad escasos que obliguen a reiniciar la partida para experimentar.
+- No dar recompensas por acciones repetidas de forma automática; exigir variedad, contexto o descubrimiento.
+- Permitir que un jugador experto en exploración sea distinto de uno experto en oficios, sin que uno sea universalmente superior.
+
+## Interfaz propuesta
+
+Una pantalla sobria con una rama por dominio, nodos conectados y tres estados claros: desconocido, disponible y aprendido. Al seleccionar un nodo debe mostrar qué evidencia falta y qué capacidad concreta habilita. No mostrar niveles globales, puntos sin uso ni porcentajes vacíos.
+
+## Orden de implementación
+
+1. Cerrar la procedencia y fiabilidad de las evidencias existentes.
+2. Auditar eventos reales de oficios, combate, relaciones y comercio para no inventar fuentes.
+3. Proponer nodos concretos con sus efectos y requisitos; revisión de diseño antes de canonizar.
+4. Obtener aprobación de los dominios, nodos y efectos.
+5. Crear migración SQL y catálogo canónico en Supabase.
+6. Implementar evaluador local y estado persistido por partida.
+7. Construir la interfaz y pruebas de desbloqueo, deduplicación, guardado y compatibilidad.
+
+## No hacer
+
+- No reutilizar la XP de Garumis como XP del jugador.
+- No duplicar DonesSystemService.
+- No crear un árbol de combate que contradiga licencias, Eterium o armas existentes.
+- No agregar nodos, requisitos, recompensas o balances arbitrarios al catálogo.
+- No introducir cambios de Supabase antes de la aprobación explícita.
