@@ -631,6 +631,8 @@ func _aplicar_danio(
 		danio_real,
 		arma
 	)
+	if actor == player and is_instance_valid(game_state) and game_state.has_method("registrar_impacto_combate_progresion"):
+		game_state.call("registrar_impacto_combate_progresion", arma, danio_real)
 
 	if is_instance_valid(actor) and not actor.is_queued_for_deletion():
 		ataque_realizado.emit(
