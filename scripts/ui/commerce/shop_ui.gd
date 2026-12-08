@@ -5,6 +5,7 @@ const PIXEL_UI_THEME = preload("res://scripts/ui/pixel_ui_theme.gd")
 const MENU_LAYOUT = preload("res://scripts/ui/menu_layout.gd")
 const ITEM_ICON_RESOLVER = preload("res://scripts/ui/item_icon_resolver.gd")
 const COMMERCE_SERVICE = preload("res://scripts/ui/commerce/commerce_service.gd")
+const COMMERCE_ROW = preload("res://scripts/ui/commerce/commerce_row.gd")
 
 const TIENDAS: Dictionary = {
 	"panaderia": {
@@ -319,60 +320,19 @@ func _actualizar_catalogo() -> void:
 
 
 func _crear_fila_producto(producto: Dictionary) -> void:
-	var compacto := get_viewport().get_visible_rect().size.x < 600.0
-	var fila: Control = VBoxContainer.new() if compacto else HBoxContainer.new()
-	fila.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	fila.add_theme_constant_override("separation", 5 if compacto else 10)
+	var precio := maxi(1, int(producto.get("precio_tienda", 1)))
+	var fila = COMMERCE_ROW.new()
+	fila.name = "ShopProductCard"
+	fila.configurar(producto, "comprar", precio, int(_stock.get(str(producto.get("item_id", "")), 0)), -1, GameState.obtener_dinero() >= precio)
+	fila.accion_solicitada.connect(_al_accion_fila.bind("comprar"))
 	_lista.add_child(fila)
 
-	# En móvil el producto ocupa una fila completa y las acciones quedan debajo,
-	# evitando comprimir nombre, precio y compra en tres columnas estrechas.
-	var producto_boton := Button.new()
-	producto_boton.name = "ShopProductButton"
-	producto_boton.toggle_mode = true
-	producto_boton.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	producto_boton.custom_minimum_size = Vector2(0.0, 64.0 if compacto else 72.0)
-	producto_boton.text = str(producto.get("nombre", "Objeto"))
-	producto_boton.icon = ITEM_ICON_RESOLVER.obtener_icono(producto)
-	producto_boton.icon_alignment = HORIZONTAL_ALIGNMENT_LEFT
-	producto_boton.expand_icon = true
-	producto_boton.alignment = HORIZONTAL_ALIGNMENT_LEFT
-	producto_boton.add_theme_font_size_override("font_size", 12)
-	producto_boton.tooltip_text = ""
-	producto_boton.pressed.connect(func() -> void:
-		for otro in _lista.find_children("ShopProductButton", "Button", true, false):
-			if otro != producto_boton:
-				(otro as Button).button_pressed = false
-		producto_boton.button_pressed = true
-		var descripcion_texto := str(producto.get("descripcion", "")).strip_edges()
-		_mostrar_estado(descripcion_texto)
-	)
-	fila.add_child(producto_boton)
-	PIXEL_UI_THEME.apply(producto_boton, false)
 
-	var acciones: Control = HBoxContainer.new() if compacto else fila
-	if compacto:
-		acciones.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		acciones.add_theme_constant_override("separation", 8)
-		fila.add_child(acciones)
-	var precio := Label.new()
-	precio.text = "¤ %d" % int(producto.get("precio_tienda", 1))
-	precio.custom_minimum_size = Vector2(84.0 if not compacto else 0.0, 42.0)
-	precio.size_flags_horizontal = Control.SIZE_EXPAND_FILL if compacto else Control.SIZE_SHRINK_CENTER
-	precio.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	precio.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	acciones.add_child(precio)
-
-	var comprar := Button.new()
-	comprar.name = "ShopBuyButton"
-	comprar.text = "Comprar"
-	comprar.custom_minimum_size = Vector2(104.0 if not compacto else 116.0, 44.0)
-	comprar.pressed.connect(func() -> void:
-		_comprar_producto(producto)
-	)
-	acciones.add_child(comprar)
-	PIXEL_UI_THEME.apply(comprar, false)
-
+func _al_accion_fila(item: Dictionary, indice: int, precio: int, modo: String) -> void:
+	if modo == "comprar":
+		_comprar_producto(item)
+	else:
+		_vender_producto(indice, str(item.get("item_id", item.get("id", ""))), precio)
 
 func _obtener_precio(item: Dictionary) -> int:
 	var propiedades_variant: Variant = item.get("propiedades_game", {})
@@ -414,35 +374,15 @@ func _crear_lista_venta() -> void:
 		if objeto.is_empty() or not _es_comerciable(objeto):
 			continue
 		cantidad_vendible += 1
-		var fila := HBoxContainer.new()
-		fila.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		fila.add_theme_constant_override("separation", 8)
-		_lista.add_child(fila)
-		var icono := TextureRect.new()
-		icono.custom_minimum_size = Vector2(36, 36)
-		icono.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-		icono.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-		icono.texture = ITEM_ICON_RESOLVER.obtener_icono(objeto)
-		icono.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		fila.add_child(icono)
-		var nombre := Label.new()
-		nombre.text = "%s ×%d" % [str(objeto.get("nombre", "Objeto")), maxi(1, int(objeto.get("cantidad", 1)))]
-		nombre.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		nombre.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-		nombre.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-		fila.add_child(nombre)
 		var item_id := str(objeto.get("item_id", objeto.get("id", "")))
 		var precio := _precio_venta(objeto)
-		var vender := Button.new()
-		vender.name = "ShopSellButton"
-		vender.text = "%d ¤" % precio
-		vender.custom_minimum_size = Vector2(92, 36)
-		vender.pressed.connect(_vender_producto.bind(indice, item_id, precio))
-		fila.add_child(vender)
-		PIXEL_UI_THEME.apply(vender, false)
+		var fila = COMMERCE_ROW.new()
+		fila.name = "ShopProductCard"
+		fila.configurar(objeto, "vender", precio, int(objeto.get("cantidad", 1)), indice)
+		fila.accion_solicitada.connect(_al_accion_fila.bind("vender"))
+		_lista.add_child(fila)
 	if cantidad_vendible == 0:
 		_mostrar_estado("No tienes objetos que esta tienda pueda comprar.")
-
 
 func _vender_producto(indice: int, item_id: String, precio: int) -> void:
 	var resultado: Dictionary = COMMERCE_SERVICE.ejecutar_venta(_inventario, GameState, indice, item_id, precio)
