@@ -44,7 +44,8 @@ static func aprender(
 	flags: Dictionary,
 	nodos: Array,
 	nodo_id: String,
-	evidencias: Dictionary
+	evidencias: Dictionary,
+	contexto_aprendizaje: Dictionary = {}
 ) -> Dictionary:
 	var id := nodo_id.strip_edges()
 	if id.is_empty():
@@ -56,6 +57,15 @@ static func aprender(
 			break
 	if nodo_en_catalogo.is_empty():
 		return {"ok": false, "motivo": "nodo_no_en_catalogo"}
+	var fuente_variant: Variant = nodo_en_catalogo.get("fuente_aprendizaje", {})
+	if fuente_variant is Dictionary and not (fuente_variant as Dictionary).is_empty():
+		var fuente := fuente_variant as Dictionary
+		var tipo_fuente := str(fuente.get("tipo", "")).strip_edges()
+		var referencia_fuente := str(fuente.get("referencia", "")).strip_edges()
+		if tipo_fuente.is_empty() or referencia_fuente.is_empty():
+			return {"ok": false, "motivo": "fuente_catalogo_invalida"}
+		if str(contexto_aprendizaje.get("tipo", "")).strip_edges() != tipo_fuente or str(contexto_aprendizaje.get("referencia", "")).strip_edges() != referencia_fuente:
+			return {"ok": false, "motivo": "fuente_aprendizaje_requerida", "tipo": tipo_fuente, "referencia": referencia_fuente}
 	var aprendidos := obtener_aprendidos(flags)
 	if bool(aprendidos.get(id, false)):
 		return {"ok": true, "ya_aprendido": true, "nodo_id": id}
