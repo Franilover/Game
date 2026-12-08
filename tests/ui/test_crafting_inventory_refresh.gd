@@ -141,8 +141,8 @@ func _run() -> void:
 	GameState.world_state.flags = flags_originales
 
 	# Verifica el circuito real de la forja usando CraftingUI + InventoryRuntime.
+	# No añadir el stub al árbol: así no inicia peticiones ni temporizadores de catálogo.
 	var world_items := WorldItemsPrueba.new()
-	add_child(world_items)
 	var imagen_icono := Image.create(2, 2, false, Image.FORMAT_RGBA8)
 	var textura_icono := ImageTexture.create_from_image(imagen_icono)
 	var ids := {
@@ -218,7 +218,7 @@ func _run() -> void:
 			hacha_en_inventario = true
 	if not hacha_en_inventario:
 		errores.append("El circuito completo no produjo el Hacha de Hierro.")
-	world_items.queue_free()
+	world_items.free()
 
 	ui.queue_free()
 	inventario.queue_free()
