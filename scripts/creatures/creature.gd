@@ -2,7 +2,7 @@ extends Entity
 class_name Creature
 
 const PIXELGRAFIA_FONT = preload("res://assets/fonts/Pixelgrafia.ttf")
-const SHOP_UI_PATH := "res://scripts/ui/shop_ui.gd"
+const SHOP_UI_PATH := "res://scripts/ui/commerce/shop_ui.gd"
 const COMBAT_DEFENSE_SCRIPT: Script = preload("res://scripts/gameplay/combat/combat_defense.gd")
 const SHARED_ASSET_LIBRARY: Script = preload("res://scripts/shared/assets/shared_asset_library.gd")
 const CHARACTER_APPEARANCE_SCRIPT: Script = preload("res://scripts/characters/character_appearance.gd")
@@ -60,6 +60,7 @@ var _red_posicion_objetivo: Vector2 = Vector2.ZERO
 var _red_velocidad_objetivo: Vector2 = Vector2.ZERO
 var _red_ataque_activo_previo := false
 var _sprite_animator: SharedSpriteAnimationController = SHARED_SPRITE_ANIMATOR_SCRIPT.new()
+var _indicador_comercio: Label = null
 var _zlish_idle_animando: bool = false
 
 var _sprite_textura_base: Texture2D = null
@@ -130,6 +131,7 @@ func _ready() -> void:
 
 	_crear_movimiento()
 	_sprite_animator.configurar(get_node_or_null("Sprite2D") as Sprite2D)
+	_crear_indicador_comercio()
 
 	queue_redraw()
 
@@ -284,6 +286,7 @@ func configurar(
 
 	_cargar_sprite()
 	_actualizar_hitbox_desde_sprite()
+	_actualizar_indicador_comercio()
 
 	queue_redraw()
 	configuracion_actualizada.emit()
@@ -1658,7 +1661,34 @@ func _obtener_tienda_npc() -> Dictionary:
 	return tienda_variant as Dictionary if tienda_variant is Dictionary else {}
 
 
+func _crear_indicador_comercio() -> void:
+	if is_instance_valid(_indicador_comercio):
+		return
+	_indicador_comercio = Label.new()
+	_indicador_comercio.name = "CommerceIndicator"
+	_indicador_comercio.text = "$"
+	_indicador_comercio.position = Vector2(-5.0, -35.0)
+	_indicador_comercio.custom_minimum_size = Vector2(10.0, 12.0)
+	_indicador_comercio.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_indicador_comercio.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_indicador_comercio.add_theme_font_size_override("font_size", 11)
+	_indicador_comercio.add_theme_color_override("font_color", Color("#F2CF72"))
+	_indicador_comercio.add_theme_color_override("font_outline_color", Color("#302014"))
+	_indicador_comercio.add_theme_constant_override("outline_size", 3)
+	_indicador_comercio.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_indicador_comercio.z_index = 101
+	_indicador_comercio.visible = false
+	add_child(_indicador_comercio)
+
+
+func _actualizar_indicador_comercio() -> void:
+	if not is_instance_valid(_indicador_comercio):
+		return
+	_indicador_comercio.visible = not _obtener_tienda_npc().is_empty() and es_dialogable()
+
+
 func get_interaction_text() -> String:
+	_actualizar_indicador_comercio()
 	if not _obtener_tienda_npc().is_empty():
 		return "Comprar"
 	if es_dialogable():
@@ -1672,6 +1702,7 @@ func interact(
 	if not es_dialogable():
 		return
 
+	_actualizar_indicador_comercio()
 	var tienda := _obtener_tienda_npc()
 	if not tienda.is_empty() and is_instance_valid(_world_items_dependency):
 		var shop_script := SHARED_ASSET_LIBRARY.obtener_recurso(SHOP_UI_PATH) as Script
