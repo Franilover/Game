@@ -35,6 +35,10 @@ func _run() -> void:
 		push_error("LibraryFieldJournalContract: FAIL: se perdió zona o coordenadas del hallazgo.")
 		get_tree().quit(1)
 		return
+	if not combinado.contains("Evidencia: avistamiento"):
+		push_error("LibraryFieldJournalContract: FAIL: no se mostró el origen de la evidencia.")
+		get_tree().quit(1)
+		return
 
 	interfaz.queue_free()
 	await get_tree().process_frame
