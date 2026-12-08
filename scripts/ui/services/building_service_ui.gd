@@ -1134,6 +1134,8 @@ func _procesar_receta_herbolario(receta: Dictionary) -> void:
 	if not _inventario.fabricar_desde_ui(ingredientes_variant as Array, objeto_resultado):
 		_mostrar_estado("No se pudo completar: revisa materiales y espacio. No se modificó el inventario.")
 		return
+	if is_instance_valid(GameState) and GameState.has_method("registrar_fabricacion_progresion"):
+		GameState.registrar_fabricacion_progresion(receta, objeto_resultado)
 	GameState.call_deferred("_ejecutar_guardado_rapido")
 	var nombre_producto := str(objeto_resultado.get("nombre", "producto"))
 	_mostrar_estado("Procesaste la muestra y obtuviste: " + nombre_producto + ".")
