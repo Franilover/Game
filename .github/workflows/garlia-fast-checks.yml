@@ -106,7 +106,7 @@ jobs:
           if $run_all || grep -qE '^(scripts/(infrastructure/dones_repository.gd|gameplay/dones/)|tests/dones/)' <<<"$changed_files"; then
             run_scene "res://tests/dones/test_dones_runtime.tscn"
           fi
-          if $run_all || grep -qE '^(scripts/core/(torres_economy_ledger|household_economy_service|household_payroll_service|building_stock_transfer_service|game_state)\.gd$|scripts/ui/commerce/npc_market_shop\.gd$|tests/economy/)' <<<"$changed_files"; then
+          if $run_all || grep -qE '^(scripts/core/(torres_economy_ledger|household_economy_service|household_payroll_service|building_stock_transfer_service|building_import_service|game_state)\.gd$|scripts/ui/commerce/npc_market_shop\.gd$|tests/economy/)' <<<"$changed_files"; then
             run_scene "res://tests/economy/test_torres_economy_ledger.tscn"
             run_scene "res://tests/economy/test_household_economy_service.tscn"
             echo "Regional and household economy contracts passed: ledger flows, grouped consumption, household wallets, atomic purchases, idempotency, stock, funds and persistence."
