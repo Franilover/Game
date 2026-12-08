@@ -2943,7 +2943,13 @@ func _interactuar_puesto_comercio(_jugador_objetivo: Node, vendedor: String) -> 
 	capa.layer = 46
 	capa.add_to_group("npc_market_modal")
 	var tienda := NPCMarketShop.new()
-	tienda.configurar(npc_vendedor, inventario, world_items, {"nombre": "Puesto de " + vendedor, "intermediaria_nombre": "Saira"})
+	tienda.configurar(npc_vendedor, inventario, world_items, {
+		"nombre": "Casa de Comercio",
+		"vendedor": vendedor,
+		"vendedor_id": npc_vendedor.get_personaje_game_id(),
+		"ubicacion": "casa_comercio",
+		"intermediaria_nombre": "Saira"
+	})
 	var fisica_previa := _jugador.is_physics_processing() if is_instance_valid(_jugador) else true
 	var input_previo := _jugador.is_processing_input() if is_instance_valid(_jugador) else true
 	var unhandled_previo := _jugador.is_processing_unhandled_input() if is_instance_valid(_jugador) else true
