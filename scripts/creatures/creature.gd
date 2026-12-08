@@ -1689,12 +1689,26 @@ func _actualizar_indicador_comercio() -> void:
 
 
 func get_interaction_text() -> String:
+	_registrar_avistamiento_si_corresponde()
 	_actualizar_indicador_comercio()
 	if not _obtener_tienda_npc().is_empty():
 		return "Comprar"
 	if es_dialogable():
 		return "Hablar"
 	return "Examinar"
+
+
+## La interacción contextual confirma que el jugador ha localizado una criatura
+## concreta. NPC y Garumis conservan sus propios registros de conocimiento.
+func _registrar_avistamiento_si_corresponde() -> void:
+	if criatura_id.strip_edges().is_empty():
+		return
+	if is_in_group("garumis") or not get_personaje_game_id().strip_edges().is_empty():
+		return
+	var game_state := get_node_or_null("/root/GameState")
+	if game_state == null or not game_state.has_method("registrar_avistamiento_criatura"):
+		return
+	game_state.call("registrar_avistamiento_criatura", criatura_id, global_position)
 
 
 func interact(
