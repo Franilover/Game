@@ -251,8 +251,8 @@ func _crear_tarjeta_receta(receta: Dictionary, rejilla: GridContainer) -> void:
 	var modo_tarjeta_yunque := _estacion_filtro == "forja"
 	var modo_tarjeta_horno := _estacion_filtro == "horno"
 	var lado_tarjeta := 76.0 if DisplayServer.is_touchscreen_available() or get_viewport().get_visible_rect().size.x < 760.0 else 64.0
-	panel.custom_minimum_size = Vector2(0.0, 80.0 if modo_tarjeta_yunque else 142.0) if modo_tarjeta_forja else Vector2.ONE * lado_tarjeta
-	panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL if modo_tarjeta_forja else Control.SIZE_SHRINK_BEGIN
+	panel.custom_minimum_size = Vector2(0.0, 142.0) if modo_tarjeta_horno else Vector2.ONE * lado_tarjeta
+	panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL if modo_tarjeta_horno else Control.SIZE_SHRINK_BEGIN
 	panel.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 	panel.name = "CraftingRecipeButton"
 	panel.tooltip_text = ""
@@ -388,14 +388,14 @@ func _ajustar_columnas_recetas() -> void:
 	var tactil := DisplayServer.is_touchscreen_available() or get_viewport().get_visible_rect().size.x < 760.0
 	var lado_tarjeta := 76.0 if tactil else 64.0
 	var separacion := 6.0 if tactil else 4.0
-	var columnas := clampi(floori((ancho + separacion) / (190.0 + separacion)), 1, 3) if _estacion_filtro in ["forja", "horno"] else clampi(floori((ancho + separacion) / (lado_tarjeta + separacion)), 2 if tactil and ancho >= 170.0 else 1, 6)
+	var columnas := clampi(floori((ancho + separacion) / (190.0 + separacion)), 1, 3) if _estacion_filtro == "horno" else clampi(floori((ancho + separacion) / (lado_tarjeta + separacion)), 2 if tactil and ancho >= 170.0 else 1, 6)
 	for rejilla_variant in _lista.find_children("RecipeGrid", "GridContainer", true, false):
 		var rejilla := rejilla_variant as GridContainer
 		rejilla.columns = columnas
 		for tarjeta_variant in rejilla.get_children():
 			if tarjeta_variant is Button:
 				var tarjeta := tarjeta_variant as Button
-				tarjeta.custom_minimum_size = Vector2(0.0, 80.0 if _estacion_filtro == "forja" else 142.0) if _estacion_filtro in ["forja", "horno"] else Vector2.ONE * lado_tarjeta
+				tarjeta.custom_minimum_size = Vector2(0.0, 142.0) if _estacion_filtro == "horno" else Vector2.ONE * lado_tarjeta
 
 
 func _seleccionar_receta(receta: Dictionary, tarjeta: Button) -> void:
