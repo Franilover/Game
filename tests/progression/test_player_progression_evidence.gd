@@ -1,6 +1,7 @@
 extends Node
 
 const EVIDENCE_SCRIPT = preload("res://scripts/gameplay/progression/player_progression_evidence.gd")
+const SKILL_TREE_EVALUATOR = preload("res://scripts/gameplay/progression/domain_skill_tree_evaluator.gd")
 
 
 func _ready() -> void:
@@ -96,6 +97,64 @@ func _ready() -> void:
 	for dominio in ["exploracion", "investigacion", "expediciones", "oficios", "combate", "relaciones_comercio"]:
 		if not resumen_partida.has(dominio):
 			errores.append("GameState no expuso el dominio de progresión %s." % dominio)
+
+	var evidencias_completas: Dictionary = EVIDENCE_SCRIPT.construir_resumen(
+		descubrimientos, expedicion, flags.get("progresion_evidencias_v1", {})
+	)
+	var nodos: Array[Dictionary] = [
+		{
+			"id": "cartografia_inicial",
+			"dominio_id": "exploracion",
+			"visible": true,
+			"requisitos": {
+				"evidencias": ["bioma:bosque"],
+				"contadores": [{"dominio": "exploracion", "campo": "biomas_descubiertos", "minimo": 1}]
+			}
+		},
+		{
+			"id": "cartografia_avanzada",
+			"dominio_id": "exploracion",
+			"visible": true,
+			"prerrequisitos": ["cartografia_inicial"],
+			"requisitos": {
+				"contadores": [{"dominio": "exploracion", "campo": "habitats_descubiertos", "minimo": 3}]
+			}
+		},
+		{"id": "investigacion_oculta", "dominio_id": "investigacion", "visible": false},
+		{
+			"id": "oficio_practico",
+			"dominio_id": "oficios",
+			"visible": true,
+			"requisitos": {
+				"evidencias": ["receta:receta_pan"],
+				"contadores": [{"dominio": "oficios", "campo": "fabricaciones_exitosas", "minimo": 2}]
+			}
+		},
+		{"id": "nodo_aprendido", "dominio_id": "combate", "visible": true}
+	]
+	var aprendidos := {"cartografia_inicial": true, "nodo_aprendido": true}
+	var estados: Array[Dictionary] = SKILL_TREE_EVALUATOR.evaluar(nodos, evidencias_completas, aprendidos)
+	var estados_por_id: Dictionary = {}
+	for estado in estados:
+		estados_por_id[str(estado.get("id", ""))] = estado
+	if str(estados_por_id.get("cartografia_inicial", {}).get("estado", "")) != "aprendido":
+		errores.append("El evaluador no respetó un nodo aprendido.")
+	if str(estados_por_id.get("cartografia_avanzada", {}).get("estado", "")) != "bloqueado":
+		errores.append("El evaluador no bloqueó un nodo con requisitos/prerrequisitos pendientes.")
+	if not (estados_por_id.get("cartografia_avanzada", {}).get("faltantes", []) as Array).has("prerrequisito:cartografia_inicial") == false:
+		errores.append("El nodo avanzado marcó como faltante un prerrequisito ya aprendido.")
+	if str(estados_por_id.get("investigacion_oculta", {}).get("estado", "")) != "desconocido":
+		errores.append("El evaluador reveló un nodo marcado como oculto.")
+	if str(estados_por_id.get("oficio_practico", {}).get("estado", "")) != "disponible":
+		errores.append("El evaluador no habilitó un nodo cuyos requisitos de oficio sí se cumplen.")
+	if str(estados_por_id.get("nodo_aprendido", {}).get("estado", "")) != "aprendido":
+		errores.append("El evaluador no conservó el estado aprendido.")
+	var nodos_con_duplicado: Array[Dictionary] = [
+		{"id": "duplicado", "visible": true},
+		{"id": "duplicado", "visible": false}
+	]
+	if SKILL_TREE_EVALUATOR.evaluar(nodos_con_duplicado, {}, {}).size() != 1:
+		errores.append("El evaluador procesó dos veces un ID de nodo duplicado.")
 	if errores.is_empty():
 		print("PlayerProgressionEvidenceContract: PASS")
 	else:
