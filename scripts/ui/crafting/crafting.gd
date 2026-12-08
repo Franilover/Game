@@ -16,8 +16,8 @@ var _recetas: Array[Dictionary] = []
 var _layout_refresh_queued: bool = false
 @onready var _estado: Label = $Margin/Column/Status
 @onready var _detalle_nombre: Label = $Margin/Column/Content/DetailPanel/DetailMargin/DetailColumn/RecipeName
-@onready var _detalle_icono: TextureRect = $Margin/Column/Content/DetailPanel/DetailMargin/DetailColumn/RecipeIcon
-@onready var _detalle_ingredientes: HBoxContainer = $Margin/Column/Content/DetailPanel/DetailMargin/DetailColumn/Ingredients
+@onready var _detalle_icono: TextureRect = $Margin/Column/Content/DetailPanel/DetailMargin/DetailColumn/RecipeVisuals/OutputButton/RecipeIcon
+@onready var _detalle_ingredientes: GridContainer = $Margin/Column/Content/DetailPanel/DetailMargin/DetailColumn/RecipeVisuals/Ingredients
 @onready var _boton_craftear: Button = $Margin/Column/Content/DetailPanel/DetailMargin/DetailColumn/CraftButton
 @onready var _panel_detalle: PanelContainer = $Margin/Column/Content/DetailPanel
 var _receta_seleccionada: Dictionary = {}
@@ -41,8 +41,7 @@ func configurar(inventario: Node, world_items: GarliaWorldItems = null, estacion
 	_world_items = world_items
 	_panel_detalle.visible = true
 	_boton_craftear.text = "Procesar" if _estacion_filtro == "horno" else "Fabricar"
-	_detalle_nombre.visible = _estacion_filtro != "forja"
-	_detalle_icono.custom_minimum_size.y = 104.0 if _estacion_filtro == "forja" else 58.0
+	_detalle_nombre.visible = false
 	if _world_items != null and is_instance_valid(_world_items):
 		if not _world_items.catalogo_cargado.is_connected(_al_catalogo_cargado):
 			_world_items.catalogo_cargado.connect(_al_catalogo_cargado)
@@ -421,7 +420,7 @@ func _actualizar_panel_detalle() -> void:
 		return
 	_panel_detalle.visible = true
 
-	_detalle_nombre.text = str(_receta_seleccionada.get("nombre", "Receta"))
+	_detalle_nombre.text = ""
 	var resultado_variant: Variant = _receta_seleccionada.get("resultado", {})
 	var resultado: Dictionary = resultado_variant as Dictionary if resultado_variant is Dictionary else {}
 	var nombre_resultado := str(resultado.get("nombre", _receta_seleccionada.get("nombre", "")))
@@ -442,6 +441,10 @@ func _actualizar_panel_detalle() -> void:
 		for requisito_variant in requisitos.get("requisitos", []) as Array:
 			var requisito := requisito_variant as Dictionary
 			_agregar_fila_material(requisito, inventario_disponible)
+			if _detalle_ingredientes.get_child_count() > 4:
+				var primer_hueco := _detalle_ingredientes.get_child(0)
+				_detalle_ingredientes.remove_child(primer_hueco)
+				primer_hueco.queue_free()
 	var ingredientes_ilustrados := _receta_ingredientes_tienen_sprites(_receta_seleccionada)
 	_boton_craftear.disabled = _inventory == null or not bool(requisitos.get("valida", false)) or not ingredientes_ilustrados or not _puede_craftear(_receta_seleccionada, inventario_disponible)
 
@@ -450,6 +453,16 @@ func _limpiar_detalle_materiales() -> void:
 	for hijo in _detalle_ingredientes.get_children():
 		_detalle_ingredientes.remove_child(hijo)
 		hijo.queue_free()
+	# Mantener cuatro casillas visibles incluso cuando la receta usa menos materiales.
+	for _i in range(4):
+		var hueco := Button.new()
+		hueco.custom_minimum_size = Vector2(48, 52)
+		hueco.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		hueco.size_flags_vertical = Control.SIZE_EXPAND_FILL
+		hueco.disabled = true
+		hueco.text = ""
+		_detalle_ingredientes.add_child(hueco)
+		PIXEL_UI_THEME.apply(hueco, false)
 
 
 func _agregar_fila_material(requisito: Dictionary, inventario: Array[Dictionary]) -> void:
@@ -457,22 +470,33 @@ func _agregar_fila_material(requisito: Dictionary, inventario: Array[Dictionary]
 	var cantidad := int(requisito.get("cantidad", 0))
 	var disponible := _obtener_cantidad_item(inventario, item_id)
 	var item := _buscar_item_catalogo(item_id)
-	var material := VBoxContainer.new()
-	material.custom_minimum_size = Vector2(44, 52)
-	material.alignment = BoxContainer.ALIGNMENT_CENTER
-	material.add_theme_constant_override("separation", 2)
-	material.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var material := Button.new()
+	material.custom_minimum_size = Vector2(48, 52)
+	material.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	material.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	material.text = ""
+	material.tooltip_text = ""
+	material.mouse_filter = Control.MOUSE_FILTER_STOP
 	_detalle_ingredientes.add_child(material)
+	PIXEL_UI_THEME.apply(material, false)
+
+	var contenido_material := VBoxContainer.new()
+	contenido_material.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	contenido_material.add_theme_constant_override("separation", 1)
+	contenido_material.alignment = BoxContainer.ALIGNMENT_CENTER
+	contenido_material.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	material.add_child(contenido_material)
 
 	var icono := TextureRect.new()
-	icono.custom_minimum_size = Vector2(40, 40)
-	icono.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	icono.custom_minimum_size = Vector2(0, 30)
+	icono.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	icono.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	icono.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	icono.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	icono.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	icono.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	icono.texture = ITEM_ICON_RESOLVER.obtener_icono(item)
-	material.add_child(icono)
+	contenido_material.add_child(icono)
 
 	var estado := Label.new()
 	estado.text = "%d/%d" % [disponible, cantidad]
@@ -480,7 +504,7 @@ func _agregar_fila_material(requisito: Dictionary, inventario: Array[Dictionary]
 	estado.add_theme_font_size_override("font_size", 10)
 	estado.add_theme_color_override("font_color", Color("#91B58A") if disponible >= cantidad else Color("#D58B72"))
 	estado.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	material.add_child(estado)
+	contenido_material.add_child(estado)
 
 
 func _craftear_seleccionado() -> void:
