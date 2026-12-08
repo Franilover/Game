@@ -1703,7 +1703,12 @@ func get_interaction_text() -> String:
 func _registrar_avistamiento_si_corresponde() -> void:
 	if criatura_id.strip_edges().is_empty():
 		return
-	if is_in_group("garumis") or not get_personaje_game_id().strip_edges().is_empty():
+	if is_in_group("garumis") or es_dialogable() or not get_personaje_game_id().strip_edges().is_empty():
+		return
+	var jugador := get_tree().get_first_node_in_group("player")
+	if not is_instance_valid(jugador) or not jugador is Node2D:
+		return
+	if global_position.distance_squared_to((jugador as Node2D).global_position) > pow(get_interaction_distance(), 2.0):
 		return
 	var game_state := get_node_or_null("/root/GameState")
 	if game_state == null or not game_state.has_method("registrar_avistamiento_criatura"):
