@@ -27,7 +27,7 @@ func _run() -> void:
 	var errores: Array[String] = []
 	var estado := DiscoveryStateScript.new() as DiscoveryState
 
-	if estado.registrar_avistamiento_criatura("especie_observada", Vector2i(4, 7)) != true:
+	if estado.registrar_avistamiento_criatura("especie_observada", Vector2i(4, 7), "expedicion:bosque") != true:
 		errores.append("El primer avistamiento válido no se registró.")
 	if estado.registrar_avistamiento_criatura("especie_observada", Vector2i(4, 7)) != false:
 		errores.append("Un avistamiento repetido volvió a desbloquear la especie.")
@@ -52,6 +52,9 @@ func _run() -> void:
 		errores.append("El estado de estudio no sobrevivió al roundtrip.")
 	if not restaurado.field_journal.has("criatura:especie_observada"):
 		errores.append("El diario de campo no conservó la procedencia del hallazgo.")
+	var hallazgo_variant: Variant = restaurado.field_journal.get("criatura:especie_observada", {})
+	if not hallazgo_variant is Dictionary or str((hallazgo_variant as Dictionary).get("zona_tipo", "")) != "expedicion:bosque":
+		errores.append("El diario no conservó la zona donde se obtuvo el primer avistamiento.")
 	if not restaurado.field_journal.has("estudio_criatura:especie_observada"):
 		errores.append("El diario de campo no conservó la evidencia del estudio.")
 
