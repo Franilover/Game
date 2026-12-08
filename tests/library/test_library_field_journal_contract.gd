@@ -42,5 +42,5 @@ func _run() -> void:
 
 	interfaz.queue_free()
 	await get_tree().process_frame
-	print("LibraryFieldJournalContract: PASS")
+	print("LibraryFieldJournalContract: PASS — Biblioteca muestra procedencia y ubicación")
 	get_tree().quit(0)
