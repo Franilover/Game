@@ -175,18 +175,8 @@ static func obtener_icono(
 	if _nombres_sin_icono.has(clave):
 		return null
 
-	var tokens_item := _normalizar_tokens(nombre)
-
-	for entrada in _entradas:
-		var tokens_sprite: Array[String] = entrada.get("tokens", [])
-		if not _nombres_compatibles(tokens_item, tokens_sprite):
-			continue
-
-		var ruta := str(entrada.get("ruta", ""))
-		# Recordar también las coincidencias aproximadas. actualizar() vuelve
-		# a resolver los iconos de todas las ranuras en cada recogida.
-		_rutas_por_nombre[clave] = ruta
-		return _cargar_textura(ruta)
+	# Sólo se aceptan coincidencias exactas o alias declarados arriba.
+	# Una similitud de palabras puede asignar el sprite de otro objeto (p. ej. hebillas).
 
 	_nombres_sin_icono[clave] = true
 	return null
