@@ -196,3 +196,16 @@ La pestaña `Habilidades` del inventario usa el catálogo que entrega `WorldData
 - Si el catálogo no está publicado, se informa que no hay contenido y no se crean ramas de ejemplo.
 
 Esta primera interfaz es una lista de ramas conectadas, no un editor libre de nodos ni un grafo de posiciones manuales. Los efectos siguen sin ejecutarse desde la UI: cada habilidad necesitará enlazarse a la implementación del sistema propietario antes de publicarse.
+
+## Interfaz técnica integrada
+
+La pestaña **Habilidades** ya está integrada en el inventario del jugador y consume el catálogo de WorldDataService mediante GameState. Presenta ramas por dominio, nodos conectados por prerrequisitos, estado, descripción, evidencias pendientes, efecto declarado y fuente de aprendizaje.
+
+- No contiene nodos locales de ejemplo ni crea dominios por su cuenta.
+- Si el catálogo está vacío, explica que aún no hay habilidades publicadas.
+- Si sólo existen nodos reservados, mantiene las ramas ocultas y muestra un estado informativo.
+- Los nodos que exigen instructor/libro/lugar no pueden aprenderse desde el inventario sin aportar el contexto de esa fuente.
+- El aprendizaje autónomo usa el método de GameState y el estado local de partida.
+- El panel no ejecuta efectos de gameplay. El efecto de cada nodo debe conectarse al sistema propietario correspondiente antes de publicar ese nodo.
+
+La interfaz se implementó antes de poblar el catálogo para poder probar navegación, visibilidad y requisitos sin alterar el canon. La siguiente etapa técnica es validar y enrutar efectos concretos hacia los sistemas existentes; después se proponen nodos y se solicita aprobación antes de migrar el catálogo a Supabase.
