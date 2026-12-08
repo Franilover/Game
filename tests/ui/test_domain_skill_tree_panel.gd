@@ -35,6 +35,7 @@ func _run() -> void:
 			"nombre": "Cartografía avanzada",
 			"visible": true,
 			"orden_visual": 2,
+			"prerrequisitos": ["cartografia_base"],
 			"requisitos": {"contadores": [{"dominio": "exploracion", "campo": "biomas_descubiertos", "minimo": 10}]}
 		},
 		{
@@ -56,6 +57,8 @@ func _run() -> void:
 	var lista := panel.get("_lista_nodos") as VBoxContainer
 	_expect(dominios.get_child_count() == 2, "Debe generar una rama por dominio visible.")
 	_expect(lista.get_child_count() == 2, "Debe mostrar los nodos visibles del dominio seleccionado y ocultar los reservados.")
+	var fila_rama := lista.get_child(1) as HBoxContainer
+	_expect(fila_rama != null and (fila_rama.get_child(0) as Label).text.contains("└─"), "Los prerrequisitos deben representarse con conectores visibles.")
 	var titulo := panel.get("_titulo") as Label
 	panel.call("_al_seleccionar_nodo", "cartografia_base")
 	_expect(titulo.text == "Cartografía básica", "La selección debe mostrar el nombre del nodo.")
