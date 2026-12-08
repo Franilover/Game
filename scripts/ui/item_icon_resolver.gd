@@ -174,7 +174,29 @@ static func obtener_icono(
 		"azadadepiedra": "Azada Piedra.png",
 		"arcodemadera": "Arco Madera.png",
 		"arcodehierro": "Arco Hierro.png",
-		"azadadehierro": "Azada Hierro.png"
+		"azadadehierro": "Azada Hierro.png",
+		# Minerales y lingotes del proceso metalúrgico.
+		"mineraldehierro": "Minerales/Mineral Hierro.png",
+		"mineralhierro": "Minerales/Mineral Hierro.png",
+		"mineraldecobre": "Minerales/Mineral Cobre.png",
+		"mineralcobre": "Minerales/Mineral Cobre.png",
+		"mineraldecarbon": "Minerales/Mineral Carbon.png",
+		"mineralcarbon": "Minerales/Mineral Carbon.png",
+		"lingotedehierro": "Minerales/Lingote Hierro.png",
+		"lingotehierro": "Minerales/Lingote Hierro.png",
+		"lingotedecobre": "Minerales/LingoteCobre.png",
+		"lingotecobre": "Minerales/LingoteCobre.png",
+		# Piezas que se trabajan en el yunque.
+		"puntadeazadadehierro": "Herramientas/Punta Azada de Hierro.png",
+		"puntadeespadadehierro": "Herramientas/Punta Espada de Hierro.png",
+		"puntadehachadehierro": "Herramientas/Punta Hacha de Hierro.png",
+		"puntadepaladehierro": "Herramientas/Punta Pala de Hierro.png",
+		"puntadepicodehierro": "Herramientas/Punta Pico de Hierro.png",
+		# Útiles de trabajo de la forja.
+		"crisol": "Herramientas/Crisol.png",
+		"fuelle": "Herramientas/Fuelle.png",
+		"martillodeforja": "Herramientas/Martillo Forja.png",
+		"tenazas": "Herramientas/Tenazas.png"
 	}
 	if clave == "florverde":
 		var ruta_flor_verde := PROPS_ASSET_ROOT.path_join("Flor Verdel.png")
