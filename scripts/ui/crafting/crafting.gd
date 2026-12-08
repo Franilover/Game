@@ -4,6 +4,7 @@ class_name CraftingUI
 
 const PIXEL_UI_THEME = preload("res://scripts/ui/pixel_ui_theme.gd")
 const ITEM_ICON_RESOLVER = preload("res://scripts/ui/item_icon_resolver.gd")
+const ANVIL_MINIGAME_SCENE: PackedScene = preload("res://scenes/ui/crafting/anvil_forging_minigame.tscn")
 const ESPADAS_EXCLUIDAS_ESTACIONES := [
 	"2eac0eb8-c33a-47ed-a7b6-dd0342d55ee8", # Espada de Madera
 	"2655370c-2cf7-410e-8a3f-945feb3214d2" # Espada de Piedra
@@ -437,8 +438,64 @@ func _actualizar_panel_detalle() -> void:
 
 
 func _craftear_seleccionado() -> void:
-	if not _receta_seleccionada.is_empty():
-		_craftear(_receta_seleccionada)
+	if _receta_seleccionada.is_empty():
+		return
+	if _requiere_minijuego_yunque(_receta_seleccionada):
+		_iniciar_minijuego_yunque(_receta_seleccionada)
+		return
+	_craftear(_receta_seleccionada)
+
+
+func _requiere_minijuego_yunque(receta: Dictionary) -> bool:
+	if _estacion_filtro != "forja":
+		return false
+	var nombre := str(receta.get("nombre", "")).strip_edges().to_lower()
+	var resultado_variant: Variant = receta.get("resultado", {})
+	var resultado: Dictionary = resultado_variant if resultado_variant is Dictionary else {}
+	var nombre_resultado := str(resultado.get("nombre", "")).strip_edges().to_lower()
+	# Prototipo inicial: sólo la punta de hacha de hierro.
+	return nombre.contains("forjar punta de hacha") or nombre_resultado == "punta de hacha de hierro"
+
+
+func _iniciar_minijuego_yunque(receta: Dictionary) -> void:
+	if _inventory == null or not _puede_craftear(receta, _inventory.obtener_objetos()):
+		_estado.text = "Faltan materiales para forjar esta pieza."
+		return
+	var minijuego := ANVIL_MINIGAME_SCENE.instantiate() as AnvilForgingMinigame
+	if minijuego == null:
+		_estado.text = "No se pudo iniciar la forja."
+		return
+	var resultado_variant: Variant = receta.get("resultado", {})
+	var resultado: Dictionary = resultado_variant if resultado_variant is Dictionary else {}
+	minijuego.configurar(str(resultado.get("nombre", "Punta de hacha de hierro")))
+	var receta_copia := receta.duplicate(true)
+	minijuego.resuelto.connect(_al_resolver_minijuego_yunque.bind(receta_copia))
+	minijuego.cancelado.connect(_al_cancelar_minijuego_yunque)
+	add_child(minijuego)
+
+
+func _al_cancelar_minijuego_yunque() -> void:
+	_estado.text = "Forja cancelada. Conservaste los materiales."
+
+
+func _al_resolver_minijuego_yunque(
+	calidad: String,
+	precision: int,
+	temperatura: float,
+	receta: Dictionary
+) -> void:
+	if calidad == "fallida":
+		var ingredientes: Array = receta.get("ingredientes", []) as Array
+		if _inventory == null or not _inventory.consumir_ingredientes_desde_ui(ingredientes):
+			_estado.text = "La pieza se arruinó, pero no se pudieron consumir los materiales."
+			return
+		_estado.text = "La pieza se deformó. No obtuviste la punta y perdiste los materiales."
+		Events.notification_pushed.emit("La forja falló: la pieza se deformó.")
+		_actualizar_panel_detalle()
+		return
+	_craftear(receta, calidad, precision, temperatura)
+
+
 
 
 func _tooltip_receta(receta: Dictionary) -> String:
@@ -571,7 +628,7 @@ func _puede_craftear(receta: Dictionary, items: Array[Dictionary]) -> bool:
 	return true
 
 
-func _craftear(receta: Dictionary) -> void:
+func _craftear(receta: Dictionary, calidad_forja: String = "", precision_forja: int = 0, temperatura_forja: float = 0.0) -> void:
 	var inventario := _inventory
 
 	if inventario == null:
@@ -614,6 +671,10 @@ func _craftear(receta: Dictionary) -> void:
 
 	objeto_resultado["cantidad"] = output_cantidad
 	objeto_resultado["max_stack"] = maxi(1, int(objeto_resultado.get("max_stack", 1)))
+	if not calidad_forja.is_empty():
+		objeto_resultado["calidad_fabricacion"] = calidad_forja
+		objeto_resultado["precision_forja"] = precision_forja
+		objeto_resultado["temperatura_final_forja"] = snappedf(temperatura_forja, 0.1)
 	var ingredientes: Array = receta.get("ingredientes", []) as Array
 
 	# La fabricación se confirma en una única transacción del runtime.
@@ -625,10 +686,12 @@ func _craftear(receta: Dictionary) -> void:
 	# Registrar sólo después de que InventoryRuntime confirmó la transacción.
 	if is_instance_valid(GameState) and GameState.has_method("registrar_fabricacion_progresion"):
 		GameState.registrar_fabricacion_progresion(receta, objeto_resultado)
-	Events.notification_pushed.emit(
-		"Creaste " + str(objeto_resultado.get("nombre", "Objeto"))
-	)
-	_estado.text = "Creado: " + str(objeto_resultado.get("nombre", "Objeto")) + "."
+	var aviso := "Creaste " + str(objeto_resultado.get("nombre", "Objeto"))
+	if not calidad_forja.is_empty():
+		var etiquetas_calidad := {"excelente": "calidad excelente", "buena": "buena calidad", "defectuosa": "calidad defectuosa"}
+		aviso += " · " + str(etiquetas_calidad.get(calidad_forja, calidad_forja))
+	Events.notification_pushed.emit(aviso)
+	_estado.text = aviso + "."
 	# Mantener la receta seleccionada permite fabricar varias unidades seguidas.
 	# El inventario ya emitió inventory_changed; sólo refrescar sus requisitos.
 	_actualizar_panel_detalle()
