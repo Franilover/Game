@@ -104,7 +104,7 @@ jobs:
             run_scene "res://tests/commerce/test_commerce_service.tscn"
             run_scene "res://tests/commerce/test_commerce_transactions.tscn"
             run_scene "res://tests/commerce/test_commerce_row.tscn"
-            echo "Commerce contracts: transactions, shared rows and calendar stock keys passed."
+            echo "Commerce contracts passed: atomic transactions, shared rows, bounded prices and calendar-scoped daily stock."
           fi
           if $run_all || grep -qE '^(scripts/gameplay/inventory/|tests/inventory/)' <<<"$changed_files"; then
             run_scene "res://tests/inventory/test_inventory_pickup_contract.tscn"
