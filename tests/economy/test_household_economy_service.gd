@@ -4,6 +4,7 @@ extends Node
 const Households = preload("res://scripts/core/household_economy_service.gd")
 const Ledger = preload("res://scripts/core/torres_economy_ledger.gd")
 const StockTransfers = preload("res://scripts/core/building_stock_transfer_service.gd")
+const Payroll = preload("res://scripts/core/household_payroll_service.gd")
 
 
 func _ready() -> void:
@@ -141,6 +142,37 @@ func _ready() -> void:
 		errores.append("Una entrega sin stock suficiente debe fallar sin modificar destino")
 	if int(stock_traslado.get("panaderia", {}).get("pan", -1)) + int(stock_traslado.get("casa_comercio", {}).get("pan", -1)) != 9:
 		errores.append("El traslado debe conservar el total de unidades")
+
+	# Nómina diaria: el hogar recibe el salario y el empleador registra la deuda.
+	var flags_nomina: Dictionary = {}
+	var nomina := Payroll.pagar_salario_diario(
+		flags_nomina, "npc-bruna", "negocio", "forja", 24,
+		"Torres", "1:primavera:1", "nomina:npc-bruna:1:primavera:1"
+	)
+	var cuenta_nomina := Households.obtener_cuenta(flags_nomina, "npc-bruna")
+	var economia_pagadores: Dictionary = flags_nomina.get("economia_pagadores_v1", {})
+	var pagadores: Dictionary = economia_pagadores.get("pagadores", {})
+	var caja_forja: Dictionary = pagadores.get("negocio:forja", {})
+	if not bool(nomina.get("ok", false)) or int(cuenta_nomina.get("saldo", -1)) != 24:
+		errores.append("La nómina debe crear la cuenta del trabajador y acreditar el salario")
+	if int(caja_forja.get("saldo", 0)) != -24:
+		errores.append("La nómina debe reflejar la deuda equivalente en la caja empleadora")
+	var nomina_repetida := Payroll.pagar_salario_diario(
+		flags_nomina, "npc-bruna", "negocio", "forja", 24,
+		"Torres", "1:primavera:1", "nomina:npc-bruna:1:primavera:1"
+	)
+	cuenta_nomina = Households.obtener_cuenta(flags_nomina, "npc-bruna")
+	economia_pagadores = flags_nomina.get("economia_pagadores_v1", {})
+	pagadores = economia_pagadores.get("pagadores", {})
+	caja_forja = pagadores.get("negocio:forja", {})
+	if not bool(nomina_repetida.get("duplicado", false)) or int(cuenta_nomina.get("saldo", -1)) != 24 or int(caja_forja.get("saldo", 0)) != -24:
+		errores.append("Una nómina repetida no debe duplicar salario ni deuda")
+	var nomina_invalida := Payroll.pagar_salario_diario(
+		flags_nomina, "npc-bruna", "negocio", "forja", 0,
+		"Torres", "1:primavera:1", "nomina:invalida"
+	)
+	if bool(nomina_invalida.get("ok", false)):
+		errores.append("La nómina debe rechazar importes no positivos")
 
 	var serializado := JSON.stringify(flags)
 	var restaurado: Variant = JSON.parse_string(serializado)
