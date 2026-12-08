@@ -510,7 +510,7 @@ func _cargar_stock_persistente() -> void:
 		var item_id := str(producto.get("item_id", "")).strip_edges()
 		if item_id.is_empty() or _stock.has(item_id):
 			continue
-		_stock[item_id] = COMMERCE_SERVICE.stock_inicial(item_id, int(_dia_clave), STOCK_MINIMO, STOCK_MAXIMO)
+		_stock[item_id] = COMMERCE_SERVICE.stock_inicial(item_id, absi(_dia_clave.hash()), STOCK_MINIMO, STOCK_MAXIMO)
 		cambio = true
 	if cambio:
 		_guardar_stock_persistente()
