@@ -168,7 +168,7 @@ func configurar_catalogo(nodos: Array) -> void:
 	if _catalogo.is_empty():
 		_mensaje.text = "Sin habilidades disponibles."
 		_mensaje.visible = true
-		_mostrar_detalle_vacio("Sin habilidades disponibles.", "")
+		_mostrar_detalle_vacio("Sin habilidades", "")
 	else:
 		var primero := _primer_nodo_visible()
 		if primero.is_empty():
@@ -304,23 +304,30 @@ func _mostrar_nodo(nodo_id: String) -> void:
 	var estado_texto := str(estado.get("estado", "desconocido"))
 	_titulo.text = _nombre_nodo(nodo)
 	_estado.text = _etiqueta_estado(estado_texto)
-	_descripcion.text = str(nodo.get("descripcion", nodo.get("resumen", "")))
+	_descripcion.text = str(nodo.get("descripcion", nodo.get("resumen", ""))).strip_edges()
+	_descripcion.visible = not _descripcion.text.is_empty()
 	var faltantes_variant: Variant = estado.get("faltantes", [])
 	var faltantes: Array = faltantes_variant as Array if faltantes_variant is Array else []
 	if faltantes.is_empty():
 		_requisitos.text = ""
+		_requisitos.visible = false
 	else:
 		var lineas_faltantes := PackedStringArray()
 		for valor in faltantes:
 			lineas_faltantes.append("• " + str(valor))
-		_requisitos.text = "" + "\n".join(lineas_faltantes)
+		_requisitos.text = "\n".join(lineas_faltantes)
+	_requisitos.visible = not _requisitos.text.is_empty()
 	var efecto_descripcion := str(nodo.get("efecto_descripcion", "")).strip_edges()
 	if efecto_descripcion.is_empty():
 		efecto_descripcion = SKILL_EFFECTS.obtener_descripcion_efecto(nodo)
+	if efecto_descripcion.to_lower().contains("pendiente") or efecto_descripcion.to_lower().contains("por definir"):
+		efecto_descripcion = ""
 	_efecto.text = efecto_descripcion
+	_efecto.visible = not efecto_descripcion.is_empty()
 	var fuente_variant: Variant = nodo.get("fuente_aprendizaje", {})
 	var fuente: Dictionary = fuente_variant as Dictionary if fuente_variant is Dictionary else {}
-	_fuente.text = "%s" % str(fuente.get("nombre", fuente.get("referencia", "por definir"))) if not fuente.is_empty() else ""
+	_fuente.text = str(fuente.get("nombre", "")).strip_edges()
+	_fuente.visible = not _fuente.text.is_empty() and not _fuente.text.to_lower().contains("por definir")
 	var efecto_disponible := SKILL_EFFECTS.puede_aplicar(nodo)
 	if estado_texto == "disponible" and not efecto_disponible:
 		_estado.text = "No disponible"
@@ -331,14 +338,16 @@ func _mostrar_nodo(nodo_id: String) -> void:
 		_aprender.disabled = true
 		_aprender.text = "Aprender en la fuente"
 	else:
-		_aprender.text = "APRENDER"
+		_aprender.text = "Aprender"
 
 
 func _mostrar_detalle_vacio(titulo: String, descripcion: String) -> void:
 	_titulo.text = titulo
 	_estado.text = ""
 	_descripcion.text = descripcion
+	_descripcion.visible = not descripcion.is_empty()
 	_requisitos.text = ""
+	_requisitos.visible = false
 	_efecto.text = ""
 	_fuente.text = ""
 	_aprender.visible = false
@@ -349,7 +358,7 @@ func _al_aprender() -> void:
 		return
 	var resultado: Dictionary = GameState.aprender_habilidad([], _nodo_actual)
 	if not bool(resultado.get("ok", false)):
-		_estado.text = "Aún no puedes aprenderla.
+		_estado.text = "Aún no puedes aprenderla."
 		return
 	actualizar()
 	_mostrar_nodo(_nodo_actual)
