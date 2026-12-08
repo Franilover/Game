@@ -2317,8 +2317,8 @@ func _actualizar_rutina_interior(npc: Creature, edificio_id: String, minutos: in
 	var padre_npc := npc.get_parent()
 	var esta_en_cuarto := is_instance_valid(padre_npc) and str(padre_npc.name) == "Habitacion_" + edificio_id
 	if not interior_activo or interior_actual != edificio_id or not esta_en_cuarto:
-		var paseo_activo_cerrado := npc.get_meta("rutina_paseo_interior_activo", false) == true
-		var puesto_activo_cerrado := npc.get_meta("rutina_puesto_interior_en_uso", false) == true
+		var paseo_activo_cerrado: bool = bool(npc.get_meta("rutina_paseo_interior_activo", false))
+		var puesto_activo_cerrado: bool = bool(npc.get_meta("rutina_puesto_interior_en_uso", false))
 		if paseo_activo_cerrado and puesto_activo_cerrado and esta_en_cuarto:
 			var actividad_cerrada := resolver_actividad_paseo_interior(
 				str(npc.get_meta("rutina_paseo_interior_actividad", "")),
