@@ -1,6 +1,7 @@
 [gd_scene load_steps=2 format=3]
 
 [ext_resource type="Script" path="res://scripts/ui/crafting/crafting.gd" id="1_crafting"]
+[ext_resource type="Script" path="res://scripts/ui/crafting/anvil_drop_slot.gd" id="2_anvil_drop"]
 
 [node name="Crafting" type="Control"]
 clip_contents = true
@@ -76,6 +77,23 @@ theme_override_constants/separation = 4
 visible = false
 layout_mode = 2
 text = ""
+
+[node name="AnvilDropSlot" type="Button" parent="Margin/Column/Content/DetailPanel/DetailMargin/DetailColumn"]
+custom_minimum_size = Vector2(64, 64)
+layout_mode = 2
+text = "Mineral"
+script = ExtResource("2_anvil_drop")
+
+[node name="AnvilRecipesScroll" type="ScrollContainer" parent="Margin/Column/Content/DetailPanel/DetailMargin/DetailColumn"]
+custom_minimum_size = Vector2(0, 104)
+layout_mode = 2
+size_flags_vertical = 3
+vertical_scroll_mode = 1
+horizontal_scroll_mode = 0
+
+[node name="AnvilRecipesList" type="VBoxContainer" parent="Margin/Column/Content/DetailPanel/DetailMargin/DetailColumn/AnvilRecipesScroll"]
+layout_mode = 2
+size_flags_horizontal = 3
 
 [node name="RecipeVisuals" type="HBoxContainer" parent="Margin/Column/Content/DetailPanel/DetailMargin/DetailColumn"]
 layout_mode = 2
