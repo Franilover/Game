@@ -125,7 +125,8 @@ func _crear_interfaz() -> void:
 
 	_tab_reparacion_forja = Button.new()
 	_tab_reparacion_forja.text = "Reparación"
-	_tab_reparacion_forja.custom_minimum_size = Vector2(108, 32)
+	_tab_reparacion_forja.custom_minimum_size = Vector2(0, 32)
+	_tab_reparacion_forja.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_tab_reparacion_forja.visible = false
 	_tab_reparacion_forja.toggle_mode = true
 	_tab_reparacion_forja.pressed.connect(_seleccionar_seccion_forja.bind("reparacion"))
@@ -134,16 +135,13 @@ func _crear_interfaz() -> void:
 
 	_tab_fabricacion_forja = Button.new()
 	_tab_fabricacion_forja.text = "Fabricación"
-	_tab_fabricacion_forja.custom_minimum_size = Vector2(108, 32)
+	_tab_fabricacion_forja.custom_minimum_size = Vector2(0, 32)
+	_tab_fabricacion_forja.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_tab_fabricacion_forja.visible = false
 	_tab_fabricacion_forja.toggle_mode = true
 	_tab_fabricacion_forja.pressed.connect(_seleccionar_seccion_forja.bind("fabricacion"))
 	_barra_superior.add_child(_tab_fabricacion_forja)
 	PIXEL_UI_THEME.apply(_tab_fabricacion_forja, false)
-
-	var espacio_superior := Control.new()
-	espacio_superior.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_barra_superior.add_child(espacio_superior)
 
 	var saldo_panel := PanelContainer.new()
 	var fondo_saldo := PIXEL_UI_THEME.button_surface_style()
@@ -282,10 +280,6 @@ func _construir_reparacion_forja() -> void:
 	if not is_instance_valid(_inventario):
 		return
 
-
-	var layout := _crear_selector_edificio(180.0, 190.0)
-	var lista := layout["list_content"] as GridContainer
-	var detalle := layout["detail_content"] as VBoxContainer
 	var indices: Array[int] = []
 	for indice in range(_inventario.runtime.state.items.size()):
 		var objeto: Dictionary = _inventario.runtime.state.items[indice]
@@ -294,19 +288,29 @@ func _construir_reparacion_forja() -> void:
 
 	if indices.is_empty():
 		var vacio := Label.new()
-		vacio.text = "Sin herramientas dañadas"
+		vacio.text = "No tienes nada que reparar."
 		vacio.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		detalle.add_child(vacio)
-		_construir_existencias_edificio(detalle, "forja")
+		vacio.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		vacio.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		vacio.size_flags_vertical = Control.SIZE_EXPAND_FILL
+		_contenido.add_child(vacio)
 		return
 
 	if not indices.has(_herramienta_seleccionada):
 		_herramienta_seleccionada = indices[0]
 
+	var rejilla := GridContainer.new()
+	rejilla.columns = 5
+	rejilla.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	rejilla.add_theme_constant_override("h_separation", 6)
+	rejilla.add_theme_constant_override("v_separation", 6)
+	_contenido.add_child(rejilla)
+
 	for indice in indices:
 		var objeto: Dictionary = _inventario.runtime.state.items[indice]
 		var boton_icono := Button.new()
-		boton_icono.custom_minimum_size = Vector2(48, 48)
+		boton_icono.custom_minimum_size = Vector2(64, 64)
+		boton_icono.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		boton_icono.icon = ITEM_ICON_RESOLVER.obtener_icono(objeto)
 		boton_icono.expand_icon = true
 		boton_icono.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -314,42 +318,31 @@ func _construir_reparacion_forja() -> void:
 		boton_icono.toggle_mode = true
 		boton_icono.button_pressed = indice == _herramienta_seleccionada
 		boton_icono.pressed.connect(_seleccionar_herramienta.bind(indice))
-		lista.add_child(boton_icono)
+		rejilla.add_child(boton_icono)
 		PIXEL_UI_THEME.apply(boton_icono, false)
 
 	var herramienta: Dictionary = _inventario.runtime.state.items[_herramienta_seleccionada]
 	var propiedades: Dictionary = herramienta.get("propiedades_game", {})
 	var maximo := maxi(1, int(propiedades.get("durabilidad", 1)))
 	var actual := clampi(int(herramienta.get("durabilidad_actual", maximo)), 0, maximo)
-	var icono := TextureRect.new()
-	icono.texture = ITEM_ICON_RESOLVER.obtener_icono(herramienta)
-	icono.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	icono.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	icono.custom_minimum_size = Vector2(72, 72)
-	detalle.add_child(icono)
-
-	var desgaste := Label.new()
-	desgaste.text = "%d / %d" % [actual, maximo]
-	desgaste.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	detalle.add_child(desgaste)
 
 	var barra := ProgressBar.new()
 	barra.min_value = 0
 	barra.max_value = maximo
 	barra.value = actual
 	barra.show_percentage = false
-	barra.custom_minimum_size = Vector2(0, 10)
-	detalle.add_child(barra)
+	barra.custom_minimum_size = Vector2(0, 12)
+	_contenido.add_child(barra)
 	PIXEL_UI_THEME.apply(barra, false)
 
 	var acciones := HBoxContainer.new()
 	acciones.add_theme_constant_override("separation", 6)
-	detalle.add_child(acciones)
+	acciones.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_contenido.add_child(acciones)
 
 	var material_id := _material_reparacion(herramienta)
 	var boton_yunque := Button.new()
-	boton_yunque.text = "Material"
-	boton_yunque.tooltip_text = "Reparar con %s" % ("madera" if material_id == ITEM_MADERA else "piedra") if not material_id.is_empty() else "Material no disponible"
+	boton_yunque.text = "Yunque"
 	boton_yunque.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	boton_yunque.disabled = material_id.is_empty() or _contar_item(material_id) < 1
 	boton_yunque.pressed.connect(_reparar_con_material.bind(_herramienta_seleccionada, material_id))
@@ -358,13 +351,11 @@ func _construir_reparacion_forja() -> void:
 
 	var boton_bruna := Button.new()
 	boton_bruna.text = "Bruna · %d" % PRECIO_REPARACION_BRUNA
-	boton_bruna.tooltip_text = "Reparación completa"
 	boton_bruna.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	boton_bruna.disabled = GameState.obtener_dinero() < PRECIO_REPARACION_BRUNA
 	boton_bruna.pressed.connect(_reparar_con_bruna.bind(_herramienta_seleccionada))
 	acciones.add_child(boton_bruna)
 	PIXEL_UI_THEME.apply(boton_bruna, false)
-	_construir_existencias_edificio(detalle, "forja")
 
 
 func _agregar_fabricacion_forja() -> void:
@@ -596,7 +587,7 @@ func _es_herramienta_reparable(objeto: Dictionary) -> bool:
 	var tiene_recoleccion := recoleccion_variant is Dictionary and not (recoleccion_variant as Dictionary).is_empty()
 	var nombre := str(objeto.get("nombre", "")).to_lower()
 	var tipo := str(objeto.get("tipo", "")).to_lower()
-	return maximo > 0 and (tipo.contains("herramienta") or tiene_recoleccion or nombre.contains("pico") or nombre.contains("pala"))
+	return maximo > 0 and (tipo.contains("herramienta") or tipo.contains("arma") or tiene_recoleccion or nombre.contains("pico") or nombre.contains("pala") or nombre.contains("espada"))
 
 
 func _material_reparacion(objeto: Dictionary) -> String:
