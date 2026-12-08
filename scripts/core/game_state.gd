@@ -18,6 +18,7 @@ const RESTAURACION_VITAL_TIMEOUT_S: float = 5.0
 const PERF_FRAME_LOG_INTERVAL_USEC: int = 2_000_000
 const TORRES_ECONOMY_LEDGER = preload("res://scripts/core/torres_economy_ledger.gd")
 const HOUSEHOLD_ECONOMY = preload("res://scripts/core/household_economy_service.gd")
+const HOUSEHOLD_PAYROLL = preload("res://scripts/core/household_payroll_service.gd")
 const BUILDING_STOCK_TRANSFER = preload("res://scripts/core/building_stock_transfer_service.gd")
 const MAIN_SCENE_PATH: String = "res://scenes/world/main.tscn"
 
@@ -1161,6 +1162,25 @@ func configurar_cuenta_hogar(hogar_id: String, saldo_inicial: int) -> Dictionary
 func obtener_cuenta_hogar(hogar_id: String) -> Dictionary:
 	return HOUSEHOLD_ECONOMY.obtener_cuenta(world_state.flags, hogar_id)
 
+
+
+## Paga la nómina diaria y registra la deuda correspondiente en el pagador.
+func pagar_salario_diario_hogar(
+	personaje_id: String,
+	pagador_tipo: String,
+	pagador_clave: String,
+	importe: int,
+	region: String,
+	dia: String,
+	referencia: String
+) -> Dictionary:
+	var resultado: Dictionary = HOUSEHOLD_PAYROLL.pagar_salario_diario(
+		world_state.flags, personaje_id, pagador_tipo, pagador_clave,
+		importe, region, dia, referencia
+	)
+	if bool(resultado.get("ok", false)) and not bool(resultado.get("duplicado", false)):
+		_al_cambio_guardable()
+	return resultado
 
 
 ## Acredita una nómina o ingreso ya calculado por una fuente válida.
