@@ -2121,7 +2121,7 @@ func _registrar_compra_habitante(npc: Creature, edificio_id: String) -> void:
 	if personaje_id.is_empty():
 		return
 
-	# La panadería es el primer comprador visible conectado a una transacción
+	# El comercio de Saira es el punto de compra minorista conectado a una transacción
 	# real. El artículo y su precio salen del catálogo compartido, nunca de un ID
 	# o precio duplicado en la rutina del NPC.
 	if actividad == "comprar_pan" and edificio_id.strip_edges().to_lower() == "casa_comercio":
@@ -2195,7 +2195,7 @@ func _registrar_compra_habitante(npc: Creature, edificio_id: String) -> void:
 func _registrar_consumo_pan_habitante(npc: Creature, edificio_id: String, actividad: String) -> void:
 	if not is_instance_valid(npc) or not is_instance_valid(_world_atmosphere):
 		return
-	if not NPC_SCHEDULE_RULES.es_ubicacion_hogar(edificio_id):
+	if not es_ubicacion_hogar(edificio_id):
 		return
 	var personaje_id := npc.get_personaje_game_id().strip_edges()
 	if personaje_id.is_empty():
