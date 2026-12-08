@@ -11,7 +11,7 @@ var field_journal: Dictionary = {}
 
 ## Solo un avistamiento real puede añadir una especie a la enciclopedia.
 ## La distribución potencial de un hábitat nunca debe llamar a este método.
-func registrar_avistamiento_criatura(id: String, tile: Vector2i) -> bool:
+func registrar_avistamiento_criatura(id: String, tile: Vector2i, zona_tipo: String = "") -> bool:
 	var identidad := id.strip_edges()
 	if identidad.is_empty() or creatures.has(identidad):
 		return false
@@ -21,11 +21,11 @@ func registrar_avistamiento_criatura(id: String, tile: Vector2i) -> bool:
 		"ultimo_tile": _tile_a_datos(tile),
 		"cantidad_avistamientos": 1
 	}
-	registrar_hallazgo("criatura", identidad, tile, "avistamiento")
+	registrar_hallazgo("criatura", identidad, tile, "avistamiento", zona_tipo)
 	return true
 
 
-func registrar_hallazgo(tipo: String, id: String, tile: Vector2i, origen: String) -> bool:
+func registrar_hallazgo(tipo: String, id: String, tile: Vector2i, origen: String, zona_tipo: String = "") -> bool:
 	var categoria := tipo.strip_edges().to_lower()
 	var identidad := id.strip_edges()
 	if categoria.is_empty() or identidad.is_empty():
@@ -38,6 +38,7 @@ func registrar_hallazgo(tipo: String, id: String, tile: Vector2i, origen: String
 		"id": identidad,
 		"tile": _tile_a_datos(tile),
 		"origen": origen.strip_edges(),
+		"zona_tipo": zona_tipo.strip_edges(),
 		"registrado_en": Time.get_datetime_string_from_system(true)
 	}
 	return true
