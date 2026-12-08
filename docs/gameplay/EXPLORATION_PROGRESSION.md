@@ -226,9 +226,17 @@ Esta sección registra el estado observado en la rama de trabajo; distingue sist
 - Faltan preparación configurable, objetivos elegibles, registro de evidencias, resumen de hallazgos y cierre reutilizable entre expediciones.
 - No se deben agregar hambre, sed, oxígeno ni desgaste arbitrario. La primera iteración debe reutilizar inventario, herramientas, clima, salud y Eterium ya existentes.
 
-**Siguiente implementación**
-- Unificar el contrato de hitos, evidencias y resultados de las rutas existentes, sin crear un segundo administrador de zonas ni alterar los ciclos de viaje ya probados.
-- Añadir preparación solo cuando los requisitos de equipo/herramientas puedan leerse de datos existentes y validarse con inventario real.
+**Implementación iniciada**
+- `ZoneManager` conserva objetivo elegido, hitos registrados, fecha de inicio, reanudaciones y estado del ciclo (`en_curso/pausada/completada`).
+- Regresar antes de completar la ruta deja el viaje pausado y reanudable; volver a entrar con el mismo ID conserva objetivo e hitos.
+- El resumen combina hitos, estado de ruta, coleccionables y hallazgos del diario de campo asociados a `expedicion:bosque`.
+- `ExpeditionRouteController` informa los checkpoints físicos y el refugio secreto al ciclo general. Los hitos se deduplican.
+- Se amplió `test_expedition_travel_contract` para cubrir objetivo, hitos, pausa, reanudación y conservación de progreso.
+
+**Pendiente**
+- La preparación de equipo todavía no tiene interfaz ni validación de inventario. No se simula: se implementará cuando cada requisito pueda verificarse con inventario y herramientas reales.
+- El resumen todavía es una API de datos; falta una pantalla de cierre legible en el Centro de Expediciones.
+- Saltus y Marino conservan sus estados específicos. Marino sigue bloqueado; no se declara generalizada la expedición hasta unificar esos contratos sin romper sus reglas.
 
 ### Fase 6 — Progresión y reactividad del mundo
 
