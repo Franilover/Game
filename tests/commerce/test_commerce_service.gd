@@ -26,6 +26,13 @@ func _ready() -> void:
 		errores.append("La demanda debe respetar su límite inferior.")
 	if CommerceService.precio_base({"nombre": "Objeto"}, 17) != 17:
 		errores.append("El precio base debe aceptar el fallback de catálogo.")
+	var stock_semilla := CommerceService.stock_inicial("pan", 3, 2, 5)
+	if stock_semilla < 2 or stock_semilla > 5:
+		errores.append("El stock inicial debe respetar los límites diarios.")
+	if stock_semilla != CommerceService.stock_inicial("pan", 3, 2, 5):
+		errores.append("El stock inicial debe ser determinista para comercio y día.")
+	if CommerceService.stock_inicial("", 3, 2, 5) != 2:
+		errores.append("Un producto sin ID debe recibir el mínimo seguro.")
 	if not errores.is_empty():
 		for error in errores:
 			push_error("CommerceService: FAIL: " + error)
