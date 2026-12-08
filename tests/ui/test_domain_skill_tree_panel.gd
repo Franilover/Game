@@ -64,7 +64,7 @@ func _run() -> void:
 		_expect(boton_habilidad != null and boton_habilidad.text.contains("Habilidad 1"), "La rama debe mostrar el nombre de la habilidad.")
 	var estado_habilidad := panel.get("_estado") as Label
 	var boton_aprender := panel.get("_aprender") as Button
-	_expect(estado_habilidad != null and estado_habilidad.text == "EN INTEGRACIÓN", "Una habilidad sin efecto implementado debe identificarse como en integración.")
+	_expect(estado_habilidad != null and estado_habilidad.text == "No disponible", "Una habilidad sin efecto implementado debe mostrarse sin texto técnico.")
 	_expect(boton_aprender != null and not boton_aprender.visible, "Una habilidad sin efecto real no debe poder aprenderse.")
 	_expect(not panel.get("_mensaje").visible, "Con catálogo publicado no debe aparecer el mensaje de pestaña en proceso.")
 	panel.queue_free()
@@ -73,7 +73,7 @@ func _run() -> void:
 	add_child(panel_vacio)
 	await get_tree().process_frame
 	panel_vacio.call("configurar_catalogo", [])
-	_expect(panel_vacio.get("_mensaje").text == "Pestaña en proceso :P", "El catálogo vacío debe conservar el mensaje genérico solicitado.")
+	_expect(panel_vacio.get("_mensaje").text == "Sin habilidades disponibles.", "El catálogo vacío debe mostrar un mensaje breve y natural.")
 	panel_vacio.queue_free()
 
 	var inventory := INVENTORY_SCENE.instantiate() as Control
