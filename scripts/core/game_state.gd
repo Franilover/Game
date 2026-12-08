@@ -1273,11 +1273,12 @@ func ejecutar_compra_hogar(
 	precio_unitario: int,
 	region: String,
 	dia: String,
-	transaccion_id: String
+	transaccion_id: String,
+	pagador_clave: String = ""
 ) -> Dictionary:
 	var resultado: Dictionary = HOUSEHOLD_ECONOMY.ejecutar_compra(
 		world_state.flags, hogar_id, edificio_id, item_id, cantidad,
-		precio_unitario, region, dia, transaccion_id
+		precio_unitario, region, dia, transaccion_id, pagador_clave
 	)
 	if bool(resultado.get("ok", false)) and not bool(resultado.get("duplicado", false)):
 		_notificar_cambio_existencias_edificio(edificio_id.strip_edges().to_lower())
