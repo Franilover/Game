@@ -5,6 +5,7 @@ signal destino_viaje_solicitado(destino_id: String)
 
 const TORRES_ART_ROOT := "res://assets/art/kingdom/torres"
 const TORRES_PIXEL_ART := preload("res://scripts/world/kingdoms/torres_pixel_art.gd")
+const NPC_SCHEDULE_SYSTEM_SCRIPT = preload("res://scripts/world/npc/npc_schedule_system.gd")
 const WORLD_SPRITE_OCCLUSION_SCRIPT := preload("res://scripts/world/render/world_sprite_occlusion.gd")
 const VEGETACION_VIENTO_MATERIAL: Material = preload("res://assets/materials/vegetacion_viento.tres")
 const ARBOL_PROP_TEXTURE: Texture2D = preload("res://assets/art/props/Árbol.png")
@@ -1713,9 +1714,7 @@ func _ubicar_npcs_del_edificio_en_interior(entrada: Dictionary) -> void:
 			npc.reparent(cuarto, true)
 		restaurar_colision_npc(npc)
 		_restaurar_formas_colision_npc(npc)
-		var movimiento := npc.get_node_or_null("CreatureMovement") as CreatureMovement
-		if movimiento != null:
-			movimiento.detener_por_rutina()
+		NPC_SCHEDULE_SYSTEM_SCRIPT.normalizar_npc_tras_reubicacion_interior(npc)
 		npc.set_meta("rutina_en_edificio", true)
 		npc.set_meta("rutina_edificio_id", entrada_id)
 		npc.set_meta("rutina_en_transito", false)
