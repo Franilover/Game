@@ -158,6 +158,7 @@ var _npcs_actualizacion: Array = []
 var _actualizacion_en_curso := false
 var _jugador_actualizacion: Node2D = null
 var _tiempo_mundo_actualizacion: Dictionary = {}
+var _ultima_importacion_harina_dia := ""
 
 
 ## Devuelve la instantánea estable del tick actual o consulta el grupo fuera de él.
@@ -2912,6 +2913,9 @@ func _sincronizar_stock_pan_saira() -> void:
 
 
 func _registrar_importacion_diaria_harina_saira(npcs: Array) -> void:
+	var dia := _clave_fecha_actual()
+	if dia.is_empty() or dia == _ultima_importacion_harina_dia:
+		return
 	if not is_instance_valid(_world_items):
 		return
 	var game_state := get_node_or_null("/root/GameState")
@@ -2934,15 +2938,17 @@ func _registrar_importacion_diaria_harina_saira(npcs: Array) -> void:
 	var faltante := maxi(0, objetivo_diario - int(stock_saira.get(harina_id, 0)))
 	if faltante <= 0:
 		return
-	var dia := _clave_fecha_actual()
-	if dia.is_empty():
+	if faltante <= 0:
+		_ultima_importacion_harina_dia = dia
 		return
 	var resultado: Dictionary = game_state.call(
 		"registrar_importacion_edificio",
 		"casa_comercio", harina_id, faltante, "Torres", dia,
 		"saira:importacion:harina:" + dia
 	)
-	if not bool(resultado.get("ok", false)):
+	if bool(resultado.get("ok", false)):
+		_ultima_importacion_harina_dia = dia
+	else:
 		push_warning("NPCScheduleSystem: Saira no pudo recibir harina importada: %s" % str(resultado.get("error", "desconocido")))
 
 
