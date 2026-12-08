@@ -215,8 +215,8 @@ func _actualizar_temperatura() -> void:
 func _golpear() -> void:
 	if _terminado or _paso >= SECUENCIA_ZONAS.size():
 		return
-	var zona_correcta := _zona_elegida == SECUENCIA_ZONAS[_paso]
-	var fuerza_correcta := _fuerza_elegida == SECUENCIA_FUERZAS[_paso]
+	var zona_correcta: bool = _zona_elegida == int(SECUENCIA_ZONAS[_paso])
+	var fuerza_correcta: bool = _fuerza_elegida == int(SECUENCIA_FUERZAS[_paso])
 	if zona_correcta:
 		_puntos += 1
 	if fuerza_correcta:
