@@ -64,7 +64,7 @@ func _run() -> void:
 	_expect(titulo.text == "Cartografía básica", "La selección debe mostrar el nombre del nodo.")
 	panel.call("_al_seleccionar_nodo", "cartografia_avanzada")
 	var requisitos := panel.get("_requisitos") as RichTextLabel
-	_expect(requisitos.text.contains("\\n"), "Los requisitos pendientes deben separarse en líneas legibles.")
+	_expect(requisitos.text.contains("\n"), "Los requisitos pendientes deben separarse en líneas legibles.")
 	var aprender := panel.get("_aprender") as Button
 	_expect(aprender.visible and not aprender.disabled, "Un nodo disponible sin fuente externa debe habilitar aprendizaje.")
 	panel.call("_al_seleccionar_dominio", "investigacion")
