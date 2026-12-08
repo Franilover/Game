@@ -2686,6 +2686,15 @@ func _registrar_produccion_actividad_interior(
 			return
 	var completada := bool(game_state.call("ejecutar_receta_en_existencias_edificio", edificio_id, receta))
 	var estado := "completada" if completada else "ejecucion_rechazada"
+	if completada and game_state.has_method("registrar_produccion_receta_economica"):
+		var personaje_id := npc.get_personaje_game_id().strip_edges().to_lower()
+		var fecha := _clave_fecha_actual()
+		var clave_evento := "torres:produccion:%s:%s:%s:%d" % [personaje_id, fecha, actividad.strip_edges().to_lower(), minutos]
+		var contabilidad: Dictionary = game_state.call(
+			"registrar_produccion_receta_economica", "Torres", fecha, clave_evento, receta
+		)
+		if not bool(contabilidad.get("ok", false)):
+			push_warning("NPCScheduleSystem: producción completada sin registro económico (%s): %s" % [clave_evento, str(contabilidad.get("error", "desconocido"))])
 	npc.set_meta("rutina_ultima_produccion", NPC_SCHEDULE_RULES.crear_diagnostico_produccion(
 		edificio_id, actividad, minutos, estado, receta
 	))
