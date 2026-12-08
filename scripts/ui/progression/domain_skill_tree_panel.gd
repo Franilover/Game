@@ -153,7 +153,8 @@ func _reconstruir_dominios() -> void:
 	var dominios: Array[String] = []
 	for nodo in _catalogo:
 		var dominio := str(nodo.get("dominio_id", "")).strip_edges()
-		if dominio.is_empty() or not bool(nodo.get("visible", false)):
+		var estado := _estado_nodo(str(nodo.get("id", "")))
+		if dominio.is_empty() or not bool(estado.get("visible", nodo.get("visible", false))):
 			continue
 		if not dominios.has(dominio):
 			dominios.append(dominio)
@@ -180,15 +181,27 @@ func _reconstruir_nodos() -> void:
 		hijo.queue_free()
 	var visibles: Array[Dictionary] = []
 	for nodo in _catalogo:
-		if str(nodo.get("dominio_id", "")) != _dominio_actual or not bool(nodo.get("visible", false)):
-			continue
-		visibles.append(nodo)
-	visibles.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
-		return int(a.get("orden_visual", 0)) < int(b.get("orden_visual", 0))
-	)
-	for nodo in visibles:
 		var id := str(nodo.get("id", ""))
 		var estado := _estado_nodo(id)
+		if str(nodo.get("dominio_id", "")) != _dominio_actual or not bool(estado.get("visible", nodo.get("visible", false))):
+			continue
+		visibles.append(nodo)
+	visibles.sort_custom(Callable(self, "_comparar_nodos_por_rama"))
+	for indice in range(visibles.size()):
+		var nodo: Dictionary = visibles[indice]
+		var id := str(nodo.get("id", ""))
+		var estado := _estado_nodo(id)
+		var fila := HBoxContainer.new()
+		fila.add_theme_constant_override("separation", 3)
+		var conector := Label.new()
+		var profundidad := _profundidad_nodo(id)
+		var prefijo := "│  ".repeat(maxi(profundidad - 1, 0))
+		prefijo += "└─ " if indice == visibles.size() - 1 else "├─ "
+		conector.text = prefijo
+		conector.custom_minimum_size = Vector2(30, 28)
+		conector.add_theme_font_size_override("font_size", 9)
+		conector.add_theme_color_override("font_color", Color(0.65, 0.52, 0.35, 1))
+		fila.add_child(conector)
 		var boton := Button.new()
 		boton.text = _nombre_nodo(nodo) + "  ·  " + _etiqueta_estado(str(estado.get("estado", "desconocido")))
 		boton.alignment = HORIZONTAL_ALIGNMENT_LEFT
@@ -196,7 +209,32 @@ func _reconstruir_nodos() -> void:
 		boton.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		boton.add_theme_font_size_override("font_size", 9)
 		boton.pressed.connect(_al_seleccionar_nodo.bind(id))
-		_lista_nodos.add_child(boton)
+		fila.add_child(boton)
+		_lista_nodos.add_child(fila)
+
+
+func _comparar_nodos_por_rama(a: Dictionary, b: Dictionary) -> bool:
+	var profundidad_a := _profundidad_nodo(str(a.get("id", "")))
+	var profundidad_b := _profundidad_nodo(str(b.get("id", "")))
+	if profundidad_a != profundidad_b:
+		return profundidad_a < profundidad_b
+	return int(a.get("orden_visual", 0)) < int(b.get("orden_visual", 0))
+
+
+func _profundidad_nodo(nodo_id: String, visitados: Dictionary = {}) -> int:
+	if nodo_id.is_empty() or bool(visitados.get(nodo_id, false)):
+		return 0
+	var visitados_siguiente := visitados.duplicate()
+	visitados_siguiente[nodo_id] = true
+	var nodo := _buscar_nodo(nodo_id)
+	var prerrequisitos_variant: Variant = nodo.get("prerrequisitos", [])
+	if not prerrequisitos_variant is Array:
+		return 0
+	var profundidad := 0
+	for requisito_variant in prerrequisitos_variant as Array:
+		var requisito := str(requisito_variant).strip_edges()
+		profundidad = maxi(profundidad, 1 + _profundidad_nodo(requisito, visitados_siguiente))
+	return profundidad
 
 
 func _al_seleccionar_dominio(dominio: String) -> void:
