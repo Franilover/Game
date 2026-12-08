@@ -97,6 +97,7 @@ static func ejecutar_compra(
 	cuenta["inventario"] = inventario
 	var registro := {
 		"id": id,
+		"tipo": "compra",
 		"dia": dia.strip_edges(),
 		"region": region.strip_edges(),
 		"edificio": edificio,
