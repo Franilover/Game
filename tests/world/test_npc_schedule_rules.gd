@@ -19,6 +19,7 @@ func _ready() -> void:
 	_comprobar_horario_nocturno(errores)
 	_comprobar_pausa_reloj_actividad(errores)
 	_comprobar_produccion_con_interior_cerrado(errores)
+	_comprobar_vigencia_reserva_puesto(errores)
 	_comprobar_diagnostico_produccion(errores)
 	_comprobar_preferencias_mueble_estacion(errores)
 
@@ -1003,3 +1004,21 @@ func _comprobar_estimacion_tiempo_viaje(errores: Array[String]) -> void:
 		errores.append("Un NPC sin velocidad no debe recibir una estimación de viaje válida.")
 	if Rules.estimar_minutos_viaje(0.0, 20.0, 12.0) != 0:
 		errores.append("Un destino ya alcanzado no debe consumir tiempo de viaje.")
+
+
+func _comprobar_vigencia_reserva_puesto(errores: Array[String]) -> void:
+	var casos: Array[Dictionary] = [
+		{"distancia": 0.0, "umbral": 20.0, "en_uso": true, "ruta": false, "esperado": true},
+		{"distancia": 19.0, "umbral": 20.0, "en_uso": true, "ruta": false, "esperado": true},
+		{"distancia": 25.0, "umbral": 20.0, "en_uso": true, "ruta": true, "esperado": false},
+		{"distancia": 25.0, "umbral": 20.0, "en_uso": false, "ruta": true, "esperado": true},
+		{"distancia": 25.0, "umbral": 20.0, "en_uso": false, "ruta": false, "esperado": false},
+		{"distancia": 0.0, "umbral": -1.0, "en_uso": false, "ruta": false, "esperado": true}
+	]
+	for caso in casos:
+		var obtenido := ScheduleSystem.reserva_puesto_sigue_ocupada(
+			float(caso["distancia"]), float(caso["umbral"]),
+			bool(caso["en_uso"]), bool(caso["ruta"])
+		)
+		if obtenido != bool(caso["esperado"]):
+			errores.append("La reserva del puesto no coincide con el estado real del NPC: %s." % str(caso))
