@@ -307,7 +307,10 @@ func _renderizar_inventario_yunque() -> void:
 
 	var objetos: Array[Dictionary] = _inventory.obtener_objetos()
 	var nombres_grupo := ["MANO IZQUIERDA", "MOCHILA", "MANO DERECHA"]
-	var capacidad_visible: int = maxi(_inventory.get("slot_count"), objetos.size())
+	var capacidad_visible: int = objetos.size()
+	var capacidad_variant: Variant = _inventory.get("slot_count")
+	if capacidad_variant is int or capacidad_variant is float:
+		capacidad_visible = maxi(int(capacidad_variant), capacidad_visible)
 	var cantidad_grupos := ceili(float(capacidad_visible) / 6.0)
 	for grupo in range(cantidad_grupos):
 		var marco := Button.new()
