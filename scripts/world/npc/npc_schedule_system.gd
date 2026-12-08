@@ -767,6 +767,7 @@ func actualizar(delta: float = INTERVALO_ACTUALIZACION) -> void:
 		if not npc.is_alive:
 			_limpiar_estado_npc_muerto(npc)
 			continue
+		_registrar_nomina_diaria_npc(npc)
 		_actualizar_deteccion_ubicacion(npc)
 		_actualizar_mente_npc(npc, minutos, tiempo)
 		if bool(npc.get_meta("invasion_evacuando", false)):
@@ -2199,6 +2200,36 @@ func _registrar_compra_habitante(npc: Creature, edificio_id: String) -> void:
 		"articulo": str(articulos.get(actividad, "provisiones")),
 		"estado": "sin_transaccion_configurada"
 	}
+
+
+func _registrar_nomina_diaria_npc(npc: Creature) -> void:
+	if not is_instance_valid(npc) or not is_instance_valid(SupabaseClient):
+		return
+	var perfil := _obtener_perfil_economico_npc(npc)
+	if perfil.is_empty() or str(perfil.get("modalidad_ingreso", "")) != "salario_fijo":
+		return
+	var salario := int(perfil.get("salario_diario", 0))
+	var pagador_tipo := str(perfil.get("pagador_tipo", "")).strip_edges()
+	var pagador_clave := str(perfil.get("pagador_clave", "")).strip_edges()
+	if salario <= 0 or pagador_tipo.is_empty() or pagador_clave.is_empty():
+		return
+	var personaje_id := npc.get_personaje_game_id().strip_edges()
+	if personaje_id.is_empty():
+		return
+	var dia := _clave_fecha_actual()
+	if dia.is_empty():
+		return
+	var referencia := "nomina:%s:%s" % [personaje_id, dia]
+	var resultado: Dictionary = GameState.pagar_salario_diario_hogar(
+		personaje_id, pagador_tipo, pagador_clave, salario,
+		"Torres", dia, referencia
+	)
+	if bool(resultado.get("ok", false)):
+		npc.datos["ultima_nomina"] = resultado.get("nomina", {}).duplicate(true)
+	else:
+		npc.datos["ultima_nomina"] = {
+			"dia": dia, "estado": str(resultado.get("error", "pago_rechazado"))
+		}
 
 
 func _obtener_perfil_economico_npc(npc: Creature) -> Dictionary:
