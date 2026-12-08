@@ -1109,6 +1109,23 @@ func registrar_evento_economico(
 	return resultado
 
 
+func registrar_produccion_receta_economica(region: String, dia: String, evento_id: String, receta: Dictionary) -> Dictionary:
+	var resultado: Dictionary = TORRES_ECONOMY_LEDGER.registrar_produccion_receta(
+		world_state.flags, region, dia, evento_id, receta
+	)
+	if bool(resultado.get("ok", false)):
+		var eventos_variant: Variant = resultado.get("eventos", [])
+		var hubo_nuevos := false
+		if eventos_variant is Array:
+			for evento_variant in eventos_variant:
+				if evento_variant is Dictionary and not bool((evento_variant as Dictionary).get("duplicado", false)):
+					hubo_nuevos = true
+					break
+		if hubo_nuevos:
+			_al_cambio_guardable()
+	return resultado
+
+
 func obtener_balance_economico(region: String, dia: String, item_id: String = "") -> Dictionary:
 	return TORRES_ECONOMY_LEDGER.obtener_balance(world_state.flags, region, dia, item_id)
 
