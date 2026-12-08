@@ -35,7 +35,8 @@ func _construir(modo: String, cantidad_contexto: int, accion_habilitada: bool, d
 		add_theme_stylebox_override("panel", fondo)
 	PIXEL_UI_THEME.apply(self, false)
 
-	var compacto := get_viewport().get_visible_rect().size.x < 600.0
+	var viewport := get_viewport()
+	var compacto := viewport != null and viewport.get_visible_rect().size.x < 600.0
 	var margen := MarginContainer.new()
 	margen.add_theme_constant_override("margin_left", 7)
 	margen.add_theme_constant_override("margin_right", 7)
