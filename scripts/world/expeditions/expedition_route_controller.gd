@@ -38,6 +38,7 @@ func procesar_posicion_jugador(posicion: Vector2) -> void:
 		_cargar_estado()
 	if not _secret_discovered and posicion.distance_to(SECRET_POSITION) <= SECRET_RADIUS:
 		_secret_discovered = true
+		_registrar_hito_ciclo("secreto:refugio_bosque", {"x": posicion.x, "y": posicion.y})
 		_emitir_notificacion("Has descubierto un refugio oculto entre los árboles.")
 		_guardar_estado()
 		queue_redraw()
@@ -49,11 +50,18 @@ func procesar_posicion_jugador(posicion: Vector2) -> void:
 		return
 	_checkpoint_index += 1
 	_completed = _checkpoint_index >= CHECKPOINTS.size()
+	_registrar_hito_ciclo("ruta:" + str(hito["id"]), {"x": posicion.x, "y": posicion.y, "indice": _checkpoint_index})
 	_emitir_notificacion(str(hito["mensaje"]))
 	if _completed:
 		_emitir_notificacion("Ruta principal completada. Puedes regresar a Torres o seguir explorando.")
 	_guardar_estado()
 	queue_redraw()
+
+
+func _registrar_hito_ciclo(hito_id: String, evidencia: Dictionary) -> void:
+	var manager := get_tree().get_first_node_in_group("zone_manager")
+	if is_instance_valid(manager) and manager.has_method("registrar_hito_expedicion"):
+		manager.call("registrar_hito_expedicion", hito_id, evidencia)
 
 
 func obtener_estado_ruta() -> Dictionary:
