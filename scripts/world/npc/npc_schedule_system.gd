@@ -2900,8 +2900,8 @@ func _sincronizar_stock_pan_saira() -> void:
 		return
 	var dia := _clave_fecha_actual()
 	var minutos := int(floor(float(_world_atmosphere.obtener_tiempo().get("hora_del_dia", 0.0)) * 60.0)) if is_instance_valid(_world_atmosphere) else 0
-	var referencia := "elian:saira:pan:%s:%d:%d:%d" % [
-		dia, minutos, cantidad_panaderia, cantidad_saira
+	var referencia := "elian:saira:pan:%s:%d:%d:%d:%d" % [
+		dia, minutos, cantidad_panaderia, cantidad_saira, Time.get_ticks_msec()
 	]
 	var resultado: Dictionary = game_state.call(
 		"transferir_existencias_entre_edificios",
