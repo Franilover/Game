@@ -38,6 +38,25 @@ func _run_tests() -> void:
 	var spawn_rules = WorldSpawnRulesScript.new()
 	var asset_minera := "res://assets/art/items/Minerales/Mineral Hierro.png"
 	assert(FileAccess.file_exists(asset_minera), "El sprite mineral debe estar incluido en el proyecto.")
+	var sprites_forja := [
+		"res://assets/art/items/Minerales/Mineral Hierro.png",
+		"res://assets/art/items/Minerales/Mineral Cobre.png",
+		"res://assets/art/items/Minerales/Mineral Carbon.png",
+		"res://assets/art/items/Minerales/Lingote Hierro.png",
+		"res://assets/art/items/Minerales/LingoteCobre.png",
+		"res://assets/art/items/Herramientas/Crisol.png",
+		"res://assets/art/items/Herramientas/Fuelle.png",
+		"res://assets/art/items/Herramientas/Martillo Forja.png",
+		"res://assets/art/items/Herramientas/Tenazas.png",
+		"res://assets/art/items/Herramientas/Punta Azada de Hierro.png",
+		"res://assets/art/items/Herramientas/Punta Espada de Hierro.png",
+		"res://assets/art/items/Herramientas/Punta Hacha de Hierro.png",
+		"res://assets/art/items/Herramientas/Punta Pala de Hierro.png",
+		"res://assets/art/items/Herramientas/Punta Pico de Hierro.png"
+	]
+	for sprite_path in sprites_forja:
+		assert(FileAccess.file_exists(sprite_path), "Falta el sprite de forja: " + sprite_path)
+		assert(FileAccess.file_exists(sprite_path + ".import"), "Falta la importación de Godot para: " + sprite_path)
 	assert(
 		spawn_rules.construir_asset_path_prop({
 			"nombre": "Veta de hierro",
