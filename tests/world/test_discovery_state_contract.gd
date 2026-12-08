@@ -4,8 +4,7 @@ const DiscoveryStateScript = preload("res://scripts/state/discovery_state.gd")
 const ExplorationControllerScript = preload("res://scripts/gameplay/player/player_exploration_controller.gd")
 
 
-class FakeWorldContext:
-	extends Node
+class FakeWorldContext extends Node:
 
 	func get_bioma_at(_tile: Vector2i) -> Dictionary:
 		return {"id": "bioma_prueba"}
