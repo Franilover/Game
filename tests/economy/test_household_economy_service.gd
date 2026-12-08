@@ -3,6 +3,7 @@ extends Node
 
 const Households = preload("res://scripts/core/household_economy_service.gd")
 const Ledger = preload("res://scripts/core/torres_economy_ledger.gd")
+const StockTransfers = preload("res://scripts/core/building_stock_transfer_service.gd")
 
 
 func _ready() -> void:
@@ -112,6 +113,34 @@ func _ready() -> void:
 	var otro_hogar := Households.configurar_cuenta(flags, "mara", 7)
 	if not bool(otro_hogar.get("ok", false)) or int(Households.obtener_cuenta(flags, "mara").get("saldo", -1)) != 7:
 		errores.append("Cada hogar debe mantener su propio saldo")
+
+	# Entrega mayorista de Elian a Saira: conserva unidades y es idempotente.
+	var flags_traslado := {"existencias_edificios": {
+		"panaderia": {"pan": 8},
+		"casa_comercio": {"pan": 1}
+	}}
+	var entrega := StockTransfers.transferir(
+		flags_traslado, "panaderia", "casa_comercio", "pan", 6, "elian:saira:dia1:hornear"
+	)
+	var stock_traslado: Dictionary = flags_traslado.get("existencias_edificios", {})
+	if not bool(entrega.get("ok", false)) or int(stock_traslado.get("panaderia", {}).get("pan", -1)) != 2:
+		errores.append("La entrega debe descontar exactamente seis panes de Elian")
+	if int(stock_traslado.get("casa_comercio", {}).get("pan", -1)) != 7:
+		errores.append("La entrega debe sumar seis panes al stock de Saira")
+	var reintento_entrega := StockTransfers.transferir(
+		flags_traslado, "panaderia", "casa_comercio", "pan", 6, "elian:saira:dia1:hornear"
+	)
+	stock_traslado = flags_traslado.get("existencias_edificios", {})
+	if not bool(reintento_entrega.get("duplicado", false)) or int(stock_traslado.get("casa_comercio", {}).get("pan", -1)) != 7:
+		errores.append("Reintentar una entrega no debe duplicar el stock de Saira")
+	var sin_stock_para_entrega := StockTransfers.transferir(
+		flags_traslado, "panaderia", "casa_comercio", "pan", 3, "elian:saira:dia1:extra"
+	)
+	stock_traslado = flags_traslado.get("existencias_edificios", {})
+	if bool(sin_stock_para_entrega.get("ok", false)) or int(stock_traslado.get("casa_comercio", {}).get("pan", -1)) != 7:
+		errores.append("Una entrega sin stock suficiente debe fallar sin modificar destino")
+	if int(stock_traslado.get("panaderia", {}).get("pan", -1)) + int(stock_traslado.get("casa_comercio", {}).get("pan", -1)) != 9:
+		errores.append("El traslado debe conservar el total de unidades")
 
 	var serializado := JSON.stringify(flags)
 	var restaurado: Variant = JSON.parse_string(serializado)
