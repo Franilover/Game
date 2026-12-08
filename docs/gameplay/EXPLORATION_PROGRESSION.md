@@ -246,6 +246,7 @@ Esta sección registra el estado observado en la rama de trabajo; distingue sist
 - El resumen combina hitos, estado de ruta, coleccionables y hallazgos del diario de campo asociados a `expedicion:bosque`.
 - `ExpeditionRouteController` informa los checkpoints físicos y el refugio secreto al ciclo general. Los hitos se deduplican.
 - Se amplió `test_expedition_travel_contract` para cubrir objetivo, hitos, pausa, reanudación y conservación de progreso.
+- `preparar_objetivo_expedicion` permite elegir desde Torres/Froslia una misión activa antes de salir; al iniciar un ciclo nuevo, ZoneManager transfiere ese identificador al estado persistente y limpia la selección temporal. Una expedición pausada conserva su objetivo anterior.
 
 **Pendiente**
 - La preparación de equipo todavía no tiene interfaz ni validación de inventario. No se simula: se implementará cuando cada requisito pueda verificarse con inventario y herramientas reales.
