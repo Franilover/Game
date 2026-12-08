@@ -80,13 +80,13 @@ text = ""
 [node name="RecipeVisuals" type="HBoxContainer" parent="Margin/Column/Content/DetailPanel/DetailMargin/DetailColumn"]
 layout_mode = 2
 size_flags_horizontal = 3
-size_flags_vertical = 3
+size_flags_vertical = 0
 theme_override_constants/separation = 5
 
 [node name="OutputButton" type="Button" parent="Margin/Column/Content/DetailPanel/DetailMargin/DetailColumn/RecipeVisuals"]
-custom_minimum_size = Vector2(78, 112)
+custom_minimum_size = Vector2(76, 76)
 layout_mode = 2
-size_flags_vertical = 3
+size_flags_vertical = 0
 text = ""
 
 [node name="RecipeIcon" type="TextureRect" parent="Margin/Column/Content/DetailPanel/DetailMargin/DetailColumn/RecipeVisuals/OutputButton"]
@@ -107,8 +107,8 @@ mouse_filter = 2
 
 [node name="Ingredients" type="GridContainer" parent="Margin/Column/Content/DetailPanel/DetailMargin/DetailColumn/RecipeVisuals"]
 layout_mode = 2
-size_flags_horizontal = 3
-size_flags_vertical = 3
+size_flags_horizontal = 0
+size_flags_vertical = 0
 columns = 2
 theme_override_constants/h_separation = 4
 theme_override_constants/v_separation = 4
