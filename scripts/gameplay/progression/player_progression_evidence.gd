@@ -55,6 +55,7 @@ static func registrar_impacto_combate(
 	var arma_id := str(arma.get("item_id", arma.get("id", ""))).strip_edges()
 	if arma_id.is_empty():
 		arma_id = "desarmado" if arma.is_empty() else str(arma.get("nombre", "arma")).strip_edges().to_lower().replace(" ", "_")
+	var nueva_arma := not armas.has(arma_id)
 	armas[arma_id] = true
 	combate["armas"] = armas
 	combate["impactos_efectivos"] = int(combate.get("impactos_efectivos", 0)) + 1
@@ -66,7 +67,7 @@ static func registrar_impacto_combate(
 		"ok": true,
 		"impactos_efectivos": int(combate["impactos_efectivos"]),
 		"danio_efectivo_total": int(combate["danio_efectivo_total"]),
-		"nueva_arma": armas.size() == 1 and int(combate["impactos_efectivos"]) == 1
+		"nueva_arma": nueva_arma
 	}
 
 
