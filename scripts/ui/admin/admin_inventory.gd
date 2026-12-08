@@ -2621,14 +2621,9 @@ func _dar_objeto() -> void:
 		_estado.text = "No hay espacio suficiente en el inventario."
 
 func _puede_controlar_tiempo() -> bool:
-	var datos_variant: Variant = GameState.obtener_configuracion_personaje_admin()
-	if not datos_variant is Dictionary:
-		return false
-	var datos := datos_variant as Dictionary
-	if str(datos.get("rol", "explorador")).to_lower() != "admin":
-		return false
-	var capacidades_variant: Variant = datos.get("capacidades", [])
-	return capacidades_variant is Array and "controlar_tiempo" in (capacidades_variant as Array)
+	# El panel de tiempo forma parte de las herramientas generales de Admin.
+	# La autorización de entrada ya se valida con GarliaAuth.es_admin().
+	return _es_admin()
 
 
 func _crear_panel_tiempo(contenedor: VBoxContainer) -> void:
