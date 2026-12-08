@@ -18,9 +18,11 @@ var _receta_seleccionada: Dictionary = {}
 var _tarjeta_receta_seleccionada: Button = null
 var _inventory: Node = null
 var _world_items: GarliaWorldItems = null
+var _estacion_filtro: String = ""
 
 
-func configurar(inventario: Node, world_items: GarliaWorldItems = null) -> void:
+func configurar(inventario: Node, world_items: GarliaWorldItems = null, estacion_filtro: String = "") -> void:
+	_estacion_filtro = estacion_filtro.strip_edges().to_lower()
 	if is_instance_valid(_inventory) and _inventory != inventario and _inventory.has_signal("inventory_changed"):
 		var conexion_anterior := Callable(self, "_al_inventario_cambiado")
 		if _inventory.is_connected("inventory_changed", conexion_anterior):
@@ -566,11 +568,13 @@ func _es_receta_exclusiva_estacion(receta: Dictionary) -> bool:
 	var propiedades_variant: Variant = receta.get("propiedades", {})
 	var propiedades: Dictionary = propiedades_variant if propiedades_variant is Dictionary else {}
 	var estacion := str(propiedades.get("estacion", "")).strip_edges().to_lower()
-	var edificio_id := str(propiedades.get("edificio_id", "")).strip_edges()
-	var actividad_clave := str(propiedades.get("actividad_clave", "")).strip_edges()
+	var edificio_id := str(propiedades.get("edificio_id", "")).strip_edges().to_lower()
+	var actividad_clave := str(propiedades.get("actividad_clave", "")).strip_edges().to_lower()
 	var categoria := str(receta.get("categoria", "")).strip_edges().to_lower()
-	# Los metadatos de estación son explícitos: no inferimos el edificio
-	# a partir del nombre de la receta ni inventamos equivalencias.
+	# Una estación explícita muestra sólo sus propias recetas. El menú
+	# general sigue ocultando recetas exclusivas de edificios.
+	if not _estacion_filtro.is_empty():
+		return estacion != _estacion_filtro and edificio_id != _estacion_filtro and actividad_clave != _estacion_filtro
 	return (
 		(not estacion.is_empty() and estacion != "mano")
 		or not edificio_id.is_empty()
