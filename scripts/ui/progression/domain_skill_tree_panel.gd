@@ -47,12 +47,6 @@ func _construir_interfaz() -> void:
 	raiz.add_theme_constant_override("separation", 6)
 	add_child(raiz)
 
-	var encabezado := Label.new()
-	encabezado.text = "HABILIDADES"
-	encabezado.add_theme_font_size_override("font_size", 14)
-	encabezado.add_theme_color_override("font_color", Color(0.9, 0.79, 0.58, 1))
-	raiz.add_child(encabezado)
-
 	_botones_dominios = HBoxContainer.new()
 	_botones_dominios.add_theme_constant_override("separation", 4)
 	_botones_dominios.size_flags_horizontal = Control.SIZE_EXPAND_FILL
