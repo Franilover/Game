@@ -658,13 +658,13 @@ func _al_terreno_descubierto(tile: Vector2i, descubrimiento: Dictionary) -> void
 	var bioma: Variant = descubrimiento.get("bioma", {})
 	var ecosistema: Variant = descubrimiento.get("ecosistema", {})
 	var habitats: Variant = descubrimiento.get("habitats", [])
-	var criaturas: Variant = descubrimiento.get("criaturas", [])
 	if bioma is Dictionary and ecosistema is Dictionary:
 		_game_state_ref.registrar_descubrimiento_mundo(
 			bioma as Dictionary,
 			ecosistema as Dictionary,
 			habitats as Array if habitats is Array else [],
-			criaturas as Array if criaturas is Array else []
+			[],
+			tile
 		)
 
 
