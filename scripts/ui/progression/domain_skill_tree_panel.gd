@@ -229,9 +229,10 @@ func _mostrar_nodo(nodo_id: String) -> void:
 	if faltantes.is_empty():
 		_requisitos.text = "Requisitos cumplidos."
 	else:
-		_requisitos.text = "Requisitos pendientes:\n" + "\n".join(faltantes.map(func(valor: Variant) -> String:
-			return "• " + str(valor)
-		))
+		var lineas_faltantes := PackedStringArray()
+		for valor in faltantes:
+			lineas_faltantes.append("• " + str(valor))
+		_requisitos.text = "Requisitos pendientes:\\n" + "\\n".join(lineas_faltantes)
 	var efecto_descripcion := str(nodo.get("efecto_descripcion", "")).strip_edges()
 	if efecto_descripcion.is_empty():
 		var tipo_efecto := str(nodo.get("efecto_tipo", "")).strip_edges()
