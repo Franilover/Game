@@ -364,10 +364,13 @@ func _actualizar_martillo() -> void:
 func _registrar_pasada() -> void:
 	var distancia := _longitud_arrastre
 	if distancia < 12.0:
-		_texto_estado.text = "Arrastra un poco el martillo sobre el hierro; un clic quieto no lo moldea."
+		_imagen_martillo.visible = false
+		_texto_estado.text = "Haz una pasada más larga sobre la franja dorada. Un clic no moldea el hierro."
 		return
 	var x_medio := _suma_x_arrastre / float(maxi(1, _muestras_arrastre))
-	var zona := clampi(int((x_medio / maxf(1.0, _zona_interaccion.size.x)) * 3.0), 0, 2)
+	var inicio_zonas := _zona_interaccion.size.x * 0.16
+	var ancho_trabajo := _zona_interaccion.size.x * 0.68
+	var zona := clampi(int(((x_medio - inicio_zonas) / maxf(1.0, ancho_trabajo)) * 3.0), 0, 2)
 	var ancho_zona := _zona_interaccion.size.x * 0.68 / 3.0
 	var proporcion := distancia / maxf(1.0, ancho_zona)
 	var fuerza := 0 if proporcion < 0.12 else (1 if proporcion < 0.25 else 2)
@@ -431,7 +434,7 @@ func _actualizar_temperatura() -> void:
 	if not is_instance_valid(_barra_temperatura):
 		return
 	_barra_temperatura.value = _temperatura
-	_texto_temperatura.text = "CALOR DEL METAL · %d%%" % roundi(_temperatura)
+	_texto_temperatura.text = "CALOR · %d%%  (trabaja antes de que se enfríe)" % roundi(_temperatura)
 
 
 func _finalizar() -> void:
