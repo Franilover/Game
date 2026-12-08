@@ -129,6 +129,8 @@ func _ready() -> void:
 		_world_items.catalogo_cargado.connect(_al_catalogo_cargado)
 	if not GameState.dinero_cambiado.is_connected(_al_cambiar_dinero):
 		GameState.dinero_cambiado.connect(_al_cambiar_dinero)
+	if _usa_existencias_edificio() and not GameState.existencias_edificio_cambiadas.is_connected(_al_existencias_edificio_cambiadas):
+		GameState.existencias_edificio_cambiadas.connect(_al_existencias_edificio_cambiadas)
 	call_deferred("_actualizar_catalogo")
 
 
@@ -610,6 +612,14 @@ func _al_cambiar_dinero(_cantidad: int) -> void:
 	_actualizar_balance()
 
 
+func _al_existencias_edificio_cambiadas(edificio_id: String) -> void:
+	if edificio_id != str(_tienda.get("ubicacion", "")).strip_edges().to_lower():
+		return
+	# La notificación puede llegar durante la reserva transaccional de una
+	# compra/venta. Diferir la reconstrucción evita leer el stock a medio cambio.
+	call_deferred("_actualizar_catalogo")
+
+
 func _actualizar_balance() -> void:
 	if is_instance_valid(_balance):
 		_balance.text = "¤ %d" % GameState.obtener_dinero()
@@ -632,6 +642,8 @@ func cerrar_tienda() -> void:
 		_world_items.catalogo_cargado.disconnect(_al_catalogo_cargado)
 	if GameState.dinero_cambiado.is_connected(_al_cambiar_dinero):
 		GameState.dinero_cambiado.disconnect(_al_cambiar_dinero)
+	if GameState.existencias_edificio_cambiadas.is_connected(_al_existencias_edificio_cambiadas):
+		GameState.existencias_edificio_cambiadas.disconnect(_al_existencias_edificio_cambiadas)
 	if is_instance_valid(_jugador):
 		_jugador.set_physics_process(_jugador_fisica_previa)
 		_jugador.set_process_input(_jugador_input_previo)
