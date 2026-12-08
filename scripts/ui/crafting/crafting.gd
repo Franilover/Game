@@ -17,6 +17,7 @@ var _layout_refresh_queued: bool = false
 @onready var _estado: Label = $Margin/Column/Status
 @onready var _detalle_nombre: Label = $Margin/Column/Content/DetailPanel/DetailMargin/DetailColumn/RecipeName
 @onready var _detalle_icono: TextureRect = $Margin/Column/Content/DetailPanel/DetailMargin/DetailColumn/RecipeVisuals/OutputButton/RecipeIcon
+@onready var _boton_resultado: Button = $Margin/Column/Content/DetailPanel/DetailMargin/DetailColumn/RecipeVisuals/OutputButton
 @onready var _detalle_ingredientes: GridContainer = $Margin/Column/Content/DetailPanel/DetailMargin/DetailColumn/RecipeVisuals/Ingredients
 @onready var _boton_craftear: Button = $Margin/Column/Content/DetailPanel/DetailMargin/DetailColumn/CraftButton
 @onready var _panel_detalle: PanelContainer = $Margin/Column/Content/DetailPanel
@@ -59,6 +60,7 @@ func _ready() -> void:
 	if not GameState.habilidades_actualizadas.is_connected(_al_habilidades_actualizadas):
 		GameState.habilidades_actualizadas.connect(_al_habilidades_actualizadas)
 	PIXEL_UI_THEME.apply(self, false)
+	PIXEL_UI_THEME.apply(_boton_resultado, false)
 	_aplicar_estilos_superficie_tema()
 	_boton_craftear.text = "Fabricar"
 	_boton_craftear.pressed.connect(_craftear_seleccionado)
@@ -416,6 +418,7 @@ func _actualizar_panel_detalle() -> void:
 		_detalle_nombre.text = ""
 		_detalle_icono.texture = null
 		_limpiar_detalle_materiales()
+		_rellenar_huecos_materiales()
 		_boton_craftear.disabled = true
 		return
 	_panel_detalle.visible = true
@@ -441,10 +444,7 @@ func _actualizar_panel_detalle() -> void:
 		for requisito_variant in requisitos.get("requisitos", []) as Array:
 			var requisito := requisito_variant as Dictionary
 			_agregar_fila_material(requisito, inventario_disponible)
-			if _detalle_ingredientes.get_child_count() > 4:
-				var primer_hueco := _detalle_ingredientes.get_child(0)
-				_detalle_ingredientes.remove_child(primer_hueco)
-				primer_hueco.queue_free()
+	_rellenar_huecos_materiales()
 	var ingredientes_ilustrados := _receta_ingredientes_tienen_sprites(_receta_seleccionada)
 	_boton_craftear.disabled = _inventory == null or not bool(requisitos.get("valida", false)) or not ingredientes_ilustrados or not _puede_craftear(_receta_seleccionada, inventario_disponible)
 
@@ -453,8 +453,10 @@ func _limpiar_detalle_materiales() -> void:
 	for hijo in _detalle_ingredientes.get_children():
 		_detalle_ingredientes.remove_child(hijo)
 		hijo.queue_free()
-	# Mantener cuatro casillas visibles incluso cuando la receta usa menos materiales.
-	for _i in range(4):
+
+
+func _rellenar_huecos_materiales() -> void:
+	while _detalle_ingredientes.get_child_count() < 4:
 		var hueco := Button.new()
 		hueco.custom_minimum_size = Vector2(48, 52)
 		hueco.size_flags_horizontal = Control.SIZE_EXPAND_FILL
