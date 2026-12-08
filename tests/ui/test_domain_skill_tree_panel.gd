@@ -1,6 +1,7 @@
 extends Node
 
 const PANEL_SCRIPT = preload("res://scripts/ui/progression/domain_skill_tree_panel.gd")
+const INVENTORY_SCENE = preload("res://scenes/ui/inventory/inventory.tscn")
 
 var _failed := false
 
@@ -74,6 +75,19 @@ func _run() -> void:
 	_expect(aprender.disabled and aprender.text == "APRENDER EN LA FUENTE", "Una habilidad con instructor no debe poder aprenderse desde cualquier lugar.")
 	panel.call("configurar_catalogo", [{"id": "reservada", "dominio_id": "exploracion", "nombre": "Reservada", "visible": false}])
 	_expect(bool(panel.get("_mensaje").visible), "Un catálogo sin nodos visibles debe explicar por qué no hay ramas.")
+	var inventory := INVENTORY_SCENE.instantiate() as Control
+	add_child(inventory)
+	await get_tree().process_frame
+	var tabs := inventory.get_node("Window/Margin/Column/Tabs") as TabContainer
+	var habilidades_tab := inventory.get_node("Window/Margin/Column/Tabs/Habilidades") as Control
+	var notas_tab := inventory.get_node("Window/Margin/Column/Tabs/Notas") as Control
+	var boton_habilidades := inventory.get_node("Window/Margin/Column/TabButtons/Habilidades") as Button
+	var boton_notas := inventory.get_node("Window/Margin/Column/TabButtons/Notas") as Button
+	boton_habilidades.pressed.emit()
+	_expect(tabs.current_tab == tabs.get_tab_idx_from_control(habilidades_tab), "La pestaña Habilidades debe abrir su panel y no otra sección.")
+	boton_notas.pressed.emit()
+	_expect(tabs.current_tab == tabs.get_tab_idx_from_control(notas_tab), "La pestaña Notas debe conservar su destino tras añadir Habilidades.")
+	inventory.queue_free()
 	panel.queue_free()
 	if _failed:
 		get_tree().quit(1)
