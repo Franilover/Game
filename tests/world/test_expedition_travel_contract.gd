@@ -208,6 +208,19 @@ func _run() -> void:
 		_fail("El resumen de retorno perdió el objetivo de la expedición.")
 		return
 
+	# El Centro de Expediciones debe mostrar el estado pausado y el objetivo guardado.
+	var interfaz_resumen := BUILDING_SERVICE_UI_SCRIPT.new() as CanvasLayer
+	add_child(interfaz_resumen)
+	interfaz_resumen.call("configurar", "centro_expediciones", null, null)
+	for _frame in range(3):
+		await get_tree().process_frame
+	var etiqueta_resumen: Node = interfaz_resumen.find_child("ExpeditionSummaryState", true, false)
+	if etiqueta_resumen == null or not (etiqueta_resumen as Label).text.contains("En pausa") or not (etiqueta_resumen as Label).text.contains("reconocer_ruta"):
+		_fail("El Centro de Expediciones no muestra el resumen del viaje pausado.")
+		return
+	interfaz_resumen.queue_free()
+	await get_tree().process_frame
+
 	# Volver a entrar continúa el mismo viaje: objetivo e hitos no se reinician.
 	if not await manager.iniciar_expedicion("primera_expedicion"):
 		_fail("No se pudo reanudar la expedición pausada.")
