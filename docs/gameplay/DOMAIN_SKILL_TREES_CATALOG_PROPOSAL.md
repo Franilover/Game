@@ -1,7 +1,7 @@
 # Propuesta de catálogo — habilidades por dominios
 
-**Estado:** los cinco dominios están aceptados como estructura de prueba; los nodos y sus efectos siguen en evaluación.  
-**Autoridad:** no es canon; no crear filas ni migraciones en Supabase hasta aprobación explícita.  
+**Estado:** cinco ramas y diez habilidades iniciales publicadas en el catálogo de prueba. Sus requisitos ya se evalúan; los efectos jugables siguen en integración.  
+**Autoridad:** el catálogo de habilidades vive en Supabase; el runtime no crea definiciones locales.  
 **Objetivo:** convertir acciones ya realizadas por el jugador en conocimiento y capacidades concretas, sin XP global ni niveles arbitrarios.
 
 ## Reglas que gobiernan el catálogo
@@ -55,7 +55,7 @@ Garlia no copiará sus listas ni sus tiradas. Se adapta el principio: las ramas 
 - **Combate y defensa:** las técnicas deben respetar licencias y entrenamiento del reino. Aprender una técnica no concede permiso legal para usar un arma.
 - **Influencia:** Persuasión, negociación, lectura social y comercio deben abrir opciones distintas. No deben convertirse en un multiplicador plano de precios o en control de voluntades.
 
-## Nodos candidatos
+## Habilidades iniciales publicadas
 
 ### Exploración y cartografía
 
@@ -91,9 +91,9 @@ No se debe publicar un nodo de receta sin una receta real con `propiedades.requi
 
 **Límite de balance:** no se proponen daño adicional, velocidad de ataque, críticos, reducción de daño ni regeneración. Primero se deben definir técnicas visibles y medibles que no contradigan el combate ni el sistema de licencias.
 
-### Influencia — reservado
+### Influencia
 
-No se proponen nodos publicables todavía. La economía de NPC, salarios y transferencias no son evidencia de aprendizaje del jugador. Antes de diseñar esta rama debe existir un registro específico de acciones del jugador (negociaciones completadas, contratos aceptados/cumplidos, comercio gestionado), separado de las rutinas autónomas de aldeanos.
+Se publican dos nodos iniciales —Lectura social y Negociación— para que la rama ya exista en la interfaz. Permanecen bloqueados porque aún no hay una fuente de evidencia exclusiva del jugador. La economía de NPC, salarios y transferencias nunca se cuentan como progreso del jugador.
 
 ## Reglas de aprendizaje y presentación
 
@@ -139,4 +139,4 @@ No se proponen nodos publicables todavía. La economía de NPC, salarios y trans
 - Los efectos jugables, especialmente los que requieren nuevas mecánicas.
 - Qué rama se publica primero.
 
-La pestaña Habilidades muestra temporalmente «Pestaña en proceso :P». El catálogo y sus sistemas internos se conservan, pero no se presentan ramas vacías ni nodos ficticios. No se añadirán datos canónicos locales ni se publicarán nodos en Supabase hasta cerrar y aprobar sus definiciones.
+La pestaña muestra las cinco ramas y diez habilidades del catálogo Supabase. Las habilidades sin efecto implementado aparecen como «En integración» y no pueden aprenderse todavía; no se simula un desbloqueo. El mensaje «Pestaña en proceso :P» queda únicamente como respaldo si el catálogo no llega.
