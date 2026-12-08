@@ -2991,12 +2991,19 @@ func abrir_tienda_admin(
 	if get_tree().get_first_node_in_group("npc_market_modal") != null:
 		return
 	var vendedor: Creature = null
+	var vendedor_id := "saira"
+	for personaje in WorldData.obtener_personajes_game():
+		if str(personaje.get("nombre", "")).strip_edges().to_lower() == "saira":
+			vendedor_id = str(personaje.get("id", "saira")).strip_edges().to_lower()
+			break
 	for candidato in get_tree().get_nodes_in_group("torres_game_npc"):
 		if not candidato is Creature or not is_instance_valid(candidato):
 			continue
 		var npc := candidato as Creature
 		if npc.get_nombre_visual().strip_edges().to_lower() == "saira":
 			vendedor = npc
+			if not npc.get_personaje_game_id().strip_edges().is_empty():
+				vendedor_id = npc.get_personaje_game_id().strip_edges().to_lower()
 			break
 	var capa := CanvasLayer.new()
 	capa.name = "MercadoAdminCasaComercio"
@@ -3006,7 +3013,7 @@ func abrir_tienda_admin(
 	tienda_mercado.configurar(vendedor, inventario_ui.inventory_controller, world_items_admin, {
 		"nombre": "Casa de Comercio",
 		"vendedor": "Saira",
-		"vendedor_id": "saira",
+		"vendedor_id": vendedor_id,
 		"ubicacion": "casa_comercio",
 		"intermediaria_nombre": "Saira"
 	})
