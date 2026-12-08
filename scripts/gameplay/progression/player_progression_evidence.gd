@@ -26,7 +26,50 @@ static func registrar_fabricacion(
 	productos[item_id] = true
 	if not categoria.is_empty():
 		categorias[categoria] = true
-	of icios_placeholder
+	oficios["recetas"] = recetas
+	oficios["productos"] = productos
+	oficios["categorias"] = categorias
+	oficios["fabricaciones_exitosas"] = int(oficios.get("fabricaciones_exitosas", 0)) + 1
+	oficios["ultima_receta_id"] = receta_id
+	oficios["ultimo_producto_id"] = item_id
+	raiz["oficios"] = oficios
+	flags["progresion_evidencias_v1"] = raiz
+	return {
+		"ok": true,
+		"fabricaciones_exitosas": int(oficios["fabricaciones_exitosas"]),
+		"nueva_receta": nueva_receta,
+		"nuevo_producto": nuevo_producto
+	}
+
+
+static func registrar_impacto_combate(
+	flags: Dictionary,
+	arma: Dictionary,
+	danio_efectivo: int
+) -> Dictionary:
+	if danio_efectivo <= 0:
+		return {"ok": false, "motivo": "sin_danio_efectivo"}
+	var raiz := _diccionario(flags.get("progresion_evidencias_v1", {}))
+	var combate := _diccionario(raiz.get("combate", {}))
+	var armas := _diccionario(combate.get("armas", {}))
+	var arma_id := str(arma.get("item_id", arma.get("id", ""))).strip_edges()
+	if arma_id.is_empty():
+		arma_id = "desarmado" if arma.is_empty() else str(arma.get("nombre", "arma")).strip_edges().to_lower().replace(" ", "_")
+	armas[arma_id] = true
+	combate["armas"] = armas
+	combate["impactos_efectivos"] = int(combate.get("impactos_efectivos", 0)) + 1
+	combate["danio_efectivo_total"] = int(combate.get("danio_efectivo_total", 0)) + danio_efectivo
+	combate["ultima_arma_id"] = arma_id
+	raiz["combate"] = combate
+	flags["progresion_evidencias_v1"] = raiz
+	return {
+		"ok": true,
+		"impactos_efectivos": int(combate["impactos_efectivos"]),
+		"danio_efectivo_total": int(combate["danio_efectivo_total"]),
+		"nueva_arma": armas.size() == 1 and int(combate["impactos_efectivos"]) == 1
+	}
+
+
 static func construir_resumen(
 	descubrimientos: Dictionary,
 	estado_expedicion: Dictionary = {},
