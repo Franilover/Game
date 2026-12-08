@@ -35,6 +35,14 @@ var _estacion_filtro: String = ""
 
 func configurar(inventario: Node, world_items: GarliaWorldItems = null, estacion_filtro: String = "") -> void:
 	_estacion_filtro = estacion_filtro.strip_edges().to_lower()
+	var modo_yunque := _estacion_filtro == "forja"
+	_anvil_drop_slot.visible = modo_yunque
+	$Margin/Column/Content/DetailPanel/DetailMargin/DetailColumn/AnvilRecipesScroll.visible = modo_yunque
+	_detalle_visuales.visible = not modo_yunque
+	_boton_craftear.visible = not modo_yunque
+	if modo_yunque:
+		_mineral_yunque.clear()
+		_anvil_drop_slot.call("establecer_mineral", {})
 	if is_instance_valid(_inventory) and _inventory != inventario and _inventory.has_signal("inventory_changed"):
 		var conexion_anterior := Callable(self, "_al_inventario_cambiado")
 		if _inventory.is_connected("inventory_changed", conexion_anterior):
@@ -582,6 +590,8 @@ func _actualizar_panel_detalle() -> void:
 		# La columna derecha permanece reservada desde que se abre la pestaña.
 		# Seleccionar una receta sólo rellena este panel; nunca altera el layout.
 		_panel_detalle.visible = true
+		_detalle_visuales.visible = _estacion_filtro != "forja"
+		_boton_craftear.visible = _estacion_filtro != "forja"
 		_detalle_nombre.text = ""
 		_detalle_icono.texture = null
 		_limpiar_detalle_materiales()
@@ -589,6 +599,8 @@ func _actualizar_panel_detalle() -> void:
 		_boton_craftear.disabled = true
 		return
 	_panel_detalle.visible = true
+	_detalle_visuales.visible = true
+	_boton_craftear.visible = true
 
 	_detalle_nombre.text = ""
 	var resultado_variant: Variant = _receta_seleccionada.get("resultado", {})
