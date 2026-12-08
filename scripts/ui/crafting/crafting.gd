@@ -224,11 +224,10 @@ func _renderizar_recetas() -> void:
 
 func _crear_tarjeta_receta(receta: Dictionary, rejilla: GridContainer) -> void:
 	var panel := Button.new()
-	# Mantener las tarjetas cuadradas como los slots del inventario.
-	# GridContainer organiza las columnas; cada tarjeta conserva su tamaño.
+	var modo_lista := _estacion_filtro == "forja"
 	var lado_tarjeta := 76.0 if DisplayServer.is_touchscreen_available() or get_viewport().get_visible_rect().size.x < 760.0 else 64.0
-	panel.custom_minimum_size = Vector2.ONE * lado_tarjeta
-	panel.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	panel.custom_minimum_size = Vector2(0.0, 58.0) if modo_lista else Vector2.ONE * lado_tarjeta
+	panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL if modo_lista else Control.SIZE_SHRINK_BEGIN
 	panel.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 	panel.name = "CraftingRecipeButton"
 	panel.tooltip_text = ""
@@ -252,6 +251,43 @@ func _crear_tarjeta_receta(receta: Dictionary, rejilla: GridContainer) -> void:
 	if datos_icono.is_empty():
 		datos_icono = {"nombre": nombre_resultado}
 	var textura_resultado := ITEM_ICON_RESOLVER.obtener_icono(datos_icono)
+
+	if modo_lista:
+		var fila := HBoxContainer.new()
+		fila.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		fila.add_theme_constant_override("separation", 8)
+		fila.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		panel.add_child(fila)
+		if textura_resultado != null:
+			var icono := TextureRect.new()
+			icono.custom_minimum_size = Vector2(44, 44)
+			icono.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+			icono.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+			icono.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+			icono.texture = textura_resultado
+			icono.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			fila.add_child(icono)
+		var textos := VBoxContainer.new()
+		textos.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		textos.alignment = BoxContainer.ALIGNMENT_CENTER
+		textos.add_theme_constant_override("separation", 1)
+		textos.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		fila.add_child(textos)
+		var titulo := Label.new()
+		titulo.text = nombre_resultado
+		titulo.add_theme_font_size_override("font_size", 11)
+		titulo.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		titulo.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		textos.add_child(titulo)
+		var resumen := Label.new()
+		resumen.text = _resumen_materiales_receta(receta)
+		resumen.add_theme_font_size_override("font_size", 9)
+		resumen.add_theme_color_override("font_color", Color("#D8C7A5"))
+		resumen.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		resumen.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		textos.add_child(resumen)
+		return
+
 	if textura_resultado != null:
 		var icono := TextureRect.new()
 		icono.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -268,6 +304,22 @@ func _crear_tarjeta_receta(receta: Dictionary, rejilla: GridContainer) -> void:
 		icono.texture = textura_resultado
 		panel.add_child(icono)
 
+
+func _resumen_materiales_receta(receta: Dictionary) -> String:
+	var requisitos := _obtener_requisitos_agregados(receta)
+	if not bool(requisitos.get("valida", false)):
+		return "Materiales no disponibles"
+	var items: Array[Dictionary] = []
+	if _inventory != null:
+		items = _inventory.obtener_objetos()
+	var partes: Array[String] = []
+	for requisito_variant in requisitos.get("requisitos", []) as Array:
+		var requisito := requisito_variant as Dictionary
+		var item_id := str(requisito.get("item_id", ""))
+		var cantidad := int(requisito.get("cantidad", 0))
+		var disponible := _obtener_cantidad_item(items, item_id)
+		partes.append("%s %d/%d" % [_nombre_item(item_id), disponible, cantidad])
+	return "   ·   ".join(partes)
 
 
 func _programar_ajuste_columnas_recetas() -> void:
@@ -294,13 +346,14 @@ func _ajustar_columnas_recetas() -> void:
 	var tactil := DisplayServer.is_touchscreen_available() or get_viewport().get_visible_rect().size.x < 760.0
 	var lado_tarjeta := 76.0 if tactil else 64.0
 	var separacion := 6.0 if tactil else 4.0
-	var columnas := clampi(floori((ancho + separacion) / (lado_tarjeta + separacion)), 2 if tactil and ancho >= 170.0 else 1, 6)
+	var columnas := 1 if _estacion_filtro == "forja" else clampi(floori((ancho + separacion) / (lado_tarjeta + separacion)), 2 if tactil and ancho >= 170.0 else 1, 6)
 	for rejilla_variant in _lista.find_children("RecipeGrid", "GridContainer", true, false):
 		var rejilla := rejilla_variant as GridContainer
 		rejilla.columns = columnas
 		for tarjeta_variant in rejilla.get_children():
 			if tarjeta_variant is Button:
-				(tarjeta_variant as Button).custom_minimum_size = Vector2.ONE * lado_tarjeta
+				var tarjeta := tarjeta_variant as Button
+				tarjeta.custom_minimum_size = Vector2(ancho, 58.0) if _estacion_filtro == "forja" else Vector2.ONE * lado_tarjeta
 
 
 func _seleccionar_receta(receta: Dictionary, tarjeta: Button) -> void:
@@ -343,7 +396,7 @@ func _actualizar_panel_detalle() -> void:
 		datos_icono = {"nombre": nombre_resultado}
 	_detalle_icono.texture = ITEM_ICON_RESOLVER.obtener_icono(datos_icono)
 
-	var partes: Array[String] = []
+	var partes: Array[String] = ["MATERIALES"]
 	var requisitos := _obtener_requisitos_agregados(_receta_seleccionada)
 	var inventario_disponible: Array[Dictionary] = []
 	if _inventory != null:
@@ -355,13 +408,14 @@ func _actualizar_panel_detalle() -> void:
 			var item_id := str(requisito.get("item_id", ""))
 			var cantidad := int(requisito.get("cantidad", 0))
 			var disponible := _obtener_cantidad_item(inventario_disponible, item_id)
-			var objeto_ingrediente := _buscar_item_catalogo(item_id)
-			var tiene_sprite := not objeto_ingrediente.is_empty() and ITEM_ICON_RESOLVER.tiene_icono(objeto_ingrediente)
-			var color := "#8fbd78" if disponible >= cantidad and tiene_sprite else "#c87964"
-			var texto_ingrediente := _nombre_item(item_id) + "  " + str(disponible) + "/" + str(cantidad)
-			partes.append("[color=" + color + "]" + texto_ingrediente + "[/color]")
+			var estado_material := "Listo" if disponible >= cantidad else "Faltan %d" % (cantidad - disponible)
+			partes.append("%d × %s   %d/%d   %s" % [cantidad, _nombre_item(item_id), disponible, cantidad, estado_material])
 	else:
-		partes.append("Receta sin materiales válidos.")
+		partes.append("No hay materiales definidos para esta receta.")
+	var cantidad_resultado := maxi(1, int(resultado.get("cantidad", 1)))
+	partes.append("")
+	partes.append("PRODUCE")
+	partes.append("%s × %d" % [nombre_resultado, cantidad_resultado])
 	_detalle_ingredientes.text = "\n".join(partes)
 	var ingredientes_ilustrados := _receta_ingredientes_tienen_sprites(_receta_seleccionada)
 	_boton_craftear.disabled = _inventory == null or not bool(requisitos.get("valida", false)) or not ingredientes_ilustrados or not _puede_craftear(_receta_seleccionada, inventario_disponible)
