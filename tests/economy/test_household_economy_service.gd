@@ -78,6 +78,37 @@ func _ready() -> void:
 	if int(cuenta.get("inventario", {}).get("pan", -1)) != 1 or int(balance.get("consumo", -1)) != 1:
 		errores.append("Reintentar el consumo no debe volver a descontar inventario")
 
+
+	var ingreso_sin_cuenta := Households.acreditar_ingreso(
+		flags, "sin_cuenta", 15, "salario", "Torres", "1:primavera:1", "turno:sin_cuenta:1"
+	)
+	if bool(ingreso_sin_cuenta.get("ok", false)) or str(ingreso_sin_cuenta.get("error", "")) != "cuenta_no_configurada":
+		errores.append("Un ingreso no debe crear una cuenta doméstica")
+
+	var ingreso_invalido := Households.acreditar_ingreso(
+		flags, "ivo", 0, "salario", "Torres", "1:primavera:1", "turno:ivo:0"
+	)
+	if bool(ingreso_invalido.get("ok", false)) or str(ingreso_invalido.get("error", "")) != "importe_invalido":
+		errores.append("Un ingreso sin importe positivo debe rechazarse")
+
+	var ingreso := Households.acreditar_ingreso(
+		flags, "ivo", 25, "salario", "Torres", "1:primavera:1", "turno:ivo:1"
+	)
+	if not bool(ingreso.get("ok", false)) or bool(ingreso.get("duplicado", true)):
+		errores.append("Debe acreditar un ingreso explícito a una cuenta existente")
+	cuenta = Households.obtener_cuenta(flags, "ivo")
+	if int(cuenta.get("saldo", -1)) != 35:
+		errores.append("El ingreso debe aumentar el saldo exactamente en 25")
+
+	var ingreso_duplicado := Households.acreditar_ingreso(
+		flags, "ivo", 25, "salario", "Torres", "1:primavera:1", "turno:ivo:1"
+	)
+	if not bool(ingreso_duplicado.get("ok", false)) or not bool(ingreso_duplicado.get("duplicado", false)):
+		errores.append("Reintentar una nómina no debe duplicar el pago")
+	cuenta = Households.obtener_cuenta(flags, "ivo")
+	if int(cuenta.get("saldo", -1)) != 35:
+		errores.append("Una nómina repetida no debe volver a acreditar dinero")
+
 	var otro_hogar := Households.configurar_cuenta(flags, "mara", 7)
 	if not bool(otro_hogar.get("ok", false)) or int(Households.obtener_cuenta(flags, "mara").get("saldo", -1)) != 7:
 		errores.append("Cada hogar debe mantener su propio saldo")
