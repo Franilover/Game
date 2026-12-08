@@ -459,9 +459,17 @@ func _actualizar_panel_economia_admin() -> void:
 				var cuenta_variant: Variant = (pagadores as Dictionary)[clave_variant]
 				if not cuenta_variant is Dictionary:
 					continue
-				var saldo_pagador := int((cuenta_variant as Dictionary).get("saldo", 0))
+				var cuenta_pagador: Dictionary = cuenta_variant
+				var saldo_pagador := maxi(0, int(cuenta_pagador.get("saldo", 0)))
+				var deuda_nomina := maxi(0, int(cuenta_pagador.get("deuda_nomina", 0)))
+				# Compatibilidad visual con partidas anteriores: los saldos negativos
+				# heredados se muestran como deuda, nunca como efectivo.
+				deuda_nomina += maxi(0, -int(cuenta_pagador.get("saldo", 0)))
 				var fila_pagador := Label.new()
-				fila_pagador.text = "%s  ·  %s monedas" % [str(clave_variant), _formatear_monedas(saldo_pagador)]
+				fila_pagador.text = "%s  ·  Caja: %s  ·  Deuda salarial: %s" % [
+					str(clave_variant), _formatear_monedas(saldo_pagador),
+					_formatear_monedas(deuda_nomina)
+				]
 				contenido.add_child(fila_pagador)
 
 
