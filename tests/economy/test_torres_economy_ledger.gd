@@ -28,6 +28,34 @@ func _ready() -> void:
 	if int(torres.get("consumo", -1)) != 18 or int(froslia.get("consumo", -1)) != 9:
 		errores.append("Los balances de regiones deben permanecer aislados")
 
+	var receta := {
+		"ingredientes": [
+			{"item_id": "harina", "cantidad": 2},
+			{"item_id": "leña", "cantidad": 1}
+		],
+		"resultado": {"item_id": "pan", "cantidad": 4}
+	}
+	var produccion := Ledger.registrar_produccion_receta(
+		flags, "Torres", "1:primavera:2", "panaderia:elian:turno:2", receta
+	)
+	if not bool(produccion.get("ok", false)):
+		errores.append("La receta ejecutada debe registrar insumos y resultado")
+	var harina := Ledger.obtener_balance(flags, "Torres", "1:primavera:2", "harina")
+	var lena := Ledger.obtener_balance(flags, "Torres", "1:primavera:2", "leña")
+	var pan_producido := Ledger.obtener_balance(flags, "Torres", "1:primavera:2", "pan")
+	if int(harina.get("consumo", -1)) != 2 or int(lena.get("consumo", -1)) != 1:
+		errores.append("La producción debe descontar los insumos del balance regional")
+	if int(pan_producido.get("produccion", -1)) != 4:
+		errores.append("La producción debe sumar el resultado de la receta")
+	var receta_duplicada := Ledger.registrar_produccion_receta(
+		flags, "Torres", "1:primavera:2", "panaderia:elian:turno:2", receta
+	)
+	if not bool(receta_duplicada.get("ok", false)):
+		errores.append("Repetir el evento de receta debe ser idempotente")
+	pan_producido = Ledger.obtener_balance(flags, "Torres", "1:primavera:2", "pan")
+	if int(pan_producido.get("produccion", -1)) != 4:
+		errores.append("La receta duplicada no debe volver a sumar producción")
+
 	var serializado := JSON.stringify(flags)
 	var restaurado_variant: Variant = JSON.parse_string(serializado)
 	if not restaurado_variant is Dictionary:
