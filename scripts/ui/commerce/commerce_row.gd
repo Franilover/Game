@@ -30,6 +30,7 @@ func configurar(
 func _construir(modo: String, cantidad_contexto: int, accion_habilitada: bool, descripcion_contexto: String) -> void:
 	size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	set_meta("ui_background_role", "button")
+	custom_minimum_size.y = 52.0
 	var fondo := PIXEL_UI_THEME.button_surface_style()
 	if fondo != null:
 		add_theme_stylebox_override("panel", fondo)
@@ -72,7 +73,7 @@ func _construir(modo: String, cantidad_contexto: int, accion_habilitada: bool, d
 
 	var cantidad := Label.new()
 	if modo == "comprar":
-		cantidad.text = "Disponibles: ×%d" % cantidad_contexto if cantidad_contexto >= 0 else ""
+		cantidad.text = "Stock: ×%d" % cantidad_contexto if cantidad_contexto >= 0 else ""
 	else:
 		cantidad.text = "En inventario: ×%d" % maxi(1, int(_item.get("cantidad", 1)))
 	cantidad.add_theme_color_override("font_color", Color("#BBA98A"))
@@ -90,7 +91,7 @@ func _construir(modo: String, cantidad_contexto: int, accion_habilitada: bool, d
 
 	_boton_accion = Button.new()
 	_boton_accion.name = "CommerceActionButton"
-	_boton_accion.text = "%s · %d ¤" % ["Comprar" if modo == "comprar" else "Vender", _precio]
+	_boton_accion.text = "%s ×1 · %d ¤" % ["Comprar" if modo == "comprar" else "Vender", _precio]
 	_boton_accion.custom_minimum_size = Vector2(126 if not compacto else 0, 38)
 	_boton_accion.size_flags_horizontal = Control.SIZE_EXPAND_FILL if compacto else Control.SIZE_SHRINK_END
 	_boton_accion.disabled = not accion_habilitada
