@@ -35,6 +35,28 @@ func _ready() -> void:
 
 func _run() -> void:
 	var errores: Array[String] = []
+	if AnvilForgingMinigame.calcular_calidad(8, 60.0) != "excelente":
+		errores.append("La forja no reconoció un trabajo excelente.")
+	if AnvilForgingMinigame.calcular_calidad(5, 60.0) != "buena":
+		errores.append("La forja no reconoció un trabajo de buena calidad.")
+	if AnvilForgingMinigame.calcular_calidad(3, 60.0) != "defectuosa":
+		errores.append("La forja no reconoció una pieza defectuosa.")
+	if AnvilForgingMinigame.calcular_calidad(2, 60.0) != "fallida":
+		errores.append("La forja entregó una pieza con precisión insuficiente.")
+	var runtime_forja := InventoryRuntime.new()
+	runtime_forja.establecer_items([
+		{"id": "hierro", "item_id": "hierro", "nombre": "Lingote de Hierro", "cantidad": 3, "max_stack": 10},
+		{"id": "hierro", "item_id": "hierro", "nombre": "Lingote de Hierro", "cantidad": 1, "max_stack": 1, "es_ejemplar": true}
+	])
+	if not runtime_forja.consumir_ingredientes([{"item_id": "hierro", "cantidad": 2}]):
+		errores.append("La penalización de forja no consumió los materiales de forma válida.")
+	if int(runtime_forja.obtener_item(0).get("cantidad", 0)) != 1 or not bool(runtime_forja.obtener_item(1).get("es_ejemplar", false)):
+		errores.append("La penalización de forja alteró cantidades o ejemplares únicos.")
+	var inventario_antes_consumo_invalido := runtime_forja.state.items.duplicate(true)
+	if runtime_forja.consumir_ingredientes([{"item_id": "hierro", "cantidad": 5}]):
+		errores.append("La penalización aceptó una receta con materiales insuficientes.")
+	if runtime_forja.state.items != inventario_antes_consumo_invalido:
+		errores.append("Un consumo fallido modificó parcialmente el inventario.")
 	var ui := CraftingScene.instantiate() as CraftingUI
 	var inventario := InventarioPrueba.new()
 	add_child(ui)
@@ -43,6 +65,18 @@ func _run() -> void:
 
 	ui.configurar(inventario, null)
 	var receta_forja := {"propiedades": {"estacion": "forja", "edificio_id": "forja"}}
+	ui._estacion_filtro = "forja"
+	if not ui._requiere_minijuego_yunque({
+		"nombre": "Forjar punta de hacha",
+		"resultado": {"nombre": "Punta de Hacha de Hierro"}
+	}):
+		errores.append("La punta de hacha no activó el minijuego del yunque.")
+	if ui._requiere_minijuego_yunque({
+		"nombre": "Montar hacha de hierro",
+		"resultado": {"nombre": "Hacha de Hierro"}
+	}):
+		errores.append("El minijuego del yunque se aplicó a una receta de montaje.")
+	ui._estacion_filtro = ""
 	var receta_panaderia := {"propiedades": {"estacion": "panaderia", "edificio_id": "panaderia"}}
 	ui._estacion_filtro = "forja"
 	if ui._es_receta_exclusiva_estacion(receta_forja):
