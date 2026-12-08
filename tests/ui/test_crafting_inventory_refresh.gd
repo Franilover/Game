@@ -49,7 +49,23 @@ func _run() -> void:
 		errores.append("La estación Forja ocultó una receta asignada a la propia forja.")
 	if not ui._es_receta_exclusiva_estacion(receta_panaderia):
 		errores.append("La estación Forja mostró una receta asignada a la panadería.")
+	var espada_madera := {
+		"nombre": "Fabricar espada de madera",
+		"resultado": {"item_id": "2eac0eb8-c33a-47ed-a7b6-dd0342d55ee8", "nombre": "Espada de Madera"}
+	}
+	var espada_piedra := {
+		"nombre": "Fabricar espada de piedra",
+		"resultado": {"item_id": "2655370c-2cf7-410e-8a3f-945feb3214d2", "nombre": "Espada de Piedra"}
+	}
+	for estacion in ["forja", "horno"]:
+		ui._estacion_filtro = estacion
+		if not ui._es_espada_excluida_de_estacion(espada_madera):
+			errores.append("La estación %s permitió Espada de Madera." % estacion)
+		if not ui._es_espada_excluida_de_estacion(espada_piedra):
+			errores.append("La estación %s permitió Espada de Piedra." % estacion)
 	ui._estacion_filtro = ""
+	if ui._es_espada_excluida_de_estacion(espada_madera) or ui._es_espada_excluida_de_estacion(espada_piedra):
+		errores.append("El filtro de espadas afectó al crafteo general.")
 	if not ui._es_receta_exclusiva_estacion(receta_forja):
 		errores.append("El crafteo general mostró una receta exclusiva de la forja.")
 	if ui._panel_detalle.visible:
