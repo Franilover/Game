@@ -45,6 +45,8 @@ func configurar(inventario: Node, world_items: GarliaWorldItems = null) -> void:
 
 func _ready() -> void:
 	set_process_mode(Node.PROCESS_MODE_ALWAYS)
+	if not GameState.habilidades_actualizadas.is_connected(_al_habilidades_actualizadas):
+		GameState.habilidades_actualizadas.connect(_al_habilidades_actualizadas)
 	PIXEL_UI_THEME.apply(self, false)
 	_aplicar_estilos_superficie_tema()
 	_boton_craftear.text = "Fabricar"
@@ -95,6 +97,11 @@ func _al_catalogo_cargado(_items: Array) -> void:
 func _al_inventario_cambiado() -> void:
 	if not _receta_seleccionada.is_empty():
 		_actualizar_panel_detalle()
+
+
+func _al_habilidades_actualizadas() -> void:
+	# El catálogo es compartido; re-renderizar sólo al cambiar el progreso.
+	_renderizar_recetas()
 
 
 func _renderizar_recetas() -> void:
@@ -497,6 +504,10 @@ func _craftear(receta: Dictionary) -> void:
 
 	if inventario == null:
 		_estado.text = "No se encontró el inventario."
+		return
+
+	if not _receta_habilitada_por_habilidad(receta):
+		_estado.text = "Necesitas aprender la técnica correspondiente antes de fabricar esto."
 		return
 
 	var items: Array[Dictionary] = inventario.obtener_objetos()
