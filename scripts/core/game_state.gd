@@ -23,6 +23,7 @@ const BUILDING_STOCK_TRANSFER = preload("res://scripts/core/building_stock_trans
 const BUILDING_IMPORT = preload("res://scripts/core/building_import_service.gd")
 const PLAYER_PROGRESSION_EVIDENCE = preload("res://scripts/gameplay/progression/player_progression_evidence.gd")
 const DOMAIN_SKILL_TREE_STATE = preload("res://scripts/gameplay/progression/domain_skill_tree_state.gd")
+const DOMAIN_SKILL_TREE_EFFECTS = preload("res://scripts/gameplay/progression/domain_skill_tree_effect_service.gd")
 const MAIN_SCENE_PATH: String = "res://scenes/world/main.tscn"
 
 var player_state := PlayerState.new()
@@ -2404,16 +2405,40 @@ func aprender_habilidad(
 		catalogo = obtener_catalogo_habilidades_dominios()
 	if catalogo.is_empty():
 		return {"ok": false, "motivo": "catalogo_no_disponible"}
+	var nodo: Dictionary = {}
+	for nodo_variant in catalogo:
+		if nodo_variant is Dictionary and str((nodo_variant as Dictionary).get("id", "")).strip_edges() == nodo_id.strip_edges():
+			nodo = nodo_variant as Dictionary
+			break
+	if nodo.is_empty():
+		return {"ok": false, "motivo": "nodo_no_en_catalogo"}
+	if not DOMAIN_SKILL_TREE_EFFECTS.puede_aplicar(nodo):
+		return {"ok": false, "motivo": "efecto_no_implementado"}
+	# Aprendizaje y efecto se preparan en una copia. Si cualquiera falla, la
+	# partida conserva exactamente sus flags anteriores.
+	var flags_propuestos: Dictionary = world_state.flags.duplicate(true)
 	var resultado: Dictionary = DOMAIN_SKILL_TREE_STATE.aprender(
-		world_state.flags,
+		flags_propuestos,
 		catalogo,
 		nodo_id,
 		obtener_evidencias_progresion(),
 		contexto_aprendizaje
 	)
-	if bool(resultado.get("ok", false)) and not bool(resultado.get("ya_aprendido", false)):
+	if not bool(resultado.get("ok", false)):
+		return resultado
+	var efecto: Dictionary = DOMAIN_SKILL_TREE_EFFECTS.aplicar(flags_propuestos, nodo)
+	if not bool(efecto.get("ok", false)):
+		return {"ok": false, "motivo": str(efecto.get("motivo", "efecto_fallido"))}
+	var hubo_cambio := flags_propuestos != world_state.flags
+	if hubo_cambio:
+		world_state.flags = flags_propuestos
 		_al_cambio_guardable()
+	resultado["efecto"] = efecto
 	return resultado
+
+
+func esta_receta_desbloqueada_por_habilidad(receta_id: String) -> bool:
+	return DOMAIN_SKILL_TREE_EFFECTS.esta_receta_desbloqueada(world_state.flags, receta_id)
 
 
 
