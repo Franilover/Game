@@ -181,13 +181,16 @@ Esta sección registra el estado observado en la rama de trabajo; distingue sist
 
 **Ya existe**
 - Conversaciones de NPC, recuerdos sociales y eventos cotidianos con estado propio.
+- OmnisiaStoryBase conserva capítulos, hitos y estados persistentes; los hitos repetidos no avanzan dos veces.
 - Descubrimiento de biomas, ecosistemas, hábitats y terreno persistido.
 - Misiones con origen NPC y requisitos conversacionales.
 
 **Brecha**
 - No hay una capa común de diario que explique qué descubrió el jugador, dónde y mediante qué evidencia.
 - El conocimiento ecológico estaba mezclando distribución potencial de especies con observación real.
+- OmnisiaStoryBase cubre capítulos de historia específicos, pero no una red general de pistas/rumores reutilizable para todas las regiones.
 - No hay una red general de pistas/rumores que conecte lugares, personajes y acontecimientos sin convertir todo en una misión obligatoria.
+- Las decisiones persistentes entre capítulos y sus consecuencias a largo plazo no están resueltas por la base de hitos.
 
 **Implementación iniciada**
 - DiscoveryState registra procedencia espacial y origen de los hallazgos en diario_campo.
@@ -214,16 +217,17 @@ Esta sección registra el estado observado en la rama de trabajo; distingue sist
 
 **Ya existe**
 - ZoneManager administra la entrada, el retorno, el origen y la posición de salida.
-- La primera expedición de bosque reutiliza generación procedural, streaming, reglas ecológicas, criaturas y coleccionables.
-- La ruta conserva un ID estable, semilla/bioma forzados, hitos y coleccionables; existen contratos para viaje, retorno y reanudación.
+- Hay rutas/zonas diferenciadas para Bosque, Saltus y Marino; el inicio de Marino está temporalmente bloqueado. También existen zonas de historia como Omnisia y Reserva Carmesí.
+- Bosque tiene ExpeditionRouteController, hitos persistentes y desvío opcional; Saltus dispone de ciclo de entrada/retorno propio.
+- La ruta de bosque conserva ID estable, semilla/bioma forzados, hitos y coleccionables; existen contratos para viaje, retorno y reanudación.
 
 **Brecha**
-- La implementación está centrada en la primera ruta de bosque; no es todavía un sistema genérico de expediciones.
+- La implementación sigue dividida por rutas y contratos específicos en ZoneManager; todavía no existe un contrato genérico común de preparación, objetivos, resultados y cierre.
 - Faltan preparación configurable, objetivos elegibles, registro de evidencias, resumen de hallazgos y cierre reutilizable entre expediciones.
 - No se deben agregar hambre, sed, oxígeno ni desgaste arbitrario. La primera iteración debe reutilizar inventario, herramientas, clima, salud y Eterium ya existentes.
 
 **Siguiente implementación**
-- Generalizar el contrato de hitos y resultados a partir del estado de expedición existente, sin crear un segundo administrador de zonas ni alterar el viaje actual.
+- Unificar el contrato de hitos, evidencias y resultados de las rutas existentes, sin crear un segundo administrador de zonas ni alterar los ciclos de viaje ya probados.
 - Añadir preparación solo cuando los requisitos de equipo/herramientas puedan leerse de datos existentes y validarse con inventario real.
 
 ### Fase 6 — Progresión y reactividad del mundo
