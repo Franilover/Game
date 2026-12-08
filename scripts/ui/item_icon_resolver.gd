@@ -41,6 +41,7 @@ const TEXTURAS_INCLUIDAS: Array[Texture2D] = [
 	preload("res://assets/art/items/Espada de Madera.png"),
 	preload("res://assets/art/items/Espada de Piedra.png"),
 	preload("res://assets/art/items/Flecha de Madera.png"),
+	preload("res://assets/art/items/Madera.png"),
 	preload("res://assets/art/items/Manzana.png"),
 	preload("res://assets/art/items/Harina.png"),
 	preload("res://assets/art/items/Trigo.png"),
