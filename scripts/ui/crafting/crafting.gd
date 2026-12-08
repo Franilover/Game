@@ -17,7 +17,7 @@ var _layout_refresh_queued: bool = false
 @onready var _estado: Label = $Margin/Column/Status
 @onready var _detalle_nombre: Label = $Margin/Column/Content/DetailPanel/DetailMargin/DetailColumn/RecipeName
 @onready var _detalle_icono: TextureRect = $Margin/Column/Content/DetailPanel/DetailMargin/DetailColumn/RecipeIcon
-@onready var _detalle_ingredientes: RichTextLabel = $Margin/Column/Content/DetailPanel/DetailMargin/DetailColumn/Ingredients
+@onready var _detalle_ingredientes: VBoxContainer = $Margin/Column/Content/DetailPanel/DetailMargin/DetailColumn/Ingredients
 @onready var _boton_craftear: Button = $Margin/Column/Content/DetailPanel/DetailMargin/DetailColumn/CraftButton
 @onready var _panel_detalle: PanelContainer = $Margin/Column/Content/DetailPanel
 var _receta_seleccionada: Dictionary = {}
@@ -392,7 +392,7 @@ func _actualizar_panel_detalle() -> void:
 			_programar_ajuste_columnas_recetas()
 		_detalle_nombre.text = ""
 		_detalle_icono.texture = null
-		_detalle_ingredientes.text = ""
+		_limpiar_detalle_materiales()
 		_boton_craftear.disabled = true
 		return
 	var detalle_estaba_oculto := not _panel_detalle.visible
@@ -412,29 +412,86 @@ func _actualizar_panel_detalle() -> void:
 		datos_icono = {"nombre": nombre_resultado}
 	_detalle_icono.texture = ITEM_ICON_RESOLVER.obtener_icono(datos_icono)
 
-	var partes: Array[String] = ["MATERIALES"]
 	var requisitos := _obtener_requisitos_agregados(_receta_seleccionada)
 	var inventario_disponible: Array[Dictionary] = []
 	if _inventory != null:
 		inventario_disponible = _inventory.obtener_objetos()
+	_limpiar_detalle_materiales()
+	_agregar_encabezado_materiales("MATERIALES")
 
 	if bool(requisitos.get("valida", false)):
 		for requisito_variant in requisitos.get("requisitos", []) as Array:
 			var requisito := requisito_variant as Dictionary
-			var item_id := str(requisito.get("item_id", ""))
-			var cantidad := int(requisito.get("cantidad", 0))
-			var disponible := _obtener_cantidad_item(inventario_disponible, item_id)
-			var estado_material := "Listo" if disponible >= cantidad else "Faltan %d" % (cantidad - disponible)
-			partes.append("%d × %s   %d/%d   %s" % [cantidad, _nombre_item(item_id), disponible, cantidad, estado_material])
+			_agregar_fila_material(requisito, inventario_disponible)
 	else:
-		partes.append("No hay materiales definidos para esta receta.")
-	var cantidad_resultado := maxi(1, int(resultado.get("cantidad", 1)))
-	partes.append("")
-	partes.append("PRODUCE")
-	partes.append("%s × %d" % [nombre_resultado, cantidad_resultado])
-	_detalle_ingredientes.text = "\n".join(partes)
+		_agregar_texto_materiales("No hay materiales definidos para esta receta.")
+
+	_agregar_encabezado_materiales("PRODUCE")
+	_agregar_texto_materiales("%s × %d" % [nombre_resultado, maxi(1, int(resultado.get("cantidad", 1)))])
 	var ingredientes_ilustrados := _receta_ingredientes_tienen_sprites(_receta_seleccionada)
 	_boton_craftear.disabled = _inventory == null or not bool(requisitos.get("valida", false)) or not ingredientes_ilustrados or not _puede_craftear(_receta_seleccionada, inventario_disponible)
+
+
+func _limpiar_detalle_materiales() -> void:
+	for hijo in _detalle_ingredientes.get_children():
+		_detalle_ingredientes.remove_child(hijo)
+		hijo.queue_free()
+
+
+func _agregar_encabezado_materiales(texto: String) -> void:
+	var encabezado := Label.new()
+	encabezado.text = texto
+	encabezado.add_theme_font_size_override("font_size", 10)
+	encabezado.add_theme_color_override("font_color", Color("#E6D0A6"))
+	_detalle_ingredientes.add_child(encabezado)
+
+
+func _agregar_texto_materiales(texto: String) -> void:
+	var etiqueta := Label.new()
+	etiqueta.text = texto
+	etiqueta.add_theme_font_size_override("font_size", 10)
+	etiqueta.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_detalle_ingredientes.add_child(etiqueta)
+
+
+func _agregar_fila_material(requisito: Dictionary, inventario: Array[Dictionary]) -> void:
+	var item_id := str(requisito.get("item_id", ""))
+	var cantidad := int(requisito.get("cantidad", 0))
+	var disponible := _obtener_cantidad_item(inventario, item_id)
+	var item := _buscar_item_catalogo(item_id)
+	var nombre := str(item.get("nombre", item_id))
+	var fila := HBoxContainer.new()
+	fila.custom_minimum_size = Vector2(0, 38)
+	fila.add_theme_constant_override("separation", 6)
+	_detalle_ingredientes.add_child(fila)
+
+	var icono := TextureRect.new()
+	icono.custom_minimum_size = Vector2(34, 34)
+	icono.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	icono.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	icono.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	icono.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	icono.texture = ITEM_ICON_RESOLVER.obtener_icono(item)
+	fila.add_child(icono)
+
+	var datos := VBoxContainer.new()
+	datos.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	datos.alignment = BoxContainer.ALIGNMENT_CENTER
+	datos.add_theme_constant_override("separation", 0)
+	fila.add_child(datos)
+
+	var titulo := Label.new()
+	titulo.text = nombre
+	titulo.add_theme_font_size_override("font_size", 10)
+	titulo.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	titulo.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	datos.add_child(titulo)
+
+	var estado := Label.new()
+	estado.text = "%d/%d disponibles" % [disponible, cantidad]
+	estado.add_theme_font_size_override("font_size", 9)
+	estado.add_theme_color_override("font_color", Color("#91B58A") if disponible >= cantidad else Color("#D58B72"))
+	datos.add_child(estado)
 
 
 func _craftear_seleccionado() -> void:
