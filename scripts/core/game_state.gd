@@ -1908,6 +1908,13 @@ func obtener_diario_campo() -> Array[Dictionary]:
 ## Devuelve los hallazgos cuya primera evidencia ocurrió dentro de una zona concreta.
 ## ZoneManager puede usarlo para preparar un resumen de expedición sin duplicar datos.
 func obtener_hallazgos_zona(zona_tipo: String) -> Array[Dictionary]:
+	return obtener_hallazgos_zona_desde(zona_tipo, 0)
+
+
+## Permite resumir solo evidencias registradas desde el inicio de una salida.
+## El diario global conserva el primer descubrimiento; esta consulta evita
+## atribuir a la expedición actual hallazgos antiguos de la misma región.
+func obtener_hallazgos_zona_desde(zona_tipo: String, desde_unix: int) -> Array[Dictionary]:
 	var tipo := zona_tipo.strip_edges()
 	if tipo.is_empty():
 		return []
@@ -1916,8 +1923,16 @@ func obtener_hallazgos_zona(zona_tipo: String) -> Array[Dictionary]:
 		if not entrada_variant is Dictionary:
 			continue
 		var entrada := entrada_variant as Dictionary
-		if str(entrada.get("zona_tipo", "")) == tipo:
-			resultado.append(entrada.duplicate(true))
+		if str(entrada.get("zona_tipo", "")) != tipo:
+			continue
+		if desde_unix > 0:
+			var fecha := str(entrada.get("registrado_en", ""))
+			if fecha.is_empty():
+				continue
+			var fecha_unix := Time.get_unix_time_from_datetime_string(fecha)
+			if fecha_unix < desde_unix:
+				continue
+		resultado.append(entrada.duplicate(true))
 	resultado.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
 		return str(a.get("registrado_en", "")) > str(b.get("registrado_en", ""))
 	)
