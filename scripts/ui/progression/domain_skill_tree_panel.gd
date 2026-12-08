@@ -22,6 +22,12 @@ var _mensaje: Label
 
 func _ready() -> void:
 	_construir_interfaz()
+	if is_instance_valid(WorldData) and not WorldData.habilidades_dominios_game_actualizadas.is_connected(_al_catalogo_habilidades_actualizado):
+		WorldData.habilidades_dominios_game_actualizadas.connect(_al_catalogo_habilidades_actualizado)
+	actualizar()
+
+
+func _al_catalogo_habilidades_actualizado() -> void:
 	actualizar()
 
 
