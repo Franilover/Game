@@ -195,10 +195,10 @@ func _inicializar_navegacion_tabs() -> void:
 			admin_tab.abrir(_player)
 	)
 	boton_notas.pressed.connect(func() -> void:
-		tabs.current_tab = 5
+		tabs.current_tab = tabs.get_tab_idx_from_control($Window/Margin/Column/Tabs/Notas)
 	)
 	boton_habilidades.pressed.connect(func() -> void:
-		tabs.current_tab = 6
+		tabs.current_tab = tabs.get_tab_idx_from_control($Window/Margin/Column/Tabs/Habilidades)
 		var panel := get_node_or_null("Window/Margin/Column/Tabs/Habilidades")
 		if is_instance_valid(panel) and panel.has_method("actualizar"):
 			panel.call("actualizar")
