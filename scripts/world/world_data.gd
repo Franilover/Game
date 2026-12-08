@@ -54,6 +54,9 @@ func configurar_dependencias(supabase_client: GarliaSupabaseClient) -> void:
 		_supabase_client.mundo_cargado.connect(_al_mundo_remoto)
 	if not _supabase_client.error_conexion.is_connected(_al_error_remoto):
 		_supabase_client.error_conexion.connect(_al_error_remoto)
+	if not _supabase_client.habilidades_dominios_game_cargadas.is_connected(_al_habilidades_dominios_cargadas):
+		_supabase_client.habilidades_dominios_game_cargadas.connect(_al_habilidades_dominios_cargadas)
+	_supabase_client.call_deferred("cargar_habilidades_dominios_game")
 
 func _ready() -> void:
 
@@ -231,6 +234,10 @@ func _partida_activa() -> bool:
 		return false
 
 	return escena.get_node_or_null("World/WorldGenerator") != null
+
+
+func _al_habilidades_dominios_cargadas(habilidades: Array) -> void:
+	_actualizar_habilidades_dominios_en_vivo({"habilidades_dominios_game": habilidades})
 
 
 func _actualizar_habilidades_dominios_en_vivo(datos_remotos: Dictionary) -> void:
