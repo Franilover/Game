@@ -61,6 +61,58 @@ static func registrar_evento(
 	return {"ok": true, "duplicado": false, "region": region_key, "dia": dia_key, "item_id": item_key}
 
 
+## Registra una receta ya ejecutada: sus insumos salen del flujo regional y su
+## resultado entra como producción. La identidad del evento evita dobles conteos.
+static func registrar_produccion_receta(
+	flags: Dictionary,
+	region: String,
+	dia: String,
+	evento_id: String,
+	receta: Dictionary
+) -> Dictionary:
+	var id := evento_id.strip_edges()
+	var ingredientes_variant: Variant = receta.get("ingredientes", null)
+	var resultado_variant: Variant = receta.get("resultado", null)
+	if id.is_empty() or not ingredientes_variant is Array or (ingredientes_variant as Array).is_empty():
+		return {"ok": false, "error": "receta_invalida"}
+	if not resultado_variant is Dictionary:
+		return {"ok": false, "error": "resultado_invalido"}
+	var resultado: Dictionary = resultado_variant
+	var producto_id := str(resultado.get("item_id", "")).strip_edges()
+	var producto_cantidad := int(resultado.get("cantidad", 0))
+	if producto_id.is_empty() or producto_cantidad <= 0:
+		return {"ok": false, "error": "resultado_invalido"}
+
+	var insumos: Array[Dictionary] = []
+	for ingrediente_variant in ingredientes_variant:
+		if not ingrediente_variant is Dictionary:
+			return {"ok": false, "error": "ingrediente_invalido"}
+		var ingrediente: Dictionary = ingrediente_variant
+		var item_id := str(ingrediente.get("item_id", "")).strip_edges()
+		var cantidad := int(ingrediente.get("cantidad", 0))
+		if item_id.is_empty() or cantidad <= 0:
+			return {"ok": false, "error": "ingrediente_invalido"}
+		insumos.append({"item_id": item_id, "cantidad": cantidad})
+
+	var registrados: Array[Dictionary] = []
+	for insumo in insumos:
+		var evento_insumo := registrar_evento(
+			flags, region, dia, str(insumo["item_id"]), "consumo",
+			int(insumo["cantidad"]), id + ":insumo:" + str(insumo["item_id"])
+		)
+		if not bool(evento_insumo.get("ok", false)):
+			return {"ok": false, "error": "registro_insumo_fallido", "detalle": evento_insumo}
+		registrados.append(evento_insumo)
+	var evento_producto := registrar_evento(
+		flags, region, dia, producto_id, "produccion",
+		producto_cantidad, id + ":resultado:" + producto_id
+	)
+	if not bool(evento_producto.get("ok", false)):
+		return {"ok": false, "error": "registro_resultado_fallido", "detalle": evento_producto}
+	registrados.append(evento_producto)
+	return {"ok": true, "eventos": registrados}
+
+
 static func obtener_balance(flags: Dictionary, region: String, dia: String, item_id: String = "") -> Dictionary:
 	var region_key := region.strip_edges().to_lower()
 	var dia_key := dia.strip_edges()
