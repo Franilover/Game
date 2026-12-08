@@ -2967,6 +2967,62 @@ func _cerrar_puesto_comercio(capa: CanvasLayer, fisica_previa: bool, input_previ
 		capa.queue_free()
 
 
+func abrir_tienda_admin(
+	edificio_id: String,
+	inventario_ui: GarliaInventory,
+	world_items_admin: GarliaWorldItems,
+	jugador_admin: Node
+) -> void:
+	if not GarliaAuth.es_admin():
+		return
+	if not is_instance_valid(inventario_ui) or not is_instance_valid(world_items_admin):
+		Events.notification_pushed.emit("No se pudo acceder al inventario o al catálogo de objetos.")
+		return
+	if edificio_id in ["panaderia", "forja"]:
+		if get_tree().get_first_node_in_group("modal_ui") != null:
+			return
+		var tienda_normal := GarliaShopUI.new()
+		tienda_normal.configurar_vista_admin(edificio_id, inventario_ui, world_items_admin, jugador_admin)
+		get_tree().root.add_child(tienda_normal)
+		return
+	if edificio_id != "casa_comercio":
+		Events.notification_pushed.emit("Este edificio no tiene una tienda registrada.")
+		return
+	if get_tree().get_first_node_in_group("npc_market_modal") != null:
+		return
+	var vendedor: Creature = null
+	for candidato in get_tree().get_nodes_in_group("torres_game_npc"):
+		if not candidato is Creature or not is_instance_valid(candidato):
+			continue
+		var npc := candidato as Creature
+		if npc.get_nombre_visual().strip_edges().to_lower() == "saira":
+			vendedor = npc
+			break
+	var capa := CanvasLayer.new()
+	capa.name = "MercadoAdminCasaComercio"
+	capa.layer = 46
+	capa.add_to_group("npc_market_modal")
+	var tienda_mercado := NPCMarketShop.new()
+	tienda_mercado.configurar(vendedor, inventario_ui.inventory_controller, world_items_admin, {
+		"nombre": "Casa de Comercio",
+		"vendedor": "Saira",
+		"vendedor_id": "saira",
+		"ubicacion": "casa_comercio",
+		"intermediaria_nombre": "Saira"
+	})
+	var jugador := jugador_admin if is_instance_valid(jugador_admin) else get_tree().get_first_node_in_group("player")
+	var fisica_previa := jugador.is_physics_processing() if is_instance_valid(jugador) else true
+	var input_previo := jugador.is_processing_input() if is_instance_valid(jugador) else true
+	var unhandled_previo := jugador.is_processing_unhandled_input() if is_instance_valid(jugador) else true
+	if is_instance_valid(jugador):
+		jugador.set_physics_process(false)
+		jugador.set_process_input(false)
+		jugador.set_process_unhandled_input(false)
+	tienda_mercado.solicitar_cierre.connect(_cerrar_puesto_comercio.bind(capa, fisica_previa, input_previo, unhandled_previo))
+	get_tree().root.add_child(capa)
+	capa.add_child(tienda_mercado)
+
+
 func _abrir_menu_servicio_edificio(tipo: String) -> void:
 	if tipo in ["biblioteca", "clinica", "taberna", "escuela"]:
 		return # Menús desactivados temporalmente.
