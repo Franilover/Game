@@ -182,3 +182,17 @@ Se preparó la lectura opcional de `habilidades_dominios_game` desde el snapshot
 - Si el snapshot todavía no contiene el campo, el catálogo queda vacío y no se habilita ningún aprendizaje. No hay nodos de respaldo locales.
 
 Esto deja preparado el transporte sin crear tablas, filas, migraciones ni cambios canónicos en Supabase. Para activar contenido real, el catálogo debe incorporarse al snapshot desde la fuente aprobada.
+
+
+## Interfaz inicial del árbol
+
+La pestaña `Habilidades` del inventario usa el catálogo que entrega `WorldData` y el estado evaluado por `GameState`:
+
+- Las ramas se generan únicamente a partir de dominios con nodos visibles o ya aprendidos.
+- Cada nodo muestra su estado y se ordena por profundidad de prerrequisitos y orden visual del catálogo.
+- Los conectores de rama reflejan las relaciones de prerrequisito declaradas en los nodos.
+- El panel de detalle expone descripción, requisitos faltantes, efecto descriptivo y fuente de aprendizaje.
+- Los nodos autónomos disponibles pueden aprenderse desde el panel; los que requieren instructor u otra fuente quedan bloqueados para aprendizaje directo.
+- Si el catálogo no está publicado, se informa que no hay contenido y no se crean ramas de ejemplo.
+
+Esta primera interfaz es una lista de ramas conectadas, no un editor libre de nodos ni un grafo de posiciones manuales. Los efectos siguen sin ejecutarse desde la UI: cada habilidad necesitará enlazarse a la implementación del sistema propietario antes de publicarse.
