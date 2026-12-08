@@ -522,6 +522,9 @@ func _craftear(receta: Dictionary) -> void:
 		_estado.text = "No se pudo completar la fabricación: revisa los materiales y el espacio."
 		return
 
+	# Registrar sólo después de que InventoryRuntime confirmó la transacción.
+	if is_instance_valid(GameState) and GameState.has_method("registrar_fabricacion_progresion"):
+		GameState.registrar_fabricacion_progresion(receta, objeto_resultado)
 	Events.notification_pushed.emit(
 		"Creaste " + str(objeto_resultado.get("nombre", "Objeto"))
 	)
