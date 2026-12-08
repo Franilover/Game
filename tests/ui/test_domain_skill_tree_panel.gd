@@ -1,0 +1,81 @@
+extends Node
+
+const PANEL_SCRIPT = preload("res://scripts/ui/progression/domain_skill_tree_panel.gd")
+
+var _failed := false
+
+
+func _ready() -> void:
+	call_deferred("_run")
+
+
+func _run() -> void:
+	var panel := PANEL_SCRIPT.new() as Control
+	add_child(panel)
+	await get_tree().process_frame
+
+	panel.call("configurar_catalogo", [])
+	var mensaje := panel.get_node_or_null("VBoxContainer/Message") as Label
+	_expect(mensaje == null, "El panel no debe depender de nombres internos de nodos generados.")
+	_expect(bool(panel.get("_mensaje").visible), "El catálogo vacío debe explicarse al jugador.")
+	_expect((panel.get("_botones_dominios") as HBoxContainer).get_child_count() == 0, "No debe inventar dominios sin datos publicados.")
+
+	var nodos: Array[Dictionary] = [
+		{
+			"id": "cartografia_base",
+			"dominio_id": "exploracion",
+			"dominio_nombre": "Exploración",
+			"nombre": "Cartografía básica",
+			"descripcion": "Reconoce y registra los lugares visitados.",
+			"visible": true,
+			"orden_visual": 1
+		},
+		{
+			"id": "cartografia_avanzada",
+			"dominio_id": "exploracion",
+			"nombre": "Cartografía avanzada",
+			"visible": true,
+			"orden_visual": 2,
+			"requisitos": {"contadores": [{"dominio": "exploracion", "campo": "biomas_descubiertos", "minimo": 10}]}
+		},
+		{
+			"id": "investigacion_oculta",
+			"dominio_id": "investigacion",
+			"nombre": "Investigación reservada",
+			"visible": false
+		},
+		{
+			"id": "fuente_externa",
+			"dominio_id": "investigacion",
+			"nombre": "Técnica con instructor",
+			"visible": true,
+			"fuente_aprendizaje": {"tipo": "instructor", "referencia": "maestro"}
+		}
+	]
+	panel.call("configurar_catalogo", nodos)
+	var dominios := panel.get("_botones_dominios") as HBoxContainer
+	var lista := panel.get("_lista_nodos") as VBoxContainer
+	_expect(dominios.get_child_count() == 2, "Debe generar una rama por dominio visible.")
+	_expect(lista.get_child_count() == 2, "Debe mostrar los nodos visibles del dominio seleccionado y ocultar los reservados.")
+	var titulo := panel.get("_titulo") as Label
+	panel.call("_al_seleccionar_nodo", "cartografia_base")
+	_expect(titulo.text == "Cartografía básica", "La selección debe mostrar el nombre del nodo.")
+	var aprender := panel.get("_aprender") as Button
+	_expect(aprender.visible and not aprender.disabled, "Un nodo disponible sin fuente externa debe habilitar aprendizaje.")
+	panel.call("_al_seleccionar_dominio", "investigacion")
+	_expect(lista.get_child_count() == 1, "La rama debe actualizar su lista al cambiar de dominio.")
+	panel.call("_al_seleccionar_nodo", "fuente_externa")
+	_expect(aprender.disabled and aprender.text == "APRENDER EN LA FUENTE", "Una habilidad con instructor no debe poder aprenderse desde cualquier lugar.")
+	panel.queue_free()
+	if _failed:
+		get_tree().quit(1)
+		return
+	print("DomainSkillTreePanelContract: PASS")
+	get_tree().quit(0)
+
+
+func _expect(condition: bool, message: String) -> void:
+	if condition:
+		return
+	_failed = true
+	push_error("DomainSkillTreePanelContract: FAIL: " + message)
