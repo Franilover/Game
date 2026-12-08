@@ -214,6 +214,8 @@ func _actualizar() -> void:
 		_contenido.add_child(titulo)
 
 	_saldo_superior.visible = _tipo != "vivero"
+	_tab_reparacion_forja.visible = _tipo == "forja"
+	_tab_fabricacion_forja.visible = _tipo == "forja"
 	_saldo_superior.text = "%d" % GameState.obtener_dinero()
 
 	match _tipo:
@@ -277,95 +279,92 @@ func _seleccionar_seccion_forja(seccion: String) -> void:
 
 
 func _construir_reparacion_forja() -> void:
-if not is_instance_valid(_inventario):
-	return
+	if not is_instance_valid(_inventario):
+		return
 
-var separador_reparacion := HSeparator.new()
-_contenido.add_child(separador_reparacion)
-_agregar_titulo_detalle(_contenido, "Reparación")
 
-var layout := _crear_selector_edificio(180.0, 190.0)
-var lista := layout["list_content"] as GridContainer
-var detalle := layout["detail_content"] as VBoxContainer
-var indices: Array[int] = []
-for indice in range(_inventario.runtime.state.items.size()):
-	var objeto: Dictionary = _inventario.runtime.state.items[indice]
-	if _es_herramienta_reparable(objeto) and _puede_reparar(indice):
-		indices.append(indice)
+	var layout := _crear_selector_edificio(180.0, 190.0)
+	var lista := layout["list_content"] as GridContainer
+	var detalle := layout["detail_content"] as VBoxContainer
+	var indices: Array[int] = []
+	for indice in range(_inventario.runtime.state.items.size()):
+		var objeto: Dictionary = _inventario.runtime.state.items[indice]
+		if _es_herramienta_reparable(objeto) and _puede_reparar(indice):
+			indices.append(indice)
 
-if indices.is_empty():
-	var vacio := Label.new()
-	vacio.text = "Sin herramientas dañadas"
-	vacio.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	detalle.add_child(vacio)
+	if indices.is_empty():
+		var vacio := Label.new()
+		vacio.text = "Sin herramientas dañadas"
+		vacio.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		detalle.add_child(vacio)
+		_construir_existencias_edificio(detalle, "forja")
+		return
+
+	if not indices.has(_herramienta_seleccionada):
+		_herramienta_seleccionada = indices[0]
+
+	for indice in indices:
+		var objeto: Dictionary = _inventario.runtime.state.items[indice]
+		var boton_icono := Button.new()
+		boton_icono.custom_minimum_size = Vector2(48, 48)
+		boton_icono.icon = ITEM_ICON_RESOLVER.obtener_icono(objeto)
+		boton_icono.expand_icon = true
+		boton_icono.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		boton_icono.vertical_icon_alignment = VERTICAL_ALIGNMENT_CENTER
+		boton_icono.toggle_mode = true
+		boton_icono.button_pressed = indice == _herramienta_seleccionada
+		boton_icono.pressed.connect(_seleccionar_herramienta.bind(indice))
+		lista.add_child(boton_icono)
+		PIXEL_UI_THEME.apply(boton_icono, false)
+
+	var herramienta: Dictionary = _inventario.runtime.state.items[_herramienta_seleccionada]
+	var propiedades: Dictionary = herramienta.get("propiedades_game", {})
+	var maximo := maxi(1, int(propiedades.get("durabilidad", 1)))
+	var actual := clampi(int(herramienta.get("durabilidad_actual", maximo)), 0, maximo)
+	var icono := TextureRect.new()
+	icono.texture = ITEM_ICON_RESOLVER.obtener_icono(herramienta)
+	icono.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	icono.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	icono.custom_minimum_size = Vector2(72, 72)
+	detalle.add_child(icono)
+
+	var desgaste := Label.new()
+	desgaste.text = "%d / %d" % [actual, maximo]
+	desgaste.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	detalle.add_child(desgaste)
+
+	var barra := ProgressBar.new()
+	barra.min_value = 0
+	barra.max_value = maximo
+	barra.value = actual
+	barra.show_percentage = false
+	barra.custom_minimum_size = Vector2(0, 10)
+	detalle.add_child(barra)
+	PIXEL_UI_THEME.apply(barra, false)
+
+	var acciones := HBoxContainer.new()
+	acciones.add_theme_constant_override("separation", 6)
+	detalle.add_child(acciones)
+
+	var material_id := _material_reparacion(herramienta)
+	var boton_yunque := Button.new()
+	boton_yunque.text = "Material"
+	boton_yunque.tooltip_text = "Reparar con %s" % ("madera" if material_id == ITEM_MADERA else "piedra") if not material_id.is_empty() else "Material no disponible"
+	boton_yunque.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	boton_yunque.disabled = material_id.is_empty() or _contar_item(material_id) < 1
+	boton_yunque.pressed.connect(_reparar_con_material.bind(_herramienta_seleccionada, material_id))
+	acciones.add_child(boton_yunque)
+	PIXEL_UI_THEME.apply(boton_yunque, false)
+
+	var boton_bruna := Button.new()
+	boton_bruna.text = "Bruna · %d" % PRECIO_REPARACION_BRUNA
+	boton_bruna.tooltip_text = "Reparación completa"
+	boton_bruna.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	boton_bruna.disabled = GameState.obtener_dinero() < PRECIO_REPARACION_BRUNA
+	boton_bruna.pressed.connect(_reparar_con_bruna.bind(_herramienta_seleccionada))
+	acciones.add_child(boton_bruna)
+	PIXEL_UI_THEME.apply(boton_bruna, false)
 	_construir_existencias_edificio(detalle, "forja")
-	return
-
-if not indices.has(_herramienta_seleccionada):
-	_herramienta_seleccionada = indices[0]
-
-for indice in indices:
-	var objeto: Dictionary = _inventario.runtime.state.items[indice]
-	var boton_icono := Button.new()
-	boton_icono.custom_minimum_size = Vector2(48, 48)
-	boton_icono.icon = ITEM_ICON_RESOLVER.obtener_icono(objeto)
-	boton_icono.expand_icon = true
-	boton_icono.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	boton_icono.vertical_icon_alignment = VERTICAL_ALIGNMENT_CENTER
-	boton_icono.toggle_mode = true
-	boton_icono.button_pressed = indice == _herramienta_seleccionada
-	boton_icono.pressed.connect(_seleccionar_herramienta.bind(indice))
-	lista.add_child(boton_icono)
-	PIXEL_UI_THEME.apply(boton_icono, false)
-
-var herramienta: Dictionary = _inventario.runtime.state.items[_herramienta_seleccionada]
-var propiedades: Dictionary = herramienta.get("propiedades_game", {})
-var maximo := maxi(1, int(propiedades.get("durabilidad", 1)))
-var actual := clampi(int(herramienta.get("durabilidad_actual", maximo)), 0, maximo)
-var icono := TextureRect.new()
-icono.texture = ITEM_ICON_RESOLVER.obtener_icono(herramienta)
-icono.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-icono.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-icono.custom_minimum_size = Vector2(72, 72)
-detalle.add_child(icono)
-
-var desgaste := Label.new()
-desgaste.text = "%d / %d" % [actual, maximo]
-desgaste.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-detalle.add_child(desgaste)
-
-var barra := ProgressBar.new()
-barra.min_value = 0
-barra.max_value = maximo
-barra.value = actual
-barra.show_percentage = false
-barra.custom_minimum_size = Vector2(0, 10)
-detalle.add_child(barra)
-PIXEL_UI_THEME.apply(barra, false)
-
-var acciones := HBoxContainer.new()
-acciones.add_theme_constant_override("separation", 6)
-detalle.add_child(acciones)
-
-var material_id := _material_reparacion(herramienta)
-var boton_yunque := Button.new()
-boton_yunque.text = "Material"
-boton_yunque.tooltip_text = "Reparar con %s" % ("madera" if material_id == ITEM_MADERA else "piedra") if not material_id.is_empty() else "Material no disponible"
-boton_yunque.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-boton_yunque.disabled = material_id.is_empty() or _contar_item(material_id) < 1
-boton_yunque.pressed.connect(_reparar_con_material.bind(_herramienta_seleccionada, material_id))
-acciones.add_child(boton_yunque)
-PIXEL_UI_THEME.apply(boton_yunque, false)
-
-var boton_bruna := Button.new()
-boton_bruna.text = "Bruna · %d" % PRECIO_REPARACION_BRUNA
-boton_bruna.tooltip_text = "Reparación completa"
-boton_bruna.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-boton_bruna.disabled = GameState.obtener_dinero() < PRECIO_REPARACION_BRUNA
-boton_bruna.pressed.connect(_reparar_con_bruna.bind(_herramienta_seleccionada))
-acciones.add_child(boton_bruna)
-PIXEL_UI_THEME.apply(boton_bruna, false)
-_construir_existencias_edificio(detalle, "forja")
 
 
 func _agregar_fabricacion_forja() -> void:
