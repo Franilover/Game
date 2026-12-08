@@ -28,7 +28,9 @@ func _run() -> void:
 			"nombre": "Cartografía básica",
 			"descripcion": "Reconoce y registra los lugares visitados.",
 			"visible": true,
-			"orden_visual": 1
+			"orden_visual": 1,
+			"efecto_tipo": "desbloquear_receta",
+			"efecto_referencia": "receta_panel_test"
 		},
 		{
 			"id": "cartografia_avanzada",
@@ -50,7 +52,17 @@ func _run() -> void:
 			"dominio_id": "investigacion",
 			"nombre": "Técnica con instructor",
 			"visible": true,
+			"efecto_tipo": "desbloquear_receta",
+			"efecto_referencia": "receta_instructor_test",
 			"fuente_aprendizaje": {"tipo": "instructor", "referencia": "maestro"}
+		},
+		{
+			"id": "efecto_pendiente",
+			"dominio_id": "investigacion",
+			"nombre": "Efecto futuro",
+			"visible": true,
+			"efecto_tipo": "incrementar_rango",
+			"efecto_referencia": "rango_test"
 		}
 	]
 	panel.call("configurar_catalogo", nodos)
@@ -70,7 +82,9 @@ func _run() -> void:
 	_expect(requisitos.text.contains("\n"), "Los requisitos pendientes deben separarse en líneas legibles.")
 	panel.call("_al_seleccionar_dominio", "investigacion")
 	await get_tree().process_frame
-	_expect(lista.get_child_count() == 1, "La rama debe actualizar su lista al cambiar de dominio.")
+	_expect(lista.get_child_count() == 2, "La rama debe actualizar su lista al cambiar de dominio.")
+	panel.call("_al_seleccionar_nodo", "efecto_pendiente")
+	_expect(aprender.visible and aprender.disabled and aprender.text == "EFECTO NO IMPLEMENTADO", "Una habilidad sin manejador real no debe poder aprenderse.")
 	panel.call("_al_seleccionar_nodo", "fuente_externa")
 	_expect(aprender.disabled and aprender.text == "APRENDER EN LA FUENTE", "Una habilidad con instructor no debe poder aprenderse desde cualquier lugar.")
 	panel.call("configurar_catalogo", [{"id": "reservada", "dominio_id": "exploracion", "nombre": "Reservada", "visible": false}])
