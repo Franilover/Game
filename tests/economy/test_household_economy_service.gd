@@ -6,6 +6,7 @@ const Ledger = preload("res://scripts/core/torres_economy_ledger.gd")
 const StockTransfers = preload("res://scripts/core/building_stock_transfer_service.gd")
 const Payroll = preload("res://scripts/core/household_payroll_service.gd")
 const NPCSchedule = preload("res://scripts/world/npc/npc_schedule_system.gd")
+const BuildingImports = preload("res://scripts/core/building_import_service.gd")
 
 
 func _ready() -> void:
@@ -116,13 +117,37 @@ func _ready() -> void:
 	if not bool(otro_hogar.get("ok", false)) or int(Households.obtener_cuenta(flags, "mara").get("saldo", -1)) != 7:
 		errores.append("Cada hogar debe mantener su propio saldo")
 
-	# Elian conserva dos panes para venta directa y entrega sólo el excedente.
-	if StockTransfers.calcular_cantidad_mayorista(1, 2) != 0:
-		errores.append("Una producción inferior a la reserva debe quedarse en la panadería")
-	if StockTransfers.calcular_cantidad_mayorista(2, 2) != 0:
-		errores.append("La reserva minorista de Elian debe permanecer intacta")
-	if StockTransfers.calcular_cantidad_mayorista(8, 2) != 6:
-		errores.append("Sólo el excedente sobre dos panes debe entregarse a Saira")
+	# Elian conserva una unidad para venta directa y entrega el excedente a Saira.
+	if StockTransfers.calcular_cantidad_mayorista(1, 1) != 0:
+		errores.append("La primera unidad debe quedar disponible en la panadería")
+	if StockTransfers.calcular_cantidad_mayorista(2, 1) != 1:
+		errores.append("La segunda unidad debe abastecer el comercio de Saira")
+	if StockTransfers.calcular_cantidad_mayorista(8, 1) != 7:
+		errores.append("Sólo debe reservarse una unidad para la venta directa de Elian")
+
+	# La importación añade stock y balance regional una sola vez.
+	var flags_importacion: Dictionary = {"existencias_edificios": {"casa_comercio": {}}}
+	var importacion := BuildingImports.importar(
+		flags_importacion, "casa_comercio", "harina", 40,
+		"Torres", "1:primavera:1", "saira:importacion:harina:1:primavera:1"
+	)
+	var stock_importado: Dictionary = (flags_importacion.get("existencias_edificios", {}) as Dictionary).get("casa_comercio", {})
+	var balance_importado := Ledger.obtener_balance(flags_importacion, "Torres", "1:primavera:1", "harina")
+	if not bool(importacion.get("ok", false)) or int(stock_importado.get("harina", 0)) != 40 or int(balance_importado.get("importaciones", 0)) != 40:
+		errores.append("La importación de harina debe añadir existencias y registrarse en el balance regional")
+	var importacion_duplicada := BuildingImports.importar(
+		flags_importacion, "casa_comercio", "harina", 40,
+		"Torres", "1:primavera:1", "saira:importacion:harina:1:primavera:1"
+	)
+	stock_importado = (flags_importacion.get("existencias_edificios", {}) as Dictionary).get("casa_comercio", {})
+	if not bool(importacion_duplicada.get("duplicado", false)) or int(stock_importado.get("harina", 0)) != 40:
+		errores.append("Reintentar la importación diaria no debe duplicar harina")
+	var importacion_invalida := BuildingImports.importar(
+		flags_importacion, "casa_comercio", "harina", 0,
+		"Torres", "1:primavera:1", "saira:importacion:invalida"
+	)
+	if bool(importacion_invalida.get("ok", false)):
+		errores.append("La importación debe rechazar cantidades no positivas")
 
 	# Entrega mayorista de Elian a Saira: conserva unidades y es idempotente.
 	var flags_traslado := {"existencias_edificios": {
