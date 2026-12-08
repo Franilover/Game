@@ -5,7 +5,7 @@ class_name CraftingUI
 const PIXEL_UI_THEME = preload("res://scripts/ui/pixel_ui_theme.gd")
 const ITEM_ICON_RESOLVER = preload("res://scripts/ui/item_icon_resolver.gd")
 var _recetas: Array[Dictionary] = []
-@onready var _lista: VBoxContainer = $Margin/Column/Content/RecipeScroll/RecipeList
+@onready var _lista: VBoxContainer = $Margin/Column/Content/RecipeList
 @onready var _contenido: HBoxContainer = $Margin/Column/Content
 var _layout_refresh_queued: bool = false
 @onready var _estado: Label = $Margin/Column/Status
