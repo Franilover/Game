@@ -2,6 +2,7 @@ extends Node
 
 const EVIDENCE_SCRIPT = preload("res://scripts/gameplay/progression/player_progression_evidence.gd")
 const SKILL_TREE_EVALUATOR = preload("res://scripts/gameplay/progression/domain_skill_tree_evaluator.gd")
+const SKILL_TREE_STATE = preload("res://scripts/gameplay/progression/domain_skill_tree_state.gd")
 
 
 func _ready() -> void:
@@ -158,6 +159,44 @@ func _ready() -> void:
 	]
 	if SKILL_TREE_EVALUATOR.evaluar(nodos_con_duplicado, {}, {}).size() != 1:
 		errores.append("El evaluador procesó dos veces un ID de nodo duplicado.")
+
+	var flags_habilidades: Dictionary = {}
+	var aprendizaje_bloqueado: Dictionary = SKILL_TREE_STATE.aprender(
+		flags_habilidades, nodos, "cartografia_avanzada", evidencias_completas
+	)
+	if bool(aprendizaje_bloqueado.get("ok", false)) or aprendizaje_bloqueado.get("motivo", "") != "nodo_no_disponible":
+		errores.append("El estado permitió aprender una habilidad bloqueada.")
+	if not SKILL_TREE_STATE.obtener_aprendidos(flags_habilidades).is_empty():
+		errores.append("Un intento bloqueado modificó el estado persistente.")
+	var aprendizaje_disponible: Dictionary = SKILL_TREE_STATE.aprender(
+		flags_habilidades, nodos, "oficio_practico", evidencias_completas
+	)
+	if not bool(aprendizaje_disponible.get("ok", false)) or bool(aprendizaje_disponible.get("ya_aprendido", true)):
+		errores.append("No permitió aprender un nodo con requisitos cumplidos.")
+	var aprendidos_guardados := SKILL_TREE_STATE.obtener_aprendidos(flags_habilidades)
+	if not bool(aprendidos_guardados.get("oficio_practico", false)):
+		errores.append("El aprendizaje no quedó guardado en flags de partida.")
+	var registros_guardados := SKILL_TREE_STATE.obtener_registros(flags_habilidades)
+	var registro_oficio: Dictionary = registros_guardados.get("oficio_practico", {})
+	if int(registro_oficio.get("aprendido_en_unix", 0)) <= 0:
+		errores.append("El registro no guardó la fecha de aprendizaje.")
+	var aprendizaje_repetido: Dictionary = SKILL_TREE_STATE.aprender(
+		flags_habilidades, nodos, "oficio_practico", evidencias_completas
+	)
+	if not bool(aprendizaje_repetido.get("ok", false)) or not bool(aprendizaje_repetido.get("ya_aprendido", false)):
+		errores.append("Aprender dos veces el mismo nodo no fue idempotente.")
+	var aprendizaje_inexistente: Dictionary = SKILL_TREE_STATE.aprender(
+		flags_habilidades, nodos, "nodo_que_no_existe", evidencias_completas
+	)
+	if bool(aprendizaje_inexistente.get("ok", false)):
+		errores.append("El estado aceptó aprender un nodo ajeno al catálogo.")
+	var resumen_estado: Array[Dictionary] = SKILL_TREE_STATE.evaluar(nodos, evidencias_completas, flags_habilidades)
+	var estado_oficio_final := ""
+	for estado in resumen_estado:
+		if str(estado.get("id", "")) == "oficio_practico":
+			estado_oficio_final = str(estado.get("estado", ""))
+	if estado_oficio_final != "aprendido":
+		errores.append("El evaluador no reflejó el aprendizaje persistido.")
 	if errores.is_empty():
 		print("PlayerProgressionEvidenceContract: PASS")
 	else:
