@@ -6,6 +6,7 @@ class_name DomainSkillTreeStateService
 
 const FLAG_KEY := "habilidades_dominios_v1"
 const EVALUATOR := preload("res://scripts/gameplay/progression/domain_skill_tree_evaluator.gd")
+const EFFECTS := preload("res://scripts/gameplay/progression/domain_skill_tree_effect_service.gd")
 
 
 static func obtener_aprendidos(flags: Dictionary) -> Dictionary:
@@ -57,6 +58,8 @@ static func aprender(
 			break
 	if nodo_en_catalogo.is_empty():
 		return {"ok": false, "motivo": "nodo_no_en_catalogo"}
+	if not EFFECTS.puede_aplicar(nodo_en_catalogo):
+		return {"ok": false, "motivo": "efecto_no_implementado"}
 	var fuente_variant: Variant = nodo_en_catalogo.get("fuente_aprendizaje", {})
 	if fuente_variant is Dictionary and not (fuente_variant as Dictionary).is_empty():
 		var fuente := fuente_variant as Dictionary
