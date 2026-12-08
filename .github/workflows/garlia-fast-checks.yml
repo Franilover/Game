@@ -219,7 +219,7 @@ jobs:
           if ! $run_all && [[ -z "$changed_files" ]]; then
             echo "No tracked files changed; import/compile check completed."
           fi
-          if $run_all || grep -qE '^(scripts/world/entities/world_spawn_rules\.gd$|tests/world/test_mineral_mining_contract\.gd$|supabase/migrations/.*mineral_veins.*\.sql$)' <<<"$changed_files"; then
+          if $run_all || grep -qE '^(scripts/world/entities/world_spawn_rules\.gd$|tests/world/test_mineral_mining_contract\.(gd|tscn)$|supabase/migrations/.*mineral_veins.*\.sql$|\.github/workflows/garlia-fast-checks\.yml$)' <<<"$changed_files"; then
             echo "::group::Mineral mining contract"
             output="$(timeout 30s godot --headless --path . res://tests/world/test_mineral_mining_contract.tscn 2>&1)" || { printf '%s\\n' "$output"; exit 1; }
             printf '%s\\n' "$output"
