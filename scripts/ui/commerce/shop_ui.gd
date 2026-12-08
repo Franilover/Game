@@ -386,13 +386,31 @@ func _comprar_producto(producto: Dictionary) -> void:
 		_mostrar_estado("No se encontró tu inventario.")
 		return
 	var precio := maxi(1, int(producto.get("precio_tienda", 1)))
+	var item_id := str(producto.get("item_id", producto.get("id", ""))).strip_edges()
+	if int(_stock.get(item_id, 0)) <= 0:
+		_mostrar_estado("Ese producto ya no está disponible.")
+		_actualizar_catalogo()
+		return
+	var existencias_reservadas := false
+	if _usa_existencias_edificio():
+		if not GameState.ajustar_existencias_edificio(str(_tienda.get("ubicacion", "")), item_id, -1):
+			_mostrar_estado("Las existencias cambiaron. Actualizando la tienda.")
+			_actualizar_catalogo()
+			return
+		existencias_reservadas = true
 	var resultado: Dictionary = COMMERCE_SERVICE.ejecutar_compra(_inventario, GameState, producto, precio)
 	if not bool(resultado.get("ok", false)):
+		if existencias_reservadas:
+			GameState.ajustar_existencias_edificio(str(_tienda.get("ubicacion", "")), item_id, 1)
 		_mostrar_error_comercio(str(resultado.get("error", "")))
+		_actualizar_catalogo()
 		return
-	var item_id := str(resultado.get("item_id", ""))
-	_stock[item_id] = maxi(0, int(_stock.get(item_id, 0)) - 1)
-	_guardar_stock_persistente()
+	item_id = str(resultado.get("item_id", item_id))
+	if _usa_existencias_edificio():
+		_cargar_stock_persistente()
+	else:
+		_stock[item_id] = maxi(0, int(_stock.get(item_id, 0)) - 1)
+		_guardar_stock_persistente()
 	_ajustar_demanda(item_id, 1)
 	_actualizar_catalogo()
 	_actualizar_balance()
@@ -422,13 +440,24 @@ func _crear_lista_venta() -> void:
 		_mostrar_estado("No tienes objetos que esta tienda pueda comprar.")
 
 func _vender_producto(indice: int, item_id: String, precio: int) -> void:
+	var existencias_reservadas := false
+	if _usa_existencias_edificio():
+		if not GameState.ajustar_existencias_edificio(str(_tienda.get("ubicacion", "")), item_id, 1):
+			_mostrar_estado("No se pudieron actualizar las existencias de la tienda.")
+			return
+		existencias_reservadas = true
 	var resultado: Dictionary = COMMERCE_SERVICE.ejecutar_venta(_inventario, GameState, indice, item_id, precio)
 	if not bool(resultado.get("ok", false)):
+		if existencias_reservadas:
+			GameState.ajustar_existencias_edificio(str(_tienda.get("ubicacion", "")), item_id, -1)
 		_mostrar_error_comercio(str(resultado.get("error", "")))
 		_actualizar_catalogo()
 		return
-	_stock[item_id] = mini(STOCK_MAXIMO * 2, int(_stock.get(item_id, 0)) + 1)
-	_guardar_stock_persistente()
+	if _usa_existencias_edificio():
+		_cargar_stock_persistente()
+	else:
+		_stock[item_id] = mini(STOCK_MAXIMO * 2, int(_stock.get(item_id, 0)) + 1)
+		_guardar_stock_persistente()
 	_ajustar_demanda(item_id, -1)
 	_actualizar_catalogo()
 	_actualizar_balance()
@@ -514,7 +543,20 @@ func _obtener_flags_partida() -> Dictionary:
 	return flags_variant as Dictionary if flags_variant is Dictionary else {}
 
 
+func _usa_existencias_edificio() -> bool:
+	var ubicacion := str(_tienda.get("ubicacion", "")).strip_edges().to_lower()
+	return ubicacion == "panaderia" or ubicacion == "forja"
+
+
 func _cargar_stock_persistente() -> void:
+	if _usa_existencias_edificio():
+		var existencias: Dictionary = GameState.obtener_existencias_edificio(str(_tienda.get("ubicacion", "")))
+		_stock.clear()
+		for producto in _productos:
+			var item_id := str(producto.get("item_id", "")).strip_edges()
+			if not item_id.is_empty():
+				_stock[item_id] = maxi(0, int(existencias.get(item_id, 0)))
+		return
 	var flags := _obtener_flags_partida()
 	var todos_variant: Variant = flags.get("mercado_stock", {})
 	var todos: Dictionary = todos_variant as Dictionary if todos_variant is Dictionary else {}
@@ -532,6 +574,8 @@ func _cargar_stock_persistente() -> void:
 
 
 func _guardar_stock_persistente() -> void:
+	if _usa_existencias_edificio():
+		return
 	var flags := _obtener_flags_partida()
 	var todos_variant: Variant = flags.get("mercado_stock", {})
 	var todos: Dictionary = todos_variant.duplicate(true) if todos_variant is Dictionary else {}
