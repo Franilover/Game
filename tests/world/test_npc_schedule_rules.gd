@@ -21,6 +21,7 @@ func _ready() -> void:
 	_comprobar_produccion_con_interior_cerrado(errores)
 	_comprobar_vigencia_reserva_puesto(errores)
 	_comprobar_limpieza_metadatos_muerte(errores)
+	_comprobar_normalizacion_reubicacion_interior(errores)
 	_comprobar_diagnostico_produccion(errores)
 	_comprobar_preferencias_mueble_estacion(errores)
 
@@ -1023,6 +1024,48 @@ func _comprobar_vigencia_reserva_puesto(errores: Array[String]) -> void:
 		)
 		if obtenido != bool(caso["esperado"]):
 			errores.append("La reserva del puesto no coincide con el estado real del NPC: %s." % str(caso))
+
+
+func _comprobar_normalizacion_reubicacion_interior(errores: Array[String]) -> void:
+	var npc := Node2D.new()
+	var sprite := Sprite2D.new()
+	sprite.name = "Sprite2D"
+	sprite.position = Vector2(9.0, 12.0)
+	sprite.scale = Vector2.ONE
+	sprite.rotation = 0.25
+	npc.add_child(sprite)
+	npc.set_meta("rutina_paseo_interior_activo", true)
+	npc.set_meta("rutina_puesto_interior_reservado", Vector2(900.0, 800.0))
+	npc.set_meta("rutina_puesto_interior_en_uso", true)
+	npc.set_meta("rutina_puesto_interior_ultimo_progreso_ms", 123)
+	npc.set_meta("rutina_destino_global", Vector2(500.0, 500.0))
+	npc.set_meta("rutina_en_transito", true)
+	npc.set_meta("rutina_ruta_reintentos_agotados", true)
+	npc.set_meta("postura_npc", "sentado")
+	npc.set_meta("animacion_actividad_interior_activa", true)
+	npc.set_meta("animacion_actividad_interior_posicion", Vector2(2.0, 3.0))
+	npc.set_meta("animacion_actividad_interior_escala", Vector2(1.2, 1.2))
+	npc.set_meta("animacion_actividad_interior_rotacion", 0.0)
+	sprite.position = Vector2(30.0, 40.0)
+	sprite.scale = Vector2(1.2, 1.2)
+	ScheduleSystem.normalizar_npc_tras_reubicacion_interior(npc)
+	for clave in [
+		"rutina_paseo_interior_activo", "rutina_puesto_interior_reservado",
+		"rutina_puesto_interior_en_uso", "rutina_puesto_interior_ultimo_progreso_ms",
+		"rutina_destino_global", "rutina_en_transito", "rutina_ruta_reintentos_agotados",
+		"postura_npc", "animacion_actividad_interior_activa"
+	]:
+		if npc.has_meta(clave):
+			errores.append("La reubicación debe invalidar el estado temporal: %s." % clave)
+	if sprite.position != Vector2(2.0, 3.0) or sprite.scale != Vector2(1.2, 1.2) or not is_zero_approx(sprite.rotation):
+		errores.append("La reubicación debe restaurar el sprite antes de reiniciar su animación.")
+	# No debe borrar una pausa de diálogo legítima ni alterar el estado de vida.
+	npc.set_meta("dialogo_rutina_pausada", true)
+	npc.set_meta("npc_estado_vivo", true)
+	ScheduleSystem.normalizar_npc_tras_reubicacion_interior(npc)
+	if not npc.get_meta("dialogo_rutina_pausada", false) or not npc.get_meta("npc_estado_vivo", false):
+		errores.append("La normalización no debe borrar estado ajeno a la ruta interior.")
+	npc.free()
 
 
 func _comprobar_limpieza_metadatos_muerte(errores: Array[String]) -> void:
