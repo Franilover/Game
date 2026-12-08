@@ -355,19 +355,7 @@ func _es_comerciable(item: Dictionary) -> bool:
 
 
 func _precio_base(item: Dictionary) -> int:
-	var propiedades_variant: Variant = item.get("propiedades_game", {})
-	var propiedades: Dictionary = propiedades_variant as Dictionary if propiedades_variant is Dictionary else {}
-	var valor: Variant = propiedades.get("precio", propiedades.get("valor", item.get("precio", 0)))
-	if valor is int or valor is float:
-		return maxi(1, int(valor))
-	var tipo := str(item.get("tipo", "")).to_lower()
-	if tipo.contains("herramienta") or tipo.contains("equipo"):
-		return 18
-	if tipo.contains("material") or tipo.contains("mineral"):
-		return 8
-	if tipo.contains("comida") or tipo.contains("alimento"):
-		return 5
-	return 10
+	return COMMERCE_SERVICE.precio_base_catalogo(item, 10)
 
 
 func _precio_producto(item_id: String) -> int:
