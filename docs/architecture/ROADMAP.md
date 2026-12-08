@@ -378,3 +378,19 @@ Diseño y fases de implementación: [EXPLORATION_PROGRESSION.md](../gameplay/EXP
 - [ ] Fase E: progresión por dominio y reacciones del mundo.
 
 La primera implementación debe cerrar la semántica de descubrimiento antes de añadir recompensas, niveles o grandes cantidades de contenido.
+
+
+---
+
+## Línea de gameplay — exploración, narrativa y progresión
+
+Diseño y auditoría funcional: [EXPLORATION_PROGRESSION.md](../gameplay/EXPLORATION_PROGRESSION.md).
+
+- [~] Separar distribución potencial de especies y avistamiento real; registrar procedencia en el diario de campo.
+- [~] Conectar descubrimientos/estudios con objetivos tipados de MissionManager, sin crear misiones fuera del catálogo.
+- [ ] Generalizar los contratos de hitos y resultados sobre las expediciones ya existentes en ZoneManager.
+- [ ] Unificar pistas, rumores y consecuencias narrativas reutilizando diálogos, capítulos y recuerdos existentes.
+- [ ] Definir el modelo de dominios de práctica y nodos de habilidad; no añadir XP genérica ni duplicar Dones.
+- [ ] Conectar reacciones de NPC y regiones a hechos persistidos y verificables.
+
+**Regla:** esta línea no autoriza cambios de canon ni de Supabase. Las definiciones de nodos, requisitos y efectos necesitan aprobación antes de persistirse como datos canónicos.
