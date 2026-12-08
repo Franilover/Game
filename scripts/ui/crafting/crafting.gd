@@ -311,9 +311,6 @@ func _renderizar_inventario_yunque() -> void:
 	var capacidad_visible := maxi(int(_inventory.get("slot_count")), objetos.size())
 	var cantidad_grupos := ceili(float(capacidad_visible) / 6.0)
 	for grupo in range(cantidad_grupos):
-		var panel_grupo := INVENTORY_SLOT_SCENE.instantiate() as Control
-		if is_instance_valid(panel_grupo):
-			panel_grupo.queue_free()
 		var marco := Button.new()
 		marco.name = "Marco_" + str(grupo)
 		marco.text = ""
