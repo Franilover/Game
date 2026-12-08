@@ -383,7 +383,6 @@ func _comprar_producto(producto: Dictionary) -> void:
 	else:
 		_stock[item_id] = maxi(0, int(_stock.get(item_id, 0)) - 1)
 		_guardar_stock_persistente()
-	_ajustar_demanda(item_id, 1)
 	_actualizar_catalogo()
 	_actualizar_balance()
 	_mostrar_estado("Compraste %s." % str(producto.get("nombre", "el objeto")))
@@ -430,7 +429,6 @@ func _vender_producto(indice: int, item_id: String, precio: int) -> void:
 	else:
 		_stock[item_id] = mini(STOCK_MAXIMO * 2, int(_stock.get(item_id, 0)) + 1)
 		_guardar_stock_persistente()
-	_ajustar_demanda(item_id, -1)
 	_actualizar_catalogo()
 	_actualizar_balance()
 	_mostrar_estado("Venta realizada: %d monedas." % precio)
