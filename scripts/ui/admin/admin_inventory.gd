@@ -878,6 +878,15 @@ func _mostrar_detalle_edificio() -> void:
 	teletransporte.pressed.connect(_teletransportar_a_edificio_admin.bind(_edificio_seleccionado, ""))
 	PIXEL_UI_THEME.apply(teletransporte, false)
 	_detalle.add_child(teletransporte)
+	if _edificio_tiene_tienda(_edificio_seleccionado):
+		var ver_tienda := Button.new()
+		ver_tienda.name = "VerTiendaAdmin"
+		ver_tienda.text = "Ver tienda"
+		ver_tienda.custom_minimum_size = Vector2(0, 32)
+		ver_tienda.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		ver_tienda.pressed.connect(_abrir_tienda_edificio_admin.bind(_edificio_seleccionado))
+		PIXEL_UI_THEME.apply(ver_tienda, false)
+		_detalle.add_child(ver_tienda)
 	var subtitulo := Label.new()
 	subtitulo.text = "Muebles y funciones"
 	subtitulo.add_theme_font_size_override("font_size", 12)
@@ -900,6 +909,21 @@ func _mostrar_detalle_edificio() -> void:
 		vacio.text = "Sin funciones interactivas registradas."
 		vacio.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		_detalle.add_child(vacio)
+
+
+func _edificio_tiene_tienda(edificio_id: String) -> bool:
+	return edificio_id in ["panaderia", "forja", "casa_comercio"]
+
+
+func _abrir_tienda_edificio_admin(edificio_id: String) -> void:
+	if not _es_admin():
+		return
+	var grupo_reino := "froslia_reino" if _reino_edificio_seleccionado == "Froslia" else "torres_reino"
+	var reino := get_tree().get_first_node_in_group(grupo_reino)
+	if not is_instance_valid(reino) or not reino.has_method("abrir_tienda_admin"):
+		Events.notification_pushed.emit("No se encontró el sistema de tiendas de " + _reino_edificio_seleccionado + ".")
+		return
+	reino.call("abrir_tienda_admin", edificio_id, _inventario, _world_items, _jugador)
 
 
 func _teletransportar_a_edificio_admin(edificio_id: String, servicio: String) -> void:
