@@ -442,14 +442,14 @@ func filtrar_props_por_contexto(
 	candidatos: Array,
 	bioma_id: String,
 	ecosistema_id: String,
-	habitat_ids: Array[String]
+	habitat_ids: Array
 ) -> Array[Dictionary]:
 	var resultado: Array[Dictionary] = []
 	if bioma_id.strip_edges().is_empty() or ecosistema_id.strip_edges().is_empty():
 		return resultado
 	var habitats_presentes: Dictionary = {}
-	for habitat_id in habitat_ids:
-		var clave := habitat_id.strip_edges()
+	for habitat_id_variant in habitat_ids:
+		var clave := str(habitat_id_variant).strip_edges()
 		if not clave.is_empty():
 			habitats_presentes[clave] = true
 	for prop_variant in candidatos:
