@@ -54,18 +54,10 @@ static func calcular_precio_compra(
 	stock_objetivo: int,
 	demanda: int = 0
 ) -> int:
-	var objetivo := maxi(1, stock_objetivo)
-	var precio_referencia := maxi(1, base)
-	var factor_demanda := 1.0 + float(demanda) * 0.055
-	# La escasez se cobra por unidad que falta respecto al stock objetivo.
-	# Esto evita que bienes baratos como el pan oculten varios niveles de escasez
-	# por culpa del redondeo de un multiplicador porcentual.
-	var unidades_faltantes := maxi(0, objetivo - stock_actual)
-	var recargo_por_unidad := maxi(1, int(ceil(float(precio_referencia) * 0.18)))
-	var precio_calculado := float(precio_referencia) * factor_demanda + float(unidades_faltantes * recargo_por_unidad)
-	var minimo := float(precio_referencia) * MULTIPLICADOR_MINIMO
-	var maximo := float(precio_referencia) * MULTIPLICADOR_MAXIMO
-	return maxi(1, int(round(clampf(precio_calculado, minimo, maximo))))
+	# El precio de mostrador no cambia por una compra individual ni por
+	# el inventario momentáneo de esta tienda. Las variaciones agregadas del
+	# mercado deberán llegar mediante una política regional independiente.
+	return maxi(1, base)
 
 
 static func calcular_precio_venta(
@@ -74,10 +66,9 @@ static func calcular_precio_venta(
 	stock_objetivo: int,
 	demanda: int = 0
 ) -> int:
-	var objetivo := maxi(1, stock_objetivo)
-	var saturacion := clampf(float(stock_actual) / float(objetivo), 0.0, 2.0)
-	var factor := 0.5 - saturacion * 0.12 + float(demanda) * 0.025
-	return maxi(1, int(round(float(maxi(1, base)) * clampf(factor, 0.25, 0.75))))
+	# Margen fijo de recompra: vender una unidad no debe cambiar la
+	# cotización que recibe el siguiente cliente.
+	return maxi(1, int(round(float(maxi(1, base)) * 0.5)))
 
 
 static func ajustar_demanda(actual: int, cambio: int) -> int:
