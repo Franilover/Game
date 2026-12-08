@@ -36,6 +36,9 @@ var _fondo: ColorRect
 var _contenido: VBoxContainer
 var _barra_superior: HBoxContainer
 var _saldo_superior: Label
+var _tab_reparacion_forja: Button
+var _tab_fabricacion_forja: Button
+var _seccion_forja := "fabricacion"
 var _estado: Label
 var _jugador: Node
 var _jugador_fisica_previa := true
@@ -117,8 +120,30 @@ func _crear_interfaz() -> void:
 	_barra_superior = HBoxContainer.new()
 	_barra_superior.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_barra_superior.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
-	_barra_superior.alignment = BoxContainer.ALIGNMENT_END
+	_barra_superior.alignment = BoxContainer.ALIGNMENT_BEGIN
 	columna_principal.add_child(_barra_superior)
+
+	_tab_reparacion_forja = Button.new()
+	_tab_reparacion_forja.text = "Reparación"
+	_tab_reparacion_forja.custom_minimum_size = Vector2(108, 32)
+	_tab_reparacion_forja.visible = false
+	_tab_reparacion_forja.toggle_mode = true
+	_tab_reparacion_forja.pressed.connect(_seleccionar_seccion_forja.bind("reparacion"))
+	_barra_superior.add_child(_tab_reparacion_forja)
+	PIXEL_UI_THEME.apply(_tab_reparacion_forja, false)
+
+	_tab_fabricacion_forja = Button.new()
+	_tab_fabricacion_forja.text = "Fabricación"
+	_tab_fabricacion_forja.custom_minimum_size = Vector2(108, 32)
+	_tab_fabricacion_forja.visible = false
+	_tab_fabricacion_forja.toggle_mode = true
+	_tab_fabricacion_forja.pressed.connect(_seleccionar_seccion_forja.bind("fabricacion"))
+	_barra_superior.add_child(_tab_fabricacion_forja)
+	PIXEL_UI_THEME.apply(_tab_fabricacion_forja, false)
+
+	var espacio_superior := Control.new()
+	espacio_superior.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_barra_superior.add_child(espacio_superior)
 
 	var saldo_panel := PanelContainer.new()
 	var fondo_saldo := PIXEL_UI_THEME.button_surface_style()
@@ -234,98 +259,113 @@ func _aplicar_fondo_seccion_boton(panel: PanelContainer) -> void:
 
 
 func _construir_forja() -> void:
-	_agregar_titulo_detalle(_contenido, "Yunque")
-	_agregar_fabricacion_forja()
+	_tab_reparacion_forja.visible = true
+	_tab_fabricacion_forja.visible = true
+	_tab_reparacion_forja.button_pressed = _seccion_forja == "reparacion"
+	_tab_fabricacion_forja.button_pressed = _seccion_forja == "fabricacion"
+	if _seccion_forja == "reparacion":
+		_construir_reparacion_forja()
+	else:
+		_agregar_fabricacion_forja()
 
-	if not is_instance_valid(_inventario):
+
+func _seleccionar_seccion_forja(seccion: String) -> void:
+	if seccion not in ["reparacion", "fabricacion"] or _seccion_forja == seccion:
 		return
+	_seccion_forja = seccion
+	_actualizar()
 
-	var separador_reparacion := HSeparator.new()
-	_contenido.add_child(separador_reparacion)
-	_agregar_titulo_detalle(_contenido, "Reparación")
 
-	var layout := _crear_selector_edificio(180.0, 190.0)
-	var lista := layout["list_content"] as GridContainer
-	var detalle := layout["detail_content"] as VBoxContainer
-	var indices: Array[int] = []
-	for indice in range(_inventario.runtime.state.items.size()):
-		var objeto: Dictionary = _inventario.runtime.state.items[indice]
-		if _es_herramienta_reparable(objeto) and _puede_reparar(indice):
-			indices.append(indice)
+func _construir_reparacion_forja() -> void:
+if not is_instance_valid(_inventario):
+	return
 
-	if indices.is_empty():
-		var vacio := Label.new()
-		vacio.text = "Sin herramientas dañadas"
-		vacio.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		detalle.add_child(vacio)
-		_construir_existencias_edificio(detalle, "forja")
-		return
+var separador_reparacion := HSeparator.new()
+_contenido.add_child(separador_reparacion)
+_agregar_titulo_detalle(_contenido, "Reparación")
 
-	if not indices.has(_herramienta_seleccionada):
-		_herramienta_seleccionada = indices[0]
+var layout := _crear_selector_edificio(180.0, 190.0)
+var lista := layout["list_content"] as GridContainer
+var detalle := layout["detail_content"] as VBoxContainer
+var indices: Array[int] = []
+for indice in range(_inventario.runtime.state.items.size()):
+	var objeto: Dictionary = _inventario.runtime.state.items[indice]
+	if _es_herramienta_reparable(objeto) and _puede_reparar(indice):
+		indices.append(indice)
 
-	for indice in indices:
-		var objeto: Dictionary = _inventario.runtime.state.items[indice]
-		var boton_icono := Button.new()
-		boton_icono.custom_minimum_size = Vector2(48, 48)
-		boton_icono.icon = ITEM_ICON_RESOLVER.obtener_icono(objeto)
-		boton_icono.expand_icon = true
-		boton_icono.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		boton_icono.vertical_icon_alignment = VERTICAL_ALIGNMENT_CENTER
-		boton_icono.toggle_mode = true
-		boton_icono.button_pressed = indice == _herramienta_seleccionada
-		boton_icono.pressed.connect(_seleccionar_herramienta.bind(indice))
-		lista.add_child(boton_icono)
-		PIXEL_UI_THEME.apply(boton_icono, false)
-
-	var herramienta: Dictionary = _inventario.runtime.state.items[_herramienta_seleccionada]
-	var propiedades: Dictionary = herramienta.get("propiedades_game", {})
-	var maximo := maxi(1, int(propiedades.get("durabilidad", 1)))
-	var actual := clampi(int(herramienta.get("durabilidad_actual", maximo)), 0, maximo)
-	var icono := TextureRect.new()
-	icono.texture = ITEM_ICON_RESOLVER.obtener_icono(herramienta)
-	icono.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	icono.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	icono.custom_minimum_size = Vector2(72, 72)
-	detalle.add_child(icono)
-
-	var desgaste := Label.new()
-	desgaste.text = "%d / %d" % [actual, maximo]
-	desgaste.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	detalle.add_child(desgaste)
-
-	var barra := ProgressBar.new()
-	barra.min_value = 0
-	barra.max_value = maximo
-	barra.value = actual
-	barra.show_percentage = false
-	barra.custom_minimum_size = Vector2(0, 10)
-	detalle.add_child(barra)
-	PIXEL_UI_THEME.apply(barra, false)
-
-	var acciones := HBoxContainer.new()
-	acciones.add_theme_constant_override("separation", 6)
-	detalle.add_child(acciones)
-
-	var material_id := _material_reparacion(herramienta)
-	var boton_yunque := Button.new()
-	boton_yunque.text = "Material"
-	boton_yunque.tooltip_text = "Reparar con %s" % ("madera" if material_id == ITEM_MADERA else "piedra") if not material_id.is_empty() else "Material no disponible"
-	boton_yunque.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	boton_yunque.disabled = material_id.is_empty() or _contar_item(material_id) < 1
-	boton_yunque.pressed.connect(_reparar_con_material.bind(_herramienta_seleccionada, material_id))
-	acciones.add_child(boton_yunque)
-	PIXEL_UI_THEME.apply(boton_yunque, false)
-
-	var boton_bruna := Button.new()
-	boton_bruna.text = "Bruna · %d" % PRECIO_REPARACION_BRUNA
-	boton_bruna.tooltip_text = "Reparación completa"
-	boton_bruna.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	boton_bruna.disabled = GameState.obtener_dinero() < PRECIO_REPARACION_BRUNA
-	boton_bruna.pressed.connect(_reparar_con_bruna.bind(_herramienta_seleccionada))
-	acciones.add_child(boton_bruna)
-	PIXEL_UI_THEME.apply(boton_bruna, false)
+if indices.is_empty():
+	var vacio := Label.new()
+	vacio.text = "Sin herramientas dañadas"
+	vacio.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	detalle.add_child(vacio)
 	_construir_existencias_edificio(detalle, "forja")
+	return
+
+if not indices.has(_herramienta_seleccionada):
+	_herramienta_seleccionada = indices[0]
+
+for indice in indices:
+	var objeto: Dictionary = _inventario.runtime.state.items[indice]
+	var boton_icono := Button.new()
+	boton_icono.custom_minimum_size = Vector2(48, 48)
+	boton_icono.icon = ITEM_ICON_RESOLVER.obtener_icono(objeto)
+	boton_icono.expand_icon = true
+	boton_icono.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	boton_icono.vertical_icon_alignment = VERTICAL_ALIGNMENT_CENTER
+	boton_icono.toggle_mode = true
+	boton_icono.button_pressed = indice == _herramienta_seleccionada
+	boton_icono.pressed.connect(_seleccionar_herramienta.bind(indice))
+	lista.add_child(boton_icono)
+	PIXEL_UI_THEME.apply(boton_icono, false)
+
+var herramienta: Dictionary = _inventario.runtime.state.items[_herramienta_seleccionada]
+var propiedades: Dictionary = herramienta.get("propiedades_game", {})
+var maximo := maxi(1, int(propiedades.get("durabilidad", 1)))
+var actual := clampi(int(herramienta.get("durabilidad_actual", maximo)), 0, maximo)
+var icono := TextureRect.new()
+icono.texture = ITEM_ICON_RESOLVER.obtener_icono(herramienta)
+icono.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+icono.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+icono.custom_minimum_size = Vector2(72, 72)
+detalle.add_child(icono)
+
+var desgaste := Label.new()
+desgaste.text = "%d / %d" % [actual, maximo]
+desgaste.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+detalle.add_child(desgaste)
+
+var barra := ProgressBar.new()
+barra.min_value = 0
+barra.max_value = maximo
+barra.value = actual
+barra.show_percentage = false
+barra.custom_minimum_size = Vector2(0, 10)
+detalle.add_child(barra)
+PIXEL_UI_THEME.apply(barra, false)
+
+var acciones := HBoxContainer.new()
+acciones.add_theme_constant_override("separation", 6)
+detalle.add_child(acciones)
+
+var material_id := _material_reparacion(herramienta)
+var boton_yunque := Button.new()
+boton_yunque.text = "Material"
+boton_yunque.tooltip_text = "Reparar con %s" % ("madera" if material_id == ITEM_MADERA else "piedra") if not material_id.is_empty() else "Material no disponible"
+boton_yunque.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+boton_yunque.disabled = material_id.is_empty() or _contar_item(material_id) < 1
+boton_yunque.pressed.connect(_reparar_con_material.bind(_herramienta_seleccionada, material_id))
+acciones.add_child(boton_yunque)
+PIXEL_UI_THEME.apply(boton_yunque, false)
+
+var boton_bruna := Button.new()
+boton_bruna.text = "Bruna · %d" % PRECIO_REPARACION_BRUNA
+boton_bruna.tooltip_text = "Reparación completa"
+boton_bruna.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+boton_bruna.disabled = GameState.obtener_dinero() < PRECIO_REPARACION_BRUNA
+boton_bruna.pressed.connect(_reparar_con_bruna.bind(_herramienta_seleccionada))
+acciones.add_child(boton_bruna)
+PIXEL_UI_THEME.apply(boton_bruna, false)
+_construir_existencias_edificio(detalle, "forja")
 
 
 func _agregar_fabricacion_forja() -> void:
