@@ -29,7 +29,7 @@ La propuesta pasa de cinco a seis disciplinas principales:
 | 3 | **Oficios** | Transformar materiales y dominar procedimientos prácticos | Forja y metalurgia, herbolaria, carpintería, cocina y conservación, reparación y herramientas |
 | 4 | **Combate** | Enfrentar amenazas mediante técnica y criterio | Armas, defensa, táctica, movilidad y lectura de enfrentamientos |
 | 5 | **Supervivencia** | Prepararse y responder a las condiciones del entorno | Aprovisionamiento, campamento, gestión de recursos, prevención de riesgos y refugios |
-| 6 | **Trato social** | Comprender a otras personas y construir acuerdos | Lectura social, persuasión, diplomacia, negociación y mediación |
+| 6 | **Sociedad** | Comprender a otras personas y construir acuerdos | Lectura social, persuasión, diplomacia, negociación y mediación |
 
 ### Límites entre disciplinas
 
@@ -39,7 +39,7 @@ La propuesta pasa de cinco a seis disciplinas principales:
 - **Oficios / Comercio:** Oficios transforma o produce bienes. Comercio intercambia, abastece, valora y organiza mercancías. Comprar o vender no debe aumentar una habilidad de fabricación.
 - **Combate / Supervivencia:** Combate desarrolla respuestas ante un enfrentamiento. Supervivencia reduce riesgos de viaje y prepara recursos; no concede daño, licencias ni técnicas de arma.
 - **Combate / licencias:** aprender una técnica nunca sustituye la licencia legal ni el entrenamiento requerido por el reino.
-- **Trato social / autonomía NPC:** una habilidad puede habilitar mejores preguntas, argumentos o propuestas; no fuerza amistad, aceptación ni decisiones de un personaje.
+- **Sociedad / autonomía NPC:** una habilidad puede habilitar mejores preguntas, argumentos o propuestas; no fuerza amistad, aceptación ni decisiones de un personaje.
 
 ## Ramas secundarias que podrían aparecer después
 
@@ -55,7 +55,7 @@ Posible rama futura si el jugador puede desarrollar una actividad comercial prop
 - Logística y rutas de suministro.
 - Gestión de un puesto o negocio propio.
 
-Por ahora, **negociación** pertenece a Trato social. Las transacciones normales no deben contar como dominio de Comercio por sí solas.
+Por ahora, **negociación** pertenece a Sociedad. Las transacciones normales no deben contar como dominio de Comercio por sí solas.
 
 ### Construcción
 
@@ -86,8 +86,8 @@ Este mapeo conserva la intención de cada habilidad. No cambia IDs, dominio ni d
 | Procesamiento especializado | Oficios | Precisar qué estación y operación concreta habilita |
 | Lectura de amenazas | Combate | Centrarla en reconocer señales y patrones de un enfrentamiento |
 | Técnica de arma | Combate | Mantener; respetar licencias y habilitar una técnica concreta |
-| Lectura social | Trato social | Mantener; interpretar información ya revelada |
-| Negociación | Trato social | Mantener como capacidad interpersonal; separar de una futura rama de Comercio |
+| Lectura social | Sociedad | Mantener; interpretar información ya revelada |
+| Negociación | Sociedad | Mantener como capacidad interpersonal; separar de una futura rama de Comercio |
 
 **Supervivencia** comienza sin habilidades publicadas. Antes de crear nodos, deben existir acciones reales de preparación, campamento, aprovisionamiento o respuesta ambiental y un registro de evidencias atribuible al jugador.
 
@@ -125,6 +125,6 @@ Si no cumple estas condiciones, debe ser una especialización de una rama existe
 
 ## Decisión pendiente
 
-La propuesta recomendada es **Exploración, Ciencias, Oficios, Combate, Supervivencia y Trato social**. Comercio, Construcción y Liderazgo quedan como posibles disciplinas futuras condicionadas a mecánicas reales.
+La propuesta recomendada es **Exploración, Ciencias, Oficios, Combate, Supervivencia y Sociedad**. Comercio, Construcción y Liderazgo quedan como posibles disciplinas futuras condicionadas a mecánicas reales.
 
 No se han realizado cambios en Supabase ni en los nombres visibles del juego.
