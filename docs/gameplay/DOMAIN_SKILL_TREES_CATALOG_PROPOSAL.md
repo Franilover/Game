@@ -93,7 +93,12 @@ No se debe publicar un nodo de receta sin una receta real con `propiedades.requi
 
 ### Influencia
 
-Se publican dos nodos iniciales —Lectura social y Negociación— para que la rama ya exista en la interfaz. Permanecen bloqueados porque aún no hay una fuente de evidencia exclusiva del jugador. La economía de NPC, salarios y transferencias nunca se cuentan como progreso del jugador.
+| ID | Habilidad | Requisito inicial | Efecto previsto | Estado |
+|---|---|---|---|---|
+| `influencia.lectura_social` | Lectura social | Una conversación significativa registrada por el jugador | Identificar información social que ya se haya revelado; no cambia la relación automáticamente | Evidencia y efecto pendientes |
+| `influencia.negociacion` | Negociación | Tres negociaciones completadas por el jugador | Habilitar una interacción de negociación real, sin descuentos planos ni manipulación de NPC | Evidencia y efecto pendientes |
+
+La rama está publicada para que su estructura ya exista en la interfaz. Permanece bloqueada porque aún no hay una fuente de evidencia exclusiva del jugador. La economía de NPC, salarios y transferencias nunca se cuentan como progreso del jugador.
 
 ## Reglas de aprendizaje y presentación
 
@@ -117,26 +122,22 @@ Se publican dos nodos iniciales —Lectura social y Negociación— para que la 
 | Evaluador de nodos, prerrequisitos y visibilidad | Existe |
 | Estado aprendido por partida | Existe |
 | Lectura de catálogo desde WorldData/Supabase snapshot | Existe; si el snapshot no trae registros, devuelve catálogo vacío |
-| Efecto de desbloquear receta | Existe como infraestructura; necesita nodo y receta canónicos vinculados |
-| Efectos de exploración, investigación y combate | No implementados |
-| Fuente de aprendizaje real desde instructores/libros/estaciones | Parcial; la validación de contexto existe, falta integrar interacciones reales |
-| Catálogo de nodos | No publicado; pendiente de aprobación |
+| Efecto de desbloquear receta | Existe y tiene pruebas; todavía no hay un nodo publicado que lo consuma con una receta restringida real |
+| Efectos de exploración, investigación, artes, combate e influencia | Pendientes de integración; los nodos se muestran como «En integración» y no se pueden aprender |
+| Fuente de aprendizaje real desde instructores/libros/estaciones | Parcial; las 10 habilidades iniciales aún no declaran una fuente física |
+| Catálogo de nodos | 10 habilidades publicadas en Supabase, organizadas en 5 dominios |
 
 ## Orden de trabajo recomendado
 
-1. Aprobar o corregir los dominios y los nodos candidatos.
-2. Auditar las fuentes del mundo que actuarán como libros, instructores y estaciones; no inventar ubicaciones.
-3. Cerrar un efecto real por dominio, con pruebas de que modifica el gameplay y persiste.
-4. Crear una migración SQL y registros de catálogo en Supabase solo tras aprobación.
-5. Confirmar que el snapshot entrega el catálogo a WorldData y que la pestaña muestra ramas y requisitos.
-6. Probar una partida nueva, una partida existente y un guardado/carga para verificar compatibilidad.
+1. Cerrar e integrar un efecto jugable verificable por dominio; hasta entonces no permitir aprender nodos sin efecto.
+2. Instrumentar evidencia exclusiva del jugador para Influencia, separada de las acciones autónomas de NPC.
+3. Auditar las fuentes del mundo que actuarán como libros, instructores y estaciones; no inventar ubicaciones.
+4. Probar una partida nueva y una existente, incluida persistencia de nodos aprendidos y compatibilidad de guardados.
 
 ## Decisiones pendientes
 
-- Los cinco dominios quedan como estructura de prueba: Exploración, Investigación, Artes y técnicas, Combate y defensa e Influencia.
-- Los ocho nodos siguen siendo candidatos; sus requisitos y efectos deben probarse antes de publicarlos.
-- Las fuentes de aprendizaje concretas.
-- Los efectos jugables, especialmente los que requieren nuevas mecánicas.
-- Qué rama se publica primero.
+- Los cinco dominios y diez habilidades iniciales ya están publicados como catálogo de prueba.
+- Los requisitos de las cuatro ramas con evidencia disponible se evalúan con datos reales; Influencia sigue sin fuente de evidencia del jugador.
+- Los efectos jugables de los diez nodos y sus fuentes físicas de aprendizaje siguen pendientes.
 
 La pestaña muestra las cinco ramas y diez habilidades del catálogo Supabase. Las habilidades sin efecto implementado aparecen como «En integración» y no pueden aprenderse todavía; no se simula un desbloqueo. El mensaje «Pestaña en proceso :P» queda únicamente como respaldo si el catálogo no llega.
