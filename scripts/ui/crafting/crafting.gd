@@ -40,6 +40,8 @@ func configurar(inventario: Node, world_items: GarliaWorldItems = null, estacion
 			_inventory.connect("inventory_changed", conexion_inventario)
 	_world_items = world_items
 	_boton_craftear.text = "Procesar" if _estacion_filtro == "horno" else "Fabricar"
+	_detalle_nombre.visible = _estacion_filtro != "forja"
+	_detalle_icono.custom_minimum_size.y = 104.0 if _estacion_filtro == "forja" else 58.0
 	if _world_items != null and is_instance_valid(_world_items):
 		if not _world_items.catalogo_cargado.is_connected(_al_catalogo_cargado):
 			_world_items.catalogo_cargado.connect(_al_catalogo_cargado)
@@ -244,9 +246,10 @@ func _renderizar_recetas() -> void:
 func _crear_tarjeta_receta(receta: Dictionary, rejilla: GridContainer) -> void:
 	var panel := Button.new()
 	var modo_tarjeta_forja := _estacion_filtro in ["forja", "horno"]
+	var modo_tarjeta_yunque := _estacion_filtro == "forja"
 	var modo_tarjeta_horno := _estacion_filtro == "horno"
 	var lado_tarjeta := 76.0 if DisplayServer.is_touchscreen_available() or get_viewport().get_visible_rect().size.x < 760.0 else 64.0
-	panel.custom_minimum_size = Vector2(0.0, 142.0) if modo_tarjeta_forja else Vector2.ONE * lado_tarjeta
+	panel.custom_minimum_size = Vector2(0.0, 80.0 if modo_tarjeta_yunque else 142.0) if modo_tarjeta_forja else Vector2.ONE * lado_tarjeta
 	panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL if modo_tarjeta_forja else Control.SIZE_SHRINK_BEGIN
 	panel.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 	panel.name = "CraftingRecipeButton"
@@ -271,6 +274,22 @@ func _crear_tarjeta_receta(receta: Dictionary, rejilla: GridContainer) -> void:
 	if datos_icono.is_empty():
 		datos_icono = {"nombre": nombre_resultado}
 	var textura_resultado := ITEM_ICON_RESOLVER.obtener_icono(datos_icono)
+
+	if modo_tarjeta_yunque:
+		# En el yunque la cuadrícula representa cada fabricación sólo con su icono.
+		var icono_yunque := TextureRect.new()
+		icono_yunque.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		icono_yunque.offset_left = 7.0
+		icono_yunque.offset_top = 7.0
+		icono_yunque.offset_right = -7.0
+		icono_yunque.offset_bottom = -7.0
+		icono_yunque.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		icono_yunque.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		icono_yunque.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		icono_yunque.texture = textura_resultado
+		icono_yunque.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		panel.add_child(icono_yunque)
+		return
 
 	if modo_tarjeta_forja:
 		var contenido_tarjeta := VBoxContainer.new()
@@ -374,7 +393,7 @@ func _ajustar_columnas_recetas() -> void:
 		for tarjeta_variant in rejilla.get_children():
 			if tarjeta_variant is Button:
 				var tarjeta := tarjeta_variant as Button
-				tarjeta.custom_minimum_size = Vector2(0.0, 142.0) if _estacion_filtro in ["forja", "horno"] else Vector2.ONE * lado_tarjeta
+				tarjeta.custom_minimum_size = Vector2(0.0, 80.0 if _estacion_filtro == "forja" else 142.0) if _estacion_filtro in ["forja", "horno"] else Vector2.ONE * lado_tarjeta
 
 
 func _seleccionar_receta(receta: Dictionary, tarjeta: Button) -> void:
