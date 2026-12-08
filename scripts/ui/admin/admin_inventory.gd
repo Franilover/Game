@@ -164,6 +164,8 @@ func _actualizar_visibilidad() -> void:
 		_actualizar_estado_aventuras()
 	elif _modo == "eventos":
 		_actualizar_estado_eventos()
+	elif _modo == "economia":
+		_actualizar_panel_economia_admin()
 	elif _modo != "tiempo":
 		_cargar_lista()
 		if _modo == "edificios":
@@ -1850,7 +1852,7 @@ func _obtener_saldo_personaje(personaje_id: String) -> int:
 
 
 func _formatear_monedas(cantidad: int) -> String:
-	return String.num_int64(cantidad).reverse().insert(",", 0) if cantidad >= 1000 else str(cantidad)
+	return str(cantidad)
 
 
 func _mostrar_detalle_aldeano() -> void:
