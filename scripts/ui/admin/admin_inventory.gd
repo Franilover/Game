@@ -1156,7 +1156,7 @@ func _cargar_aldeanos() -> void:
 		for personaje in habitantes:
 			var nombre := str(personaje.get("nombre", "Personaje"))
 			var saldo := _obtener_saldo_personaje(str(personaje.get("id", "")))
-			var datos_fila := personaje.duplicate(true)
+			var datos_fila: Dictionary = personaje.duplicate(true)
 			datos_fila["_saldo_economico_actual"] = saldo
 			_crear_celda_sprite(cuadricula, nombre + "\n" + _formatear_monedas(saldo), _obtener_retrato_cara_aldeano(personaje), datos_fila)
 		_lista.add_child(seccion)
