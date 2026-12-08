@@ -172,6 +172,7 @@ func _inicializar_navegacion_tabs() -> void:
 	var boton_mapa: Button = $Window/Margin/Column/TabButtons/Mapa
 	var boton_relaciones: Button = $Window/Margin/Column/TabButtons/Relaciones
 	var boton_admin: Button = $Window/Margin/Column/TabButtons/Admin
+	var boton_habilidades: Button = $Window/Margin/Column/TabButtons/Habilidades
 	var boton_cerrar: Button = $Window/Margin/Column/TabButtons/CloseButton
 	var boton_notas: Button = $Window/Margin/Column/TabButtons/Notas
 
@@ -195,6 +196,12 @@ func _inicializar_navegacion_tabs() -> void:
 	)
 	boton_notas.pressed.connect(func() -> void:
 		tabs.current_tab = 5
+	)
+	boton_habilidades.pressed.connect(func() -> void:
+		tabs.current_tab = 6
+		var panel := get_node_or_null("Window/Margin/Column/Tabs/Habilidades")
+		if is_instance_valid(panel) and panel.has_method("actualizar"):
+			panel.call("actualizar")
 	)
 	boton_cerrar.pressed.connect(cerrar)
 
