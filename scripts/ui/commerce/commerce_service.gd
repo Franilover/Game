@@ -3,8 +3,6 @@ class_name GarliaCommerceService
 ## Reglas compartidas de precios y transacciones para NPCMarketShop y GarliaShopUI.
 ## La economía vive en el estado de partida; este servicio sólo calcula y valida.
 
-const DEMANDA_MINIMA := -6
-const DEMANDA_MAXIMA := 10
 const MULTIPLICADOR_MINIMO := 0.65
 const MULTIPLICADOR_MAXIMO := 1.8
 
@@ -48,31 +46,15 @@ static func precio_base_catalogo(item: Dictionary, fallback: int = 10) -> int:
 	return precio_base(item, int(PRECIOS_BASE.get(nombre, fallback)))
 
 
-static func calcular_precio_compra(
-	base: int,
-	stock_actual: int,
-	stock_objetivo: int,
-	demanda: int = 0
-) -> int:
-	# El precio de mostrador no cambia por una compra individual ni por
-	# el inventario momentáneo de esta tienda. Las variaciones agregadas del
-	# mercado deberán llegar mediante una política regional independiente.
+static func calcular_precio_compra(base: int) -> int:
+	# Precio publicado estable: no depende de transacciones ni del stock puntual.
 	return maxi(1, base)
 
 
-static func calcular_precio_venta(
-	base: int,
-	stock_actual: int,
-	stock_objetivo: int,
-	demanda: int = 0
-) -> int:
-	# Margen fijo de recompra: vender una unidad no debe cambiar la
-	# cotización que recibe el siguiente cliente.
+static func calcular_precio_venta(base: int) -> int:
+	# Recompra estable con margen comercial fijo del 50%.
 	return maxi(1, int(round(float(maxi(1, base)) * 0.5)))
 
-
-static func ajustar_demanda(actual: int, cambio: int) -> int:
-	return clampi(actual + cambio, DEMANDA_MINIMA, DEMANDA_MAXIMA)
 
 static func clave_economia(region: String = "torres") -> String:
 	var clave := region.strip_edges().to_lower()
