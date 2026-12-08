@@ -71,6 +71,12 @@ func establecer_equipamiento(equipamiento: Dictionary) -> void:
 func obtener_item(indice: int) -> Dictionary:
 	return runtime.obtener_item(indice)
 
+
+## Snapshot de lectura para interfaces como Crafteo y estaciones.
+## Devuelve copias para que la UI no pueda mutar el estado runtime directamente.
+func obtener_objetos() -> Array[Dictionary]:
+	return runtime.state.items.duplicate(true)
+
 func seleccionar_slot_mano(mano: String, slot_index: int) -> bool:
 	if slot_index < 0 or slot_index >= 6:
 		return false
