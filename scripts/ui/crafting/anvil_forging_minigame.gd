@@ -10,6 +10,12 @@ const ZONAS := ["Izquierda", "Centro", "Derecha"]
 const FUERZAS := ["Suave", "Media", "Fuerte"]
 const SECUENCIA_ZONAS := [1, 0, 2, 1]
 const SECUENCIA_FUERZAS := [2, 1, 2, 0]
+const INDICACIONES := [
+	"El metal está grueso: necesita un golpe firme.",
+	"Corrige el borde con una fuerza equilibrada.",
+	"El extremo aún está grueso: golpe firme.",
+	"La forma está casi lista: termina con suavidad."
+]
 
 var _nombre_pieza := "Punta de hacha de hierro"
 var _paso := 0
@@ -195,7 +201,7 @@ func _actualizar_interfaz() -> void:
 	if _paso >= SECUENCIA_ZONAS.size():
 		return
 	_texto_paso.text = "Golpe %d de %d" % [_paso + 1, SECUENCIA_ZONAS.size()]
-	_texto_objetivo.text = "La zona marcada es %s." % ZONAS[SECUENCIA_ZONAS[_paso]]
+	_texto_objetivo.text = "Zona: %s. %s" % [ZONAS[SECUENCIA_ZONAS[_paso]], INDICACIONES[_paso]]
 	_texto_estado.text = "Observa la pieza y ajusta la fuerza."
 
 
