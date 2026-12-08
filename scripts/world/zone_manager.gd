@@ -376,7 +376,7 @@ func iniciar_expedicion(id_expedicion: String = "primera_expedicion") -> bool:
 
 	var origen_tipo := tipo_actual
 	var posicion_retorno := _obtener_posicion_retorno_segura(jugador)
-	var continuar_viaje := estado_previo is Dictionary and str((estado_previo as Dictionary).get("id", "")) == id_expedicion and str((estado_previo as Dictionary).get("estado_ciclo", "")) == "pausada"
+	var continuar_viaje := estado_previo is Dictionary and str((estado_previo as Dictionary).get("id", "")) == id_expedicion and str((estado_previo as Dictionary).get("estado_ciclo", "")) == "pausada" and not _primera_expedicion_finalizada()
 	var estado_expedicion: Dictionary = (estado_previo as Dictionary).duplicate(true) if continuar_viaje else {}
 	if estado_expedicion.is_empty():
 		estado_expedicion = {
