@@ -2206,12 +2206,7 @@ func _registrar_nomina_diaria_npc(npc: Creature) -> void:
 	if not is_instance_valid(npc) or not is_instance_valid(SupabaseClient):
 		return
 	var perfil := _obtener_perfil_economico_npc(npc)
-	if perfil.is_empty() or str(perfil.get("modalidad_ingreso", "")) != "salario_fijo":
-		return
-	var salario := int(perfil.get("salario_diario", 0))
-	var pagador_tipo := str(perfil.get("pagador_tipo", "")).strip_edges()
-	var pagador_clave := str(perfil.get("pagador_clave", "")).strip_edges()
-	if salario <= 0 or pagador_tipo.is_empty() or pagador_clave.is_empty():
+	if perfil.is_empty():
 		return
 	var personaje_id := npc.get_personaje_game_id().strip_edges()
 	if personaje_id.is_empty():
@@ -2219,16 +2214,29 @@ func _registrar_nomina_diaria_npc(npc: Creature) -> void:
 	var dia := _clave_fecha_actual()
 	if dia.is_empty():
 		return
-	var referencia := "nomina:%s:%s" % [personaje_id, dia]
-	var resultado: Dictionary = GameState.pagar_salario_diario_hogar(
-		personaje_id, pagador_tipo, pagador_clave, salario,
-		"Torres", dia, referencia
-	)
-	if bool(resultado.get("ok", false)):
-		npc.datos["ultima_nomina"] = resultado.get("nomina", {}).duplicate(true)
-	else:
-		npc.datos["ultima_nomina"] = {
-			"dia": dia, "estado": str(resultado.get("error", "pago_rechazado"))
+	var pagador_tipo := str(perfil.get("pagador_tipo", "")).strip_edges()
+	var pagador_clave := str(perfil.get("pagador_clave", "")).strip_edges()
+	var modalidad := str(perfil.get("modalidad_ingreso", ""))
+	if modalidad == "salario_fijo":
+		var salario := int(perfil.get("salario_diario", 0))
+		if salario > 0 and not pagador_tipo.is_empty() and not pagador_clave.is_empty():
+			var referencia_nomina := "nomina:%s:%s" % [personaje_id, dia]
+			var pago: Dictionary = GameState.pagar_salario_diario_hogar(
+				personaje_id, pagador_tipo, pagador_clave, salario,
+				"Torres", dia, referencia_nomina
+			)
+			npc.datos["ultima_nomina"] = pago.get("nomina", {}).duplicate(true) if bool(pago.get("ok", false)) else {
+				"dia": dia, "estado": str(pago.get("error", "pago_rechazado"))
+			}
+	var bono := int(perfil.get("bono_diario", 0))
+	if bono > 0 and not pagador_tipo.is_empty() and not pagador_clave.is_empty():
+		var referencia_bono := "bono:%s:%s" % [personaje_id, dia]
+		var pago_bono: Dictionary = GameState.pagar_bono_diario_hogar(
+			personaje_id, pagador_tipo, pagador_clave, bono,
+			"Torres", dia, referencia_bono
+		)
+		npc.datos["ultimo_bono_diario"] = pago_bono.get("nomina", {}).duplicate(true) if bool(pago_bono.get("ok", false)) else {
+			"dia": dia, "estado": str(pago_bono.get("error", "bono_rechazado"))
 		}
 
 
