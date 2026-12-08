@@ -102,3 +102,26 @@ El evaluador de variantes de diálogo acepta ahora una condición declarativa:
 - `operador: "no_descubierto"` permite rumores o variantes que solo aparecen antes del hallazgo.
 
 Esto es infraestructura de condiciones; no añade variantes, textos ni hechos canónicos por sí sola.
+
+
+## Primera capa técnica: proyección de evidencias
+
+Se implementó `PlayerProgressionEvidenceService` como proyección de solo lectura sobre los hechos ya persistidos. `GameState.obtener_evidencias_progresion()` expone el resumen a futuras interfaces y evaluadores.
+
+| Dominio | Evidencia actualmente utilizable | Estado |
+|---|---|---|
+| Exploración | IDs únicos de biomas, ecosistemas y hábitats; tiles explorados | Fuente validada |
+| Investigación | Criaturas avistadas y marcas de estudio confirmadas; diario de campo | Fuente validada |
+| Expediciones | Hitos únicos y estado del ciclo actual de ZoneManager | Fuente parcial; aún no existe historial completo de ciclos |
+| Oficios | No se encontró todavía un evento unificado de práctica exitosa del jugador | Sin fuente validada |
+| Combate | Hay señales de contacto/ataque, pero falta cerrar qué evento representa dominio confirmado y no solo daño o intento | Sin fuente validada |
+| Relaciones/comercio | Hay hechos sociales y transacciones, pero falta separar aprendizaje del jugador de cambios de NPC/transferencias | Sin fuente validada |
+
+Reglas de esta capa:
+- No crea XP, niveles, puntos, nodos ni desbloqueos.
+- No persiste un segundo registro: deriva la información desde `DiscoveryState` y el estado de expedición existente.
+- Ordena e identifica evidencias de forma estable; deduplica hitos repetidos.
+- Los dominios sin fuente validada se devuelven explícitamente como `sin_fuente_validada`, nunca como progreso cero disfrazado de sistema terminado.
+- No cambia Supabase ni el catálogo canónico.
+
+Contrato de regresión: `tests/progression/test_player_progression_evidence.tscn`.
