@@ -88,6 +88,8 @@ func _run() -> void:
 		errores.append("El validador rechazó un snapshot con catálogo de habilidades válido.")
 	catalogo_habilidades._construir_indices()
 	var habilidades_cargadas := catalogo_habilidades.obtener_habilidades_dominios_game()
+	if (catalogo_habilidades.mundo.get("habilidades_dominios_game", []) as Array).size() != 5:
+		errores.append("El indexador alteró el snapshot original al filtrar el catálogo.")
 	if habilidades_cargadas.size() != 2:
 		errores.append("WorldData no filtró IDs vacíos/duplicados del catálogo de habilidades.")
 	elif str(habilidades_cargadas[0].get("id", "")) != "cartografia_base" or str(habilidades_cargadas[1].get("id", "")) != "investigacion_base":
