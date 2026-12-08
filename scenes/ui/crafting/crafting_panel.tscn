@@ -3,6 +3,7 @@
 [ext_resource type="Script" path="res://scripts/ui/crafting/crafting.gd" id="1_crafting"]
 
 [node name="Crafting" type="Control"]
+clip_contents = true
 layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0
@@ -12,6 +13,7 @@ grow_vertical = 2
 script = ExtResource("1_crafting")
 
 [node name="Margin" type="MarginContainer" parent="."]
+clip_contents = true
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -34,11 +36,14 @@ theme_override_colors/font_color = Color(0.78, 0.66, 0.46, 1)
 text = "Cargando recetas..."
 
 [node name="Content" type="HBoxContainer" parent="Margin/Column"]
+clip_contents = true
 layout_mode = 2
+size_flags_horizontal = 3
 size_flags_vertical = 3
 theme_override_constants/separation = 5
 
 [node name="RecipeScroll" type="ScrollContainer" parent="Margin/Column/Content"]
+clip_contents = true
 layout_mode = 2
 size_flags_horizontal = 3
 size_flags_vertical = 3
