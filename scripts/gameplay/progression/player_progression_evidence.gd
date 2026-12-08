@@ -15,7 +15,9 @@ static func construir_resumen(
 	var tiles := _identidades(descubrimientos.get("mapa_terreno_explorado", {}))
 	var observaciones := _diccionario(descubrimientos.get("observaciones_criaturas", {}))
 	var diario := _diccionario(descubrimientos.get("diario_campo", {}))
-	var avistamientos: Array[String] = criaturas.duplicate()
+	var avistamientos: Array[String] = []
+	for criatura_id in criaturas:
+		avistamientos.append(criatura_id)
 	var estudios: Array[String] = []
 	for criatura_id in observaciones.keys():
 		var observacion := _diccionario(observaciones[criatura_id])
