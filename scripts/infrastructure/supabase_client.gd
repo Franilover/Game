@@ -11,6 +11,7 @@ signal especies_jugables_cargadas(especies: Array)
 signal especie_eterium_game_cargado(reglas: Array)
 signal personaje_social_cargado(reglas: Array)
 signal personaje_regalos_cargados(regalos: Array)
+signal perfiles_economicos_cargados(perfiles: Array)
 signal error_conexion(mensaje: String)
 signal request_completed(request_id: int, resultado: int, codigo_http: int, cabeceras: PackedStringArray, cuerpo: PackedByteArray)
 
@@ -76,6 +77,9 @@ var _intentos_especies_jugables: int = 0
 var _reintento_especies_programado: bool = false
 var _personaje_social: Array = []
 var _personaje_regalos: Array = []
+var _perfiles_economicos: Array = []
+var _perfiles_economicos_cargados: bool = false
+var _request_perfiles_economicos_id: int = -1
 var _relaciones_ecologicas: Array = []
 var _reinos_game: Array = []
 var _mundo_activo_en_escena: bool = false
@@ -94,6 +98,7 @@ func configurar_dependencias(auth: GarliaAuth) -> void:
 	# intentos de carga hayan salido; cubrimos también ese orden de arranque.
 	if is_inside_tree():
 		call_deferred("cargar_especies_jugables")
+		call_deferred("cargar_perfiles_economicos")
 		if _auth.esta_autenticado():
 			call_deferred("_cargar_catalogos_autenticados")
 
@@ -116,6 +121,63 @@ func _cargar_catalogos_autenticados() -> void:
 	cargar_personaje_regalos()
 	cargar_relaciones_ecologicas()
 	cargar_reinos_game()
+
+
+## Perfiles económicos canónicos: oficio, salario y consumo.
+func cargar_perfiles_economicos() -> void:
+	if _perfiles_economicos_cargados or _request_perfiles_economicos_id >= 0:
+		return
+	if not _esta_configurado():
+		return
+	_request_perfiles_economicos_id = get_rest(
+		"personaje_game_perfiles_economicos",
+		"select=personaje_game_id,oficio_clave,situacion_laboral,modalidad_ingreso,salario_diario,pagador_tipo,pagador_clave,presupuesto_pan_diario,reserva_pan_objetivo,preferencias_consumo,observaciones&activo=eq.true"
+	)
+	if _request_perfiles_economicos_id < 0:
+		_request_perfiles_economicos_id = -1
+
+
+func _al_completar_request_perfiles_economicos(
+	request_id: int,
+	resultado: int,
+	codigo_http: int,
+	_cabeceras: PackedStringArray,
+	cuerpo: PackedByteArray
+) -> void:
+	if request_id != _request_perfiles_economicos_id:
+		return
+	_request_perfiles_economicos_id = -1
+	if resultado != HTTPRequest.RESULT_SUCCESS or codigo_http < 200 or codigo_http >= 300:
+		push_warning("SupabaseClient: no se pudieron cargar los perfiles económicos (HTTP %d)." % codigo_http)
+		return
+	var json := JSON.new()
+	if json.parse(cuerpo.get_string_from_utf8()) != OK or not json.data is Array:
+		push_warning("SupabaseClient: perfiles económicos recibidos con formato inválido.")
+		return
+	_perfiles_economicos.clear()
+	for perfil_variant in json.data as Array:
+		if perfil_variant is Dictionary:
+			_perfiles_economicos.append((perfil_variant as Dictionary).duplicate(true))
+	_perfiles_economicos_cargados = true
+	print("SupabaseClient: perfiles económicos cargados → ", _perfiles_economicos.size())
+	perfiles_economicos_cargados.emit(_perfiles_economicos.duplicate(true))
+
+
+func obtener_perfiles_economicos() -> Array:
+	return _perfiles_economicos.duplicate(true)
+
+
+func obtener_perfil_economico_personaje(personaje_game_id: String) -> Dictionary:
+	var id := personaje_game_id.strip_edges()
+	if id.is_empty():
+		return {}
+	for perfil_variant in _perfiles_economicos:
+		if not perfil_variant is Dictionary:
+			continue
+		var perfil := perfil_variant as Dictionary
+		if str(perfil.get("personaje_game_id", "")) == id:
+			return perfil.duplicate(true)
+	return {}
 
 
 func establecer_mundo_activo(activo: bool) -> void:
@@ -155,6 +217,8 @@ func _ready() -> void:
 	call_deferred("cargar_especies_jugables")
 	call_deferred("cargar_relaciones_ecologicas")
 	call_deferred("cargar_reinos_game")
+	call_deferred("cargar_perfiles_economicos")
+	request_completed.connect(_al_completar_request_perfiles_economicos)
 
 	_timer = Timer.new()
 	_timer.wait_time = INTERVALO_SINCRONIZACION
