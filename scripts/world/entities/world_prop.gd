@@ -339,7 +339,7 @@ func _ejecutar_recoleccion_con_herramienta(persona: Node, mano: String, token: i
 		return
 
 	# El prop desaparece sólo después de que el drop visual se haya creado.
-	_recolectar(persona)
+	_recolectar(persona, mano)
 
 
 func _tiene_recoleccion_canonica() -> bool:
@@ -478,7 +478,7 @@ func _obtener_cantidad_recoleccion() -> int:
 	return cantidad
 
 
-func _recolectar(_persona: Node) -> bool:
+func _recolectar(_persona: Node, mano: String = "") -> bool:
 	if _world_items == null or not is_instance_valid(_world_items):
 		print("WorldProp: no se puede generar el drop → GarliaWorldItems inválido.")
 		return false
@@ -499,6 +499,12 @@ func _recolectar(_persona: Node) -> bool:
 	if not bool(_world_items.call("generar_drop_recoleccion", item, global_position)):
 		_emitir_notificacion("No se pudo crear el drop. El recurso sigue intacto.")
 		return false
+
+	# La herramienta sólo se desgasta cuando el drop quedó creado. Si la
+	# generación falla, el recurso y la durabilidad permanecen intactos.
+	if mano in ["izquierda", "derecha"] and is_instance_valid(_inventory):
+		if _inventory.has_method("consumir_durabilidad_mano_activa"):
+			_inventory.call("consumir_durabilidad_mano_activa", mano)
 
 	print(
 		"WorldProp: drop generado → ",
