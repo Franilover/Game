@@ -38,7 +38,14 @@ layout_mode = 2
 size_flags_vertical = 3
 theme_override_constants/separation = 5
 
-[node name="RecipeList" type="VBoxContainer" parent="Margin/Column/Content"]
+[node name="RecipeScroll" type="ScrollContainer" parent="Margin/Column/Content"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+vertical_scroll_mode = 1
+horizontal_scroll_mode = 0
+
+[node name="RecipeList" type="VBoxContainer" parent="Margin/Column/Content/RecipeScroll"]
 layout_mode = 2
 size_flags_horizontal = 3
 theme_override_constants/separation = 8
