@@ -12,7 +12,7 @@ const ESPADAS_EXCLUIDAS_ESTACIONES := [
 var _recetas: Array[Dictionary] = []
 @onready var _lista: VBoxContainer = $Margin/Column/Content/RecipeScroll/RecipeList
 @onready var _lista_scroll: ScrollContainer = $Margin/Column/Content/RecipeScroll
-@onready var _contenido: Control = $Margin/Column/Content
+@onready var _contenido: HBoxContainer = $Margin/Column/Content
 var _layout_refresh_queued: bool = false
 @onready var _estado: Label = $Margin/Column/Status
 @onready var _detalle_nombre: Label = $Margin/Column/Content/DetailPanel/DetailMargin/DetailColumn/RecipeName
@@ -39,6 +39,7 @@ func configurar(inventario: Node, world_items: GarliaWorldItems = null, estacion
 		if not _inventory.is_connected("inventory_changed", conexion_inventario):
 			_inventory.connect("inventory_changed", conexion_inventario)
 	_world_items = world_items
+	_panel_detalle.visible = true
 	_boton_craftear.text = "Procesar" if _estacion_filtro == "horno" else "Fabricar"
 	_detalle_nombre.visible = _estacion_filtro != "forja"
 	_detalle_icono.custom_minimum_size.y = 104.0 if _estacion_filtro == "forja" else 58.0
@@ -62,7 +63,7 @@ func _ready() -> void:
 	_aplicar_estilos_superficie_tema()
 	_boton_craftear.text = "Fabricar"
 	_boton_craftear.pressed.connect(_craftear_seleccionado)
-	_panel_detalle.visible = false
+	_panel_detalle.visible = true
 	clip_contents = true
 	_contenido.clip_contents = true
 	_lista_scroll.clip_contents = true
@@ -410,22 +411,15 @@ func _actualizar_panel_detalle() -> void:
 	if _detalle_nombre == null:
 		return
 	if _receta_seleccionada.is_empty():
-		var detalle_estaba_visible := _panel_detalle.visible
-		_panel_detalle.visible = false
-		if detalle_estaba_visible:
-			_lista_scroll.offset_right = 0.0
-			_programar_ajuste_columnas_recetas()
+		# La columna derecha permanece reservada desde que se abre la pestaña.
+		# Seleccionar una receta sólo rellena este panel; nunca altera el layout.
+		_panel_detalle.visible = true
 		_detalle_nombre.text = ""
 		_detalle_icono.texture = null
 		_limpiar_detalle_materiales()
 		_boton_craftear.disabled = true
 		return
-	var detalle_estaba_oculto := not _panel_detalle.visible
 	_panel_detalle.visible = true
-	if detalle_estaba_oculto:
-		# Reservar el área derecha dentro del viewport; el contenedor padre no cambia.
-		_lista_scroll.offset_right = -215.0
-		_programar_ajuste_columnas_recetas()
 
 	_detalle_nombre.text = str(_receta_seleccionada.get("nombre", "Receta"))
 	var resultado_variant: Variant = _receta_seleccionada.get("resultado", {})
