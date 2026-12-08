@@ -3,6 +3,20 @@ extends Node
 const EvaluatorScript = preload("res://scripts/gameplay/dialogue/dialogue_condition_evaluator.gd")
 
 
+class FakeSocial:
+	extends RefCounted
+	var asuntos: Dictionary = {}
+	var promesas: Dictionary = {}
+
+	func obtener_asuntos_pendientes_npc(personaje_id: String) -> Array:
+		var datos: Variant = asuntos.get(personaje_id, [])
+		return (datos as Array).duplicate(true) if datos is Array else []
+
+	func obtener_promesas_pendientes_npc(personaje_id: String) -> Array:
+		var datos: Variant = promesas.get(personaje_id, [])
+		return (datos as Array).duplicate(true) if datos is Array else []
+
+
 func _ready() -> void:
 	var errores: Array[String] = []
 	var evaluador := EvaluatorScript.new() as DialogueConditionEvaluator
@@ -56,6 +70,28 @@ func _ready() -> void:
 	if evaluador.evaluar_condicion({"tipo": "conocimiento_npc", "campo": "luces_cantera_prueba"}):
 		errores.append("El conocimiento de un NPC no debe filtrarse a otro.")
 	GameState.world_state.flags["conversaciones_npc"] = conversaciones_originales.duplicate(true) if conversaciones_originales is Dictionary else {}
+	var social_falso := FakeSocial.new()
+	social_falso.asuntos["npc_dialogo_prueba"] = [
+		{"id": "asunto:bruna:forja", "clave": "reparar_herramienta", "personaje_relacionado": "npc_bruna", "estado": "pendiente"}
+	]
+	social_falso.promesas["npc_dialogo_prueba"] = [
+		{"id": "promesa:darven:elían", "clave": "llevar_harina", "destinatario": "npc_elian", "estado": "pendiente"}
+	]
+	evaluador.configurar(social_falso, null, null, "npc_dialogo_prueba", contexto)
+	if not evaluador.evaluar_condicion({"tipo": "asunto_pendiente", "campo": "reparar_herramienta"}):
+		errores.append("Un NPC debe poder reconocer un asunto suyo que siga pendiente.")
+	if not evaluador.evaluar_condicion({"tipo": "asunto_pendiente", "campo": "reparar_herramienta", "valor": "npc_bruna"}):
+		errores.append("Un asunto pendiente debe poder filtrarse por la persona relacionada.")
+	if evaluador.evaluar_condicion({"tipo": "asunto_pendiente", "campo": "asunto_ausente"}):
+		errores.append("Un asunto inexistente no debe habilitar una variante.")
+	if not evaluador.evaluar_condicion({"tipo": "asunto_pendiente", "campo": "asunto_ausente", "operador": "no_existe"}):
+		errores.append("Una variante debe poder comprobar que no queda un asunto concreto.")
+	if not evaluador.evaluar_condicion({"tipo": "promesa_pendiente", "campo": "llevar_harina", "valor": "npc_elian"}):
+		errores.append("Quien prometió debe poder reconocer su promesa pendiente y su destinatario.")
+	if evaluador.evaluar_condicion({"tipo": "promesa_pendiente", "campo": "llevar_harina", "valor": "npc_bruna"}):
+		errores.append("Una promesa no debe asociarse con un destinatario distinto.")
+	if not evaluador.evaluar_condicion({"tipo": "promesa_pendiente", "campo": "promesa_ausente", "operador": "no_existe"}):
+		errores.append("Una variante debe poder comprobar que no existe una promesa pendiente concreta.")
 	evaluador.configurar(null, null, null, "", contexto)
 
 	if not evaluador.evaluar_condicion({"tipo": "estacion", "campo": "Primavera"}):
