@@ -20,6 +20,7 @@ const TORRES_ECONOMY_LEDGER = preload("res://scripts/core/torres_economy_ledger.
 const HOUSEHOLD_ECONOMY = preload("res://scripts/core/household_economy_service.gd")
 const HOUSEHOLD_PAYROLL = preload("res://scripts/core/household_payroll_service.gd")
 const BUILDING_STOCK_TRANSFER = preload("res://scripts/core/building_stock_transfer_service.gd")
+const BUILDING_IMPORT = preload("res://scripts/core/building_import_service.gd")
 const MAIN_SCENE_PATH: String = "res://scenes/world/main.tscn"
 
 var player_state := PlayerState.new()
@@ -1076,6 +1077,24 @@ func ajustar_existencias_edificio(edificio_id: String, item_id: String, variacio
 
 
 ## Traslado interno de mercancía: conserva unidades y evita repetir una entrega.
+## Importación exterior con stock físico y libro regional idempotente.
+func registrar_importacion_edificio(
+	edificio_id: String,
+	item_id: String,
+	cantidad: int,
+	region: String,
+	dia: String,
+	evento_id: String
+) -> Dictionary:
+	var resultado: Dictionary = BUILDING_IMPORT.importar(
+		world_state.flags, edificio_id, item_id, cantidad, region, dia, evento_id
+	)
+	if bool(resultado.get("ok", false)) and not bool(resultado.get("duplicado", false)):
+		_notificar_cambio_existencias_edificio(edificio_id.strip_edges().to_lower())
+		_al_cambio_guardable()
+	return resultado
+
+
 func transferir_existencias_entre_edificios(
 	origen_id: String,
 	destino_id: String,
