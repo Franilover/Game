@@ -2296,6 +2296,59 @@ static func obtener_preferencias_mueble_actividad(actividad: String) -> Array[St
 
 ## Detiene un paseo interior y limpia sólo el estado que deja de ser válido.
 ## Al cambiar de edificio también descarta el siguiente horario del paseo.
+## Una reubicación al reconstruir un interior invalida las rutas y los puestos
+## calculados en la geometría anterior. La agenda elegirá un puesto nuevo.
+static func normalizar_npc_tras_reubicacion_interior(npc: Node) -> void:
+	if not is_instance_valid(npc):
+		return
+	var movimiento := npc.get_node_or_null("CreatureMovement") as CreatureMovement
+	if is_instance_valid(movimiento):
+		movimiento.detener_por_rutina()
+	var tween_variant: Variant = npc.get_meta("animacion_actividad_interior_tween", null)
+	if tween_variant is Tween and is_instance_valid(tween_variant):
+		(tween_variant as Tween).kill()
+	var sprite := npc.get_node_or_null("Sprite2D") as Sprite2D
+	if is_instance_valid(sprite):
+		var posicion: Variant = npc.get_meta("animacion_actividad_interior_posicion", null)
+		var escala: Variant = npc.get_meta("animacion_actividad_interior_escala", null)
+		var rotacion: Variant = npc.get_meta("animacion_actividad_interior_rotacion", null)
+		if posicion is Vector2:
+			sprite.position = posicion
+		if escala is Vector2:
+			sprite.scale = escala
+		if rotacion is float or rotacion is int:
+			sprite.rotation = float(rotacion)
+	for clave in [
+		"rutina_paseo_interior_activo",
+		"rutina_paseo_interior_actividad",
+		"rutina_paseo_interior_siguiente",
+		"rutina_puesto_interior_reservado",
+		"rutina_puesto_interior_en_uso",
+		"rutina_puesto_interior_inicio_minuto",
+		"rutina_puesto_interior_duracion_minutos",
+		"rutina_puesto_interior_mueble_posicion",
+		"rutina_puesto_interior_ultima_posicion",
+		"rutina_puesto_interior_ultimo_progreso_ms",
+		"rutina_destino_global",
+		"rutina_en_transito",
+		"rutina_ruta_intentos",
+		"rutina_reintento_firma",
+		"rutina_ruta_reintento_ms",
+		"rutina_ruta_reintentos_agotados",
+		"rutina_ruta_fallida",
+		"animacion_actividad_interior_activa",
+		"animacion_actividad_interior_clave",
+		"animacion_actividad_interior_posicion",
+		"animacion_actividad_interior_rotacion",
+		"animacion_actividad_interior_escala",
+		"animacion_actividad_interior_tween"
+	]:
+		npc.remove_meta(clave)
+	npc.remove_meta("postura_npc")
+	if npc.has_method("_actualizar_sprite_direccional_npc"):
+		npc.call("_actualizar_sprite_direccional_npc")
+
+
 func _detener_paseo_interior(npc: Creature, limpiar_siguiente: bool = false) -> void:
 	if not is_instance_valid(npc):
 		return
