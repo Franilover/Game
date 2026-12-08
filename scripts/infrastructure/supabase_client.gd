@@ -12,6 +12,7 @@ signal especie_eterium_game_cargado(reglas: Array)
 signal personaje_social_cargado(reglas: Array)
 signal personaje_regalos_cargados(regalos: Array)
 signal perfiles_economicos_cargados(perfiles: Array)
+signal habilidades_dominios_game_cargadas(habilidades: Array)
 signal error_conexion(mensaje: String)
 signal request_completed(request_id: int, resultado: int, codigo_http: int, cabeceras: PackedStringArray, cuerpo: PackedByteArray)
 
@@ -47,6 +48,11 @@ const API_ESPECIE_ETERIUM_GAME := (
 const API_REINOS_GAME := (
 	"/rest/v1/reinos_game?select=id,reino_id,clave,activo,orden,propiedades&activo=eq.true&order=orden.asc"
 )
+const API_HABILIDADES_DOMINIOS_GAME := (
+	"select=id,dominio_id,dominio_nombre,dominio_orden,nombre,descripcion,resumen,visible,orden_visual,"
+	+ "requisitos,prerrequisitos,fuente_aprendizaje,efecto_tipo,efecto_referencia,efecto_descripcion"
+	+ "&activo=eq.true&publicado=eq.true&order=dominio_orden.asc,orden_visual.asc"
+)
 const API_RELACIONES_ECOLOGICAS := (
 	"/rest/v1/ecosistema_relaciones_criaturas?select=ecosistema_id,criatura_origen_id,criatura_destino_id,tipo_relacion,descripcion,origen,"
 	+ "criatura_origen:criaturas!ecosistema_relaciones_criaturas_criatura_origen_id_fkey(id,nombre),"
@@ -63,6 +69,7 @@ var _http_personaje_regalos: HTTPRequest
 var _http_relaciones_ecologicas: HTTPRequest
 var _http_reinos_game: HTTPRequest
 var _next_request_id: int = 1
+var _request_habilidades_dominios_id: int = -1
 var _timer: Timer
 var _solicitud_en_curso: bool = false
 var _intento_actual: int = 0
@@ -121,6 +128,47 @@ func _cargar_catalogos_autenticados() -> void:
 	cargar_personaje_regalos()
 	cargar_relaciones_ecologicas()
 	cargar_reinos_game()
+
+
+## Catálogo canónico de habilidades: independiente del snapshot geográfico.
+func cargar_habilidades_dominios_game() -> void:
+	if not _esta_configurado():
+		return
+	_request_habilidades_dominios_id = get_rest("habilidades_dominios_game", API_HABILIDADES_DOMINIOS_GAME)
+	if _request_habilidades_dominios_id < 0:
+		push_warning("SupabaseClient: no se pudo solicitar el catálogo de habilidades.")
+
+
+func _al_completar_habilidades_dominios_game(
+	request_id: int,
+	resultado: int,
+	codigo_http: int,
+	_cabeceras: PackedStringArray,
+	cuerpo: PackedByteArray
+) -> void:
+	# La señal compartida multiplexa solicitudes; ignorar todo salvo la tabla propia.
+	if request_id != _request_habilidades_dominios_id:
+		return
+	_request_habilidades_dominios_id = -1
+	if resultado != HTTPRequest.RESULT_SUCCESS or codigo_http < 200 or codigo_http >= 300:
+		push_warning("SupabaseClient: fallo al cargar habilidades_dominios_game (HTTP " + str(codigo_http) + ").")
+		return
+	var json := JSON.new()
+	if json.parse(cuerpo.get_string_from_utf8()) != OK or not json.data is Array:
+		push_warning("SupabaseClient: respuesta inválida del catálogo de habilidades.")
+		return
+	var habilidades: Array = []
+	for registro_variant in json.data as Array:
+		if not registro_variant is Dictionary:
+			continue
+		var registro := (registro_variant as Dictionary).duplicate(true)
+		if str(registro.get("id", "")).strip_edges().is_empty():
+			continue
+		if str(registro.get("dominio_id", "")).strip_edges().is_empty():
+			continue
+		habilidades.append(registro)
+	print("SupabaseClient: habilidades de dominio recibidas → ", habilidades.size(), " nodos.")
+	habilidades_dominios_game_cargadas.emit(habilidades)
 
 
 ## Perfiles económicos canónicos: oficio, salario y consumo.
@@ -219,6 +267,8 @@ func _ready() -> void:
 	call_deferred("cargar_reinos_game")
 	call_deferred("cargar_perfiles_economicos")
 	request_completed.connect(_al_completar_request_perfiles_economicos)
+	request_completed.connect(_al_completar_habilidades_dominios_game)
+	call_deferred("cargar_habilidades_dominios_game")
 
 	_timer = Timer.new()
 	_timer.wait_time = INTERVALO_SINCRONIZACION
