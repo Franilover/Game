@@ -2,6 +2,7 @@ extends Control
 class_name DomainSkillTreePanel
 
 const PIXEL_UI_THEME = preload("res://scripts/ui/pixel_ui_theme.gd")
+const SKILL_EFFECTS = preload("res://scripts/gameplay/progression/domain_skill_tree_effect_service.gd")
 
 var _catalogo: Array[Dictionary] = []
 var _estados: Array[Dictionary] = []
@@ -282,18 +283,17 @@ func _mostrar_nodo(nodo_id: String) -> void:
 		_requisitos.text = "Requisitos pendientes:\n" + "\n".join(lineas_faltantes)
 	var efecto_descripcion := str(nodo.get("efecto_descripcion", "")).strip_edges()
 	if efecto_descripcion.is_empty():
-		var tipo_efecto := str(nodo.get("efecto_tipo", "")).strip_edges()
-		var referencia := str(nodo.get("efecto_referencia", "")).strip_edges()
-		efecto_descripcion = "Efecto: %s / %s" % [tipo_efecto, referencia] if not tipo_efecto.is_empty() else "Efecto aún no descrito."
+		efecto_descripcion = SKILL_EFFECTS.obtener_descripcion_efecto(nodo)
 	_efecto.text = efecto_descripcion
 	var fuente_variant: Variant = nodo.get("fuente_aprendizaje", {})
 	var fuente: Dictionary = fuente_variant as Dictionary if fuente_variant is Dictionary else {}
 	_fuente.text = "Fuente requerida: %s" % str(fuente.get("nombre", fuente.get("referencia", "por definir"))) if not fuente.is_empty() else "Aprendizaje autónomo."
+	var efecto_disponible := SKILL_EFFECTS.puede_aplicar(nodo)
 	_aprender.visible = estado_texto == "disponible"
-	_aprender.disabled = estado_texto != "disponible" or not fuente.is_empty()
-	if not fuente.is_empty() and estado_texto == "disponible":
-		_aprender.visible = true
-		_aprender.disabled = true
+	_aprender.disabled = estado_texto != "disponible" or not efecto_disponible or not fuente.is_empty()
+	if estado_texto == "disponible" and not efecto_disponible:
+		_aprender.text = "EFECTO NO IMPLEMENTADO"
+	elif not fuente.is_empty() and estado_texto == "disponible":
 		_aprender.text = "APRENDER EN LA FUENTE"
 	else:
 		_aprender.text = "APRENDER"
