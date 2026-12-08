@@ -482,12 +482,9 @@ func _ajustar_demanda(item_id: String, cambio: int) -> void:
 func _obtener_dia_clave() -> String:
 	var atmosfera := get_tree().root.find_child("WorldAtmosphere", true, false)
 	if not is_instance_valid(atmosfera) or not atmosfera.has_method("obtener_tiempo"):
-		return "sin_reloj"
+		return COMMERCE_SERVICE.clave_dia_mundo({})
 	var tiempo: Dictionary = atmosfera.call("obtener_tiempo")
-	var anio := int(tiempo.get("anio", 1))
-	var dia := int(tiempo.get("dia", 1))
-	var estacion := str(tiempo.get("estacion_id", ""))
-	return "%d:%s:%d" % [anio, estacion, dia]
+	return COMMERCE_SERVICE.clave_dia_mundo(tiempo)
 
 
 func _clave_stock() -> String:
