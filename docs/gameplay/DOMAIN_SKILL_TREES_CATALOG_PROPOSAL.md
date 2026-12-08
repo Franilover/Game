@@ -18,11 +18,42 @@
 
 | Dominio | Propósito | Evidencia disponible | Estado |
 |---|---|---|---|
-| Exploración y cartografía | Comprender regiones, orientarse y preparar recorridos | Biomas, ecosistemas, hábitats, tiles y hitos de expedición | Fuente disponible; efectos por integrar |
-| Investigación naturalista y Oris | Observar, estudiar y documentar vida y fenómenos | Avistamientos, estudios y diario de campo | Fuente disponible para criaturas; Oris aún requiere evidencia propia |
-| Oficios y herramientas | Dominar procesos de fabricación y transformación | Recetas, productos y categorías fabricadas con éxito | Fuente disponible |
-| Combate y defensa | Desarrollar criterio y técnicas de combate | Impactos efectivos y armas usadas por el jugador | Fuente parcial; no equivale a dominio técnico |
-| Relaciones y comercio | Negociar, conocer redes y gestionar acuerdos | Transacciones y hechos sociales existentes | Reservado: falta una fuente de evidencia exclusiva del jugador |
+| **Exploración** | Reconocer el territorio, orientarse, rastrear y preparar expediciones | Biomas, ecosistemas, hábitats, tiles y hitos de expedición | Fuente disponible; efectos por integrar |
+| **Investigación** | Observar, estudiar, comparar y comprender fenómenos naturales y Oris | Avistamientos, estudios y diario de campo | Fuente disponible para criaturas; Oris requiere evidencia experimental propia |
+| **Artes y técnicas** *(antes: Oficios)* | Dominar materiales, herramientas y procesos de transformación | Recetas, productos y categorías fabricadas con éxito | Fuente disponible |
+| **Combate y defensa** | Desarrollar técnicas, lectura de amenazas, protección y táctica | Impactos efectivos y armas usadas por el jugador | Fuente parcial; no equivale a dominio técnico |
+| **Influencia** *(antes: Relaciones y comercio)* | Comprender a las personas, negociar, persuadir y construir redes de intercambio | Transacciones y hechos sociales existentes | Reservado: falta una fuente de evidencia exclusiva del jugador |
+
+## Inspiración de otros RPG y nueva identidad de las ramas
+
+La estructura toma ideas de dos enfoques:
+
+- **D&D:** habilidades concretas como Supervivencia, Investigación, Perspicacia, Persuasión, Intimidación, Naturaleza y Medicina. Cada una sirve para resolver situaciones distintas; no son clases ni profesiones completas.
+- **Pathfinder 2e:** las competencias pueden habilitar acciones especializadas. Sus actividades de exploración —investigar, rastrear, orientarse, evitar ser detectado, explorar con cautela— muestran cómo una habilidad puede cambiar lo que el jugador hace durante el viaje.
+
+Garlia no copiará sus listas ni sus tiradas. Se adapta el principio: las ramas representan campos de dominio y cada nodo desbloquea una acción, método, lectura o interacción verificable.
+
+### Nombres recomendados
+
+| Nombre visible | Qué abarca | Especializaciones posibles |
+|---|---|---|
+| **Exploración** | Territorio y desplazamiento fuera de asentamientos | Cartografía, rastreo, orientación, supervivencia, expediciones |
+| **Investigación** | Conocimiento obtenido mediante observación y método | Naturalismo, anatomía y comportamiento, ciencias de Oris, análisis de fenómenos, documentación |
+| **Artes y técnicas** | Transformar materiales y dominar procedimientos | Metalurgia y forja, herbolaria, carpintería, cocina y conservación, reparación y herramientas |
+| **Combate y defensa** | Resolver amenazas y protegerse | Armas, defensa, movilidad, táctica y lectura de amenazas |
+| **Influencia** | Interactuar con personas y sistemas sociales | Persuasión, diplomacia, intuición social, reputación, negociación y comercio |
+
+**Por qué “Artes y técnicas”:** “Oficios” suena a lista de empleos. Esta rama debe representar el conocimiento práctico que comparten distintas actividades: reconocer materiales, preparar procesos, trabajar con herramientas, transformar recursos y reparar objetos. Los oficios concretos serían especializaciones internas, no ramas principales separadas.
+
+**Por qué “Influencia”:** la rama no aumenta automáticamente la amistad ni fuerza a un NPC a aceptar algo. Representa capacidades del jugador: interpretar intenciones, argumentar, negociar condiciones, obtener información y construir acuerdos comerciales. La relación individual y la economía siguen teniendo sus propios sistemas.
+
+### Principios de diseño para cada especialización
+
+- **Exploración:** habilidades como Rastreador, Cartógrafo o Explorador metódico deben revelar información ganada por observación y mejorar la preparación de rutas, no descubrir todo el mapa automáticamente.
+- **Investigación:** Naturalista y Ciencias de Oris deben ser líneas distinguibles. Estudiar una criatura no debe otorgar automáticamente conocimiento de TASI, partículas o IUMs.
+- **Artes y técnicas:** una persona puede especializarse en Herbolaria sin ser automáticamente experta en Forja. Los nodos comunes deben ser fundamentos útiles y los avanzados depender de una práctica concreta.
+- **Combate y defensa:** las técnicas deben respetar licencias y entrenamiento del reino. Aprender una técnica no concede permiso legal para usar un arma.
+- **Influencia:** Persuasión, negociación, lectura social y comercio deben abrir opciones distintas. No deben convertirse en un multiplicador plano de precios o en control de voluntades.
 
 ## Nodos candidatos
 
@@ -42,7 +73,7 @@
 
 **Límite Oris:** no se propone todavía una habilidad que otorgue comprensión de fenómenos TASI/IUM por acumular estudios de criaturas. Se necesita una fuente de evidencia específica de experimentos, instrumentos y resultados Oris antes de diseñar esa rama.
 
-### Oficios y herramientas
+### Artes y técnicas
 
 | ID de propuesta | Habilidad | Requisitos candidatos | Fuente de aprendizaje | Efecto jugable propuesto | Estado técnico |
 |---|---|---|---|---|---|
@@ -60,7 +91,7 @@ No se debe publicar un nodo de receta sin una receta real con `propiedades.requi
 
 **Límite de balance:** no se proponen daño adicional, velocidad de ataque, críticos, reducción de daño ni regeneración. Primero se deben definir técnicas visibles y medibles que no contradigan el combate ni el sistema de licencias.
 
-### Relaciones y comercio — reservado
+### Influencia — reservado
 
 No se proponen nodos publicables todavía. La economía de NPC, salarios y transferencias no son evidencia de aprendizaje del jugador. Antes de diseñar esta rama debe existir un registro específico de acciones del jugador (negociaciones completadas, contratos aceptados/cumplidos, comercio gestionado), separado de las rutinas autónomas de aldeanos.
 
@@ -102,7 +133,7 @@ No se proponen nodos publicables todavía. La economía de NPC, salarios y trans
 
 ## Decisiones que requieren aprobación
 
-- Los cinco dominios propuestos y el nombre definitivo de cada uno.
+- Los cinco dominios propuestos: Exploración, Investigación, Artes y técnicas, Combate y defensa e Influencia.
 - Los ocho nodos candidatos y sus requisitos.
 - Las fuentes de aprendizaje concretas.
 - Los efectos jugables, especialmente los que requieren nuevas mecánicas.
