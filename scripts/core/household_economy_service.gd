@@ -271,6 +271,53 @@ static func acreditar_ingreso(
 	return {"ok": true, "duplicado": false, "transaccion": registro.duplicate(true)}
 
 
+## Acredita ingresos de ventas de jugador a la caja del negocio.
+## La referencia evita duplicar el mismo cobro si la interfaz reintenta.
+static func registrar_ingreso_negocio(
+	flags: Dictionary,
+	negocio_id: String,
+	importe: int,
+	dia: String,
+	referencia: String
+) -> Dictionary:
+	var negocio := negocio_id.strip_edges().to_lower()
+	var fecha := dia.strip_edges()
+	var ref := referencia.strip_edges()
+	if negocio.is_empty() or fecha.is_empty() or ref.is_empty():
+		return {"ok": false, "error": "identificador_incompleto"}
+	if importe <= 0 or importe > MAXIMO:
+		return {"ok": false, "error": "importe_invalido"}
+	var propuesta := flags.duplicate(true)
+	var economia_variant: Variant = propuesta.get("economia_pagadores_v1", {})
+	var economia: Dictionary = economia_variant.duplicate(true) if economia_variant is Dictionary else {}
+	var pagadores_variant: Variant = economia.get("pagadores", {})
+	var pagadores: Dictionary = pagadores_variant.duplicate(true) if pagadores_variant is Dictionary else {}
+	var ingresos_variant: Variant = economia.get("ingresos_ventas", {})
+	var ingresos: Dictionary = ingresos_variant.duplicate(true) if ingresos_variant is Dictionary else {}
+	var clave_ref := fecha + "|" + ref
+	if ingresos.has(clave_ref):
+		return {"ok": true, "duplicado": true, "ingreso": ingresos[clave_ref].duplicate(true) if ingresos[clave_ref] is Dictionary else {}}
+	var cuenta_id := "negocio:" + negocio
+	var cuenta_variant: Variant = pagadores.get(cuenta_id, {})
+	var cuenta: Dictionary = cuenta_variant.duplicate(true) if cuenta_variant is Dictionary else {}
+	var saldo := maxi(0, int(cuenta.get("saldo", 0)))
+	if saldo + importe > MAXIMO:
+		return {"ok": false, "error": "caja_comercio_llena"}
+	cuenta["saldo"] = saldo + importe
+	cuenta["tipo"] = "negocio"
+	cuenta["clave"] = negocio
+	cuenta["ingresos_ventas"] = int(cuenta.get("ingresos_ventas", 0)) + importe
+	pagadores[cuenta_id] = cuenta
+	var registro := {"id": ref, "negocio": negocio, "dia": fecha, "importe": importe}
+	ingresos[clave_ref] = registro
+	economia["pagadores"] = pagadores
+	economia["ingresos_ventas"] = ingresos
+	propuesta["economia_pagadores_v1"] = economia
+	flags.clear()
+	flags.merge(propuesta, true)
+	return {"ok": true, "duplicado": false, "ingreso": registro}
+
+
 static func _obtener_economia(flags: Dictionary) -> Dictionary:
 	return _obtener_diccionario(flags.get(FLAG_KEY, {}))
 
