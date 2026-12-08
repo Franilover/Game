@@ -183,6 +183,13 @@ func _ready() -> void:
 	cuenta_bono = Households.obtener_cuenta(flags_bono, "npc-ivo")
 	if not bool(bono_repetido.get("duplicado", false)) or int(cuenta_bono.get("saldo", -1)) != 25:
 		errores.append("El bono repetido dentro del mismo día no debe duplicarse")
+	var bono_dia_siguiente := Payroll.pagar_salario_diario(
+		flags_bono, "npc-ivo", "reino", "torres", 25,
+		"Torres", "1:primavera:2", "bono:npc-ivo:1:primavera:2"
+	)
+	cuenta_bono = Households.obtener_cuenta(flags_bono, "npc-ivo")
+	if not bool(bono_dia_siguiente.get("ok", false)) or int(cuenta_bono.get("saldo", -1)) != 50:
+		errores.append("El bono debe volver a acreditarse al comenzar un nuevo día")
 
 	var nomina_invalida := Payroll.pagar_salario_diario(
 		flags_nomina, "npc-bruna", "negocio", "forja", 0,
