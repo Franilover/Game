@@ -63,7 +63,7 @@ El runtime solo debe evaluar el contrato y aplicar efectos mediante los sistemas
 
 ## Interfaz propuesta
 
-Una pantalla sobria con una rama por dominio, nodos conectados y tres estados claros: desconocido, disponible y aprendido. Al seleccionar un nodo debe mostrar qué evidencia falta y qué capacidad concreta habilita. No mostrar niveles globales, puntos sin uso ni porcentajes vacíos.
+Una pantalla sobria con una rama por dominio, nodos conectados y cuatro estados claros: desconocido, bloqueado, disponible y aprendido. Al seleccionar un nodo debe mostrar qué evidencia falta y qué capacidad concreta habilita. No mostrar niveles globales, puntos sin uso ni porcentajes vacíos.
 
 ## Orden de implementación
 
@@ -138,3 +138,16 @@ Las fuentes ya no se limitan a exploración e investigación:
 - **Sin canon nuevo:** no se cambió Supabase ni se inventaron recetas, armas o balance.
 
 Contrato de regresión ampliado: `tests/progression/test_player_progression_evidence.tscn`. Comprueba fabricación repetida, recetas/productos únicos, rechazo de datos incompletos, impactos con daño efectivo y rechazo de impactos con daño cero.
+
+
+## Tercera capa técnica: evaluador genérico de nodos
+
+Se añadió `DomainSkillTreeEvaluator`, que recibe nodos procedentes del catálogo, un resumen de evidencias y el estado aprendido por partida. Evalúa:
+- evidencias declarativas por ID estable;
+- contadores mínimos de un dominio/campo;
+- prerrequisitos entre nodos;
+- visibilidad y estado aprendido.
+
+Devuelve `desconocido`, `bloqueado`, `disponible` o `aprendido`, además de los requisitos que faltan. No crea definiciones, no persiste nodos, no asigna puntos y no ejecuta efectos.
+
+Esto permite probar el motor antes de aprobar el catálogo. Los nodos reales, fuentes de aprendizaje y referencias de efectos siguen pendientes de diseño y aprobación explícita; no se añadieron datos locales ni se modificó Supabase.
