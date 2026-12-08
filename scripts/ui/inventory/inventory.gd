@@ -275,8 +275,17 @@ func _configurar_relationships(relationship_system: RelationshipSystemService) -
 
 
 func _configurar_crafting() -> void:
-	var crafting: CraftingUI = $Window/Margin/Column/Tabs/Crafteo
-	crafting.configurar(self, _world_items)
+	var crafting := get_node_or_null("Window/Margin/Column/Tabs/Crafteo") as Control
+	if not is_instance_valid(crafting):
+		push_warning("Inventario: no se encontró la pestaña Crafteo.")
+		return
+	# La pestaña se instancia desde crafting_panel.tscn. Invocar su API por
+	# método evita depender de la caché global de clases de GDScript al cargar
+	# el inventario durante el cambio de zona.
+	if crafting.has_method("configurar"):
+		crafting.call("configurar", self, _world_items)
+	else:
+		push_warning("Inventario: la pestaña Crafteo no tiene el método configurar().")
 
 
 func serializar_estado_partida() -> Dictionary:
