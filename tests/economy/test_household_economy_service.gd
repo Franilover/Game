@@ -1,4 +1,5 @@
 extends Node
+## Contratos de cuentas domésticas, compras verificadas y persistencia.
 
 const Households = preload("res://scripts/core/household_economy_service.gd")
 const Ledger = preload("res://scripts/core/torres_economy_ledger.gd")
