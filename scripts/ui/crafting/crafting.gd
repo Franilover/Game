@@ -461,16 +461,23 @@ func _iniciar_minijuego_yunque(receta: Dictionary) -> void:
 	if _inventory == null or not _puede_craftear(receta, _inventory.obtener_objetos()):
 		_estado.text = "Faltan materiales para forjar esta pieza."
 		return
-	var minijuego := ANVIL_MINIGAME_SCENE.instantiate() as AnvilForgingMinigame
-	if minijuego == null:
+	# La escena contiene su propio script. Mantener la instancia como Control
+	# evita depender del registro global de class_name durante la carga de zona.
+	var minijuego := ANVIL_MINIGAME_SCENE.instantiate() as Control
+	if not is_instance_valid(minijuego):
 		_estado.text = "No se pudo iniciar la forja."
 		return
 	var resultado_variant: Variant = receta.get("resultado", {})
 	var resultado: Dictionary = resultado_variant if resultado_variant is Dictionary else {}
-	minijuego.configurar(str(resultado.get("nombre", "Punta de hacha de hierro")))
+	if not minijuego.has_method("configurar") or not minijuego.has_signal("resuelto") or not minijuego.has_signal("cancelado"):
+		minijuego.free()
+		_estado.text = "La escena de forja no está configurada correctamente."
+		push_error("Crafting: la escena del minijuego no expone configurar(), resuelto y cancelado.")
+		return
+	minijuego.call("configurar", str(resultado.get("nombre", "Punta de hacha de hierro")))
 	var receta_copia := receta.duplicate(true)
-	minijuego.resuelto.connect(_al_resolver_minijuego_yunque.bind(receta_copia))
-	minijuego.cancelado.connect(_al_cancelar_minijuego_yunque)
+	minijuego.connect("resuelto", Callable(self, "_al_resolver_minijuego_yunque").bind(receta_copia))
+	minijuego.connect("cancelado", Callable(self, "_al_cancelar_minijuego_yunque"))
 	add_child(minijuego)
 
 
