@@ -16,8 +16,9 @@ var _recetas: Array[Dictionary] = []
 @onready var _contenido: HBoxContainer = $Margin/Column/Content
 var _layout_refresh_queued: bool = false
 @onready var _estado: Label = $Margin/Column/Status
-@onready var _anvil_inventory_panel: PanelContainer = $Margin/Column/AnvilInventoryPanel
-@onready var _anvil_inventory_sections: VBoxContainer = $Margin/Column/AnvilInventoryPanel/AnvilInventoryMargin/AnvilInventoryColumn/AnvilInventoryScroll/AnvilInventorySections
+@onready var _anvil_top_row: HBoxContainer = $Margin/Column/AnvilTopRow
+@onready var _anvil_inventory_panel: PanelContainer = $Margin/Column/AnvilTopRow/AnvilInventoryPanel
+@onready var _anvil_inventory_sections: VBoxContainer = $Margin/Column/AnvilTopRow/AnvilInventoryPanel/AnvilInventoryMargin/AnvilInventoryColumn/AnvilInventoryScroll/AnvilInventorySections
 @onready var _recipe_scroll_panel: ScrollContainer = $Margin/Column/Content/RecipeScroll
 @onready var _detalle_nombre: Label = $Margin/Column/Content/DetailPanel/DetailMargin/DetailColumn/RecipeName
 @onready var _detalle_icono: TextureRect = $Margin/Column/Content/DetailPanel/DetailMargin/DetailColumn/RecipeVisuals/OutputButton/RecipeIcon
@@ -26,8 +27,8 @@ var _layout_refresh_queued: bool = false
 @onready var _boton_craftear: Button = $Margin/Column/Content/DetailPanel/DetailMargin/DetailColumn/CraftButton
 @onready var _panel_detalle: PanelContainer = $Margin/Column/Content/DetailPanel
 @onready var _detalle_visuales: HBoxContainer = $Margin/Column/Content/DetailPanel/DetailMargin/DetailColumn/RecipeVisuals
-@onready var _anvil_drop_slot: Button = $Margin/Column/Content/DetailPanel/DetailMargin/DetailColumn/AnvilDropSlot
-@onready var _anvil_recipes_list: VBoxContainer = $Margin/Column/Content/DetailPanel/DetailMargin/DetailColumn/AnvilRecipesScroll/AnvilRecipesList
+@onready var _anvil_drop_slot: Button = $Margin/Column/AnvilTopRow/AnvilSelectorPanel/AnvilSelectorMargin/AnvilSelectorColumn/AnvilDropSlot
+@onready var _anvil_recipes_list: VBoxContainer = $Margin/Column/AnvilRecipesPanel/AnvilRecipesMargin/AnvilRecipesScroll/AnvilRecipesList
 var _mineral_yunque: Dictionary = {}
 var _receta_seleccionada: Dictionary = {}
 var _tarjeta_receta_seleccionada: Button = null
@@ -39,12 +40,16 @@ var _estacion_filtro: String = ""
 func configurar(inventario: Node, world_items: GarliaWorldItems = null, estacion_filtro: String = "") -> void:
 	_estacion_filtro = estacion_filtro.strip_edges().to_lower()
 	var modo_yunque := _estacion_filtro == "forja"
+	_anvil_top_row.visible = modo_yunque
+	$Margin/Column/AnvilRecipesPanel.visible = modo_yunque
 	_anvil_inventory_panel.visible = modo_yunque
 	_recipe_scroll_panel.visible = not modo_yunque
+	$Margin/Column/Content.visible = not modo_yunque
 	_panel_detalle.custom_minimum_size.x = 0.0 if modo_yunque else 210.0
 	_panel_detalle.size_flags_horizontal = Control.SIZE_EXPAND_FILL if modo_yunque else Control.SIZE_SHRINK_BEGIN
 	_anvil_drop_slot.visible = modo_yunque
-	$Margin/Column/Content/DetailPanel/DetailMargin/DetailColumn/AnvilRecipesScroll.visible = modo_yunque
+	$Margin/Column/Content/DetailPanel.visible = not modo_yunque
+	$Margin/Column/Content/DetailPanel/DetailMargin/DetailColumn/AnvilRecipesScroll.visible = false
 	_detalle_visuales.visible = not modo_yunque
 	_boton_craftear.visible = not modo_yunque
 	if modo_yunque:
@@ -96,7 +101,7 @@ func _ready() -> void:
 	_contenido.clip_contents = true
 	_lista_scroll.clip_contents = true
 	_anvil_inventory_panel.clip_contents = true
-	$Margin/Column/AnvilInventoryPanel/AnvilInventoryMargin/AnvilInventoryColumn/AnvilInventoryScroll.clip_contents = true
+	$Margin/Column/AnvilTopRow/AnvilInventoryPanel/AnvilInventoryMargin/AnvilInventoryColumn/AnvilInventoryScroll.clip_contents = true
 	_contenido.resized.connect(_programar_ajuste_columnas_recetas)
 	_lista.resized.connect(_programar_ajuste_columnas_recetas)
 	_lista_scroll.resized.connect(_programar_ajuste_columnas_recetas)
@@ -301,84 +306,54 @@ func _renderizar_inventario_yunque() -> void:
 		return
 
 	var objetos: Array[Dictionary] = _inventory.obtener_objetos()
-	var grupos: Dictionary = {}
-	for indice in range(objetos.size()):
-		var objeto: Dictionary = objetos[indice]
-		var clave := "espacios_libres"
-		var nombre := "Espacios libres"
-		if not objeto.is_empty():
-			var categoria_variant: Variant = objeto.get("categoria", {})
-			var categoria: Dictionary = categoria_variant as Dictionary if categoria_variant is Dictionary else {}
-			clave = str(categoria.get("clave", objeto.get("categoria_clave", ""))).strip_edges().to_lower()
-			nombre = str(categoria.get("nombre", "")).strip_edges()
-			if clave.is_empty():
-				clave = "otros"
-			if nombre.is_empty():
-				nombre = str(objeto.get("categoria_clave", "Otros")).replace("_", " ").capitalize()
-		if not grupos.has(clave):
-			grupos[clave] = {"nombre": nombre, "indices": []}
-		(grupos[clave]["indices"] as Array).append(indice)
+	var nombres_grupo := ["MANO IZQUIERDA", "MOCHILA", "MANO DERECHA"]
+	var cantidad_grupos := ceili(float(maxi(int(_inventory.get("slot_count")), objetos.size())) / 6.0)
+	for grupo in range(cantidad_grupos):
+		var panel_grupo := VBoxContainer.new()
+		panel_grupo.name = "Grupo_" + str(grupo)
+		panel_grupo.custom_minimum_size = Vector2(136, 120)
+		panel_grupo.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		panel_grupo.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+		var marco := Button.new()
+		marco.name = "Marco_" + str(grupo)
+		marco.text = ""
+		marco.focus_mode = Control.FOCUS_NONE
+		marco.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		marco.custom_minimum_size = Vector2(136, 120)
+		marco.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		marco.add_theme_stylebox_override("normal", PIXEL_UI_THEME.button_surface_style())
+		marco.add_theme_stylebox_override("hover", PIXEL_UI_THEME.button_hover_style())
+		marco.add_theme_stylebox_override("pressed", PIXEL_UI_THEME.button_pressed_style())
+		marco.add_theme_stylebox_override("focus", StyleBoxEmpty.new())
+		_anvil_inventory_sections.add_child(marco)
+		panel_grupo.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		panel_grupo.offset_left = 5.0
+		panel_grupo.offset_top = 5.0
+		panel_grupo.offset_right = -5.0
+		panel_grupo.offset_bottom = -5.0
+		marco.add_child(panel_grupo)
 
-	if grupos.is_empty():
-		var vacio := Label.new()
-		vacio.text = "Inventario vacío"
-		vacio.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		_anvil_inventory_sections.add_child(vacio)
-		return
-
-	var claves: Array = grupos.keys()
-	claves.sort_custom(func(a: Variant, b: Variant) -> bool:
-		if str(a) == "espacios_libres":
-			return false
-		if str(b) == "espacios_libres":
-			return true
-		return str(grupos[a].get("nombre", a)) < str(grupos[b].get("nombre", b))
-	)
-	for clave_variant in claves:
-		var grupo: Dictionary = grupos[clave_variant]
-		var seccion := PanelContainer.new()
-		seccion.name = "InventorySection_" + str(clave_variant)
-		seccion.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		var fondo := PIXEL_UI_THEME.button_surface_style()
-		if fondo != null:
-			seccion.add_theme_stylebox_override("panel", fondo)
-		_anvil_inventory_sections.add_child(seccion)
-
-		var margen := MarginContainer.new()
-		margen.add_theme_constant_override("margin_left", 5)
-		margen.add_theme_constant_override("margin_top", 3)
-		margen.add_theme_constant_override("margin_right", 5)
-		margen.add_theme_constant_override("margin_bottom", 4)
-		seccion.add_child(margen)
-
-		var columna := VBoxContainer.new()
-		columna.add_theme_constant_override("separation", 3)
-		columna.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		margen.add_child(columna)
-
-		var encabezado := Label.new()
-		encabezado.text = str(grupo.get("nombre", "Otros")).to_upper()
-		encabezado.add_theme_font_size_override("font_size", 9)
-		encabezado.add_theme_color_override("font_color", Color("#E6D0A6"))
-		columna.add_child(encabezado)
-
+		var titulo := Label.new()
+		titulo.text = nombres_grupo[grupo] if grupo < nombres_grupo.size() else "RESERVA " + str(grupo - 2)
+		titulo.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		titulo.add_theme_font_size_override("font_size", 10)
+		titulo.add_theme_color_override("font_color", Color("#E6D0A6"))
+		panel_grupo.add_child(titulo)
 		var rejilla := GridContainer.new()
-		rejilla.name = "InventoryGrid_" + str(clave_variant)
-		rejilla.columns = 8
-		rejilla.add_theme_constant_override("h_separation", 4)
-		rejilla.add_theme_constant_override("v_separation", 4)
-		rejilla.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		columna.add_child(rejilla)
-		for indice_variant in grupo.get("indices", []) as Array:
-			var indice := int(indice_variant)
+		rejilla.columns = 3
+		rejilla.add_theme_constant_override("h_separation", 3)
+		rejilla.add_theme_constant_override("v_separation", 5)
+		panel_grupo.add_child(rejilla)
+
+		for posicion in range(6):
+			var indice := grupo * 6 + posicion
 			var slot := INVENTORY_SLOT_SCENE.instantiate() as Button
 			if not is_instance_valid(slot):
 				continue
-			slot.custom_minimum_size = Vector2(42, 42)
 			slot.set_meta("inventory_index", indice)
 			slot.set_meta("inventory_container", "jugador")
 			rejilla.add_child(slot)
-			if slot.has_method("configurar"):
+			if indice < objetos.size() and slot.has_method("configurar"):
 				slot.call("configurar", objetos[indice])
 
 
@@ -503,7 +478,7 @@ func _renderizar_recetas_yunque() -> void:
 		return
 	var rejilla := GridContainer.new()
 	rejilla.name = "AnvilRecipeGrid"
-	rejilla.columns = 2
+	rejilla.columns = 6
 	rejilla.add_theme_constant_override("h_separation", 5)
 	rejilla.add_theme_constant_override("v_separation", 5)
 	rejilla.size_flags_horizontal = Control.SIZE_EXPAND_FILL
