@@ -106,6 +106,10 @@ jobs:
             run_scene "res://tests/commerce/test_commerce_row.tscn"
             echo "Commerce contracts passed: atomic transactions, shared rows, bounded prices and calendar-scoped daily stock."
           fi
+          if $run_all || grep -qE '^(scripts/infrastructure/garlia_world_items\.gd$|tests/world/test_garlia_world_items_recipe_stock\.(gd|tscn)$)' <<<"$changed_files"; then
+            run_scene "res://tests/world/test_garlia_world_items_recipe_stock.tscn"
+            echo "Building supply contracts passed: only canonical recipe ingredients are accepted by their assigned building."
+          fi
           if $run_all || grep -qE '^(scripts/gameplay/inventory/|tests/inventory/)' <<<"$changed_files"; then
             run_scene "res://tests/inventory/test_inventory_pickup_contract.tscn"
             run_scene "res://tests/inventory/test_inventory_drop_contract.tscn"
