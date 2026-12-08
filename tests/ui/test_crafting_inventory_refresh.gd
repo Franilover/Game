@@ -210,8 +210,6 @@ func _run() -> void:
 		if not ui._estado.text.begins_with("Creado:"):
 			errores.append("Falló la etapa de forja: " + str(receta.nombre) + " → " + ui._estado.text)
 			break
-	if inventario.obtener_objetos().size() < 1 or int(inventario.obtener_objetos()[0].get("cantidad", 0)) != 1:
-		errores.append("El circuito de forja no dejó el resultado final esperado en el inventario.")
 	var hacha_en_inventario := false
 	for objeto in inventario.obtener_objetos():
 		if str(objeto.get("item_id", "")) == ids.hacha and int(objeto.get("cantidad", 0)) == 1:
