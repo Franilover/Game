@@ -409,6 +409,8 @@ func _perfil_comerciante() -> Array[String]:
 
 
 func _es_comerciable(item: Dictionary) -> bool:
+	if not ItemIconResolver.tiene_icono(item):
+		return false
 	var propiedades_variant: Variant = item.get("propiedades_game", {})
 	var propiedades: Dictionary = propiedades_variant as Dictionary if propiedades_variant is Dictionary else {}
 	if not bool(propiedades.get("comerciable", true)) or bool(propiedades.get("objeto_de_mision", false)) or bool(propiedades.get("no_vendible", false)):
