@@ -2304,6 +2304,24 @@ func obtener_descubrimientos_mundo() -> Dictionary:
 	}
 
 
+func tiene_descubrimiento_mundo(nivel: String, identidad: String) -> bool:
+	var categoria := nivel.strip_edges().to_lower()
+	var id := identidad.strip_edges()
+	if categoria not in ["biomas", "ecosistemas", "habitats", "criaturas"] or id.is_empty():
+		return false
+	var registros := obtener_descubrimientos_mundo()
+	var categoria_variant: Variant = registros.get(categoria, {})
+	return categoria_variant is Dictionary and (categoria_variant as Dictionary).has(id)
+
+
+func esta_criatura_estudiada(criatura_id: String) -> bool:
+	var id := criatura_id.strip_edges()
+	if id.is_empty():
+		return false
+	var observacion_variant: Variant = discovery_state.creature_observations.get(id, {})
+	return observacion_variant is Dictionary and bool((observacion_variant as Dictionary).get("estudiada", false))
+
+
 func obtener_terreno_explorado() -> Dictionary:
 	return discovery_state.explored_tiles.duplicate(true)
 
