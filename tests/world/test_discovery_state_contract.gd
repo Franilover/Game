@@ -52,6 +52,8 @@ func _run() -> void:
 		errores.append("El estado de estudio no sobrevivió al roundtrip.")
 	if not restaurado.field_journal.has("criatura:especie_observada"):
 		errores.append("El diario de campo no conservó la procedencia del hallazgo.")
+	if not restaurado.field_journal.has("estudio_criatura:especie_observada"):
+		errores.append("El diario de campo no conservó la evidencia del estudio.")
 
 	var contexto := FakeWorldContext.new()
 	var controlador := ExplorationControllerScript.new() as PlayerExplorationController
