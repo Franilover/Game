@@ -1689,7 +1689,7 @@ func _aplicar_estado_memoria(
 	else:
 		# Compatibilidad con partidas antiguas que guardaban los registros
 		# directamente en flags.
-		for clave in ["criaturas", "biomas", "ecosistemas", "habitats"]:
+		for clave in ["criaturas", "biomas", "ecosistemas", "habitats", "observaciones_criaturas", "diario_campo"]:
 			if world_state.flags.has(clave):
 				datos_descubrimientos[clave] = world_state.flags[clave]
 	datos_descubrimientos["mapa_terreno_explorado"] = world_state.flags.get("mapa_terreno_explorado", {})
@@ -1819,51 +1819,66 @@ func registrar_descubrimiento_mundo(
 	bioma: Dictionary,
 	ecosistema: Dictionary,
 	habitats: Array,
-	criaturas: Array
+	_criaturas_potenciales: Array = [],
+	tile: Vector2i = Vector2i.ZERO
 ) -> bool:
+	# Los biomas, ecosistemas y hábitats se identifican al recorrer el terreno.
+	# Las especies asociadas al hábitat son distribución potencial, no avistamientos.
 	var nuevos: Array[Dictionary] = []
 
 	var bioma_id := str(bioma.get("id", ""))
 	if discovery_state.registrar_bioma(bioma_id):
+		discovery_state.registrar_hallazgo("bioma", bioma_id, tile, "exploracion")
 		nuevos.append({"nivel": "bioma", "id": bioma_id})
 
 	var ecosistema_id := str(ecosistema.get("id", ""))
 	if discovery_state.registrar_ecosistema(ecosistema_id):
+		discovery_state.registrar_hallazgo("ecosistema", ecosistema_id, tile, "exploracion")
 		nuevos.append({"nivel": "ecosistema", "id": ecosistema_id})
 
 	for habitat_variant in habitats:
 		if not habitat_variant is Dictionary:
 			continue
-		var habitat_id := str(
-			(habitat_variant as Dictionary).get("id", "")
-		)
+		var habitat_id := str((habitat_variant as Dictionary).get("id", ""))
 		if discovery_state.registrar_habitat(habitat_id):
+			discovery_state.registrar_hallazgo("habitat", habitat_id, tile, "exploracion")
 			nuevos.append({"nivel": "habitat", "id": habitat_id})
-
-	for criatura_variant in criaturas:
-		if not criatura_variant is Dictionary:
-			continue
-		var criatura_id := str(
-			(criatura_variant as Dictionary).get("id", "")
-		)
-		if discovery_state.registrar_criatura(criatura_id):
-			nuevos.append({"nivel": "criatura", "id": criatura_id})
 
 	if nuevos.is_empty():
 		return false
 
 	_sincronizar_descubrimientos()
-
 	for descubrimiento_variant in nuevos:
 		if not descubrimiento_variant is Dictionary:
 			continue
 		var descubrimiento: Dictionary = descubrimiento_variant
-		descubrimiento_mundo.emit(
-			str(descubrimiento.get("nivel", "")),
-			str(descubrimiento.get("id", ""))
-		)
+		var nivel := str(descubrimiento.get("nivel", ""))
+		var identidad := str(descubrimiento.get("id", ""))
+		descubrimiento_mundo.emit(nivel, identidad)
+		if _mission_manager != null and is_instance_valid(_mission_manager):
+			_mission_manager.registrar_objetivo("descubrir_" + nivel, identidad)
 
 	descubrimientos_mundo_actualizados.emit()
+	return true
+
+
+## Registra una especie cuando el jugador la tiene realmente a la vista y alcance
+## de interacción. Nunca se llama desde la distribución de hábitats.
+func registrar_avistamiento_criatura(criatura_id: String, posicion: Vector2) -> bool:
+	var identidad := criatura_id.strip_edges()
+	if identidad.is_empty():
+		return false
+	var tile := Vector2i.ZERO
+	if is_instance_valid(_world_context) and _world_context.has_method("get_tile_at"):
+		tile = _world_context.get_tile_at(posicion)
+	if not discovery_state.registrar_avistamiento_criatura(identidad, tile):
+		return false
+	_sincronizar_descubrimientos()
+	descubrimiento_mundo.emit("criatura", identidad)
+	descubrimientos_mundo_actualizados.emit()
+	if _mission_manager != null and is_instance_valid(_mission_manager):
+		_mission_manager.registrar_objetivo("avistar_criatura", identidad)
+	solicitar_guardado_rapido_dominio()
 	return true
 
 
@@ -2249,7 +2264,9 @@ func _sincronizar_descubrimientos() -> void:
 		"biomas": discovery_state.biomes,
 		"ecosistemas": discovery_state.ecosystems,
 		"habitats": discovery_state.habitats,
-		"criaturas": discovery_state.creatures
+		"criaturas": discovery_state.creatures,
+		"observaciones_criaturas": discovery_state.creature_observations,
+		"diario_campo": discovery_state.field_journal
 	}
 	world_state.flags["mapa_terreno_explorado"] = discovery_state.explored_tiles
 
