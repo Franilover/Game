@@ -74,6 +74,7 @@ func _ready() -> void:
 		GameState.habilidades_actualizadas.connect(_al_habilidades_actualizadas)
 	PIXEL_UI_THEME.apply(self, false)
 	PIXEL_UI_THEME.apply(_boton_resultado, false)
+	PIXEL_UI_THEME.apply(_anvil_drop_slot, false)
 	_aplicar_estilos_superficie_tema()
 	_boton_craftear.text = "Fabricar"
 	_boton_craftear.pressed.connect(_craftear_seleccionado)
@@ -92,6 +93,7 @@ func _ready() -> void:
 
 func refresh_ui_theme() -> void:
 	PIXEL_UI_THEME.apply(self, false, true)
+	PIXEL_UI_THEME.apply(_anvil_drop_slot, false, true)
 	_aplicar_estilos_superficie_tema()
 
 
@@ -164,6 +166,7 @@ func _renderizar_recetas() -> void:
 	if _estacion_filtro == "forja":
 		_renderizar_inventario_yunque()
 		_renderizar_recetas_yunque()
+		call_deferred("_ajustar_columnas_recetas")
 		return
 	if _recetas.is_empty():
 		_estado.text = "Sin recetas"
@@ -299,6 +302,7 @@ func _renderizar_inventario_yunque() -> void:
 		rejilla.add_child(slot)
 		if slot.has_method("configurar"):
 			slot.call("configurar", objetos[indice])
+	call_deferred("_ajustar_columnas_recetas")
 
 
 func _al_soltar_mineral_yunque(datos: Dictionary) -> void:
