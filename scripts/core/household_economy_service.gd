@@ -57,6 +57,8 @@ static func ejecutar_compra(
 	var propuesta := flags.duplicate(true)
 	var economia := _obtener_economia(propuesta)
 	var hogares := _obtener_diccionario(economia.get("hogares", {}))
+	if not hogares.has(hogar):
+		return {"ok": false, "error": "cuenta_no_configurada"}
 	var cuenta_variant: Variant = hogares.get(hogar, {})
 	if not cuenta_variant is Dictionary:
 		return {"ok": false, "error": "cuenta_no_configurada"}
@@ -139,6 +141,8 @@ static func consumir(
 	var propuesta := flags.duplicate(true)
 	var economia := _obtener_economia(propuesta)
 	var hogares := _obtener_diccionario(economia.get("hogares", {}))
+	if not hogares.has(hogar):
+		return {"ok": false, "error": "cuenta_no_configurada"}
 	var cuenta_variant: Variant = hogares.get(hogar, {})
 	if not cuenta_variant is Dictionary:
 		return {"ok": false, "error": "cuenta_no_configurada"}
@@ -205,6 +209,8 @@ static func acreditar_ingreso(
 	var propuesta := flags.duplicate(true)
 	var economia := _obtener_economia(propuesta)
 	var hogares := _obtener_diccionario(economia.get("hogares", {}))
+	if not hogares.has(hogar):
+		return {"ok": false, "error": "cuenta_no_configurada"}
 	var cuenta_variant: Variant = hogares.get(hogar, {})
 	if not cuenta_variant is Dictionary:
 		return {"ok": false, "error": "cuenta_no_configurada"}
