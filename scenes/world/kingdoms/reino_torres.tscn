@@ -66,7 +66,7 @@ size = Vector2(86, 46)
 size = Vector2(82, 44)
 
 [sub_resource type="RectangleShape2D" id="Shape_casa_comercio"]
-size = Vector2(82, 44)
+size = Vector2(108, 58)
 
 [sub_resource type="RectangleShape2D" id="Shape_cuartel"]
 size = Vector2(84, 46)
@@ -1093,7 +1093,7 @@ texture_filter = 1
 scale = Vector2(2.0833333, 2.0833333)
 texture = ExtResource("official_28")
 script = ExtResource("editor_sprite_fit")
-target_size = Vector2(122, 100)
+target_size = Vector2(164, 134)
 
 [node name="Grupo_edificio_cuartel" type="Node2D" parent="Edificios" unique_id=1828735221]
 position = Vector2(393, -319)
