@@ -594,7 +594,7 @@ func _finalizar_invasion_admin() -> void:
 	_actualizar_estado_eventos()
 
 
-func _actualizar_estado_eventos() -> void:
+func _actualizar_estado_eventos(_estado_recibido: Dictionary = {}) -> void:
 	if not is_instance_valid(_estado_eventos_invasion):
 		return
 	if not is_instance_valid(_invasion_manager) or not _invasion_manager.has_method("obtener_estado"):
