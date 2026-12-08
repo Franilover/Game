@@ -6,12 +6,56 @@ var biomes: Dictionary = {}
 var ecosystems: Dictionary = {}
 var habitats: Dictionary = {}
 var explored_tiles: Dictionary = {}
+var creature_observations: Dictionary = {}
+var field_journal: Dictionary = {}
 
-func registrar_criatura(id: String) -> bool:
-	if id.is_empty() or creatures.has(id):
+## Solo un avistamiento real puede añadir una especie a la enciclopedia.
+## La distribución potencial de un hábitat nunca debe llamar a este método.
+func registrar_avistamiento_criatura(id: String, tile: Vector2i) -> bool:
+	var identidad := id.strip_edges()
+	if identidad.is_empty() or creatures.has(identidad):
 		return false
-	creatures[id] = true
+	creatures[identidad] = true
+	creature_observations[identidad] = {
+		"primer_tile": _tile_a_datos(tile),
+		"ultimo_tile": _tile_a_datos(tile),
+		"cantidad_avistamientos": 1
+	}
+	registrar_hallazgo("criatura", identidad, tile, "avistamiento")
 	return true
+
+
+func registrar_hallazgo(tipo: String, id: String, tile: Vector2i, origen: String) -> bool:
+	var categoria := tipo.strip_edges().to_lower()
+	var identidad := id.strip_edges()
+	if categoria.is_empty() or identidad.is_empty():
+		return false
+	var clave := categoria + ":" + identidad
+	if field_journal.has(clave):
+		return false
+	field_journal[clave] = {
+		"tipo": categoria,
+		"id": identidad,
+		"tile": _tile_a_datos(tile),
+		"origen": origen.strip_edges(),
+		"registrado_en": Time.get_datetime_string_from_system(true)
+	}
+	return true
+
+
+func registrar_estudio_criatura(id: String, evidencia: String = "") -> bool:
+	var identidad := id.strip_edges()
+	if identidad.is_empty() or not creatures.has(identidad) or creature_observations.get(identidad, {}).get("estudiada", false):
+		return false
+	var observacion: Dictionary = creature_observations.get(identidad, {}).duplicate(true)
+	observacion["estudiada"] = true
+	observacion["evidencia"] = evidencia.strip_edges()
+	creature_observations[identidad] = observacion
+	return true
+
+
+func _tile_a_datos(tile: Vector2i) -> Dictionary:
+	return {"x": tile.x, "y": tile.y}
 
 func registrar_bioma(id: String) -> bool:
 	if id.is_empty() or biomes.has(id):
@@ -44,7 +88,9 @@ func to_dictionary() -> Dictionary:
 		"biomas": biomes.duplicate(true),
 		"ecosistemas": ecosystems.duplicate(true),
 		"habitats": habitats.duplicate(true),
-		"mapa_terreno_explorado": explored_tiles.duplicate(true)
+		"mapa_terreno_explorado": explored_tiles.duplicate(true),
+		"observaciones_criaturas": creature_observations.duplicate(true),
+		"diario_campo": field_journal.duplicate(true)
 	}
 
 func from_dictionary(data: Dictionary) -> void:
@@ -53,6 +99,8 @@ func from_dictionary(data: Dictionary) -> void:
 	ecosystems = _copy_dictionary(data.get("ecosistemas", {}))
 	habitats = _copy_dictionary(data.get("habitats", {}))
 	explored_tiles = _copy_dictionary(data.get("mapa_terreno_explorado", {}))
+	creature_observations = _copy_dictionary(data.get("observaciones_criaturas", {}))
+	field_journal = _copy_dictionary(data.get("diario_campo", {}))
 
 func _copy_dictionary(value: Variant) -> Dictionary:
 	if value is Dictionary:
