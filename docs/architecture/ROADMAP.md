@@ -362,3 +362,19 @@ El trabajo multijugador queda aplazado. No forma parte de las fases activas ni s
 - [~] Sigue pendiente probar el mismo ciclo de persistencia desde una modificación producida por una acción real de gameplay (no mutación directa de la instancia), disponer de catálogo activo de props naturales y ejecutar el flujo completo de menú/partida/desconexión/reconexión. Los contratos actuales cubren snapshot offline y entrada local a Torres, no todo ese ciclo.
 - [x] `tests/world/test_offline_menu_start.tscn` instancia el menú real con el snapshot incluido ya cargado, verifica que «Aventura» quede habilitado y abre el selector local de partidas. CI completa Godot 4.7 aprobada con los tres contratos offline: [run 44842636211](https://github.com/Franilover/Game/actions/runs/44842636211); calidad GDScript: [run 44842618403](https://github.com/Franilover/Game/actions/runs/44842618403).
 - [~] El menú y selector ya están verificados con datos locales, y Torres puede abrirse sin cliente remoto. Aún falta cubrir en un solo recorrido la creación de una partida nueva desde el menú, el runtime de Main sin red y la reconexión remota.
+
+
+## Nueva línea de gameplay — Exploración y progresión profunda
+
+Diseño y fases de implementación: [EXPLORATION_PROGRESSION.md](../gameplay/EXPLORATION_PROGRESSION.md).
+
+- [x] Auditar la base existente: PlayerExplorationController, DiscoveryState, GameState, WorldContext y MissionManager.
+- [x] Definir los pilares de cartografía, diario de campo, expediciones, dominio y mundo reactivo sin duplicar el canon de Supabase.
+- [!] Corregir como primera prioridad la diferencia entre especies potenciales de un hábitat y criaturas realmente avistadas: la ruta actual de exploración transmite las criaturas del hábitat como si ya se hubieran descubierto.
+- [ ] Fase A: contrato único de avistamiento/estudio, idempotencia, compatibilidad de saves y pruebas.
+- [ ] Fase B: cartografía con estados de conocimiento y puntos de interés.
+- [ ] Fase C: diario de campo basado en evidencias.
+- [ ] Fase D: ciclo de expediciones persistible.
+- [ ] Fase E: progresión por dominio y reacciones del mundo.
+
+La primera implementación debe cerrar la semántica de descubrimiento antes de añadir recompensas, niveles o grandes cantidades de contenido.
