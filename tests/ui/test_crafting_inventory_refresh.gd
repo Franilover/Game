@@ -67,6 +67,8 @@ func _run() -> void:
 		{"nombre": "Montar pala de hierro", "propiedades": {"estacion": "forja", "edificio_id": "forja"}},
 		{"nombre": "Montar pico de hierro", "propiedades": {"estacion": "forja", "edificio_id": "forja"}}
 	]
+	if recetas_forja.size() != 11:
+		errores.append("El catálogo de forja debe exponer las once recetas previstas.")
 	ui._estacion_filtro = "forja"
 	for receta in recetas_forja:
 		if ui._es_receta_exclusiva_estacion(receta):
