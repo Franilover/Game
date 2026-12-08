@@ -18,6 +18,16 @@ func _ready() -> void:
 		errores.append("La demanda positiva debe elevar el precio de compra.")
 	if precio_saturado >= precio_venta_normal:
 		errores.append("El exceso de existencias debe reducir el precio de venta.")
+	# Escasez gradual en bienes baratos: cada unidad que falta debe notarse.
+	var pan_normal := CommerceService.calcular_precio_compra(4, 3, 3, 0)
+	var pan_stock_bajo := CommerceService.calcular_precio_compra(4, 2, 3, 0)
+	var pan_stock_critico := CommerceService.calcular_precio_compra(4, 1, 3, 0)
+	var pan_agotado := CommerceService.calcular_precio_compra(4, 0, 3, 0)
+	if [pan_normal, pan_stock_bajo, pan_stock_critico, pan_agotado] != [4, 5, 6, 7]:
+		errores.append("El pan debe reflejar cada nivel de escasez: 4, 5, 6 y 7 monedas.")
+	var pan_demanda_alta := CommerceService.calcular_precio_compra(4, 3, 3, 5)
+	if pan_demanda_alta <= pan_normal:
+		errores.append("La demanda positiva debe afectar también a productos de bajo precio.")
 	if precio_escaso > 180 or precio_escaso < 65:
 		errores.append("El precio de compra debe respetar los límites económicos.")
 	if CommerceService.ajustar_demanda(10, 1) != 10:
