@@ -42,8 +42,16 @@ static func pagar_salario_diario(
 	var cuenta_pagador_id := tipo + ":" + pagador
 	var cuenta_pagador_variant: Variant = pagadores.get(cuenta_pagador_id, {})
 	var cuenta_pagador: Dictionary = cuenta_pagador_variant.duplicate(true) if cuenta_pagador_variant is Dictionary else {}
-	var saldo_pagador := int(cuenta_pagador.get("saldo", 0))
-	if saldo_pagador - importe < -MAXIMO:
+	# La caja nunca queda en negativo. Los pagos sin cobertura se registran
+	# como deuda salarial positiva, separada del efectivo disponible.
+	var saldo_pagador := maxi(0, int(cuenta_pagador.get("saldo", 0)))
+	var deuda_nomina := maxi(0, int(cuenta_pagador.get("deuda_nomina", 0)))
+	var saldo_legacy := int(cuenta_pagador.get("saldo", 0))
+	if saldo_legacy < 0:
+		deuda_nomina = mini(MAXIMO, deuda_nomina + absi(saldo_legacy))
+	var pago_desde_caja := mini(saldo_pagador, importe)
+	var nueva_deuda := deuda_nomina + (importe - pago_desde_caja)
+	if nueva_deuda > MAXIMO:
 		return {"ok": false, "error": "limite_deuda_nomina"}
 
 	if HOUSEHOLDS.obtener_cuenta(propuesta, hogar).is_empty():
@@ -63,10 +71,14 @@ static func pagar_salario_diario(
 		"dia": fecha,
 		"region": zona,
 		"importe": importe,
-		"saldo_pagador": saldo_pagador - importe,
-		"estado": "pagada_con_deuda" if saldo_pagador - importe < 0 else "pagada"
+		"saldo_pagador": saldo_pagador - pago_desde_caja,
+		"deuda_nomina": nueva_deuda,
+		"importe_cubierto_por_caja": pago_desde_caja,
+		"importe_pendiente": importe - pago_desde_caja,
+		"estado": "pagada_con_deuda" if importe > pago_desde_caja else "pagada"
 	}
-	cuenta_pagador["saldo"] = saldo_pagador - importe
+	cuenta_pagador["saldo"] = saldo_pagador - pago_desde_caja
+	cuenta_pagador["deuda_nomina"] = nueva_deuda
 	cuenta_pagador["tipo"] = tipo
 	cuenta_pagador["clave"] = pagador
 	cuenta_pagador["nomina_acumulada"] = int(cuenta_pagador.get("nomina_acumulada", 0)) + importe
