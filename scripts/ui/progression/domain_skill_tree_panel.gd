@@ -211,6 +211,7 @@ func _reconstruir_dominios() -> void:
 		boton.add_theme_font_size_override("font_size", 9)
 		boton.pressed.connect(_al_seleccionar_dominio.bind(dominio))
 		_botones_dominios.add_child(boton)
+		PIXEL_UI_THEME.apply(boton, false)
 
 
 func _reconstruir_nodos() -> void:
@@ -247,6 +248,7 @@ func _reconstruir_nodos() -> void:
 		boton.add_theme_font_size_override("font_size", 9)
 		boton.pressed.connect(_al_seleccionar_nodo.bind(id))
 		fila.add_child(boton)
+		PIXEL_UI_THEME.apply(boton, false)
 		_lista_nodos.add_child(fila)
 
 
