@@ -201,6 +201,20 @@ func _run() -> void:
 	if not economia_edificios.ajustar_existencias_edificio("panaderia", "pan", 1):
 		errores.append("La venta del jugador no pudo reponer una unidad en la panadería.")
 
+	var cambios_existencias: Array[String] = []
+	economia_edificios.existencias_edificio_cambiadas.connect(
+		func(edificio_id: String) -> void:
+			cambios_existencias.append(edificio_id)
+	)
+	if not economia_edificios.ajustar_existencias_edificio("panaderia", "pan", -1):
+		errores.append("No pudo emitir el cambio de existencias al descontar stock.")
+	if cambios_existencias.is_empty() or cambios_existencias.back() != "panaderia":
+		errores.append("GameState no notificó a las tiendas cuando cambiaron sus existencias.")
+	if not economia_edificios.ajustar_existencias_edificio("forja", "espada_madera", 1):
+		errores.append("No pudo preparar existencias de forja para aislar notificaciones.")
+	if cambios_existencias.is_empty() or cambios_existencias.back() != "forja":
+		errores.append("La notificación de existencias no identificó el edificio afectado.")
+
 	var relacion_npc := destino.obtener_relacion_npc_entre("ivo|nima")
 	if not is_equal_approx(float(relacion_npc.get("confianza", 0.0)), 42.0):
 		errores.append("La consulta puntual de relación entre NPC no devolvió su valor.")
