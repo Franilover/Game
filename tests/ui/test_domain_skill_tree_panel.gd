@@ -62,11 +62,11 @@ func _run() -> void:
 	var titulo := panel.get("_titulo") as Label
 	panel.call("_al_seleccionar_nodo", "cartografia_base")
 	_expect(titulo.text == "Cartografía básica", "La selección debe mostrar el nombre del nodo.")
+	var aprender := panel.get("_aprender") as Button
+	_expect(aprender.visible and not aprender.disabled, "Un nodo disponible sin fuente externa debe habilitar aprendizaje.")
 	panel.call("_al_seleccionar_nodo", "cartografia_avanzada")
 	var requisitos := panel.get("_requisitos") as RichTextLabel
 	_expect(requisitos.text.contains("\n"), "Los requisitos pendientes deben separarse en líneas legibles.")
-	var aprender := panel.get("_aprender") as Button
-	_expect(aprender.visible and not aprender.disabled, "Un nodo disponible sin fuente externa debe habilitar aprendizaje.")
 	panel.call("_al_seleccionar_dominio", "investigacion")
 	await get_tree().process_frame
 	_expect(lista.get_child_count() == 1, "La rama debe actualizar su lista al cambiar de dominio.")
