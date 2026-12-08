@@ -151,3 +151,18 @@ Se añadió `DomainSkillTreeEvaluator`, que recibe nodos procedentes del catálo
 Devuelve `desconocido`, `bloqueado`, `disponible` o `aprendido`, además de los requisitos que faltan. No crea definiciones, no persiste nodos, no asigna puntos y no ejecuta efectos.
 
 Esto permite probar el motor antes de aprobar el catálogo. Los nodos reales, fuentes de aprendizaje y referencias de efectos siguen pendientes de diseño y aprobación explícita; no se añadieron datos locales ni se modificó Supabase.
+
+
+## Cuarta capa técnica: aprendizaje validado y persistente
+
+Se añadió `DomainSkillTreeStateService` y su fachada en `GameState`:
+
+- El estado aprendido se guarda por partida en `flags.habilidades_dominios_v1.aprendidos`, separado de evidencias y de Dones.
+- Cada registro conserva el dominio y la fecha Unix de aprendizaje.
+- Para aprender, el servicio exige que el ID exista en el catálogo recibido y que el evaluador lo marque como `disponible`.
+- Un nodo bloqueado, oculto, desconocido o inexistente no modifica el guardado.
+- Aprender un nodo por segunda vez es idempotente.
+- `GameState.evaluar_arbol_habilidades(nodos)` combina catálogo, evidencias actuales y aprendizaje persistido.
+- `GameState.aprender_habilidad(nodos, nodo_id)` valida y solicita el guardado agrupado sólo cuando hay un aprendizaje nuevo.
+
+El servicio no concede efectos: las futuras capacidades seguirán ejecutándose desde sus sistemas propietarios. Tampoco incluye nodos de ejemplo en runtime ni realiza llamadas a Supabase. Las definiciones deben proceder del catálogo aprobado.
