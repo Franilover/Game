@@ -52,6 +52,10 @@ func _ready() -> void:
 	var vacio: Dictionary = EVIDENCE_SCRIPT.construir_resumen({})
 	if str((vacio.get("expediciones", {}) as Dictionary).get("estado_fuente", "")) != "sin_evidencia":
 		errores.append("Una partida sin expediciones fue marcada como si tuviera evidencia.")
+	var resumen_partida: Dictionary = GameState.obtener_evidencias_progresion()
+	for dominio in ["exploracion", "investigacion", "expediciones", "oficios", "combate", "relaciones_comercio"]:
+		if not resumen_partida.has(dominio):
+			errores.append("GameState no expuso el dominio de progresión %s." % dominio)
 	if errores.is_empty():
 		print("PlayerProgressionEvidenceContract: PASS")
 	else:
