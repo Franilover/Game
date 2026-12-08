@@ -400,6 +400,11 @@ static func debe_completar_produccion_con_interior_cerrado(
 	return not interior_activo and npc_en_su_edificio and puesto_en_uso and actividad_terminada
 
 
+## El estado global del mapa no debe bloquear el trabajo en otros edificios.
+static func interior_objetivo_activo(interior_activo: bool, interior_actual: String, edificio_id: String) -> bool:
+	return interior_activo and interior_actual.strip_edges().to_lower() == edificio_id.strip_edges().to_lower()
+
+
 static func reserva_puesto_interior_vigente(npc: Creature) -> bool:
 	if not is_instance_valid(npc) or npc.is_queued_for_deletion() or not npc.is_alive:
 		return false
@@ -2327,8 +2332,11 @@ func _actualizar_rutina_interior(npc: Creature, edificio_id: String, minutos: in
 			var inicio_cerrado := int(npc.get_meta("rutina_puesto_interior_inicio_minuto", minutos))
 			var duracion_cerrada := int(npc.get_meta("rutina_puesto_interior_duracion_minutos", 15))
 			var terminada_cerrado := actividad_interior_terminada(inicio_cerrado, minutos, duracion_cerrada)
+			var interior_objetivo_abierto := interior_objetivo_activo(
+				interior_activo, interior_actual, edificio_id
+			)
 			if debe_completar_produccion_con_interior_cerrado(
-				interior_activo, esta_en_cuarto, puesto_activo_cerrado, terminada_cerrado
+				interior_objetivo_abierto, esta_en_cuarto, puesto_activo_cerrado, terminada_cerrado
 			):
 				# El NPC ya terminó su bloque real de trabajo. No depende de que
 				# el jugador entre al edificio para confirmar la producción.
