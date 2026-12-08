@@ -18,7 +18,7 @@ var _layout_refresh_queued: bool = false
 @onready var _estado: Label = $Margin/Column/Status
 @onready var _anvil_top_row: HBoxContainer = $Margin/Column/AnvilTopRow
 @onready var _anvil_inventory_panel: PanelContainer = $Margin/Column/AnvilTopRow/AnvilInventoryPanel
-@onready var _anvil_inventory_sections: VBoxContainer = $Margin/Column/AnvilTopRow/AnvilInventoryPanel/AnvilInventoryMargin/AnvilInventoryColumn/AnvilInventoryScroll/AnvilInventorySections
+@onready var _anvil_inventory_sections: HBoxContainer = $Margin/Column/AnvilTopRow/AnvilInventoryPanel/AnvilInventoryMargin/AnvilInventoryColumn/AnvilInventoryScroll/AnvilInventorySections
 @onready var _recipe_scroll_panel: ScrollContainer = $Margin/Column/Content/RecipeScroll
 @onready var _detalle_nombre: Label = $Margin/Column/Content/DetailPanel/DetailMargin/DetailColumn/RecipeName
 @onready var _detalle_icono: TextureRect = $Margin/Column/Content/DetailPanel/DetailMargin/DetailColumn/RecipeVisuals/OutputButton/RecipeIcon
@@ -50,7 +50,6 @@ func configurar(inventario: Node, world_items: GarliaWorldItems = null, estacion
 	_panel_detalle.size_flags_horizontal = Control.SIZE_EXPAND_FILL if modo_yunque else Control.SIZE_SHRINK_BEGIN
 	_anvil_drop_slot.visible = modo_yunque
 	$Margin/Column/Content/DetailPanel.visible = not modo_yunque
-	$Margin/Column/Content/DetailPanel/DetailMargin/DetailColumn/AnvilRecipesScroll.visible = false
 	_detalle_visuales.visible = not modo_yunque
 	_boton_craftear.visible = not modo_yunque
 	if modo_yunque:
