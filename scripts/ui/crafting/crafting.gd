@@ -458,9 +458,9 @@ func _limpiar_detalle_materiales() -> void:
 func _rellenar_huecos_materiales() -> void:
 	while _detalle_ingredientes.get_child_count() < 4:
 		var hueco := Button.new()
-		hueco.custom_minimum_size = Vector2(48, 52)
+		hueco.custom_minimum_size = Vector2(48, 48)
 		hueco.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		hueco.size_flags_vertical = Control.SIZE_EXPAND_FILL
+		hueco.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 		hueco.disabled = true
 		hueco.text = ""
 		_detalle_ingredientes.add_child(hueco)
@@ -473,9 +473,9 @@ func _agregar_fila_material(requisito: Dictionary, inventario: Array[Dictionary]
 	var disponible := _obtener_cantidad_item(inventario, item_id)
 	var item := _buscar_item_catalogo(item_id)
 	var material := Button.new()
-	material.custom_minimum_size = Vector2(48, 52)
+	material.custom_minimum_size = Vector2(48, 48)
 	material.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	material.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	material.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 	material.text = ""
 	material.tooltip_text = ""
 	material.mouse_filter = Control.MOUSE_FILTER_STOP
@@ -490,9 +490,9 @@ func _agregar_fila_material(requisito: Dictionary, inventario: Array[Dictionary]
 	material.add_child(contenido_material)
 
 	var icono := TextureRect.new()
-	icono.custom_minimum_size = Vector2(0, 30)
+	icono.custom_minimum_size = Vector2(0, 26)
 	icono.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	icono.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	icono.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	icono.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	icono.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	icono.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
