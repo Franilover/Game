@@ -97,8 +97,8 @@ func _run() -> void:
 		await get_tree().process_frame
 	var contenido_expediciones: Node = interfaz_expediciones.get("_contenido")
 	var destinos_biomas := contenido_expediciones.find_child("BiomeDestinations", true, false) if is_instance_valid(contenido_expediciones) else null
-	if destinos_biomas == null or destinos_biomas.get_child_count() != 2:
-		_fail("El Centro de Expediciones debe mostrar únicamente Bosque mientras Marino está desactivado.")
+	if destinos_biomas == null or destinos_biomas.get_child_count() != 3:
+		_fail("El Centro de Expediciones debe mostrar Bosque y su acción de preparación mientras Marino está desactivado.")
 		return
 	interfaz_expediciones.queue_free()
 
