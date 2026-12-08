@@ -142,10 +142,9 @@ func _actualizar_lista() -> void:
 	for hijo in _lista.get_children():
 		_lista.remove_child(hijo)
 		hijo.queue_free()
-	if not is_instance_valid(_npc):
-		return
 	var nombre_tienda := str(_tienda_config.get("nombre", "Mercado")).strip_edges()
-	_titulo.text = "%s · %s" % [nombre_tienda, _npc.get_nombre_visual()]
+	var nombre_vendedor := str(_tienda_config.get("vendedor", _npc.get_nombre_visual() if is_instance_valid(_npc) else "Comerciante")).strip_edges()
+	_titulo.text = "%s · %s" % [nombre_tienda, nombre_vendedor]
 	_saldo.text = "¤ %d" % _obtener_saldo()
 	_boton_comprar.disabled = _modo == "comprar"
 	_boton_vender.disabled = _modo == "vender"
@@ -310,7 +309,7 @@ func _generar_catalogo_personal() -> void:
 		)
 		# Si no hay etiquetas semánticas en el catálogo, cada vecino recibe
 		# una selección distinta y estable, no una copia de la tienda ajena.
-		var inicio := posmod(_npc.get_personaje_game_id().hash(), maxi(1, catalogo_fallback.size())) if is_instance_valid(_npc) else 0
+		var inicio := posmod(_id_comerciante().hash(), maxi(1, catalogo_fallback.size()))
 		for offset in range(catalogo_fallback.size()):
 			candidatos.append(catalogo_fallback[posmod(inicio + offset, catalogo_fallback.size())])
 	candidatos.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
@@ -321,14 +320,14 @@ func _generar_catalogo_personal() -> void:
 	if candidatos.is_empty():
 		return
 	var inicio_catalogo := 0
-	if int(candidatos[0].get("puntuacion", 0)) == 0 and is_instance_valid(_npc):
-		inicio_catalogo = posmod(_npc.get_personaje_game_id().hash(), candidatos.size())
+	if int(candidatos[0].get("puntuacion", 0)) == 0:
+		inicio_catalogo = posmod(_id_comerciante().hash(), candidatos.size())
 	for offset in range(mini(MAX_PRODUCTOS, candidatos.size())):
 		_productos.append(candidatos[posmod(inicio_catalogo + offset, candidatos.size())].duplicate(true))
 
 
 func _perfil_comerciante() -> Array[String]:
-	var nombre := _npc.get_nombre_visual().to_lower() if is_instance_valid(_npc) else ""
+	var nombre := str(_tienda_config.get("vendedor", _npc.get_nombre_visual() if is_instance_valid(_npc) else "")).to_lower()
 	match nombre:
 		"elian":
 			return ["pan", "harina", "comida", "alimento", "fruta", "horneado"]
@@ -407,10 +406,17 @@ func _ajustar_demanda(item_id: String, cambio: int) -> void:
 	flags["mercado_demanda"] = demanda
 
 
+func _id_comerciante() -> String:
+	if is_instance_valid(_npc):
+		var id_personaje := _npc.get_personaje_game_id().strip_edges().to_lower()
+		if not id_personaje.is_empty():
+			return id_personaje
+	var id_configurado := str(_tienda_config.get("vendedor_id", _tienda_config.get("vendedor", "aldeano"))).strip_edges().to_lower()
+	return id_configurado if not id_configurado.is_empty() else "aldeano"
+
+
 func _clave_tienda() -> String:
-	var id_npc := _npc.get_personaje_game_id() if is_instance_valid(_npc) else "aldeano"
-	var ubicacion := str(_tienda_config.get("ubicacion", "mercado")).strip_edges().to_lower()
-	return "%s:%s" % [ubicacion, id_npc.to_lower()]
+	return COMMERCE_SERVICE.clave_economia("torres")
 
 
 func _mostrar_error_transaccion(error: String) -> void:
@@ -438,14 +444,12 @@ func _obtener_saldo() -> int:
 ## La recaudación de cada puesto pertenece a su dueño aunque Saira atienda.
 ## Se guarda en el estado local de la partida, separada del dinero del jugador.
 func _registrar_ingreso_vendedor(cantidad: int) -> void:
-	if cantidad <= 0 or not is_instance_valid(_npc):
+	if cantidad <= 0:
 		return
 	var flags := _obtener_flags_partida()
 	var ingresos_variant: Variant = flags.get("mercado_ingresos_vendedores", {})
 	var ingresos: Dictionary = ingresos_variant.duplicate(true) if ingresos_variant is Dictionary else {}
-	var id_vendedor := _npc.get_personaje_game_id().strip_edges().to_lower()
-	if id_vendedor.is_empty():
-		id_vendedor = _npc.get_nombre_visual().strip_edges().to_lower()
+	var id_vendedor := _id_comerciante()
 	ingresos[id_vendedor] = int(ingresos.get(id_vendedor, 0)) + cantidad
 	flags["mercado_ingresos_vendedores"] = ingresos
 
@@ -472,9 +476,8 @@ func _obtener_dia_clave() -> String:
 
 
 func _clave_stock() -> String:
-	var id_npc := _npc.get_personaje_game_id() if is_instance_valid(_npc) else "aldeano"
 	var tipo_tienda := str(_tienda_config.get("ubicacion", "mercado")).strip_edges().to_lower()
-	return "tienda:%s:%s:%s" % [tipo_tienda, id_npc.to_lower(), _dia_clave]
+	return "tienda:%s:%s:%s" % [tipo_tienda, _id_comerciante(), _dia_clave]
 
 
 func _obtener_flags_partida() -> Dictionary:
