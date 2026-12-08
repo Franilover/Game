@@ -146,7 +146,7 @@ func _run() -> void:
 		_fail("El punto de retorno no coincide con la posición de salida.")
 		return
 
-	var ruta_bosque := manager.obtener_zona_actual().get_node_or_null("ExpeditionRoute")
+	var ruta_bosque: Node = manager.obtener_zona_actual().get_node_or_null("ExpeditionRoute")
 	if ruta_bosque == null:
 		_fail("La escena de bosque no expone su controlador de hitos.")
 		return
