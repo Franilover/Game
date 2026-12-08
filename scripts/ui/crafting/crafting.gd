@@ -3,6 +3,7 @@ extends Control
 class_name CraftingUI
 
 const PIXEL_UI_THEME = preload("res://scripts/ui/pixel_ui_theme.gd")
+const ITEM_ICON_RESOLVER = preload("res://scripts/ui/item_icon_resolver.gd")
 var _recetas: Array[Dictionary] = []
 @onready var _lista: VBoxContainer = $Margin/Column/Content/RecipeScroll/RecipeList
 @onready var _lista_scroll: ScrollContainer = $Margin/Column/Content/RecipeScroll
@@ -250,7 +251,7 @@ func _crear_tarjeta_receta(receta: Dictionary, rejilla: GridContainer) -> void:
 	var datos_icono := item_resultado.duplicate(true)
 	if datos_icono.is_empty():
 		datos_icono = {"nombre": nombre_resultado}
-	var textura_resultado := ItemIconResolver.obtener_icono(datos_icono)
+	var textura_resultado := ITEM_ICON_RESOLVER.obtener_icono(datos_icono)
 	if textura_resultado != null:
 		var icono := TextureRect.new()
 		icono.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -340,7 +341,7 @@ func _actualizar_panel_detalle() -> void:
 	var datos_icono := item_resultado.duplicate(true)
 	if datos_icono.is_empty():
 		datos_icono = {"nombre": nombre_resultado}
-	_detalle_icono.texture = ItemIconResolver.obtener_icono(datos_icono)
+	_detalle_icono.texture = ITEM_ICON_RESOLVER.obtener_icono(datos_icono)
 
 	var partes: Array[String] = []
 	var requisitos := _obtener_requisitos_agregados(_receta_seleccionada)
@@ -355,7 +356,7 @@ func _actualizar_panel_detalle() -> void:
 			var cantidad := int(requisito.get("cantidad", 0))
 			var disponible := _obtener_cantidad_item(inventario_disponible, item_id)
 			var objeto_ingrediente := _buscar_item_catalogo(item_id)
-			var tiene_sprite := not objeto_ingrediente.is_empty() and ItemIconResolver.tiene_icono(objeto_ingrediente)
+			var tiene_sprite := not objeto_ingrediente.is_empty() and ITEM_ICON_RESOLVER.tiene_icono(objeto_ingrediente)
 			var color := "#8fbd78" if disponible >= cantidad and tiene_sprite else "#c87964"
 			var texto_ingrediente := _nombre_item(item_id) + "  " + str(disponible) + "/" + str(cantidad)
 			partes.append("[color=" + color + "]" + texto_ingrediente + "[/color]")
@@ -404,7 +405,7 @@ func _receta_tiene_sprites(receta: Dictionary) -> bool:
 		return false
 	var resultado := resultado_variant as Dictionary
 	var item_resultado := _buscar_item_catalogo(str(resultado.get("item_id", "")))
-	return not item_resultado.is_empty() and ItemIconResolver.tiene_icono(item_resultado)
+	return not item_resultado.is_empty() and ITEM_ICON_RESOLVER.tiene_icono(item_resultado)
 
 
 func _receta_ingredientes_tienen_sprites(receta: Dictionary) -> bool:
@@ -416,7 +417,7 @@ func _receta_ingredientes_tienen_sprites(receta: Dictionary) -> bool:
 			return false
 		var ingrediente := ingrediente_variant as Dictionary
 		var item_ingrediente := _buscar_item_catalogo(str(ingrediente.get("item_id", "")))
-		if item_ingrediente.is_empty() or not ItemIconResolver.tiene_icono(item_ingrediente):
+		if item_ingrediente.is_empty() or not ITEM_ICON_RESOLVER.tiene_icono(item_ingrediente):
 			return false
 	return true
 
@@ -538,7 +539,7 @@ func _craftear(receta: Dictionary) -> void:
 	if objeto_resultado.is_empty():
 		_estado.text = "El objeto resultado no está en el catálogo del juego."
 		return
-	if not ItemIconResolver.tiene_icono(objeto_resultado):
+	if not ITEM_ICON_RESOLVER.tiene_icono(objeto_resultado):
 		_estado.text = "Este objeto todavía no está implementado: falta su ilustración."
 		return
 
