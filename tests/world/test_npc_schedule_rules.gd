@@ -28,6 +28,7 @@ func _ready() -> void:
 	_comprobar_seleccion_rutina(errores)
 	_comprobar_rutinas_dia_libre(errores)
 	_comprobar_calendario_comunitario(errores)
+	_comprobar_eventos_comunitarios_sin_objetos_visual(errores)
 	_comprobar_siguiente_rutina(errores)
 	_comprobar_ciclo_semanal_continuo(errores)
 	_comprobar_tramo_intervalo_libre(errores)
@@ -345,6 +346,31 @@ func _comprobar_calendario_comunitario(errores: Array[String]) -> void:
 	evento = Rules.obtener_evento_comunitario(2, 0, 900)
 	if not evento.is_empty():
 		errores.append("No debe haber evento ordinario fuera del quinto día.")
+
+
+## Los eventos comunitarios describen actividades sociales; no generan objetos
+## de utilería ni sustitutos geométricos en el suelo.
+func _comprobar_eventos_comunitarios_sin_objetos_visual(errores: Array[String]) -> void:
+	var casos: Array[Dictionary] = [
+		Rules.obtener_evento_comunitario(1, 0, 840),
+		Rules.obtener_evento_comunitario(2, 4, 540),
+		Rules.obtener_evento_comunitario(2, 4, 1020)
+	]
+	var claves_visuales_obsoletas := [
+		"objeto_visual", "tipo_visual", "sprite", "sprite_path",
+		"asset_path", "objeto_dia", "objeto_etiqueta",
+		"objeto_tipo", "objeto_posicion"
+	]
+	for evento in casos:
+		if evento.is_empty():
+			errores.append("Cada franja comunitaria debe conservar su evento social.")
+			continue
+		for clave in claves_visuales_obsoletas:
+			if evento.has(clave):
+				errores.append("El evento %s no debe definir utilería visual (%s)." % [
+					str(evento.get("clave", "desconocido")), clave
+				])
+
 
 
 func _comprobar_siguiente_rutina(errores: Array[String]) -> void:
