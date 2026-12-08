@@ -219,3 +219,17 @@ jobs:
           if ! $run_all && [[ -z "$changed_files" ]]; then
             echo "No tracked files changed; import/compile check completed."
           fi
+          if $run_all || grep -qE '^(scripts/world/entities/world_spawn_rules\.gd$|tests/world/test_mineral_mining_contract\.gd$|supabase/migrations/.*mineral_veins.*\.sql$)' <<<"$changed_files"; then
+            echo "::group::Mineral mining contract"
+            output="$(timeout 30s godot --headless --path . --script res://tests/world/test_mineral_mining_contract.gd 2>&1)" || { printf '%s\\n' "$output"; exit 1; }
+            printf '%s\\n' "$output"
+            if grep -E '(^| )ERROR:|SCRIPT ERROR:|MineralMiningContract: FAIL:' <<<"$output"; then
+              echo "Mineral mining contract reported errors."
+              exit 1
+            fi
+            if ! grep -q 'MineralMiningContract: PASS' <<<"$output"; then
+              echo "Mineral mining contract did not report PASS."
+              exit 1
+            fi
+            echo "::endgroup::"
+          fi
