@@ -6,6 +6,8 @@ const MENU_LAYOUT = preload("res://scripts/ui/menu_layout.gd")
 const ITEM_ICON_RESOLVER = preload("res://scripts/ui/item_icon_resolver.gd")
 const COMMERCE_SERVICE = preload("res://scripts/ui/commerce/commerce_service.gd")
 const COMMERCE_ROW = preload("res://scripts/ui/commerce/commerce_row.gd")
+const STOCK_MINIMO := 2
+const STOCK_MAXIMO := 5
 
 const TIENDAS: Dictionary = {
 	"panaderia": {
@@ -60,6 +62,7 @@ var _estado: Label
 var _boton_comprar: Button
 var _boton_vender: Button
 var _modo := "comprar"
+var _dia_clave := "1"
 var _jugador: Node = null
 var _jugador_fisica_previa := true
 var _jugador_input_previo := true
@@ -96,6 +99,7 @@ func configurar(vendedor: Node, inventario: GarliaInventory, world_items: Garlia
 	_world_items = world_items
 	_jugador = jugador
 	_tienda = tienda_para_npc(vendedor)
+	_dia_clave = _obtener_dia_clave()
 
 
 func _ready() -> void:
@@ -301,6 +305,7 @@ func _actualizar_catalogo() -> void:
 	_productos.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
 		return str(a.get("nombre", "")) < str(b.get("nombre", ""))
 	)
+	_cargar_stock_persistente()
 
 	_estado.text = ""
 	_boton_comprar.disabled = _modo == "comprar"
@@ -315,6 +320,10 @@ func _actualizar_catalogo() -> void:
 		for producto in _productos:
 			producto["precio_tienda"] = _precio_dinamico(producto)
 			_crear_fila_producto(producto)
+		if _productos.all(func(producto: Dictionary) -> bool:
+			return int(_stock.get(str(producto.get("item_id", "")), 0)) <= 0
+		):
+			_mostrar_estado("La tienda agotó sus existencias de hoy.")
 	else:
 		_crear_lista_venta()
 	_actualizar_balance()
@@ -324,7 +333,8 @@ func _crear_fila_producto(producto: Dictionary) -> void:
 	var precio := maxi(1, int(producto.get("precio_tienda", 1)))
 	var fila = COMMERCE_ROW.new()
 	fila.name = "ShopProductCard"
-	fila.configurar(producto, "comprar", precio, int(_stock.get(str(producto.get("item_id", "")), 0)), -1, GameState.obtener_dinero() >= precio)
+	var stock_actual := int(_stock.get(str(producto.get("item_id", "")), 0))
+	fila.configurar(producto, "comprar", precio, stock_actual, -1, stock_actual > 0 and GameState.obtener_dinero() >= precio)
 	fila.accion_solicitada.connect(_al_accion_fila.bind("comprar"))
 	_lista.add_child(fila)
 
@@ -357,7 +367,10 @@ func _comprar_producto(producto: Dictionary) -> void:
 	if not bool(resultado.get("ok", false)):
 		_mostrar_error_comercio(str(resultado.get("error", "")))
 		return
-	_ajustar_demanda(str(resultado.get("item_id", "")), 1)
+	var item_id := str(resultado.get("item_id", ""))
+	_stock[item_id] = maxi(0, int(_stock.get(item_id, 0)) - 1)
+	_guardar_stock_persistente()
+	_ajustar_demanda(item_id, 1)
 	_actualizar_catalogo()
 	_actualizar_balance()
 	_mostrar_estado("Compraste %s." % str(producto.get("nombre", "el objeto")))
@@ -391,6 +404,8 @@ func _vender_producto(indice: int, item_id: String, precio: int) -> void:
 		_mostrar_error_comercio(str(resultado.get("error", "")))
 		_actualizar_catalogo()
 		return
+	_stock[item_id] = mini(STOCK_MAXIMO * 2, int(_stock.get(item_id, 0)) + 1)
+	_guardar_stock_persistente()
 	_ajustar_demanda(item_id, -1)
 	_actualizar_catalogo()
 	_actualizar_balance()
@@ -405,13 +420,13 @@ func _es_comerciable(item: Dictionary) -> bool:
 
 func _precio_venta(item: Dictionary) -> int:
 	var item_id := str(item.get("item_id", item.get("id", "")))
-	var stock := 5
-	return COMMERCE_SERVICE.calcular_precio_venta(_precio_base(item), stock, 5, _obtener_demanda(item_id))
+	var stock := int(_stock.get(item_id, 0))
+	return COMMERCE_SERVICE.calcular_precio_venta(_precio_base(item), stock, STOCK_MINIMO + 1, _obtener_demanda(item_id))
 
 
 func _precio_dinamico(item: Dictionary) -> int:
 	var item_id := str(item.get("item_id", item.get("id", "")))
-	return COMMERCE_SERVICE.calcular_precio_compra(_precio_base(item), 5, 5, _obtener_demanda(item_id))
+	return COMMERCE_SERVICE.calcular_precio_compra(_precio_base(item), int(_stock.get(item_id, 0)), STOCK_MINIMO + 1, _obtener_demanda(item_id))
 
 
 func _precio_base(item: Dictionary) -> int:
@@ -454,6 +469,54 @@ func _ajustar_demanda(item_id: String, cambio: int) -> void:
 	por_tienda[item_id] = COMMERCE_SERVICE.ajustar_demanda(int(por_tienda.get(item_id, 0)), cambio)
 	demanda[tienda_id] = por_tienda
 	flags["mercado_demanda"] = demanda
+	GameState.call_deferred("_ejecutar_guardado_rapido")
+
+
+func _obtener_dia_clave() -> String:
+	var atmosfera := get_tree().root.find_child("WorldAtmosphere", true, false)
+	if not is_instance_valid(atmosfera) or not atmosfera.has_method("obtener_tiempo"):
+		return "1"
+	var tiempo: Dictionary = atmosfera.call("obtener_tiempo")
+	return str(int(tiempo.get("dia", 1)))
+
+
+func _clave_stock() -> String:
+	return "tienda_normal:%s:%s" % [str(_tienda.get("ubicacion", "comercio")).strip_edges().to_lower(), _dia_clave]
+
+
+func _obtener_flags_partida() -> Dictionary:
+	var estado_variant: Variant = GameState.get("world_state")
+	if not estado_variant is Object:
+		return {}
+	var flags_variant: Variant = (estado_variant as Object).get("flags")
+	return flags_variant as Dictionary if flags_variant is Dictionary else {}
+
+
+func _cargar_stock_persistente() -> void:
+	var flags := _obtener_flags_partida()
+	var todos_variant: Variant = flags.get("mercado_stock", {})
+	var todos: Dictionary = todos_variant as Dictionary if todos_variant is Dictionary else {}
+	var stock_variant: Variant = todos.get(_clave_stock(), {})
+	_stock = stock_variant.duplicate(true) if stock_variant is Dictionary else {}
+	var cambio := false
+	for producto in _productos:
+		var item_id := str(producto.get("item_id", "")).strip_edges()
+		if item_id.is_empty() or _stock.has(item_id):
+			continue
+		_stock[item_id] = COMMERCE_SERVICE.stock_inicial(item_id, int(_dia_clave), STOCK_MINIMO, STOCK_MAXIMO)
+		cambio = true
+	if cambio:
+		_guardar_stock_persistente()
+
+
+func _guardar_stock_persistente() -> void:
+	var flags := _obtener_flags_partida()
+	if flags.is_empty():
+		return
+	var todos_variant: Variant = flags.get("mercado_stock", {})
+	var todos: Dictionary = todos_variant.duplicate(true) if todos_variant is Dictionary else {}
+	todos[_clave_stock()] = _stock.duplicate(true)
+	flags["mercado_stock"] = todos
 	GameState.call_deferred("_ejecutar_guardado_rapido")
 
 
