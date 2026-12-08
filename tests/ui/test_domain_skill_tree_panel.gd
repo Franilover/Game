@@ -15,16 +15,55 @@ func _run() -> void:
 	add_child(panel)
 	await get_tree().process_frame
 
-	_expect(panel.get_child_count() == 1, "La pestaña en proceso debe mostrar un único contenedor.")
-	var centrado := panel.get_child(0) as CenterContainer
-	_expect(centrado != null and centrado.get_child_count() == 1, "El mensaje debe quedar centrado y sin controles de ramas.")
-	var mensaje := centrado.get_child(0) as Label if centrado != null and centrado.get_child_count() > 0 else null
-	_expect(mensaje != null and mensaje.text == "Pestaña en proceso :P", "Debe mostrarse únicamente el mensaje genérico acordado.")
+	var nodos: Array[Dictionary] = []
+	var dominios := [
+		["exploracion", "Exploración", 1],
+		["investigacion", "Investigación", 2],
+		["artes_tecnicas", "Artes y técnicas", 3],
+		["combate_defensa", "Combate y defensa", 4],
+		["influencia", "Influencia", 5]
+	]
+	for dominio in dominios:
+		for indice in range(2):
+			nodos.append({
+				"id": str(dominio[0]) + ".habilidad_" + str(indice + 1),
+				"dominio_id": str(dominio[0]),
+				"dominio_nombre": str(dominio[1]),
+				"dominio_orden": int(dominio[2]),
+				"nombre": "Habilidad " + str(indice + 1),
+				"descripcion": "Descripción de prueba.",
+				"visible": true,
+				"orden_visual": indice + 1,
+				"requisitos": {},
+				"prerrequisitos": [],
+				"efecto_tipo": "",
+				"efecto_referencia": ""
+			})
+	panel.call("configurar_catalogo", nodos)
+	await get_tree().process_frame
 
-	panel.call("configurar_catalogo", [
-		{"id": "nodo_prueba", "dominio_id": "exploracion", "nombre": "Nodo de prueba", "visible": true}
-	])
-	_expect(panel.get_child_count() == 1 and mensaje != null and mensaje.text == "Pestaña en proceso :P", "El catálogo no debe reemplazar el mensaje mientras la pestaña siga en proceso.")
+	var botones_dominios := panel.get("_botones_dominios") as HBoxContainer
+	var lista_nodos := panel.get("_lista_nodos") as VBoxContainer
+	_expect(botones_dominios != null and botones_dominios.get_child_count() == 5, "Deben aparecer las cinco ramas acordadas.")
+	_expect(lista_nodos != null and lista_nodos.get_child_count() == 2, "Cada rama debe listar sus habilidades sin mezclar dominios.")
+	if botones_dominios != null and botones_dominios.get_child_count() == 5:
+		var orden_esperado := ["Exploración", "Investigación", "Artes y técnicas", "Combate y defensa", "Influencia"]
+		for i in range(orden_esperado.size()):
+			var boton := botones_dominios.get_child(i) as Button
+			_expect(boton != null and boton.text == orden_esperado[i], "El orden y nombre de las ramas debe respetar el catálogo.")
+	if lista_nodos != null and lista_nodos.get_child_count() > 0:
+		var fila := lista_nodos.get_child(0) as HBoxContainer
+		var boton_habilidad := fila.get_child(1) as Button if fila != null and fila.get_child_count() > 1 else null
+		_expect(boton_habilidad != null and boton_habilidad.text.contains("Habilidad 1"), "La rama debe mostrar el nombre de la habilidad.")
+	_expect(not panel.get("_mensaje").visible, "Con catálogo publicado no debe aparecer el mensaje de pestaña en proceso.")
+	panel.queue_free()
+
+	var panel_vacio := PANEL_SCRIPT.new() as Control
+	add_child(panel_vacio)
+	await get_tree().process_frame
+	panel_vacio.call("configurar_catalogo", [])
+	_expect(panel_vacio.get("_mensaje").text == "Pestaña en proceso :P", "El catálogo vacío debe conservar el mensaje genérico solicitado.")
+	panel_vacio.queue_free()
 
 	var inventory := INVENTORY_SCENE.instantiate() as Control
 	add_child(inventory)
@@ -35,12 +74,11 @@ func _run() -> void:
 	var boton_habilidades := inventory.get_node("Window/Margin/Column/TabButtons/Habilidades") as Button
 	var boton_notas := inventory.get_node("Window/Margin/Column/TabButtons/Notas") as Button
 	boton_habilidades.pressed.emit()
-	_expect(tabs.current_tab == tabs.get_tab_idx_from_control(habilidades_tab), "La pestaña Habilidades debe abrir su panel y no otra sección.")
+	_expect(tabs.current_tab == tabs.get_tab_idx_from_control(habilidades_tab), "Habilidades debe abrir su pestaña.")
 	boton_notas.pressed.emit()
-	_expect(tabs.current_tab == tabs.get_tab_idx_from_control(notas_tab), "La pestaña Notas debe conservar su destino tras añadir Habilidades.")
+	_expect(tabs.current_tab == tabs.get_tab_idx_from_control(notas_tab), "Notas debe conservar su destino.")
 
 	inventory.queue_free()
-	panel.queue_free()
 	if _failed:
 		get_tree().quit(1)
 		return
