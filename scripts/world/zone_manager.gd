@@ -442,6 +442,7 @@ func salir_expedicion() -> bool:
 	estado["retorno_pendiente"] = true
 	estado["estado_ciclo"] = "completada" if _primera_expedicion_finalizada() else "pausada"
 	estado["ultima_actualizacion_unix"] = int(Time.get_unix_time_from_system())
+	flags["expedicion_estado"] = estado
 	estado["resumen_final"] = obtener_resumen_expedicion()
 	flags["expedicion_estado"] = estado
 	await _cambiar_zona(escena_origen, origen_tipo)
