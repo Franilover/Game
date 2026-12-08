@@ -1,6 +1,6 @@
 # Propuesta de catálogo — habilidades por dominios
 
-**Estado:** borrador para revisión del usuario.  
+**Estado:** los cinco dominios están aceptados como estructura de prueba; los nodos y sus efectos siguen en evaluación.  
 **Autoridad:** no es canon; no crear filas ni migraciones en Supabase hasta aprobación explícita.  
 **Objetivo:** convertir acciones ya realizadas por el jugador en conocimiento y capacidades concretas, sin XP global ni niveles arbitrarios.
 
@@ -131,12 +131,12 @@ No se proponen nodos publicables todavía. La economía de NPC, salarios y trans
 5. Confirmar que el snapshot entrega el catálogo a WorldData y que la pestaña muestra ramas y requisitos.
 6. Probar una partida nueva, una partida existente y un guardado/carga para verificar compatibilidad.
 
-## Decisiones que requieren aprobación
+## Decisiones pendientes
 
-- Los cinco dominios propuestos: Exploración, Investigación, Artes y técnicas, Combate y defensa e Influencia.
-- Los ocho nodos candidatos y sus requisitos.
+- Los cinco dominios quedan como estructura de prueba: Exploración, Investigación, Artes y técnicas, Combate y defensa e Influencia.
+- Los ocho nodos siguen siendo candidatos; sus requisitos y efectos deben probarse antes de publicarlos.
 - Las fuentes de aprendizaje concretas.
 - Los efectos jugables, especialmente los que requieren nuevas mecánicas.
 - Qué rama se publica primero.
 
-Hasta esa aprobación, el runtime debe seguir mostrando que no hay habilidades publicadas. No se añadirán nodos ficticios de ejemplo ni datos canónicos locales para ocultar el catálogo vacío.
+La pestaña Habilidades muestra temporalmente «Pestaña en proceso :P». El catálogo y sus sistemas internos se conservan, pero no se presentan ramas vacías ni nodos ficticios. No se añadirán datos canónicos locales ni se publicarán nodos en Supabase hasta cerrar y aprobar sus definiciones.
