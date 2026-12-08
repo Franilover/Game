@@ -5,7 +5,6 @@ const SKILL_TREE_EVALUATOR = preload("res://scripts/gameplay/progression/domain_
 const SKILL_TREE_STATE = preload("res://scripts/gameplay/progression/domain_skill_tree_state.gd")
 const SKILL_TREE_EFFECTS = preload("res://scripts/gameplay/progression/domain_skill_tree_effect_service.gd")
 const CRAFTING_SCRIPT = preload("res://scripts/ui/crafting/crafting.gd")
-const SKILL_TREE_EFFECTS = preload("res://scripts/gameplay/progression/domain_skill_tree_effect_service.gd")
 
 
 func _ready() -> void:
