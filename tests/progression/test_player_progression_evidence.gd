@@ -129,6 +129,8 @@ func _ready() -> void:
 			"id": "oficio_practico",
 			"dominio_id": "oficios",
 			"visible": true,
+			"efecto_tipo": "desbloquear_receta",
+			"efecto_referencia": "receta_pan",
 			"requisitos": {
 				"evidencias": ["receta:receta_pan"],
 				"contadores": [{"dominio": "oficios", "campo": "fabricaciones_exitosas", "minimo": 2}]
@@ -139,6 +141,8 @@ func _ready() -> void:
 			"id": "tecnica_con_instructor",
 			"dominio_id": "combate",
 			"visible": true,
+			"efecto_tipo": "desbloquear_receta",
+			"efecto_referencia": "receta_tecnica",
 			"fuente_aprendizaje": {"tipo": "instructor", "referencia": "maestro_combate"}
 		}
 	]
@@ -204,6 +208,12 @@ func _ready() -> void:
 		errores.append("El servicio aplicó un efecto no implementado.")
 
 	var flags_habilidades: Dictionary = {}
+	var nodo_sin_efecto := {"id": "nodo_sin_efecto", "dominio_id": "oficios", "visible": true}
+	var aprendizaje_sin_efecto: Dictionary = SKILL_TREE_STATE.aprender(
+		flags_habilidades, [nodo_sin_efecto], "nodo_sin_efecto", evidencias_completas
+	)
+	if bool(aprendizaje_sin_efecto.get("ok", false)) or aprendizaje_sin_efecto.get("motivo", "") != "efecto_no_implementado":
+		errores.append("El estado permitió aprender un nodo sin efecto de gameplay implementado.")
 	var aprendizaje_bloqueado: Dictionary = SKILL_TREE_STATE.aprender(
 		flags_habilidades, nodos, "cartografia_avanzada", evidencias_completas
 	)
