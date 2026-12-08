@@ -426,7 +426,7 @@ func _crear_lista_venta() -> void:
 	var cantidad_vendible := 0
 	for indice in range(objetos.size()):
 		var objeto: Dictionary = objetos[indice]
-		if objeto.is_empty() or not _es_comerciable(objeto):
+		if objeto.is_empty() or not _es_comerciable(objeto) or not _producto_aceptado_por_tienda(objeto):
 			continue
 		cantidad_vendible += 1
 		var item_id := str(objeto.get("item_id", objeto.get("id", "")))
@@ -462,6 +462,14 @@ func _vender_producto(indice: int, item_id: String, precio: int) -> void:
 	_actualizar_catalogo()
 	_actualizar_balance()
 	_mostrar_estado("Venta realizada: %d monedas." % precio)
+
+
+func _producto_aceptado_por_tienda(item: Dictionary) -> bool:
+	if not _usa_existencias_edificio():
+		return true
+	var nombre := str(item.get("nombre", "")).strip_edges().to_lower()
+	var productos: Array = _tienda.get("productos", [])
+	return nombre in productos
 
 
 func _es_comerciable(item: Dictionary) -> bool:
