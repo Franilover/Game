@@ -476,7 +476,6 @@ func _ajustar_demanda(item_id: String, cambio: int) -> void:
 	por_tienda[item_id] = COMMERCE_SERVICE.ajustar_demanda(int(por_tienda.get(item_id, 0)), cambio)
 	demanda[tienda_id] = por_tienda
 	flags["mercado_demanda"] = demanda
-	GameState.call_deferred("_ejecutar_guardado_rapido")
 
 
 func _obtener_dia_clave() -> String:
