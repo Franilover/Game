@@ -2218,7 +2218,6 @@ func _construir_habitacion(entrada: Dictionary) -> void:
 			_agregar_sprite_mueble(cuarto, "EstanteriaMercanciaOeste", MUEBLE_ARMARIO, Vector2(-238, -112), Vector2(1.05, 1.0), 1)
 			_agregar_sprite_mueble(cuarto, "EstanteriaMercanciaEste", MUEBLE_ARMARIO, Vector2(238, -112), Vector2(1.05, 1.0), 1)
 			_agregar_sprite_mueble(cuarto, "MesaRecepcionImportaciones", MUEBLE_MESA_DOCUMENTOS, Vector2(-190, 58), Vector2(1.2, 1.0), 1)
-			_agregar_sprite_mueble(cuarto, "MostradorSaira", MERCADO_PUESTO, Vector2(0, -32), Vector2(1.0, 1.0), 2)
 			_agregar_sprite_mueble(cuarto, "MesaClasificacionMercancia", MUEBLE_MESA, Vector2(190, 58), Vector2(1.15, 1.0), 1)
 			_agregar_puesto_comercio(cuarto, "Saira", Vector2(0, 34))
 		"registro", "almacen":
