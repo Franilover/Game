@@ -379,9 +379,12 @@ func iniciar_expedicion(id_expedicion: String = "primera_expedicion") -> bool:
 	var continuar_viaje := estado_previo is Dictionary and str((estado_previo as Dictionary).get("id", "")) == id_expedicion and str((estado_previo as Dictionary).get("estado_ciclo", "")) == "pausada" and not _primera_expedicion_finalizada()
 	var estado_expedicion: Dictionary = (estado_previo as Dictionary).duplicate(true) if continuar_viaje else {}
 	if estado_expedicion.is_empty():
+		var carga_variant: Variant = flags.get("expedicion_carga_preparada", [])
+		var carga_inicial: Array = carga_variant.duplicate(true) if carga_variant is Array else []
 		estado_expedicion = {
 			"id": id_expedicion,
 			"objetivo_id": str(flags.get("expedicion_objetivo_preparado", "")).strip_edges(),
+			"carga_preparada": carga_inicial,
 			"hitos_registrados": [],
 			"fecha_inicio_unix": int(Time.get_unix_time_from_system()),
 			"cantidad_reanudaciones": 0
@@ -405,6 +408,7 @@ func iniciar_expedicion(id_expedicion: String = "primera_expedicion") -> bool:
 		_salida_reino_pendiente = false
 		return false
 	flags.erase("expedicion_objetivo_preparado")
+	flags.erase("expedicion_carga_preparada")
 
 	# Es el mismo punto de entrada que Main utiliza al salir de un reino.
 	# Colocarlo aquí permite que el guardado inmediato capture coordenadas válidas.
@@ -500,6 +504,35 @@ func preparar_objetivo_expedicion(objetivo_id: String) -> bool:
 	if str(estado_previo.get("estado_ciclo", "")) == "pausada":
 		return false
 	GameState.world_state.flags["expedicion_objetivo_preparado"] = identidad
+	_guardar_partida_si_disponible()
+	return true
+
+
+## Guarda una selección basada en objetos que ya existen en el inventario.
+## La interfaz valida cantidades contra el inventario vivo antes de llamar este método.
+func preparar_carga_expedicion(carga: Array) -> bool:
+	if tipo_actual not in [TIPO_REINO_TORRES, "reino:froslia"]:
+		return false
+	var estado_previo := obtener_estado_expedicion()
+	if str(estado_previo.get("estado_ciclo", "")) == "pausada":
+		return false
+	var carga_normalizada: Array[Dictionary] = []
+	var cantidades: Dictionary = {}
+	for entrada_variant in carga:
+		if not entrada_variant is Dictionary:
+			return false
+		var entrada := entrada_variant as Dictionary
+		var item_id := str(entrada.get("item_id", "")).strip_edges()
+		var cantidad := int(entrada.get("cantidad", 0))
+		if item_id.is_empty() or cantidad <= 0:
+			return false
+		cantidades[item_id] = int(cantidades.get(item_id, 0)) + cantidad
+	for item_id_variant in cantidades.keys():
+		carga_normalizada.append({
+			"item_id": str(item_id_variant),
+			"cantidad": int(cantidades[item_id_variant])
+		})
+	GameState.world_state.flags["expedicion_carga_preparada"] = carga_normalizada
 	_guardar_partida_si_disponible()
 	return true
 
