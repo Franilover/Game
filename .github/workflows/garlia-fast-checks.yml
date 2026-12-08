@@ -46,14 +46,20 @@ jobs:
           sudo install "${filename}" /usr/local/bin/godot
           godot --version
 
-      - name: Import resources and reject script compilation errors
+      - name: Import resources
+        shell: bash
+        run: |
+          set -euo pipefail
+          godot --headless --editor --import --path . --quit
+
+      - name: Reject script compilation errors
         shell: bash
         run: |
           set -euo pipefail
           output="$(godot --headless --editor --path . --quit 2>&1)" || { printf '%s\n' "$output"; exit 1; }
           printf '%s\n' "$output"
           if grep -E 'SCRIPT ERROR: Parse Error|SCRIPT ERROR: Compile Error|Failed to load script' <<<"$output"; then
-            echo "Godot reported script compilation errors during import."
+            echo "Godot reported script compilation errors after resource import."
             exit 1
           fi
 
