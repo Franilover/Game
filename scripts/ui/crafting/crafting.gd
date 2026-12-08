@@ -12,7 +12,7 @@ const ESPADAS_EXCLUIDAS_ESTACIONES := [
 var _recetas: Array[Dictionary] = []
 @onready var _lista: VBoxContainer = $Margin/Column/Content/RecipeScroll/RecipeList
 @onready var _lista_scroll: ScrollContainer = $Margin/Column/Content/RecipeScroll
-@onready var _contenido: HBoxContainer = $Margin/Column/Content
+@onready var _contenido: Control = $Margin/Column/Content
 var _layout_refresh_queued: bool = false
 @onready var _estado: Label = $Margin/Column/Status
 @onready var _detalle_nombre: Label = $Margin/Column/Content/DetailPanel/DetailMargin/DetailColumn/RecipeName
@@ -394,6 +394,7 @@ func _actualizar_panel_detalle() -> void:
 		var detalle_estaba_visible := _panel_detalle.visible
 		_panel_detalle.visible = false
 		if detalle_estaba_visible:
+			_lista_scroll.offset_right = 0.0
 			_programar_ajuste_columnas_recetas()
 		_detalle_nombre.text = ""
 		_detalle_icono.texture = null
@@ -403,6 +404,8 @@ func _actualizar_panel_detalle() -> void:
 	var detalle_estaba_oculto := not _panel_detalle.visible
 	_panel_detalle.visible = true
 	if detalle_estaba_oculto:
+		# Reservar el área derecha dentro del viewport; el contenedor padre no cambia.
+		_lista_scroll.offset_right = -215.0
 		_programar_ajuste_columnas_recetas()
 
 	_detalle_nombre.text = str(_receta_seleccionada.get("nombre", "Receta"))
