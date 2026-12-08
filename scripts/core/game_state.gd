@@ -22,6 +22,7 @@ const HOUSEHOLD_PAYROLL = preload("res://scripts/core/household_payroll_service.
 const BUILDING_STOCK_TRANSFER = preload("res://scripts/core/building_stock_transfer_service.gd")
 const BUILDING_IMPORT = preload("res://scripts/core/building_import_service.gd")
 const PLAYER_PROGRESSION_EVIDENCE = preload("res://scripts/gameplay/progression/player_progression_evidence.gd")
+const DOMAIN_SKILL_TREE_STATE = preload("res://scripts/gameplay/progression/domain_skill_tree_state.gd")
 const MAIN_SCENE_PATH: String = "res://scenes/world/main.tscn"
 
 var player_state := PlayerState.new()
@@ -2366,6 +2367,34 @@ func registrar_impacto_combate_progresion(arma: Dictionary, danio_efectivo: int)
 		return false
 	_al_cambio_guardable()
 	return true
+
+
+## Estado de habilidades por partida. Las definiciones se reciben del catálogo canónico.
+func obtener_habilidades_aprendidas() -> Dictionary:
+	return DOMAIN_SKILL_TREE_STATE.obtener_aprendidos(world_state.flags)
+
+
+func evaluar_arbol_habilidades(nodos: Array) -> Array[Dictionary]:
+	return DOMAIN_SKILL_TREE_STATE.evaluar(
+		nodos,
+		obtener_evidencias_progresion(),
+		world_state.flags
+	)
+
+
+## Sólo aprende nodos disponibles según evidencias actuales y prerrequisitos.
+func aprender_habilidad(nodos: Array, nodo_id: String) -> Dictionary:
+	if not _hay_runtime_partida_activo():
+		return {"ok": false, "motivo": "partida_no_activa"}
+	var resultado: Dictionary = DOMAIN_SKILL_TREE_STATE.aprender(
+		world_state.flags,
+		nodos,
+		nodo_id,
+		obtener_evidencias_progresion()
+	)
+	if bool(resultado.get("ok", false)) and not bool(resultado.get("ya_aprendido", false)):
+		_al_cambio_guardable()
+	return resultado
 
 
 
