@@ -376,7 +376,7 @@ Diseño y fases de implementación: [EXPLORATION_PROGRESSION.md](../gameplay/EXP
 - [x] Fase D inicial: ciclo de expedición Bosque persistible, pausa/reanudación, hitos y resumen.
 - [x] Preparar una salida desde el Centro de Expediciones vinculándola con una misión activa de exploración.
 - [ ] Fase B: cartografía con estados de conocimiento y puntos de interés.
-- [ ] Completar preparación de equipo con requisitos validados contra inventario/herramientas reales.
+- [~] Selección de carga prevista en Centro de Expediciones, validada contra el inventario runtime y persistida por ciclo; falta definir transferencia física/almacén y requisitos reales por ruta.
 - [ ] Generalizar el contrato de expedición a Saltus y futuras rutas sin romper sus ciclos específicos.
 - [ ] Fase E: progresión por dominio y reacciones del mundo.
 
