@@ -98,6 +98,22 @@ func _ready() -> void:
 	if bool(venta_rechazada.get("ok", false)) or inventario_rollback.items.size() != 1 or int(inventario_rollback.items[0].get("cantidad", 0)) != 1:
 		errores.append("Una venta con pago rechazado debe restaurar el objeto.")
 
+	# Retiro rechazado: no acredita monedas.
+	var inventario_retiro_rechazado = FakeInventory.new()
+	inventario_retiro_rechazado.items = [producto.duplicate(true)]
+	inventario_retiro_rechazado.rechazar_retiro = true
+	var estado_retiro_rechazado = FakeGameState.new()
+	var retiro_rechazado := CommerceService.ejecutar_venta(inventario_retiro_rechazado, estado_retiro_rechazado, 0, "pan_test", 6)
+	if bool(retiro_rechazado.get("ok", false)) or estado_retiro_rechazado.dinero != 100 or inventario_retiro_rechazado.items.size() != 1:
+		errores.append("Un retiro rechazado no debe acreditar monedas ni perder el objeto.")
+
+	# Producto o precio inválido: no toca los datos.
+	var inventario_invalido = FakeInventory.new()
+	var estado_invalido = FakeGameState.new()
+	var compra_invalida := CommerceService.ejecutar_compra(inventario_invalido, estado_invalido, producto, 0)
+	if bool(compra_invalida.get("ok", false)) or estado_invalido.dinero != 100 or not inventario_invalido.items.is_empty():
+		errores.append("Una compra con precio inválido no debe modificar el estado.")
+
 	# Índice obsoleto: no cambia el saldo.
 	var inventario_obsoleto = FakeInventory.new()
 	inventario_obsoleto.items = [producto.duplicate(true)]
