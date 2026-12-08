@@ -175,9 +175,6 @@ func _run() -> void:
 			"max_stack": 64,
 			"icono": textura_icono
 		}
-	world_items.catalogo[ids.carbon_crudo]["cantidad"] = 2
-	world_items.catalogo[ids.hierro]["cantidad"] = 2
-	world_items.catalogo[ids.madera]["cantidad"] = 2
 	inventario.items = [
 		{"id": ids.carbon_crudo, "item_id": ids.carbon_crudo, "nombre": nombres.carbon_crudo, "cantidad": 2, "max_stack": 64},
 		{"id": ids.hierro, "item_id": ids.hierro, "nombre": nombres.hierro, "cantidad": 2, "max_stack": 64},
