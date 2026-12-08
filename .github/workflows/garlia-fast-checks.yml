@@ -167,6 +167,9 @@ jobs:
           if $run_all || grep -qE '^(scripts/gameplay/combat/|scripts/characters/player.gd|scripts/gameplay/player/|tests/combat/|tests/player/)' <<<"$changed_files"; then
             run_scene "res://tests/combat/test_combat_temporal_contract.tscn"
           fi
+          if $run_all || grep -qE '^(scripts/gameplay/progression/|tests/progression/)' <<<"$changed_files"; then
+            run_scene "res://tests/progression/test_player_progression_evidence.tscn"
+          fi
           if $run_all || grep -qE '^(scripts/gameplay/missions/|tests/missions/)' <<<"$changed_files"; then
             run_scene "res://tests/missions/test_mission_origin_memory_contract.tscn"
           fi
