@@ -179,6 +179,68 @@ static func consumir(
 	return {"ok": true, "duplicado": false, "transaccion": registro.duplicate(true)}
 
 
+
+## Acredita ingresos únicamente cuando la fuente externa aporta un importe
+## validado (por ejemplo, una nómina calculada desde un contrato real).
+## La operación es idempotente por día + referencia y nunca crea cuentas.
+static func acreditar_ingreso(
+	flags: Dictionary,
+	hogar_id: String,
+	importe: int,
+	fuente: String,
+	region: String,
+	dia: String,
+	referencia: String
+) -> Dictionary:
+	var hogar := hogar_id.strip_edges()
+	var origen := fuente.strip_edges().to_lower()
+	var zona := region.strip_edges()
+	var fecha := dia.strip_edges()
+	var ref := referencia.strip_edges()
+	if hogar.is_empty() or origen.is_empty() or zona.is_empty() or fecha.is_empty() or ref.is_empty():
+		return {"ok": false, "error": "identificador_incompleto"}
+	if importe <= 0 or importe > MAXIMO:
+		return {"ok": false, "error": "importe_invalido"}
+
+	var propuesta := flags.duplicate(true)
+	var economia := _obtener_economia(propuesta)
+	var hogares := _obtener_diccionario(economia.get("hogares", {}))
+	var cuenta_variant: Variant = hogares.get(hogar, {})
+	if not cuenta_variant is Dictionary:
+		return {"ok": false, "error": "cuenta_no_configurada"}
+	var cuenta: Dictionary = (cuenta_variant as Dictionary).duplicate(true)
+	var transacciones := _obtener_diccionario(cuenta.get("transacciones", {}))
+	var clave := fecha + "|ingreso|" + ref
+	if transacciones.has(clave):
+		return {"ok": true, "duplicado": true, "transaccion": (transacciones[clave] as Dictionary).duplicate(true)}
+
+	var saldo_variant: Variant = cuenta.get("saldo", -1)
+	if not (saldo_variant is int or saldo_variant is float) or int(saldo_variant) < 0:
+		return {"ok": false, "error": "saldo_invalido"}
+	var saldo := int(saldo_variant)
+	if saldo + importe > MAXIMO:
+		return {"ok": false, "error": "saldo_maximo_excedido"}
+
+	var registro := {
+		"id": ref,
+		"tipo": "ingreso",
+		"fuente": origen,
+		"dia": fecha,
+		"region": zona,
+		"importe": importe,
+		"saldo_restante": saldo + importe
+	}
+	cuenta["saldo"] = saldo + importe
+	transacciones[clave] = registro
+	cuenta["transacciones"] = transacciones
+	hogares[hogar] = cuenta
+	economia["hogares"] = hogares
+	propuesta[FLAG_KEY] = economia
+	flags.clear()
+	flags.merge(propuesta, true)
+	return {"ok": true, "duplicado": false, "transaccion": registro.duplicate(true)}
+
+
 static func _obtener_economia(flags: Dictionary) -> Dictionary:
 	return _obtener_diccionario(flags.get(FLAG_KEY, {}))
 
