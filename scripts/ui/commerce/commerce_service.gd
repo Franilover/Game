@@ -47,6 +47,15 @@ static func ajustar_demanda(actual: int, cambio: int) -> int:
 	return clampi(actual + cambio, DEMANDA_MINIMA, DEMANDA_MAXIMA)
 
 
+static func clave_dia_mundo(tiempo: Dictionary) -> String:
+	if tiempo.is_empty():
+		return "sin_reloj"
+	var anio := int(tiempo.get("anio", 1))
+	var dia := int(tiempo.get("dia", 1))
+	var estacion := str(tiempo.get("estacion_id", ""))
+	return "%d:%s:%d" % [anio, estacion, dia]
+
+
 static func stock_inicial(item_id: String, dia: int, minimo: int = 2, maximo: int = 5) -> int:
 	var limite_minimo := maxi(0, minimo)
 	var limite_maximo := maxi(limite_minimo, maximo)
