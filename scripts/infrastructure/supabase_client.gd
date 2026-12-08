@@ -134,6 +134,8 @@ func _cargar_catalogos_autenticados() -> void:
 func cargar_habilidades_dominios_game() -> void:
 	if not _esta_configurado():
 		return
+	if _request_habilidades_dominios_id >= 0:
+		return
 	_request_habilidades_dominios_id = get_rest("habilidades_dominios_game", API_HABILIDADES_DOMINIOS_GAME)
 	if _request_habilidades_dominios_id < 0:
 		push_warning("SupabaseClient: no se pudo solicitar el catálogo de habilidades.")
