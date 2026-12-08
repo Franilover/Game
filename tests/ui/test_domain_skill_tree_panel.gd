@@ -55,6 +55,10 @@ func _run() -> void:
 		var fila := lista_nodos.get_child(0) as HBoxContainer
 		var boton_habilidad := fila.get_child(1) as Button if fila != null and fila.get_child_count() > 1 else null
 		_expect(boton_habilidad != null and boton_habilidad.text.contains("Habilidad 1"), "La rama debe mostrar el nombre de la habilidad.")
+	var estado_habilidad := panel.get("_estado") as Label
+	var boton_aprender := panel.get("_aprender") as Button
+	_expect(estado_habilidad != null and estado_habilidad.text == "EN INTEGRACIÓN", "Una habilidad sin efecto implementado debe identificarse como en integración.")
+	_expect(boton_aprender != null and not boton_aprender.visible, "Una habilidad sin efecto real no debe poder aprenderse.")
 	_expect(not panel.get("_mensaje").visible, "Con catálogo publicado no debe aparecer el mensaje de pestaña en proceso.")
 	panel.queue_free()
 
