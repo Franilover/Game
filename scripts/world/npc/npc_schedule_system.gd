@@ -2571,24 +2571,32 @@ func _registrar_produccion_actividad_interior(
 	actividad: String,
 	minutos: int
 ) -> void:
-	if not is_instance_valid(npc) or not is_instance_valid(_world_items):
+	if not is_instance_valid(npc):
 		return
 	if edificio_id != "panaderia" and edificio_id != "forja":
 		return
+	if not is_instance_valid(_world_items):
+		npc.set_meta("rutina_ultima_produccion", NPC_SCHEDULE_RULES.crear_diagnostico_produccion(
+			edificio_id, actividad, minutos, "catalogo_no_disponible"
+		))
+		return
 	var receta := _world_items.buscar_receta_para_actividad(edificio_id, actividad)
 	if receta.is_empty():
+		npc.set_meta("rutina_ultima_produccion", NPC_SCHEDULE_RULES.crear_diagnostico_produccion(
+			edificio_id, actividad, minutos, "receta_no_configurada"
+		))
 		return
 	var game_state := get_node_or_null("/root/GameState")
 	if not is_instance_valid(game_state) or not game_state.has_method("ejecutar_receta_en_existencias_edificio"):
+		npc.set_meta("rutina_ultima_produccion", NPC_SCHEDULE_RULES.crear_diagnostico_produccion(
+			edificio_id, actividad, minutos, "game_state_no_disponible", receta
+		))
 		return
 	var completada := bool(game_state.call("ejecutar_receta_en_existencias_edificio", edificio_id, receta))
-	npc.set_meta("rutina_ultima_produccion", {
-		"edificio_id": edificio_id,
-		"actividad_clave": actividad,
-		"receta_id": str(receta.get("id", "")),
-		"minuto": posmod(minutos, 1440),
-		"completada": completada
-	})
+	var estado := "completada" if completada else "ejecucion_rechazada"
+	npc.set_meta("rutina_ultima_produccion", NPC_SCHEDULE_RULES.crear_diagnostico_produccion(
+		edificio_id, actividad, minutos, estado, receta
+	))
 
 
 ## Animaciones discretas según la tarea actual. No sustituyen sprites ni
