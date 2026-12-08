@@ -146,6 +146,16 @@ func _run() -> void:
 		_fail("El punto de retorno no coincide con la posición de salida.")
 		return
 
+	var ruta_bosque := manager.obtener_zona_actual().get_node_or_null("ExpeditionRoute")
+	if ruta_bosque == null:
+		_fail("La escena de bosque no expone su controlador de hitos.")
+		return
+	ruta_bosque.call("procesar_posicion_jugador", Vector2(1080.0, 120.0))
+	var estado_con_hito_ruta: Dictionary = manager.obtener_estado_expedicion()
+	var hitos_ruta_variant: Variant = estado_con_hito_ruta.get("hitos_registrados", [])
+	if not hitos_ruta_variant is Array or (hitos_ruta_variant as Array).is_empty():
+		_fail("Los hitos físicos de la ruta no alimentan el ciclo de expedición.")
+		return
 	if not manager.establecer_objetivo_expedicion("reconocer_ruta"):
 		_fail("No se pudo guardar el objetivo elegido para la expedición.")
 		return
