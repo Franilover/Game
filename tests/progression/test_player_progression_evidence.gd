@@ -196,6 +196,15 @@ func _ready() -> void:
 		errores.append("No aplicó el desbloqueo de receta en el estado de partida.")
 	if not SKILL_TREE_EFFECTS.receta_disponible(receta_restringida, flags_efectos):
 		errores.append("La receta siguió bloqueada después de aplicar su habilidad.")
+	var flags_game_state_originales: Dictionary = GameState.world_state.flags.duplicate(true)
+	GameState.world_state.flags = flags_efectos.duplicate(true)
+	var crafting_ui := CRAFTING_SCRIPT.new()
+	if not bool(crafting_ui.call("_receta_habilitada_por_habilidad", receta_restringida)):
+		errores.append("CraftingUI no reflejó el desbloqueo de la receta.")
+	if not bool(crafting_ui.call("_receta_habilitada_por_habilidad", receta_normal)):
+		errores.append("CraftingUI bloqueó una receta sin requisito de habilidad.")
+	crafting_ui.free()
+	GameState.world_state.flags = flags_game_state_originales
 	var efecto_repetido: Dictionary = SKILL_TREE_EFFECTS.aplicar(flags_efectos, nodo_receta)
 	if not bool(efecto_repetido.get("ok", false)) or bool(efecto_repetido.get("cambiado", true)):
 		errores.append("El efecto de desbloqueo no fue idempotente.")
@@ -268,45 +277,6 @@ func _ready() -> void:
 	if estado_oficio_final != "aprendido":
 		errores.append("El evaluador no reflejó el aprendizaje persistido.")
 
-	var flags_efectos: Dictionary = {}
-	var receta_bloqueada := {"id": "receta_tecnica", "propiedades": {"requiere_habilidad": true}}
-	var receta_normal := {"id": "receta_comun"}
-	if SKILL_TREE_EFFECTS.receta_disponible(receta_bloqueada, flags_efectos):
-		errores.append("Una receta que requiere habilidad apareció antes de aprenderla.")
-	if not SKILL_TREE_EFFECTS.receta_disponible(receta_normal, flags_efectos):
-		errores.append("Una receta sin requisito nuevo dejó de estar disponible.")
-	var nodo_desbloqueo := {
-		"id": "tecnica_receta",
-		"efecto_tipo": "desbloquear_receta",
-		"efecto_referencia": "receta_tecnica"
-	}
-	if not SKILL_TREE_EFFECTS.puede_aplicar(nodo_desbloqueo):
-		errores.append("El efecto de desbloqueo de receta no fue reconocido.")
-	var efecto_receta: Dictionary = SKILL_TREE_EFFECTS.aplicar(flags_efectos, nodo_desbloqueo)
-	if not bool(efecto_receta.get("ok", false)) or not bool(efecto_receta.get("cambiado", false)):
-		errores.append("No se pudo registrar el desbloqueo de una receta.")
-	if not SKILL_TREE_EFFECTS.receta_disponible(receta_bloqueada, flags_efectos):
-		errores.append("La receta no quedó disponible después del efecto.")
-	var flags_game_state_originales: Dictionary = GameState.world_state.flags.duplicate(true)
-	GameState.world_state.flags = flags_efectos.duplicate(true)
-	var crafting_ui := CRAFTING_SCRIPT.new()
-	if bool(crafting_ui.call("_receta_habilitada_por_habilidad", receta_bloqueada)) != true:
-		errores.append("CraftingUI no reflejó el desbloqueo de la receta.")
-	if not bool(crafting_ui.call("_receta_habilitada_por_habilidad", receta_normal)):
-		errores.append("CraftingUI bloqueó una receta sin requisito de habilidad.")
-	crafting_ui.free()
-	GameState.world_state.flags = flags_game_state_originales
-	var efecto_repetido: Dictionary = SKILL_TREE_EFFECTS.aplicar(flags_efectos, nodo_desbloqueo)
-	if not bool(efecto_repetido.get("ok", false)) or bool(efecto_repetido.get("cambiado", true)):
-		errores.append("El desbloqueo repetido de receta no fue idempotente.")
-	var flags_antes_efecto_invalido := flags_efectos.duplicate(true)
-	var efecto_invalido: Dictionary = SKILL_TREE_EFFECTS.aplicar(flags_efectos, {
-		"id": "efecto_no_soportado",
-		"efecto_tipo": "inventar_capacidad",
-		"efecto_referencia": "cualquier_cosa"
-	})
-	if bool(efecto_invalido.get("ok", false)) or flags_efectos != flags_antes_efecto_invalido:
-		errores.append("Un efecto no implementado modificó el estado de la partida.")
 	if errores.is_empty():
 		print("PlayerProgressionEvidenceContract: PASS")
 	else:
