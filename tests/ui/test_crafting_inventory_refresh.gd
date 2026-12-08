@@ -278,7 +278,7 @@ func _run() -> void:
 	}
 	for receta in [preparar_carbon, fundir_hierro, forjar_punta, montar_hacha]:
 		ui._craftear(receta)
-		if not ui._estado.text.begins_with("Creado:"):
+		if not ui._estado.text.begins_with("Creaste "):
 			errores.append("Falló la etapa de forja: " + str(receta.nombre) + " → " + ui._estado.text)
 			break
 	var hacha_en_inventario := false
