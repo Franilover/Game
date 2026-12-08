@@ -378,7 +378,7 @@ Diseño y fases de implementación: [EXPLORATION_PROGRESSION.md](../gameplay/EXP
 - [ ] Fase B: cartografía con estados de conocimiento y puntos de interés.
 - [~] Selección de carga prevista en Centro de Expediciones, validada contra el inventario runtime y persistida por ciclo; falta definir transferencia física/almacén y requisitos reales por ruta.
 - [ ] Generalizar el contrato de expedición a Saltus y futuras rutas sin romper sus ciclos específicos.
-- [~] Fase E: evidencias de descubrimientos, estudios, hitos de expedición, fabricación confirmada y daño efectivo; falta definir nodos/requisitos/efectos sin XP genérica.
+- [~] Fase E: evidencias de descubrimientos, estudios, hitos de expedición, fabricación confirmada y daño efectivo; evaluador genérico de nodos listo, faltan catálogo aprobado, fuentes de aprendizaje y efectos reales.
 
 La primera implementación debe cerrar la semántica de descubrimiento antes de añadir recompensas, niveles o grandes cantidades de contenido.
 
@@ -393,7 +393,7 @@ Diseño y auditoría funcional: [EXPLORATION_PROGRESSION.md](../gameplay/EXPLORA
 - [~] Conectar descubrimientos/estudios con objetivos tipados de MissionManager, sin crear misiones fuera del catálogo.
 - [~] Unificar objetivo, hitos, pausa/reanudación y resumen de la ruta de Bosque sobre ZoneManager; el Centro muestra el resumen y faltan preparación validada por inventario y generalizar Saltus.
 - [~] Añadir condiciones de diálogo basadas en descubrimientos/estudios persistidos; falta conectar pistas, rumores y consecuencias narrativas con capítulos y recuerdos existentes.
-- [~] Validar fuentes de práctica para exploración, investigación, oficios y combate; falta definir nodos/requisitos/efectos y el dominio de relaciones/comercio sin duplicar Dones.
+- [~] Validar fuentes de práctica para exploración, investigación, oficios y combate; evaluador de requisitos/prerrequisitos implementado, faltan nodos aprobados, efectos y el dominio de relaciones/comercio sin duplicar Dones.
 - [ ] Conectar reacciones de NPC y regiones a hechos persistidos y verificables.
 
 **Regla:** esta línea no autoriza cambios de canon ni de Supabase. Las definiciones de nodos, requisitos y efectos necesitan aprobación antes de persistirse como datos canónicos.
