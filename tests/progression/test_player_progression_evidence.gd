@@ -4,6 +4,7 @@ const EVIDENCE_SCRIPT = preload("res://scripts/gameplay/progression/player_progr
 const SKILL_TREE_EVALUATOR = preload("res://scripts/gameplay/progression/domain_skill_tree_evaluator.gd")
 const SKILL_TREE_STATE = preload("res://scripts/gameplay/progression/domain_skill_tree_state.gd")
 const SKILL_TREE_EFFECTS = preload("res://scripts/gameplay/progression/domain_skill_tree_effect_service.gd")
+const SKILL_TREE_EFFECTS = preload("res://scripts/gameplay/progression/domain_skill_tree_effect_service.gd")
 
 
 func _ready() -> void:
@@ -166,6 +167,41 @@ func _ready() -> void:
 	]
 	if SKILL_TREE_EVALUATOR.evaluar(nodos_con_duplicado, {}, {}).size() != 1:
 		errores.append("El evaluador procesó dos veces un ID de nodo duplicado.")
+
+	var flags_efectos: Dictionary = {}
+	var nodo_receta := {
+		"id": "tecnica_panadera",
+		"dominio_id": "oficios",
+		"visible": true,
+		"efecto_tipo": "desbloquear_receta",
+		"efecto_referencia": "receta_pan_especial"
+	}
+	var receta_restringida := {
+		"id": "receta_pan_especial",
+		"propiedades": {"requiere_habilidad": true}
+	}
+	var receta_normal := {"id": "receta_pan_normal"}
+	if not SKILL_TREE_EFFECTS.puede_aplicar(nodo_receta):
+		errores.append("El servicio no reconoce el efecto de desbloqueo de receta.")
+	if SKILL_TREE_EFFECTS.receta_disponible(receta_restringida, flags_efectos):
+		errores.append("Una receta restringida apareció disponible antes de aprender la habilidad.")
+	if not SKILL_TREE_EFFECTS.receta_disponible(receta_normal, flags_efectos):
+		errores.append("Una receta antigua sin requisito explícito quedó bloqueada.")
+	var efecto_receta: Dictionary = SKILL_TREE_EFFECTS.aplicar(flags_efectos, nodo_receta)
+	if not bool(efecto_receta.get("ok", false)) or not bool(efecto_receta.get("cambiado", false)):
+		errores.append("No aplicó el desbloqueo de receta en el estado de partida.")
+	if not SKILL_TREE_EFFECTS.receta_disponible(receta_restringida, flags_efectos):
+		errores.append("La receta siguió bloqueada después de aplicar su habilidad.")
+	var efecto_repetido: Dictionary = SKILL_TREE_EFFECTS.aplicar(flags_efectos, nodo_receta)
+	if not bool(efecto_repetido.get("ok", false)) or bool(efecto_repetido.get("cambiado", true)):
+		errores.append("El efecto de desbloqueo no fue idempotente.")
+	var efecto_desconocido: Dictionary = SKILL_TREE_EFFECTS.aplicar(flags_efectos, {
+		"id": "efecto_no_disponible",
+		"efecto_tipo": "volar",
+		"efecto_referencia": "vuelo"
+	})
+	if bool(efecto_desconocido.get("ok", false)):
+		errores.append("El servicio aplicó un efecto no implementado.")
 
 	var flags_habilidades: Dictionary = {}
 	var aprendizaje_bloqueado: Dictionary = SKILL_TREE_STATE.aprender(
