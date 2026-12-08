@@ -2,7 +2,6 @@ extends Node
 
 const PANEL_SCRIPT = preload("res://scripts/ui/progression/domain_skill_tree_panel.gd")
 const INVENTORY_SCENE = preload("res://scenes/ui/inventory/inventory.tscn")
-const SKILL_EFFECTS = preload("res://scripts/gameplay/progression/domain_skill_tree_effect_service.gd")
 
 var _failed := false
 
