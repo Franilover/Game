@@ -431,6 +431,42 @@ func buscar_receta_para_actividad(edificio_id: String, actividad_clave: String) 
 	return {}
 
 
+## Devuelve sólo ingredientes declarados por recetas asignadas explícitamente
+## al edificio. No infiere materiales por nombre, categoría o resultado.
+static func obtener_ids_ingredientes_para_edificio(
+	recetas_fuente: Array,
+	edificio_id: String,
+	catalogo_por_id: Dictionary
+) -> Array[String]:
+	var edificio := edificio_id.strip_edges().to_lower()
+	var ids: Array[String] = []
+	if edificio.is_empty() or catalogo_por_id.is_empty():
+		return ids
+	for receta_variant in recetas_fuente:
+		if not receta_variant is Dictionary:
+			continue
+		var receta := receta_variant as Dictionary
+		var propiedades_variant: Variant = receta.get("propiedades", {})
+		if not propiedades_variant is Dictionary:
+			continue
+		var propiedades := propiedades_variant as Dictionary
+		if str(propiedades.get("edificio_id", "")).strip_edges().to_lower() != edificio:
+			continue
+		if not receta_compatible_con_existencias(receta, catalogo_por_id):
+			continue
+		var ingredientes_variant: Variant = receta.get("ingredientes", [])
+		for ingrediente_variant in ingredientes_variant as Array:
+			var ingrediente := ingrediente_variant as Dictionary
+			var item_id := str(ingrediente.get("item_id", "")).strip_edges()
+			if not item_id.is_empty() and not ids.has(item_id):
+				ids.append(item_id)
+	return ids
+
+
+func obtener_ingredientes_aceptados_para_edificio(edificio_id: String) -> Array[String]:
+	return obtener_ids_ingredientes_para_edificio(recetas, edificio_id, _items_por_id)
+
+
 ## El stock por edificio representa cantidades de materiales apilables.
 ## Rechaza recetas con IDs ausentes o resultados únicos que requieren estado propio.
 static func receta_compatible_con_existencias(receta: Dictionary, catalogo_por_id: Dictionary) -> bool:
