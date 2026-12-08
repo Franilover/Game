@@ -510,6 +510,8 @@ func _al_recibir_impacto_proyectil(
 		ataque.damage,
 		arma
 	)
+	if ataque.attacker == player and is_instance_valid(game_state) and game_state.has_method("registrar_impacto_combate_progresion"):
+		game_state.call("registrar_impacto_combate_progresion", arma, ataque.damage)
 	ataque_realizado.emit(ataque.attacker, objetivo, ataque.damage)
 
 
