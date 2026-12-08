@@ -2848,7 +2848,12 @@ func _registrar_produccion_actividad_interior(
 		var pan := _world_items.buscar_item_por_nombre("Pan")
 		var pan_id := str(pan.get("item_id", "")).strip_edges()
 		var stock_panaderia := game_state.call("obtener_existencias_edificio", "panaderia") as Dictionary
-		var cantidad_entrega := int(stock_panaderia.get(pan_id, 0)) if not pan_id.is_empty() else 0
+		# Elian conserva dos panes para venta directa; sólo el excedente pasa
+		# al inventario minorista de Saira.
+		var cantidad_entrega := BuildingStockTransferService.calcular_cantidad_mayorista(
+			int(stock_panaderia.get(pan_id, 0)) if not pan_id.is_empty() else 0,
+			2
+		)
 		if cantidad_entrega > 0 and game_state.has_method("transferir_existencias_entre_edificios"):
 			var fecha_entrega := _clave_fecha_actual()
 			var referencia_entrega := "torres:elian:saira:pan:%s:%d" % [fecha_entrega, minutos]
