@@ -101,6 +101,21 @@ func configurar(vendedor: Node, inventario: GarliaInventory, world_items: Garlia
 	_tienda = tienda_para_npc(vendedor)
 	_dia_clave = _obtener_dia_clave()
 
+func configurar_vista_admin(ubicacion: String, inventario: GarliaInventory, world_items: GarliaWorldItems, jugador: Node) -> void:
+	_vendedor = null
+	_inventario = inventario
+	_world_items = world_items
+	_jugador = jugador
+	var clave := ubicacion.strip_edges().to_lower()
+	var definicion: Variant = TIENDAS.get(clave, {})
+	_tienda = definicion.duplicate(true) if definicion is Dictionary else {}
+	if _tienda.is_empty():
+		push_warning("GarliaShopUI: no existe una tienda registrada para '%s'." % clave)
+		return
+	_tienda["ubicacion"] = clave
+	_tienda["vendedor"] = "Elian" if clave == "panaderia" else "Bruna"
+	_dia_clave = _obtener_dia_clave()
+
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
@@ -194,6 +209,7 @@ func _construir_interfaz() -> void:
 
 	var hablar := Button.new()
 	hablar.name = "ShopTalkButton"
+	hablar.visible = is_instance_valid(_vendedor)
 	hablar.text = "Hablar"
 	hablar.custom_minimum_size = Vector2(104.0, 36.0)
 	hablar.pressed.connect(_hablar_con_vendedor)
@@ -451,7 +467,7 @@ func _obtener_demanda(item_id: String) -> int:
 	var demanda_variant: Variant = (flags_variant as Dictionary).get("mercado_demanda", {})
 	if not demanda_variant is Dictionary:
 		return 0
-	var tienda_id := str(_tienda.get("ubicacion", "comercio"))
+	var tienda_id := COMMERCE_SERVICE.clave_economia("torres")
 	var por_tienda_variant: Variant = (demanda_variant as Dictionary).get(tienda_id, {})
 	if not por_tienda_variant is Dictionary:
 		return 0
@@ -470,7 +486,7 @@ func _ajustar_demanda(item_id: String, cambio: int) -> void:
 	var flags: Dictionary = flags_variant
 	var demanda_variant: Variant = flags.get("mercado_demanda", {})
 	var demanda: Dictionary = demanda_variant.duplicate(true) if demanda_variant is Dictionary else {}
-	var tienda_id := str(_tienda.get("ubicacion", "comercio"))
+	var tienda_id := COMMERCE_SERVICE.clave_economia("torres")
 	var por_tienda_variant: Variant = demanda.get(tienda_id, {})
 	var por_tienda: Dictionary = por_tienda_variant.duplicate(true) if por_tienda_variant is Dictionary else {}
 	por_tienda[item_id] = COMMERCE_SERVICE.ajustar_demanda(int(por_tienda.get(item_id, 0)), cambio)
