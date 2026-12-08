@@ -216,6 +216,8 @@ func _run() -> void:
 	for objeto in inventario.obtener_objetos():
 		if str(objeto.get("item_id", "")) == ids.hacha and int(objeto.get("cantidad", 0)) == 1:
 			hacha_en_inventario = true
+	if not hacha_en_inventario:
+		errores.append("El circuito completo no produjo el Hacha de Hierro.")
 	var inventario_antes_fallo := inventario.obtener_objetos()
 	ui._craftear(montar_hacha)
 	if inventario.obtener_objetos() != inventario_antes_fallo:
