@@ -18,6 +18,7 @@ class InventoryStub:
 
 class WorldItemsStub:
 	extends Node
+	signal catalogo_cargado(items: Array)
 	var permitir_drop: bool = true
 	var ultimo_drop: Dictionary = {}
 
