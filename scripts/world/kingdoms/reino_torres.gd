@@ -2141,6 +2141,7 @@ func _construir_habitacion(entrada: Dictionary) -> void:
 			_agregar_sprite_mueble(cuarto, "SillaHabitacion", MUEBLE_SILLA_FRENTE, Vector2(125, -38), Vector2.ONE, 1)
 		"forja":
 			_agregar_sprite_mueble(cuarto, "Hogar", MUEBLE_HORNO, Vector2(-175, -82), Vector2(1.8, 1.8), 1)
+			_agregar_estacion_edificio(cuarto, "horno", "Fundir minerales", Vector2(-175, -25))
 			_agregar_sprite_mueble(cuarto, "Yunque", MUEBLE_YUNQUE, Vector2(65, -20), Vector2(1.3, 1.3), 1)
 			_agregar_sprite_mueble(cuarto, "BancoHerramientas", MUEBLE_MESA_DOCUMENTOS, Vector2(105, 92), Vector2(1.2, 1), 1)
 			_agregar_sprite_mueble(cuarto, "MesaInspeccionEquipo", MUEBLE_MESA_DOCUMENTOS, Vector2(180, -75), Vector2(1.25, 1.0), 1)
@@ -3107,6 +3108,8 @@ func _puede_interactuar_estacion_edificio(_jugador_objetivo: Node, tipo: String)
 		return false
 	if tipo == "viaje_reinos":
 		return _entrada_interior_id == "centro_expediciones"
+	if tipo == "horno":
+		return _entrada_interior_id == "forja"
 	if tipo.begins_with("cuartel_"):
 		return _entrada_interior_id == "cuartel"
 	if tipo.begins_with("herbolario_"):
