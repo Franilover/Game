@@ -2982,7 +2982,7 @@ func abrir_tienda_admin(
 		if get_tree().get_first_node_in_group("modal_ui") != null:
 			return
 		var tienda_normal := GarliaShopUI.new()
-		tienda_normal.configurar_vista_admin(edificio_id, inventario_ui, world_items_admin, jugador_admin)
+		tienda_normal.configurar_vista_admin(edificio_id, inventario_ui.inventory_controller, world_items_admin, jugador_admin)
 		get_tree().root.add_child(tienda_normal)
 		return
 	if edificio_id != "casa_comercio":
