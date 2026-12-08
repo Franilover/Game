@@ -453,6 +453,8 @@ func _producto_aceptado_por_tienda(item: Dictionary) -> bool:
 
 
 func _es_comerciable(item: Dictionary) -> bool:
+	if not ItemIconResolver.tiene_icono(item):
+		return false
 	var propiedades_variant: Variant = item.get("propiedades_game", {})
 	var propiedades: Dictionary = propiedades_variant as Dictionary if propiedades_variant is Dictionary else {}
 	return bool(propiedades.get("comerciable", true)) and not bool(propiedades.get("objeto_de_mision", false)) and not bool(propiedades.get("no_vendible", false)) and not str(item.get("item_id", item.get("id", ""))).strip_edges().is_empty()
