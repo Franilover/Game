@@ -85,15 +85,6 @@ static func ejecutar_compra(
 	if nueva_cantidad > MAXIMO:
 		return {"ok": false, "error": "inventario_lleno"}
 
-	var evento_id := "hogar:%s:compra:%s" % [hogar, id]
-	var evento := TORRES_ECONOMY_LEDGER.registrar_evento(
-		propuesta, region, dia, item, "consumo", cantidad, evento_id
-	)
-	if not bool(evento.get("ok", false)):
-		return {"ok": false, "error": "registro_economico_fallido", "detalle": evento}
-	if bool(evento.get("duplicado", false)):
-		return {"ok": false, "error": "evento_economico_ya_registrado"}
-
 	var stock_restante := int(stock_variant) - cantidad
 	if stock_restante == 0:
 		stock.erase(item)
@@ -116,6 +107,68 @@ static func ejecutar_compra(
 		"saldo_restante": saldo - total
 	}
 	transacciones[clave_transaccion] = registro
+	cuenta["transacciones"] = transacciones
+	hogares[hogar] = cuenta
+	economia["hogares"] = hogares
+	propuesta[FLAG_KEY] = economia
+	flags.clear()
+	flags.merge(propuesta, true)
+	return {"ok": true, "duplicado": false, "transaccion": registro.duplicate(true)}
+
+
+
+## El consumo regional ocurre cuando el hogar usa el bien, no cuando lo compra.
+## La compra es una transferencia de stock al inventario doméstico.
+static func consumir(
+	flags: Dictionary,
+	hogar_id: String,
+	item_id: String,
+	cantidad: int,
+	region: String,
+	dia: String,
+	evento_id: String
+) -> Dictionary:
+	var hogar := hogar_id.strip_edges()
+	var item := item_id.strip_edges()
+	var id := evento_id.strip_edges()
+	if hogar.is_empty() or item.is_empty() or region.strip_edges().is_empty() or dia.strip_edges().is_empty() or id.is_empty():
+		return {"ok": false, "error": "identificador_incompleto"}
+	if cantidad <= 0 or cantidad > MAXIMO:
+		return {"ok": false, "error": "cantidad_invalida"}
+	var propuesta := flags.duplicate(true)
+	var economia := _obtener_economia(propuesta)
+	var hogares := _obtener_diccionario(economia.get("hogares", {}))
+	var cuenta_variant: Variant = hogares.get(hogar, {})
+	if not cuenta_variant is Dictionary:
+		return {"ok": false, "error": "cuenta_no_configurada"}
+	var cuenta: Dictionary = (cuenta_variant as Dictionary).duplicate(true)
+	var transacciones := _obtener_diccionario(cuenta.get("transacciones", {}))
+	var clave := dia.strip_edges() + "|consumo|" + id
+	if transacciones.has(clave):
+		return {"ok": true, "duplicado": true, "transaccion": (transacciones[clave] as Dictionary).duplicate(true)}
+	var inventario := _obtener_diccionario(cuenta.get("inventario", {}))
+	var disponible_variant: Variant = inventario.get(item, 0)
+	if not (disponible_variant is int or disponible_variant is float) or int(disponible_variant) < cantidad:
+		return {"ok": false, "error": "inventario_insuficiente"}
+	var evento := TORRES_ECONOMY_LEDGER.registrar_evento(
+		propuesta, region, dia, item, "consumo", cantidad,
+		"hogar:%s:consumo:%s" % [hogar, id]
+	)
+	if not bool(evento.get("ok", false)):
+		return {"ok": false, "error": "registro_economico_fallido", "detalle": evento}
+	if bool(evento.get("duplicado", false)):
+		return {"ok": false, "error": "evento_economico_ya_registrado"}
+	var restante := int(disponible_variant) - cantidad
+	if restante == 0:
+		inventario.erase(item)
+	else:
+		inventario[item] = restante
+	cuenta["inventario"] = inventario
+	var registro := {
+		"id": id, "tipo": "consumo", "dia": dia.strip_edges(),
+		"region": region.strip_edges(), "item_id": item, "cantidad": cantidad
+	}
+	transacciones[clave] = registro
 	cuenta["transacciones"] = transacciones
 	hogares[hogar] = cuenta
 	economia["hogares"] = hogares
