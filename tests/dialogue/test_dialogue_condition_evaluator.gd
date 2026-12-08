@@ -32,6 +32,32 @@ func _ready() -> void:
 	GameState.discovery_state.from_dictionary(descubrimientos_originales)
 	GameState._sincronizar_descubrimientos()
 
+	# El conocimiento es individual: el rumor registrado para un NPC no debe
+	# aparecer como conocido para el resto del reparto.
+	var conversaciones_originales: Variant = GameState.world_state.flags.get("conversaciones_npc", {})
+	var conversaciones_copia: Dictionary = conversaciones_originales.duplicate(true) if conversaciones_originales is Dictionary else {}
+	var conocimientos_originales: Variant = conversaciones_copia.get("_conocimientos_npc", {})
+	var conocimientos_por_npc: Dictionary = conocimientos_originales.duplicate(true) if conocimientos_originales is Dictionary else {}
+	conocimientos_por_npc["npc_dialogo_prueba"] = [
+		{"clave": "luces_cantera_prueba", "verificacion": "rumor_no_verificado", "tema": "luces cerca de la cantera"}
+	]
+	conversaciones_copia["_conocimientos_npc"] = conocimientos_por_npc
+	GameState.world_state.flags["conversaciones_npc"] = conversaciones_copia
+	evaluador.configurar(null, null, null, "npc_dialogo_prueba", contexto)
+	if not evaluador.evaluar_condicion({"tipo": "conocimiento_npc", "campo": "luces_cantera_prueba"}):
+		errores.append("Un NPC debe poder reaccionar a un rumor que realmente conoce.")
+	if not evaluador.evaluar_condicion({"tipo": "conocimiento_npc", "campo": "luces_cantera_prueba", "operador": "verificacion", "valor": "rumor_no_verificado"}):
+		errores.append("La variante debe poder distinguir un rumor no verificado.")
+	if evaluador.evaluar_condicion({"tipo": "conocimiento_npc", "campo": "luces_cantera_prueba", "operador": "verificacion", "valor": "confirmado"}):
+		errores.append("Un rumor no verificado no debe habilitar una reacción de hecho confirmado.")
+	if not evaluador.evaluar_condicion({"tipo": "conocimiento_npc", "campo": "noticia_ausente", "operador": "no_conoce"}):
+		errores.append("Un NPC debe poder reaccionar a la ausencia de un conocimiento.")
+	evaluador.configurar(null, null, null, "otro_npc_dialogo_prueba", contexto)
+	if evaluador.evaluar_condicion({"tipo": "conocimiento_npc", "campo": "luces_cantera_prueba"}):
+		errores.append("El conocimiento de un NPC no debe filtrarse a otro.")
+	GameState.world_state.flags["conversaciones_npc"] = conversaciones_originales.duplicate(true) if conversaciones_originales is Dictionary else {}
+	evaluador.configurar(null, null, null, "", contexto)
+
 	if not evaluador.evaluar_condicion({"tipo": "estacion", "campo": "Primavera"}):
 		errores.append("La condición de estación debe ignorar diferencias de mayúsculas.")
 	if evaluador.evaluar_condicion({"tipo": "estacion", "campo": "invierno"}):
