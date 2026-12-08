@@ -302,7 +302,13 @@ func _renderizar_inventario_yunque() -> void:
 
 
 func _al_soltar_mineral_yunque(datos: Dictionary) -> void:
-	if not _es_mineral_yunque(datos):
+	var objeto := datos.duplicate(true)
+	var item_id := str(objeto.get("item_id", objeto.get("id", ""))).strip_edges()
+	var canonico := _buscar_item_catalogo(item_id)
+	for clave in ["categoria_clave", "tipo", "tipo_objeto", "propiedades_game", "propiedades", "propiedades_fisicas", "nombre"]:
+		if canonico.has(clave) and (not objeto.has(clave) or objeto.get(clave) == null or str(objeto.get(clave, "")).is_empty()):
+			objeto[clave] = canonico[clave].duplicate(true) if canonico[clave] is Dictionary else canonico[clave]
+	if not _es_mineral_yunque(objeto):
 		_mineral_yunque.clear()
 		_receta_seleccionada.clear()
 		_tarjeta_receta_seleccionada = null
@@ -311,7 +317,7 @@ func _al_soltar_mineral_yunque(datos: Dictionary) -> void:
 		_renderizar_recetas_yunque()
 		_actualizar_panel_detalle()
 		return
-	_mineral_yunque = datos.duplicate(true)
+	_mineral_yunque = objeto
 	_receta_seleccionada.clear()
 	_tarjeta_receta_seleccionada = null
 	_anvil_drop_slot.call("establecer_mineral", _mineral_yunque)
