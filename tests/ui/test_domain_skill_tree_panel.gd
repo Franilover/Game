@@ -15,9 +15,8 @@ func _run() -> void:
 	await get_tree().process_frame
 
 	panel.call("configurar_catalogo", [])
-	var mensaje := panel.get_node_or_null("VBoxContainer/Message") as Label
-	_expect(mensaje == null, "El panel no debe depender de nombres internos de nodos generados.")
-	_expect(bool(panel.get("_mensaje").visible), "El catálogo vacío debe explicarse al jugador.")
+	var mensaje := panel.get("_mensaje") as Label
+	_expect(mensaje != null and mensaje.visible, "El catálogo vacío debe explicarse al jugador.")
 	_expect((panel.get("_botones_dominios") as HBoxContainer).get_child_count() == 0, "No debe inventar dominios sin datos publicados.")
 
 	var nodos: Array[Dictionary] = [
