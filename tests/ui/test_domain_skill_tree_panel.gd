@@ -2,6 +2,7 @@ extends Node
 
 const PANEL_SCRIPT = preload("res://scripts/ui/progression/domain_skill_tree_panel.gd")
 const INVENTORY_SCENE = preload("res://scenes/ui/inventory/inventory.tscn")
+const SKILL_EFFECTS = preload("res://scripts/gameplay/progression/domain_skill_tree_effect_service.gd")
 
 var _failed := false
 
@@ -66,7 +67,7 @@ func _run() -> void:
 		}
 	]
 	panel.call("configurar_catalogo", nodos)
-	print("SKILL_PANEL_DEBUG: ", GameState.evaluar_arbol_habilidades(nodos), " / ", (load("res://scripts/gameplay/progression/domain_skill_tree_effect_service.gd") as Script).call("puede_aplicar", nodos[0]))
+	print("SKILL_PANEL_DEBUG: ", panel.get("_estados"), " / ", SKILL_EFFECTS.puede_aplicar(nodos[0]))
 	var dominios := panel.get("_botones_dominios") as HBoxContainer
 	var lista := panel.get("_lista_nodos") as VBoxContainer
 	_expect(dominios.get_child_count() == 2, "Debe generar una rama por dominio visible.")
