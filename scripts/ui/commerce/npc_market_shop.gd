@@ -467,12 +467,32 @@ func _obtener_saldo() -> int:
 func _registrar_ingreso_vendedor(cantidad: int) -> void:
 	if cantidad <= 0:
 		return
+	var negocio := _clave_negocio_vendedor()
+	if is_instance_valid(_game_state) and _game_state.has_method("registrar_ingreso_negocio"):
+		var referencia := "venta_jugador:%s:%s:%d:%d" % [
+			_id_comerciante(), _dia_clave, Time.get_ticks_msec(), cantidad
+		]
+		var ingreso: Dictionary = _game_state.call(
+			"registrar_ingreso_negocio", negocio, cantidad, _dia_clave, referencia
+		)
+		if not bool(ingreso.get("ok", false)):
+			push_warning("NPCMarketShop: no se pudo acreditar la venta a %s: %s" % [negocio, str(ingreso.get("error", "desconocido"))])
 	var flags := _obtener_flags_partida()
 	var ingresos_variant: Variant = flags.get("mercado_ingresos_vendedores", {})
 	var ingresos: Dictionary = ingresos_variant.duplicate(true) if ingresos_variant is Dictionary else {}
 	var id_vendedor := _id_comerciante()
 	ingresos[id_vendedor] = int(ingresos.get(id_vendedor, 0)) + cantidad
 	flags["mercado_ingresos_vendedores"] = ingresos
+
+
+func _clave_negocio_vendedor() -> String:
+	var ubicacion := str(_tienda_config.get("ubicacion", "")).strip_edges().to_lower()
+	if ubicacion == "panaderia":
+		return "panaderia"
+	if ubicacion == "forja":
+		return "forja"
+	var vendedor := _id_comerciante()
+	return "saira" if vendedor == "saira" else vendedor
 
 
 func _obtener_ingresos_vendedor() -> int:
