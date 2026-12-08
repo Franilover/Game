@@ -1409,7 +1409,9 @@ func _construir_centro_expediciones() -> void:
 		var hitos_cantidad := (hitos_variant as Array).size() if hitos_variant is Array else 0
 		var hallazgos_cantidad := (hallazgos_variant as Array).size() if hallazgos_variant is Array else 0
 		var objetivo := str(resumen.get("objetivo_id", "Sin objetivo elegido"))
-		estado_resumen.text = "Estado: %s\nObjetivo: %s\nHitos: %d · Hallazgos: %d" % [estado_texto, objetivo, hitos_cantidad, hallazgos_cantidad]
+		var carga_variant: Variant = resumen.get("carga_preparada", [])
+		var carga_cantidad := (carga_variant as Array).size() if carga_variant is Array else 0
+		estado_resumen.text = "Estado: %s\nObjetivo: %s\nHitos: %d · Hallazgos: %d\nEquipo planificado: %d tipos" % [estado_texto, objetivo, hitos_cantidad, hallazgos_cantidad, carga_cantidad]
 	else:
 		estado_resumen.text = "Todavía no hay expediciones registradas."
 	panel_resumen.add_child(estado_resumen)
