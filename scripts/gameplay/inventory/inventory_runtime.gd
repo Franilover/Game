@@ -234,6 +234,46 @@ func fabricar(ingredientes: Array, resultado: Dictionary) -> bool:
 	state.items = propuesta.state.items
 	return true
 
+## Consume materiales de una receta sin producir un objeto.
+## Se prepara sobre una copia para que un fallo nunca retire sólo parte de los ingredientes.
+func consumir_ingredientes(ingredientes: Array) -> bool:
+	if ingredientes.is_empty():
+		return false
+	var propuesta := InventoryRuntime.new()
+	propuesta.establecer_items(state.items)
+	for ingrediente_variant in ingredientes:
+		if not ingrediente_variant is Dictionary:
+			return false
+		var ingrediente := ingrediente_variant as Dictionary
+		var item_id := str(ingrediente.get("item_id", "")).strip_edges()
+		var cantidad := int(ingrediente.get("cantidad", 0))
+		if item_id.is_empty() or cantidad <= 0:
+			return false
+		var restante := cantidad
+		for indice in range(propuesta.state.items.size()):
+			if restante <= 0:
+				break
+			var objeto := propuesta.obtener_item(indice)
+			if objeto.is_empty() or bool(objeto.get("es_ejemplar", false)):
+				continue
+			if not str(objeto.get("ejemplar_id", "")).strip_edges().is_empty():
+				continue
+			var identidad := str(objeto.get("item_id", "")).strip_edges()
+			if identidad.is_empty():
+				identidad = str(objeto.get("id", "")).strip_edges()
+			if identidad != item_id:
+				continue
+			var disponible := maxi(1, int(objeto.get("cantidad", 1)))
+			var retirar := mini(restante, disponible)
+			if not propuesta.quitar_cantidad(indice, retirar):
+				return false
+			restante -= retirar
+		if restante > 0:
+			return false
+	state.items = propuesta.state.items
+	return true
+
+
 func quitar_cantidad(indice: int, cantidad: int = 1) -> bool:
 	if indice < 0 or indice >= state.items.size() or state.items[indice].is_empty():
 		return false
