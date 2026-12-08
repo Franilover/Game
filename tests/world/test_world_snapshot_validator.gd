@@ -68,6 +68,31 @@ func _run() -> void:
 	opcional_incorrecto["misiones_game"] = {}
 	_comprobar(errores, "catálogo opcional con tipo incorrecto", opcional_incorrecto, false)
 
+	var habilidades_tipo_incorrecto := valido.duplicate(true)
+	habilidades_tipo_incorrecto["habilidades_dominios_game"] = {}
+	_comprobar(errores, "catálogo de habilidades con tipo incorrecto", habilidades_tipo_incorrecto, false)
+
+	var catalogo_habilidades := WorldDataScript.new() as WorldDataService
+	catalogo_habilidades.mundo = valido.duplicate(true)
+	catalogo_habilidades.mundo["habilidades_dominios_game"] = [
+		{"id": "cartografia_base", "dominio_id": "exploracion", "visible": true},
+		{"id": "cartografia_base", "dominio_id": "exploracion", "visible": false},
+		{"id": "", "dominio_id": "exploracion", "visible": true},
+		{"id": "investigacion_base", "dominio_id": "investigacion", "visible": true},
+		{"id": "sin_dominio", "visible": true}
+	]
+	catalogo_habilidades._construir_indices()
+	var habilidades_cargadas := catalogo_habilidades.obtener_habilidades_dominios_game()
+	if habilidades_cargadas.size() != 2:
+		errores.append("WorldData no filtró IDs vacíos/duplicados del catálogo de habilidades.")
+	elif str(habilidades_cargadas[0].get("id", "")) != "cartografia_base" or str(habilidades_cargadas[1].get("id", "")) != "investigacion_base":
+		errores.append("WorldData alteró el orden del catálogo de habilidades.")
+	if not habilidades_cargadas.is_empty():
+		habilidades_cargadas[0]["visible"] = false
+		if not bool(catalogo_habilidades.obtener_habilidades_dominios_game()[0].get("visible", true)):
+			errores.append("El getter del catálogo expuso referencias mutables internas.")
+	catalogo_habilidades.free()
+
 	var jerarquia_vacia := {
 		"biomas": [{
 			"id": "bioma-sin-ecosistemas",
