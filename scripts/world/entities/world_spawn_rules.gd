@@ -438,6 +438,35 @@ func obtener_props_genericos_sin_anclaje_ecologico(candidatos: Array) -> Array[D
 	return resultado
 
 
+func filtrar_props_por_contexto(
+	candidatos: Array,
+	bioma_id: String,
+	ecosistema_id: String,
+	habitat_ids: Array[String]
+) -> Array[Dictionary]:
+	var resultado: Array[Dictionary] = []
+	if bioma_id.strip_edges().is_empty() or ecosistema_id.strip_edges().is_empty():
+		return resultado
+	var habitats_presentes: Dictionary = {}
+	for habitat_id in habitat_ids:
+		var clave := habitat_id.strip_edges()
+		if not clave.is_empty():
+			habitats_presentes[clave] = true
+	for prop_variant in candidatos:
+		if not prop_variant is Dictionary:
+			continue
+		var prop := prop_variant as Dictionary
+		if str(prop.get("bioma_id", "")).strip_edges() != bioma_id.strip_edges():
+			continue
+		if str(prop.get("ecosistema_id", "")).strip_edges() != ecosistema_id.strip_edges():
+			continue
+		var habitat_requerido := str(prop.get("habitat_id", "")).strip_edges()
+		if not habitat_requerido.is_empty() and not habitats_presentes.has(habitat_requerido):
+			continue
+		resultado.append(prop)
+	return resultado
+
+
 func elegir_prop(candidatos: Array, rng: RandomNumberGenerator) -> Dictionary:
 	# Los candidatos proceden de una caché dinámica por contexto ecológico;
 	# aceptar Array evita exigir que el llamador convierta la caché a Array[Dictionary].

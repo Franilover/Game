@@ -517,18 +517,15 @@ func preparar_datos_props_chunk(chunk_coord: Vector2i) -> void:
 			else:
 				candidatos = []
 				var candidatos_bioma: Array = _props_por_bioma.get(bioma_id, [])
-				for prop_variant in candidatos_bioma:
-					if not prop_variant is Dictionary:
-						continue
-					var prop := prop_variant as Dictionary
-					if str(prop.get("nombre", "")).strip_edges().is_empty():
-						continue
-					var coincide := (
-						str(prop.get("ecosistema_id", "")) == ecosistema_id
-						and (habitat_ids.is_empty() or habitat_id_set.has(str(prop.get("habitat_id", ""))))
-					)
-					if coincide:
-						candidatos.append(prop)
+				candidatos = _spawn_rules.filtrar_props_por_contexto(
+					candidatos_bioma,
+					bioma_id,
+					ecosistema_id,
+					habitat_ids
+				)
+				candidatos = candidatos.filter(func(prop: Dictionary) -> bool:
+					return not str(prop.get("nombre", "")).strip_edges().is_empty()
+				)
 
 				if candidatos.is_empty():
 					# Mantener un fallback para props antiguos sin anclaje ecológico,

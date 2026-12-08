@@ -52,6 +52,48 @@ func _run_tests() -> void:
 	])
 	assert(props_fallback.size() == 1, "El fallback ecológico sólo debe conservar props sin ecosistema ni hábitat asignados.")
 	assert(str(props_fallback[0].get("id", "")) == "arbusto_generico", "Una veta especializada no debe aparecer fuera de su ecosistema/hábitat.")
+	var veta_hierro := {
+		"id": "c3000000-0000-4000-8000-000000000001",
+		"nombre": "Veta de hierro",
+		"bioma_id": "c2ff5a5d-6727-4a94-a19d-3921f52bdfc7",
+		"ecosistema_id": "6dd0a416-b88c-4377-82aa-bdfb17570166",
+		"habitat_id": "e85bd5c5-0cf1-42a1-9d1c-7d1b673caac2"
+	}
+	var veta_cobre := {
+		"id": "c3000000-0000-4000-8000-000000000002",
+		"nombre": "Veta de cobre",
+		"bioma_id": "bba5ce6d-a6b5-4536-b9ec-63777a580c07",
+		"ecosistema_id": "a16a136a-e9a9-46e7-98da-ab0bb9738ef0",
+		"habitat_id": "72849104-3aa8-45af-998a-b6d6fe78988b"
+	}
+	var veta_carbon := {
+		"id": "c3000000-0000-4000-8000-000000000003",
+		"nombre": "Veta de carbón",
+		"bioma_id": "81b63b96-02d9-484c-94b2-ed01951dd4ac",
+		"ecosistema_id": "dfa7498a-f866-4834-a636-4a5364c119b1",
+		"habitat_id": "34bcf7a9-7f0c-4d9f-839b-73f6fed281c8"
+	}
+	var vetas := [veta_hierro, veta_cobre, veta_carbon]
+	var hierro_contexto := spawn_rules.filtrar_props_por_contexto(
+		vetas, veta_hierro.bioma_id, veta_hierro.ecosistema_id, [veta_hierro.habitat_id]
+	)
+	assert(hierro_contexto.size() == 1 and hierro_contexto[0].id == veta_hierro.id, "La veta de hierro sólo debe ser candidata en su bioma, ecosistema y hábitat.")
+	var cobre_contexto := spawn_rules.filtrar_props_por_contexto(
+		vetas, veta_cobre.bioma_id, veta_cobre.ecosistema_id, [veta_cobre.habitat_id]
+	)
+	assert(cobre_contexto.size() == 1 and cobre_contexto[0].id == veta_cobre.id, "La veta de cobre sólo debe ser candidata en su bioma, ecosistema y hábitat.")
+	var carbon_contexto := spawn_rules.filtrar_props_por_contexto(
+		vetas, veta_carbon.bioma_id, veta_carbon.ecosistema_id, [veta_carbon.habitat_id]
+	)
+	assert(carbon_contexto.size() == 1 and carbon_contexto[0].id == veta_carbon.id, "La veta de carbón sólo debe ser candidata en su bioma, ecosistema y hábitat.")
+	assert(
+		spawn_rules.filtrar_props_por_contexto(vetas, veta_hierro.bioma_id, veta_hierro.ecosistema_id, []).is_empty(),
+		"Una veta con hábitat requerido no debe aparecer cuando el contexto no proporciona hábitats."
+	)
+	assert(
+		spawn_rules.filtrar_props_por_contexto(vetas, veta_hierro.bioma_id, veta_cobre.ecosistema_id, [veta_hierro.habitat_id]).is_empty(),
+		"Una veta no debe aparecer en un ecosistema distinto aunque coincida el bioma."
+	)
 	spawn_rules.free()
 
 	var inventory := InventoryStub.new()
