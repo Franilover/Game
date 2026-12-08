@@ -436,7 +436,7 @@ func _actualizar_panel_economia_admin() -> void:
 	var contenido := VBoxContainer.new()
 	contenido.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	lista.add_child(contenido)
-	var personajes := WorldData.obtener_personajes_game()
+	var personajes: Array[Dictionary] = WorldData.obtener_personajes_game()
 	personajes.sort_custom(func(x: Dictionary, y: Dictionary) -> bool: return str(x.get("nombre", "")).to_lower() < str(y.get("nombre", "")).to_lower())
 	for personaje in personajes:
 		var id := str(personaje.get("id", ""))
