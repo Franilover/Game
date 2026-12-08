@@ -1144,6 +1144,23 @@ func obtener_cuenta_hogar(hogar_id: String) -> Dictionary:
 	return HOUSEHOLD_ECONOMY.obtener_cuenta(world_state.flags, hogar_id)
 
 
+## Registra el consumo cuando el hogar utiliza un bien que ya tenía almacenado.
+func consumir_inventario_hogar(
+	hogar_id: String,
+	item_id: String,
+	cantidad: int,
+	region: String,
+	dia: String,
+	evento_id: String
+) -> Dictionary:
+	var resultado: Dictionary = HOUSEHOLD_ECONOMY.consumir(
+		world_state.flags, hogar_id, item_id, cantidad, region, dia, evento_id
+	)
+	if bool(resultado.get("ok", false)) and not bool(resultado.get("duplicado", false)):
+		_al_cambio_guardable()
+	return resultado
+
+
 ## Compra atómica: valida saldo y existencias, añade el bien al hogar y registra
 ## consumo regional en la misma propuesta de estado antes de confirmarla.
 func ejecutar_compra_hogar(
