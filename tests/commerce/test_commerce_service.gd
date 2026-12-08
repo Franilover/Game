@@ -38,6 +38,10 @@ func _ready() -> void:
 	var fecha_anio_nuevo := CommerceService.clave_dia_mundo({"anio": 3, "estacion_id": "primavera", "dia": 12})
 	if fecha_a == fecha_b or fecha_a == fecha_anio_nuevo:
 		errores.append("Las existencias deben reiniciarse con la fecha completa del calendario.")
+	if CommerceService.clave_economia("Torres") != "economia:torres":
+		errores.append("Las tiendas de Torres deben compartir la misma demanda regional.")
+	if CommerceService.clave_economia("torres") == CommerceService.clave_economia("froslia"):
+		errores.append("La demanda comercial debe mantenerse separada entre reinos.")
 	if CommerceService.clave_dia_mundo({}) != "sin_reloj":
 		errores.append("Los reinos sin reloj deben usar una clave estable y segura.")
 	for demanda in range(-6, 11):
