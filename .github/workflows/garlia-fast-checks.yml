@@ -102,6 +102,7 @@ jobs:
           fi
           if $run_all || grep -qE '^(scripts/ui/commerce/|tests/commerce/)' <<<"$changed_files"; then
             run_scene "res://tests/commerce/test_commerce_service.tscn"
+            run_scene "res://tests/commerce/test_commerce_transactions.tscn"
             run_scene "res://tests/commerce/test_commerce_row.tscn"
           fi
           if $run_all || grep -qE '^(scripts/gameplay/inventory/|tests/inventory/)' <<<"$changed_files"; then
