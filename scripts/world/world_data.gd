@@ -42,6 +42,7 @@ var _props_game: Array[Dictionary] = []
 var _lugares_game: Array[Dictionary] = []
 var _garumis_game: Array[Dictionary] = []
 var _garumis_por_id: Dictionary = {}
+var _habilidades_dominios_game: Array[Dictionary] = []
 
 
 func configurar_dependencias(supabase_client: GarliaSupabaseClient) -> void:
@@ -516,9 +517,28 @@ func _construir_indices() -> void:
 	_lugares_game.clear()
 	_garumis_game.clear()
 	_garumis_por_id.clear()
+	_habilidades_dominios_game.clear()
 
 	# Garumis usan un catálogo raíz independiente de las criaturas de hábitat.
 	# Esto conserva su categoría propia sin mezclarlos en _criaturas_por_id.
+	var habilidades_variant: Variant = mundo.get("habilidades_dominios_game", [])
+	if habilidades_variant is Array:
+		for habilidad_variant in habilidades_variant as Array:
+			if not habilidad_variant is Dictionary:
+				continue
+			var habilidad := (habilidad_variant as Dictionary).duplicate(true)
+			var habilidad_id := str(habilidad.get("id", "")).strip_edges()
+			var dominio_id := str(habilidad.get("dominio_id", "")).strip_edges()
+			if habilidad_id.is_empty() or dominio_id.is_empty():
+				continue
+			var duplicada := false
+			for existente in _habilidades_dominios_game:
+				if str(existente.get("id", "")) == habilidad_id:
+					duplicada = true
+					break
+			if not duplicada:
+				_habilidades_dominios_game.append(habilidad)
+
 	var garumis_variant: Variant = mundo.get("garumis_game", [])
 	if garumis_variant is Array:
 		for garumi_variant in garumis_variant as Array:
@@ -993,6 +1013,14 @@ func obtener_reinos_game_de_bioma(
 
 		resultado.append(reino.duplicate(true))
 
+	return resultado
+
+
+## Catálogo opcional: vacío hasta que la fuente de datos incluya registros aprobados.
+func obtener_habilidades_dominios_game() -> Array[Dictionary]:
+	var resultado: Array[Dictionary] = []
+	for habilidad in _habilidades_dominios_game:
+		resultado.append(habilidad.duplicate(true))
 	return resultado
 
 
