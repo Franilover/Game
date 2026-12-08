@@ -87,6 +87,7 @@ func _run() -> void:
 		elif hud._hand_item_hover_label.get_global_rect().end.x >= hud._hand_selector_buttons[0].get_global_rect().position.x:
 			errors.append("El detalle hover de E no apareció a la izquierda del espacio.")
 		hud._ocultar_detalle_item_mano()
+		hud._abrir_selector_mano("izquierda")
 		hud._al_pulsar_selector_mano(2)
 		if hud.esta_selector_mano_abierto() or hud._hand_selector_activo != "":
 			errors.append("La selección por botón no cerró y limpió el selector.")
