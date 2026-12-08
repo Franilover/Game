@@ -4,6 +4,7 @@ const EVIDENCE_SCRIPT = preload("res://scripts/gameplay/progression/player_progr
 const SKILL_TREE_EVALUATOR = preload("res://scripts/gameplay/progression/domain_skill_tree_evaluator.gd")
 const SKILL_TREE_STATE = preload("res://scripts/gameplay/progression/domain_skill_tree_state.gd")
 const SKILL_TREE_EFFECTS = preload("res://scripts/gameplay/progression/domain_skill_tree_effect_service.gd")
+const CRAFTING_SCRIPT = preload("res://scripts/ui/crafting/crafting.gd")
 const SKILL_TREE_EFFECTS = preload("res://scripts/gameplay/progression/domain_skill_tree_effect_service.gd")
 
 
@@ -277,6 +278,15 @@ func _ready() -> void:
 		errores.append("No se pudo registrar el desbloqueo de una receta.")
 	if not SKILL_TREE_EFFECTS.receta_disponible(receta_bloqueada, flags_efectos):
 		errores.append("La receta no quedó disponible después del efecto.")
+	var flags_game_state_originales: Dictionary = GameState.world_state.flags.duplicate(true)
+	GameState.world_state.flags = flags_efectos.duplicate(true)
+	var crafting_ui := CRAFTING_SCRIPT.new()
+	if bool(crafting_ui.call("_receta_habilitada_por_habilidad", receta_bloqueada)) != true:
+		errores.append("CraftingUI no reflejó el desbloqueo de la receta.")
+	if not bool(crafting_ui.call("_receta_habilitada_por_habilidad", receta_normal)):
+		errores.append("CraftingUI bloqueó una receta sin requisito de habilidad.")
+	crafting_ui.free()
+	GameState.world_state.flags = flags_game_state_originales
 	var efecto_repetido: Dictionary = SKILL_TREE_EFFECTS.aplicar(flags_efectos, nodo_desbloqueo)
 	if not bool(efecto_repetido.get("ok", false)) or bool(efecto_repetido.get("cambiado", true)):
 		errores.append("El desbloqueo repetido de receta no fue idempotente.")
