@@ -1,0 +1,319 @@
+extends Control
+class_name DomainSkillTreePanel
+
+const PIXEL_UI_THEME = preload("res://scripts/ui/pixel_ui_theme.gd")
+
+var _catalogo: Array[Dictionary] = []
+var _estados: Array[Dictionary] = []
+var _dominio_actual := ""
+var _nodo_actual := ""
+var _botones_dominios: HBoxContainer
+var _lista_nodos: VBoxContainer
+var _titulo: Label
+var _descripcion: Label
+var _estado: Label
+var _requisitos: RichTextLabel
+var _efecto: Label
+var _fuente: Label
+var _aprender: Button
+var _mensaje: Label
+
+
+func _ready() -> void:
+	_construir_interfaz()
+	actualizar()
+
+
+func _construir_interfaz() -> void:
+	for hijo in get_children():
+		hijo.queue_free()
+	var raiz := VBoxContainer.new()
+	raiz.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	raiz.add_theme_constant_override("separation", 6)
+	add_child(raiz)
+
+	var encabezado := Label.new()
+	encabezado.text = "PROGRESIÓN POR DOMINIOS"
+	encabezado.add_theme_font_size_override("font_size", 14)
+	encabezado.add_theme_color_override("font_color", Color(0.9, 0.79, 0.58, 1))
+	raiz.add_child(encabezado)
+
+	_botones_dominios = HBoxContainer.new()
+	_botones_dominios.add_theme_constant_override("separation", 4)
+	_botones_dominios.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	raiz.add_child(_botones_dominios)
+
+	_mensaje = Label.new()
+	_mensaje.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_mensaje.add_theme_font_size_override("font_size", 11)
+	_mensaje.add_theme_color_override("font_color", Color(0.75, 0.67, 0.54, 1))
+	_mensaje.text = ""
+	_mensaje.visible = false
+	raiz.add_child(_mensaje)
+
+	var contenido := HBoxContainer.new()
+	contenido.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	contenido.add_theme_constant_override("separation", 8)
+	raiz.add_child(contenido)
+
+	var scroll := ScrollContainer.new()
+	scroll.custom_minimum_size = Vector2(205, 0)
+	scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	contenido.add_child(scroll)
+
+	_lista_nodos = VBoxContainer.new()
+	_lista_nodos.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_lista_nodos.add_theme_constant_override("separation", 3)
+	scroll.add_child(_lista_nodos)
+
+	var detalle := VBoxContainer.new()
+	detalle.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	detalle.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	detalle.add_theme_constant_override("separation", 5)
+	contenido.add_child(detalle)
+
+	_titulo = Label.new()
+	_titulo.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_titulo.add_theme_font_size_override("font_size", 13)
+	_titulo.add_theme_color_override("font_color", Color(0.95, 0.88, 0.7, 1))
+	detalle.add_child(_titulo)
+
+	_estado = Label.new()
+	_estado.add_theme_font_size_override("font_size", 10)
+	_estado.add_theme_color_override("font_color", Color(0.78, 0.68, 0.52, 1))
+	detalle.add_child(_estado)
+
+	_descripcion = Label.new()
+	_descripcion.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_descripcion.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_descripcion.add_theme_font_size_override("font_size", 11)
+	_descripcion.add_theme_color_override("font_color", Color(0.88, 0.82, 0.7, 1))
+	detalle.add_child(_descripcion)
+
+	_requisitos = RichTextLabel.new()
+	_requisitos.bbcode_enabled = false
+	_requisitos.fit_content = true
+	_requisitos.scroll_active = false
+	_requisitos.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_requisitos.add_theme_font_size_override("normal_font_size", 10)
+	_requisitos.add_theme_color_override("default_color", Color(0.78, 0.68, 0.52, 1))
+	detalle.add_child(_requisitos)
+
+	_efecto = Label.new()
+	_efecto.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_efecto.add_theme_font_size_override("font_size", 10)
+	_efecto.add_theme_color_override("font_color", Color(0.82, 0.76, 0.64, 1))
+	detalle.add_child(_efecto)
+
+	_fuente = Label.new()
+	_fuente.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_fuente.add_theme_font_size_override("font_size", 10)
+	_fuente.add_theme_color_override("font_color", Color(0.82, 0.76, 0.64, 1))
+	detalle.add_child(_fuente)
+
+	_aprender = Button.new()
+	_aprender.text = "APRENDER"
+	_aprender.custom_minimum_size = Vector2(0, 28)
+	_aprender.pressed.connect(_al_aprender)
+	detalle.add_child(_aprender)
+	PIXEL_UI_THEME.apply(self, false)
+
+
+func actualizar() -> void:
+	var catalogo_variant: Variant = GameState.obtener_catalogo_habilidades_dominios()
+	var catalogo: Array = catalogo_variant as Array if catalogo_variant is Array else []
+	configurar_catalogo(catalogo)
+
+
+func configurar_catalogo(nodos: Array) -> void:
+	_catalogo.clear()
+	for variante in nodos:
+		if variante is Dictionary:
+			_catalogo.append((variante as Dictionary).duplicate(true))
+	_estados = GameState.evaluar_arbol_habilidades(_catalogo)
+	_reconstruir_dominios()
+	_reconstruir_nodos()
+	if _catalogo.is_empty():
+		_mensaje.text = "Todavía no hay habilidades publicadas en el catálogo del mundo."
+		_mensaje.visible = true
+		_mostrar_detalle_vacio("Catálogo sin contenido", "Las ramas aparecerán cuando se publiquen definiciones aprobadas.")
+	else:
+		_mensaje.visible = false
+		if _nodo_actual.is_empty() or _buscar_nodo(_nodo_actual).is_empty():
+			var primero := _primer_nodo_visible()
+			_nodo_actual = str(primero.get("id", ""))
+		_mostrar_nodo(_nodo_actual)
+
+
+func _reconstruir_dominios() -> void:
+	for hijo in _botones_dominios.get_children():
+		hijo.queue_free()
+	var dominios: Array[String] = []
+	for nodo in _catalogo:
+		var dominio := str(nodo.get("dominio_id", "")).strip_edges()
+		if dominio.is_empty() or not bool(nodo.get("visible", false)):
+			continue
+		if not dominios.has(dominio):
+			dominios.append(dominio)
+	dominios.sort()
+	if dominios.is_empty():
+		_dominio_actual = ""
+		return
+	if not dominios.has(_dominio_actual):
+		_dominio_actual = dominios[0]
+	for dominio in dominios:
+		var boton := Button.new()
+		boton.text = _nombre_dominio(dominio)
+		boton.toggle_mode = true
+		boton.button_pressed = dominio == _dominio_actual
+		boton.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		boton.custom_minimum_size = Vector2(0, 24)
+		boton.add_theme_font_size_override("font_size", 9)
+		boton.pressed.connect(_al_seleccionar_dominio.bind(dominio))
+		_botones_dominios.add_child(boton)
+
+
+func _reconstruir_nodos() -> void:
+	for hijo in _lista_nodos.get_children():
+		hijo.queue_free()
+	var visibles: Array[Dictionary] = []
+	for nodo in _catalogo:
+		if str(nodo.get("dominio_id", "")) != _dominio_actual or not bool(nodo.get("visible", false)):
+			continue
+		visibles.append(nodo)
+	visibles.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+		return int(a.get("orden_visual", 0)) < int(b.get("orden_visual", 0))
+	)
+	for nodo in visibles:
+		var id := str(nodo.get("id", ""))
+		var estado := _estado_nodo(id)
+		var boton := Button.new()
+		boton.text = _nombre_nodo(nodo) + "  ·  " + _etiqueta_estado(str(estado.get("estado", "desconocido")))
+		boton.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		boton.custom_minimum_size = Vector2(0, 28)
+		boton.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		boton.add_theme_font_size_override("font_size", 9)
+		boton.pressed.connect(_al_seleccionar_nodo.bind(id))
+		_lista_nodos.add_child(boton)
+
+
+func _al_seleccionar_dominio(dominio: String) -> void:
+	_dominio_actual = dominio
+	_nodo_actual = ""
+	_reconstruir_dominios()
+	_reconstruir_nodos()
+	var primero := _primer_nodo_visible()
+	_nodo_actual = str(primero.get("id", ""))
+	_mostrar_nodo(_nodo_actual)
+
+
+func _al_seleccionar_nodo(nodo_id: String) -> void:
+	_nodo_actual = nodo_id
+	_mostrar_nodo(nodo_id)
+
+
+func _mostrar_nodo(nodo_id: String) -> void:
+	var nodo := _buscar_nodo(nodo_id)
+	if nodo.is_empty():
+		_mostrar_detalle_vacio("Selecciona una habilidad", "Elige un nodo de la rama para consultar sus requisitos.")
+		return
+	var estado := _estado_nodo(nodo_id)
+	var estado_texto := str(estado.get("estado", "desconocido"))
+	_titulo.text = _nombre_nodo(nodo)
+	_estado.text = _etiqueta_estado(estado_texto)
+	_descripcion.text = str(nodo.get("descripcion", nodo.get("resumen", "Sin descripción publicada.")))
+	var faltantes_variant: Variant = estado.get("faltantes", [])
+	var faltantes: Array = faltantes_variant as Array if faltantes_variant is Array else []
+	if faltantes.is_empty():
+		_requisitos.text = "Requisitos cumplidos."
+	else:
+		_requisitos.text = "Requisitos pendientes:\n" + "\n".join(faltantes.map(func(valor: Variant) -> String:
+			return "• " + str(valor)
+		))
+	var efecto_descripcion := str(nodo.get("efecto_descripcion", "")).strip_edges()
+	if efecto_descripcion.is_empty():
+		var tipo_efecto := str(nodo.get("efecto_tipo", "")).strip_edges()
+		var referencia := str(nodo.get("efecto_referencia", "")).strip_edges()
+		efecto_descripcion = "Efecto: %s / %s" % [tipo_efecto, referencia] if not tipo_efecto.is_empty() else "Efecto aún no descrito."
+	_efecto.text = efecto_descripcion
+	var fuente_variant: Variant = nodo.get("fuente_aprendizaje", {})
+	var fuente: Dictionary = fuente_variant as Dictionary if fuente_variant is Dictionary else {}
+	_fuente.text = "Fuente requerida: %s" % str(fuente.get("nombre", fuente.get("referencia", "por definir"))) if not fuente.is_empty() else "Aprendizaje autónomo."
+	_aprender.visible = estado_texto == "disponible"
+	_aprender.disabled = estado_texto != "disponible" or not fuente.is_empty()
+	if not fuente.is_empty() and estado_texto == "disponible":
+		_aprender.visible = true
+		_aprender.disabled = true
+		_aprender.text = "APRENDER EN LA FUENTE"
+	else:
+		_aprender.text = "APRENDER"
+
+
+func _mostrar_detalle_vacio(titulo: String, descripcion: String) -> void:
+	_titulo.text = titulo
+	_estado.text = ""
+	_descripcion.text = descripcion
+	_requisitos.text = ""
+	_efecto.text = ""
+	_fuente.text = ""
+	_aprender.visible = false
+
+
+func _al_aprender() -> void:
+	if _nodo_actual.is_empty():
+		return
+	var resultado: Dictionary = GameState.aprender_habilidad([], _nodo_actual)
+	if not bool(resultado.get("ok", false)):
+		_estado.text = "No se pudo aprender: " + str(resultado.get("motivo", "requisitos pendientes"))
+		return
+	actualizar()
+	_mostrar_nodo(_nodo_actual)
+
+
+func _primer_nodo_visible() -> Dictionary:
+	for nodo in _catalogo:
+		if str(nodo.get("dominio_id", "")) == _dominio_actual and bool(nodo.get("visible", false)):
+			return nodo
+	return {}
+
+
+func _buscar_nodo(nodo_id: String) -> Dictionary:
+	for nodo in _catalogo:
+		if str(nodo.get("id", "")) == nodo_id:
+			return nodo
+	return {}
+
+
+func _estado_nodo(nodo_id: String) -> Dictionary:
+	for estado in _estados:
+		if str(estado.get("id", "")) == nodo_id:
+			return estado
+	return {}
+
+
+func _nombre_nodo(nodo: Dictionary) -> String:
+	return str(nodo.get("nombre", nodo.get("titulo", nodo.get("id", "Habilidad"))))
+
+
+func _nombre_dominio(dominio: String) -> String:
+	var clave := "dominio_nombre"
+	for nodo in _catalogo:
+		if str(nodo.get("dominio_id", "")) == dominio:
+			var nombre := str(nodo.get(clave, "")).strip_edges()
+			if not nombre.is_empty():
+				return nombre
+	return dominio.replace("_", " ").capitalize()
+
+
+func _etiqueta_estado(estado: String) -> String:
+	match estado:
+		"aprendido":
+			return "APRENDIDO"
+		"disponible":
+			return "DISPONIBLE"
+		"bloqueado":
+			return "BLOQUEADO"
+		_:
+			return "OCULTO"
