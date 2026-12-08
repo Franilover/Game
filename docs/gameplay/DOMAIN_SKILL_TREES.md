@@ -113,15 +113,15 @@ Se implementó `PlayerProgressionEvidenceService` como proyección de solo lectu
 | Exploración | IDs únicos de biomas, ecosistemas y hábitats; tiles explorados | Fuente validada |
 | Investigación | Criaturas avistadas y marcas de estudio confirmadas; diario de campo | Fuente validada |
 | Expediciones | Hitos únicos y estado del ciclo actual de ZoneManager | Fuente parcial; aún no existe historial completo de ciclos |
-| Oficios | No se encontró todavía un evento unificado de práctica exitosa del jugador | Sin fuente validada |
-| Combate | Hay señales de contacto/ataque, pero falta cerrar qué evento representa dominio confirmado y no solo daño o intento | Sin fuente validada |
+| Oficios | Fabricación confirmada en CraftingUI y procesamiento de recetas en Herbolario | Fuente validada; conserva fabricaciones, recetas/productos únicos y categorías |
+| Combate | Daño efectivo confirmado por CombatDamage, filtrado al jugador activo | Fuente validada; registra impactos, daño total y armas usadas |
 | Relaciones/comercio | Hay hechos sociales y transacciones, pero falta separar aprendizaje del jugador de cambios de NPC/transferencias | Sin fuente validada |
 
 Reglas de esta capa:
 - No crea XP, niveles, puntos, nodos ni desbloqueos.
-- No persiste un segundo registro: deriva la información desde `DiscoveryState` y el estado de expedición existente.
+- Exploración/investigación se derivan de `DiscoveryState` y expediciones de `ZoneManager`; oficios/combate mantienen agregados mínimos bajo `progresion_evidencias_v1`.
 - Ordena e identifica evidencias de forma estable; deduplica hitos repetidos.
-- Los dominios sin fuente validada se devuelven explícitamente como `sin_fuente_validada`, nunca como progreso cero disfrazado de sistema terminado.
+- Los dominios sin fuente validada se devuelven explícitamente como `sin_fuente_validada`; oficios y combate ya tienen fuentes instrumentadas.
 - No cambia Supabase ni el catálogo canónico.
 
 Contrato de regresión: `tests/progression/test_player_progression_evidence.tscn`.
