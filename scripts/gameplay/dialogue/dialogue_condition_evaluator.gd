@@ -39,7 +39,11 @@ func evaluar_condicion(condicion: Dictionary) -> bool:
 	var campo := str(condicion.get("campo", "")).strip_edges()
 	var operador := str(condicion.get("operador", "==")).strip_edges()
 	var valor_texto := str(condicion.get("valor", "")).strip_edges()
-	var relacion: Dictionary = _relationship_system.obtener_relacion(_personaje_id) if _relationship_system != null and not _personaje_id.is_empty() else {}
+	var relacion: Dictionary = {}
+	if _relationship_system != null and not _personaje_id.is_empty() and _relationship_system.has_method("obtener_relacion"):
+		var relacion_variant: Variant = _relationship_system.call("obtener_relacion", _personaje_id)
+		if relacion_variant is Dictionary:
+			relacion = (relacion_variant as Dictionary).duplicate(true)
 	match tipo:
 		"social":
 			if not relacion.has(campo) or not ["amistad", "confianza", "respeto", "afecto"].has(campo) or valor_texto.is_empty():
@@ -369,9 +373,10 @@ func obtener_especificidad(variante: Dictionary) -> int:
 
 
 func _obtener_relacion_actual() -> Dictionary:
-	if _relationship_system == null or _personaje_id.is_empty():
+	if _relationship_system == null or _personaje_id.is_empty() or not _relationship_system.has_method("obtener_relacion"):
 		return {}
-	return _relationship_system.obtener_relacion(_personaje_id)
+	var relacion_variant: Variant = _relationship_system.call("obtener_relacion", _personaje_id)
+	return (relacion_variant as Dictionary).duplicate(true) if relacion_variant is Dictionary else {}
 
 
 func _comparar(actual: float, operador: String, esperado: float) -> bool:
