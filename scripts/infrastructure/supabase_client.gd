@@ -131,7 +131,7 @@ func cargar_perfiles_economicos() -> void:
 		return
 	_request_perfiles_economicos_id = get_rest(
 		"personaje_game_perfiles_economicos",
-		"select=personaje_game_id,oficio_clave,situacion_laboral,modalidad_ingreso,salario_diario,pagador_tipo,pagador_clave,presupuesto_pan_diario,reserva_pan_objetivo,preferencias_consumo,observaciones&activo=eq.true"
+		"select=personaje_game_id,oficio_clave,situacion_laboral,modalidad_ingreso,salario_diario,bono_diario,patrimonio_familiar,pagador_tipo,pagador_clave,presupuesto_pan_diario,reserva_pan_objetivo,preferencias_consumo,observaciones&activo=eq.true"
 	)
 	if _request_perfiles_economicos_id < 0:
 		_request_perfiles_economicos_id = -1
