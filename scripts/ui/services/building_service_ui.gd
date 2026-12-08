@@ -1375,6 +1375,7 @@ func _construir_centro_expediciones() -> void:
 	_agregar_boton_detalle(columna_expediciones, "Mundo abierto", _emitir_solicitud_destino_viaje.bind("mundo_abierto"))
 	_agregar_boton_detalle(columna_expediciones, "Saltus", _emitir_solicitud_expedicion_saltus)
 	_agregar_boton_detalle(columna_expediciones, "Desconocido (3D)", _emitir_solicitud_exploracion_3d)
+	_construir_misiones_expedicion(columna_expediciones)
 
 	var columna_biomas := VBoxContainer.new()
 	columna_biomas.name = "BiomeDestinations"
@@ -1410,6 +1411,70 @@ func _construir_centro_expediciones() -> void:
 	else:
 		estado_resumen.text = "Todavía no hay expediciones registradas."
 	panel_resumen.add_child(estado_resumen)
+
+
+## Vincula una misión activa con la próxima salida al Bosque.
+## Solo ofrece misiones con objetivos de descubrimiento o estudio aún pendientes.
+func _construir_misiones_expedicion(contenedor: VBoxContainer) -> void:
+	_agregar_titulo_detalle(contenedor, "Preparar según una misión")
+	var mission_manager := get_tree().root.get_node_or_null("MissionManager")
+	if mission_manager == null or not mission_manager.has_method("obtener_misiones_activas"):
+		_agregar_texto_detalle(contenedor, "No hay misiones de exploración disponibles.")
+		return
+
+	var tipos_exploracion := [
+		"descubrir_bioma",
+		"descubrir_ecosistema",
+		"descubrir_habitat",
+		"avistar_criatura",
+		"estudiar_criatura"
+	]
+	var disponibles := 0
+	for mision_variant in mission_manager.call("obtener_misiones_activas"):
+		if not mision_variant is Dictionary:
+			continue
+		var mision := mision_variant as Dictionary
+		var mision_id := str(mision.get("id", "")).strip_edges()
+		if mision_id.is_empty():
+			continue
+		var objetivos_variant: Variant = mision.get("objetivos", [])
+		if not objetivos_variant is Array:
+			continue
+		var objetivos_pendientes: Array[String] = []
+		for objetivo_variant in objetivos_variant as Array:
+			if not objetivo_variant is Dictionary:
+				continue
+			var objetivo := objetivo_variant as Dictionary
+			var tipo := str(objetivo.get("tipo", "")).strip_edges().to_lower()
+			if tipo not in tipos_exploracion or bool(objetivo.get("completado", false)):
+				continue
+			var progreso := int(objetivo.get("progreso", 0))
+			var requerido := maxi(1, int(objetivo.get("cantidad_requerida", 1)))
+			objetivos_pendientes.append("%s (%d/%d)" % [
+				str(objetivo.get("descripcion", tipo)),
+				progreso,
+				requerido
+			])
+		if objetivos_pendientes.is_empty():
+			continue
+		disponibles += 1
+		_agregar_texto_detalle(contenedor, str(mision.get("nombre", "Misión")) + "\n" + "\n".join(objetivos_pendientes))
+		_agregar_boton_detalle(
+			contenedor,
+			"Preparar salida con esta misión",
+			_preparar_expedicion_mision.bind(mision_id)
+		)
+	if disponibles == 0:
+		_agregar_texto_detalle(contenedor, "Acepta una misión con objetivos de descubrimiento, avistamiento o estudio para planificarla aquí.")
+
+
+func _preparar_expedicion_mision(mision_id: String) -> void:
+	var zone_manager := get_tree().get_first_node_in_group("zone_manager")
+	if not is_instance_valid(zone_manager) or not zone_manager.has_method("preparar_objetivo_expedicion"):
+		return
+	if not bool(zone_manager.call("preparar_objetivo_expedicion", "mision:" + mision_id)):
+		return
+	_emitir_solicitud_destino_viaje("bioma_bosque")
 
 
 func _emitir_solicitud_destino_viaje(destino_id: String) -> void:
