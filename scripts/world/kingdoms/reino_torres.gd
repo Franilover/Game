@@ -2213,14 +2213,14 @@ func _construir_habitacion(entrada: Dictionary) -> void:
 			_agregar_sprite_mueble(cuarto, "MesaAnalisis", MUEBLE_MESA_DOCUMENTOS, Vector2(0, -42), Vector2(1.45, 1.15), 1)
 			_agregar_sprite_mueble(cuarto, "AsientoAnalisis", MUEBLE_SILLA_DERECHA, Vector2(-55, 18), Vector2.ONE, 1)
 		"comercio":
-			_agregar_sprite_mueble(cuarto, "EstanteComercioOeste", MUEBLE_ARMARIO, Vector2(-220, -125), Vector2(0.85, 0.85), 1)
-			_agregar_sprite_mueble(cuarto, "EstanteComercioEste", MUEBLE_ARMARIO, Vector2(220, -125), Vector2(0.85, 0.85), 1)
-			var vendedores := ["Bruna", "Elian", "Darven", "Saira", "Narel", "Nima", "Mara", "Ivo"]
-			for i in range(vendedores.size()):
-				var columna := i % 4
-				var fila := int(i / 4)
-				var posicion_puesto := Vector2(-225.0 + columna * 150.0, -48.0 + fila * 142.0)
-				_agregar_puesto_comercio(cuarto, str(vendedores[i]), posicion_puesto)
+			# Casa de Comercio: almacén y sala de venta de Saira. El pasillo
+			# central queda despejado desde la entrada hasta el mostrador.
+			_agregar_sprite_mueble(cuarto, "EstanteriaMercanciaOeste", MUEBLE_ARMARIO, Vector2(-238, -112), Vector2(1.05, 1.0), 1)
+			_agregar_sprite_mueble(cuarto, "EstanteriaMercanciaEste", MUEBLE_ARMARIO, Vector2(238, -112), Vector2(1.05, 1.0), 1)
+			_agregar_sprite_mueble(cuarto, "MesaRecepcionImportaciones", MUEBLE_MESA_DOCUMENTOS, Vector2(-190, 58), Vector2(1.2, 1.0), 1)
+			_agregar_sprite_mueble(cuarto, "MostradorSaira", MERCADO_PUESTO, Vector2(0, -32), Vector2(1.0, 1.0), 2)
+			_agregar_sprite_mueble(cuarto, "MesaClasificacionMercancia", MUEBLE_MESA, Vector2(190, 58), Vector2(1.15, 1.0), 1)
+			_agregar_puesto_comercio(cuarto, "Saira", Vector2(0, 34))
 		"registro", "almacen":
 			_agregar_sprite_mueble(cuarto, "Mostrador", MUEBLE_MESA, Vector2(0, -95), Vector2(1.9, 1), 1)
 			_agregar_sprite_mueble(cuarto, "EstanteComercioOeste", MUEBLE_ARMARIO, Vector2(-190, -95), Vector2(0.9, 0.9), 1)
