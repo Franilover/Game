@@ -51,6 +51,27 @@ func _run() -> void:
 	if WorldItemsScript.receta_compatible_con_existencias(receta_valida, {}):
 		errores.append("Aceptó una receta sin catálogo disponible.")
 
+	var receta_asignada := receta_valida.duplicate(true)
+	receta_asignada["propiedades"] = {"edificio_id": "panaderia", "actividad_clave": "hornear"}
+	var receta_sin_asignar := receta_valida.duplicate(true)
+	receta_sin_asignar["propiedades"] = {"actividad_clave": "hornear"}
+	var recetas_produccion: Array = [receta_asignada, receta_sin_asignar]
+	var ingredientes_panaderia := WorldItemsScript.obtener_ids_ingredientes_para_edificio(
+		recetas_produccion, "panaderia", catalogo
+	)
+	if ingredientes_panaderia.size() != 2 or not ingredientes_panaderia.has("harina") or not ingredientes_panaderia.has("leña"):
+		errores.append("La panadería no reconoce exactamente los ingredientes de sus recetas asignadas.")
+	var ingredientes_forja := WorldItemsScript.obtener_ids_ingredientes_para_edificio(
+		recetas_produccion, "forja", catalogo
+	)
+	if not ingredientes_forja.is_empty():
+		errores.append("La forja aceptó materiales de recetas asignadas a otro edificio.")
+	var receta_no_asignada := WorldItemsScript.obtener_ids_ingredientes_para_edificio(
+		[receta_sin_asignar], "panaderia", catalogo
+	)
+	if not receta_no_asignada.is_empty():
+		errores.append("El abastecimiento infirió materiales sin metadata de edificio.")
+
 	if not errores.is_empty():
 		for error in errores:
 			push_error("WorldItemsRecipeStock: FAIL: " + error)
