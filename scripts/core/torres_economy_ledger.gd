@@ -61,6 +61,53 @@ static func registrar_evento(
 	return {"ok": true, "duplicado": false, "region": region_key, "dia": dia_key, "item_id": item_key}
 
 
+## Agrupa el consumo diario de hogares sin crear transacciones ficticias por habitante.
+## La cantidad total se calcula a partir de hogares y unidades por hogar; el evento
+## agregado es idempotente y conserva el desglose para auditoría.
+static func registrar_consumo_hogares_agrupado(
+	flags: Dictionary,
+	region: String,
+	dia: String,
+	item_id: String,
+	hogares: int,
+	cantidad_por_hogar: int,
+	evento_id: String
+) -> Dictionary:
+	if hogares <= 0 or cantidad_por_hogar <= 0:
+		return {"ok": false, "error": "grupo_invalido"}
+	if hogares > 1000000 or cantidad_por_hogar > 1000000 or hogares > 1000000000 / cantidad_por_hogar:
+		return {"ok": false, "error": "cantidad_invalida"}
+	var cantidad_total := hogares * cantidad_por_hogar
+	var resultado := registrar_evento(
+		flags, region, dia, item_id, "consumo", cantidad_total, evento_id
+	)
+	if not bool(resultado.get("ok", false)) or bool(resultado.get("duplicado", false)):
+		return resultado
+	var ledger_variant: Variant = flags.get(FLAG_KEY, {})
+	if not ledger_variant is Dictionary:
+		return {"ok": false, "error": "ledger_no_disponible"}
+	var ledger: Dictionary = (ledger_variant as Dictionary).duplicate(true)
+	var regiones: Dictionary = (ledger.get("regiones", {}) as Dictionary).duplicate(true)
+	var region_data: Dictionary = (regiones.get(region.strip_edges().to_lower(), {}) as Dictionary).duplicate(true)
+	var dias: Dictionary = (region_data.get("dias", {}) as Dictionary).duplicate(true)
+	var dia_data: Dictionary = (dias.get(dia.strip_edges(), {}) as Dictionary).duplicate(true)
+	var grupos_variant: Variant = dia_data.get("consumo_hogares_agrupado", {})
+	var grupos: Dictionary = grupos_variant.duplicate(true) if grupos_variant is Dictionary else {}
+	grupos[evento_id.strip_edges()] = {
+		"item_id": item_id.strip_edges(),
+		"hogares": hogares,
+		"cantidad_por_hogar": cantidad_por_hogar,
+		"cantidad_total": cantidad_total
+	}
+	dia_data["consumo_hogares_agrupado"] = grupos
+	dias[dia.strip_edges()] = dia_data
+	region_data["dias"] = dias
+	regiones[region.strip_edges().to_lower()] = region_data
+	ledger["regiones"] = regiones
+	flags[FLAG_KEY] = ledger
+	return resultado
+
+
 ## Registra una receta ya ejecutada: sus insumos salen del flujo regional y su
 ## resultado entra como producción. La identidad del evento evita dobles conteos.
 static func registrar_produccion_receta(
@@ -83,7 +130,9 @@ static func registrar_produccion_receta(
 	if producto_id.is_empty() or producto_cantidad <= 0:
 		return {"ok": false, "error": "resultado_invalido"}
 
-	var insumos: Array[Dictionary] = []
+	# Consolidar insumos repetidos antes de crear IDs de subevento. Dos líneas
+	# de la misma materia prima deben sumar cantidades, no deduplicarse entre sí.
+	var cantidades_insumos: Dictionary = {}
 	for ingrediente_variant in ingredientes_variant:
 		if not ingrediente_variant is Dictionary:
 			return {"ok": false, "error": "ingrediente_invalido"}
@@ -92,7 +141,14 @@ static func registrar_produccion_receta(
 		var cantidad := int(ingrediente.get("cantidad", 0))
 		if item_id.is_empty() or cantidad <= 0:
 			return {"ok": false, "error": "ingrediente_invalido"}
-		insumos.append({"item_id": item_id, "cantidad": cantidad})
+		var acumulado := int(cantidades_insumos.get(item_id, 0)) + cantidad
+		if acumulado > 1000000000:
+			return {"ok": false, "error": "ingrediente_invalido"}
+		cantidades_insumos[item_id] = acumulado
+	var insumos: Array[Dictionary] = []
+	for item_id_variant in cantidades_insumos:
+		var item_id := str(item_id_variant)
+		insumos.append({"item_id": item_id, "cantidad": int(cantidades_insumos[item_id])})
 
 	var registrados: Array[Dictionary] = []
 	for insumo in insumos:
