@@ -388,6 +388,17 @@ static func actividad_interior_terminada(minuto_inicio: int, minuto_actual: int,
 		return false
 	return posmod(minuto_actual - minuto_inicio, 1440) >= maxi(duracion, 1)
 
+## El trabajo ya reservado sigue avanzando aunque el jugador no tenga abierto
+## el interior. Sólo cuenta si el NPC permanece dentro, ocupa el puesto y
+## terminó su bloque programado.
+static func debe_completar_produccion_con_interior_cerrado(
+	interior_activo: bool,
+	npc_en_su_edificio: bool,
+	puesto_en_uso: bool,
+	actividad_terminada: bool
+) -> bool:
+	return not interior_activo and npc_en_su_edificio and puesto_en_uso and actividad_terminada
+
 
 static func reserva_puesto_interior_vigente(npc: Creature) -> bool:
 	if not is_instance_valid(npc) or npc.is_queued_for_deletion() or not npc.is_alive:
@@ -2306,8 +2317,28 @@ func _actualizar_rutina_interior(npc: Creature, edificio_id: String, minutos: in
 	var padre_npc := npc.get_parent()
 	var esta_en_cuarto := is_instance_valid(padre_npc) and str(padre_npc.name) == "Habitacion_" + edificio_id
 	if not interior_activo or interior_actual != edificio_id or not esta_en_cuarto:
+		var paseo_activo_cerrado := npc.get_meta("rutina_paseo_interior_activo", false) == true
+		var puesto_activo_cerrado := npc.get_meta("rutina_puesto_interior_en_uso", false) == true
+		if paseo_activo_cerrado and puesto_activo_cerrado and esta_en_cuarto:
+			var actividad_cerrada := resolver_actividad_paseo_interior(
+				str(npc.get_meta("rutina_paseo_interior_actividad", "")),
+				actividad
+			)
+			var inicio_cerrado := int(npc.get_meta("rutina_puesto_interior_inicio_minuto", minutos))
+			var duracion_cerrada := int(npc.get_meta("rutina_puesto_interior_duracion_minutos", 15))
+			var terminada_cerrado := actividad_interior_terminada(inicio_cerrado, minutos, duracion_cerrada)
+			if debe_completar_produccion_con_interior_cerrado(
+				interior_activo, esta_en_cuarto, puesto_activo_cerrado, terminada_cerrado
+			):
+				# El NPC ya terminó su bloque real de trabajo. No depende de que
+				# el jugador entre al edificio para confirmar la producción.
+				_registrar_produccion_actividad_interior(npc, edificio_id, actividad_cerrada, minutos)
+				_detener_animacion_actividad_interior(npc)
+				_detener_paseo_interior(npc)
+				npc.set_meta("rutina_paseo_interior_siguiente", posmod(minutos + 1, 1440))
+			return
 		_detener_animacion_actividad_interior(npc)
-		if (npc.get_meta("rutina_paseo_interior_activo", false) == true):
+		if paseo_activo_cerrado:
 			_detener_paseo_interior(npc)
 		return
 	if not is_instance_valid(movimiento):
