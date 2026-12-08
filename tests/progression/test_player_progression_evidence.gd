@@ -45,13 +45,53 @@ func _ready() -> void:
 		errores.append("El resumen de expedición duplicó hitos.")
 	if str(expediciones.get("estado_ciclo", "")) != "pausada":
 		errores.append("El resumen perdió el estado de la expedición.")
-	for dominio in ["oficios", "combate", "relaciones_comercio"]:
-		var datos: Dictionary = resumen.get(dominio, {})
-		if str(datos.get("estado_fuente", "")) != "sin_fuente_validada" or not (datos.get("evidencias", []) as Array).is_empty():
-			errores.append("El dominio %s inventó evidencias que no están validadas." % dominio)
+	var relaciones: Dictionary = resumen.get("relaciones_comercio", {})
+	if str(relaciones.get("estado_fuente", "")) != "sin_fuente_validada" or not (relaciones.get("evidencias", []) as Array).is_empty():
+		errores.append("Relaciones/comercio inventó evidencias no validadas.")
+
+	var flags: Dictionary = {}
+	var fabricacion := EVIDENCE_SCRIPT.registrar_fabricacion(
+		flags,
+		{"id": "receta_pan", "categoria": "panaderia"},
+		{"item_id": "pan", "categoria": {"clave": "alimentos_bebidas"}}
+	)
+	if not bool(fabricacion.get("ok", false)) or int(fabricacion.get("fabricaciones_exitosas", 0)) != 1:
+		errores.append("No registró una fabricación confirmada.")
+	var segunda_fabricacion := EVIDENCE_SCRIPT.registrar_fabricacion(
+		flags,
+		{"id": "receta_pan", "categoria": "panaderia"},
+		{"item_id": "pan", "categoria": {"clave": "alimentos_bebidas"}}
+	)
+	if not bool(segunda_fabricacion.get("ok", false)) or bool(segunda_fabricacion.get("nueva_receta", true)):
+		errores.append("Una receta repetida se contó como receta nueva.")
+	var fabricacion_invalida := EVIDENCE_SCRIPT.registrar_fabricacion(flags, {}, {})
+	if bool(fabricacion_invalida.get("ok", false)):
+		errores.append("Aceptó una fabricación sin identidad de producto.")
+
+	var impacto_invalido := EVIDENCE_SCRIPT.registrar_impacto_combate(flags, {"id": "espada"}, 0)
+	if bool(impacto_invalido.get("ok", false)):
+		errores.append("Registró como progreso un impacto sin daño efectivo.")
+	var impacto := EVIDENCE_SCRIPT.registrar_impacto_combate(flags, {"item_id": "espada_hierro"}, 7)
+	if not bool(impacto.get("ok", false)) or int(impacto.get("danio_efectivo_total", 0)) != 7:
+		errores.append("No registró el daño efectivo confirmado.")
+	var impacto_dos := EVIDENCE_SCRIPT.registrar_impacto_combate(flags, {}, 3)
+	if not bool(impacto_dos.get("ok", false)) or int(impacto_dos.get("impactos_efectivos", 0)) != 2:
+		errores.append("No acumuló el segundo impacto efectivo.")
+
+	var resumen_progresion: Dictionary = EVIDENCE_SCRIPT.construir_resumen({}, {}, flags.get("progresion_evidencias_v1", {}))
+	var oficio_resumen: Dictionary = resumen_progresion.get("oficios", {})
+	var combate_resumen: Dictionary = resumen_progresion.get("combate", {})
+	if int(oficio_resumen.get("fabricaciones_exitosas", 0)) != 2 or int(oficio_resumen.get("recetas_practicadas", 0)) != 1:
+		errores.append("El resumen de oficios no distingue práctica repetida de recetas únicas.")
+	if int(combate_resumen.get("impactos_efectivos", 0)) != 2 or int(combate_resumen.get("danio_efectivo_total", 0)) != 10:
+		errores.append("El resumen de combate no refleja impactos y daño efectivos.")
 	var vacio: Dictionary = EVIDENCE_SCRIPT.construir_resumen({})
 	if str((vacio.get("expediciones", {}) as Dictionary).get("estado_fuente", "")) != "sin_evidencia":
 		errores.append("Una partida sin expediciones fue marcada como si tuviera evidencia.")
+	if str((vacio.get("oficios", {}) as Dictionary).get("estado_fuente", "")) != "validada":
+		errores.append("La fuente de fabricación no quedó identificada como validada.")
+	if str((vacio.get("combate", {}) as Dictionary).get("estado_fuente", "")) != "validada":
+		errores.append("La fuente de daño efectivo no quedó identificada como validada.")
 	var resumen_partida: Dictionary = GameState.obtener_evidencias_progresion()
 	for dominio in ["exploracion", "investigacion", "expediciones", "oficios", "combate", "relaciones_comercio"]:
 		if not resumen_partida.has(dominio):
