@@ -388,7 +388,7 @@ Diseño y auditoría funcional: [EXPLORATION_PROGRESSION.md](../gameplay/EXPLORA
 
 - [~] Separar distribución potencial de especies y avistamiento real; registrar procedencia en el diario de campo.
 - [~] Conectar descubrimientos/estudios con objetivos tipados de MissionManager, sin crear misiones fuera del catálogo.
-- [ ] Generalizar los contratos de hitos y resultados sobre las expediciones ya existentes en ZoneManager.
+- [~] Unificar objetivo, hitos, pausa/reanudación y resumen de la ruta de Bosque sobre ZoneManager; falta preparación validada por inventario y generalizar Saltus.
 - [ ] Unificar pistas, rumores y consecuencias narrativas reutilizando diálogos, capítulos y recuerdos existentes.
 - [ ] Definir el modelo de dominios de práctica y nodos de habilidad; no añadir XP genérica ni duplicar Dones.
 - [ ] Conectar reacciones de NPC y regiones a hechos persistidos y verificables.
