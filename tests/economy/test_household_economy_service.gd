@@ -77,6 +77,15 @@ func _ready() -> void:
 	balance = Ledger.obtener_balance(flags, "Torres", "1:primavera:1", "pan")
 	if int(cuenta.get("inventario", {}).get("pan", -1)) != 1 or int(balance.get("consumo", -1)) != 1:
 		errores.append("Consumir una unidad debe reducir inventario y sumar una unidad regional")
+	var desayuno_siguiente := Households.consumir(
+		flags, "ivo", "pan", 1, "Torres", "1:primavera:2", "ivo:desayuno:2"
+	)
+	cuenta = Households.obtener_cuenta(flags, "ivo")
+	var balance_dos_dias := Ledger.obtener_balance(flags, "Torres", "1:primavera:2", "pan")
+	if not bool(desayuno_siguiente.get("ok", false)) or int(cuenta.get("inventario", {}).get("pan", 0)) != 0:
+		errores.append("El pan reservado debe consumirse en el desayuno del día siguiente")
+	if int(balance_dos_dias.get("consumo", 0)) != 1:
+		errores.append("El desayuno siguiente debe contabilizar su consumo en el día correcto")
 	var consumo_duplicado := Households.consumir(
 		flags, "ivo", "pan", 1, "Torres", "1:primavera:1", "ivo:desayuno:1"
 	)
