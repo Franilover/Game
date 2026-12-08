@@ -405,7 +405,6 @@ func _ajustar_demanda(item_id: String, cambio: int) -> void:
 	por_tienda[item_id] = COMMERCE_SERVICE.ajustar_demanda(int(por_tienda.get(item_id, 0)), cambio)
 	demanda[_clave_tienda()] = por_tienda
 	flags["mercado_demanda"] = demanda
-	_game_state.call_deferred("_ejecutar_guardado_rapido")
 
 
 func _clave_tienda() -> String:
@@ -449,7 +448,6 @@ func _registrar_ingreso_vendedor(cantidad: int) -> void:
 		id_vendedor = _npc.get_nombre_visual().strip_edges().to_lower()
 	ingresos[id_vendedor] = int(ingresos.get(id_vendedor, 0)) + cantidad
 	flags["mercado_ingresos_vendedores"] = ingresos
-	_game_state.call_deferred("_ejecutar_guardado_rapido")
 
 
 func _obtener_ingresos_vendedor() -> int:
