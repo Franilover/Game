@@ -511,8 +511,6 @@ func _cargar_stock_persistente() -> void:
 
 func _guardar_stock_persistente() -> void:
 	var flags := _obtener_flags_partida()
-	if flags.is_empty():
-		return
 	var todos_variant: Variant = flags.get("mercado_stock", {})
 	var todos: Dictionary = todos_variant.duplicate(true) if todos_variant is Dictionary else {}
 	todos[_clave_stock()] = _stock.duplicate(true)
