@@ -3,6 +3,7 @@ extends Node
 const EVIDENCE_SCRIPT = preload("res://scripts/gameplay/progression/player_progression_evidence.gd")
 const SKILL_TREE_EVALUATOR = preload("res://scripts/gameplay/progression/domain_skill_tree_evaluator.gd")
 const SKILL_TREE_STATE = preload("res://scripts/gameplay/progression/domain_skill_tree_state.gd")
+const SKILL_TREE_EFFECTS = preload("res://scripts/gameplay/progression/domain_skill_tree_effect_service.gd")
 
 
 func _ready() -> void:
@@ -220,6 +221,37 @@ func _ready() -> void:
 			estado_oficio_final = str(estado.get("estado", ""))
 	if estado_oficio_final != "aprendido":
 		errores.append("El evaluador no reflejó el aprendizaje persistido.")
+
+	var flags_efectos: Dictionary = {}
+	var receta_bloqueada := {"id": "receta_tecnica", "propiedades": {"requiere_habilidad": true}}
+	var receta_normal := {"id": "receta_comun"}
+	if SKILL_TREE_EFFECTS.receta_disponible(receta_bloqueada, flags_efectos):
+		errores.append("Una receta que requiere habilidad apareció antes de aprenderla.")
+	if not SKILL_TREE_EFFECTS.receta_disponible(receta_normal, flags_efectos):
+		errores.append("Una receta sin requisito nuevo dejó de estar disponible.")
+	var nodo_desbloqueo := {
+		"id": "tecnica_receta",
+		"efecto_tipo": "desbloquear_receta",
+		"efecto_referencia": "receta_tecnica"
+	}
+	if not SKILL_TREE_EFFECTS.puede_aplicar(nodo_desbloqueo):
+		errores.append("El efecto de desbloqueo de receta no fue reconocido.")
+	var efecto_receta: Dictionary = SKILL_TREE_EFFECTS.aplicar(flags_efectos, nodo_desbloqueo)
+	if not bool(efecto_receta.get("ok", false)) or not bool(efecto_receta.get("cambiado", false)):
+		errores.append("No se pudo registrar el desbloqueo de una receta.")
+	if not SKILL_TREE_EFFECTS.receta_disponible(receta_bloqueada, flags_efectos):
+		errores.append("La receta no quedó disponible después del efecto.")
+	var efecto_repetido: Dictionary = SKILL_TREE_EFFECTS.aplicar(flags_efectos, nodo_desbloqueo)
+	if not bool(efecto_repetido.get("ok", false)) or bool(efecto_repetido.get("cambiado", true)):
+		errores.append("El desbloqueo repetido de receta no fue idempotente.")
+	var flags_antes_efecto_invalido := flags_efectos.duplicate(true)
+	var efecto_invalido: Dictionary = SKILL_TREE_EFFECTS.aplicar(flags_efectos, {
+		"id": "efecto_no_soportado",
+		"efecto_tipo": "inventar_capacidad",
+		"efecto_referencia": "cualquier_cosa"
+	})
+	if bool(efecto_invalido.get("ok", false)) or flags_efectos != flags_antes_efecto_invalido:
+		errores.append("Un efecto no implementado modificó el estado de la partida.")
 	if errores.is_empty():
 		print("PlayerProgressionEvidenceContract: PASS")
 	else:
