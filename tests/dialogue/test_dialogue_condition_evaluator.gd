@@ -15,6 +15,23 @@ func _ready() -> void:
 	}
 	evaluador.configurar(null, null, null, "", contexto)
 
+	var descubrimientos_originales := GameState.discovery_state.to_dictionary()
+	GameState.discovery_state.registrar_bioma("bioma_dialogo_prueba")
+	GameState.discovery_state.registrar_avistamiento_criatura("criatura_dialogo_prueba", Vector2i(2, 3), "expedicion:bosque")
+	GameState.discovery_state.registrar_estudio_criatura("criatura_dialogo_prueba", "huella")
+	if not evaluador.evaluar_condicion({"tipo": "descubrimiento", "campo": "bioma", "valor": "bioma_dialogo_prueba"}):
+		errores.append("Una variante narrativa debe poder exigir el descubrimiento de un bioma.")
+	if not evaluador.evaluar_condicion({"tipo": "descubrimiento", "campo": "criaturas", "valor": "criatura_dialogo_prueba"}):
+		errores.append("Una variante narrativa debe poder exigir el avistamiento de una criatura.")
+	if not evaluador.evaluar_condicion({"tipo": "descubrimiento", "campo": "criatura", "valor": "criatura_dialogo_prueba", "operador": "estudiado"}):
+		errores.append("Una variante narrativa debe poder exigir que una criatura haya sido estudiada.")
+	if evaluador.evaluar_condicion({"tipo": "descubrimiento", "campo": "habitat", "valor": "habitat_que_no_existe"}):
+		errores.append("Un hallazgo inexistente no debe habilitar una variante narrativa.")
+	if not evaluador.evaluar_condicion({"tipo": "descubrimiento", "campo": "ecosistema", "valor": "ecosistema_que_no_existe", "operador": "no_descubierto"}):
+		errores.append("Una variante de rumor puede aparecer mientras el ecosistema siga sin descubrirse.")
+	GameState.discovery_state.from_dictionary(descubrimientos_originales)
+	GameState._sincronizar_descubrimientos()
+
 	if not evaluador.evaluar_condicion({"tipo": "estacion", "campo": "Primavera"}):
 		errores.append("La condición de estación debe ignorar diferencias de mayúsculas.")
 	if evaluador.evaluar_condicion({"tipo": "estacion", "campo": "invierno"}):
