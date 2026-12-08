@@ -171,3 +171,86 @@ Los eventos de dominio deben ser pequeños, versionables y comprobables. Las ope
 - Cada fase debe incluir contratos automatizados, compatibilidad de saves y revisión de coste de runtime.
 - CI correcta demuestra compilación/contratos, no sustituye pruebas visuales ni una sesión real de gameplay.
 - La prioridad inmediata es la Fase A; no iniciar contenido masivo hasta que la semántica de descubrimiento sea fiable.
+
+
+## Auditoría de implementación — 2026-12-08
+
+Esta sección registra el estado observado en la rama de trabajo; distingue sistemas existentes de capacidades que todavía no forman un ciclo completo.
+
+### Fase 3 — Historias del mundo y diario
+
+**Ya existe**
+- Conversaciones de NPC, recuerdos sociales y eventos cotidianos con estado propio.
+- Descubrimiento de biomas, ecosistemas, hábitats y terreno persistido.
+- Misiones con origen NPC y requisitos conversacionales.
+
+**Brecha**
+- No hay una capa común de diario que explique qué descubrió el jugador, dónde y mediante qué evidencia.
+- El conocimiento ecológico estaba mezclando distribución potencial de especies con observación real.
+- No hay una red general de pistas/rumores que conecte lugares, personajes y acontecimientos sin convertir todo en una misión obligatoria.
+
+**Implementación iniciada**
+- DiscoveryState registra procedencia espacial y origen de los hallazgos en diario_campo.
+- El terreno registra biomas, ecosistemas y hábitats; una especie requiere avistamiento real.
+- El registro de hallazgos conserva IDs canónicos y no copia ni inventa texto de lore. La presentación narrativa se construirá desde los datos y diálogos existentes.
+
+### Fase 4 — Misiones flexibles
+
+**Ya existe**
+- MissionManagerService admite aceptación, rechazo, origen NPC, objetivos encadenados mediante requiere_objetivo_clave, progreso por eventos, finalización y estado de recompensa reclamada persistible.
+- Los objetivos pueden avanzar mediante conversación, recolección, derrota y otros eventos tipados.
+- Los contratos de misión prueban idempotencia de finalización y roundtrip del estado.
+
+**Brecha**
+- El sistema no tiene todavía una integración completa con todos los hechos de exploración e investigación.
+- Las consecuencias narrativas entre misiones, NPC y regiones no están reunidas en una capa común de hechos del mundo.
+- El catálogo de misiones sigue siendo la autoridad de definición; el runtime no debe inventar misiones locales ni duplicar el catálogo.
+
+**Implementación iniciada**
+- Los hallazgos de bioma, ecosistema y hábitat notifican al MissionManager mediante objetivos descubrir_bioma, descubrir_ecosistema y descubrir_habitat.
+- Los avistamientos reales notifican avistar_criatura. Las definiciones que usen esos objetivos deben existir en el catálogo autorizado; no se agregan misiones automáticamente.
+
+### Fase 5 — Expediciones
+
+**Ya existe**
+- ZoneManager administra la entrada, el retorno, el origen y la posición de salida.
+- La primera expedición de bosque reutiliza generación procedural, streaming, reglas ecológicas, criaturas y coleccionables.
+- La ruta conserva un ID estable, semilla/bioma forzados, hitos y coleccionables; existen contratos para viaje, retorno y reanudación.
+
+**Brecha**
+- La implementación está centrada en la primera ruta de bosque; no es todavía un sistema genérico de expediciones.
+- Faltan preparación configurable, objetivos elegibles, registro de evidencias, resumen de hallazgos y cierre reutilizable entre expediciones.
+- No se deben agregar hambre, sed, oxígeno ni desgaste arbitrario. La primera iteración debe reutilizar inventario, herramientas, clima, salud y Eterium ya existentes.
+
+**Siguiente implementación**
+- Generalizar el contrato de hitos y resultados a partir del estado de expedición existente, sin crear un segundo administrador de zonas ni alterar el viaje actual.
+- Añadir preparación solo cuando los requisitos de equipo/herramientas puedan leerse de datos existentes y validarse con inventario real.
+
+### Fase 6 — Progresión y reactividad del mundo
+
+**Ya existe**
+- DonesSystemService administra catálogo, aprendizaje, asignaciones, categorías, efectos y requisitos de Dones; DonesRepositoryService usa operaciones de Supabase.
+- Los Dones son una progresión de capacidades específica, no una progresión general de oficio, exploración o conocimiento.
+- Las relaciones, la economía de hogares, las rutinas de NPC y el sistema de misiones ya aportan fuentes reales para reacciones del mundo.
+
+**Brecha**
+- No existe un árbol general de habilidades que conecte práctica, conocimiento, permisos y técnicas.
+- La interfaz de Dones está temporalmente desactivada (DONES_UI_TEMPORALMENTE_DESACTIVADOS); no debe confundirse la infraestructura de aprendizaje con un árbol ya jugable.
+- Las reacciones de NPC/regiones a hallazgos no forman aún un sistema común y no deben resolverse con diálogos genéricos o recompensas automáticas.
+
+**Dirección recomendada para habilidades**
+- Usar ramas de dominio, no niveles globales: exploración/cartografía, estudio naturalista/Oris, oficio y herramientas, combate/defensa y relaciones/comercio.
+- Cada nodo debe desbloquear una capacidad comprobable: una técnica, permiso, método de estudio, plano ya existente o acceso a una actividad. Evitar nodos que solo sumen porcentajes sin cambiar decisiones del jugador.
+- La práctica se registra como evidencia de acciones reales; no como una barra de XP universal.
+- Los Dones permanecen en su sistema propio. Un árbol de dominio puede habilitar condiciones o acceso, pero no duplicar aprendizaje, asignación, coste ni efectos de Dones.
+- Los nodos, requisitos, efectos y balance deben venir de datos canónicos autorizados. No se crean filas ni se modifican tablas de Supabase sin aprobación explícita.
+
+### Orden de trabajo resultante
+
+1. Cerrar y probar la semántica de avistamiento/estudio y el diario de campo.
+2. Conectar hechos de exploración con objetivos de misión y consecuencias verificables.
+3. Generalizar hitos/resultados de expedición sobre ZoneManager y la ruta existente.
+4. Diseñar el catálogo de dominios y nodos con datos reales antes de implementar UI o balance.
+5. Conectar reacciones de NPC y regiones a hechos persistidos, con deduplicación y pruebas de recarga.
+
+No se marca ninguna de estas fases como terminada por la existencia de una clase o una prueba aislada. La integración visual y la sesión completa de gameplay siguen pendientes de validación.
