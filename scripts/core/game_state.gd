@@ -2331,12 +2331,41 @@ func obtener_terreno_explorado() -> Dictionary:
 func obtener_evidencias_progresion() -> Dictionary:
 	var descubrimientos := discovery_state.to_dictionary()
 	var expedicion: Dictionary = {}
+	var guardadas_variant: Variant = world_state.flags.get("progresion_evidencias_v1", {})
+	var guardadas: Dictionary = guardadas_variant as Dictionary if guardadas_variant is Dictionary else {}
 	var zone_manager := get_tree().get_first_node_in_group("zone_manager")
 	if is_instance_valid(zone_manager) and zone_manager.has_method("obtener_estado_expedicion"):
 		var estado_variant: Variant = zone_manager.call("obtener_estado_expedicion")
 		if estado_variant is Dictionary:
 			expedicion = (estado_variant as Dictionary).duplicate(true)
-	return PLAYER_PROGRESSION_EVIDENCE.construir_resumen(descubrimientos, expedicion)
+	return PLAYER_PROGRESSION_EVIDENCE.construir_resumen(descubrimientos, expedicion, guardadas)
+
+
+## Registra una fabricación que ya fue confirmada por InventoryRuntime.
+## El guardado se agrupa con los demás cambios del frame; no escribe directamente.
+func registrar_fabricacion_progresion(receta: Dictionary, resultado: Dictionary) -> bool:
+	if not _hay_runtime_partida_activo():
+		return false
+	var registro: Dictionary = PLAYER_PROGRESSION_EVIDENCE.registrar_fabricacion(
+		world_state.flags, receta, resultado
+	)
+	if not bool(registro.get("ok", false)):
+		return false
+	_al_cambio_guardable()
+	return true
+
+
+## Sólo debe llamarse después de aplicar daño efectivo a un objetivo válido.
+func registrar_impacto_combate_progresion(arma: Dictionary, danio_efectivo: int) -> bool:
+	if not _hay_runtime_partida_activo() or danio_efectivo <= 0:
+		return false
+	var registro: Dictionary = PLAYER_PROGRESSION_EVIDENCE.registrar_impacto_combate(
+		world_state.flags, arma, danio_efectivo
+	)
+	if not bool(registro.get("ok", false)):
+		return false
+	_al_cambio_guardable()
+	return true
 
 
 
