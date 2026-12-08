@@ -45,6 +45,7 @@ func configurar(inventario: Node, world_items: GarliaWorldItems = null, estacion
 	_anvil_inventory_panel.visible = modo_yunque
 	_recipe_scroll_panel.visible = not modo_yunque
 	$Margin/Column/Content.visible = not modo_yunque
+	$Margin/Column/Content.visible = not modo_yunque
 	_panel_detalle.custom_minimum_size.x = 0.0 if modo_yunque else 210.0
 	_panel_detalle.size_flags_horizontal = Control.SIZE_EXPAND_FILL if modo_yunque else Control.SIZE_SHRINK_BEGIN
 	_anvil_drop_slot.visible = modo_yunque
@@ -307,13 +308,12 @@ func _renderizar_inventario_yunque() -> void:
 
 	var objetos: Array[Dictionary] = _inventory.obtener_objetos()
 	var nombres_grupo := ["MANO IZQUIERDA", "MOCHILA", "MANO DERECHA"]
-	var cantidad_grupos := ceili(float(maxi(int(_inventory.get("slot_count")), objetos.size())) / 6.0)
+	var capacidad_visible := maxi(int(_inventory.get("slot_count")), objetos.size())
+	var cantidad_grupos := ceili(float(capacidad_visible) / 6.0)
 	for grupo in range(cantidad_grupos):
-		var panel_grupo := VBoxContainer.new()
-		panel_grupo.name = "Grupo_" + str(grupo)
-		panel_grupo.custom_minimum_size = Vector2(136, 120)
-		panel_grupo.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		panel_grupo.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+		var panel_grupo := INVENTORY_SLOT_SCENE.instantiate() as Control
+		if is_instance_valid(panel_grupo):
+			panel_grupo.queue_free()
 		var marco := Button.new()
 		marco.name = "Marco_" + str(grupo)
 		marco.text = ""
@@ -326,25 +326,26 @@ func _renderizar_inventario_yunque() -> void:
 		marco.add_theme_stylebox_override("pressed", PIXEL_UI_THEME.button_pressed_style())
 		marco.add_theme_stylebox_override("focus", StyleBoxEmpty.new())
 		_anvil_inventory_sections.add_child(marco)
-		panel_grupo.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-		panel_grupo.offset_left = 5.0
-		panel_grupo.offset_top = 5.0
-		panel_grupo.offset_right = -5.0
-		panel_grupo.offset_bottom = -5.0
-		marco.add_child(panel_grupo)
-
+		var columna := VBoxContainer.new()
+		columna.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		columna.offset_left = 5
+		columna.offset_top = 5
+		columna.offset_right = -5
+		columna.offset_bottom = -5
+		columna.add_theme_constant_override("separation", 3)
+		columna.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		marco.add_child(columna)
 		var titulo := Label.new()
 		titulo.text = nombres_grupo[grupo] if grupo < nombres_grupo.size() else "RESERVA " + str(grupo - 2)
 		titulo.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		titulo.add_theme_font_size_override("font_size", 10)
 		titulo.add_theme_color_override("font_color", Color("#E6D0A6"))
-		panel_grupo.add_child(titulo)
+		columna.add_child(titulo)
 		var rejilla := GridContainer.new()
 		rejilla.columns = 3
 		rejilla.add_theme_constant_override("h_separation", 3)
 		rejilla.add_theme_constant_override("v_separation", 5)
-		panel_grupo.add_child(rejilla)
-
+		columna.add_child(rejilla)
 		for posicion in range(6):
 			var indice := grupo * 6 + posicion
 			var slot := INVENTORY_SLOT_SCENE.instantiate() as Button
