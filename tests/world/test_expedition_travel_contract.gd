@@ -166,7 +166,7 @@ func _run() -> void:
 		_fail("El mismo hito se registró dos veces.")
 		return
 	var resumen_en_ruta: Dictionary = manager.obtener_resumen_expedicion()
-	if str(resumen_en_ruta.get("objetivo_id", "")) != "reconocer_ruta" or (resumen_en_ruta.get("hitos", []) as Array).size() != 1:
+	if str(resumen_en_ruta.get("objetivo_id", "")) != "reconocer_ruta" or (resumen_en_ruta.get("hitos", []) as Array).size() != 2:
 		_fail("El resumen no refleja objetivo e hitos del viaje.")
 		return
 
@@ -217,7 +217,7 @@ func _run() -> void:
 		_fail("La reanudación perdió el objetivo elegido.")
 		return
 	var hitos_reanudados: Variant = estado_reanudado.get("hitos_registrados", [])
-	if not hitos_reanudados is Array or (hitos_reanudados as Array).size() != 1:
+	if not hitos_reanudados is Array or (hitos_reanudados as Array).size() != 2:
 		_fail("La reanudación reinició los hitos registrados.")
 		return
 	if int(estado_reanudado.get("cantidad_reanudaciones", 0)) != 1:
