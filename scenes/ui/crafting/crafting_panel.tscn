@@ -85,14 +85,10 @@ stretch_mode = 5
 texture_filter = 1
 mouse_filter = 2
 
-[node name="Ingredients" type="RichTextLabel" parent="Margin/Column/Content/DetailPanel/DetailMargin/DetailColumn"]
+[node name="Ingredients" type="VBoxContainer" parent="Margin/Column/Content/DetailPanel/DetailMargin/DetailColumn"]
 layout_mode = 2
 size_flags_vertical = 3
-bbcode_enabled = true
-fit_content = true
-scroll_active = false
-theme_override_colors/default_color = Color(0.72, 0.61, 0.45, 1)
-theme_override_font_sizes/normal_font_size = 11
+theme_override_constants/separation = 4
 
 [node name="CraftButton" type="Button" parent="Margin/Column/Content/DetailPanel/DetailMargin/DetailColumn"]
 custom_minimum_size = Vector2(0, 26)
