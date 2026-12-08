@@ -452,6 +452,9 @@ static func obtener_ids_ingredientes_para_edificio(
 		var propiedades := propiedades_variant as Dictionary
 		if str(propiedades.get("edificio_id", "")).strip_edges().to_lower() != edificio:
 			continue
+		# El mismo par edificio/actividad habilita producción en NPCs y recepción de insumos.
+		if str(propiedades.get("actividad_clave", "")).strip_edges().is_empty():
+			continue
 		if not receta_compatible_con_existencias(receta, catalogo_por_id):
 			continue
 		var ingredientes_variant: Variant = receta.get("ingredientes", [])
