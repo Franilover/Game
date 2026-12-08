@@ -47,6 +47,14 @@ static func ajustar_demanda(actual: int, cambio: int) -> int:
 	return clampi(actual + cambio, DEMANDA_MINIMA, DEMANDA_MAXIMA)
 
 
+static func stock_inicial(item_id: String, dia: int, minimo: int = 2, maximo: int = 5) -> int:
+	var limite_minimo := maxi(0, minimo)
+	var limite_maximo := maxi(limite_minimo, maximo)
+	if item_id.strip_edges().is_empty():
+		return limite_minimo
+	return limite_minimo + posmod(item_id.hash() + dia, limite_maximo - limite_minimo + 1)
+
+
 static func ejecutar_compra(
 	inventario: Object,
 	game_state: Object,
