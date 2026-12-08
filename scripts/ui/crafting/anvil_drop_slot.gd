@@ -4,6 +4,8 @@ signal objeto_recibido(datos: Dictionary)
 
 func _ready() -> void:
 	custom_minimum_size = Vector2(64, 64)
+	size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 	text = "Mineral"
 	tooltip_text = ""
 	icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
