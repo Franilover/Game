@@ -27,27 +27,6 @@ const TIENDAS: Dictionary = {
 	}
 }
 
-const PRECIOS_BASE: Dictionary = {
-	"pan": 4,
-	"manzana": 3,
-	"espada de madera": 20,
-	"espada de piedra": 35,
-	"flecha de madera": 2,
-	"escudo": 28,
-	"botas de hierro": 45,
-	"pala de madera": 12,
-	"pico de madera": 14,
-	"pala de piedra": 20,
-	"pico de piedra": 24,
-	"pluma aoris": 4,
-	"carta aoris": 18,
-	"arco aoris": 30,
-	"espada aoris": 90,
-	"casco aoris": 80,
-	"pechera aoris": 100,
-	"botas aoris": 60,
-	"sombrero aoris": 70
-}
 
 var _vendedor: Node = null
 var _inventario: InventoryController = null
@@ -371,16 +350,7 @@ func _al_accion_fila(item: Dictionary, indice: int, precio: int, modo: String) -
 		_vender_producto(indice, str(item.get("item_id", item.get("id", ""))), precio)
 
 func _obtener_precio(item: Dictionary) -> int:
-	var propiedades_variant: Variant = item.get("propiedades_game", {})
-	if propiedades_variant is Dictionary:
-		var propiedades := propiedades_variant as Dictionary
-		for clave in ["precio", "precio_compra", "valor_compra"]:
-			if propiedades.has(clave):
-				return maxi(1, int(propiedades.get(clave, 1)))
-	var nombre := str(item.get("nombre", "")).strip_edges().to_lower()
-	if PRECIOS_BASE.has(nombre):
-		return int(PRECIOS_BASE[nombre])
-	return 10
+	return COMMERCE_SERVICE.precio_base_catalogo(item, 10)
 
 
 func _comprar_producto(producto: Dictionary) -> void:
@@ -502,8 +472,7 @@ func _precio_dinamico(item: Dictionary) -> int:
 
 
 func _precio_base(item: Dictionary) -> int:
-	var nombre := str(item.get("nombre", "")).strip_edges().to_lower()
-	return COMMERCE_SERVICE.precio_base(item, int(PRECIOS_BASE.get(nombre, 10)))
+	return COMMERCE_SERVICE.precio_base_catalogo(item, 10)
 
 
 func _obtener_demanda(item_id: String) -> int:
