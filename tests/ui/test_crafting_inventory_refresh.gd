@@ -11,6 +11,23 @@ class InventarioPrueba:
 	func obtener_objetos() -> Array[Dictionary]:
 		return items.duplicate(true)
 
+	func fabricar(ingredientes: Array, resultado: Dictionary) -> bool:
+		var runtime := InventoryRuntime.new()
+		runtime.establecer_items(items)
+		if not runtime.fabricar(ingredientes, resultado):
+			return false
+		items = runtime.state.items.duplicate(true)
+		inventory_changed.emit()
+		return true
+
+
+class WorldItemsPrueba:
+	extends GarliaWorldItems
+	var catalogo: Dictionary = {}
+
+	func buscar_item_por_id(item_id: String) -> Dictionary:
+		return (catalogo.get(item_id, {}) as Dictionary).duplicate(true)
+
 
 func _ready() -> void:
 	call_deferred("_run")
@@ -37,6 +54,27 @@ func _run() -> void:
 		errores.append("El crafteo general mostró una receta exclusiva de la forja.")
 	if ui._panel_detalle.visible:
 		errores.append("El panel de detalle de crafteo ocupó espacio antes de seleccionar una receta.")
+	var recetas_forja := [
+		{"nombre": "Preparar carbón", "propiedades": {"estacion": "forja", "edificio_id": "forja"}},
+		{"nombre": "Fundir hierro", "propiedades": {"estacion": "forja", "edificio_id": "forja"}},
+		{"nombre": "Fundir cobre", "propiedades": {"estacion": "forja", "edificio_id": "forja"}},
+		{"nombre": "Forjar punta de hacha", "propiedades": {"estacion": "forja", "edificio_id": "forja"}},
+		{"nombre": "Forjar punta de azada", "propiedades": {"estacion": "forja", "edificio_id": "forja"}},
+		{"nombre": "Forjar punta de pala", "propiedades": {"estacion": "forja", "edificio_id": "forja"}},
+		{"nombre": "Forjar punta de pico", "propiedades": {"estacion": "forja", "edificio_id": "forja"}},
+		{"nombre": "Montar hacha de hierro", "propiedades": {"estacion": "forja", "edificio_id": "forja"}},
+		{"nombre": "Montar azada de hierro", "propiedades": {"estacion": "forja", "edificio_id": "forja"}},
+		{"nombre": "Montar pala de hierro", "propiedades": {"estacion": "forja", "edificio_id": "forja"}},
+		{"nombre": "Montar pico de hierro", "propiedades": {"estacion": "forja", "edificio_id": "forja"}}
+	]
+	ui._estacion_filtro = "forja"
+	for receta in recetas_forja:
+		if ui._es_receta_exclusiva_estacion(receta):
+			errores.append("La forja ocultó la receta: " + str(receta.nombre))
+			break
+	if not ui._es_receta_exclusiva_estacion({"propiedades": {"estacion": "panaderia"}}):
+		errores.append("La forja permitió una receta de otra estación.")
+	ui._estacion_filtro = ""
 	await get_tree().process_frame
 	ui._receta_seleccionada = {
 		"nombre": "Tabla",
@@ -99,6 +137,88 @@ func _run() -> void:
 	if ui._lista.get_child_count() != 1:
 		errores.append("La lista no se actualizó al aprender la habilidad de la receta.")
 	GameState.world_state.flags = flags_originales
+
+	# Verifica el circuito real de la forja usando CraftingUI + InventoryRuntime.
+	var world_items := WorldItemsPrueba.new()
+	add_child(world_items)
+	var imagen_icono := Image.create(2, 2, false, Image.FORMAT_RGBA8)
+	var textura_icono := ImageTexture.create_from_image(imagen_icono)
+	var ids := {
+		"carbon_crudo": "c1000000-0000-4000-8000-000000000003",
+		"carbon": "5a44aec9-ee3e-49f1-af35-c6d5d40b850f",
+		"hierro": "c1000000-0000-4000-8000-000000000001",
+		"lingote": "c1000000-0000-4000-8000-000000000004",
+		"punta": "c1000000-0000-4000-8000-000000000006",
+		"madera": "768a51e5-e34b-4f11-92e7-a6e7dd3bf55c",
+		"hacha": "a1200000-0000-4000-8000-000000000005"
+	}
+	var nombres := {
+		"carbon_crudo": "Mineral de Carbón",
+		"carbon": "Carbon",
+		"hierro": "Mineral de Hierro",
+		"lingote": "Lingote de Hierro",
+		"punta": "Punta de Hacha de Hierro",
+		"madera": "Madera",
+		"hacha": "Hacha de Hierro"
+	}
+	for clave in ids.keys():
+		var item_id := str(ids[clave])
+		world_items.catalogo[item_id] = {
+			"id": item_id,
+			"item_id": item_id,
+			"nombre": str(nombres[clave]),
+			"cantidad": 1,
+			"max_stack": 64,
+			"icono": textura_icono
+		}
+	world_items.catalogo[ids.carbon_crudo]["cantidad"] = 2
+	world_items.catalogo[ids.hierro]["cantidad"] = 2
+	world_items.catalogo[ids.madera]["cantidad"] = 2
+	inventario.items = [
+		{"id": ids.carbon_crudo, "item_id": ids.carbon_crudo, "nombre": nombres.carbon_crudo, "cantidad": 2, "max_stack": 64},
+		{"id": ids.hierro, "item_id": ids.hierro, "nombre": nombres.hierro, "cantidad": 2, "max_stack": 64},
+		{"id": ids.madera, "item_id": ids.madera, "nombre": nombres.madera, "cantidad": 2, "max_stack": 64}
+	]
+	ui._inventory = inventario
+	ui._world_items = world_items
+	var preparar_carbon := {
+		"nombre": "Preparar carbón",
+		"ingredientes": [{"item_id": ids.carbon_crudo, "cantidad": 2}],
+		"resultado": {"item_id": ids.carbon, "cantidad": 1},
+		"propiedades": {"estacion": "forja", "edificio_id": "forja"}
+	}
+	var fundir_hierro := {
+		"nombre": "Fundir hierro",
+		"ingredientes": [{"item_id": ids.hierro, "cantidad": 2}, {"item_id": ids.carbon, "cantidad": 1}],
+		"resultado": {"item_id": ids.lingote, "cantidad": 1},
+		"propiedades": {"estacion": "forja", "edificio_id": "forja"}
+	}
+	var forjar_punta := {
+		"nombre": "Forjar punta de hacha",
+		"ingredientes": [{"item_id": ids.lingote, "cantidad": 1}],
+		"resultado": {"item_id": ids.punta, "cantidad": 1},
+		"propiedades": {"estacion": "forja", "edificio_id": "forja"}
+	}
+	var montar_hacha := {
+		"nombre": "Montar hacha de hierro",
+		"ingredientes": [{"item_id": ids.punta, "cantidad": 1}, {"item_id": ids.madera, "cantidad": 2}],
+		"resultado": {"item_id": ids.hacha, "cantidad": 1},
+		"propiedades": {"estacion": "forja", "edificio_id": "forja"}
+	}
+	for receta in [preparar_carbon, fundir_hierro, forjar_punta, montar_hacha]:
+		ui._craftear(receta)
+		if not ui._estado.text.begins_with("Creado:"):
+			errores.append("Falló la etapa de forja: " + str(receta.nombre) + " → " + ui._estado.text)
+			break
+	if inventario.obtener_objetos().size() < 1 or int(inventario.obtener_objetos()[0].get("cantidad", 0)) != 1:
+		errores.append("El circuito de forja no dejó el resultado final esperado en el inventario.")
+	var hacha_en_inventario := false
+	for objeto in inventario.obtener_objetos():
+		if str(objeto.get("item_id", "")) == ids.hacha and int(objeto.get("cantidad", 0)) == 1:
+			hacha_en_inventario = true
+	if not hacha_en_inventario:
+		errores.append("El circuito completo no produjo el Hacha de Hierro.")
+	world_items.queue_free()
 
 	ui.queue_free()
 	inventario.queue_free()
