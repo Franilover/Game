@@ -56,6 +56,44 @@ func _ready() -> void:
 	if int(pan_producido.get("produccion", -1)) != 4:
 		errores.append("La receta duplicada no debe volver a sumar producción")
 
+	# El consumo de hogares se agrega en un solo evento diario, sin simular
+	# una compra visible por cada familia ni multiplicar eventos al reintentar.
+	var consumo_hogares := Ledger.registrar_consumo_hogares_agrupado(
+		flags, "Torres", "1:primavera:3", "pan", 12, 2, "hogares:torres:pan:dia3"
+	)
+	if not bool(consumo_hogares.get("ok", false)) or bool(consumo_hogares.get("duplicado", true)):
+		errores.append("El consumo agrupado de hogares debe registrarse una vez")
+	var balance_hogares := Ledger.obtener_balance(flags, "Torres", "1:primavera:3", "pan")
+	if int(balance_hogares.get("consumo", -1)) != 24:
+		errores.append("12 hogares x 2 panes debe registrar 24 unidades consumidas")
+	var consumo_hogares_duplicado := Ledger.registrar_consumo_hogares_agrupado(
+		flags, "Torres", "1:primavera:3", "pan", 12, 2, "hogares:torres:pan:dia3"
+	)
+	if not bool(consumo_hogares_duplicado.get("duplicado", false)):
+		errores.append("El consumo agrupado repetido debe ser idempotente")
+	balance_hogares = Ledger.obtener_balance(flags, "Torres", "1:primavera:3", "pan")
+	if int(balance_hogares.get("consumo", -1)) != 24:
+		errores.append("El reintento no debe duplicar el consumo de hogares")
+	var grupo_invalido := Ledger.registrar_consumo_hogares_agrupado(
+		flags, "Torres", "1:primavera:3", "pan", 0, 2, "hogares:invalido"
+	)
+	if bool(grupo_invalido.get("ok", false)):
+		errores.append("No se deben aceptar grupos sin hogares")
+
+	var receta_insumo_repetido := {
+		"ingredientes": [
+			{"item_id": "harina", "cantidad": 2},
+			{"item_id": "harina", "cantidad": 3}
+		],
+		"resultado": {"item_id": "pan", "cantidad": 1}
+	}
+	var receta_agregada := Ledger.registrar_produccion_receta(
+		flags, "Torres", "1:primavera:4", "panaderia:insumo-repetido:1", receta_insumo_repetido
+	)
+	var harina_agregada := Ledger.obtener_balance(flags, "Torres", "1:primavera:4", "harina")
+	if not bool(receta_agregada.get("ok", false)) or int(harina_agregada.get("consumo", -1)) != 5:
+		errores.append("Las líneas repetidas de un insumo deben sumar su cantidad")
+
 	var serializado := JSON.stringify(flags)
 	var restaurado_variant: Variant = JSON.parse_string(serializado)
 	if not restaurado_variant is Dictionary:
