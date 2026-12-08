@@ -1882,6 +1882,29 @@ func registrar_avistamiento_criatura(criatura_id: String, posicion: Vector2) -> 
 	return true
 
 
+## El estudio exige un avistamiento previo y conserva la evidencia que lo justifica.
+func registrar_estudio_criatura(criatura_id: String, evidencia: String = "") -> bool:
+	if not discovery_state.registrar_estudio_criatura(criatura_id, evidencia):
+		return false
+	_sincronizar_descubrimientos()
+	descubrimientos_mundo_actualizados.emit()
+	if _mission_manager != null and is_instance_valid(_mission_manager):
+		_mission_manager.registrar_objetivo("estudiar_criatura", criatura_id.strip_edges())
+	solicitar_guardado_rapido_dominio()
+	return true
+
+
+func obtener_diario_campo() -> Array[Dictionary]:
+	var resultado: Array[Dictionary] = []
+	for entrada_variant in discovery_state.field_journal.values():
+		if entrada_variant is Dictionary:
+			resultado.append((entrada_variant as Dictionary).duplicate(true))
+	resultado.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+		return str(a.get("registrado_en", "")) > str(b.get("registrado_en", ""))
+	)
+	return resultado
+
+
 func debe_iniciar_en_reino_torres() -> bool:
 	return not bool(world_state.flags.get("reino_torres_visitado", false))
 
