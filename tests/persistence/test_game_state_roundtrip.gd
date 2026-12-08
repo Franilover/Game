@@ -182,7 +182,7 @@ func _run() -> void:
 	# paralelo: las compras/ventas modifican las mismas existencias persistentes.
 	var economia_edificios := GameStateScript.new() as GameStateService
 	economia_edificios.world_state.flags["existencias_edificios"] = {
-		"panaderia": {"harina": 2}
+		"panaderia": {"harina": 1}
 	}
 	var receta_pan := {
 		"ingredientes": [{"item_id": "harina", "cantidad": 2}],
@@ -191,8 +191,10 @@ func _run() -> void:
 	var diagnostico_sin_harina := economia_edificios.diagnosticar_receta_en_existencias_edificio("panaderia", receta_pan)
 	if bool(diagnostico_sin_harina.get("valida", true)) or str(diagnostico_sin_harina.get("motivo", "")) != "insumos_insuficientes":
 		errores.append("La producción no identificó la falta de ingredientes sin alterar existencias.")
-	if int(economia_edificios.obtener_existencias_edificio("panaderia").get("harina", 0)) != 2:
+	if int(economia_edificios.obtener_existencias_edificio("panaderia").get("harina", 0)) != 1:
 		errores.append("El diagnóstico de insumos insuficientes alteró las existencias.")
+	if not economia_edificios.ajustar_existencias_edificio("panaderia", "harina", 1):
+		errores.append("No pudo reponer el ingrediente para la prueba de producción válida.")
 	if not economia_edificios.ejecutar_receta_en_existencias_edificio("panaderia", receta_pan):
 		errores.append("La producción de pan no actualizó las existencias de la panadería.")
 	if int(economia_edificios.obtener_existencias_edificio("panaderia").get("pan", 0)) != 3:
