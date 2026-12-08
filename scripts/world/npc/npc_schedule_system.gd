@@ -2148,7 +2148,10 @@ func _registrar_compra_habitante(npc: Creature, edificio_id: String) -> void:
 			return
 		var inventario: Dictionary = cuenta.get("inventario", {})
 		var cantidad_actual := int(inventario.get(item_id, 0))
-		var cantidad_a_comprar := maxi(0, 2 - cantidad_actual)
+		var perfil_economico := _obtener_perfil_economico_npc(npc)
+		var reserva_objetivo := maxi(0, int(perfil_economico.get("reserva_pan_objetivo", 2)))
+		var presupuesto_pan := maxi(0, int(perfil_economico.get("presupuesto_pan_diario", 8)))
+		var cantidad_a_comprar := maxi(0, reserva_objetivo - cantidad_actual)
 		if cantidad_a_comprar == 0:
 			npc.datos["ultima_intencion_compra"] = {
 				"dia": dia, "tienda": edificio_id, "actividad": actividad,
@@ -2157,6 +2160,14 @@ func _registrar_compra_habitante(npc: Creature, edificio_id: String) -> void:
 			return
 		var precio_base := COMMERCE_SERVICE.precio_base_catalogo(pan, 10)
 		var precio := COMMERCE_SERVICE.calcular_precio_compra(precio_base)
+		if precio > 0:
+			cantidad_a_comprar = mini(cantidad_a_comprar, int(floor(float(presupuesto_pan) / float(precio))))
+		if cantidad_a_comprar <= 0:
+			npc.datos["ultima_intencion_compra"] = {
+				"dia": dia, "tienda": edificio_id, "actividad": actividad,
+				"estado": "presupuesto_diario_insuficiente", "presupuesto": presupuesto_pan
+			}
+			return
 		var transaccion_id := "rutina:%s:%s:comprar_pan" % [personaje_id, dia]
 		var resultado: Dictionary = GameState.ejecutar_compra_hogar(
 			personaje_id, edificio_id, item_id, cantidad_a_comprar, precio,
@@ -2188,6 +2199,15 @@ func _registrar_compra_habitante(npc: Creature, edificio_id: String) -> void:
 		"articulo": str(articulos.get(actividad, "provisiones")),
 		"estado": "sin_transaccion_configurada"
 	}
+
+
+func _obtener_perfil_economico_npc(npc: Creature) -> Dictionary:
+	if not is_instance_valid(npc) or not is_instance_valid(SupabaseClient):
+		return {}
+	var personaje_id := npc.get_personaje_game_id().strip_edges()
+	if personaje_id.is_empty() or not SupabaseClient.has_method("obtener_perfil_economico_personaje"):
+		return {}
+	return SupabaseClient.call("obtener_perfil_economico_personaje", personaje_id) as Dictionary
 
 
 ## Cada aldeano mantiene una reserva de dos panes: uno para la cena
