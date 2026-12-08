@@ -25,6 +25,13 @@ func _run_tests() -> void:
 	assert(chunk_b.origin_tile == Vector2i(-16, 32), "El origen debe derivarse de las coordenadas globales.")
 	assert(chunk_a.index_at(-1, 0) == -1, "Un índice fuera del chunk debe rechazarse.")
 	var spawn_rules = SpawnRulesScript.new()
+	var asset_minera := "res://assets/art/items/Minerales/Mineral Hierro.png"
+	var prop_con_asset_canonico := {
+		"nombre": "Veta de hierro",
+		"propiedades": {"asset_path": asset_minera}
+	}
+	assert(FileAccess.file_exists(asset_minera), "El sprite mineral declarado debe estar incluido en el proyecto.")
+	assert(spawn_rules.construir_asset_path_prop(prop_con_asset_canonico) == asset_minera, "Los props deben respetar el asset_path explícito de Supabase.")
 	# La caché de props del spawner es un Array dinámico, no Array[Dictionary].
 	# La selección debe aceptar ese contrato sin error de tipo en runtime.
 	var candidatos_props: Array = [
