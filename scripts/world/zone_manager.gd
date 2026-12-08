@@ -592,12 +592,15 @@ func obtener_resumen_expedicion() -> Dictionary:
 	var coleccionables: Dictionary = (coleccionables_variant as Dictionary).duplicate(true) if coleccionables_variant is Dictionary else {}
 	var hitos_variant: Variant = estado.get("hitos_registrados", [])
 	var hitos: Array = hitos_variant.duplicate(true) if hitos_variant is Array else []
+	var carga_variant: Variant = estado.get("carga_preparada", [])
+	var carga: Array = carga_variant.duplicate(true) if carga_variant is Array else []
 	return {
 		"id": str(estado.get("id", "")),
 		"objetivo_id": str(estado.get("objetivo_id", "")),
 		"estado_ciclo": str(estado.get("estado_ciclo", "")),
 		"fecha_inicio_unix": int(estado.get("fecha_inicio_unix", 0)),
 		"cantidad_reanudaciones": int(estado.get("cantidad_reanudaciones", 0)),
+		"carga_preparada": carga,
 		"hitos": hitos,
 		"ruta": ruta,
 		"coleccionables": coleccionables,
