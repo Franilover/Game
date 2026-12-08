@@ -214,6 +214,7 @@ func _run() -> void:
 		errores.append("No pudo preparar existencias de forja para aislar notificaciones.")
 	if cambios_existencias.is_empty() or cambios_existencias.back() != "forja":
 		errores.append("La notificación de existencias no identificó el edificio afectado.")
+	economia_edificios.free()
 
 	var relacion_npc := destino.obtener_relacion_npc_entre("ivo|nima")
 	if not is_equal_approx(float(relacion_npc.get("confianza", 0.0)), 42.0):
