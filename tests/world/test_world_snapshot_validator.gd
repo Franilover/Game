@@ -74,6 +74,9 @@ func _run() -> void:
 
 	var catalogo_habilidades := WorldDataScript.new() as WorldDataService
 	catalogo_habilidades.mundo = valido.duplicate(true)
+	catalogo_habilidades._construir_indices()
+	if not catalogo_habilidades.obtener_habilidades_dominios_game().is_empty():
+		errores.append("Un snapshot legado sin catálogo no debería inventar habilidades.")
 	catalogo_habilidades.mundo["habilidades_dominios_game"] = [
 		{"id": "cartografia_base", "dominio_id": "exploracion", "visible": true},
 		{"id": "cartografia_base", "dominio_id": "exploracion", "visible": false},
