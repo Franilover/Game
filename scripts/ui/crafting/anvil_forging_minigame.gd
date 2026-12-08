@@ -90,7 +90,6 @@ var _zona_interaccion: Control
 var _pieza_view: PiezaForja
 var _imagen_martillo: TextureRect
 var _indicadores_paso: Array[ColorRect] = []
-var _texto_instruccion_corta: Label
 
 
 func configurar(nombre_pieza: String = "Punta de hacha de hierro") -> void:
@@ -141,16 +140,12 @@ func _construir_interfaz() -> void:
 	columna.add_theme_constant_override("separation", 5)
 	margen.add_child(columna)
 
-	var fila_cabecera := HBoxContainer.new()
-	fila_cabecera.alignment = BoxContainer.ALIGNMENT_CENTER
-	columna.add_child(fila_cabecera)
-
 	var titulo := Label.new()
 	titulo.text = "FORJA · " + _nombre_pieza.to_upper()
 	titulo.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	titulo.add_theme_font_size_override("font_size", 15)
 	titulo.add_theme_color_override("font_color", Color("#E6D0A6"))
-	fila_cabecera.add_child(titulo)
+	columna.add_child(titulo)
 
 	var subtitulo := Label.new()
 	subtitulo.text = "MANTÉN CLIC Y ARRASTRA EL MARTILLO SOBRE EL HIERRO"
@@ -269,6 +264,8 @@ func _construir_interfaz() -> void:
 	PIXEL_UI_THEME.apply(volver, false)
 	volver.pressed.connect(_cancelar)
 	fila_inferior.add_child(volver)
+
+
 func _input(evento: InputEvent) -> void:
 	if _terminado or not is_instance_valid(_zona_interaccion):
 		return
@@ -307,3 +304,95 @@ func _input(evento: InputEvent) -> void:
 			get_viewport().set_input_as_handled()
 		_actualizar_martillo()
 
+
+func _actualizar_martillo() -> void:
+	if not is_instance_valid(_imagen_martillo):
+		return
+	_imagen_martillo.position = _posicion_cursor - Vector2(24, 50)
+	_imagen_martillo.rotation_degrees = -22.0 if _arrastrando else 0.0
+
+
+func _registrar_pasada() -> void:
+	var distancia := _longitud_arrastre
+	if distancia < 12.0:
+		_texto_estado.text = "Arrastra un poco el martillo sobre el hierro; un clic quieto no lo moldea."
+		return
+	var x_medio := _suma_x_arrastre / float(maxi(1, _muestras_arrastre))
+	var zona := clampi(int((x_medio / maxf(1.0, _zona_interaccion.size.x)) * 3.0), 0, 2)
+	var fuerza := 0 if distancia < 42.0 else (1 if distancia < 92.0 else 2)
+	var zona_correcta := zona == int(SECUENCIA_ZONAS[_paso])
+	var fuerza_correcta := fuerza == int(SECUENCIA_FUERZAS[_paso])
+	if zona_correcta:
+		_puntos += 1
+	if fuerza_correcta:
+		_puntos += 1
+	if _temperatura < 42.0 or _temperatura > 96.0:
+		_puntos = maxi(0, _puntos - 1)
+	_pieza_view.aplicar_golpe(zona, fuerza, _recorrido)
+	_animar_martillo()
+	_temperatura = maxf(0.0, _temperatura - 8.0)
+	_paso += 1
+	_imagen_martillo.visible = false
+	if zona_correcta and fuerza_correcta:
+		_texto_estado.text = "Buen trabajo. El metal cedió y la forma va tomando cuerpo."
+	elif not zona_correcta and not fuerza_correcta:
+		_texto_estado.text = "El golpe quedó fuera de la zona y la fuerza no fue adecuada."
+	elif not zona_correcta:
+		_texto_estado.text = "La fuerza estuvo bien, pero trabaja otra parte de la pieza."
+	else:
+		_texto_estado.text = "Acertaste la zona. Ajusta la longitud de tu arrastre para cambiar la fuerza."
+	if _paso >= SECUENCIA_ZONAS.size():
+		_finalizar()
+	else:
+		_actualizar_interfaz()
+
+
+func _animar_martillo() -> void:
+	_imagen_martillo.rotation_degrees = 18.0
+	var tween := create_tween()
+	tween.tween_property(_imagen_martillo, "rotation_degrees", 0.0, 0.12)
+
+
+func _actualizar_interfaz() -> void:
+	_actualizar_temperatura()
+	if _paso >= SECUENCIA_ZONAS.size():
+		return
+	_texto_paso.text = "PASADA %d DE %d" % [_paso + 1, SECUENCIA_ZONAS.size()]
+	_texto_objetivo.text = INDICACIONES[_paso]
+	for i in range(_indicadores_paso.size()):
+		_indicadores_paso[i].color = Color("#D5A45B") if i < _paso else Color("#78664C")
+	if _paso == 0:
+		_texto_estado.text = "Desliza el martillo por la superficie. La distancia de tu pasada cambia la fuerza."
+
+
+func _actualizar_temperatura() -> void:
+	if not is_instance_valid(_barra_temperatura):
+		return
+	_barra_temperatura.value = _temperatura
+	_texto_temperatura.text = "CALOR DEL METAL · %d%%" % roundi(_temperatura)
+
+
+func _finalizar() -> void:
+	if _terminado:
+		return
+	_terminado = true
+	resuelto.emit(calcular_calidad(_puntos, _temperatura), _puntos, _temperatura)
+	queue_free()
+
+
+func _cancelar() -> void:
+	if _terminado:
+		return
+	_terminado = true
+	cancelado.emit()
+	queue_free()
+
+
+static func calcular_calidad(puntos: int, temperatura: float) -> String:
+	if temperatura <= 10.0 or puntos <= 2:
+		return "fallida"
+	if puntos >= 7 and temperatura >= 35.0:
+		return "excelente"
+	if puntos >= 5:
+		return "buena"
+	return "defectuosa"
