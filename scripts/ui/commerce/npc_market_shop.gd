@@ -188,12 +188,7 @@ func _crear_fila_producto(producto: Dictionary, stock: int) -> void:
 
 func _crear_fila_venta(objeto: Dictionary, indice: int) -> void:
 	var item_id := str(objeto.get("item_id", objeto.get("id", "")))
-	var precio := COMMERCE_SERVICE.calcular_precio_venta(
-		_precio_base(objeto),
-		int(_stock.get(item_id, 0)),
-		STOCK_MINIMO + 1,
-		_obtener_demanda(item_id)
-	)
+	var precio := COMMERCE_SERVICE.calcular_precio_venta(_precio_base(objeto))
 	var fila = COMMERCE_ROW.new()
 	fila.name = "ShopProductCard"
 	fila.configurar(objeto, "vender", precio, int(objeto.get("cantidad", 1)), indice)
@@ -359,37 +354,8 @@ func _precio_base(item: Dictionary) -> int:
 func _precio_producto(item_id: String) -> int:
 	for producto in _productos:
 		if str(producto.get("item_id", "")) == item_id:
-			return COMMERCE_SERVICE.calcular_precio_compra(
-				int(producto.get("precio", 1)),
-				int(_stock.get(item_id, 0)),
-				STOCK_MINIMO + 1,
-				_obtener_demanda(item_id)
-			)
+			return COMMERCE_SERVICE.calcular_precio_compra(int(producto.get("precio", 1)))
 	return 1
-
-
-func _obtener_demanda(item_id: String) -> int:
-	var flags := _obtener_flags_partida()
-	var demanda_variant: Variant = flags.get("mercado_demanda", {})
-	if not demanda_variant is Dictionary:
-		return 0
-	var por_tienda_variant: Variant = (demanda_variant as Dictionary).get(_clave_tienda(), {})
-	if not por_tienda_variant is Dictionary:
-		return 0
-	return int((por_tienda_variant as Dictionary).get(item_id, 0))
-
-
-func _ajustar_demanda(item_id: String, cambio: int) -> void:
-	if item_id.is_empty():
-		return
-	var flags := _obtener_flags_partida()
-	var demanda_variant: Variant = flags.get("mercado_demanda", {})
-	var demanda: Dictionary = demanda_variant.duplicate(true) if demanda_variant is Dictionary else {}
-	var por_tienda_variant: Variant = demanda.get(_clave_tienda(), {})
-	var por_tienda: Dictionary = por_tienda_variant.duplicate(true) if por_tienda_variant is Dictionary else {}
-	por_tienda[item_id] = COMMERCE_SERVICE.ajustar_demanda(int(por_tienda.get(item_id, 0)), cambio)
-	demanda[_clave_tienda()] = por_tienda
-	flags["mercado_demanda"] = demanda
 
 
 func _id_comerciante() -> String:
