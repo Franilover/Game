@@ -88,7 +88,7 @@ Una pantalla sobria con una rama por dominio, nodos conectados y tres estados cl
 |---|---|---|
 | Exploración/cartografía | `GameState.registrar_descubrimiento_mundo`, `registrar_avistamiento_criatura`, `registrar_estudio_criatura`; `ZoneManager.registrar_hito_expedicion` | Parcialmente utilizable |
 | Investigación naturalista/Oris | Avistamiento y estudio en `DiscoveryState`; condiciones de diálogo pueden comprobar criatura estudiada | Parcial; no existe todavía un registro general de experimentos Oris |
-| Relaciones/comercio | `RelationshipSystem.relacion_cambiada`, `recuerdo_registrado`, recuerdos de diálogo y gestor de economía | Hay hechos, falta definir qué significa dominio sin premiar repetición |
+| Relaciones/comercio | `RelationshipSystem.relacion_cambiada`, recuerdos de diálogo, conocimientos individuales y transmisiones entre NPC; gestor de economía | Hay hechos persistidos y ahora consultables desde condiciones narrativas; falta definir dominio sin premiar repetición |
 | Oficios/herramientas | Recetas canónicas, producción de NPC y stock de edificios | No se ha validado aún un evento unificado de práctica del jugador |
 | Combate/defensa | Sistema de combate y Dones tienen sus propios efectos | No se ha validado aún un evento unificado de técnica dominada por el jugador |
 
