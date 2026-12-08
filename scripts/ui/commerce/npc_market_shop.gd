@@ -54,6 +54,24 @@ func _ready() -> void:
 	_crear_interfaz()
 	set_meta("ui_background_role", "floating")
 	PIXEL_UI_THEME.apply(self, false)
+	if is_instance_valid(_game_state) and _game_state.has_signal("existencias_edificio_cambiadas"):
+		var callback := Callable(self, "_al_cambiar_existencias_edificio")
+		if not _game_state.is_connected("existencias_edificio_cambiadas", callback):
+			_game_state.connect("existencias_edificio_cambiadas", callback)
+	_actualizar_lista()
+
+
+func _exit_tree() -> void:
+	if is_instance_valid(_game_state) and _game_state.has_signal("existencias_edificio_cambiadas"):
+		var callback := Callable(self, "_al_cambiar_existencias_edificio")
+		if _game_state.is_connected("existencias_edificio_cambiadas", callback):
+			_game_state.disconnect("existencias_edificio_cambiadas", callback)
+
+
+func _al_cambiar_existencias_edificio(edificio_id: String) -> void:
+	if edificio_id.strip_edges().to_lower() != "casa_comercio":
+		return
+	_cargar_stock_persistente()
 	_actualizar_lista()
 
 
