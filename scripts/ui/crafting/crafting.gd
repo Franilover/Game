@@ -235,7 +235,7 @@ func _crear_tarjeta_receta(receta: Dictionary, rejilla: GridContainer) -> void:
 	var modo_tarjeta_forja := _estacion_filtro in ["forja", "horno"]
 	var modo_tarjeta_horno := _estacion_filtro == "horno"
 	var lado_tarjeta := 76.0 if DisplayServer.is_touchscreen_available() or get_viewport().get_visible_rect().size.x < 760.0 else 64.0
-	panel.custom_minimum_size = Vector2(0.0, 112.0 if modo_tarjeta_horno else 126.0) if modo_tarjeta_forja else Vector2.ONE * lado_tarjeta
+	panel.custom_minimum_size = Vector2(0.0, 142.0) if modo_tarjeta_forja else Vector2.ONE * lado_tarjeta
 	panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL if modo_tarjeta_forja else Control.SIZE_SHRINK_BEGIN
 	panel.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 	panel.name = "CraftingRecipeButton"
@@ -270,7 +270,7 @@ func _crear_tarjeta_receta(receta: Dictionary, rejilla: GridContainer) -> void:
 		panel.add_child(contenido_tarjeta)
 		if textura_resultado != null:
 			var icono := TextureRect.new()
-			icono.custom_minimum_size = Vector2(0, 42 if modo_tarjeta_horno else 46)
+			icono.custom_minimum_size = Vector2(0, 38 if modo_tarjeta_horno else 42)
 			icono.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 			icono.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 			icono.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
@@ -288,9 +288,11 @@ func _crear_tarjeta_receta(receta: Dictionary, rejilla: GridContainer) -> void:
 		var resumen := Label.new()
 		resumen.text = _resumen_materiales_receta(receta)
 		resumen.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		resumen.add_theme_font_size_override("font_size", 9)
-		resumen.add_theme_color_override("font_color", Color("#D8C7A5"))
+		resumen.add_theme_font_size_override("font_size", 10)
+		resumen.add_theme_color_override("font_color", Color("#E6D0A6"))
+		resumen.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 		resumen.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		resumen.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		resumen.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		contenido_tarjeta.add_child(resumen)
 		return
@@ -325,8 +327,8 @@ func _resumen_materiales_receta(receta: Dictionary) -> String:
 		var item_id := str(requisito.get("item_id", ""))
 		var cantidad := int(requisito.get("cantidad", 0))
 		var disponible := _obtener_cantidad_item(items, item_id)
-		partes.append("%s %d/%d" % [_nombre_item(item_id), disponible, cantidad])
-	return "   ·   ".join(partes)
+		partes.append("%d × %s  (%d disponibles)" % [cantidad, _nombre_item(item_id), disponible])
+	return "\n".join(partes)
 
 
 func _programar_ajuste_columnas_recetas() -> void:
@@ -360,7 +362,7 @@ func _ajustar_columnas_recetas() -> void:
 		for tarjeta_variant in rejilla.get_children():
 			if tarjeta_variant is Button:
 				var tarjeta := tarjeta_variant as Button
-				tarjeta.custom_minimum_size = Vector2(0.0, 112.0 if _estacion_filtro == "horno" else 126.0) if _estacion_filtro in ["forja", "horno"] else Vector2.ONE * lado_tarjeta
+				tarjeta.custom_minimum_size = Vector2(0.0, 142.0) if _estacion_filtro in ["forja", "horno"] else Vector2.ONE * lado_tarjeta
 
 
 func _seleccionar_receta(receta: Dictionary, tarjeta: Button) -> void:
