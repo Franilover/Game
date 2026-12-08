@@ -46,8 +46,8 @@ func _ready() -> void:
 	if int(existencias.get("panaderia", {}).get("pan", -1)) != 3:
 		errores.append("La panadería debe descontar dos panes")
 	var balance := Ledger.obtener_balance(flags, "Torres", "1:primavera:1", "pan")
-	if int(balance.get("consumo", -1)) != 2:
-		errores.append("La compra confirmada debe registrar dos panes de consumo regional")
+	if int(balance.get("consumo", -1)) != 0:
+		errores.append("Comprar pan no debe contabilizarlo como consumido")
 
 	var duplicada := Households.ejecutar_compra(
 		flags, "ivo", "panaderia", "pan", 2, 10, "Torres", "1:primavera:1", "ivo:pan:3"
@@ -56,8 +56,27 @@ func _ready() -> void:
 		errores.append("Reintentar una compra confirmada debe devolver el mismo resultado")
 	cuenta = Households.obtener_cuenta(flags, "ivo")
 	balance = Ledger.obtener_balance(flags, "Torres", "1:primavera:1", "pan")
-	if int(cuenta.get("saldo", -1)) != 10 or int(balance.get("consumo", -1)) != 2:
+	if int(cuenta.get("saldo", -1)) != 10 or int(balance.get("consumo", -1)) != 0:
 		errores.append("Un reintento no debe cobrar ni consumir dos veces")
+
+	var consumo := Households.consumir(
+		flags, "ivo", "pan", 1, "Torres", "1:primavera:1", "ivo:desayuno:1"
+	)
+	if not bool(consumo.get("ok", false)) or bool(consumo.get("duplicado", true)):
+		errores.append("El hogar debe poder consumir bienes de su inventario")
+	cuenta = Households.obtener_cuenta(flags, "ivo")
+	balance = Ledger.obtener_balance(flags, "Torres", "1:primavera:1", "pan")
+	if int(cuenta.get("inventario", {}).get("pan", -1)) != 1 or int(balance.get("consumo", -1)) != 1:
+		errores.append("Consumir una unidad debe reducir inventario y sumar una unidad regional")
+	var consumo_duplicado := Households.consumir(
+		flags, "ivo", "pan", 1, "Torres", "1:primavera:1", "ivo:desayuno:1"
+	)
+	if not bool(consumo_duplicado.get("duplicado", false)):
+		errores.append("El consumo repetido debe ser idempotente")
+	cuenta = Households.obtener_cuenta(flags, "ivo")
+	balance = Ledger.obtener_balance(flags, "Torres", "1:primavera:1", "pan")
+	if int(cuenta.get("inventario", {}).get("pan", -1)) != 1 or int(balance.get("consumo", -1)) != 1:
+		errores.append("Reintentar el consumo no debe volver a descontar inventario")
 
 	var otro_hogar := Households.configurar_cuenta(flags, "mara", 7)
 	if not bool(otro_hogar.get("ok", false)) or int(Households.obtener_cuenta(flags, "mara").get("saldo", -1)) != 7:
@@ -69,7 +88,7 @@ func _ready() -> void:
 		errores.append("Las cuentas domésticas deben persistir en JSON")
 	else:
 		var cuenta_restaurada := Households.obtener_cuenta(restaurado as Dictionary, "ivo")
-		if int(cuenta_restaurada.get("saldo", -1)) != 10 or int(cuenta_restaurada.get("inventario", {}).get("pan", -1)) != 2:
+		if int(cuenta_restaurada.get("saldo", -1)) != 10 or int(cuenta_restaurada.get("inventario", {}).get("pan", -1)) != 1:
 			errores.append("Saldo e inventario deben conservarse tras cargar")
 
 	if errores.is_empty():
