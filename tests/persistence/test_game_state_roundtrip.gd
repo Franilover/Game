@@ -177,6 +177,30 @@ func _run() -> void:
 		errores.append("El tiempo de mundo no sobrevivió al roundtrip.")
 
 	var flags := destino.world_state.flags
+
+	# La producción de los edificios abastece las tiendas físicas sin un stock
+	# paralelo: las compras/ventas modifican las mismas existencias persistentes.
+	var economia_edificios := GameStateScript.new() as GameStateService
+	economia_edificios.world_state.flags["existencias_edificios"] = {
+		"panaderia": {"harina": 2}
+	}
+	var receta_pan := {
+		"ingredientes": [{"item_id": "harina", "cantidad": 2}],
+		"resultado": {"item_id": "pan", "cantidad": 3}
+	}
+	if not economia_edificios.ejecutar_receta_en_existencias_edificio("panaderia", receta_pan):
+		errores.append("La producción de pan no actualizó las existencias de la panadería.")
+	if int(economia_edificios.obtener_existencias_edificio("panaderia").get("pan", 0)) != 3:
+		errores.append("La producción no abasteció las unidades reales disponibles en la tienda.")
+	if not economia_edificios.ajustar_existencias_edificio("panaderia", "pan", -1):
+		errores.append("La tienda no pudo descontar una unidad vendida al jugador.")
+	if int(economia_edificios.obtener_existencias_edificio("panaderia").get("pan", 0)) != 2:
+		errores.append("La compra del jugador no se reflejó en las existencias de la panadería.")
+	if economia_edificios.ajustar_existencias_edificio("panaderia", "pan", -3):
+		errores.append("La tienda permitió comprar más unidades de las que produjo la panadería.")
+	if not economia_edificios.ajustar_existencias_edificio("panaderia", "pan", 1):
+		errores.append("La venta del jugador no pudo reponer una unidad en la panadería.")
+
 	var relacion_npc := destino.obtener_relacion_npc_entre("ivo|nima")
 	if not is_equal_approx(float(relacion_npc.get("confianza", 0.0)), 42.0):
 		errores.append("La consulta puntual de relación entre NPC no devolvió su valor.")
