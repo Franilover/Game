@@ -234,12 +234,19 @@ func _aplicar_fondo_seccion_boton(panel: PanelContainer) -> void:
 
 
 func _construir_forja() -> void:
-	var layout := _crear_selector_edificio(220.0, 260.0)
-	var lista := layout["list_content"] as GridContainer
-	var detalle := layout["detail_content"] as VBoxContainer
+	_agregar_titulo_detalle(_contenido, "Yunque")
+	_agregar_fabricacion_forja()
 
 	if not is_instance_valid(_inventario):
 		return
+
+	var separador_reparacion := HSeparator.new()
+	_contenido.add_child(separador_reparacion)
+	_agregar_titulo_detalle(_contenido, "Reparación")
+
+	var layout := _crear_selector_edificio(180.0, 190.0)
+	var lista := layout["list_content"] as GridContainer
+	var detalle := layout["detail_content"] as VBoxContainer
 	var indices: Array[int] = []
 	for indice in range(_inventario.runtime.state.items.size()):
 		var objeto: Dictionary = _inventario.runtime.state.items[indice]
@@ -252,7 +259,6 @@ func _construir_forja() -> void:
 		vacio.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		detalle.add_child(vacio)
 		_construir_existencias_edificio(detalle, "forja")
-		_agregar_fabricacion_forja()
 		return
 
 	if not indices.has(_herramienta_seleccionada):
@@ -261,7 +267,7 @@ func _construir_forja() -> void:
 	for indice in indices:
 		var objeto: Dictionary = _inventario.runtime.state.items[indice]
 		var boton_icono := Button.new()
-		boton_icono.custom_minimum_size = Vector2(52, 52)
+		boton_icono.custom_minimum_size = Vector2(48, 48)
 		boton_icono.icon = ITEM_ICON_RESOLVER.obtener_icono(objeto)
 		boton_icono.expand_icon = true
 		boton_icono.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -280,7 +286,7 @@ func _construir_forja() -> void:
 	icono.texture = ITEM_ICON_RESOLVER.obtener_icono(herramienta)
 	icono.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	icono.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	icono.custom_minimum_size = Vector2(104, 104)
+	icono.custom_minimum_size = Vector2(72, 72)
 	detalle.add_child(icono)
 
 	var desgaste := Label.new()
@@ -293,7 +299,7 @@ func _construir_forja() -> void:
 	barra.max_value = maximo
 	barra.value = actual
 	barra.show_percentage = false
-	barra.custom_minimum_size = Vector2(0, 12)
+	barra.custom_minimum_size = Vector2(0, 10)
 	detalle.add_child(barra)
 	PIXEL_UI_THEME.apply(barra, false)
 
@@ -303,7 +309,7 @@ func _construir_forja() -> void:
 
 	var material_id := _material_reparacion(herramienta)
 	var boton_yunque := Button.new()
-	boton_yunque.text = "Yunque"
+	boton_yunque.text = "Material"
 	boton_yunque.tooltip_text = "Reparar con %s" % ("madera" if material_id == ITEM_MADERA else "piedra") if not material_id.is_empty() else "Material no disponible"
 	boton_yunque.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	boton_yunque.disabled = material_id.is_empty() or _contar_item(material_id) < 1
@@ -320,23 +326,16 @@ func _construir_forja() -> void:
 	acciones.add_child(boton_bruna)
 	PIXEL_UI_THEME.apply(boton_bruna, false)
 	_construir_existencias_edificio(detalle, "forja")
-	_agregar_fabricacion_forja()
 
 
 func _agregar_fabricacion_forja() -> void:
 	if not is_instance_valid(_inventario) or not is_instance_valid(_world_items):
 		return
-	var separador := HSeparator.new()
-	_contenido.add_child(separador)
-	var titulo := Label.new()
-	titulo.text = "Fabricación"
-	titulo.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_contenido.add_child(titulo)
 	var panel := CRAFTING_PANEL_SCENE.instantiate() as CraftingUI
 	if panel == null:
 		push_error("Forja: no se pudo crear el panel de fabricación.")
 		return
-	panel.custom_minimum_size = Vector2(0, 320)
+	panel.custom_minimum_size = Vector2(0, 350)
 	panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	panel.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_contenido.add_child(panel)
