@@ -118,6 +118,8 @@ func _ready() -> void:
 			"id": "cartografia_avanzada",
 			"dominio_id": "exploracion",
 			"visible": true,
+			"efecto_tipo": "desbloquear_receta",
+			"efecto_referencia": "receta_cartografia",
 			"prerrequisitos": ["cartografia_inicial"],
 			"requisitos": {
 				"contadores": [{"dominio": "exploracion", "campo": "habitats_descubiertos", "minimo": 3}]
