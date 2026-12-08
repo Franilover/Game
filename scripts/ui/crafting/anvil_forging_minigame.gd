@@ -78,6 +78,9 @@ var _arrastrando := false
 var _inicio_golpe := Vector2.ZERO
 var _posicion_cursor := Vector2.ZERO
 var _recorrido := PackedVector2Array()
+var _longitud_arrastre := 0.0
+var _suma_x_arrastre := 0.0
+var _muestras_arrastre := 0
 var _barra_temperatura: ProgressBar
 var _texto_temperatura: Label
 var _texto_paso: Label
@@ -286,16 +289,25 @@ func _al_interactuar_con_pieza(evento: InputEvent) -> void:
 			_inicio_golpe = boton.position
 			_posicion_cursor = boton.position
 			_recorrido = PackedVector2Array([boton.position])
+			_longitud_arrastre = 0.0
+			_suma_x_arrastre = boton.position.x
+			_muestras_arrastre = 1
 			_imagen_martillo.visible = true
 			_actualizar_martillo()
 		elif _arrastrando:
 			_arrastrando = false
+			_posicion_cursor = boton.position
 			_recorrido.append(boton.position)
+			_actualizar_martillo()
 			_registrar_pasada()
 	elif evento is InputEventMouseMotion:
 		var movimiento := evento as InputEventMouseMotion
 		_posicion_cursor = movimiento.position
 		if _arrastrando:
+			if not _recorrido.is_empty():
+				_longitud_arrastre += _recorrido[_recorrido.size() - 1].distance_to(movimiento.position)
+			_suma_x_arrastre += movimiento.position.x
+			_muestras_arrastre += 1
 			_recorrido.append(movimiento.position)
 		_actualizar_martillo()
 
@@ -308,11 +320,12 @@ func _actualizar_martillo() -> void:
 
 
 func _registrar_pasada() -> void:
-	var distancia := _inicio_golpe.distance_to(_posicion_cursor)
+	var distancia := _longitud_arrastre
 	if distancia < 12.0:
 		_texto_estado.text = "Arrastra un poco el martillo sobre el hierro; un clic quieto no lo moldea."
 		return
-	var zona := clampi(int((_inicio_golpe.x / maxf(1.0, _zona_interaccion.size.x)) * 3.0), 0, 2)
+	var x_medio := _suma_x_arrastre / float(maxi(1, _muestras_arrastre))
+	var zona := clampi(int((x_medio / maxf(1.0, _zona_interaccion.size.x)) * 3.0), 0, 2)
 	var fuerza := 0 if distancia < 42.0 else (1 if distancia < 92.0 else 2)
 	var zona_correcta := zona == int(SECUENCIA_ZONAS[_paso])
 	var fuerza_correcta := fuerza == int(SECUENCIA_FUERZAS[_paso])
