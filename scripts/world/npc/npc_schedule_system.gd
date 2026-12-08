@@ -2937,8 +2937,6 @@ func _registrar_importacion_diaria_harina_saira(npcs: Array) -> void:
 	var stock_saira: Dictionary = game_state.call("obtener_existencias_edificio", "casa_comercio")
 	var faltante := maxi(0, objetivo_diario - int(stock_saira.get(harina_id, 0)))
 	if faltante <= 0:
-		return
-	if faltante <= 0:
 		_ultima_importacion_harina_dia = dia
 		return
 	var resultado: Dictionary = game_state.call(
