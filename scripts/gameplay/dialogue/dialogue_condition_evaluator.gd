@@ -108,6 +108,10 @@ func evaluar_condicion(condicion: Dictionary) -> bool:
 			return _cumple_requisito_descubrimiento(campo, valor_texto, operador)
 		"conocimiento_npc":
 			return _cumple_requisito_conocimiento_npc(campo, valor_texto, operador)
+		"asunto_pendiente":
+			return _cumple_requisito_social_pendiente("asunto", campo, valor_texto, operador)
+		"promesa_pendiente":
+			return _cumple_requisito_social_pendiente("promesa", campo, valor_texto, operador)
 		_:
 			return false
 
@@ -145,6 +149,40 @@ func _cumple_requisito_conocimiento_npc(clave: String, valor: String, operador: 
 			return encontrado and not valor.strip_edges().is_empty() and str(registro.get("verificacion", "")).strip_edges().to_lower() == valor.strip_edges().to_lower()
 		_:
 			return false
+
+
+## Consulta compromisos persistidos del NPC que habla. Para promesas, el NPC
+## debe ser quien prometió; para asuntos, quien registró el asunto.
+## campo: clave o ID opcional. valor: personaje relacionado opcional.
+## operador: existe/== o no_existe/!=.
+func _cumple_requisito_social_pendiente(tipo: String, clave: String, relacionado: String, operador: String) -> bool:
+	if _relationship_system == null or _personaje_id.strip_edges().is_empty():
+		return false
+	var metodo := "obtener_asuntos_pendientes_npc" if tipo == "asunto" else "obtener_promesas_pendientes_npc"
+	if not _relationship_system.has_method(metodo):
+		return false
+	var registros_variant: Variant = _relationship_system.call(metodo, _personaje_id)
+	if not registros_variant is Array:
+		return false
+	var encontrado := false
+	for registro_variant in registros_variant as Array:
+		if not registro_variant is Dictionary:
+			continue
+		var registro := registro_variant as Dictionary
+		var identidad := str(registro.get("clave", registro.get("id", ""))).strip_edges()
+		if not clave.strip_edges().is_empty() and identidad.to_lower() != clave.strip_edges().to_lower() and str(registro.get("id", "")).strip_edges().to_lower() != clave.strip_edges().to_lower():
+			continue
+		var personaje_relacionado := str(registro.get("personaje_relacionado", registro.get("destinatario", ""))).strip_edges()
+		if not relacionado.strip_edges().is_empty() and personaje_relacionado.to_lower() != relacionado.strip_edges().to_lower():
+			continue
+		encontrado = true
+		break
+	var modo := operador.strip_edges().to_lower()
+	if modo in ["", "==", "existe", "pendiente"]:
+		return encontrado
+	if modo in ["!=", "no_existe", "ausente"]:
+		return not encontrado
+	return false
 
 
 ## Las variantes de diálogo pueden depender de hechos que el jugador descubrió.
