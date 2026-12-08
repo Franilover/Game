@@ -81,6 +81,8 @@ func _run() -> void:
 		{"id": "investigacion_base", "dominio_id": "investigacion", "visible": true},
 		{"id": "sin_dominio", "visible": true}
 	]
+	if not catalogo_habilidades._mundo_valido(catalogo_habilidades.mundo):
+		errores.append("El validador rechazó un snapshot con catálogo de habilidades válido.")
 	catalogo_habilidades._construir_indices()
 	var habilidades_cargadas := catalogo_habilidades.obtener_habilidades_dominios_game()
 	if habilidades_cargadas.size() != 2:
