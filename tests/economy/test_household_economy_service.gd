@@ -115,6 +115,14 @@ func _ready() -> void:
 	if not bool(otro_hogar.get("ok", false)) or int(Households.obtener_cuenta(flags, "mara").get("saldo", -1)) != 7:
 		errores.append("Cada hogar debe mantener su propio saldo")
 
+	# Elian conserva dos panes para venta directa y entrega sólo el excedente.
+	if StockTransfers.calcular_cantidad_mayorista(1, 2) != 0:
+		errores.append("Una producción inferior a la reserva debe quedarse en la panadería")
+	if StockTransfers.calcular_cantidad_mayorista(2, 2) != 0:
+		errores.append("La reserva minorista de Elian debe permanecer intacta")
+	if StockTransfers.calcular_cantidad_mayorista(8, 2) != 6:
+		errores.append("Sólo el excedente sobre dos panes debe entregarse a Saira")
+
 	# Entrega mayorista de Elian a Saira: conserva unidades y es idempotente.
 	var flags_traslado := {"existencias_edificios": {
 		"panaderia": {"pan": 8},
