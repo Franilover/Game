@@ -686,7 +686,9 @@ func _craftear(receta: Dictionary, calidad_forja: String = "", precision_forja: 
 
 	# La fabricación se confirma en una única transacción del runtime.
 	# Si faltan ingredientes o no cabe el resultado, no se modifica ningún slot.
-	if not inventario.has_method("fabricar") or not inventario.fabricar(ingredientes, objeto_resultado):
+	# La forja se ejecuta desde una estación abierta; usar la operación de UI
+	# evita que el input gate del personaje rechace la transacción.
+	if not inventario.has_method("fabricar_desde_ui") or not inventario.fabricar_desde_ui(ingredientes, objeto_resultado):
 		_estado.text = "No se pudo completar la fabricación: revisa los materiales y el espacio."
 		return
 
