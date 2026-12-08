@@ -106,6 +106,11 @@ func _al_catalogo_cargado(_items: Array) -> void:
 func _al_inventario_cambiado() -> void:
 	if not _receta_seleccionada.is_empty():
 		_actualizar_panel_detalle()
+	for resumen_variant in _lista.find_children("RecipeMaterials", "Label", true, false):
+		var resumen := resumen_variant as Label
+		var receta_variant: Variant = resumen.get_meta("receta", {})
+		if receta_variant is Dictionary:
+			resumen.text = _resumen_materiales_receta(receta_variant as Dictionary)
 
 
 func _al_habilidades_actualizadas() -> void:
@@ -286,8 +291,9 @@ func _crear_tarjeta_receta(receta: Dictionary, rejilla: GridContainer) -> void:
 		titulo.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		contenido_tarjeta.add_child(titulo)
 		var resumen := Label.new()
+		resumen.name = "RecipeMaterials"
+		resumen.set_meta("receta", receta.duplicate(true))
 		resumen.text = _resumen_materiales_receta(receta)
-		resumen.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		resumen.add_theme_font_size_override("font_size", 10)
 		resumen.add_theme_color_override("font_color", Color("#E6D0A6"))
 		resumen.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
