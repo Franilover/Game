@@ -24,11 +24,19 @@ func _ready() -> void:
 	_construir_interfaz()
 	if is_instance_valid(WorldData) and not WorldData.habilidades_dominios_game_actualizadas.is_connected(_al_catalogo_habilidades_actualizado):
 		WorldData.habilidades_dominios_game_actualizadas.connect(_al_catalogo_habilidades_actualizado)
+	if is_instance_valid(SupabaseClient) and not SupabaseClient.habilidades_dominios_game_cargadas.is_connected(_al_catalogo_habilidades_cargado):
+		SupabaseClient.habilidades_dominios_game_cargadas.connect(_al_catalogo_habilidades_cargado)
 	actualizar()
+	if _catalogo.is_empty() and is_instance_valid(SupabaseClient):
+		SupabaseClient.call_deferred("cargar_habilidades_dominios_game")
 
 
 func _al_catalogo_habilidades_actualizado() -> void:
 	actualizar()
+
+
+func _al_catalogo_habilidades_cargado(habilidades: Array) -> void:
+	configurar_catalogo(habilidades)
 
 
 func _construir_interfaz() -> void:
