@@ -100,6 +100,12 @@ theme_override_font_sizes/font_size = 9
 text = "MINERAL"
 horizontal_alignment = 1
 
+[node name="AnvilDropSlot" type="Button" parent="Margin/Column/AnvilTopRow/AnvilSelectorPanel/AnvilSelectorMargin/AnvilSelectorColumn"]
+custom_minimum_size = Vector2(64, 64)
+layout_mode = 2
+text = "Mineral"
+script = ExtResource("2_anvil_drop")
+
 [node name="AnvilRecipesPanel" type="PanelContainer" parent="Margin/Column"]
 layout_mode = 2
 size_flags_horizontal = 3
@@ -111,6 +117,60 @@ theme_override_constants/margin_left = 6
 theme_override_constants/margin_top = 5
 theme_override_constants/margin_right = 6
 theme_override_constants/margin_bottom = 5
+
+[node name="AnvilRecipesScroll" type="ScrollContainer" parent="Margin/Column/AnvilRecipesPanel/AnvilRecipesMargin"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+vertical_scroll_mode = 1
+horizontal_scroll_mode = 0
+
+[node name="AnvilRecipesList" type="VBoxContainer" parent="Margin/Column/AnvilRecipesPanel/AnvilRecipesMargin/AnvilRecipesScroll"]
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="Content" type="HBoxContainer" parent="Margin/Column"]
+clip_contents = true
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+theme_override_constants/separation = 8
+
+[node name="RecipeScroll" type="ScrollContainer" parent="Margin/Column/Content"]
+clip_contents = true
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+vertical_scroll_mode = 1
+horizontal_scroll_mode = 0
+
+[node name="RecipeList" type="VBoxContainer" parent="Margin/Column/Content/RecipeScroll"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 8
+
+[node name="DetailPanel" type="PanelContainer" parent="Margin/Column/Content"]
+	metadata/ui_background_role = "priority"
+custom_minimum_size = Vector2(210, 0)
+layout_mode = 2
+size_flags_horizontal = 0
+size_flags_vertical = 3
+
+[node name="DetailMargin" type="MarginContainer" parent="Margin/Column/Content/DetailPanel"]
+layout_mode = 2
+theme_override_constants/margin_left = 5
+theme_override_constants/margin_top = 5
+theme_override_constants/margin_right = 5
+theme_override_constants/margin_bottom = 5
+
+[node name="DetailColumn" type="VBoxContainer" parent="Margin/Column/Content/DetailPanel/DetailMargin"]
+layout_mode = 2
+theme_override_constants/separation = 4
+
+[node name="RecipeName" type="Label" parent="Margin/Column/Content/DetailPanel/DetailMargin/DetailColumn"]
+visible = false
+layout_mode = 2
+text = ""
 
 [node name="RecipeVisuals" type="HBoxContainer" parent="Margin/Column/Content/DetailPanel/DetailMargin/DetailColumn"]
 layout_mode = 2
