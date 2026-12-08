@@ -146,6 +146,20 @@ func _run() -> void:
 		_fail("El punto de retorno no coincide con la posición de salida.")
 		return
 
+	if not manager.establecer_objetivo_expedicion("reconocer_ruta"):
+		_fail("No se pudo guardar el objetivo elegido para la expedición.")
+		return
+	if not manager.registrar_hito_expedicion("observacion_borde", {"evidencia": "flora_local"}):
+		_fail("No se pudo registrar el primer hito de la expedición.")
+		return
+	if manager.registrar_hito_expedicion("observacion_borde", {"evidencia": "duplicada"}):
+		_fail("El mismo hito se registró dos veces.")
+		return
+	var resumen_en_ruta: Dictionary = manager.obtener_resumen_expedicion()
+	if str(resumen_en_ruta.get("objetivo_id", "")) != "reconocer_ruta" or (resumen_en_ruta.get("hitos", []) as Array).size() != 1:
+		_fail("El resumen no refleja objetivo e hitos del viaje.")
+		return
+
 	manager.consumir_salida_reino_pendiente()
 	manager.entrar_reino("torres")
 	for _frame in range(60):
@@ -175,6 +189,38 @@ func _run() -> void:
 	if manager.esta_en_expedicion():
 		_fail("La expedición siguió activa después de regresar.")
 		return
+	var estado_pausado: Dictionary = manager.obtener_estado_expedicion()
+	if str(estado_pausado.get("estado_ciclo", "")) != "pausada":
+		_fail("El retorno antes de completar la ruta no dejó la expedición reanudable.")
+		return
+	var resumen_pausado: Variant = estado_pausado.get("resumen_final", {})
+	if not resumen_pausado is Dictionary or str((resumen_pausado as Dictionary).get("objetivo_id", "")) != "reconocer_ruta":
+		_fail("El resumen de retorno perdió el objetivo de la expedición.")
+		return
+
+	# Volver a entrar continúa el mismo viaje: objetivo e hitos no se reinician.
+	if not await manager.iniciar_expedicion("primera_expedicion"):
+		_fail("No se pudo reanudar la expedición pausada.")
+		return
+	var estado_reanudado: Dictionary = manager.obtener_estado_expedicion()
+	if str(estado_reanudado.get("objetivo_id", "")) != "reconocer_ruta":
+		_fail("La reanudación perdió el objetivo elegido.")
+		return
+	var hitos_reanudados: Variant = estado_reanudado.get("hitos_registrados", [])
+	if not hitos_reanudados is Array or (hitos_reanudados as Array).size() != 1:
+		_fail("La reanudación reinició los hitos registrados.")
+		return
+	if int(estado_reanudado.get("cantidad_reanudaciones", 0)) != 1:
+		_fail("No se contabilizó la reanudación del viaje.")
+		return
+	if not await manager.salir_expedicion():
+		_fail("No se pudo volver a pausar la expedición reanudada.")
+		return
+	var retorno_reanudado: Dictionary = manager.consumir_retorno_expedicion()
+	if not bool(retorno_reanudado.get("valido", false)):
+		_fail("La segunda salida no restauró el punto de retorno.")
+		return
+	jugador.global_position = retorno_reanudado.get("posicion", Vector2.ZERO)
 
 	# El destino dinámico solo se archiva cuando la ruta terminó y todos
 	# los coleccionables declarados para esa expedición fueron recogidos.
