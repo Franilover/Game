@@ -1326,6 +1326,32 @@ func _construir_centro_expediciones() -> void:
 	_agregar_titulo_detalle(columna_biomas, "Biomas")
 	_agregar_boton_detalle(columna_biomas, "Bosque", _emitir_solicitud_destino_viaje.bind("bioma_bosque"))
 
+	var panel_resumen := VBoxContainer.new()
+	panel_resumen.name = "ExpeditionSummary"
+	panel_resumen.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	panel_resumen.add_theme_constant_override("separation", 4)
+	_contenido.add_child(panel_resumen)
+	_agregar_titulo_detalle(panel_resumen, "Última expedición")
+	var estado_resumen := Label.new()
+	estado_resumen.name = "ExpeditionSummaryState"
+	estado_resumen.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	estado_resumen.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var manager := get_tree().get_first_node_in_group("zone_manager")
+	var resumen_variant: Variant = manager.call("obtener_resumen_expedicion") if is_instance_valid(manager) and manager.has_method("obtener_resumen_expedicion") else {}
+	if resumen_variant is Dictionary and not (resumen_variant as Dictionary).is_empty():
+		var resumen := resumen_variant as Dictionary
+		var ciclo := str(resumen.get("estado_ciclo", ""))
+		var estado_texto := "En curso" if ciclo == "en_curso" else "En pausa" if ciclo == "pausada" else "Completada" if ciclo == "completada" else "Sin estado"
+		var hitos_variant: Variant = resumen.get("hitos", [])
+		var hallazgos_variant: Variant = resumen.get("hallazgos", [])
+		var hitos_cantidad := (hitos_variant as Array).size() if hitos_variant is Array else 0
+		var hallazgos_cantidad := (hallazgos_variant as Array).size() if hallazgos_variant is Array else 0
+		var objetivo := str(resumen.get("objetivo_id", "Sin objetivo elegido"))
+		estado_resumen.text = "Estado: %s\nObjetivo: %s\nHitos: %d · Hallazgos: %d" % [estado_texto, objetivo, hitos_cantidad, hallazgos_cantidad]
+	else:
+		estado_resumen.text = "Todavía no hay expediciones registradas."
+	panel_resumen.add_child(estado_resumen)
+
 
 func _emitir_solicitud_destino_viaje(destino_id: String) -> void:
 	# La navegación marítima queda desactivada temporalmente mientras se pule.
