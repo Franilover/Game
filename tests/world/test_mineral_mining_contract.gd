@@ -6,9 +6,27 @@ const WorldSpawnRulesScript = preload("res://scripts/world/entities/world_spawn_
 class InventoryStub:
 	extends Node
 	var active_tool: Dictionary = {}
+	var durability_uses: int = 0
 
 	func obtener_objeto_mano_activa(_mano: String) -> Dictionary:
 		return active_tool
+
+	func consumir_durabilidad_mano_activa(_mano: String) -> bool:
+		durability_uses += 1
+		return true
+
+
+class WorldItemsStub:
+	extends Node
+	var permitir_drop: bool = true
+	var ultimo_drop: Dictionary = {}
+
+	func buscar_item_por_id(item_id: String) -> Dictionary:
+		return {"item_id": item_id, "nombre": "Mineral de Hierro"}
+
+	func generar_drop_recoleccion(item: Dictionary, _posicion: Vector2) -> bool:
+		ultimo_drop = item.duplicate(true)
+		return permitir_drop
 
 
 func _ready() -> void:
@@ -80,6 +98,40 @@ func _run_tests() -> void:
 		}
 		assert(prop._puede_recolectar(persona, "derecha"), "El pico de piedra debe cubrir minerales de nivel 1 y 2.")
 		prop.free()
+
+	var world_items := WorldItemsStub.new()
+	add_child(world_items)
+	var prop_con_drop: WorldProp = WorldPropScript.new() as WorldProp
+	prop_con_drop.tipo = "recurso"
+	prop_con_drop.datos = {
+		"tipo": "recurso",
+		"item_id": "c1000000-0000-4000-8000-000000000001",
+		"propiedades": {"recolectable": true, "recoleccion": {"cantidad": 1}}
+	}
+	prop_con_drop._inventory = inventory
+	prop_con_drop._world_items = world_items
+	add_child(prop_con_drop)
+	inventory.durability_uses = 0
+	assert(prop_con_drop._recolectar(persona, "derecha"), "Una extracción válida debe crear el drop.")
+	assert(inventory.durability_uses == 1, "Una extracción exitosa debe consumir una unidad de durabilidad.")
+	assert(str(world_items.ultimo_drop.get("item_id", "")) == "c1000000-0000-4000-8000-000000000001", "El drop debe conservar el item_id mineral.")
+	await get_tree().process_frame
+
+	world_items.permitir_drop = false
+	var prop_sin_drop: WorldProp = WorldPropScript.new() as WorldProp
+	prop_sin_drop.tipo = "recurso"
+	prop_sin_drop.datos = {
+		"tipo": "recurso",
+		"item_id": "c1000000-0000-4000-8000-000000000001",
+		"propiedades": {"recolectable": true, "recoleccion": {"cantidad": 1}}
+	}
+	prop_sin_drop._inventory = inventory
+	prop_sin_drop._world_items = world_items
+	add_child(prop_sin_drop)
+	assert(not prop_sin_drop._recolectar(persona, "derecha"), "Si falla el drop, la extracción debe fallar.")
+	assert(inventory.durability_uses == 1, "Un drop fallido no debe consumir durabilidad.")
+	prop_sin_drop.free()
+	world_items.free()
 
 	persona.free()
 	inventory.free()
