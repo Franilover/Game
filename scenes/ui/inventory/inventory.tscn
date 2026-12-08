@@ -4,6 +4,7 @@
 [ext_resource type="Script" path="res://scripts/ui/inventory/world_map.gd" id="4_world_map"]
 [ext_resource type="Script" path="res://scripts/ui/inventory/relationships.gd" id="5_relationships"]
 [ext_resource type="Script" path="res://scripts/ui/admin/admin_inventory.gd" id="6_admin_inventory"]
+[ext_resource type="Script" path="res://scripts/ui/progression/domain_skill_tree_panel.gd" id="8_skill_tree"]
 [ext_resource type="PackedScene" path="res://scenes/ui/crafting/crafting_panel.tscn" id="7_crafting"]
 
 [sub_resource type="ButtonGroup" id="ButtonGroup_tabs"]
@@ -144,6 +145,19 @@ theme_override_styles/focus = SubResource("StyleBox_tab_focus")
 toggle_mode = true
 button_group = SubResource("ButtonGroup_tabs")
 text = "Admin"
+
+[node name="Habilidades" type="Button" parent="Window/Margin/Column/TabButtons"]
+custom_minimum_size = Vector2(0, 26)
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_colors/font_color = Color(0.65, 0.52, 0.35, 1)
+theme_override_colors/font_hovered_color = Color(0.9, 0.79, 0.58, 1)
+theme_override_colors/font_pressed_color = Color(0.95, 0.88, 0.7, 1)
+theme_override_font_sizes/font_size = 11
+theme_override_styles/focus = SubResource("StyleBox_tab_focus")
+toggle_mode = true
+button_group = SubResource("ButtonGroup_tabs")
+text = "Habilidades"
 
 [node name="CloseButton" type="Button" parent="Window/Margin/Column/TabButtons"]
 custom_minimum_size = Vector2(26, 26)
@@ -407,6 +421,11 @@ layout_mode = 2
 theme_override_colors/font_color = Color(0.9, 0.79, 0.58, 1)
 theme_override_font_sizes/font_size = 16
 text = "NOTAS DE AURORA"
+
+[node name="Habilidades" type="Control" parent="Window/Margin/Column/Tabs"]
+layout_mode = 2
+size_flags_vertical = 3
+script = ExtResource("8_skill_tree")
 
 [node name="NotesText" type="TextEdit" parent="Window/Margin/Column/Tabs/Notas"]
 layout_mode = 2
