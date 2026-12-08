@@ -23,10 +23,10 @@ class InventarioPrueba:
 
 class WorldItemsPrueba:
 	extends GarliaWorldItems
-	var catalogo: Dictionary = {}
+	var catalogo_prueba: Dictionary = {}
 
 	func buscar_item_por_id(item_id: String) -> Dictionary:
-		return (catalogo.get(item_id, {}) as Dictionary).duplicate(true)
+		return (catalogo_prueba.get(item_id, {}) as Dictionary).duplicate(true)
 
 
 func _ready() -> void:
@@ -165,7 +165,7 @@ func _run() -> void:
 	}
 	for clave in ids.keys():
 		var item_id := str(ids[clave])
-		world_items.catalogo[item_id] = {
+		world_items.catalogo_prueba[item_id] = {
 			"id": item_id,
 			"item_id": item_id,
 			"nombre": str(nombres[clave]),
