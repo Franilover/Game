@@ -1,4 +1,4 @@
-extends SceneTree
+extends Node
 
 const WorldPropScript = preload("res://scripts/world/entities/world_prop.gd")
 const WorldSpawnRulesScript = preload("res://scripts/world/entities/world_spawn_rules.gd")
@@ -11,7 +11,7 @@ class InventoryStub:
 		return active_tool
 
 
-func _initialize() -> void:
+func _ready() -> void:
 	call_deferred("_run_tests")
 
 
@@ -84,4 +84,4 @@ func _run_tests() -> void:
 	persona.free()
 	inventory.free()
 	print("MineralMiningContract: PASS")
-	quit(0)
+	get_tree().quit(0)
