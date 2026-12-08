@@ -306,7 +306,15 @@ func _al_soltar_mineral_yunque(datos: Dictionary) -> void:
 	var item_id := str(objeto.get("item_id", objeto.get("id", ""))).strip_edges()
 	var canonico := _buscar_item_catalogo(item_id)
 	for clave in ["categoria_clave", "tipo", "tipo_objeto", "propiedades_game", "propiedades", "propiedades_fisicas", "nombre"]:
-		if canonico.has(clave) and (not objeto.has(clave) or objeto.get(clave) == null or str(objeto.get(clave, "")).is_empty()):
+		if not canonico.has(clave):
+			continue
+		var valor_actual: Variant = objeto.get(clave, null)
+		var vacio := valor_actual == null
+		if valor_actual is String:
+			vacio = str(valor_actual).strip_edges().is_empty()
+		elif valor_actual is Dictionary:
+			vacio = (valor_actual as Dictionary).is_empty()
+		if vacio:
 			objeto[clave] = canonico[clave].duplicate(true) if canonico[clave] is Dictionary else canonico[clave]
 	if not _es_mineral_yunque(objeto):
 		_mineral_yunque.clear()
