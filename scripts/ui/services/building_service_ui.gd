@@ -7,6 +7,7 @@ const MENU_MOTION = preload("res://scripts/ui/menu_motion.gd")
 const ITEM_ICON_RESOLVER = preload("res://scripts/ui/item_icon_resolver.gd")
 const BARRACKS_TRAINING_SCRIPT = preload("res://scripts/gameplay/barracks_training_session.gd")
 const ENCYCLOPEDIA_UI_SCRIPT = preload("res://scripts/ui/garumis/encyclopedia.gd")
+const CRAFTING_PANEL_SCENE: PackedScene = preload("res://scenes/ui/crafting/crafting_panel.tscn")
 
 const ITEM_MADERA := "768a51e5-e34b-4f11-92e7-a6e7dd3bf55c"
 const ITEM_PIEDRA_MEDIANA := "0117d138-51ff-4b1b-a317-f8318bf161fa"
@@ -251,6 +252,7 @@ func _construir_forja() -> void:
 		vacio.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		detalle.add_child(vacio)
 		_construir_existencias_edificio(detalle, "forja")
+		_agregar_fabricacion_forja()
 		return
 
 	if not indices.has(_herramienta_seleccionada):
@@ -318,6 +320,27 @@ func _construir_forja() -> void:
 	acciones.add_child(boton_bruna)
 	PIXEL_UI_THEME.apply(boton_bruna, false)
 	_construir_existencias_edificio(detalle, "forja")
+	_agregar_fabricacion_forja()
+
+
+func _agregar_fabricacion_forja() -> void:
+	if not is_instance_valid(_inventario) or not is_instance_valid(_world_items):
+		return
+	var separador := HSeparator.new()
+	_contenido.add_child(separador)
+	var titulo := Label.new()
+	titulo.text = "Fabricación"
+	titulo.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_contenido.add_child(titulo)
+	var panel := CRAFTING_PANEL_SCENE.instantiate() as CraftingUI
+	if panel == null:
+		push_error("Forja: no se pudo crear el panel de fabricación.")
+		return
+	panel.custom_minimum_size = Vector2(0, 320)
+	panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	panel.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_contenido.add_child(panel)
+	panel.configurar(_inventario, _world_items, "forja")
 
 
 func _construir_panaderia() -> void:
