@@ -71,6 +71,14 @@ func _exit_tree() -> void:
 func _al_cambiar_existencias_edificio(edificio_id: String) -> void:
 	if edificio_id.strip_edges().to_lower() != "casa_comercio":
 		return
+	# La señal puede llegar en mitad de una compra/venta; reconstruir las filas
+	# al terminar el callback evita destruir el botón que inició la operación.
+	call_deferred("_refrescar_stock_casa_comercio")
+
+
+func _refrescar_stock_casa_comercio() -> void:
+	if not is_inside_tree():
+		return
 	_cargar_stock_persistente()
 	_actualizar_lista()
 
