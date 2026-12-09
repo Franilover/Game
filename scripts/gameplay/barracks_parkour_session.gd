@@ -43,26 +43,25 @@ func iniciar_parkour(jugador: Player, curso_id: String) -> bool:
 				"right": _camara_principal.limit_right,
 				"bottom": _camara_principal.limit_bottom
 			}
-			# El curso tiene su propia cámara. Main no debe seguir moviendo
-			# GameCamera mientras el jugador está oculto en el circuito.
 			_camara_principal.enabled = false
 	jugador.visible = false
 	jugador.process_mode = Node.PROCESS_MODE_DISABLED
-	# No pausar el SceneTree completo: GameplayInputRouter bloquea todas
-	# las entradas si el árbol está pausado.
 
-	_curso = PARKOUR_SCENE.instantiate() as Node2D
-	if not is_instance_valid(_curso):
+	var gestor_zonas := get_tree().get_first_node_in_group("zone_manager")
+	if not is_instance_valid(gestor_zonas) or not gestor_zonas.has_method("entrar_zona_entrenamiento"):
 		_restaurar_jugador()
 		return false
-	_curso.process_mode = Node.PROCESS_MODE_ALWAYS
-	# El circuito vive en una zona espacial aislada: no se dibuja sobre el
-	# edificio ni comparte sus colisiones, pero el jugador original permanece
-	# en su posición y el WorldStreamer no sigue al clon de parkour.
-	_curso.global_position = Vector2(100000.0, 100000.0)
-	get_tree().root.add_child(_curso)
-	if not _curso.has_method("iniciar_curso"):
-		_curso.queue_free()
+	var entrada: Variant = await gestor_zonas.call(
+		"entrar_zona_entrenamiento",
+		"res://scenes/world/interiors/barracks_parkour_course.tscn",
+		"entrenamiento:parkour"
+	)
+	if not bool(entrada):
+		_restaurar_jugador()
+		return false
+	_curso = gestor_zonas.call("obtener_zona_actual") as Node2D
+	if not is_instance_valid(_curso) or not _curso.has_method("iniciar_curso"):
+		await gestor_zonas.call("salir_zona_entrenamiento")
 		_curso = null
 		_restaurar_jugador()
 		return false
@@ -71,13 +70,15 @@ func iniciar_parkour(jugador: Player, curso_id: String) -> bool:
 		_curso.connect("solicitar_regreso", finalizar, CONNECT_ONE_SHOT)
 	return true
 
-
 func finalizar() -> void:
 	if _finalizando:
 		return
 	_finalizando = true
-	if is_instance_valid(_curso):
-		_curso.queue_free()
+	var gestor_zonas := get_tree().get_first_node_in_group("zone_manager")
+	if is_instance_valid(gestor_zonas) and gestor_zonas.has_method("salir_zona_entrenamiento"):
+		var regreso: Variant = await gestor_zonas.call("salir_zona_entrenamiento")
+		if not bool(regreso):
+			push_warning("BarracksParkourSession: no se pudo regresar a la zona de origen.")
 	_curso = null
 	_restaurar_jugador()
 	queue_free()
