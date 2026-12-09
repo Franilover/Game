@@ -132,8 +132,33 @@ func iniciar_manqui(jugador: Node2D) -> bool:
 	maniqui.global_position = _arena_root.to_global(Vector2(72.0, 0.0))
 	_modo_manqui = true
 	_contrincante = maniqui
+	if maniqui.has_signal("damage_received"):
+		maniqui.connect("damage_received", _al_recibir_danio_maniqui)
 	_crear_interfaz()
 	return true
+
+
+func _al_recibir_danio_maniqui(cantidad: int) -> void:
+	if cantidad <= 0 or not is_instance_valid(_contrincante):
+		return
+	var tarjeta := Button.new()
+	tarjeta.text = str(cantidad)
+	tarjeta.custom_minimum_size = Vector2(48.0, 30.0)
+	tarjeta.size = tarjeta.custom_minimum_size
+	tarjeta.position = get_viewport().get_canvas_transform() * _contrincante.global_position
+	tarjeta.position -= Vector2(24.0, 38.0)
+	tarjeta.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	tarjeta.focus_mode = Control.FOCUS_NONE
+	tarjeta.disabled = true
+	tarjeta.z_index = 200
+	tarjeta.modulate = Color.WHITE
+	add_child(tarjeta)
+	PIXEL_UI_THEME.apply(tarjeta, false)
+	var tween := create_tween()
+	tween.set_parallel(true)
+	tween.tween_property(tarjeta, "position:y", tarjeta.position.y - 38.0, 0.65).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	tween.tween_property(tarjeta, "modulate:a", 0.0, 0.65).set_ease(Tween.EASE_IN)
+	tween.chain().tween_callback(tarjeta.queue_free)
 
 
 func iniciar_oleadas(jugador: Node2D) -> bool:
