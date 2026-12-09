@@ -130,6 +130,7 @@ func iniciar_oleadas(jugador: Node2D) -> bool:
 		finalizar()
 		return false
 	_crear_interfaz()
+	_estado.text = "Oleada 1/3 · Rival 1/1"
 	return true
 
 
@@ -169,7 +170,8 @@ func _crear_siguiente_enemigo_oleadas() -> bool:
 	var ataque := ZLISH_DANO_EMBESTIDA + (_oleada_actual - 1) * 2
 	if not _crear_zlish_entrenamiento(vida, ataque):
 		return false
-	_estado.text = "Oleada %d/3 · Rival %d/%d" % [_oleada_actual, _enemigo_oleada_actual, _enemigos_oleada_total]
+	if is_instance_valid(_estado):
+		_estado.text = "Oleada %d/3 · Rival %d/%d" % [_oleada_actual, _enemigo_oleada_actual, _enemigos_oleada_total]
 	return true
 
 
