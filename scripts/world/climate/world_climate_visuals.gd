@@ -189,6 +189,11 @@ func _actualizar_efectos() -> void:
 func _actualizar_particulas(clima: Dictionary) -> void:
 	if _particulas == null or _material_particulas == null:
 		return
+	# Las precipitaciones son exteriores: al entrar a cualquier edificio de Torres
+	# se detienen las partículas aunque el perfil climático siga siendo lluvia.
+	if _esta_bajo_techo():
+		_particulas.emitting = false
+		return
 	var tipo := str(clima.get("tipo", "despejado"))
 	var precipitacion := clampf(float(clima.get("precipitacion", 0.0)), 0.0, 1.0)
 	var es_nieve := tipo == "nieve"
@@ -221,6 +226,14 @@ func _actualizar_particulas(clima: Dictionary) -> void:
 		_material_particulas.scale_min = 0.7
 		_material_particulas.scale_max = 1.15
 	_particulas.emitting = true
+
+
+func _esta_bajo_techo() -> bool:
+	var reino := get_tree().get_first_node_in_group("torres_reino")
+	if not is_instance_valid(reino):
+		return false
+	var interior: Variant = reino.get("_interior_activo")
+	return interior is bool and interior
 
 
 ## Fija el clima mientras esta escena permanezca activa.
