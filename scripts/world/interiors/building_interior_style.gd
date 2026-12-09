@@ -124,16 +124,6 @@ func _agregar_textura_repetida(
 		sprite.region_enabled = true
 		sprite.region_rect = Rect2(Vector2.ZERO, dimensiones)
 		sprite.texture_repeat = CanvasItem.TEXTURE_REPEAT_ENABLED
-	else:
-		# Un único Sprite2D cubre todo el tramo; no crea mosaicos ni duplica
-		# segmentos para alcanzar el ancho o alto de la pared.
-		sprite.texture_repeat = CanvasItem.TEXTURE_REPEAT_DISABLED
-		var tamano_textura := textura.get_size()
-		if tamano_textura.x > 0.0 and tamano_textura.y > 0.0:
-			sprite.scale = Vector2(
-				dimensiones.x / tamano_textura.x,
-				dimensiones.y / tamano_textura.y
-			)
 	add_child(sprite)
 
 
