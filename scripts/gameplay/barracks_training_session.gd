@@ -204,11 +204,15 @@ func _crear_arena() -> void:
 	_arena_root.name = "ArenaEntrenamiento"
 	_arena_root.process_mode = Node.PROCESS_MODE_ALWAYS
 	get_tree().current_scene.add_child(_arena_root)
-	_arena_root.global_position = _posicion_inicio_jugador
+	# La arena vive en un bolsillo espacial independiente: la cámara del jugador
+	# deja de mostrar el edificio y el mundo de entrenamiento no se superpone
+	# con mesas, paredes ni zonas de interacción del Cuartel.
+	_arena_root.global_position = Vector2(100000.0, 100000.0)
 	_jugador.reparent(_arena_root, true)
 	_jugador.global_position = _arena_root.global_position
 	_jugador.process_mode = Node.PROCESS_MODE_ALWAYS
-	get_tree().paused = true
+	# No pausar SceneTree: GameplayInputRouter bloquea el movimiento y los
+	# clics cuando arbol.paused es true. El jugador conserva sus entradas.
 
 
 func _crear_muro_arena(posicion: Vector2, tamano: Vector2) -> void:
