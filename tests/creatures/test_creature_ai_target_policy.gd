@@ -1026,6 +1026,40 @@ func _run() -> void:
 		return
 	ai._tiempo_preparacion_flaxis = 0.0
 
+	# Rancrodeen anuncia el salto de adhesión al entrar en alcance; el jugador
+	# conserva una ventana breve para apartarse antes de recibir daño periódico.
+	ai.perfil = AIScript.Perfil.RANCRODEEN
+	ai.configuracion_ia = {"ataque": {"anticipacion": 0.48}}
+	ai.objetivo = player
+	player.global_position = actor.global_position
+	ai._tiempo_preparacion_rancrodeen = 0.0
+	ai._rancrodeen_preparacion_completada = false
+	ai._procesar_ataque_rancrodeen(0.10)
+	if not is_equal_approx(ai._tiempo_preparacion_rancrodeen, 0.38):
+		_fail("Rancrodeen no conservó su ventana de reacción antes de adherirse.")
+		return
+	if ai._rancrodeen_preparacion_completada:
+		_fail("Rancrodeen se adhirió antes de completar su anticipación.")
+		return
+
+	# Lignianos muestran una señal previa al golpe y descuentan el tiempo de
+	# preparación antes de resolver daño y ralentización.
+	ai.perfil = AIScript.Perfil.LIGNIANOS
+	ai.configuracion_ia = {"ataque": {"anticipacion": 0.62}}
+	ai._ataque_resuelto = false
+	ai._tiempo_preparacion_ligniano = 0.62
+	ai._procesar_ataque_lignianos(0.20)
+	if not is_equal_approx(ai._tiempo_preparacion_ligniano, 0.42):
+		_fail("Lignianos no mantuvo la anticipación de su golpe.")
+		return
+	if ai._ataque_resuelto:
+		_fail("Lignianos resolvió el golpe antes de terminar la señal de preparación.")
+		return
+	actor.modulate = Color.WHITE
+	ai._tiempo_preparacion_ligniano = 0.0
+	ai.perfil = AIScript.Perfil.FLAXIS
+	player.global_position = Vector2(1000.0, 0.0)
+
 	# Los IDs consecutivos de criaturas deben quedar repartidos por el
 	# intervalo, evitando que una materialización en bloque sincronice la IA.
 	var fases_iniciales: Array[float] = []
