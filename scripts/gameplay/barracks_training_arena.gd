@@ -21,7 +21,7 @@ func _crear_suelo() -> void:
 		Vector2(HALF_SIZE.x, HALF_SIZE.y),
 		Vector2(-HALF_SIZE.x, HALF_SIZE.y)
 	])
-	 suelo.z_index = -20
+	suelo.z_index = -20
 	add_child(suelo)
 	var borde := Line2D.new()
 	borde.name = "BordeArena"
