@@ -152,6 +152,7 @@ var _tiempo_recuperacion: float = 0.0
 var _tiempo_adherido: float = 0.0
 var _tiempo_danio_adherido: float = 0.0
 var _tiempo_teleport: float = 0.0
+var _tiempo_preparacion_flaxis: float = 0.0
 
 
 var _objetivo_ataque: Vector2 = Vector2.ZERO
@@ -2136,23 +2137,34 @@ func _iniciar_ataque_flaxis() -> void:
 		_cambiar_estado(Estado.EXPLORANDO)
 		return
 
+	# El Flaxis anuncia la embestida deteniéndose brevemente antes de lanzarse.
+	# Durante esta ventana el jugador puede leer la intención y esquivar.
+	_tiempo_preparacion_flaxis = _obtener_float_ataque("anticipacion", 0.24)
+	_objetivo_ataque = objetivo.global_position
+	ultima_posicion_objetivo = _objetivo_ataque
+	_tiempo_accion = 0.0
+
+	criatura.detener_movimiento()
+	criatura.tomar_control_movimiento()
+	_establecer_velocidad(_velocidad_normal)
+
+
+func _ejecutar_lanzamiento_flaxis() -> void:
+	if objetivo == null or not is_instance_valid(objetivo):
+		_cambiar_estado(Estado.EXPLORANDO)
+		return
+
 	_tiempo_accion = maxf(
 		_obtener_float_movimiento("duracion_lanzamiento", duracion_lanzamiento),
 		0.01
 	)
-
 	_objetivo_ataque = objetivo.global_position
 	ultima_posicion_objetivo = _objetivo_ataque
 
-	criatura.tomar_control_movimiento()
 	_establecer_velocidad(
 		_obtener_float_movimiento("velocidad_lanzamiento", velocidad_lanzamiento)
 	)
-
-	var direccion := criatura.global_position.direction_to(
-		_objetivo_ataque
-	)
-
+	var direccion := criatura.global_position.direction_to(_objetivo_ataque)
 	criatura.establecer_direccion_movimiento(direccion)
 	_animar_salto()
 
@@ -2160,6 +2172,15 @@ func _iniciar_ataque_flaxis() -> void:
 func _procesar_ataque_flaxis(delta: float) -> void:
 	if _ataque_resuelto:
 		return
+
+	if _tiempo_preparacion_flaxis > 0.0:
+		_tiempo_preparacion_flaxis = maxf(_tiempo_preparacion_flaxis - delta, 0.0)
+		if _tiempo_preparacion_flaxis > 0.0:
+			criatura.detener_movimiento()
+			return
+		_ejecutar_lanzamiento_flaxis()
+		if estado != Estado.ATACANDO:
+			return
 
 	_tiempo_accion -= delta
 
