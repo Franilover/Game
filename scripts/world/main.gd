@@ -739,7 +739,7 @@ func _sincronizar_camara_tras_viaje() -> void:
 	await get_tree().process_frame
 
 	_player = get_node_or_null("Entities/Player") as Player
-	var tipo_zona := _zone_manager.obtener_tipo_actual()
+	var tipo_zona: String = _zone_manager.obtener_tipo_actual()
 	if tipo_zona == "expedicion:saltus":
 		_activar_camara_saltus(_zone_manager.zona_actual)
 		return
