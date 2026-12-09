@@ -512,7 +512,7 @@ func _crear_tarjeta_receta(receta: Dictionary, rejilla: GridContainer) -> void:
 	var modo_tarjeta_yunque := _estacion_filtro == "forja"
 	var modo_tarjeta_horno := _estacion_filtro == "horno"
 	var lado_tarjeta := 76.0 if DisplayServer.is_touchscreen_available() or get_viewport().get_visible_rect().size.x < 760.0 else 64.0
-	panel.custom_minimum_size = Vector2(0.0, 142.0) if modo_tarjeta_horno else Vector2.ONE * lado_tarjeta
+	panel.custom_minimum_size = Vector2(100.0, 84.0) if modo_tarjeta_horno else Vector2.ONE * lado_tarjeta
 	panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL if modo_tarjeta_horno else Control.SIZE_SHRINK_BEGIN
 	panel.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 	panel.name = "CraftingRecipeButton"
@@ -557,7 +557,7 @@ func _crear_tarjeta_receta(receta: Dictionary, rejilla: GridContainer) -> void:
 	if modo_tarjeta_forja:
 		var contenido_tarjeta := VBoxContainer.new()
 		contenido_tarjeta.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-		contenido_tarjeta.add_theme_constant_override("separation", 2)
+		contenido_tarjeta.add_theme_constant_override("separation", 4)
 		contenido_tarjeta.alignment = BoxContainer.ALIGNMENT_CENTER
 		contenido_tarjeta.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		panel.add_child(contenido_tarjeta)
@@ -571,24 +571,36 @@ func _crear_tarjeta_receta(receta: Dictionary, rejilla: GridContainer) -> void:
 			icono.texture = textura_resultado
 			icono.mouse_filter = Control.MOUSE_FILTER_IGNORE
 			contenido_tarjeta.add_child(icono)
-		var titulo := Label.new()
-		titulo.text = nombre_resultado
-		titulo.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		titulo.add_theme_font_size_override("font_size", 11)
-		titulo.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		titulo.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		contenido_tarjeta.add_child(titulo)
-		var resumen := Label.new()
-		resumen.name = "RecipeMaterials"
-		resumen.set_meta("receta", receta.duplicate(true))
-		resumen.text = _resumen_materiales_receta(receta)
-		resumen.add_theme_font_size_override("font_size", 10)
-		resumen.add_theme_color_override("font_color", Color("#E6D0A6"))
-		resumen.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
-		resumen.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		resumen.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		resumen.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		contenido_tarjeta.add_child(resumen)
+		if modo_tarjeta_horno:
+			var ingredientes_visual := HBoxContainer.new()
+			ingredientes_visual.alignment = BoxContainer.ALIGNMENT_CENTER
+			ingredientes_visual.add_theme_constant_override("separation", 5)
+			ingredientes_visual.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			contenido_tarjeta.add_child(ingredientes_visual)
+			var requisitos_visual := _obtener_requisitos_agregados(receta)
+			if bool(requisitos_visual.get("valida", false)):
+				for requisito_variant in requisitos_visual.get("requisitos", []) as Array:
+					var requisito := requisito_variant as Dictionary
+					var item_material := _buscar_item_catalogo(str(requisito.get("item_id", "")))
+					var textura_material := ITEM_ICON_RESOLVER.obtener_icono(item_material)
+					if textura_material == null:
+						continue
+					var icono_material := TextureRect.new()
+					icono_material.custom_minimum_size = Vector2(22, 22)
+					icono_material.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+					icono_material.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+					icono_material.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+					icono_material.texture = textura_material
+					icono_material.mouse_filter = Control.MOUSE_FILTER_IGNORE
+					ingredientes_visual.add_child(icono_material)
+		else:
+			var titulo := Label.new()
+			titulo.text = nombre_resultado
+			titulo.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+			titulo.add_theme_font_size_override("font_size", 11)
+			titulo.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			titulo.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			contenido_tarjeta.add_child(titulo)
 		return
 
 	if textura_resultado != null:
@@ -654,14 +666,14 @@ func _ajustar_columnas_recetas() -> void:
 	var tactil := DisplayServer.is_touchscreen_available() or get_viewport().get_visible_rect().size.x < 760.0
 	var lado_tarjeta := 76.0 if tactil else 64.0
 	var separacion := 6.0 if tactil else 4.0
-	var columnas := clampi(floori((ancho + separacion) / (190.0 + separacion)), 1, 3) if _estacion_filtro == "horno" else clampi(floori((ancho + separacion) / (lado_tarjeta + separacion)), 2 if tactil and ancho >= 170.0 else 1, 6)
+	var columnas := clampi(floori((ancho + separacion) / (110.0 + separacion)), 2, 6) if _estacion_filtro == "horno" else clampi(floori((ancho + separacion) / (lado_tarjeta + separacion)), 2 if tactil and ancho >= 170.0 else 1, 6)
 	for rejilla_variant in _lista.find_children("RecipeGrid", "GridContainer", true, false):
 		var rejilla := rejilla_variant as GridContainer
 		rejilla.columns = columnas
 		for tarjeta_variant in rejilla.get_children():
 			if tarjeta_variant is Button:
 				var tarjeta := tarjeta_variant as Button
-				tarjeta.custom_minimum_size = Vector2(0.0, 142.0) if _estacion_filtro == "horno" else Vector2.ONE * lado_tarjeta
+				tarjeta.custom_minimum_size = Vector2(100.0, 84.0) if _estacion_filtro == "horno" else Vector2.ONE * lado_tarjeta
 
 
 func _seleccionar_receta(receta: Dictionary, tarjeta: Button) -> void:
