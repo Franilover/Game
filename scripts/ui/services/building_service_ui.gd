@@ -1115,8 +1115,6 @@ func _construir_procesamiento_herbolario() -> void:
 
 
 func _construir_procesamiento_herbolario_impl() -> void:
-	_panel.custom_minimum_size = Vector2(540, 0)
-
 	if not is_instance_valid(_world_items):
 		_agregar_texto("No se pudo acceder al catálogo compartido.")
 		return
@@ -1175,23 +1173,39 @@ func _receta_es_de_estacion(receta: Dictionary, estacion_buscada: String) -> boo
 	return str(propiedades.get("estacion", "")).strip_edges().to_lower() == estacion_buscada
 
 func _mostrar_procesos_item_herbolario(item_id: String, item: Dictionary, detalle: VBoxContainer) -> void:
-	for hijo in detalle.get_children():
-		hijo.queue_free()
+	_limpiar_detalle(detalle)
+	var cabecera := HBoxContainer.new()
+	cabecera.alignment = BoxContainer.ALIGNMENT_CENTER
+	cabecera.add_theme_constant_override("separation", 8)
+	detalle.add_child(cabecera)
+	var marco_icono := Button.new()
+	marco_icono.custom_minimum_size = Vector2(76, 76)
+	marco_icono.text = ""
+	marco_icono.disabled = true
+	cabecera.add_child(marco_icono)
+	PIXEL_UI_THEME.apply(marco_icono, false)
 	var icono := TextureRect.new()
-	icono.custom_minimum_size = Vector2(0, 88)
+	icono.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	icono.offset_left = 6
+	icono.offset_top = 6
+	icono.offset_right = -6
+	icono.offset_bottom = -6
 	icono.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	icono.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	icono.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	icono.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	icono.texture = ITEM_ICON_RESOLVER.obtener_icono(item)
-	detalle.add_child(icono)
+	marco_icono.add_child(icono)
+	var encabezado := VBoxContainer.new()
+	encabezado.alignment = BoxContainer.ALIGNMENT_CENTER
+	cabecera.add_child(encabezado)
 	var nombre := Label.new()
 	nombre.text = str(item.get("nombre", "Material"))
-	nombre.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	nombre.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	detalle.add_child(nombre)
-	var descripcion := Label.new()
-	descripcion.text = str(item.get("descripcion", ""))
-	descripcion.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	detalle.add_child(descripcion)
+	encabezado.add_child(nombre)
+	var cantidad := Label.new()
+	cantidad.text = "x%d" % _contar_item(item_id)
+	encabezado.add_child(cantidad)
 	var procesos := 0
 	for receta in _world_items.obtener_recetas():
 		var estacion_proceso := _receta_es_de_estacion(receta, "herbolario_secado")
@@ -1201,7 +1215,7 @@ func _mostrar_procesos_item_herbolario(item_id: String, item: Dictionary, detall
 		_agregar_tarjeta_receta_herbolario(receta, detalle)
 	if procesos == 0:
 		var sin_procesos := Label.new()
-		sin_procesos.text = "No hay procesos registrados para este material."
+		sin_procesos.text = "Sin procesos disponibles."
 		sin_procesos.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		detalle.add_child(sin_procesos)
 
@@ -1271,22 +1285,44 @@ func _agregar_tarjeta_receta_herbolario(receta: Dictionary, contenedor: VBoxCont
 	contenedor.add_child(tarjeta)
 	_aplicar_fondo_seccion_boton(tarjeta)
 	var columna := VBoxContainer.new()
-	columna.add_theme_constant_override("separation", 4)
+	columna.add_theme_constant_override("separation", 5)
 	tarjeta.add_child(columna)
+
 	var resultado_variant: Variant = receta.get("resultado", {})
-	var resultado: Dictionary = resultado_variant as Dictionary if resultado_variant is Dictionary else {}
+	var resultado: Dictionary = resultado_variant if resultado_variant is Dictionary else {}
 	var item_resultado := _world_items.buscar_item_por_id(str(resultado.get("item_id", "")))
-	var nombre_resultado := str(item_resultado.get("nombre", resultado.get("nombre", receta.get("nombre", "Producto"))))
-	var encabezado := Label.new()
-	encabezado.text = str(receta.get("nombre", nombre_resultado))
-	encabezado.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	columna.add_child(encabezado)
-	var detalles := Label.new()
-	detalles.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	var lineas: Array[String] = []
 	var requisitos := _obtener_requisitos_receta_estacion(receta)
 	var suficientes := bool(requisitos.get("valida", false))
 	var tiene_iconos := suficientes
+	var fila_visual := HBoxContainer.new()
+	fila_visual.alignment = BoxContainer.ALIGNMENT_CENTER
+	fila_visual.add_theme_constant_override("separation", 6)
+	columna.add_child(fila_visual)
+
+	var salida := Button.new()
+	salida.custom_minimum_size = Vector2(68, 68)
+	salida.text = ""
+	salida.disabled = true
+	fila_visual.add_child(salida)
+	PIXEL_UI_THEME.apply(salida, false)
+	var icono_salida := TextureRect.new()
+	icono_salida.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	icono_salida.offset_left = 6
+	icono_salida.offset_top = 6
+	icono_salida.offset_right = -6
+	icono_salida.offset_bottom = -6
+	icono_salida.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	icono_salida.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	icono_salida.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	icono_salida.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	icono_salida.texture = ITEM_ICON_RESOLVER.obtener_icono(item_resultado)
+	salida.add_child(icono_salida)
+
+	var ingredientes := GridContainer.new()
+	ingredientes.columns = 2
+	ingredientes.add_theme_constant_override("h_separation", 4)
+	ingredientes.add_theme_constant_override("v_separation", 4)
+	fila_visual.add_child(ingredientes)
 	if suficientes:
 		for requisito_variant in requisitos.get("requisitos", []) as Array:
 			var requisito := requisito_variant as Dictionary
@@ -1294,15 +1330,46 @@ func _agregar_tarjeta_receta_herbolario(receta: Dictionary, contenedor: VBoxCont
 			var requerido := int(requisito.get("cantidad", 0))
 			var item_ingrediente := _world_items.buscar_item_por_id(ingrediente_id)
 			var disponible := _contar_item(ingrediente_id)
-			lineas.append("%s · %d/%d" % [str(item_ingrediente.get("nombre", ingrediente_id)), disponible, requerido])
+			var slot := Button.new()
+			slot.custom_minimum_size = Vector2(48, 48)
+			slot.text = ""
+			slot.disabled = true
+			ingredientes.add_child(slot)
+			PIXEL_UI_THEME.apply(slot, false)
+			var contenido_slot := VBoxContainer.new()
+			contenido_slot.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+			contenido_slot.alignment = BoxContainer.ALIGNMENT_CENTER
+			contenido_slot.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			slot.add_child(contenido_slot)
+			var icono := TextureRect.new()
+			icono.custom_minimum_size = Vector2(0, 27)
+			icono.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			icono.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+			icono.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+			icono.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+			icono.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			icono.texture = ITEM_ICON_RESOLVER.obtener_icono(item_ingrediente)
+			contenido_slot.add_child(icono)
+			var cuenta := Label.new()
+			cuenta.text = "%d/%d" % [disponible, requerido]
+			cuenta.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+			cuenta.add_theme_font_size_override("font_size", 9)
+			cuenta.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			contenido_slot.add_child(cuenta)
 			if item_ingrediente.is_empty() or not ITEM_ICON_RESOLVER.tiene_icono(item_ingrediente):
 				tiene_iconos = false
 			if disponible < requerido:
 				suficientes = false
 	else:
-		lineas.append("Ingredientes no definidos o inválidos.")
-	detalles.text = "\n".join(lineas)
-	columna.add_child(detalles)
+		var invalido := Label.new()
+		invalido.text = "—"
+		ingredientes.add_child(invalido)
+
+	var titulo := Label.new()
+	titulo.text = str(receta.get("nombre", item_resultado.get("nombre", "Producto")))
+	titulo.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	titulo.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	columna.add_child(titulo)
 	var boton := Button.new()
 	boton.text = "Procesar"
 	boton.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -1310,7 +1377,6 @@ func _agregar_tarjeta_receta_herbolario(receta: Dictionary, contenedor: VBoxCont
 	boton.pressed.connect(_procesar_receta_herbolario.bind(receta.duplicate(true)))
 	columna.add_child(boton)
 	PIXEL_UI_THEME.apply(boton, false)
-
 
 func _procesar_receta_herbolario(receta: Dictionary) -> void:
 	if not is_instance_valid(_inventario) or not is_instance_valid(_world_items):
