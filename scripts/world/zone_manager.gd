@@ -46,6 +46,15 @@ var _saltus_player_fisica_previa: bool = true
 var _saltus_player_input_previo: bool = true
 var _saltus_player_unhandled_previo: bool = true
 
+# Retorno temporal de prácticas del Cuartel. Conserva la zona y posición
+# exactas sin mover el Player fuera de Main/Entities.
+var _entrenamiento_activo := false
+var _entrenamiento_zona_path := ""
+var _entrenamiento_tipo := ""
+var _entrenamiento_posicion := Vector2.ZERO
+var _entrenamiento_velocidad := Vector2.ZERO
+
+
 
 static func resolver_posicion_reanudacion(
 	tipo_zona: String,
@@ -1251,6 +1260,63 @@ func _limpiar_vegetacion_global_bosque() -> void:
 		# Liberación inmediata: el snapshot del WorldEntityManager se toma
 		# justo después y no debe incluir los props que pertenecen al Bosque.
 		prop.free()
+
+
+## Abre una escena aislada de entrenamiento conservando Player, HUD e inventario en Main.
+func entrar_zona_entrenamiento(path: String, tipo: String) -> bool:
+	if _transicionando or _entrenamiento_activo or not is_instance_valid(zona_actual):
+		return false
+	if not tipo.begins_with("entrenamiento:"):
+		push_warning("ZoneManager: tipo de entrenamiento inválido: %s" % tipo)
+		return false
+	var jugador := _obtener_jugador_principal()
+	if not is_instance_valid(jugador):
+		push_warning("ZoneManager: no se encontró Player para iniciar el entrenamiento.")
+		return false
+	var ruta_origen := str(zona_actual.scene_file_path)
+	if ruta_origen.is_empty():
+		push_warning("ZoneManager: la zona de origen no tiene una ruta de escena válida.")
+		return false
+	_entrenamiento_zona_path = ruta_origen
+	_entrenamiento_tipo = tipo_actual
+	_entrenamiento_posicion = jugador.global_position
+	_entrenamiento_velocidad = jugador.velocity if jugador is CharacterBody2D else Vector2.ZERO
+	_entrenamiento_activo = true
+	await _cambiar_zona(path, tipo)
+	if tipo_actual != tipo or not is_instance_valid(zona_actual):
+		_entrenamiento_activo = false
+		_entrenamiento_zona_path = ""
+		_entrenamiento_tipo = ""
+		return false
+	var spawn := zona_actual.get_node_or_null("PlayerSpawn") as Node2D
+	if is_instance_valid(spawn):
+		jugador.global_position = spawn.global_position
+	if jugador is CharacterBody2D:
+		(jugador as CharacterBody2D).velocity = Vector2.ZERO
+	return true
+
+
+## Regresa a la zona que abrió la práctica y restaura la posición del jugador.
+func salir_zona_entrenamiento() -> bool:
+	if not _entrenamiento_activo or _transicionando:
+		return false
+	var jugador := _obtener_jugador_principal()
+	if not is_instance_valid(jugador):
+		return false
+	var ruta := _entrenamiento_zona_path
+	var tipo := _entrenamiento_tipo
+	var posicion := _entrenamiento_posicion
+	var velocidad := _entrenamiento_velocidad
+	await _cambiar_zona(ruta, tipo)
+	if tipo_actual != tipo or not is_instance_valid(zona_actual):
+		return false
+	jugador.global_position = posicion
+	if jugador is CharacterBody2D:
+		(jugador as CharacterBody2D).velocity = velocidad
+	_entrenamiento_activo = false
+	_entrenamiento_zona_path = ""
+	_entrenamiento_tipo = ""
+	return true
 
 
 func _cambiar_zona(path: String, tipo: String) -> void:
