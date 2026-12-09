@@ -235,6 +235,12 @@ func _crear_jugador(apariencia: Dictionary) -> void:
 	camara.limit_bottom = int(origen_global.y + 540.0)
 	_jugador.add_child(camara)
 	add_child(_jugador)
+	# Main/GameCamera se desactiva al iniciar la sesión; esta debe ser la
+	# cámara activa del viewport y arrancar centrada en el spawn del curso.
+	camara.enabled = true
+	camara.make_current()
+	camara.reset_smoothing()
+	camara.global_position = _jugador.global_position + camara.position
 	_jugador.call_deferred("configurar_apariencia_visual", apariencia)
 
 
