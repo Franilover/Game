@@ -212,7 +212,7 @@ func _actualizar() -> void:
 			_: titulo.text = "EDIFICIO"
 		_contenido.add_child(titulo)
 
- 	if _tipo == "horno":
+	if _tipo == "horno":
 		if not is_instance_valid(_titulo_horno_superior):
 			_titulo_horno_superior = Label.new()
 			_titulo_horno_superior.text = "HORNO"
