@@ -158,6 +158,9 @@ func _crear_zlish_entrenamiento(vida: int, ataque: int) -> bool:
 		ai.set_process(false)
 		ai.set_physics_process(false)
 	_contrincante = zlish
+	if is_instance_valid(_barra_vida_zlish):
+		_barra_vida_zlish.max_value = zlish.max_health
+		_barra_vida_zlish.value = zlish.health
 	return true
 
 
