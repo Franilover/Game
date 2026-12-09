@@ -228,10 +228,11 @@ func _crear_jugador(apariencia: Dictionary) -> void:
 	camara.position = Vector2(0.0, -35.0)
 	camara.position_smoothing_enabled = true
 	camara.position_smoothing_speed = 5.5
-	camara.limit_left = 0
-	camara.limit_right = int(_longitud)
-	camara.limit_top = -450
-	camara.limit_bottom = 540
+	var origen_global := global_position
+	camara.limit_left = int(origen_global.x)
+	camara.limit_right = int(origen_global.x + _longitud)
+	camara.limit_top = int(origen_global.y - 450.0)
+	camara.limit_bottom = int(origen_global.y + 540.0)
 	_jugador.add_child(camara)
 	add_child(_jugador)
 	_jugador.call_deferred("configurar_apariencia_visual", apariencia)
@@ -286,7 +287,7 @@ func _process(delta: float) -> void:
 	_tiempo += delta
 	if is_instance_valid(_temporizador):
 		_temporizador.text = "Tiempo: %.2f s" % _tiempo
-	if _jugador.global_position.y > 720.0:
+	if _jugador.global_position.y > global_position.y + 720.0:
 		_reaparecer_checkpoint()
 
 
@@ -306,7 +307,7 @@ func _al_activar_checkpoint(cuerpo: Node2D, posicion: Vector2, indice: int) -> v
 
 
 func _reaparecer_checkpoint() -> void:
-	_jugador.global_position = _checkpoint
+	_jugador.global_position = to_global(_checkpoint)
 	_jugador.velocity = Vector2.ZERO
 	_jugador.visible = true
 	if _jugador.has_method("restaurar_tras_reaparicion"):
