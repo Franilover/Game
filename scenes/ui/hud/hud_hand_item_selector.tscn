@@ -2,14 +2,14 @@
 
 [node name="HandItemSelector" type="PanelContainer"]
 visible = false
-custom_minimum_size = Vector2(42, 0)
+custom_minimum_size = Vector2(48, 0)
 mouse_filter = 0
 
 [node name="Buttons" type="VBoxContainer" parent="."]
 theme_override_constants/separation = 3
 
 [node name="Slot1" type="Button" parent="Buttons"]
-custom_minimum_size = Vector2(34, 32)
+custom_minimum_size = Vector2(48, 48)
 focus_mode = 0
 mouse_filter = 0
 alignment = 1
