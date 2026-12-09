@@ -713,6 +713,18 @@ func _al_cambio_de_zona(tipo: String, _zona: Node) -> void:
 		_inicializar_runtime_de_zona()
 		_configurar_actor_de_zona(tipo, _zona)
 
+	# ZoneManager emite zona_cambiada antes de que Main termine de aplicar el spawn
+	# y los retornos. Reenfocar tras el siguiente frame evita conservar la esquina
+	# o los límites de la zona anterior durante un viaje.
+	call_deferred("_sincronizar_camara_tras_viaje")
+
+
+
+
+## Espera a que Main/ZoneManager terminen de aplicar el spawn de destino.
+func _sincronizar_camara_tras_viaje() -> void:
+	await get_tree().process_frame
+	sincronizar_camara_con_jugador()
 
 ## En Saltus, el Player principal permanece oculto para conservar el inventario,
 ## pero el CharacterBody2D de la expedición es quien se mueve y debe ejecutar
