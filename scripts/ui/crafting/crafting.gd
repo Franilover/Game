@@ -782,13 +782,14 @@ func _agregar_fila_material(requisito: Dictionary, inventario: Array[Dictionary]
 	icono.texture = ITEM_ICON_RESOLVER.obtener_icono(item)
 	contenido_material.add_child(icono)
 
-	var estado := Label.new()
-	estado.text = "%d/%d" % [disponible, cantidad]
-	estado.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	estado.add_theme_font_size_override("font_size", 10)
-	estado.add_theme_color_override("font_color", Color("#91B58A") if disponible >= cantidad else Color("#D58B72"))
-	estado.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	contenido_material.add_child(estado)
+	if _estacion_filtro != "horno":
+		var estado := Label.new()
+		estado.text = "%d/%d" % [disponible, cantidad]
+		estado.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		estado.add_theme_font_size_override("font_size", 10)
+		estado.add_theme_color_override("font_color", Color("#91B58A") if disponible >= cantidad else Color("#D58B72"))
+		estado.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		contenido_material.add_child(estado)
 
 
 func _craftear_seleccionado() -> void:
