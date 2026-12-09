@@ -2310,7 +2310,7 @@ func _iniciar_entrenamiento_zlish() -> void:
 	cerrar_interfaz()
 
 
-nc _iniciar_parkour(curso_id: String) -> void:
+func _iniciar_parkour(curso_id: String) -> void:
 	if not is_instance_valid(_jugador) or not _jugador is Player:
 		_mostrar_estado("Jugador no disponible para el entrenamiento lateral.")
 		return
