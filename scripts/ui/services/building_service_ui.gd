@@ -2356,7 +2356,7 @@ func _iniciar_sesion_especial(metodo: String, error_texto: String) -> void:
 	cerrar_interfaz()
 
 
-nc _solicitar_licencia() -> void:
+func _solicitar_licencia() -> void:
 	if not GameState.modificar_dinero(-PRECIO_LICENCIA_ESPADA):
 		_mostrar_estado("No tienes suficientes monedas.")
 		return
