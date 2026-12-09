@@ -118,14 +118,20 @@ theme_override_constants/margin_top = 5
 theme_override_constants/margin_right = 6
 theme_override_constants/margin_bottom = 5
 
-[node name="AnvilRecipesScroll" type="ScrollContainer" parent="Margin/Column/AnvilRecipesPanel/AnvilRecipesMargin"]
+[node name="AnvilRecipesContent" type="HBoxContainer" parent="Margin/Column/AnvilRecipesPanel/AnvilRecipesMargin"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+theme_override_constants/separation = 8
+
+[node name="AnvilRecipesScroll" type="ScrollContainer" parent="Margin/Column/AnvilRecipesPanel/AnvilRecipesMargin/AnvilRecipesContent"]
 layout_mode = 2
 size_flags_horizontal = 3
 size_flags_vertical = 3
 vertical_scroll_mode = 1
 horizontal_scroll_mode = 0
 
-[node name="AnvilRecipesList" type="VBoxContainer" parent="Margin/Column/AnvilRecipesPanel/AnvilRecipesMargin/AnvilRecipesScroll"]
+[node name="AnvilRecipesList" type="VBoxContainer" parent="Margin/Column/AnvilRecipesPanel/AnvilRecipesMargin/AnvilRecipesContent/AnvilRecipesScroll"]
 layout_mode = 2
 size_flags_horizontal = 3
 
@@ -156,35 +162,35 @@ layout_mode = 2
 size_flags_horizontal = 0
 size_flags_vertical = 3
 
-[node name="DetailMargin" type="MarginContainer" parent="Margin/Column/Content/DetailPanel"]
+[node name="DetailMargin" type="MarginContainer" parent="Margin/Column/AnvilRecipesPanel/AnvilRecipesMargin/AnvilRecipesContent/DetailPanel"]
 layout_mode = 2
 theme_override_constants/margin_left = 5
 theme_override_constants/margin_top = 5
 theme_override_constants/margin_right = 5
 theme_override_constants/margin_bottom = 5
 
-[node name="DetailColumn" type="VBoxContainer" parent="Margin/Column/Content/DetailPanel/DetailMargin"]
+[node name="DetailColumn" type="VBoxContainer" parent="Margin/Column/AnvilRecipesPanel/AnvilRecipesMargin/AnvilRecipesContent/DetailPanel/DetailMargin"]
 layout_mode = 2
 theme_override_constants/separation = 4
 
-[node name="RecipeName" type="Label" parent="Margin/Column/Content/DetailPanel/DetailMargin/DetailColumn"]
+[node name="RecipeName" type="Label" parent="Margin/Column/AnvilRecipesPanel/AnvilRecipesMargin/AnvilRecipesContent/DetailPanel/DetailMargin/DetailColumn"]
 visible = false
 layout_mode = 2
 text = ""
 
-[node name="RecipeVisuals" type="HBoxContainer" parent="Margin/Column/Content/DetailPanel/DetailMargin/DetailColumn"]
+[node name="RecipeVisuals" type="HBoxContainer" parent="Margin/Column/AnvilRecipesPanel/AnvilRecipesMargin/AnvilRecipesContent/DetailPanel/DetailMargin/DetailColumn"]
 layout_mode = 2
 size_flags_horizontal = 3
 size_flags_vertical = 0
 theme_override_constants/separation = 5
 
-[node name="OutputButton" type="Button" parent="Margin/Column/Content/DetailPanel/DetailMargin/DetailColumn/RecipeVisuals"]
+[node name="OutputButton" type="Button" parent="Margin/Column/AnvilRecipesPanel/AnvilRecipesMargin/AnvilRecipesContent/DetailPanel/DetailMargin/DetailColumn/RecipeVisuals"]
 custom_minimum_size = Vector2(76, 76)
 layout_mode = 2
 size_flags_vertical = 0
 text = ""
 
-[node name="RecipeIcon" type="TextureRect" parent="Margin/Column/Content/DetailPanel/DetailMargin/DetailColumn/RecipeVisuals/OutputButton"]
+[node name="RecipeIcon" type="TextureRect" parent="Margin/Column/AnvilRecipesPanel/AnvilRecipesMargin/AnvilRecipesContent/DetailPanel/DetailMargin/DetailColumn/RecipeVisuals/OutputButton"]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -200,7 +206,7 @@ stretch_mode = 5
 texture_filter = 1
 mouse_filter = 2
 
-[node name="Ingredients" type="GridContainer" parent="Margin/Column/Content/DetailPanel/DetailMargin/DetailColumn/RecipeVisuals"]
+[node name="Ingredients" type="GridContainer" parent="Margin/Column/AnvilRecipesPanel/AnvilRecipesMargin/AnvilRecipesContent/DetailPanel/DetailMargin/DetailColumn/RecipeVisuals"]
 layout_mode = 2
 size_flags_horizontal = 0
 size_flags_vertical = 0
@@ -208,7 +214,7 @@ columns = 2
 theme_override_constants/h_separation = 4
 theme_override_constants/v_separation = 4
 
-[node name="CraftButton" type="Button" parent="Margin/Column/Content/DetailPanel/DetailMargin/DetailColumn"]
+[node name="CraftButton" type="Button" parent="Margin/Column/AnvilRecipesPanel/AnvilRecipesMargin/AnvilRecipesContent/DetailPanel/DetailMargin/DetailColumn"]
 custom_minimum_size = Vector2(0, 26)
 layout_mode = 2
 disabled = true
