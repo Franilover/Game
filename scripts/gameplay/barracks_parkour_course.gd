@@ -167,9 +167,9 @@ func _crear_pared(centro: Vector2, tamano: Vector2) -> void:
 
 
 func _crear_peligros() -> void:
-	var posiciones: Array[float] = [590.0, 930.0, 1390.0]
+	var posiciones: Array[float] = [610.0, 1055.0, 1540.0]
 	if _curso_id == "tecnico":
-		posiciones = [540.0, 900.0, 1370.0, 1810.0]
+		posiciones = [555.0, 940.0, 1310.0, 1690.0]
 	elif _curso_id == "avanzado":
 		posiciones = [470.0, 850.0, 1240.0, 1640.0, 2050.0]
 	for x in posiciones:
