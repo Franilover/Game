@@ -307,11 +307,12 @@ func _al_activar_checkpoint(cuerpo: Node2D, posicion: Vector2, indice: int) -> v
 
 
 func _reaparecer_checkpoint() -> void:
-	_jugador.global_position = to_global(_checkpoint)
+	var checkpoint_global := to_global(_checkpoint)
+	_jugador.global_position = checkpoint_global
 	_jugador.velocity = Vector2.ZERO
 	_jugador.visible = true
 	if _jugador.has_method("restaurar_tras_reaparicion"):
-		_jugador.call("restaurar_tras_reaparicion", _checkpoint)
+		_jugador.call("restaurar_tras_reaparicion", checkpoint_global)
 
 
 func _al_llegar_meta(cuerpo: Node2D) -> void:
