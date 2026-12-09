@@ -740,6 +740,15 @@ func _sincronizar_camara_tras_viaje() -> void:
 
 	_player = get_node_or_null("Entities/Player") as Player
 	var tipo_zona: String = _zone_manager.obtener_tipo_actual()
+	if tipo_zona == "entrenamiento:parkour":
+		_camera.enabled = false
+		var zona_parkour := _zone_manager.obtener_zona_actual()
+		var camara_parkour := zona_parkour.get_node_or_null("SaltusPlayerEntrenamiento/Camera2D") as Camera2D if is_instance_valid(zona_parkour) else null
+		if is_instance_valid(camara_parkour):
+			camara_parkour.enabled = true
+			camara_parkour.make_current()
+			camara_parkour.reset_smoothing()
+		return
 	if tipo_zona == "expedicion:saltus":
 		_activar_camara_saltus(_zone_manager.zona_actual)
 		return
