@@ -1459,7 +1459,7 @@ func _actualizar_opciones_selector_mano() -> void:
 		var indice := i if mano == "izquierda" else 12 + i
 		var datos := _inventory_ref.obtener_objeto(indice)
 		var button := _hand_selector_buttons[i]
-		button.text = ""
+		button.text = "" if not datos.is_empty() else str(i + 1)
 		button.icon = ItemIconResolver.obtener_icono(datos) if not datos.is_empty() else null
 		button.tooltip_text = ""
 		var indice_activo := _inventory_ref.obtener_indice_mano_activa(mano)
@@ -1544,15 +1544,14 @@ func _crear_selector_manos() -> void:
 		button.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 		button.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		button.expand_icon = true
-		# Cada opción conserva su propio marco de slot, incluso cuando está vacía.
-		var estilo_normal := PIXEL_UI_THEME.slot_style(false)
-		var estilo_seleccionado := PIXEL_UI_THEME.slot_style(true)
-		if estilo_normal != null:
-			button.add_theme_stylebox_override("normal", estilo_normal)
-			button.add_theme_stylebox_override("hover", estilo_seleccionado if estilo_seleccionado != null else estilo_normal)
-			button.add_theme_stylebox_override("pressed", estilo_seleccionado if estilo_seleccionado != null else estilo_normal)
-			button.add_theme_stylebox_override("disabled", estilo_normal)
-		button.text = ""
+		# El selector es flotante: conserva los números, sin dibujar fondos
+		# que compitan con los sprites de los objetos.
+		var estilo_vacio := StyleBoxEmpty.new()
+		button.add_theme_stylebox_override("normal", estilo_vacio)
+		button.add_theme_stylebox_override("hover", estilo_vacio)
+		button.add_theme_stylebox_override("pressed", estilo_vacio)
+		button.add_theme_stylebox_override("disabled", estilo_vacio)
+		button.text = str(i + 1)
 		button.pressed.connect(_al_pulsar_selector_mano.bind(i))
 		button.mouse_entered.connect(_mostrar_detalle_item_mano.bind(i))
 		button.mouse_exited.connect(_ocultar_detalle_item_mano)
