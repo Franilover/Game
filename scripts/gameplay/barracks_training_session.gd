@@ -43,6 +43,8 @@ var _camara_limit_enabled_original := true
 var _camara_limits_original := {}
 var _world_generator: Node
 var _world_generator_process_original := true
+var _world_generator_physics_original := true
+var _world_generator_mode_original := Node.PROCESS_MODE_INHERIT
 var _zlish_temporal := false
 var _vida_jugador_original := 1
 var _mana_jugador_original := 0
@@ -219,7 +221,13 @@ func _preparar_jugador(jugador: Node2D) -> bool:
 		_world_generator = gestor_zonas.call("obtener_world_generator")
 		if is_instance_valid(_world_generator):
 			_world_generator_process_original = _world_generator.is_processing()
+			_world_generator_physics_original = _world_generator.is_physics_processing()
+			_world_generator_mode_original = _world_generator.process_mode
+			# Desactivar el modo del nodo suspende también los hijos heredados:
+			# el streamer/entidades no deben perseguir al jugador en el área aislada.
+			_world_generator.process_mode = Node.PROCESS_MODE_DISABLED
 			_world_generator.set_process(false)
+			_world_generator.set_physics_process(false)
 	return true
 
 
@@ -502,7 +510,9 @@ func finalizar() -> void:
 	if get_tree().paused != _pausa_previa:
 		get_tree().paused = _pausa_previa
 	if is_instance_valid(_world_generator):
+		_world_generator.process_mode = _world_generator_mode_original
 		_world_generator.set_process(_world_generator_process_original)
+		_world_generator.set_physics_process(_world_generator_physics_original)
 	if is_instance_valid(_camara_principal):
 		_camara_principal.limit_left = int(_camara_limits_original.get("left", _camara_principal.limit_left))
 		_camara_principal.limit_top = int(_camara_limits_original.get("top", _camara_principal.limit_top))
