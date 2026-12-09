@@ -45,11 +45,9 @@ func configurar(inventario: Node, world_items: GarliaWorldItems = null, estacion
 	_anvil_inventory_panel.visible = modo_yunque
 	_recipe_scroll_panel.visible = not modo_yunque
 	$Margin/Column/Content.visible = not modo_yunque
-	$Margin/Column/Content.visible = not modo_yunque
 	_panel_detalle.custom_minimum_size.x = 210.0
 	_panel_detalle.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	_anvil_drop_slot.visible = modo_yunque
-	$Margin/Column/AnvilRecipesPanel/AnvilRecipesMargin/AnvilRecipesContent/DetailPanel.visible = not modo_yunque
 	_detalle_visuales.visible = not modo_yunque
 	_boton_craftear.visible = not modo_yunque
 	if modo_yunque:
