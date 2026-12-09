@@ -26,6 +26,8 @@ var _vida_jugador_original := 1
 var _mana_jugador_original := 0
 var _velocidad_jugador_original := 90.0
 var _stamina_jugador_original := 0.0
+var _velocidad_jugador_original_vector := Vector2.ZERO
+var _vida_jugador_label: Label
 var _velocidad_zlish := 34.0
 var _enfriamiento_zlish := 1.1
 var _preparacion_ataque_zlish := 0.0
@@ -107,7 +109,7 @@ func _preparar_jugador(jugador: Node2D) -> bool:
 	_velocidad_jugador_original = float(jugador.get("move_speed"))
 	_stamina_jugador_original = float(jugador.get("stamina"))
 	if jugador is CharacterBody2D:
-		_velocidad_jugador_original = float(jugador.get("move_speed"))
+		_velocidad_jugador_original_vector = (jugador as CharacterBody2D).velocity
 	return true
 
 
@@ -178,11 +180,11 @@ func _crear_interfaz() -> void:
 	_estado.text = "Combate de práctica · sin consecuencias permanentes."
 	columna.add_child(_estado)
 
-	var vida_jugador := Label.new()
-	vida_jugador.name = "VidaJugador"
-	vida_jugador.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	vida_jugador.text = "Tu vida: %d / %d" % [_vida_jugador_original, int(_jugador.get("max_health"))]
-	columna.add_child(vida_jugador)
+	_vida_jugador_label = Label.new()
+	_vida_jugador_label.name = "VidaJugador"
+	_vida_jugador_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_vida_jugador_label.text = "Tu vida: %d / %d" % [_vida_jugador_original, int(_jugador.get("max_health"))]
+	columna.add_child(_vida_jugador_label)
 
 	var terminar := Button.new()
 	terminar.text = "Abandonar combate"
@@ -219,6 +221,8 @@ func _process(delta: float) -> void:
 		_finalizar_con_resultado("Entrenamiento finalizado.")
 		return
 
+	if is_instance_valid(_vida_jugador_label):
+		_vida_jugador_label.text = "Tu vida: %d / %d" % [int(_jugador.get("health")), int(_jugador.get("max_health"))]
 	if _zlish_temporal:
 		_procesar_combate_zlish(delta)
 		_actualizar_barra_vida_zlish()
@@ -338,7 +342,7 @@ func finalizar() -> void:
 	if is_instance_valid(_jugador):
 		_jugador.global_position = _posicion_inicio_jugador
 		if _jugador is CharacterBody2D:
-			(_jugador as CharacterBody2D).velocity = Vector2.ZERO
+			(_jugador as CharacterBody2D).velocity = _velocidad_jugador_original_vector
 		if _jugador is Player:
 			var jugador := _jugador as Player
 			jugador.move_speed = _velocidad_jugador_original
