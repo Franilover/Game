@@ -294,36 +294,31 @@ func _crear_interfaz() -> void:
 	var panel := PanelContainer.new()
 	panel.anchor_left = 0.5
 	panel.anchor_right = 0.5
-	panel.anchor_top = 1.0
-	panel.anchor_bottom = 1.0
+	panel.anchor_top = 0.0
+	panel.anchor_bottom = 0.0
 	panel.offset_left = -190.0
 	panel.offset_right = 190.0
-	panel.offset_top = -94.0
-	panel.offset_bottom = -12.0
+	panel.offset_top = 12.0
+	panel.offset_bottom = 52.0
 	panel.mouse_filter = Control.MOUSE_FILTER_STOP
 	add_child(panel)
 	PIXEL_UI_THEME.apply(panel, false)
 
-	var columna := VBoxContainer.new()
-	columna.add_theme_constant_override("separation", 5)
-	panel.add_child(columna)
+	var fila := HBoxContainer.new()
+	fila.add_theme_constant_override("separation", 10)
+	panel.add_child(fila)
 
 	_estado = Label.new()
-	_estado.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_estado.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_estado.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	_estado.text = "Combate de práctica · sin consecuencias permanentes."
-	columna.add_child(_estado)
-
-	_vida_jugador_label = Label.new()
-	_vida_jugador_label.name = "VidaJugador"
-	_vida_jugador_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_vida_jugador_label.text = "Tu vida: %d / %d" % [_vida_jugador_original, int(_jugador.get("max_health"))]
-	columna.add_child(_vida_jugador_label)
+	fila.add_child(_estado)
 
 	var terminar := Button.new()
-	terminar.text = "Abandonar combate"
-	terminar.custom_minimum_size = Vector2(0, 30)
+	terminar.text = "Salir"
+	terminar.custom_minimum_size = Vector2(76.0, 26.0)
 	terminar.pressed.connect(finalizar)
-	columna.add_child(terminar)
+	fila.add_child(terminar)
 	PIXEL_UI_THEME.apply(terminar, false)
 
 	if _zlish_temporal:
