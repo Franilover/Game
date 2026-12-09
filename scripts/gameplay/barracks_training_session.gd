@@ -88,7 +88,8 @@ func iniciar(jugador: Node2D, contrincante: Creature) -> bool:
 	if not _crear_arena():
 		finalizar()
 		return false
-	contrincante.reparent(_arena_root, true)
+	# Mantener al rival bajo su contenedor original: WorldEntityManager y otros
+	# sistemas resuelven entidades por su jerarquía, incluso durante el entrenamiento.
 	contrincante.process_mode = Node.PROCESS_MODE_ALWAYS
 	contrincante.global_position = _arena_root.to_global(Vector2(76.0, 0.0))
 	contrincante.velocity = Vector2.ZERO
@@ -254,7 +255,8 @@ func _crear_arena() -> bool:
 	# deja de mostrar el edificio y el mundo de entrenamiento no se superpone
 	# con mesas, paredes ni zonas de interacción del Cuartel.
 	_arena_root.global_position = Vector2(100000.0, 100000.0)
-	_jugador.reparent(_arena_root, true)
+	# El Player permanece en Entities/Player. Reparentarlo rompía búsquedas
+	# del ZoneManager, WorldItems, guardado y sistemas que dependen de esa ruta.
 	_jugador.global_position = _arena_root.global_position
 	_jugador.process_mode = Node.PROCESS_MODE_ALWAYS
 	# La cámara de Main tiene límites de la zona original. Desactivarlos durante
@@ -488,8 +490,7 @@ func finalizar() -> void:
 	_finalizando = true
 
 	if is_instance_valid(_jugador):
-		if is_instance_valid(_jugador_padre_original) and _jugador.get_parent() != _jugador_padre_original:
-			_jugador.reparent(_jugador_padre_original, true)
+		# El jugador nunca abandona Entities/Player durante la sesión.
 		_jugador.process_mode = _jugador_process_mode_original
 		_jugador.global_position = _posicion_inicio_jugador
 		if _jugador is CharacterBody2D:
@@ -507,8 +508,7 @@ func finalizar() -> void:
 		if _zlish_temporal or _modo_manqui or _modo_oleadas:
 			_contrincante.queue_free()
 		else:
-			if is_instance_valid(_contrincante_padre_original) and _contrincante.get_parent() != _contrincante_padre_original:
-				_contrincante.reparent(_contrincante_padre_original, true)
+			# El rival también conserva su contenedor original durante la práctica.
 			_contrincante.process_mode = _contrincante_process_mode_original
 			_contrincante.remove_meta("barracks_training_target")
 			_contrincante.restaurar_estado_vital(_vida_original, true)
