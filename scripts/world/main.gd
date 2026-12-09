@@ -7,6 +7,9 @@ var _player: Player = null
 var _camera: Camera2D = null
 @export_range(8.0, 28.0, 1.0) var camera_follow_response: float = 18.0
 var _ultima_posicion_camara: Vector2 = Vector2.INF
+var _interior_camara_revision_elapsed := 0.0
+var _interior_camara_aplicado := false
+var _interior_camara_actual: Node2D = null
 @onready var _input_router: GameplayInputRouter = $Systems/GameplayInputRouter
 
 @onready var _hud: HUD = $UI/HUD
@@ -461,6 +464,10 @@ func _process(delta: float) -> void:
 			_camera = camara_en_escena
 			_configurar_camara()
 	_seguir_jugador(delta)
+	_interior_camara_revision_elapsed += delta
+	if _interior_camara_revision_elapsed >= 0.12:
+		_interior_camara_revision_elapsed = 0.0
+		_actualizar_limites_camara_interior_activo()
 
 	# Si el jugador cancela una escena, el director libera su estado aunque
 	# la coroutine original estuviera esperando una animación ya interrumpida.
@@ -807,6 +814,8 @@ func _al_mapa_historia_construido() -> void:
 
 
 func _actualizar_limites_camara_zona(tipo: String) -> void:
+	_interior_camara_aplicado = false
+	_interior_camara_actual = null
 	if not is_instance_valid(_camera):
 		return
 	if tipo == "reino_torres":
@@ -854,6 +863,45 @@ func _actualizar_limites_camara_zona(tipo: String) -> void:
 		_camera.limit_enabled = true
 	else:
 		_camera.limit_enabled = false
+
+
+func _actualizar_limites_camara_interior_activo() -> void:
+	if not is_instance_valid(_camera) or not is_instance_valid(_player):
+		return
+
+	var interior_candidato: Node2D = null
+	var limites_candidato := Rect2()
+	var area_candidata := INF
+	for nodo in get_tree().get_nodes_in_group("building_camera_bounds"):
+		if not nodo is Node2D or not nodo.is_visible_in_tree():
+			continue
+		if not nodo.has_method("obtener_limites_camara_globales"):
+			continue
+		var limites: Variant = nodo.call("obtener_limites_camara_globales")
+		if not limites is Rect2 or not (limites as Rect2).has_point(_player.global_position):
+			continue
+		var rectangulo: Rect2 = limites
+		var area := rectangulo.size.x * rectangulo.size.y
+		if area < area_candidata:
+			area_candidata = area
+			interior_candidato = nodo
+			limites_candidato = rectangulo
+
+	if not is_instance_valid(interior_candidato):
+		if _interior_camara_aplicado:
+			_actualizar_limites_camara_zona(str(_zone_manager.obtener_tipo_actual()))
+		return
+
+	if _interior_camara_aplicado and _interior_camara_actual == interior_candidato:
+		return
+
+	_camera.limit_left = floori(limites_candidato.position.x)
+	_camera.limit_top = floori(limites_candidato.position.y)
+	_camera.limit_right = ceili(limites_candidato.end.x)
+	_camera.limit_bottom = ceili(limites_candidato.end.y)
+	_camera.limit_enabled = true
+	_interior_camara_actual = interior_candidato
+	_interior_camara_aplicado = true
 
 
 func _al_mundo_inicializado() -> void:
