@@ -2254,6 +2254,9 @@ func _construir_cuartel_entrenamiento() -> void:
 	fila_zlish.add_child(boton_zlish)
 	PIXEL_UI_THEME.apply(boton_zlish, false)
 
+	_agregar_boton_entrenamiento("Maniquí", "Práctica libre · ataques, combos y daño", "Practicar", _iniciar_entrenamiento_manqui)
+	_agregar_boton_entrenamiento("Combate por oleadas", "Tres oleadas progresivas de Zlish", "Iniciar", _iniciar_entrenamiento_oleadas)
+
 	var separador := HSeparator.new()
 	_contenido.add_child(separador)
 	_agregar_texto("Otros contrincantes cercanos")
@@ -2301,6 +2304,55 @@ func _iniciar_entrenamiento_zlish() -> void:
 	if not bool(sesion.call("iniciar_zlish", _jugador)):
 		sesion.queue_free()
 		_mostrar_estado("No se pudo preparar el combate contra el Zlish.")
+		return
+	cerrar_interfaz()
+
+
+func _agregar_boton_entrenamiento(nombre: String, detalle: String, texto_boton: String, accion: Callable) -> void:
+	var fila := HBoxContainer.new()
+	fila.add_theme_constant_override("separation", 8)
+	_contenido.add_child(fila)
+	var columna := VBoxContainer.new()
+	columna.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	fila.add_child(columna)
+	var titulo := Label.new()
+	titulo.text = nombre
+	titulo.add_theme_font_size_override("font_size", 14)
+	columna.add_child(titulo)
+	var descripcion := Label.new()
+	descripcion.text = detalle
+	descripcion.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	columna.add_child(descripcion)
+	var boton := Button.new()
+	boton.text = texto_boton
+	boton.pressed.connect(accion)
+	fila.add_child(boton)
+	PIXEL_UI_THEME.apply(boton, false)
+
+
+func _iniciar_entrenamiento_manqui() -> void:
+	_iniciar_sesion_especial("iniciar_manqui", "No se pudo preparar el maniquí.")
+
+
+func _iniciar_entrenamiento_oleadas() -> void:
+	_iniciar_sesion_especial("iniciar_oleadas", "No se pudieron preparar las oleadas.")
+
+
+func _iniciar_sesion_especial(metodo: String, error_texto: String) -> void:
+	if not is_instance_valid(_jugador):
+		_mostrar_estado("Jugador no disponible.")
+		return
+	if get_tree().get_first_node_in_group("barracks_training_session") != null:
+		_mostrar_estado("Ya hay un entrenamiento en curso.")
+		return
+	var sesion := BARRACKS_TRAINING_SCRIPT.new() as CanvasLayer
+	if not is_instance_valid(sesion):
+		_mostrar_estado("No se pudo iniciar el entrenamiento.")
+		return
+	get_tree().root.add_child(sesion)
+	if not bool(sesion.call(metodo, _jugador)):
+		sesion.queue_free()
+		_mostrar_estado(error_texto)
 		return
 	cerrar_interfaz()
 
