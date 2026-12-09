@@ -19,6 +19,7 @@ var _layout_refresh_queued: bool = false
 @onready var _anvil_top_row: HBoxContainer = $Margin/Column/AnvilTopRow
 @onready var _anvil_inventory_panel: PanelContainer = $Margin/Column/AnvilTopRow/AnvilInventoryPanel
 @onready var _anvil_inventory_sections: HBoxContainer = $Margin/Column/AnvilTopRow/AnvilInventoryPanel/AnvilInventoryMargin/AnvilInventoryColumn/AnvilInventoryScroll/AnvilInventorySections
+@onready var _anvil_recipes_content: HBoxContainer = $Margin/Column/AnvilRecipesPanel/AnvilRecipesMargin/AnvilRecipesContent
 @onready var _recipe_scroll_panel: ScrollContainer = $Margin/Column/Content/RecipeScroll
 @onready var _detalle_nombre: Label = $Margin/Column/AnvilRecipesPanel/AnvilRecipesMargin/AnvilRecipesContent/DetailPanel/DetailMargin/DetailColumn/RecipeName
 @onready var _detalle_icono: TextureRect = $Margin/Column/AnvilRecipesPanel/AnvilRecipesMargin/AnvilRecipesContent/DetailPanel/DetailMargin/DetailColumn/RecipeVisuals/OutputButton/RecipeIcon
@@ -40,6 +41,11 @@ var _estacion_filtro: String = ""
 func configurar(inventario: Node, world_items: GarliaWorldItems = null, estacion_filtro: String = "") -> void:
 	_estacion_filtro = estacion_filtro.strip_edges().to_lower()
 	var modo_yunque := _estacion_filtro == "forja"
+	# El panel de detalle es compartido, pero debe vivir dentro del contenedor visible
+	# de cada modo: Content para el inventario y AnvilRecipesContent para la forja.
+	var destino_detalle: Node = _anvil_recipes_content if modo_yunque else _contenido
+	if _panel_detalle.get_parent() != destino_detalle:
+		_panel_detalle.reparent(destino_detalle)
 	_anvil_top_row.visible = modo_yunque
 	$Margin/Column/AnvilRecipesPanel.visible = modo_yunque
 	_anvil_inventory_panel.visible = modo_yunque
