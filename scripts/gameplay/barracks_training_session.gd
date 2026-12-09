@@ -33,7 +33,7 @@ var _posicion_inicio_jugador := Vector2.ZERO
 var _vida_original := 1
 var _velocidad_original := Vector2.ZERO
 var _finalizando := false
-var _barra_vida_zlish: ProgressBar
+var _barra_vida_zlish: TextureProgressBar
 var _nombre_zlish: Label
 var _arena_root: Node2D
 var _camara_principal: Camera2D
@@ -291,13 +291,16 @@ func _crear_interfaz() -> void:
 	panel.anchor_right = 0.5
 	panel.anchor_top = 0.0
 	panel.anchor_bottom = 0.0
-	panel.offset_left = -190.0
-	panel.offset_right = 190.0
+	panel.offset_left = -220.0
+	panel.offset_right = 220.0
 	panel.offset_top = 12.0
-	panel.offset_bottom = 52.0
+	panel.offset_bottom = 54.0
 	panel.mouse_filter = Control.MOUSE_FILTER_STOP
 	add_child(panel)
 	PIXEL_UI_THEME.apply(panel, false)
+	var fondo_flotante: StyleBoxTexture = PIXEL_UI_THEME.floating_surface_style()
+	if fondo_flotante != null:
+		panel.add_theme_stylebox_override("panel", fondo_flotante)
 
 	var fila := HBoxContainer.new()
 	fila.add_theme_constant_override("separation", 10)
@@ -311,29 +314,33 @@ func _crear_interfaz() -> void:
 	fila.add_child(_vida_jugador_label)
 	_actualizar_vida_jugador()
 
+	if _zlish_temporal:
+		_nombre_zlish = Label.new()
+		_nombre_zlish.text = "ZLISH"
+		_nombre_zlish.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		_nombre_zlish.add_theme_font_size_override("font_size", 10)
+		fila.add_child(_nombre_zlish)
+
+		_barra_vida_zlish = TextureProgressBar.new()
+		_barra_vida_zlish.name = "ZlishHealthBar"
+		_barra_vida_zlish.show_percentage = false
+		_barra_vida_zlish.custom_minimum_size = Vector2(112.0, 14.0)
+		_barra_vida_zlish.size = Vector2(112.0, 14.0)
+		_barra_vida_zlish.min_value = 0.0
+		_barra_vida_zlish.max_value = _contrincante.max_health
+		_barra_vida_zlish.value = _contrincante.health
+		_barra_vida_zlish.texture_under = PIXEL_UI_THEME.theme_texture("bar_frame.png")
+		_barra_vida_zlish.texture_progress = PIXEL_UI_THEME.theme_texture("bar_fill_health.png")
+		_barra_vida_zlish.fill_mode = TextureProgressBar.FILL_LEFT_TO_RIGHT
+		fila.add_child(_barra_vida_zlish)
+
 	var terminar := Button.new()
 	terminar.text = "Salir"
 	terminar.custom_minimum_size = Vector2(76.0, 26.0)
 	terminar.pressed.connect(finalizar)
 	fila.add_child(terminar)
 	PIXEL_UI_THEME.apply(terminar, false)
-
-	if _zlish_temporal:
-		_nombre_zlish = Label.new()
-		_nombre_zlish.text = "ZLISH"
-		_nombre_zlish.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		_nombre_zlish.add_theme_font_size_override("font_size", 11)
-		add_child(_nombre_zlish)
-
-		_barra_vida_zlish = ProgressBar.new()
-		_barra_vida_zlish.show_percentage = false
-		_barra_vida_zlish.custom_minimum_size = Vector2(88.0, 9.0)
-		_barra_vida_zlish.size = Vector2(88.0, 9.0)
-		_barra_vida_zlish.min_value = 0.0
-		_barra_vida_zlish.max_value = _contrincante.max_health
-		_barra_vida_zlish.value = _contrincante.health
-		add_child(_barra_vida_zlish)
-		_actualizar_barra_vida_zlish()
+	_actualizar_barra_vida_zlish()
 
 
 func _process(delta: float) -> void:
@@ -457,12 +464,11 @@ func _limitar_a_arena(posicion_global: Vector2) -> Vector2:
 func _actualizar_barra_vida_zlish() -> void:
 	if not _zlish_temporal or not is_instance_valid(_contrincante):
 		return
-	var posicion_pantalla := get_viewport().get_canvas_transform() * _contrincante.global_position
-	if is_instance_valid(_nombre_zlish):
-		_nombre_zlish.position = posicion_pantalla + Vector2(-44.0, -72.0)
-	if is_instance_valid(_barra_vida_zlish):
-		_barra_vida_zlish.position = posicion_pantalla + Vector2(-44.0, -55.0)
-		_barra_vida_zlish.value = _contrincante.health
+	if not is_instance_valid(_barra_vida_zlish):
+		return
+	# La barra vive en el HUD superior y se sincroniza cada frame con la vida real.
+	_barra_vida_zlish.max_value = maxf(1.0, float(_contrincante.max_health))
+	_barra_vida_zlish.value = clampf(float(_contrincante.health), 0.0, _barra_vida_zlish.max_value)
 
 
 func _finalizar_con_resultado(mensaje: String) -> void:
