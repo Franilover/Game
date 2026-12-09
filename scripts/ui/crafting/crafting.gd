@@ -47,6 +47,9 @@ func configurar(inventario: Node, world_items: GarliaWorldItems = null, estacion
 	if _panel_detalle.get_parent() != destino_detalle:
 		_panel_detalle.reparent(destino_detalle)
 	_anvil_top_row.visible = modo_yunque
+	# En la forja el estado de ayuda no aporta información: ocultarlo libera
+	# esa franja para que inventario y recetas aprovechen el alto disponible.
+	_estado.visible = not modo_yunque
 	$Margin/Column/AnvilRecipesPanel.visible = modo_yunque
 	_anvil_inventory_panel.visible = modo_yunque
 	_recipe_scroll_panel.visible = not modo_yunque
