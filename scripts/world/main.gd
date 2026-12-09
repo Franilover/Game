@@ -879,8 +879,11 @@ func _inicializar_runtime_de_zona() -> void:
 				GameState.player_state.position,
 				_player.global_position
 			)
-		_player.velocity = Vector2.ZERO
 		_world_generator.registrar_jugador(_player)
+
+	# El impulso no debe heredarse al cambiar entre zonas, incluidas las escenas
+	# fijas que no tienen WorldGenerator (Torres, Froslia, Hogar e historias).
+	_player.velocity = Vector2.ZERO
 
 	_world_items.configurar_dependencias(
 		$Entities/Player,
