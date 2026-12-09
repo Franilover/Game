@@ -28,9 +28,14 @@ var _room_size := Vector2(512.0, 320.0)
 
 func configurar(tipo: String, dimensiones: Vector2, _entrada_id: String = "") -> void:
 	_room_size = Vector2(maxf(16.0, dimensiones.x), maxf(16.0, dimensiones.y))
+	add_to_group("building_camera_bounds")
 	var perfil := _obtener_perfil(tipo)
 	_construir_suelo(str(perfil["floor"]))
 	_construir_paredes(str(perfil["wall"]))
+
+
+func obtener_limites_camara_globales() -> Rect2:
+	return Rect2(global_position - _room_size * 0.5, _room_size)
 
 
 func _obtener_perfil(tipo: String) -> Dictionary:
