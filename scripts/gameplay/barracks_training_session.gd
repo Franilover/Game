@@ -85,7 +85,7 @@ func iniciar(jugador: Node2D, contrincante: Creature) -> bool:
 	_velocidad_original = contrincante.velocity
 	_vida_original = contrincante.health
 	contrincante.set_meta("barracks_training_target", true)
-	if not _crear_arena():
+	if not await _crear_arena():
 		finalizar()
 		return false
 	# Mantener al rival bajo su contenedor original: WorldEntityManager y otros
@@ -103,7 +103,7 @@ func iniciar(jugador: Node2D, contrincante: Creature) -> bool:
 func iniciar_zlish(jugador: Node2D) -> bool:
 	if not _preparar_jugador(jugador):
 		return false
-	if not _crear_arena():
+	if not await _crear_arena():
 		finalizar()
 		return false
 	if not _crear_zlish_entrenamiento(ZLISH_VIDA_ENTRENAMIENTO, ZLISH_DANO_EMBESTIDA):
@@ -117,7 +117,7 @@ func iniciar_zlish(jugador: Node2D) -> bool:
 func iniciar_manqui(jugador: Node2D) -> bool:
 	if not _preparar_jugador(jugador):
 		return false
-	if not _crear_arena():
+	if not await _crear_arena():
 		finalizar()
 		return false
 	var maniqui := DUMMY_SCENE.instantiate() as Entity
@@ -138,7 +138,7 @@ func iniciar_manqui(jugador: Node2D) -> bool:
 func iniciar_oleadas(jugador: Node2D) -> bool:
 	if not _preparar_jugador(jugador):
 		return false
-	if not _crear_arena():
+	if not await _crear_arena():
 		finalizar()
 		return false
 	_modo_oleadas = true
@@ -244,33 +244,36 @@ func _preparar_jugador(jugador: Node2D) -> bool:
 
 
 func _crear_arena() -> bool:
-	_arena_root = ARENA_SCENE.instantiate() as Node2D
-	if not is_instance_valid(_arena_root):
-		push_error("BarracksTrainingSession: no se pudo cargar la arena de entrenamiento.")
+	var gestor_zonas := get_tree().get_first_node_in_group("zone_manager")
+	if not is_instance_valid(gestor_zonas) or not gestor_zonas.has_method("entrar_zona_entrenamiento"):
+		push_error("BarracksTrainingSession: ZoneManager no ofrece el viaje a la zona de entrenamiento.")
 		return false
-	_arena_root.name = "ArenaEntrenamiento"
+	var entrada: Variant = await gestor_zonas.call(
+		"entrar_zona_entrenamiento",
+		"res://scenes/world/interiors/barracks_training_arena.tscn",
+		"entrenamiento:combate"
+	)
+	if not bool(entrada):
+		push_warning("BarracksTrainingSession: ZoneManager no pudo abrir la arena.")
+		return false
+	_arena_root = gestor_zonas.call("obtener_zona_actual") as Node2D
+	if not is_instance_valid(_arena_root):
+		push_error("BarracksTrainingSession: la zona de entrenamiento no quedó activa.")
+		return false
 	_arena_root.process_mode = Node.PROCESS_MODE_ALWAYS
-	get_tree().current_scene.add_child(_arena_root)
-	# La arena vive en un bolsillo espacial independiente: la cámara del jugador
-	# deja de mostrar el edificio y el mundo de entrenamiento no se superpone
-	# con mesas, paredes ni zonas de interacción del Cuartel.
-	_arena_root.global_position = Vector2(100000.0, 100000.0)
-	# El Player permanece en Entities/Player. Reparentarlo rompía búsquedas
-	# del ZoneManager, WorldItems, guardado y sistemas que dependen de esa ruta.
-	_jugador.global_position = _arena_root.global_position
+	var spawn := _arena_root.get_node_or_null("PlayerSpawn") as Node2D
+	if not is_instance_valid(spawn):
+		push_error("BarracksTrainingSession: falta PlayerSpawn en la escena de arena.")
+		return false
+	_jugador.global_position = spawn.global_position
 	_jugador.process_mode = Node.PROCESS_MODE_ALWAYS
-	# La cámara de Main tiene límites de la zona original. Desactivarlos durante
-	# el entrenamiento evita que el seguimiento quede clavado en una esquina.
 	if is_instance_valid(_camara_principal):
 		_camara_principal.enabled = true
 		_camara_principal.limit_enabled = false
 		_camara_principal.make_current()
 		_camara_principal.reset_smoothing()
 		_camara_principal.global_position = _jugador.global_position
-	# No pausar SceneTree: GameplayInputRouter bloquea el movimiento y los
-	# clics cuando arbol.paused es true. El jugador conserva sus entradas.
 	return true
-
 
 func _crear_muro_arena(posicion: Vector2, tamano: Vector2) -> void:
 	var muro := StaticBody2D.new()
