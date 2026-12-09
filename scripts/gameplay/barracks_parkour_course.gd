@@ -11,6 +11,7 @@ const MONTANA_TEXTURE: Texture2D = preload("res://assets/art/kingdom/Saltus/2D S
 const BOSQUE_LEJANO: Texture2D = preload("res://assets/art/kingdom/Saltus/2D Section/Bosque lejano.png")
 const BOSQUE_MEDIO: Texture2D = preload("res://assets/art/kingdom/Saltus/2D Section/BOSQUE medio.png")
 const BOSQUE_CERCA: Texture2D = preload("res://assets/art/kingdom/Saltus/2D Section/Bosque cerca.png")
+const CHECKPOINT_TEXTURE: Texture2D = preload("res://assets/art/kingdom/Saltus/2D Section/Flor Checkpoint.png")
 
 const TILE_REGION := Rect2i(64, 32, 32, 32)
 const TILE_SIZE := 32
@@ -114,7 +115,8 @@ func _plataformas_curso() -> Array[Vector3]:
 func _crear_terreno() -> void:
 	for plataforma in _plataformas_curso():
 		_crear_plataforma(Vector2(plataforma.x, plataforma.y), plataforma.z)
-	_crear_pared(Vector2(1120.0, 365.0), Vector2(24.0, 170.0)) if _curso_id != "basico" else null
+	if _curso_id != "basico":
+		_crear_pared(Vector2(1120.0, 365.0), Vector2(24.0, 170.0))
 	if _curso_id == "avanzado":
 		_crear_pared(Vector2(1740.0, 315.0), Vector2(24.0, 270.0))
 	_crear_peligros()
@@ -200,9 +202,11 @@ func _crear_checkpoint(posicion: Vector2, indice: int) -> void:
 	checkpoint.add_child(colision)
 	checkpoint.body_entered.connect(_al_activar_checkpoint.bind(posicion, indice))
 	add_child(checkpoint)
-	var marca := Polygon2D.new()
-	marca.color = Color("#E5D8A5")
-	marca.polygon = PackedVector2Array([Vector2(-3, -38), Vector2(3, -38), Vector2(3, 38), Vector2(-3, 38)])
+	var marca := Sprite2D.new()
+	marca.texture = CHECKPOINT_TEXTURE
+	marca.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	marca.position = Vector2(0.0, -12.0)
+	marca.scale = Vector2(2.0, 2.0)
 	checkpoint.add_child(marca)
 
 
@@ -313,10 +317,17 @@ func _al_llegar_meta(cuerpo: Node2D) -> void:
 	if cuerpo != _jugador or _terminado:
 		return
 	_terminado = true
+	_jugador.set_physics_process(false)
 	if is_instance_valid(_estado):
 		_estado.text = "Circuito completado · %.2f segundos" % _tiempo
 	if is_instance_valid(_temporizador):
 		_temporizador.text = "Tiempo final: %.2f s" % _tiempo
+	var panel := get_node_or_null("CanvasLayer/PanelContainer/VBoxContainer")
+	if panel is VBoxContainer:
+		var volver := Button.new()
+		volver.text = "Volver al Cuartel"
+		volver.pressed.connect(func(): solicitar_regreso.emit())
+		panel.add_child(volver)
 
 
 func _unhandled_input(event: InputEvent) -> void:
