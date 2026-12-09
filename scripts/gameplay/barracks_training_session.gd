@@ -50,7 +50,7 @@ var _mana_jugador_original := 0
 var _velocidad_jugador_original := 90.0
 var _stamina_jugador_original := 0.0
 var _velocidad_jugador_original_vector := Vector2.ZERO
-var _vida_jugador_label: Label
+var _vida_jugador_label: TextureProgressBar
 var _velocidad_zlish := 34.0
 var _enfriamiento_zlish := 1.1
 var _preparacion_ataque_zlish := 0.0
@@ -306,11 +306,17 @@ func _crear_interfaz() -> void:
 	fila.add_theme_constant_override("separation", 10)
 	panel.add_child(fila)
 
-	_vida_jugador_label = Label.new()
-	_vida_jugador_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_vida_jugador_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	_vida_jugador_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
-	_vida_jugador_label.add_theme_font_size_override("font_size", 12)
+	_vida_jugador_label = TextureProgressBar.new()
+	_vida_jugador_label.name = "PlayerHealthBar"
+	_vida_jugador_label.show_percentage = false
+	_vida_jugador_label.custom_minimum_size = Vector2(112.0, 14.0)
+	_vida_jugador_label.size = Vector2(112.0, 14.0)
+	_vida_jugador_label.min_value = 0.0
+	_vida_jugador_label.max_value = maxf(1.0, float(_jugador.get("max_health")))
+	_vida_jugador_label.value = float(_jugador.get("health"))
+	_vida_jugador_label.texture_under = PIXEL_UI_THEME.theme_texture("bar_frame.png")
+	_vida_jugador_label.texture_progress = PIXEL_UI_THEME.theme_texture("bar_fill_health.png")
+	_vida_jugador_label.fill_mode = TextureProgressBar.FILL_LEFT_TO_RIGHT
 	fila.add_child(_vida_jugador_label)
 	_actualizar_vida_jugador()
 
@@ -392,10 +398,9 @@ func _process(delta: float) -> void:
 func _actualizar_vida_jugador() -> void:
 	if not is_instance_valid(_vida_jugador_label) or not is_instance_valid(_jugador):
 		return
-	_vida_jugador_label.text = "VIDA  %d / %d" % [
-		int(_jugador.get("health")),
-		int(_jugador.get("max_health"))
-	]
+	var vida_maxima := maxf(1.0, float(_jugador.get("max_health")))
+	_vida_jugador_label.max_value = vida_maxima
+	_vida_jugador_label.value = clampf(float(_jugador.get("health")), 0.0, vida_maxima)
 
 
 func _procesar_combate_zlish(delta: float) -> void:
