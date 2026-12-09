@@ -4,6 +4,8 @@ class_name TrainingDummy
 const MANIQUI_TEXTURE: Texture2D = preload("res://assets/art/kingdom/Torres/Props/Maniqui.png")
 const ALTURA_VISUAL_MANiquI := 56.0
 
+signal damage_received(amount: int)
+
 var dano_acumulado := 0
 var _sprite_maniqui: Sprite2D
 var _rebote_tween: Tween
@@ -62,6 +64,7 @@ func take_damage(cantidad: int, origen: String = "desconocido") -> int:
 		return 0
 	var dano := mini(cantidad, 100000)
 	dano_acumulado += dano
+	damage_received.emit(dano)
 	health_changed.emit(health, max_health)
 	_reproducir_rebote()
 	return dano
