@@ -6,6 +6,7 @@ const MENU_LAYOUT = preload("res://scripts/ui/menu_layout.gd")
 const MENU_MOTION = preload("res://scripts/ui/menu_motion.gd")
 const ITEM_ICON_RESOLVER = preload("res://scripts/ui/item_icon_resolver.gd")
 const BARRACKS_TRAINING_SCRIPT = preload("res://scripts/gameplay/barracks_training_session.gd")
+const BARRACKS_PARKOUR_SESSION_SCRIPT = preload("res://scripts/gameplay/barracks_parkour_session.gd")
 const ENCYCLOPEDIA_UI_SCRIPT = preload("res://scripts/ui/garumis/encyclopedia.gd")
 const CRAFTING_PANEL_SCENE: PackedScene = preload("res://scenes/ui/crafting/crafting_panel.tscn")
 
@@ -2257,6 +2258,12 @@ func _construir_cuartel_entrenamiento() -> void:
 	_agregar_boton_entrenamiento("Maniquí", "Práctica libre · ataques, combos y daño", "Practicar", _iniciar_entrenamiento_manqui)
 	_agregar_boton_entrenamiento("Combate por oleadas", "Tres oleadas progresivas de Zlish", "Iniciar", _iniciar_entrenamiento_oleadas)
 
+	_agregar_texto("Entrenamiento de agilidad")
+	_agregar_boton_entrenamiento("Parkour 2D · Básico", "Saltos, plataformas y primeros obstáculos · controles de Saltus", "Entrar", _iniciar_parkour.bind("basico"))
+	_agregar_boton_entrenamiento("Parkour 2D · Técnico", "Dash, saltos encadenados y agarre de pared", "Entrar", _iniciar_parkour.bind("tecnico"))
+	_agregar_boton_entrenamiento("Parkour 2D · Avanzado", "Recorrido largo, paredes y checkpoints", "Entrar", _iniciar_parkour.bind("avanzado"))
+
+
 	var separador := HSeparator.new()
 	_contenido.add_child(separador)
 	_agregar_texto("Otros contrincantes cercanos")
@@ -2328,6 +2335,25 @@ func _agregar_boton_entrenamiento(nombre: String, detalle: String, texto_boton: 
 	boton.pressed.connect(accion)
 	fila.add_child(boton)
 	PIXEL_UI_THEME.apply(boton, false)
+
+
+func _iniciar_parkour(curso_id: String) -> void:
+	if not is_instance_valid(_jugador) or not _jugador is Player:
+		_mostrar_estado("Jugador no disponible para el entrenamiento lateral.")
+		return
+	if get_tree().get_first_node_in_group("barracks_training_session") != null:
+		_mostrar_estado("Ya hay un entrenamiento en curso.")
+		return
+	var sesion := BARRACKS_PARKOUR_SESSION_SCRIPT.new() as CanvasLayer
+	if not is_instance_valid(sesion):
+		_mostrar_estado("No se pudo iniciar el circuito de agilidad.")
+		return
+	get_tree().root.add_child(sesion)
+	if not bool(sesion.call("iniciar_parkour", _jugador, curso_id)):
+		sesion.queue_free()
+		_mostrar_estado("No se pudo preparar el circuito de Saltus.")
+		return
+	cerrar_interfaz()
 
 
 func _iniciar_entrenamiento_manqui() -> void:
