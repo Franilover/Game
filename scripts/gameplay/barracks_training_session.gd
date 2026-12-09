@@ -14,6 +14,10 @@ const ZLISH_DANO_SACUDIDA := 5
 
 var _jugador: Node2D
 var _contrincante: Entity
+var _contrincante_padre_original: Node
+var _contrincante_process_mode_original := Node.PROCESS_MODE_INHERIT
+var _contrincante_ai_process_original := false
+var _contrincante_ai_physics_original := false
 var _jugador_padre_original: Node
 var _jugador_indice_original := -1
 var _jugador_process_mode_original := Node.PROCESS_MODE_INHERIT
@@ -60,12 +64,24 @@ func iniciar(jugador: Node2D, contrincante: Creature) -> bool:
 		return false
 
 	_contrincante = contrincante
+	_contrincante_padre_original = contrincante.get_parent()
+	_contrincante_process_mode_original = contrincante.process_mode
+	var ai_previo := contrincante.get_node_or_null("AIController")
+	if is_instance_valid(ai_previo):
+		_contrincante_ai_process_original = ai_previo.is_processing()
+		_contrincante_ai_physics_original = ai_previo.is_physics_processing()
 	_posicion_original = contrincante.global_position
 	_velocidad_original = contrincante.velocity
 	_vida_original = contrincante.health
 	contrincante.set_meta("barracks_training_target", true)
-	contrincante.global_position = jugador.global_position + Vector2(52.0, 0.0)
+	_crear_arena()
+	contrincante.reparent(_arena_root, true)
+	contrincante.process_mode = Node.PROCESS_MODE_ALWAYS
+	contrincante.global_position = _arena_root.to_global(Vector2(76.0, 0.0))
 	contrincante.velocity = Vector2.ZERO
+	if is_instance_valid(ai_previo):
+		ai_previo.set_process(false)
+		ai_previo.set_physics_process(false)
 	_crear_interfaz()
 	return true
 
@@ -263,10 +279,12 @@ func _process(delta: float) -> void:
 	if not is_instance_valid(_jugador):
 		finalizar()
 		return
-	if _modo_oleadas and (not is_instance_valid(_contrincante) or not _contrincante.is_alive):
-		if is_instance_valid(_contrincante):
-			_contrincante.queue_free()
+	if _modo_oleadas and is_instance_valid(_contrincante) and not _contrincante.is_alive:
+		_contrincante.queue_free()
 		_contrincante = null
+		_espera_siguiente_oleada = 1.25
+		return
+	if _modo_oleadas and not is_instance_valid(_contrincante):
 		if int(_jugador.get("health")) <= 1:
 			_finalizar_con_resultado("Entrenamiento terminado. Puedes volver a intentarlo.")
 			return
@@ -422,13 +440,20 @@ func finalizar() -> void:
 				jugador.restaurar_estado_vital(_vida_jugador_original, true, _mana_jugador_original)
 
 	if is_instance_valid(_contrincante):
-		if _zlish_temporal:
+		if _zlish_temporal or _modo_manqui or _modo_oleadas:
 			_contrincante.queue_free()
 		else:
+			if is_instance_valid(_contrincante_padre_original) and _contrincante.get_parent() != _contrincante_padre_original:
+				_contrincante.reparent(_contrincante_padre_original, true)
+			_contrincante.process_mode = _contrincante_process_mode_original
 			_contrincante.remove_meta("barracks_training_target")
 			_contrincante.restaurar_estado_vital(_vida_original, true)
 			_contrincante.global_position = _posicion_original
 			_contrincante.velocity = _velocidad_original
+			var ai_restaurar := _contrincante.get_node_or_null("AIController")
+			if is_instance_valid(ai_restaurar):
+				ai_restaurar.set_process(_contrincante_ai_process_original)
+				ai_restaurar.set_physics_process(_contrincante_ai_physics_original)
 
 	if get_tree().paused != _pausa_previa:
 		get_tree().paused = _pausa_previa
