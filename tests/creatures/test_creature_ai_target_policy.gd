@@ -1006,6 +1006,26 @@ func _run() -> void:
 			return
 		ai._cambiar_estado(AIScript.Estado.RECUPERANDO)
 
+	# Flaxis anuncia su embestida antes de avanzar: la ventana de anticipación
+	# debe poder leerse y no consumir todavía el tiempo del lanzamiento.
+	ai.criatura = actor
+	ai.objetivo = player
+	ai.perfil = AIScript.Perfil.FLAXIS
+	ai.configuracion_ia = {"ataque": {"anticipacion": 0.24}}
+	ai._ataque_resuelto = false
+	ai._iniciar_ataque_flaxis()
+	if not is_equal_approx(ai._tiempo_preparacion_flaxis, 0.24):
+		_fail("Flaxis no inició la ventana de anticipación configurada.")
+		return
+	ai._procesar_ataque_flaxis(0.10)
+	if not is_equal_approx(ai._tiempo_preparacion_flaxis, 0.14):
+		_fail("Flaxis no conservó su ventana de reacción antes de la embestida.")
+		return
+	if not is_zero_approx(ai._tiempo_accion):
+		_fail("Flaxis comenzó a consumir el tiempo de embestida durante la anticipación.")
+		return
+	ai._tiempo_preparacion_flaxis = 0.0
+
 	# Los IDs consecutivos de criaturas deben quedar repartidos por el
 	# intervalo, evitando que una materialización en bloque sincronice la IA.
 	var fases_iniciales: Array[float] = []
