@@ -33,7 +33,7 @@ var _posicion_inicio_jugador := Vector2.ZERO
 var _vida_original := 1
 var _velocidad_original := Vector2.ZERO
 var _finalizando := false
-var _barra_vida_zlish: TextureProgressBar
+var _barra_vida_zlish: ProgressBar
 var _nombre_zlish: Label
 var _arena_root: Node2D
 var _camara_principal: Camera2D
@@ -50,7 +50,7 @@ var _mana_jugador_original := 0
 var _velocidad_jugador_original := 90.0
 var _stamina_jugador_original := 0.0
 var _velocidad_jugador_original_vector := Vector2.ZERO
-var _vida_jugador_label: TextureProgressBar
+var _vida_jugador_label: ProgressBar
 var _velocidad_zlish := 34.0
 var _enfriamiento_zlish := 1.1
 var _preparacion_ataque_zlish := 0.0
@@ -61,6 +61,7 @@ var _mensaje_resultado := ""
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
+	layer = 50
 	add_to_group("barracks_training_session")
 
 
@@ -296,6 +297,7 @@ func _crear_interfaz() -> void:
 	panel.offset_top = 12.0
 	panel.offset_bottom = 54.0
 	panel.mouse_filter = Control.MOUSE_FILTER_STOP
+	panel.z_index = 100
 	add_child(panel)
 	PIXEL_UI_THEME.apply(panel, false)
 	var fondo_flotante: StyleBoxTexture = PIXEL_UI_THEME.floating_surface_style()
@@ -306,18 +308,15 @@ func _crear_interfaz() -> void:
 	fila.add_theme_constant_override("separation", 10)
 	panel.add_child(fila)
 
-	_vida_jugador_label = TextureProgressBar.new()
+	_vida_jugador_label = ProgressBar.new()
 	_vida_jugador_label.name = "PlayerHealthBar"
-	_vida_jugador_label.show_percentage = false
 	_vida_jugador_label.custom_minimum_size = Vector2(112.0, 14.0)
 	_vida_jugador_label.size = Vector2(112.0, 14.0)
 	_vida_jugador_label.min_value = 0.0
 	_vida_jugador_label.max_value = maxf(1.0, float(_jugador.get("max_health")))
 	_vida_jugador_label.value = float(_jugador.get("health"))
-	_vida_jugador_label.texture_under = PIXEL_UI_THEME.theme_texture("bar_frame.png")
-	_vida_jugador_label.texture_progress = PIXEL_UI_THEME.theme_texture("bar_fill_health.png")
-	_vida_jugador_label.fill_mode = TextureProgressBar.FILL_LEFT_TO_RIGHT
 	fila.add_child(_vida_jugador_label)
+	PIXEL_UI_THEME.apply(_vida_jugador_label, false)
 	_actualizar_vida_jugador()
 
 	if _zlish_temporal:
@@ -327,18 +326,15 @@ func _crear_interfaz() -> void:
 		_nombre_zlish.add_theme_font_size_override("font_size", 10)
 		fila.add_child(_nombre_zlish)
 
-		_barra_vida_zlish = TextureProgressBar.new()
+		_barra_vida_zlish = ProgressBar.new()
 		_barra_vida_zlish.name = "ZlishHealthBar"
-		_barra_vida_zlish.show_percentage = false
 		_barra_vida_zlish.custom_minimum_size = Vector2(112.0, 14.0)
 		_barra_vida_zlish.size = Vector2(112.0, 14.0)
 		_barra_vida_zlish.min_value = 0.0
 		_barra_vida_zlish.max_value = _contrincante.max_health
 		_barra_vida_zlish.value = _contrincante.health
-		_barra_vida_zlish.texture_under = PIXEL_UI_THEME.theme_texture("bar_frame.png")
-		_barra_vida_zlish.texture_progress = PIXEL_UI_THEME.theme_texture("bar_fill_health.png")
-		_barra_vida_zlish.fill_mode = TextureProgressBar.FILL_LEFT_TO_RIGHT
 		fila.add_child(_barra_vida_zlish)
+		PIXEL_UI_THEME.apply(_barra_vida_zlish, false)
 
 	var terminar := Button.new()
 	terminar.text = "Salir"
