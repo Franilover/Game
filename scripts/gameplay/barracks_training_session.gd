@@ -37,6 +37,12 @@ var _estado: Label
 var _barra_vida_zlish: ProgressBar
 var _nombre_zlish: Label
 var _arena_root: Node2D
+var _camara_principal: Camera2D
+var _camara_enabled_original := false
+var _camara_limit_enabled_original := true
+var _camara_limits_original := {}
+var _world_generator: Node
+var _world_generator_process_original := true
 var _zlish_temporal := false
 var _vida_jugador_original := 1
 var _mana_jugador_original := 0
@@ -193,6 +199,27 @@ func _preparar_jugador(jugador: Node2D) -> bool:
 	_stamina_jugador_original = float(jugador.get("stamina"))
 	if jugador is CharacterBody2D:
 		_velocidad_jugador_original_vector = (jugador as CharacterBody2D).velocity
+
+	# La cámara y el streamer pertenecen a Main, no al Player. Guardar ambos
+	# evita que sus límites/zona procedural sigan persiguiendo el bolsillo de práctica.
+	var escena_principal := get_tree().current_scene
+	if is_instance_valid(escena_principal):
+		_camara_principal = escena_principal.get_node_or_null("GameCamera") as Camera2D
+		if is_instance_valid(_camara_principal):
+			_camara_enabled_original = _camara_principal.enabled
+			_camara_limit_enabled_original = _camara_principal.limit_enabled
+			_camara_limits_original = {
+				"left": _camara_principal.limit_left,
+				"top": _camara_principal.limit_top,
+				"right": _camara_principal.limit_right,
+				"bottom": _camara_principal.limit_bottom
+			}
+	var gestor_zonas := get_tree().get_first_node_in_group("zone_manager")
+	if is_instance_valid(gestor_zonas) and gestor_zonas.has_method("obtener_world_generator"):
+		_world_generator = gestor_zonas.call("obtener_world_generator")
+		if is_instance_valid(_world_generator):
+			_world_generator_process_original = _world_generator.is_processing()
+			_world_generator.set_process(false)
 	return true
 
 
@@ -211,6 +238,14 @@ func _crear_arena() -> void:
 	_jugador.reparent(_arena_root, true)
 	_jugador.global_position = _arena_root.global_position
 	_jugador.process_mode = Node.PROCESS_MODE_ALWAYS
+	# La cámara de Main tiene límites de la zona original. Desactivarlos durante
+	# el entrenamiento evita que el seguimiento quede clavado en una esquina.
+	if is_instance_valid(_camara_principal):
+		_camara_principal.enabled = true
+		_camara_principal.limit_enabled = false
+		_camara_principal.make_current()
+		_camara_principal.reset_smoothing()
+		_camara_principal.global_position = _jugador.global_position
 	# No pausar SceneTree: GameplayInputRouter bloquea el movimiento y los
 	# clics cuando arbol.paused es true. El jugador conserva sus entradas.
 
@@ -466,6 +501,19 @@ func finalizar() -> void:
 
 	if get_tree().paused != _pausa_previa:
 		get_tree().paused = _pausa_previa
+	if is_instance_valid(_world_generator):
+		_world_generator.set_process(_world_generator_process_original)
+	if is_instance_valid(_camara_principal):
+		_camara_principal.limit_left = int(_camara_limits_original.get("left", _camara_principal.limit_left))
+		_camara_principal.limit_top = int(_camara_limits_original.get("top", _camara_principal.limit_top))
+		_camara_principal.limit_right = int(_camara_limits_original.get("right", _camara_principal.limit_right))
+		_camara_principal.limit_bottom = int(_camara_limits_original.get("bottom", _camara_principal.limit_bottom))
+		_camara_principal.limit_enabled = _camara_limit_enabled_original
+		_camara_principal.enabled = _camara_enabled_original
+		if _camara_enabled_original:
+			_camara_principal.make_current()
+			_camara_principal.reset_smoothing()
+			_camara_principal.global_position = _jugador.global_position if is_instance_valid(_jugador) else _posicion_inicio_jugador
 	_limpiar_arena()
 	queue_free()
 
