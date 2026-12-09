@@ -447,6 +447,8 @@ func _salir_estado(anterior: Estado) -> void:
 		# El propio Creature controla la duración de la secuencia y restaura
 		# el sprite original cuando termina.
 		pass
+	if anterior == Estado.ATACANDO and perfil == Perfil.FLAXIS:
+		_tiempo_preparacion_flaxis = 0.0
 
 	match anterior:
 		Estado.INVESTIGANDO:
