@@ -3,6 +3,8 @@ class_name BarracksTrainingSession
 
 const PIXEL_UI_THEME: Script = preload("res://scripts/ui/pixel_ui_theme.gd")
 const ZLISH_SCENE: PackedScene = preload("res://scenes/creatures/zlish.tscn")
+const ARENA_SCENE: PackedScene = preload("res://scenes/world/interiors/barracks_training_arena.tscn")
+const DUMMY_SCENE: PackedScene = preload("res://scenes/world/interiors/training_dummy.tscn")
 
 const ARENA_HALF_SIZE := Vector2(150.0, 96.0)
 const ARENA_WALL_THICKNESS := 14.0
@@ -11,7 +13,17 @@ const ZLISH_DANO_EMBESTIDA := 7
 const ZLISH_DANO_SACUDIDA := 5
 
 var _jugador: Node2D
-var _contrincante: Creature
+var _contrincante: Entity
+var _jugador_padre_original: Node
+var _jugador_indice_original := -1
+var _jugador_process_mode_original := Node.PROCESS_MODE_INHERIT
+var _pausa_previa := false
+var _modo_manqui := false
+var _modo_oleadas := false
+var _oleada_actual := 0
+var _enemigo_oleada_actual := 0
+var _enemigos_oleada_total := 1
+var _espera_siguiente_oleada := 0.0
 var _posicion_original := Vector2.ZERO
 var _posicion_inicio_jugador := Vector2.ZERO
 var _vida_original := 1
@@ -61,41 +73,87 @@ func iniciar(jugador: Node2D, contrincante: Creature) -> bool:
 func iniciar_zlish(jugador: Node2D) -> bool:
 	if not _preparar_jugador(jugador):
 		return false
-
 	_crear_arena()
-	_contrincante = ZLISH_SCENE.instantiate() as Creature
-	if not is_instance_valid(_contrincante):
-		push_error("BarracksTrainingSession: no se pudo crear la escena base de Zlish.")
-		_limpiar_arena()
+	if not _crear_zlish_entrenamiento(ZLISH_VIDA_ENTRENAMIENTO, ZLISH_DANO_EMBESTIDA):
+		finalizar()
 		return false
+	_zlish_temporal = true
+	_crear_interfaz()
+	return true
 
-	# Datos temporales de entrenamiento. No se escriben en Supabase ni en el catálogo.
-	_contrincante.configurar({
+
+func iniciar_manqui(jugador: Node2D) -> bool:
+	if not _preparar_jugador(jugador):
+		return false
+	_crear_arena()
+	var maniqui := DUMMY_SCENE.instantiate() as Entity
+	if not is_instance_valid(maniqui):
+		finalizar()
+		return false
+	maniqui.name = "ManiquiEntrenamiento"
+	maniqui.set_meta("barracks_training_temporary", true)
+	_arena_root.add_child(maniqui)
+	maniqui.global_position = _arena_root.to_global(Vector2(72.0, 0.0))
+	_modo_manqui = true
+	_contrincante = maniqui
+	_crear_interfaz()
+	_estado.text = "Práctica libre · golpea el maniquí para medir el daño."
+	return true
+
+
+func iniciar_oleadas(jugador: Node2D) -> bool:
+	if not _preparar_jugador(jugador):
+		return false
+	_crear_arena()
+	_modo_oleadas = true
+	_oleada_actual = 1
+	_enemigo_oleada_actual = 0
+	_enemigos_oleada_total = 1
+	_zlish_temporal = true
+	if not _crear_siguiente_enemigo_oleadas():
+		finalizar()
+		return false
+	_crear_interfaz()
+	return true
+
+
+func _crear_zlish_entrenamiento(vida: int, ataque: int) -> bool:
+	var zlish := ZLISH_SCENE.instantiate() as Creature
+	if not is_instance_valid(zlish):
+		push_error("BarracksTrainingSession: no se pudo crear la escena base de Zlish.")
+		return false
+	zlish.configurar({
 		"id": "entrenamiento_zlish",
 		"nombre": "Zlish",
-		"stats_dnd": {
-			"hp_max": ZLISH_VIDA_ENTRENAMIENTO,
-			"defensa": 0,
-			"ataque": ZLISH_DANO_EMBESTIDA
-		}
+		"stats_dnd": {"hp_max": vida, "defensa": 0, "ataque": ataque}
 	})
-	_contrincante.set_meta("barracks_training_target", true)
-	_contrincante.set_meta("barracks_training_temporary", true)
-	_arena_root.add_child(_contrincante)
-	_contrincante.global_position = _arena_root.to_global(Vector2(76.0, 0.0))
-	_contrincante.velocity = Vector2.ZERO
-	_contrincante.collision_layer = 2
-	_contrincante.collision_mask = 1
-	_contrincante.tomar_control_movimiento()
-	_contrincante.detener_movimiento()
-
-	var ai := _contrincante.get_node_or_null("AIController")
+	zlish.set_meta("barracks_training_target", true)
+	zlish.set_meta("barracks_training_temporary", true)
+	_arena_root.add_child(zlish)
+	zlish.global_position = _arena_root.to_global(Vector2(76.0, 0.0))
+	zlish.velocity = Vector2.ZERO
+	zlish.collision_layer = 2
+	zlish.collision_mask = 1
+	zlish.tomar_control_movimiento()
+	zlish.detener_movimiento()
+	var ai := zlish.get_node_or_null("AIController")
 	if is_instance_valid(ai):
 		ai.set_process(false)
 		ai.set_physics_process(false)
+	_contrincante = zlish
+	return true
 
-	_zlish_temporal = true
-	_crear_interfaz()
+
+func _crear_siguiente_enemigo_oleadas() -> bool:
+	if _oleada_actual > 3:
+		_finalizar_con_resultado("¡Entrenamiento completado! Superaste las tres oleadas.")
+		return false
+	_enemigo_oleada_actual += 1
+	var vida := ZLISH_VIDA_ENTRENAMIENTO + (_oleada_actual - 1) * 12
+	var ataque := ZLISH_DANO_EMBESTIDA + (_oleada_actual - 1) * 2
+	if not _crear_zlish_entrenamiento(vida, ataque):
+		return false
+	_estado.text = "Oleada %d/3 · Rival %d/%d" % [_oleada_actual, _enemigo_oleada_actual, _enemigos_oleada_total]
 	return true
 
 
@@ -103,6 +161,10 @@ func _preparar_jugador(jugador: Node2D) -> bool:
 	if not is_instance_valid(jugador) or not jugador is Player:
 		return false
 	_jugador = jugador
+	_jugador_padre_original = jugador.get_parent()
+	_jugador_indice_original = jugador.get_index()
+	_jugador_process_mode_original = jugador.process_mode
+	_pausa_previa = get_tree().paused
 	_posicion_inicio_jugador = jugador.global_position
 	_vida_jugador_original = int(jugador.get("health"))
 	_mana_jugador_original = int(jugador.get("mana"))
@@ -114,34 +176,18 @@ func _preparar_jugador(jugador: Node2D) -> bool:
 
 
 func _crear_arena() -> void:
-	var padre := _jugador.get_parent()
-	if not is_instance_valid(padre):
+	_arena_root = ARENA_SCENE.instantiate() as Node2D
+	if not is_instance_valid(_arena_root):
+		push_error("BarracksTrainingSession: no se pudo cargar la arena de entrenamiento.")
 		return
-	_arena_root = Node2D.new()
-	_arena_root.name = "ArenaEntrenamientoTemporal"
-	_arena_root.z_as_relative = false
-	_arena_root.z_index = 0
-	padre.add_child(_arena_root)
-	_arena_root.global_position = _jugador.global_position
-
-	var borde := Line2D.new()
-	borde.name = "LimiteArena"
-	borde.width = 3.0
-	borde.default_color = Color("#BDA47B")
-	borde.antialiased = false
-	borde.points = PackedVector2Array([
-		Vector2(-ARENA_HALF_SIZE.x, -ARENA_HALF_SIZE.y),
-		Vector2(ARENA_HALF_SIZE.x, -ARENA_HALF_SIZE.y),
-		Vector2(ARENA_HALF_SIZE.x, ARENA_HALF_SIZE.y),
-		Vector2(-ARENA_HALF_SIZE.x, ARENA_HALF_SIZE.y),
-		Vector2(-ARENA_HALF_SIZE.x, -ARENA_HALF_SIZE.y)
-	])
-	_arena_root.add_child(borde)
-
-	_crear_muro_arena(Vector2(0.0, -ARENA_HALF_SIZE.y), Vector2(ARENA_HALF_SIZE.x * 2.0, ARENA_WALL_THICKNESS))
-	_crear_muro_arena(Vector2(0.0, ARENA_HALF_SIZE.y), Vector2(ARENA_HALF_SIZE.x * 2.0, ARENA_WALL_THICKNESS))
-	_crear_muro_arena(Vector2(-ARENA_HALF_SIZE.x, 0.0), Vector2(ARENA_WALL_THICKNESS, ARENA_HALF_SIZE.y * 2.0))
-	_crear_muro_arena(Vector2(ARENA_HALF_SIZE.x, 0.0), Vector2(ARENA_WALL_THICKNESS, ARENA_HALF_SIZE.y * 2.0))
+	_arena_root.name = "ArenaEntrenamiento"
+	_arena_root.process_mode = Node.PROCESS_MODE_ALWAYS
+	get_tree().current_scene.add_child(_arena_root)
+	_arena_root.global_position = _posicion_inicio_jugador
+	_jugador.reparent(_arena_root, true)
+	_jugador.global_position = _arena_root.global_position
+	_jugador.process_mode = Node.PROCESS_MODE_ALWAYS
+	get_tree().paused = true
 
 
 func _crear_muro_arena(posicion: Vector2, tamano: Vector2) -> void:
@@ -214,10 +260,30 @@ func _crear_interfaz() -> void:
 func _process(delta: float) -> void:
 	if _finalizando:
 		return
-	if not is_instance_valid(_jugador) or not is_instance_valid(_contrincante):
+	if not is_instance_valid(_jugador):
 		finalizar()
 		return
-	if not _jugador.get("is_alive") or not _contrincante.is_alive:
+	if _modo_oleadas and (not is_instance_valid(_contrincante) or not _contrincante.is_alive):
+		if is_instance_valid(_contrincante):
+			_contrincante.queue_free()
+		_contrincante = null
+		if int(_jugador.get("health")) <= 1:
+			_finalizar_con_resultado("Entrenamiento terminado. Puedes volver a intentarlo.")
+			return
+		_espera_siguiente_oleada -= delta
+		if _espera_siguiente_oleada <= 0.0:
+			if _enemigo_oleada_actual >= _enemigos_oleada_total:
+				_oleada_actual += 1
+				_enemigo_oleada_actual = 0
+				_enemigos_oleada_total = _oleada_actual
+			_espera_siguiente_oleada = 1.25
+			if not _crear_siguiente_enemigo_oleadas() and not _finalizando:
+				_finalizar_con_resultado("No se pudo continuar la siguiente oleada.")
+		return
+	if not is_instance_valid(_contrincante):
+		finalizar()
+		return
+	if not _jugador.get("is_alive") or (not _modo_manqui and not _contrincante.is_alive):
 		_finalizar_con_resultado("Entrenamiento finalizado.")
 		return
 
@@ -226,7 +292,7 @@ func _process(delta: float) -> void:
 	if _zlish_temporal:
 		_procesar_combate_zlish(delta)
 		_actualizar_barra_vida_zlish()
-		if _contrincante.health <= 1:
+		if not _modo_oleadas and _contrincante.health <= 1:
 			_finalizar_con_resultado("¡Entrenamiento completado! Has superado al Zlish.")
 			return
 		if int(_jugador.get("health")) <= 1:
@@ -340,6 +406,9 @@ func finalizar() -> void:
 	_finalizando = true
 
 	if is_instance_valid(_jugador):
+		if is_instance_valid(_jugador_padre_original) and _jugador.get_parent() != _jugador_padre_original:
+			_jugador.reparent(_jugador_padre_original, true)
+		_jugador.process_mode = _jugador_process_mode_original
 		_jugador.global_position = _posicion_inicio_jugador
 		if _jugador is CharacterBody2D:
 			(_jugador as CharacterBody2D).velocity = _velocidad_jugador_original_vector
@@ -361,6 +430,8 @@ func finalizar() -> void:
 			_contrincante.global_position = _posicion_original
 			_contrincante.velocity = _velocidad_original
 
+	if get_tree().paused != _pausa_previa:
+		get_tree().paused = _pausa_previa
 	_limpiar_arena()
 	queue_free()
 
