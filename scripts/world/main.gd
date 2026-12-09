@@ -35,6 +35,7 @@ var _invasion_event_manager: KingdomInvasionEventManager = null
 @onready var _world_context: WorldContext = $Systems/WorldContext
 @onready var _world_items: GarliaWorldItems = $Systems/WorldItems
 const ZONE_MANAGER_SCRIPT = preload("res://scripts/world/zone_manager.gd")
+const TORRES_MUSIC_PATH := "res://assets/materials/Torres Base.ogg"
 const NPC_SCHEDULE_SYSTEM_SCRIPT = preload("res://scripts/world/npc/npc_schedule_system.gd")
 const INVASION_EVENT_MANAGER_SCRIPT = preload("res://scripts/world/events/kingdom_invasion_event_manager.gd")
 const HABITANTES_LOCALES: Array[Dictionary] = [
@@ -108,6 +109,7 @@ var _cinematica_proximidad_elapsed: float = 0.0
 var _procesando_cinematica_pendiente: bool = false
 var _procesando_retorno_aventura_admin: bool = false
 var _inicio_zonas_solicitado: bool = false
+var _torres_music_player: AudioStreamPlayer = null
 
 
 func _ready() -> void:
@@ -185,6 +187,7 @@ func _ready() -> void:
 			_world_atmosphere, _zone_manager, GameState, RelationshipSystem, MissionManager
 		)
 
+	_configurar_audio_torres()
 	if not _zone_manager.zona_cambiada.is_connected(_al_cambio_de_zona):
 		_zone_manager.zona_cambiada.connect(_al_cambio_de_zona)
 	if is_instance_valid(_realm_menu) and _realm_menu.has_signal("destino_solicitado"):
@@ -532,7 +535,34 @@ func _detectar_reinos_descubiertos() -> void:
 			GameState.desbloquear_reino(clave)
 
 
+func _configurar_audio_torres() -> void:
+	if is_instance_valid(_torres_music_player):
+		return
+	var pista := load(TORRES_MUSIC_PATH) as AudioStreamOggVorbis
+	if pista == null:
+		push_error("Main: no se pudo cargar la música de Torres: " + TORRES_MUSIC_PATH)
+		return
+	pista.loop = true
+	_torres_music_player = AudioStreamPlayer.new()
+	_torres_music_player.name = "TorresMusicPlayer"
+	_torres_music_player.stream = pista
+	_torres_music_player.bus = "Musica"
+	_torres_music_player.process_mode = Node.PROCESS_MODE_ALWAYS
+	add_child(_torres_music_player)
+
+
+func _actualizar_musica_zona(tipo: String) -> void:
+	if not is_instance_valid(_torres_music_player):
+		return
+	if tipo == "reino_torres":
+		if not _torres_music_player.playing:
+			_torres_music_player.play()
+	elif _torres_music_player.playing:
+		_torres_music_player.stop()
+
+
 func _al_cambio_de_zona(tipo: String, _zona: Node) -> void:
+	_actualizar_musica_zona(tipo)
 	if is_instance_valid(_zona) and _zona.has_signal("centro_expediciones_interactuado"):
 		var callback_centro := Callable(self, "_abrir_menu_viaje_reinos")
 		if not _zona.is_connected("centro_expediciones_interactuado", callback_centro):
