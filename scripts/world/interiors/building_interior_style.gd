@@ -73,21 +73,21 @@ func _construir_paredes(material: String) -> void:
 	var ancho_izq := maxf(0.0, DOOR_LEFT + mitad.x)
 	var ancho_der := maxf(0.0, mitad.x - DOOR_RIGHT)
 
-	# Cada tramo de pared usa un solo Sprite2D estirado a sus dimensiones.
+	# Cada tramo repite el tileset a escala nativa, sin estirar sus píxeles.
 	_agregar_textura_repetida(
 		"MuroFondo", textura,
 		Vector2(0.0, -mitad.y + WALL_HEIGHT / 2.0),
-		Vector2(_room_size.x, WALL_HEIGHT), -10, false
+		Vector2(_room_size.x, WALL_HEIGHT), -10
 	)
 	_agregar_textura_repetida(
 		"MuroIzquierdo", textura,
 		Vector2(-mitad.x + lateral / 2.0, 0.0),
-		Vector2(lateral, _room_size.y), -10, false
+		Vector2(lateral, _room_size.y), -10
 	)
 	_agregar_textura_repetida(
 		"MuroDerecho", textura,
 		Vector2(mitad.x - lateral / 2.0, 0.0),
-		Vector2(lateral, _room_size.y), -10, false
+		Vector2(lateral, _room_size.y), -10
 	)
 
 	# El frente conserva la abertura de entrada y usa un sprite por lado.
