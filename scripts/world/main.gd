@@ -878,9 +878,11 @@ func _actualizar_limites_camara_interior_activo() -> void:
 		if not nodo.has_method("obtener_limites_camara_globales"):
 			continue
 		var limites: Variant = nodo.call("obtener_limites_camara_globales")
-		if not limites is Rect2 or not (limites as Rect2).has_point(_player.global_position):
+		if not limites is Rect2:
 			continue
 		var rectangulo: Rect2 = limites
+		if not rectangulo.has_point(_player.global_position):
+			continue
 		var area := rectangulo.size.x * rectangulo.size.y
 		if area < area_candidata:
 			area_candidata = area
