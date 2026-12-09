@@ -2310,29 +2310,7 @@ func _iniciar_entrenamiento_zlish() -> void:
 	cerrar_interfaz()
 
 
-func _agregar_boton_entrenamiento(nombre: String, detalle: String, texto_boton: String, accion: Callable) -> void:
-	var fila := HBoxContainer.new()
-	fila.add_theme_constant_override("separation", 8)
-	_contenido.add_child(fila)
-	var columna := VBoxContainer.new()
-	columna.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	fila.add_child(columna)
-	var titulo := Label.new()
-	titulo.text = nombre
-	titulo.add_theme_font_size_override("font_size", 14)
-	columna.add_child(titulo)
-	var descripcion := Label.new()
-	descripcion.text = detalle
-	descripcion.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	columna.add_child(descripcion)
-	var boton := Button.new()
-	boton.text = texto_boton
-	boton.pressed.connect(accion)
-	fila.add_child(boton)
-	PIXEL_UI_THEME.apply(boton, false)
-
-
-func _iniciar_parkour(curso_id: String) -> void:
+nc _iniciar_parkour(curso_id: String) -> void:
 	if not is_instance_valid(_jugador) or not _jugador is Player:
 		_mostrar_estado("Jugador no disponible para el entrenamiento lateral.")
 		return
@@ -2378,35 +2356,7 @@ func _iniciar_sesion_especial(metodo: String, error_texto: String) -> void:
 	cerrar_interfaz()
 
 
-func _nombre_entrenamiento(candidato: Creature) -> String:
-	var nombre := str(candidato.get("nombre_individual")).strip_edges()
-	if nombre.is_empty():
-		nombre = str(candidato.get("criatura_nombre")).strip_edges()
-	if nombre.is_empty():
-		nombre = str(candidato.name)
-	return nombre
-
-
-func _iniciar_entrenamiento(candidato: Creature) -> void:
-	if not is_instance_valid(candidato) or not candidato.is_alive or not is_instance_valid(_jugador):
-		_mostrar_estado("Ese contrincante ya no está disponible.")
-		return
-	if get_tree().get_first_node_in_group("barracks_training_session") != null:
-		_mostrar_estado("Ya hay un entrenamiento en curso.")
-		return
-	var sesion := BARRACKS_TRAINING_SCRIPT.new() as CanvasLayer
-	if not is_instance_valid(sesion):
-		_mostrar_estado("No se pudo iniciar el entrenamiento.")
-		return
-	get_tree().root.add_child(sesion)
-	if not bool(await sesion.call("iniciar", _jugador, candidato)):
-		sesion.queue_free()
-		_mostrar_estado("No se pudo preparar el contrincante.")
-		return
-	cerrar_interfaz()
-
-
-func _solicitar_licencia() -> void:
+nc _solicitar_licencia() -> void:
 	if not GameState.modificar_dinero(-PRECIO_LICENCIA_ESPADA):
 		_mostrar_estado("No tienes suficientes monedas.")
 		return
