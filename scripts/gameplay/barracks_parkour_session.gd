@@ -29,7 +29,8 @@ func iniciar_parkour(jugador: Player, curso_id: String) -> bool:
 	_pausa_previa = get_tree().paused
 	jugador.visible = false
 	jugador.process_mode = Node.PROCESS_MODE_DISABLED
-	get_tree().paused = true
+	# No pausar el SceneTree completo: GameplayInputRouter bloquea todas
+	# las entradas si el árbol está pausado.
 
 	_curso = PARKOUR_SCENE.instantiate() as Node2D
 	if not is_instance_valid(_curso):
