@@ -290,6 +290,9 @@ func _iniciar_zonas() -> void:
 	_inicio_zonas_solicitado = true
 	_zone_manager.configurar_dependencias(_supabase_client)
 	_zone_manager.iniciar()
+	# La señal cubre los cambios posteriores; esta sincronización también cubre
+	# el caso en que la zona inicial ya haya quedado activa.
+	call_deferred("_sincronizar_musica_zona")
 
 
 func _es_tecla_retorno_aventura_admin(event: InputEvent) -> bool:
@@ -538,27 +541,46 @@ func _detectar_reinos_descubiertos() -> void:
 func _configurar_audio_torres() -> void:
 	if is_instance_valid(_torres_music_player):
 		return
+	if not ResourceLoader.exists(TORRES_MUSIC_PATH):
+		push_error("Main: no existe el archivo de música de Torres: " + TORRES_MUSIC_PATH)
+		return
 	var pista := load(TORRES_MUSIC_PATH) as AudioStreamOggVorbis
 	if pista == null:
-		push_error("Main: no se pudo cargar la música de Torres: " + TORRES_MUSIC_PATH)
+		push_error("Main: el archivo de Torres no se pudo importar como OGG Vorbis: " + TORRES_MUSIC_PATH)
 		return
 	pista.loop = true
 	_torres_music_player = AudioStreamPlayer.new()
 	_torres_music_player.name = "TorresMusicPlayer"
 	_torres_music_player.stream = pista
-	_torres_music_player.bus = "Musica"
+	if AudioServer.get_bus_index("Musica") >= 0:
+		_torres_music_player.bus = "Musica"
+	else:
+		push_warning("Main: no existe el bus Musica; la pista usará Master.")
+		_torres_music_player.bus = "Master"
 	_torres_music_player.process_mode = Node.PROCESS_MODE_ALWAYS
 	add_child(_torres_music_player)
+	print("Main: música de Torres cargada correctamente. Bus: ", _torres_music_player.bus)
 
 
 func _actualizar_musica_zona(tipo: String) -> void:
 	if not is_instance_valid(_torres_music_player):
+		push_warning("Main: se solicitó actualizar música, pero TorresMusicPlayer no existe.")
 		return
 	if tipo == "reino_torres":
 		if not _torres_music_player.playing:
 			_torres_music_player.play()
+			print("Main: inicio de música para zona ", tipo, ". Reproduciendo: ", _torres_music_player.playing)
 	elif _torres_music_player.playing:
 		_torres_music_player.stop()
+		print("Main: música detenida al salir de zona ", tipo, ".")
+
+
+func _sincronizar_musica_zona() -> void:
+	if not is_instance_valid(_zone_manager):
+		return
+	var tipo_actual := str(_zone_manager.obtener_tipo_actual())
+	print("Main: sincronizando música con zona activa: ", tipo_actual)
+	_actualizar_musica_zona(tipo_actual)
 
 
 func _al_cambio_de_zona(tipo: String, _zona: Node) -> void:
