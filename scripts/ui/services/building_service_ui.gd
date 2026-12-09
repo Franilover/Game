@@ -2234,6 +2234,8 @@ func _construir_cuartel_entrenamiento() -> void:
 
 	var combate := _crear_seccion_entrenamiento("COMBATE")
 	_agregar_opcion_entrenamiento(combate, "Zlish", _iniciar_entrenamiento_zlish)
+	_agregar_opcion_entrenamiento(combate, "Flaxis", _iniciar_entrenamiento_criatura.bind("flaxis"))
+	_agregar_opcion_entrenamiento(combate, "Dramarias", _iniciar_entrenamiento_criatura.bind("dramarias"))
 	_agregar_opcion_entrenamiento(combate, "Maniquí", _iniciar_entrenamiento_manqui)
 	_agregar_opcion_entrenamiento(combate, "Oleadas", _iniciar_entrenamiento_oleadas)
 
@@ -2325,6 +2327,25 @@ func _iniciar_parkour(curso_id: String) -> void:
 	if not bool(await sesion.call("iniciar_parkour", _jugador, curso_id)):
 		sesion.queue_free()
 		_mostrar_estado("No se pudo preparar el circuito de Saltus.")
+		return
+	cerrar_interfaz()
+
+
+func _iniciar_entrenamiento_criatura(especie_id: String) -> void:
+	if not is_instance_valid(_jugador):
+		_mostrar_estado("Jugador no disponible.")
+		return
+	if get_tree().get_first_node_in_group("barracks_training_session") != null:
+		_mostrar_estado("Ya hay un entrenamiento en curso.")
+		return
+	var sesion := BARRACKS_TRAINING_SCRIPT.new() as CanvasLayer
+	if not is_instance_valid(sesion):
+		_mostrar_estado("No se pudo iniciar el combate.")
+		return
+	get_tree().root.add_child(sesion)
+	if not bool(await sesion.call("iniciar_criatura", _jugador, especie_id)):
+		sesion.queue_free()
+		_mostrar_estado("No se pudo preparar el combate.")
 		return
 	cerrar_interfaz()
 
