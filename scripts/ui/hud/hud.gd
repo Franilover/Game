@@ -1459,9 +1459,17 @@ func _actualizar_opciones_selector_mano() -> void:
 		var indice := i if mano == "izquierda" else 12 + i
 		var datos := _inventory_ref.obtener_objeto(indice)
 		var button := _hand_selector_buttons[i]
-		button.text = "" if not datos.is_empty() else str(i + 1)
+		button.text = ""
 		button.icon = ItemIconResolver.obtener_icono(datos) if not datos.is_empty() else null
 		button.tooltip_text = ""
+		var indice_activo := _inventory_ref.obtener_indice_mano_activa(mano)
+		var estilo_normal := PIXEL_UI_THEME.slot_style(false)
+		var estilo_seleccionado := PIXEL_UI_THEME.slot_style(true)
+		if estilo_normal != null:
+			button.add_theme_stylebox_override("normal", estilo_seleccionado if i == indice_activo and estilo_seleccionado != null else estilo_normal)
+			button.add_theme_stylebox_override("hover", estilo_seleccionado if estilo_seleccionado != null else estilo_normal)
+			button.add_theme_stylebox_override("pressed", estilo_seleccionado if estilo_seleccionado != null else estilo_normal)
+			button.add_theme_stylebox_override("disabled", estilo_normal)
 	if _hand_item_hover_index >= 0:
 		_mostrar_detalle_item_mano(_hand_item_hover_index)
 
@@ -1529,10 +1537,15 @@ func _crear_selector_manos() -> void:
 		if button == null:
 			push_error("HUD: falta Slot%d en el selector de manos." % (i + 1))
 			continue
-		button.add_theme_stylebox_override("normal", StyleBoxEmpty.new())
-		button.add_theme_stylebox_override("hover", StyleBoxEmpty.new())
-		button.add_theme_stylebox_override("pressed", StyleBoxEmpty.new())
-		button.add_theme_stylebox_override("disabled", StyleBoxEmpty.new())
+		# Cada opción conserva su propio marco de slot, incluso cuando está vacía.
+		var estilo_normal := PIXEL_UI_THEME.slot_style(false)
+		var estilo_seleccionado := PIXEL_UI_THEME.slot_style(true)
+		if estilo_normal != null:
+			button.add_theme_stylebox_override("normal", estilo_normal)
+			button.add_theme_stylebox_override("hover", estilo_seleccionado if estilo_seleccionado != null else estilo_normal)
+			button.add_theme_stylebox_override("pressed", estilo_seleccionado if estilo_seleccionado != null else estilo_normal)
+			button.add_theme_stylebox_override("disabled", estilo_normal)
+		button.text = ""
 		button.pressed.connect(_al_pulsar_selector_mano.bind(i))
 		button.mouse_entered.connect(_mostrar_detalle_item_mano.bind(i))
 		button.mouse_exited.connect(_ocultar_detalle_item_mano)
@@ -1659,7 +1672,7 @@ func _input(event: InputEvent) -> void:
 				return
 	if event is InputEventKey:
 		var hand_key := event as InputEventKey
-		if DONES_TEMPORALMENTE_DESACTIVADOS and hand_key.pressed and not hand_key.echo:
+		if DONES_TEMPORALMENTE_DESACTIVADOS and _hand_selector_activo.is_empty() and hand_key.pressed and not hand_key.echo:
 			var codigo_dones := hand_key.physical_keycode if hand_key.physical_keycode != KEY_NONE else hand_key.keycode
 			if codigo_dones in [KEY_1, KEY_2, KEY_3, KEY_R]:
 				get_viewport().set_input_as_handled()
@@ -1679,6 +1692,8 @@ func _input(event: InputEvent) -> void:
 				return
 		# Mientras el selector de mano está abierto, 1–6 elige un objeto.
 		var codigo_numerico := hand_key.physical_keycode if hand_key.physical_keycode != KEY_NONE else hand_key.keycode
+		if codigo_numerico >= KEY_KP_1 and codigo_numerico <= KEY_KP_6:
+			codigo_numerico = KEY_1 + (codigo_numerico - KEY_KP_1)
 		if hand_key.pressed and not hand_key.echo and not _hand_selector_activo.is_empty() and codigo_numerico >= KEY_1 and codigo_numerico <= KEY_6:
 			var indice_mano := codigo_numerico - KEY_1
 			if is_instance_valid(_inventory_ref):
