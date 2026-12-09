@@ -95,13 +95,13 @@ func _construir_paredes(material: String) -> void:
 		_agregar_textura_repetida(
 			"MuroFrontalIzquierdo", textura,
 			Vector2(-mitad.x + ancho_izq / 2.0, frente_y + WALL_HEIGHT / 2.0),
-			Vector2(ancho_izq, WALL_HEIGHT), -9, false
+			Vector2(ancho_izq, WALL_HEIGHT), -9
 		)
 	if ancho_der > 0.0:
 		_agregar_textura_repetida(
 			"MuroFrontalDerecho", textura,
 			Vector2(DOOR_RIGHT + ancho_der / 2.0, frente_y + WALL_HEIGHT / 2.0),
-			Vector2(ancho_der, WALL_HEIGHT), -9, false
+			Vector2(ancho_der, WALL_HEIGHT), -9
 		)
 
 
