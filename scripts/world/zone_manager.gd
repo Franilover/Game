@@ -1280,7 +1280,9 @@ func entrar_zona_entrenamiento(path: String, tipo: String) -> bool:
 	_entrenamiento_zona_path = ruta_origen
 	_entrenamiento_tipo = tipo_actual
 	_entrenamiento_posicion = jugador.global_position
-	_entrenamiento_velocidad = jugador.velocity if jugador is CharacterBody2D else Vector2.ZERO
+	_entrenamiento_velocidad = Vector2.ZERO
+	if jugador is CharacterBody2D:
+		_entrenamiento_velocidad = (jugador as CharacterBody2D).velocity
 	_entrenamiento_activo = true
 	await _cambiar_zona(path, tipo)
 	if tipo_actual != tipo or not is_instance_valid(zona_actual):
