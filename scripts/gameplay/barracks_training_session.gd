@@ -3,6 +3,8 @@ class_name BarracksTrainingSession
 
 const PIXEL_UI_THEME: Script = preload("res://scripts/ui/pixel_ui_theme.gd")
 const ZLISH_SCENE: PackedScene = preload("res://scenes/creatures/zlish.tscn")
+const FLAXIS_SCENE: PackedScene = preload("res://scenes/creatures/flaxis.tscn")
+const DRAMARIAS_SCENE: PackedScene = preload("res://scenes/creatures/dramarias.tscn")
 const ARENA_SCENE: PackedScene = preload("res://scenes/world/interiors/barracks_training_arena.tscn")
 const DUMMY_SCENE: PackedScene = preload("res://scenes/world/interiors/training_dummy.tscn")
 
@@ -45,6 +47,8 @@ var _world_generator_process_original := true
 var _world_generator_physics_original := true
 var _world_generator_mode_original := Node.PROCESS_MODE_INHERIT
 var _zlish_temporal := false
+var _criatura_ia_temporal := false
+var _nombre_contrincante_actual := "Zlish"
 var _vida_jugador_original := 1
 var _mana_jugador_original := 0
 var _velocidad_jugador_original := 90.0
@@ -113,6 +117,69 @@ func iniciar_zlish(jugador: Node2D) -> bool:
 		return false
 	_zlish_temporal = true
 	_crear_interfaz()
+	return true
+
+
+func iniciar_criatura(jugador: Node2D, especie_id: String) -> bool:
+	if not _preparar_jugador(jugador):
+		return false
+	if not await _crear_arena():
+		finalizar()
+		return false
+	if not _crear_criatura_entrenamiento(especie_id):
+		finalizar()
+		return false
+	_criatura_ia_temporal = true
+	_crear_interfaz()
+	return true
+
+
+func _crear_criatura_entrenamiento(especie_id: String) -> bool:
+	var escena: PackedScene
+	var nombre: String
+	var vida: int
+	var ataque: int
+	match especie_id:
+		"flaxis":
+			escena = FLAXIS_SCENE
+			nombre = "Flaxis"
+			vida = 58
+			ataque = 8
+		"dramarias":
+			escena = DRAMARIAS_SCENE
+			nombre = "Dramarias"
+			vida = 52
+			ataque = 6
+		_:
+			push_warning("BarracksTrainingSession: criatura de entrenamiento no reconocida: %s" % especie_id)
+			return false
+	var criatura := escena.instantiate() as Creature
+	if not is_instance_valid(criatura):
+		push_error("BarracksTrainingSession: no se pudo instanciar %s." % nombre)
+		return false
+	criatura.configurar({
+		"id": "entrenamiento_%s" % especie_id,
+		"nombre": nombre,
+		"comportamiento": especie_id,
+		"stats_dnd": {"hp_max": vida, "defensa": 0, "ataque": ataque}
+	})
+	criatura.set_meta("barracks_training_target", true)
+	criatura.set_meta("barracks_training_temporary", true)
+	criatura.collision_layer = 2
+	criatura.collision_mask = 1
+	var ai := criatura.get_node_or_null("AIController") as CreatureAI
+	if is_instance_valid(ai):
+		# La IA conserva el perfil nativo de la especie y recibe al jugador
+		# de esta sesión como referencia explícita de percepción.
+		ai.jugador = _jugador
+		ai.set_process(true)
+		ai.set_physics_process(true)
+	_arena_root.add_child(criatura)
+	criatura.global_position = _arena_root.to_global(Vector2(76.0, 0.0))
+	criatura.velocity = Vector2.ZERO
+	criatura.tomar_control_movimiento()
+	_contrincante = criatura
+	_nombre_contrincante_actual = nombre
 	return true
 
 
@@ -346,7 +413,7 @@ func _crear_interfaz() -> void:
 
 	if _zlish_temporal:
 		_nombre_zlish = Label.new()
-		_nombre_zlish.text = "ZLISH"
+		_nombre_zlish.text = _nombre_contrincante_actual.to_upper()
 		_nombre_zlish.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		_nombre_zlish.add_theme_font_size_override("font_size", 10)
 		fila.add_child(_nombre_zlish)
@@ -405,6 +472,8 @@ func _process(delta: float) -> void:
 	_actualizar_vida_jugador()
 	if _zlish_temporal:
 		_procesar_combate_zlish(delta)
+		_actualizar_barra_vida_zlish()
+	elif _criatura_ia_temporal:
 		_actualizar_barra_vida_zlish()
 		if not _modo_oleadas and _contrincante.health <= 1:
 			_finalizar_con_resultado("¡Entrenamiento completado! Has superado al Zlish.")
@@ -488,7 +557,7 @@ func _limitar_a_arena(posicion_global: Vector2) -> Vector2:
 
 
 func _actualizar_barra_vida_zlish() -> void:
-	if not _zlish_temporal or not is_instance_valid(_contrincante):
+	if not (_zlish_temporal or _criatura_ia_temporal) or not is_instance_valid(_contrincante):
 		return
 	if not is_instance_valid(_barra_vida_zlish):
 		return
