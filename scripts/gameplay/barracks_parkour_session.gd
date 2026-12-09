@@ -65,7 +65,7 @@ func iniciar_parkour(jugador: Player, curso_id: String) -> bool:
 		_curso = null
 		_restaurar_jugador()
 		return false
-	_curso.call("iniciar_curso", curso_id, jugador.apariencia)
+	_curso.call("iniciar_curso", curso_id, jugador.personaje_apariencia.duplicate(true))
 	if _curso.has_signal("solicitar_regreso"):
 		_curso.connect("solicitar_regreso", finalizar, CONNECT_ONE_SHOT)
 	return true
