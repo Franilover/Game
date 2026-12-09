@@ -74,25 +74,27 @@ func iniciar(jugador: Node2D, contrincante: Creature) -> bool:
 	if not _preparar_jugador(jugador):
 		return false
 
-	_contrincante = contrincante
-	_contrincante_padre_original = contrincante.get_parent()
-	_contrincante_process_mode_original = contrincante.process_mode
-	var ai_previo := contrincante.get_node_or_null("AIController")
-	if is_instance_valid(ai_previo):
-		_contrincante_ai_process_original = ai_previo.is_processing()
-		_contrincante_ai_physics_original = ai_previo.is_physics_processing()
+	# La criatura original pertenece a la zona de origen y será descargada.
+	# Se practica con una copia independiente para no reparentar ni mutar el
+	# registro de entidades del mundo.
+	var rival_entrenamiento := contrincante.duplicate() as Entity
+	if not is_instance_valid(rival_entrenamiento):
+		return false
+	_contrincante = rival_entrenamiento
+	_contrincante_process_mode_original = rival_entrenamiento.process_mode
 	_posicion_original = contrincante.global_position
 	_velocidad_original = contrincante.velocity
 	_vida_original = contrincante.health
-	contrincante.set_meta("barracks_training_target", true)
 	if not await _crear_arena():
+		rival_entrenamiento.free()
 		finalizar()
 		return false
-	# Mantener al rival bajo su contenedor original: WorldEntityManager y otros
-	# sistemas resuelven entidades por su jerarquía, incluso durante el entrenamiento.
-	contrincante.process_mode = Node.PROCESS_MODE_ALWAYS
-	contrincante.global_position = _arena_root.to_global(Vector2(76.0, 0.0))
-	contrincante.velocity = Vector2.ZERO
+	_arena_root.add_child(rival_entrenamiento)
+	rival_entrenamiento.set_meta("barracks_training_target", true)
+	rival_entrenamiento.process_mode = Node.PROCESS_MODE_ALWAYS
+	rival_entrenamiento.global_position = _arena_root.to_global(Vector2(76.0, 0.0))
+	rival_entrenamiento.velocity = Vector2.ZERO
+	var ai_previo := rival_entrenamiento.get_node_or_null("AIController")
 	if is_instance_valid(ai_previo):
 		ai_previo.set_process(false)
 		ai_previo.set_physics_process(false)
@@ -539,11 +541,16 @@ func finalizar() -> void:
 			_camara_principal.make_current()
 			_camara_principal.reset_smoothing()
 			_camara_principal.global_position = _jugador.global_position if is_instance_valid(_jugador) else _posicion_inicio_jugador
+	# ZoneManager descarga la arena y reconstruye la zona de origen. No
+	# eliminar la escena activa desde la sesión ni conservar nodos de esa zona.
+	var gestor_zonas := get_tree().get_first_node_in_group("zone_manager")
+	if is_instance_valid(gestor_zonas) and gestor_zonas.has_method("salir_zona_entrenamiento"):
+		var regreso: Variant = await gestor_zonas.call("salir_zona_entrenamiento")
+		if not bool(regreso):
+			push_warning("BarracksTrainingSession: no se pudo completar el regreso a la zona de origen.")
 	_limpiar_arena()
 	queue_free()
 
 
 func _limpiar_arena() -> void:
-	if is_instance_valid(_arena_root):
-		_arena_root.queue_free()
 	_arena_root = null
