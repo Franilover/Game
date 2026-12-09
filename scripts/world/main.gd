@@ -110,6 +110,9 @@ var _procesando_cinematica_pendiente: bool = false
 var _procesando_retorno_aventura_admin: bool = false
 var _inicio_zonas_solicitado: bool = false
 var _torres_music_player: AudioStreamPlayer = null
+var _torres_music_load_requested := false
+var _torres_music_load_finished := false
+var _torres_music_should_play := false
 
 
 func _ready() -> void:
@@ -446,6 +449,7 @@ func _al_solicitar_destino_reino(clave: String) -> void:
 
 
 func _process(delta: float) -> void:
+	_procesar_carga_audio_torres()
 	# La cámara debe seguir funcionando aunque la zona tarde en terminar de inicializar.
 	if _player == null:
 		var jugador_en_escena: Player = get_node_or_null("Entities/Player") as Player
@@ -540,44 +544,75 @@ func _detectar_reinos_descubiertos() -> void:
 
 
 func _configurar_audio_torres() -> void:
-	if is_instance_valid(_torres_music_player):
+	if is_instance_valid(_torres_music_player) or _torres_music_load_requested or _torres_music_load_finished:
 		return
 	if not ResourceLoader.exists(TORRES_MUSIC_PATH):
 		push_error("Main: no existe el archivo de música de Torres: " + TORRES_MUSIC_PATH)
+		_torres_music_load_finished = true
 		return
-	var pista := load(TORRES_MUSIC_PATH) as AudioStreamOggVorbis
+
+	# La carga y decodificación del OGG se ejecuta fuera del hilo principal.
+	var error := ResourceLoader.load_threaded_request(
+		TORRES_MUSIC_PATH,
+		"AudioStreamOggVorbis",
+		true
+	)
+	if error != OK:
+		push_error("Main: no se pudo iniciar la carga asíncrona de la música de Torres. Error: " + str(error))
+		_torres_music_load_finished = true
+		return
+	_torres_music_load_requested = true
+
+
+func _procesar_carga_audio_torres() -> void:
+	if not _torres_music_load_requested or _torres_music_load_finished:
+		return
+
+	var estado := ResourceLoader.load_threaded_get_status(TORRES_MUSIC_PATH)
+	if estado == ResourceLoader.THREAD_LOAD_IN_PROGRESS:
+		return
+	_torres_music_load_finished = true
+	_torres_music_load_requested = false
+
+	if estado != ResourceLoader.THREAD_LOAD_LOADED:
+		push_error("Main: falló la carga asíncrona de la música de Torres. Estado: " + str(estado))
+		return
+
+	var pista := ResourceLoader.load_threaded_get(TORRES_MUSIC_PATH) as AudioStreamOggVorbis
 	if pista == null:
-		push_error("Main: el archivo de Torres no se pudo importar como OGG Vorbis: " + TORRES_MUSIC_PATH)
+		push_error("Main: el recurso cargado no es un AudioStreamOggVorbis válido.")
 		return
+
 	pista.loop = true
 	_torres_music_player = AudioStreamPlayer.new()
 	_torres_music_player.name = "TorresMusicPlayer"
 	_torres_music_player.stream = pista
-	if AudioServer.get_bus_index("Musica") >= 0:
-		_torres_music_player.bus = "Musica"
-	else:
-		push_warning("Main: no existe el bus Musica; la pista usará Master.")
-		_torres_music_player.bus = "Master"
+	_torres_music_player.bus = "Musica" if AudioServer.get_bus_index("Musica") >= 0 else "Master"
 	_torres_music_player.process_mode = Node.PROCESS_MODE_ALWAYS
 	add_child(_torres_music_player)
-	print("Main: música de Torres cargada correctamente. Bus: ", _torres_music_player.bus)
+	print("Main: música de Torres preparada en segundo plano. Bus: ", _torres_music_player.bus)
+
+	if _torres_music_should_play:
+		_reproducir_musica_torres()
+
+
+func _reproducir_musica_torres() -> void:
+	if not is_instance_valid(_torres_music_player) or _torres_music_player.playing:
+		return
+	_torres_music_player.play()
+	print("Main: reproducción de música de Torres iniciada.")
 
 
 func _actualizar_musica_zona(tipo: String) -> void:
-	# Recuperación defensiva: si _ready salió antes de completar su inicialización,
-	# intentar crear el reproductor justo antes de sincronizar la zona.
-	if not is_instance_valid(_torres_music_player):
-		_configurar_audio_torres()
-	if not is_instance_valid(_torres_music_player):
-		push_error("Main: no se pudo crear TorresMusicPlayer. Revisa los errores de carga del OGG anteriores.")
-		return
-	if tipo == "reino_torres":
-		if not _torres_music_player.playing:
-			_torres_music_player.play()
-			print("Main: inicio de música para zona ", tipo, ". Reproduciendo: ", _torres_music_player.playing)
-	elif _torres_music_player.playing:
+	_torres_music_should_play = tipo == "reino_torres"
+	if _torres_music_should_play:
+		if not is_instance_valid(_torres_music_player):
+			_configurar_audio_torres()
+		else:
+			_reproducir_musica_torres()
+	elif is_instance_valid(_torres_music_player) and _torres_music_player.playing:
 		_torres_music_player.stop()
-		print("Main: música detenida al salir de zona ", tipo, ".")
+		print("Main: música detenida al salir de Torres.")
 
 
 func _sincronizar_musica_zona() -> void:
