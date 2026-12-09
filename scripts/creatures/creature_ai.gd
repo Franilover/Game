@@ -153,6 +153,9 @@ var _tiempo_adherido: float = 0.0
 var _tiempo_danio_adherido: float = 0.0
 var _tiempo_teleport: float = 0.0
 var _tiempo_preparacion_flaxis: float = 0.0
+var _tiempo_preparacion_rancrodeen: float = 0.0
+var _rancrodeen_preparacion_completada: bool = false
+var _tiempo_preparacion_ligniano: float = 0.0
 
 
 var _objetivo_ataque: Vector2 = Vector2.ZERO
@@ -447,8 +450,16 @@ func _salir_estado(anterior: Estado) -> void:
 		# El propio Creature controla la duración de la secuencia y restaura
 		# el sprite original cuando termina.
 		pass
-	if anterior == Estado.ATACANDO and perfil == Perfil.FLAXIS:
-		_tiempo_preparacion_flaxis = 0.0
+	if anterior == Estado.ATACANDO:
+		if perfil == Perfil.FLAXIS:
+			_tiempo_preparacion_flaxis = 0.0
+		if perfil == Perfil.RANCRODEEN:
+			_tiempo_preparacion_rancrodeen = 0.0
+			_rancrodeen_preparacion_completada = false
+		if perfil == Perfil.LIGNIANOS:
+			_tiempo_preparacion_ligniano = 0.0
+		if criatura != null and is_instance_valid(criatura):
+			criatura.modulate = Color.WHITE
 
 	match anterior:
 		Estado.INVESTIGANDO:
@@ -714,7 +725,7 @@ func _procesar_atacando(delta: float) -> void:
 			_procesar_ataque_flaxis(delta)
 
 		Perfil.LIGNIANOS:
-			_procesar_ataque_lignianos()
+			_procesar_ataque_lignianos(delta)
 
 		Perfil.CAMBIAFORMAS:
 			_procesar_ataque_cambiaformas()
@@ -1921,7 +1932,10 @@ func _iniciar_ataque() -> void:
 			_iniciar_ataque_flaxis()
 
 		Perfil.LIGNIANOS:
-			_iniciar_ataque_ligniano()
+			_tiempo_preparacion_ligniano = _obtener_float_ataque("anticipacion", 0.62)
+			criatura.detener_movimiento()
+			criatura.tomar_control_movimiento()
+			criatura.modulate = Color("#A9B77A")
 
 		Perfil.CAMBIAFORMAS:
 			criatura.tomar_control_movimiento()
@@ -1940,6 +1954,8 @@ func _iniciar_ataque() -> void:
 			_establecer_velocidad(
 				_obtener_velocidad_ataque()
 			)
+			_tiempo_preparacion_rancrodeen = 0.0
+			_rancrodeen_preparacion_completada = false
 
 		Perfil.DRAMARIAS:
 			# Dramarias resuelve el ataque en _procesar_atacando().
@@ -2243,23 +2259,21 @@ func _iniciar_ataque_ligniano() -> void:
 	if objetivo == null or not is_instance_valid(objetivo):
 		_cambiar_estado(Estado.EXPLORANDO)
 		return
-
+	_tiempo_preparacion_ligniano = _obtener_float_ataque("anticipacion", 0.62)
 	criatura.detener_movimiento()
 	criatura.tomar_control_movimiento()
+	criatura.modulate = Color("#A9B77A")
 
-	var distancia: float = criatura.global_position.distance_to(
-		objetivo.global_position
-	)
 
-	if distancia > _obtener_distancia_contacto():
-		_iniciar_recuperacion(
-			_obtener_float_ataque(
-				"enfriamiento",
-				ligniano_enfriamiento
-			)
-		)
+func _resolver_ataque_ligniano() -> void:
+	if objetivo == null or not is_instance_valid(objetivo):
+		_cambiar_estado(Estado.EXPLORANDO)
 		return
-
+	var distancia: float = criatura.global_position.distance_to(objetivo.global_position)
+	if distancia > _obtener_distancia_contacto():
+		criatura.modulate = Color.WHITE
+		_cambiar_estado(Estado.PERSIGUIENDO)
+		return
 	if _puede_recibir_danio(objetivo):
 		var resultado: CombatAttackResult = _aplicar_danio_objetivo(
 			objetivo,
@@ -2289,11 +2303,17 @@ func _iniciar_ataque_ligniano() -> void:
 	)
 
 
-func _procesar_ataque_lignianos() -> void:
-	if not _ataque_resuelto:
-		_ataque_resuelto = true
-
-	_cambiar_estado(Estado.RECUPERANDO)
+func _procesar_ataque_lignianos(delta: float) -> void:
+	if _ataque_resuelto:
+		return
+	_tiempo_preparacion_ligniano = maxf(0.0, _tiempo_preparacion_ligniano - delta)
+	if _tiempo_preparacion_ligniano > 0.0:
+		return
+	criatura.modulate = Color.WHITE
+	_ataque_resuelto = true
+	_resolver_ataque_ligniano()
+	if estado == Estado.ATACANDO:
+		_cambiar_estado(Estado.RECUPERANDO)
 
 
 # ============================================================
@@ -3100,7 +3120,7 @@ func _iniciar_escape_ilusorio() -> void:
 # ============================================================
 
 
-func _procesar_ataque_rancrodeen(_delta: float) -> void:
+func _procesar_ataque_rancrodeen(delta: float) -> void:
 	if objetivo == null or not is_instance_valid(objetivo):
 		_cambiar_estado(Estado.EXPLORANDO)
 		return
@@ -3110,8 +3130,21 @@ func _procesar_ataque_rancrodeen(_delta: float) -> void:
 	)
 
 	if distancia <= _obtener_distancia_contacto():
+		if not _rancrodeen_preparacion_completada:
+			if _tiempo_preparacion_rancrodeen <= 0.0:
+				_tiempo_preparacion_rancrodeen = _obtener_float_ataque("anticipacion", 0.48)
+				criatura.detener_movimiento()
+				criatura.modulate = Color("#E8B978")
+			_tiempo_preparacion_rancrodeen = maxf(0.0, _tiempo_preparacion_rancrodeen - delta)
+			if _tiempo_preparacion_rancrodeen > 0.0:
+				return
+			_rancrodeen_preparacion_completada = true
+			criatura.modulate = Color.WHITE
 		_cambiar_estado(Estado.ADHERIDO)
 		return
+	_tiempo_preparacion_rancrodeen = 0.0
+	_rancrodeen_preparacion_completada = false
+	criatura.modulate = Color.WHITE
 
 	criatura.tomar_control_movimiento()
 	_establecer_velocidad(
