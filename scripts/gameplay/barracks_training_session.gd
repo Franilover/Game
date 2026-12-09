@@ -33,7 +33,6 @@ var _posicion_inicio_jugador := Vector2.ZERO
 var _vida_original := 1
 var _velocidad_original := Vector2.ZERO
 var _finalizando := false
-var _estado: Label
 var _barra_vida_zlish: ProgressBar
 var _nombre_zlish: Label
 var _arena_root: Node2D
@@ -133,7 +132,6 @@ func iniciar_manqui(jugador: Node2D) -> bool:
 	_modo_manqui = true
 	_contrincante = maniqui
 	_crear_interfaz()
-	_estado.text = "Práctica libre · golpea el maniquí para medir el daño."
 	return true
 
 
@@ -152,7 +150,6 @@ func iniciar_oleadas(jugador: Node2D) -> bool:
 		finalizar()
 		return false
 	_crear_interfaz()
-	_estado.text = "Oleada 1/3 · Rival 1/1"
 	return true
 
 
@@ -195,8 +192,6 @@ func _crear_siguiente_enemigo_oleadas() -> bool:
 	var ataque := ZLISH_DANO_EMBESTIDA + (_oleada_actual - 1) * 2
 	if not _crear_zlish_entrenamiento(vida, ataque):
 		return false
-	if is_instance_valid(_estado):
-		_estado.text = "Oleada %d/3 · Rival %d/%d" % [_oleada_actual, _enemigo_oleada_actual, _enemigos_oleada_total]
 	return true
 
 
@@ -308,11 +303,13 @@ func _crear_interfaz() -> void:
 	fila.add_theme_constant_override("separation", 10)
 	panel.add_child(fila)
 
-	_estado = Label.new()
-	_estado.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_estado.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	_estado.text = "Combate de práctica · sin consecuencias permanentes."
-	fila.add_child(_estado)
+	_vida_jugador_label = Label.new()
+	_vida_jugador_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_vida_jugador_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_vida_jugador_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	_vida_jugador_label.add_theme_font_size_override("font_size", 12)
+	fila.add_child(_vida_jugador_label)
+	_actualizar_vida_jugador()
 
 	var terminar := Button.new()
 	terminar.text = "Salir"
@@ -371,8 +368,7 @@ func _process(delta: float) -> void:
 		_finalizar_con_resultado("Entrenamiento finalizado.")
 		return
 
-	if is_instance_valid(_vida_jugador_label):
-		_vida_jugador_label.text = "Tu vida: %d / %d" % [int(_jugador.get("health")), int(_jugador.get("max_health"))]
+	_actualizar_vida_jugador()
 	if _zlish_temporal:
 		_procesar_combate_zlish(delta)
 		_actualizar_barra_vida_zlish()
@@ -384,6 +380,15 @@ func _process(delta: float) -> void:
 			return
 	elif _jugador.global_position.distance_to(_posicion_inicio_jugador) > 1200.0:
 		finalizar()
+
+
+func _actualizar_vida_jugador() -> void:
+	if not is_instance_valid(_vida_jugador_label) or not is_instance_valid(_jugador):
+		return
+	_vida_jugador_label.text = "VIDA  %d / %d" % [
+		int(_jugador.get("health")),
+		int(_jugador.get("max_health"))
+	]
 
 
 func _procesar_combate_zlish(delta: float) -> void:
@@ -411,9 +416,7 @@ func _iniciar_ataque_zlish() -> void:
 	_ataque_zlish_siguiente = 1 - _ataque_zlish_siguiente
 	_preparacion_ataque_zlish = 0.72
 	if _ataque_zlish_actual == 0:
-		_estado.text = "¡Zlish prepara una embestida! Apártate."
-	else:
-		_estado.text = "¡Zlish se prepara para sacudirse! Aléjate."
+	# La anticipación se comunica con la postura y el cambio visual del Zlish.
 	_contrincante.modulate = Color("#F0C18D")
 
 
@@ -427,15 +430,11 @@ func _resolver_ataque_zlish() -> void:
 		distancia = _contrincante.global_position.distance_to(_jugador.global_position)
 		if distancia <= 62.0:
 			_aplicar_danio_entrenamiento(ZLISH_DANO_EMBESTIDA)
-			_estado.text = "El Zlish ejecutó una embestida."
 		else:
-			_estado.text = "Esquivaste la embestida del Zlish."
 	else:
 		if distancia <= 82.0:
 			_aplicar_danio_entrenamiento(ZLISH_DANO_SACUDIDA)
-			_estado.text = "La sacudida del Zlish te alcanzó."
 		else:
-			_estado.text = "Te alejaste de la sacudida del Zlish."
 	_enfriamiento_zlish = 1.65
 
 
