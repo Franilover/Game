@@ -415,7 +415,6 @@ func _iniciar_ataque_zlish() -> void:
 	_ataque_zlish_actual = _ataque_zlish_siguiente
 	_ataque_zlish_siguiente = 1 - _ataque_zlish_siguiente
 	_preparacion_ataque_zlish = 0.72
-	if _ataque_zlish_actual == 0:
 	# La anticipación se comunica con la postura y el cambio visual del Zlish.
 	_contrincante.modulate = Color("#F0C18D")
 
@@ -430,11 +429,9 @@ func _resolver_ataque_zlish() -> void:
 		distancia = _contrincante.global_position.distance_to(_jugador.global_position)
 		if distancia <= 62.0:
 			_aplicar_danio_entrenamiento(ZLISH_DANO_EMBESTIDA)
-		else:
 	else:
 		if distancia <= 82.0:
 			_aplicar_danio_entrenamiento(ZLISH_DANO_SACUDIDA)
-		else:
 	_enfriamiento_zlish = 1.65
 
 
