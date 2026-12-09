@@ -66,9 +66,12 @@ func _ready() -> void:
 
 
 func iniciar(jugador: Node2D, contrincante: Creature) -> bool:
-	if not _preparar_jugador(jugador):
+	# Validar ambos participantes antes de suspender el mundo o mover al jugador.
+	if not is_instance_valid(jugador) or not is_instance_valid(contrincante):
 		return false
-	if not is_instance_valid(contrincante) or not contrincante.is_alive or contrincante == jugador:
+	if not contrincante.is_alive or contrincante == jugador:
+		return false
+	if not _preparar_jugador(jugador):
 		return false
 
 	_contrincante = contrincante
@@ -82,7 +85,9 @@ func iniciar(jugador: Node2D, contrincante: Creature) -> bool:
 	_velocidad_original = contrincante.velocity
 	_vida_original = contrincante.health
 	contrincante.set_meta("barracks_training_target", true)
-	_crear_arena()
+	if not _crear_arena():
+		finalizar()
+		return false
 	contrincante.reparent(_arena_root, true)
 	contrincante.process_mode = Node.PROCESS_MODE_ALWAYS
 	contrincante.global_position = _arena_root.to_global(Vector2(76.0, 0.0))
@@ -97,7 +102,9 @@ func iniciar(jugador: Node2D, contrincante: Creature) -> bool:
 func iniciar_zlish(jugador: Node2D) -> bool:
 	if not _preparar_jugador(jugador):
 		return false
-	_crear_arena()
+	if not _crear_arena():
+		finalizar()
+		return false
 	if not _crear_zlish_entrenamiento(ZLISH_VIDA_ENTRENAMIENTO, ZLISH_DANO_EMBESTIDA):
 		finalizar()
 		return false
@@ -109,7 +116,9 @@ func iniciar_zlish(jugador: Node2D) -> bool:
 func iniciar_manqui(jugador: Node2D) -> bool:
 	if not _preparar_jugador(jugador):
 		return false
-	_crear_arena()
+	if not _crear_arena():
+		finalizar()
+		return false
 	var maniqui := DUMMY_SCENE.instantiate() as Entity
 	if not is_instance_valid(maniqui):
 		finalizar()
@@ -128,7 +137,9 @@ func iniciar_manqui(jugador: Node2D) -> bool:
 func iniciar_oleadas(jugador: Node2D) -> bool:
 	if not _preparar_jugador(jugador):
 		return false
-	_crear_arena()
+	if not _crear_arena():
+		finalizar()
+		return false
 	_modo_oleadas = true
 	_oleada_actual = 1
 	_enemigo_oleada_actual = 0
@@ -231,11 +242,11 @@ func _preparar_jugador(jugador: Node2D) -> bool:
 	return true
 
 
-func _crear_arena() -> void:
+func _crear_arena() -> bool:
 	_arena_root = ARENA_SCENE.instantiate() as Node2D
 	if not is_instance_valid(_arena_root):
 		push_error("BarracksTrainingSession: no se pudo cargar la arena de entrenamiento.")
-		return
+		return false
 	_arena_root.name = "ArenaEntrenamiento"
 	_arena_root.process_mode = Node.PROCESS_MODE_ALWAYS
 	get_tree().current_scene.add_child(_arena_root)
@@ -256,6 +267,7 @@ func _crear_arena() -> void:
 		_camara_principal.global_position = _jugador.global_position
 	# No pausar SceneTree: GameplayInputRouter bloquea el movimiento y los
 	# clics cuando arbol.paused es true. El jugador conserva sus entradas.
+	return true
 
 
 func _crear_muro_arena(posicion: Vector2, tamano: Vector2) -> void:
