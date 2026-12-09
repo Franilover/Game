@@ -2,6 +2,13 @@ extends CanvasLayer
 class_name BarracksTrainingSession
 
 const PIXEL_UI_THEME: Script = preload("res://scripts/ui/pixel_ui_theme.gd")
+const ZLISH_SCENE: PackedScene = preload("res://scenes/creatures/zlish.tscn")
+
+const ARENA_HALF_SIZE := Vector2(150.0, 96.0)
+const ARENA_WALL_THICKNESS := 14.0
+const ZLISH_VIDA_ENTRENAMIENTO := 42
+const ZLISH_DANO_EMBESTIDA := 7
+const ZLISH_DANO_SACUDIDA := 5
 
 var _jugador: Node2D
 var _contrincante: Creature
@@ -11,6 +18,20 @@ var _vida_original := 1
 var _velocidad_original := Vector2.ZERO
 var _finalizando := false
 var _estado: Label
+var _barra_vida_zlish: ProgressBar
+var _nombre_zlish: Label
+var _arena_root: Node2D
+var _zlish_temporal := false
+var _vida_jugador_original := 1
+var _mana_jugador_original := 0
+var _velocidad_jugador_original := 90.0
+var _stamina_jugador_original := 0.0
+var _velocidad_zlish := 34.0
+var _enfriamiento_zlish := 1.1
+var _preparacion_ataque_zlish := 0.0
+var _ataque_zlish_actual := 0
+var _ataque_zlish_siguiente := 0
+var _mensaje_resultado := ""
 
 
 func _ready() -> void:
@@ -19,21 +40,119 @@ func _ready() -> void:
 
 
 func iniciar(jugador: Node2D, contrincante: Creature) -> bool:
-	if not is_instance_valid(jugador) or not is_instance_valid(contrincante):
+	if not _preparar_jugador(jugador):
 		return false
-	if not contrincante.is_alive or contrincante == jugador:
+	if not is_instance_valid(contrincante) or not contrincante.is_alive or contrincante == jugador:
 		return false
-	_jugador = jugador
+
 	_contrincante = contrincante
 	_posicion_original = contrincante.global_position
-	_posicion_inicio_jugador = jugador.global_position
-	_vida_original = contrincante.health
 	_velocidad_original = contrincante.velocity
+	_vida_original = contrincante.health
 	contrincante.set_meta("barracks_training_target", true)
 	contrincante.global_position = jugador.global_position + Vector2(52.0, 0.0)
 	contrincante.velocity = Vector2.ZERO
 	_crear_interfaz()
 	return true
+
+
+func iniciar_zlish(jugador: Node2D) -> bool:
+	if not _preparar_jugador(jugador):
+		return false
+
+	_crear_arena()
+	_contrincante = ZLISH_SCENE.instantiate() as Creature
+	if not is_instance_valid(_contrincante):
+		push_error("BarracksTrainingSession: no se pudo crear la escena base de Zlish.")
+		_limpiar_arena()
+		return false
+
+	# Datos temporales de entrenamiento. No se escriben en Supabase ni en el catálogo.
+	_contrincante.configurar({
+		"id": "entrenamiento_zlish",
+		"nombre": "Zlish",
+		"stats_dnd": {
+			"hp_max": ZLISH_VIDA_ENTRENAMIENTO,
+			"defensa": 0,
+			"ataque": ZLISH_DANO_EMBESTIDA
+		}
+	})
+	_contrincante.set_meta("barracks_training_target", true)
+	_contrincante.set_meta("barracks_training_temporary", true)
+	_arena_root.add_child(_contrincante)
+	_contrincante.global_position = _arena_root.to_global(Vector2(76.0, 0.0))
+	_contrincante.velocity = Vector2.ZERO
+	_contrincante.collision_layer = 2
+	_contrincante.collision_mask = 1
+	_contrincante.tomar_control_movimiento()
+	_contrincante.detener_movimiento()
+
+	var ai := _contrincante.get_node_or_null("AIController")
+	if is_instance_valid(ai):
+		ai.set_process(false)
+		ai.set_physics_process(false)
+
+	_zlish_temporal = true
+	_crear_interfaz()
+	return true
+
+
+func _preparar_jugador(jugador: Node2D) -> bool:
+	if not is_instance_valid(jugador) or not jugador is Player:
+		return false
+	_jugador = jugador
+	_posicion_inicio_jugador = jugador.global_position
+	_vida_jugador_original = int(jugador.get("health"))
+	_mana_jugador_original = int(jugador.get("mana"))
+	_velocidad_jugador_original = float(jugador.get("move_speed"))
+	_stamina_jugador_original = float(jugador.get("stamina"))
+	if jugador is CharacterBody2D:
+		_velocidad_jugador_original = float(jugador.get("move_speed"))
+	return true
+
+
+func _crear_arena() -> void:
+	var padre := _jugador.get_parent()
+	if not is_instance_valid(padre):
+		return
+	_arena_root = Node2D.new()
+	_arena_root.name = "ArenaEntrenamientoTemporal"
+	_arena_root.z_as_relative = false
+	_arena_root.z_index = 0
+	padre.add_child(_arena_root)
+	_arena_root.global_position = _jugador.global_position
+
+	var borde := Line2D.new()
+	borde.name = "LimiteArena"
+	borde.width = 3.0
+	borde.default_color = Color("#BDA47B")
+	borde.antialiased = false
+	borde.points = PackedVector2Array([
+		Vector2(-ARENA_HALF_SIZE.x, -ARENA_HALF_SIZE.y),
+		Vector2(ARENA_HALF_SIZE.x, -ARENA_HALF_SIZE.y),
+		Vector2(ARENA_HALF_SIZE.x, ARENA_HALF_SIZE.y),
+		Vector2(-ARENA_HALF_SIZE.x, ARENA_HALF_SIZE.y),
+		Vector2(-ARENA_HALF_SIZE.x, -ARENA_HALF_SIZE.y)
+	])
+	_arena_root.add_child(borde)
+
+	_crear_muro_arena(Vector2(0.0, -ARENA_HALF_SIZE.y), Vector2(ARENA_HALF_SIZE.x * 2.0, ARENA_WALL_THICKNESS))
+	_crear_muro_arena(Vector2(0.0, ARENA_HALF_SIZE.y), Vector2(ARENA_HALF_SIZE.x * 2.0, ARENA_WALL_THICKNESS))
+	_crear_muro_arena(Vector2(-ARENA_HALF_SIZE.x, 0.0), Vector2(ARENA_WALL_THICKNESS, ARENA_HALF_SIZE.y * 2.0))
+	_crear_muro_arena(Vector2(ARENA_HALF_SIZE.x, 0.0), Vector2(ARENA_WALL_THICKNESS, ARENA_HALF_SIZE.y * 2.0))
+
+
+func _crear_muro_arena(posicion: Vector2, tamano: Vector2) -> void:
+	var muro := StaticBody2D.new()
+	muro.position = posicion
+	muro.collision_layer = 1
+	muro.collision_mask = 0
+	var colision := CollisionShape2D.new()
+	var forma := RectangleShape2D.new()
+	forma.size = tamano
+	colision.shape = forma
+	muro.add_child(colision)
+	_arena_root.add_child(muro)
 
 
 func _crear_interfaz() -> void:
@@ -42,38 +161,167 @@ func _crear_interfaz() -> void:
 	panel.anchor_right = 0.5
 	panel.anchor_top = 1.0
 	panel.anchor_bottom = 1.0
-	panel.offset_left = -150.0
-	panel.offset_right = 150.0
-	panel.offset_top = -76.0
+	panel.offset_left = -190.0
+	panel.offset_right = 190.0
+	panel.offset_top = -94.0
 	panel.offset_bottom = -12.0
 	panel.mouse_filter = Control.MOUSE_FILTER_STOP
 	add_child(panel)
 	PIXEL_UI_THEME.apply(panel, false)
+
 	var columna := VBoxContainer.new()
+	columna.add_theme_constant_override("separation", 5)
 	panel.add_child(columna)
+
 	_estado = Label.new()
 	_estado.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_estado.text = "Entrenamiento activo · el contrincante no puede morir."
+	_estado.text = "Combate de práctica · sin consecuencias permanentes."
 	columna.add_child(_estado)
+
+	var vida_jugador := Label.new()
+	vida_jugador.name = "VidaJugador"
+	vida_jugador.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	vida_jugador.text = "Tu vida: %d / %d" % [_vida_jugador_original, int(_jugador.get("max_health"))]
+	columna.add_child(vida_jugador)
+
 	var terminar := Button.new()
-	terminar.text = "Terminar entrenamiento"
-	terminar.custom_minimum_size = Vector2(0, 32)
+	terminar.text = "Abandonar combate"
+	terminar.custom_minimum_size = Vector2(0, 30)
 	terminar.pressed.connect(finalizar)
 	columna.add_child(terminar)
 	PIXEL_UI_THEME.apply(terminar, false)
 
+	if _zlish_temporal:
+		_nombre_zlish = Label.new()
+		_nombre_zlish.text = "ZLISH"
+		_nombre_zlish.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		_nombre_zlish.add_theme_font_size_override("font_size", 11)
+		add_child(_nombre_zlish)
 
-func _process(_delta: float) -> void:
+		_barra_vida_zlish = ProgressBar.new()
+		_barra_vida_zlish.show_percentage = false
+		_barra_vida_zlish.custom_minimum_size = Vector2(88.0, 9.0)
+		_barra_vida_zlish.size = Vector2(88.0, 9.0)
+		_barra_vida_zlish.min_value = 0.0
+		_barra_vida_zlish.max_value = _contrincante.max_health
+		_barra_vida_zlish.value = _contrincante.health
+		add_child(_barra_vida_zlish)
+		_actualizar_barra_vida_zlish()
+
+
+func _process(delta: float) -> void:
 	if _finalizando:
 		return
 	if not is_instance_valid(_jugador) or not is_instance_valid(_contrincante):
 		finalizar()
 		return
 	if not _jugador.get("is_alive") or not _contrincante.is_alive:
-		finalizar()
+		_finalizar_con_resultado("Entrenamiento finalizado.")
 		return
-	if _jugador.global_position.distance_to(_posicion_inicio_jugador) > 1200.0:
+
+	if _zlish_temporal:
+		_procesar_combate_zlish(delta)
+		_actualizar_barra_vida_zlish()
+		if _contrincante.health <= 1:
+			_finalizar_con_resultado("¡Entrenamiento completado! Has superado al Zlish.")
+			return
+		if int(_jugador.get("health")) <= 1:
+			_finalizar_con_resultado("Entrenamiento terminado. Puedes volver a intentarlo.")
+			return
+	elif _jugador.global_position.distance_to(_posicion_inicio_jugador) > 1200.0:
 		finalizar()
+
+
+func _procesar_combate_zlish(delta: float) -> void:
+	var distancia := _contrincante.global_position.distance_to(_jugador.global_position)
+	if _preparacion_ataque_zlish > 0.0:
+		_preparacion_ataque_zlish = maxf(0.0, _preparacion_ataque_zlish - delta)
+		if _preparacion_ataque_zlish <= 0.0:
+			_resolver_ataque_zlish()
+		return
+
+	if distancia > 58.0:
+		var destino := _jugador.global_position
+		var nueva_posicion := _contrincante.global_position.move_toward(destino, _velocidad_zlish * delta)
+		_contrincante.global_position = _limitar_a_arena(nueva_posicion)
+		_contrincante.modulate = Color.WHITE
+		return
+
+	_enfriamiento_zlish = maxf(0.0, _enfriamiento_zlish - delta)
+	if _enfriamiento_zlish <= 0.0:
+		_iniciar_ataque_zlish()
+
+
+func _iniciar_ataque_zlish() -> void:
+	_ataque_zlish_actual = _ataque_zlish_siguiente
+	_ataque_zlish_siguiente = 1 - _ataque_zlish_siguiente
+	_preparacion_ataque_zlish = 0.72
+	if _ataque_zlish_actual == 0:
+		_estado.text = "¡Zlish prepara una embestida! Apártate."
+	else:
+		_estado.text = "¡Zlish se prepara para sacudirse! Aléjate."
+	_contrincante.modulate = Color("#F0C18D")
+
+
+func _resolver_ataque_zlish() -> void:
+	_contrincante.modulate = Color.WHITE
+	var distancia := _contrincante.global_position.distance_to(_jugador.global_position)
+	if _ataque_zlish_actual == 0:
+		var direccion := _contrincante.global_position.direction_to(_jugador.global_position)
+		var avance := _contrincante.global_position + direccion * 28.0
+		_contrincante.global_position = _limitar_a_arena(avance)
+		distancia = _contrincante.global_position.distance_to(_jugador.global_position)
+		if distancia <= 62.0:
+			_aplicar_danio_entrenamiento(ZLISH_DANO_EMBESTIDA)
+			_estado.text = "El Zlish ejecutó una embestida."
+		else:
+			_estado.text = "Esquivaste la embestida del Zlish."
+	else:
+		if distancia <= 82.0:
+			_aplicar_danio_entrenamiento(ZLISH_DANO_SACUDIDA)
+			_estado.text = "La sacudida del Zlish te alcanzó."
+		else:
+			_estado.text = "Te alejaste de la sacudida del Zlish."
+	_enfriamiento_zlish = 1.65
+
+
+func _aplicar_danio_entrenamiento(cantidad: int) -> void:
+	if not is_instance_valid(_jugador) or not _jugador.has_method("take_damage"):
+		return
+	# El entrenamiento no puede dejar al jugador muerto; su estado se restaura al salir.
+	var vida_actual := int(_jugador.get("health"))
+	var dano_seguro := mini(cantidad, maxi(vida_actual - 1, 0))
+	if dano_seguro > 0:
+		_jugador.call("take_damage", dano_seguro, "Entrenamiento/Zlish")
+
+
+func _limitar_a_arena(posicion_global: Vector2) -> Vector2:
+	if not is_instance_valid(_arena_root):
+		return posicion_global
+	var local := _arena_root.to_local(posicion_global)
+	local.x = clampf(local.x, -ARENA_HALF_SIZE.x + 22.0, ARENA_HALF_SIZE.x - 22.0)
+	local.y = clampf(local.y, -ARENA_HALF_SIZE.y + 22.0, ARENA_HALF_SIZE.y - 22.0)
+	return _arena_root.to_global(local)
+
+
+func _actualizar_barra_vida_zlish() -> void:
+	if not _zlish_temporal or not is_instance_valid(_contrincante):
+		return
+	var posicion_pantalla := get_viewport().get_canvas_transform() * _contrincante.global_position
+	if is_instance_valid(_nombre_zlish):
+		_nombre_zlish.position = posicion_pantalla + Vector2(-44.0, -72.0)
+	if is_instance_valid(_barra_vida_zlish):
+		_barra_vida_zlish.position = posicion_pantalla + Vector2(-44.0, -55.0)
+		_barra_vida_zlish.value = _contrincante.health
+
+
+func _finalizar_con_resultado(mensaje: String) -> void:
+	if _finalizando:
+		return
+	_mensaje_resultado = mensaje
+	if not mensaje.is_empty():
+		Events.notification_pushed.emit(mensaje)
+	finalizar()
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -86,9 +334,34 @@ func finalizar() -> void:
 	if _finalizando:
 		return
 	_finalizando = true
+
+	if is_instance_valid(_jugador):
+		_jugador.global_position = _posicion_inicio_jugador
+		if _jugador is CharacterBody2D:
+			(_jugador as CharacterBody2D).velocity = Vector2.ZERO
+		if _jugador is Player:
+			var jugador := _jugador as Player
+			jugador.move_speed = _velocidad_jugador_original
+			jugador.stamina = _stamina_jugador_original
+			if jugador.eterium.vida_eterium_compartidos():
+				jugador.eterium.establecer_mana(_mana_jugador_original)
+			else:
+				jugador.restaurar_estado_vital(_vida_jugador_original, true, _mana_jugador_original)
+
 	if is_instance_valid(_contrincante):
-		_contrincante.remove_meta("barracks_training_target")
-		_contrincante.restaurar_estado_vital(_vida_original, true)
-		_contrincante.global_position = _posicion_original
-		_contrincante.velocity = _velocidad_original
+		if _zlish_temporal:
+			_contrincante.queue_free()
+		else:
+			_contrincante.remove_meta("barracks_training_target")
+			_contrincante.restaurar_estado_vital(_vida_original, true)
+			_contrincante.global_position = _posicion_original
+			_contrincante.velocity = _velocidad_original
+
+	_limpiar_arena()
 	queue_free()
+
+
+func _limpiar_arena() -> void:
+	if is_instance_valid(_arena_root):
+		_arena_root.queue_free()
+	_arena_root = null
