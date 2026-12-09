@@ -2232,68 +2232,63 @@ func _construir_cuartel_entrenamiento() -> void:
 		_agregar_texto("Jugador no disponible.")
 		return
 
-	_agregar_texto("Combates de práctica")
-	var fila_zlish := HBoxContainer.new()
-	fila_zlish.add_theme_constant_override("separation", 8)
-	_contenido.add_child(fila_zlish)
+	var combate := _crear_seccion_entrenamiento("COMBATE")
+	_agregar_opcion_entrenamiento(combate, "Zlish", _iniciar_entrenamiento_zlish)
+	_agregar_opcion_entrenamiento(combate, "Maniquí", _iniciar_entrenamiento_manqui)
+	_agregar_opcion_entrenamiento(combate, "Oleadas", _iniciar_entrenamiento_oleadas)
 
-	var descripcion_zlish := VBoxContainer.new()
-	descripcion_zlish.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	fila_zlish.add_child(descripcion_zlish)
-	var nombre_zlish := Label.new()
-	nombre_zlish.text = "Zlish"
-	nombre_zlish.add_theme_font_size_override("font_size", 14)
-	descripcion_zlish.add_child(nombre_zlish)
-	var detalle_zlish := Label.new()
-	detalle_zlish.text = "Combate básico · embestida y sacudida"
-	detalle_zlish.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	descripcion_zlish.add_child(detalle_zlish)
-
-	var boton_zlish := Button.new()
-	boton_zlish.text = "Combatir"
-	boton_zlish.pressed.connect(_iniciar_entrenamiento_zlish)
-	fila_zlish.add_child(boton_zlish)
-	PIXEL_UI_THEME.apply(boton_zlish, false)
-
-	_agregar_boton_entrenamiento("Maniquí", "Práctica libre · ataques, combos y daño", "Practicar", _iniciar_entrenamiento_manqui)
-	_agregar_boton_entrenamiento("Combate por oleadas", "Tres oleadas progresivas de Zlish", "Iniciar", _iniciar_entrenamiento_oleadas)
-
-	_agregar_texto("Entrenamiento de agilidad")
-	_agregar_boton_entrenamiento("Parkour 2D · Básico", "Saltos, plataformas y primeros obstáculos · controles de Saltus", "Entrar", _iniciar_parkour.bind("basico"))
-	_agregar_boton_entrenamiento("Parkour 2D · Técnico", "Dash, saltos encadenados y agarre de pared", "Entrar", _iniciar_parkour.bind("tecnico"))
-	_agregar_boton_entrenamiento("Parkour 2D · Avanzado", "Recorrido largo, paredes y checkpoints", "Entrar", _iniciar_parkour.bind("avanzado"))
+	var agilidad := _crear_seccion_entrenamiento("AGILIDAD")
+	_agregar_opcion_entrenamiento(agilidad, "Básico", _iniciar_parkour.bind("basico"))
+	_agregar_opcion_entrenamiento(agilidad, "Técnico", _iniciar_parkour.bind("tecnico"))
+	_agregar_opcion_entrenamiento(agilidad, "Avanzado", _iniciar_parkour.bind("avanzado"))
 
 
-	var separador := HSeparator.new()
-	_contenido.add_child(separador)
-	_agregar_texto("Otros contrincantes cercanos")
+func _crear_seccion_entrenamiento(titulo: String) -> GridContainer:
+	var panel := PanelContainer.new()
+	panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	panel.set_meta("ui_background_role", "floating")
+	PIXEL_UI_THEME.apply(panel, false)
+	var superficie := PIXEL_UI_THEME.floating_surface_style()
+	if superficie != null:
+		panel.add_theme_stylebox_override("panel", superficie)
+	_contenido.add_child(panel)
 
-	var candidatos: Array[Creature] = []
-	for nodo in get_tree().get_nodes_in_group("creatures"):
-		if not nodo is Creature or not is_instance_valid(nodo):
-			continue
-		var candidato := nodo as Creature
-		if candidato == _jugador or not candidato.is_alive or candidato.is_in_group("garumis"):
-			continue
-		if candidato.get_meta("barracks_training_target", false):
-			continue
-		candidatos.append(candidato)
-	candidatos.sort_custom(func(a: Creature, b: Creature) -> bool:
-		return _nombre_entrenamiento(a).to_lower() < _nombre_entrenamiento(b).to_lower()
-	)
-	for candidato in candidatos:
-		var fila := HBoxContainer.new()
-		fila.add_theme_constant_override("separation", 8)
-		_contenido.add_child(fila)
-		var etiqueta := Label.new()
-		etiqueta.text = _nombre_entrenamiento(candidato)
-		etiqueta.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		fila.add_child(etiqueta)
-		var boton := Button.new()
-		boton.text = "Entrenar"
-		boton.pressed.connect(_iniciar_entrenamiento.bind(candidato))
-		fila.add_child(boton)
-		PIXEL_UI_THEME.apply(boton, false)
+	var margen := MarginContainer.new()
+	margen.add_theme_constant_override("margin_left", 10)
+	margen.add_theme_constant_override("margin_top", 8)
+	margen.add_theme_constant_override("margin_right", 10)
+	margen.add_theme_constant_override("margin_bottom", 10)
+	panel.add_child(margen)
+
+	var columna := VBoxContainer.new()
+	columna.add_theme_constant_override("separation", 8)
+	columna.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	margen.add_child(columna)
+
+	var encabezado := Label.new()
+	encabezado.text = titulo
+	encabezado.add_theme_font_size_override("font_size", 13)
+	encabezado.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	columna.add_child(encabezado)
+
+	var opciones := GridContainer.new()
+	opciones.columns = 3
+	opciones.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	opciones.add_theme_constant_override("h_separation", 8)
+	opciones.add_theme_constant_override("v_separation", 6)
+	columna.add_child(opciones)
+	return opciones
+
+
+func _agregar_opcion_entrenamiento(contenedor: GridContainer, titulo: String, accion: Callable) -> void:
+	var boton := Button.new()
+	boton.text = titulo
+	boton.custom_minimum_size = Vector2(0, 54)
+	boton.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	boton.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	boton.pressed.connect(accion)
+	contenedor.add_child(boton)
+	PIXEL_UI_THEME.apply(boton, false)
 
 
 func _iniciar_entrenamiento_zlish() -> void:
