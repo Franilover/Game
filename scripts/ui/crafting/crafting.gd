@@ -361,7 +361,16 @@ func _renderizar_inventario_yunque() -> void:
 			slot.set_meta("inventory_container", "jugador")
 			rejilla.add_child(slot)
 			if indice < objetos.size() and slot.has_method("configurar"):
-				slot.call("configurar", objetos[indice])
+				var objeto := objetos[indice]
+				slot.call("configurar", objeto)
+				var item_id := str(objeto.get("item_id", objeto.get("id", ""))).strip_edges()
+				var es_mineral := _es_mineral_yunque(objeto)
+				if not es_mineral and not item_id.is_empty():
+					es_mineral = _es_mineral_yunque(_buscar_item_catalogo(item_id))
+				# Sólo los minerales válidos mantienen contraste normal en el selector.
+				slot.modulate = Color(1, 1, 1, 1) if es_mineral else Color(1, 1, 1, 0.18)
+			else:
+				slot.modulate = Color(1, 1, 1, 0.10)
 
 
 func _al_soltar_mineral_yunque(datos: Dictionary) -> void:
@@ -572,27 +581,9 @@ func _crear_tarjeta_receta(receta: Dictionary, rejilla: GridContainer) -> void:
 			icono.mouse_filter = Control.MOUSE_FILTER_IGNORE
 			contenido_tarjeta.add_child(icono)
 		if modo_tarjeta_horno:
-			var ingredientes_visual := HBoxContainer.new()
-			ingredientes_visual.alignment = BoxContainer.ALIGNMENT_CENTER
-			ingredientes_visual.add_theme_constant_override("separation", 5)
-			ingredientes_visual.mouse_filter = Control.MOUSE_FILTER_IGNORE
-			contenido_tarjeta.add_child(ingredientes_visual)
-			var requisitos_visual := _obtener_requisitos_agregados(receta)
-			if bool(requisitos_visual.get("valida", false)):
-				for requisito_variant in requisitos_visual.get("requisitos", []) as Array:
-					var requisito := requisito_variant as Dictionary
-					var item_material := _buscar_item_catalogo(str(requisito.get("item_id", "")))
-					var textura_material := ITEM_ICON_RESOLVER.obtener_icono(item_material)
-					if textura_material == null:
-						continue
-					var icono_material := TextureRect.new()
-					icono_material.custom_minimum_size = Vector2(22, 22)
-					icono_material.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-					icono_material.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-					icono_material.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-					icono_material.texture = textura_material
-					icono_material.mouse_filter = Control.MOUSE_FILTER_IGNORE
-					ingredientes_visual.add_child(icono_material)
+			# La lista izquierda queda limpia: sólo muestra el objeto procesable.
+			# Los materiales requeridos se consultan en el panel de detalle.
+			pass
 		else:
 			var titulo := Label.new()
 			titulo.text = nombre_resultado
