@@ -113,6 +113,8 @@ var _torres_music_player: AudioStreamPlayer = null
 
 
 func _ready() -> void:
+	# Crear el reproductor antes de cualquier validación que pueda salir de _ready.
+	_configurar_audio_torres()
 	_carga_historia_activa = bool(GameState.world_state.flags.get("historia_iniciar_reserva_carmesi", false))
 	if is_instance_valid(_story_loading_overlay):
 		_story_loading_overlay.visible = _carga_historia_activa
@@ -187,7 +189,6 @@ func _ready() -> void:
 			_world_atmosphere, _zone_manager, GameState, RelationshipSystem, MissionManager
 		)
 
-	_configurar_audio_torres()
 	if not _zone_manager.zona_cambiada.is_connected(_al_cambio_de_zona):
 		_zone_manager.zona_cambiada.connect(_al_cambio_de_zona)
 	if is_instance_valid(_realm_menu) and _realm_menu.has_signal("destino_solicitado"):
@@ -563,8 +564,12 @@ func _configurar_audio_torres() -> void:
 
 
 func _actualizar_musica_zona(tipo: String) -> void:
+	# Recuperación defensiva: si _ready salió antes de completar su inicialización,
+	# intentar crear el reproductor justo antes de sincronizar la zona.
 	if not is_instance_valid(_torres_music_player):
-		push_warning("Main: se solicitó actualizar música, pero TorresMusicPlayer no existe.")
+		_configurar_audio_torres()
+	if not is_instance_valid(_torres_music_player):
+		push_error("Main: no se pudo crear TorresMusicPlayer. Revisa los errores de carga del OGG anteriores.")
 		return
 	if tipo == "reino_torres":
 		if not _torres_music_player.playing:
