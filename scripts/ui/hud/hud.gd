@@ -1537,6 +1537,13 @@ func _crear_selector_manos() -> void:
 		if button == null:
 			push_error("HUD: falta Slot%d en el selector de manos." % (i + 1))
 			continue
+		# Los seis espacios mantienen proporción cuadrada para que el sprite tenga
+		# suficiente superficie visible y no se comprima verticalmente.
+		button.custom_minimum_size = Vector2(48.0, 48.0)
+		button.size = Vector2(48.0, 48.0)
+		button.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+		button.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		button.expand_icon = true
 		# Cada opción conserva su propio marco de slot, incluso cuando está vacía.
 		var estilo_normal := PIXEL_UI_THEME.slot_style(false)
 		var estilo_seleccionado := PIXEL_UI_THEME.slot_style(true)
@@ -1579,9 +1586,9 @@ func _abrir_selector_mano(mano: String) -> void:
 		return
 
 	# Posición local respecto al HUD: justo encima del botón que abrió el selector.
-	_hand_selector.size = Vector2(42, 0)
+	_hand_selector.size = Vector2(48, 0)
 	_hand_selector.reset_size()
-	_hand_selector.size = Vector2(42, _hand_selector.get_combined_minimum_size().y)
+	_hand_selector.size = Vector2(48, _hand_selector.get_combined_minimum_size().y)
 	var rect := boton_mano.get_global_rect()
 	var hud_rect := get_global_rect()
 	var x := rect.position.x + (rect.size.x - _hand_selector.size.x) * 0.5 - hud_rect.position.x
