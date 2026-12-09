@@ -723,8 +723,35 @@ func _al_cambio_de_zona(tipo: String, _zona: Node) -> void:
 
 ## Espera a que Main/ZoneManager terminen de aplicar el spawn de destino.
 func _sincronizar_camara_tras_viaje() -> void:
+	# La señal de ZoneManager puede llegar antes de que termine la transición.
+	# Esperar a que la zona y su runtime estén asentados evita enfocar el spawn
+	# anterior o una cámara cuyos límites todavía pertenecen al mapa anterior.
+	if not is_instance_valid(_zone_manager):
+		return
+	for _intento in range(120):
+		if not _zone_manager.esta_transicionando():
+			break
+		await get_tree().process_frame
+	if _zone_manager.esta_transicionando():
+		push_warning("Main: se agotó la espera de transición antes de sincronizar la cámara.")
+		return
 	await get_tree().process_frame
-	sincronizar_camara_con_jugador()
+	await get_tree().process_frame
+
+	_player = get_node_or_null("Entities/Player") as Player
+	var tipo_zona := _zone_manager.obtener_tipo_actual()
+	if tipo_zona == "expedicion:saltus":
+		_activar_camara_saltus(_zone_manager.zona_actual)
+		return
+	if not is_instance_valid(_player) or not is_instance_valid(_camera):
+		return
+
+	_actualizar_limites_camara_zona(tipo_zona)
+	_camera.enabled = true
+	_camera.make_current()
+	_camera.reset_smoothing()
+	_camera.global_position = _player.global_position
+	_ultima_posicion_camara = _player.global_position
 
 ## En Saltus, el Player principal permanece oculto para conservar el inventario,
 ## pero el CharacterBody2D de la expedición es quien se mueve y debe ejecutar
@@ -852,6 +879,7 @@ func _inicializar_runtime_de_zona() -> void:
 				GameState.player_state.position,
 				_player.global_position
 			)
+		_player.velocity = Vector2.ZERO
 		_world_generator.registrar_jugador(_player)
 
 	_world_items.configurar_dependencias(
