@@ -37,6 +37,10 @@ func iniciar_parkour(jugador: Player, curso_id: String) -> bool:
 		_restaurar_jugador()
 		return false
 	_curso.process_mode = Node.PROCESS_MODE_ALWAYS
+	# El circuito vive en una zona espacial aislada: no se dibuja sobre el
+	# edificio ni comparte sus colisiones, pero el jugador original permanece
+	# en su posición y el WorldStreamer no sigue al clon de parkour.
+	_curso.global_position = Vector2(100000.0, 100000.0)
 	get_tree().root.add_child(_curso)
 	if not _curso.has_method("iniciar_curso"):
 		_curso.queue_free()
