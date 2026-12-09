@@ -2308,7 +2308,7 @@ func _iniciar_entrenamiento_zlish() -> void:
 		_mostrar_estado("No se pudo iniciar el combate.")
 		return
 	get_tree().root.add_child(sesion)
-	if not bool(sesion.call("iniciar_zlish", _jugador)):
+	if not bool(await sesion.call("iniciar_zlish", _jugador)):
 		sesion.queue_free()
 		_mostrar_estado("No se pudo preparar el combate contra el Zlish.")
 		return
@@ -2349,7 +2349,7 @@ func _iniciar_parkour(curso_id: String) -> void:
 		_mostrar_estado("No se pudo iniciar el circuito de agilidad.")
 		return
 	get_tree().root.add_child(sesion)
-	if not bool(sesion.call("iniciar_parkour", _jugador, curso_id)):
+	if not bool(await sesion.call("iniciar_parkour", _jugador, curso_id)):
 		sesion.queue_free()
 		_mostrar_estado("No se pudo preparar el circuito de Saltus.")
 		return
@@ -2376,7 +2376,7 @@ func _iniciar_sesion_especial(metodo: String, error_texto: String) -> void:
 		_mostrar_estado("No se pudo iniciar el entrenamiento.")
 		return
 	get_tree().root.add_child(sesion)
-	if not bool(sesion.call(metodo, _jugador)):
+	if not bool(await sesion.call(metodo, _jugador)):
 		sesion.queue_free()
 		_mostrar_estado(error_texto)
 		return
@@ -2404,7 +2404,7 @@ func _iniciar_entrenamiento(candidato: Creature) -> void:
 		_mostrar_estado("No se pudo iniciar el entrenamiento.")
 		return
 	get_tree().root.add_child(sesion)
-	if not bool(sesion.call("iniciar", _jugador, candidato)):
+	if not bool(await sesion.call("iniciar", _jugador, candidato)):
 		sesion.queue_free()
 		_mostrar_estado("No se pudo preparar el contrincante.")
 		return
