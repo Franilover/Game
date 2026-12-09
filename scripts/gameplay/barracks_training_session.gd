@@ -496,10 +496,9 @@ func finalizar() -> void:
 
 	if is_instance_valid(_jugador):
 		# El jugador nunca abandona Entities/Player durante la sesión.
-		_jugador.process_mode = _jugador_process_mode_original
-		_jugador.global_position = _posicion_inicio_jugador
-		if _jugador is CharacterBody2D:
-			(_jugador as CharacterBody2D).velocity = _velocidad_jugador_original_vector
+		# Mantener al jugador inmóvil mientras ZoneManager reconstruye la zona
+		# original; su posición y velocidad se restauran al terminar el viaje.
+		_jugador.process_mode = Node.PROCESS_MODE_DISABLED
 		if _jugador is Player:
 			var jugador := _jugador as Player
 			jugador.move_speed = _velocidad_jugador_original
@@ -510,19 +509,9 @@ func finalizar() -> void:
 				jugador.restaurar_estado_vital(_vida_jugador_original, true, _mana_jugador_original)
 
 	if is_instance_valid(_contrincante):
-		if _zlish_temporal or _modo_manqui or _modo_oleadas:
-			_contrincante.queue_free()
-		else:
-			# El rival también conserva su contenedor original durante la práctica.
-			_contrincante.process_mode = _contrincante_process_mode_original
-			_contrincante.remove_meta("barracks_training_target")
-			_contrincante.restaurar_estado_vital(_vida_original, true)
-			_contrincante.global_position = _posicion_original
-			_contrincante.velocity = _velocidad_original
-			var ai_restaurar := _contrincante.get_node_or_null("AIController")
-			if is_instance_valid(ai_restaurar):
-				ai_restaurar.set_process(_contrincante_ai_process_original)
-				ai_restaurar.set_physics_process(_contrincante_ai_physics_original)
+		# Tanto los rivales temporales como las copias de criaturas del mundo
+		# pertenecen a la arena; ZoneManager descargará esta escena al regresar.
+		_contrincante.queue_free()
 
 	if get_tree().paused != _pausa_previa:
 		get_tree().paused = _pausa_previa
@@ -548,6 +537,11 @@ func finalizar() -> void:
 		var regreso: Variant = await gestor_zonas.call("salir_zona_entrenamiento")
 		if not bool(regreso):
 			push_warning("BarracksTrainingSession: no se pudo completar el regreso a la zona de origen.")
+	if is_instance_valid(_jugador):
+		_jugador.global_position = _posicion_inicio_jugador
+		if _jugador is CharacterBody2D:
+			(_jugador as CharacterBody2D).velocity = _velocidad_jugador_original_vector
+		_jugador.process_mode = _jugador_process_mode_original
 	_limpiar_arena()
 	queue_free()
 
