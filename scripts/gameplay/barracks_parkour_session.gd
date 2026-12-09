@@ -10,6 +10,10 @@ var _process_mode_original := Node.PROCESS_MODE_INHERIT
 var _visible_original := true
 var _pausa_previa := false
 var _curso: Node2D
+var _camara_principal: Camera2D
+var _camara_enabled_original := false
+var _camara_limit_enabled_original := true
+var _camara_limits_original := {}
 var _finalizando := false
 
 
@@ -27,6 +31,21 @@ func iniciar_parkour(jugador: Player, curso_id: String) -> bool:
 	_process_mode_original = jugador.process_mode
 	_visible_original = jugador.visible
 	_pausa_previa = get_tree().paused
+	var escena_principal := get_tree().current_scene
+	if is_instance_valid(escena_principal):
+		_camara_principal = escena_principal.get_node_or_null("GameCamera") as Camera2D
+		if is_instance_valid(_camara_principal):
+			_camara_enabled_original = _camara_principal.enabled
+			_camara_limit_enabled_original = _camara_principal.limit_enabled
+			_camara_limits_original = {
+				"left": _camara_principal.limit_left,
+				"top": _camara_principal.limit_top,
+				"right": _camara_principal.limit_right,
+				"bottom": _camara_principal.limit_bottom
+			}
+			# El curso tiene su propia cámara. Main no debe seguir moviendo
+			# GameCamera mientras el jugador está oculto en el circuito.
+			_camara_principal.enabled = false
 	jugador.visible = false
 	jugador.process_mode = Node.PROCESS_MODE_DISABLED
 	# No pausar el SceneTree completo: GameplayInputRouter bloquea todas
@@ -70,5 +89,16 @@ func _restaurar_jugador() -> void:
 		_jugador_original.visible = _visible_original
 		_jugador_original.global_position = _posicion_original
 		_jugador_original.velocity = Vector2.ZERO
+	if is_instance_valid(_camara_principal):
+		_camara_principal.limit_left = int(_camara_limits_original.get("left", _camara_principal.limit_left))
+		_camara_principal.limit_top = int(_camara_limits_original.get("top", _camara_principal.limit_top))
+		_camara_principal.limit_right = int(_camara_limits_original.get("right", _camara_principal.limit_right))
+		_camara_principal.limit_bottom = int(_camara_limits_original.get("bottom", _camara_principal.limit_bottom))
+		_camara_principal.limit_enabled = _camara_limit_enabled_original
+		_camara_principal.enabled = _camara_enabled_original
+		if _camara_enabled_original:
+			_camara_principal.make_current()
+			_camara_principal.reset_smoothing()
+			_camara_principal.global_position = _jugador_original.global_position
 	if get_tree().paused != _pausa_previa:
 		get_tree().paused = _pausa_previa
