@@ -36,6 +36,7 @@ var _fondo: ColorRect
 var _contenido: VBoxContainer
 var _barra_superior: HBoxContainer
 var _saldo_superior: Label
+var _titulo_horno_superior: Label
 var _tab_reparacion_forja: Button
 var _tab_fabricacion_forja: Button
 var _seccion_forja := "fabricacion"
@@ -211,6 +212,19 @@ func _actualizar() -> void:
 			_: titulo.text = "EDIFICIO"
 		_contenido.add_child(titulo)
 
+ 	if _tipo == "horno":
+		if not is_instance_valid(_titulo_horno_superior):
+			_titulo_horno_superior = Label.new()
+			_titulo_horno_superior.text = "HORNO"
+			_titulo_horno_superior.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+			_titulo_horno_superior.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+			_titulo_horno_superior.add_theme_font_size_override("font_size", 18)
+			_titulo_horno_superior.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			_barra_superior.add_child(_titulo_horno_superior)
+			_barra_superior.move_child(_titulo_horno_superior, 0)
+		_titulo_horno_superior.visible = true
+	elif is_instance_valid(_titulo_horno_superior):
+		_titulo_horno_superior.visible = false
 	_saldo_superior.visible = _tipo != "vivero"
 	_tab_reparacion_forja.visible = _tipo == "forja"
 	_tab_fabricacion_forja.visible = _tipo == "forja"
@@ -260,7 +274,6 @@ func _aplicar_fondo_seccion_boton(panel: PanelContainer) -> void:
 
 
 func _construir_horno() -> void:
-	_agregar_titulo_detalle(_contenido, "Horno")
 	if not is_instance_valid(_inventario) or not is_instance_valid(_world_items):
 		_agregar_texto("No se pudo acceder al inventario.")
 		return
