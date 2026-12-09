@@ -1071,7 +1071,7 @@ func _crear_hueco_mano(nombre: String, tecla: String) -> Button:
 	if slot == null:
 		push_error("HUD: no se pudo instanciar hud_hand_slot.tscn.")
 		return null
-	slot.name = nombre
+	slot.name = nombre.replace("HandSlot", "HandButton")
 	slot.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
 	slot.anchor_left = 0.5
 	slot.anchor_right = 0.5
@@ -1132,7 +1132,7 @@ func _crear_selector_manos() -> void:
 		return
 	_hand_selector_buttons.clear()
 	for i in range(6):
-		var button := _hand_selector_grid.get_node_or_null("Slot%d" % (i + 1)) as Button
+		var button := _hand_selector_grid.get_node_or_null("HandItemButton%d" % (i + 1)) as Button
 		if button == null:
 			push_error("HUD: falta Slot%d en el selector de manos." % (i + 1))
 			continue
