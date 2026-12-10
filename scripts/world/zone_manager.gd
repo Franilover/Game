@@ -1312,9 +1312,17 @@ func salir_zona_entrenamiento() -> bool:
 	await _cambiar_zona(ruta, tipo)
 	if tipo_actual != tipo or not is_instance_valid(zona_actual):
 		return false
-	jugador.global_position = posicion
-	if jugador is CharacterBody2D:
-		(jugador as CharacterBody2D).velocity = velocidad
+	# La zona recién cargada puede terminar de colocar al Player durante su
+	# primer frame. Reacquirirlo después de ese frame evita escribir sobre una
+	# referencia anterior y dejar al jugador en el spawn central de Torres.
+	await get_tree().process_frame
+	var jugador_restaurado := _obtener_jugador_principal()
+	if not is_instance_valid(jugador_restaurado):
+		push_warning("ZoneManager: no se encontró Player al restaurar el punto de entrada del entrenamiento.")
+		return false
+	jugador_restaurado.global_position = posicion
+	if jugador_restaurado is CharacterBody2D:
+		(jugador_restaurado as CharacterBody2D).velocity = velocidad
 	_entrenamiento_activo = false
 	_entrenamiento_zona_path = ""
 	_entrenamiento_tipo = ""
