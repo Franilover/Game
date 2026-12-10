@@ -359,14 +359,22 @@ func _construir_afiliaciones() -> void:
 			detalle.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 			detalle.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 			columna.add_child(detalle)
-			var progreso := ProgressBar.new()
-			progreso.min_value = 0
-			progreso.max_value = 100
-			progreso.value = clampi(int(afiliacion.get("progreso", 0)), 0, 100)
-			progreso.show_percentage = false
-			progreso.custom_minimum_size = Vector2(0, 9)
+			var progreso := Label.new()
+			progreso.text = "Progreso · %d" % maxi(int(afiliacion.get("progreso", 0)), 0)
+			progreso.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 			columna.add_child(progreso)
-			PIXEL_UI_THEME.apply(progreso, false)
+			if estado == "miembro" and not bool(afiliacion.get("es_principal", false)):
+				var principal := Button.new()
+				principal.text = "Establecer como principal"
+				principal.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+				principal.pressed.connect(_establecer_afiliacion_principal.bind(str(afiliacion.get("institucion_id", ""))))
+				columna.add_child(principal)
+				PIXEL_UI_THEME.apply(principal, false)
+			elif bool(afiliacion.get("es_principal", false)):
+				var principal_actual := Label.new()
+				principal_actual.text = "Principal"
+				principal_actual.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+				columna.add_child(principal_actual)
 			var abandonar := Button.new()
 			abandonar.text = "Retirar afiliación"
 			abandonar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -380,6 +388,12 @@ func _construir_afiliaciones() -> void:
 	volver.pressed.connect(_volver_de_afiliaciones)
 	_contenido.add_child(volver)
 	PIXEL_UI_THEME.apply(volver, false)
+
+
+func _establecer_afiliacion_principal(institucion_id: String) -> void:
+	if GameState.player_state.establecer_afiliacion_principal(institucion_id):
+		GameState.guardar_progreso_actual("cambio de afiliación principal")
+		_actualizar()
 
 
 func _abandonar_afiliacion(institucion_id: String) -> void:
