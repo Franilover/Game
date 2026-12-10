@@ -50,6 +50,7 @@ var _saltus_player_unhandled_previo: bool = true
 var _retorno_entrenamiento_pendiente := false
 var _retorno_entrenamiento_posicion := Vector2.ZERO
 var _retorno_entrenamiento_velocidad := Vector2.ZERO
+var _retorno_entrenamiento_estado_zona: Dictionary = {}
 
 # Retorno temporal de prácticas del Cuartel. Conserva la zona y posición
 # exactas sin mover el Player fuera de Main/Entities.
@@ -1314,6 +1315,12 @@ func salir_zona_entrenamiento() -> bool:
 	var tipo := _entrenamiento_tipo
 	var posicion := _entrenamiento_posicion
 	var velocidad := _entrenamiento_velocidad
+	var estado_zona: Dictionary = {}
+	if is_instance_valid(zona_actual) and zona_actual.has_method("obtener_estado_guardado"):
+		var estado_variant: Variant = zona_actual.call("obtener_estado_guardado")
+		if estado_variant is Dictionary:
+			estado_zona = (estado_variant as Dictionary).duplicate(true)
+	_retorno_entrenamiento_estado_zona = estado_zona
 	_retorno_entrenamiento_pendiente = true
 	_retorno_entrenamiento_posicion = posicion
 	_retorno_entrenamiento_velocidad = velocidad
@@ -1352,10 +1359,13 @@ func consumir_retorno_entrenamiento() -> Dictionary:
 	if not _retorno_entrenamiento_pendiente:
 		return {"valido": false}
 	_retorno_entrenamiento_pendiente = false
+	var estado_zona := _retorno_entrenamiento_estado_zona.duplicate(true)
+	_retorno_entrenamiento_estado_zona.clear()
 	return {
 		"valido": true,
 		"posicion": _retorno_entrenamiento_posicion,
-		"velocidad": _retorno_entrenamiento_velocidad
+		"velocidad": _retorno_entrenamiento_velocidad,
+		"estado_zona": estado_zona
 	}
 
 
