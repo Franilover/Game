@@ -172,7 +172,7 @@ func _inicializar_navegacion_tabs() -> void:
 	var boton_mapa: Button = $Window/Margin/Column/TabButtons/Mapa
 	var boton_relaciones: Button = $Window/Margin/Column/TabButtons/Relaciones
 	var boton_admin: Button = $Window/Margin/Column/TabButtons/Admin
-	var boton_habilidades: Button = $Window/Margin/Column/TabButtons/Habilidades
+	var boton_profesiones: Button = $Window/Margin/Column/TabButtons/Profesiones
 	var boton_cerrar: Button = $Window/Margin/Column/TabButtons/CloseButton
 	var boton_notas: Button = $Window/Margin/Column/TabButtons/Notas
 
@@ -197,9 +197,9 @@ func _inicializar_navegacion_tabs() -> void:
 	boton_notas.pressed.connect(func() -> void:
 		tabs.current_tab = tabs.get_tab_idx_from_control($Window/Margin/Column/Tabs/Notas)
 	)
-	boton_habilidades.pressed.connect(func() -> void:
-		tabs.current_tab = tabs.get_tab_idx_from_control($Window/Margin/Column/Tabs/Habilidades)
-		var panel := get_node_or_null("Window/Margin/Column/Tabs/Habilidades")
+	boton_profesiones.pressed.connect(func() -> void:
+		tabs.current_tab = tabs.get_tab_idx_from_control($Window/Margin/Column/Tabs/Profesiones)
+		var panel := get_node_or_null("Window/Margin/Column/Tabs/Profesiones")
 		if is_instance_valid(panel) and panel.has_method("actualizar"):
 			panel.call("actualizar")
 	)
@@ -2051,7 +2051,7 @@ func _configurar_layout_inventario() -> void:
 	var botones := [
 		$Window/Margin/Column/TabButtons/Inventario,
 		$Window/Margin/Column/TabButtons/Crafteo,
-		$Window/Margin/Column/TabButtons/Habilidades,
+		$Window/Margin/Column/TabButtons/Profesiones,
 		$Window/Margin/Column/TabButtons/Mapa,
 		$Window/Margin/Column/TabButtons/Relaciones,
 		$Window/Margin/Column/TabButtons/Admin,
