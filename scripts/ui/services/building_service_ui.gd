@@ -10,6 +10,30 @@ const BARRACKS_PARKOUR_SESSION_SCRIPT = preload("res://scripts/gameplay/barracks
 const ENCYCLOPEDIA_UI_SCRIPT = preload("res://scripts/ui/garumis/encyclopedia.gd")
 const CRAFTING_PANEL_SCENE: PackedScene = preload("res://scenes/ui/crafting/crafting_panel.tscn")
 
+const RIESGO_SPRITES: Dictionary = {
+	"Aoris": "res://assets/art/creatures/Aoris.png",
+	"Cambiaformas": "res://assets/art/creatures/Cambiaformas.png",
+	"Demonio": "res://assets/art/creatures/Demonio.png",
+	"Dramarias": "res://assets/art/creatures/Dramarias.png",
+	"Errante": "res://assets/art/creatures/Errante.png",
+	"Espiritu Estelar": "res://assets/art/creatures/Espiritu Estelar.png",
+	"Feerin": "res://assets/art/creatures/Feerin.png",
+	"Feerin florales": "res://assets/art/creatures/Feerin florales.png",
+	"Flaxis": "res://assets/art/creatures/Flaxis/Flaxis.png",
+	"Grifos": "res://assets/art/creatures/Grifos.png",
+	"Hibridos": "res://assets/art/creatures/Hibridos.png",
+	"Humano": "res://assets/art/creatures/Humano.png",
+	"Lesfleeng": "res://assets/art/creatures/Lesfleeng.png",
+	"Lignianos": "res://assets/art/creatures/Lignianos.png",
+	"Necromanser": "res://assets/art/creatures/Necromancer.png",
+	"Quimera": "res://assets/art/creatures/Quimera.png",
+	"Rancrodeen": "res://assets/art/creatures/Rancrodeen.png",
+	"Seiloris": "res://assets/art/creatures/Seiloris.png",
+	"Sirena": "res://assets/art/creatures/Sirena.png",
+	"Vampiro": "res://assets/art/creatures/Vampiro.png",
+	"Waarin": "res://assets/art/creatures/Waarin.png",
+	"Zlish": "res://assets/art/creatures/Zlish.png"
+}
 const ITEM_MADERA := "768a51e5-e34b-4f11-92e7-a6e7dd3bf55c"
 const ITEM_PIEDRA_MEDIANA := "0117d138-51ff-4b1b-a317-f8318bf161fa"
 const ITEM_ESPADA_MADERA := "2eac0eb8-c33a-47ed-a7b6-dd0342d55ee8"
@@ -56,7 +80,7 @@ var _seccion_clinica := "basico"
 var _seleccion_equipo_expedicion: Dictionary = {}
 var _request_id_riesgo_catalogo: int = -1
 var _registros_riesgo: Array[Dictionary] = []
-var _lista_riesgo: VBoxContainer
+var _lista_riesgo: GridContainer
 var _detalle_riesgo: VBoxContainer
 var _filtro_riesgo := ""
 var _criatura_riesgo_seleccionada := ""
@@ -2527,23 +2551,33 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func _construir_registro_riesgo() -> void:
-	var encabezado := Label.new()
-	encabezado.text = "REGISTRO DE RIESGO DE ESPECIES"
-	encabezado.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	encabezado.add_theme_font_size_override("font_size", 17)
-	_contenido.add_child(encabezado)
+	_estado.visible = false
+	var barra := HBoxContainer.new()
+	barra.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	barra.add_theme_constant_override("separation", 6)
+	_contenido.add_child(barra)
 
-	var descripcion := Label.new()
-	descripcion.text = "Consejo de Torres · Clasificación universal IPC por especie. Los grados y sus criterios proceden del registro oficial."
-	descripcion.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	descripcion.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_contenido.add_child(descripcion)
+	var filtro := LineEdit.new()
+	filtro.placeholder_text = "Buscar especie..."
+	filtro.clear_button_enabled = true
+	filtro.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	filtro.custom_minimum_size = Vector2(0, 34)
+	filtro.text_changed.connect(_filtrar_catalogo_riesgo)
+	barra.add_child(filtro)
 
-	var resumen_catalogo := Label.new()
-	resumen_catalogo.name = "ResumenCatalogoRiesgo"
-	resumen_catalogo.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	resumen_catalogo.text = "Consultando especies registradas..."
-	_contenido.add_child(resumen_catalogo)
+	var actualizar := Button.new()
+	actualizar.text = "↻"
+	actualizar.tooltip_text = "Actualizar registro"
+	actualizar.custom_minimum_size = Vector2(40, 34)
+	actualizar.pressed.connect(_solicitar_catalogo_riesgo)
+	barra.add_child(actualizar)
+	PIXEL_UI_THEME.apply(actualizar, false)
+
+	var resumen := HBoxContainer.new()
+	resumen.name = "ResumenCatalogoRiesgo"
+	resumen.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	resumen.add_theme_constant_override("separation", 6)
+	_contenido.add_child(resumen)
 
 	var columnas := HBoxContainer.new()
 	columnas.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -2551,56 +2585,53 @@ func _construir_registro_riesgo() -> void:
 	columnas.add_theme_constant_override("separation", 10)
 	_contenido.add_child(columnas)
 
-	var columna_lista := VBoxContainer.new()
-	columna_lista.custom_minimum_size = Vector2(245.0, 0.0)
-	columna_lista.size_flags_horizontal = Control.SIZE_FILL
-	columna_lista.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	columnas.add_child(columna_lista)
+	var panel_catalogo := PanelContainer.new()
+	panel_catalogo.custom_minimum_size = Vector2(560, 0)
+	panel_catalogo.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	panel_catalogo.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_aplicar_fondo_seccion_boton(panel_catalogo)
+	columnas.add_child(panel_catalogo)
 
-	var fila_busqueda := HBoxContainer.new()
-	fila_busqueda.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	columna_lista.add_child(fila_busqueda)
-
-	var filtro := LineEdit.new()
-	filtro.placeholder_text = "Buscar criatura..."
-	filtro.clear_button_enabled = true
-	filtro.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	filtro.text_changed.connect(_filtrar_catalogo_riesgo)
-	fila_busqueda.add_child(filtro)
-
-	var actualizar := Button.new()
-	actualizar.text = "Actualizar"
-	actualizar.custom_minimum_size = Vector2(88.0, 0.0)
-	actualizar.pressed.connect(_solicitar_catalogo_riesgo)
-	fila_busqueda.add_child(actualizar)
-	PIXEL_UI_THEME.apply(actualizar, false)
+	var margen_catalogo := MarginContainer.new()
+	margen_catalogo.add_theme_constant_override("margin_left", 8)
+	margen_catalogo.add_theme_constant_override("margin_top", 8)
+	margen_catalogo.add_theme_constant_override("margin_right", 8)
+	margen_catalogo.add_theme_constant_override("margin_bottom", 8)
+	panel_catalogo.add_child(margen_catalogo)
 
 	var scroll_lista := ScrollContainer.new()
 	scroll_lista.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	scroll_lista.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	scroll_lista.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	columna_lista.add_child(scroll_lista)
+	margen_catalogo.add_child(scroll_lista)
 
-	_lista_riesgo = VBoxContainer.new()
+	_lista_riesgo = GridContainer.new()
+	_lista_riesgo.columns = 3
 	_lista_riesgo.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_lista_riesgo.add_theme_constant_override("separation", 4)
+	_lista_riesgo.add_theme_constant_override("h_separation", 7)
+	_lista_riesgo.add_theme_constant_override("v_separation", 7)
 	scroll_lista.add_child(_lista_riesgo)
 
-	var scroll_detalle := ScrollContainer.new()
-	scroll_detalle.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	scroll_detalle.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	scroll_detalle.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	columnas.add_child(scroll_detalle)
+	var panel_detalle := PanelContainer.new()
+	panel_detalle.custom_minimum_size = Vector2(245, 0)
+	panel_detalle.size_flags_horizontal = Control.SIZE_FILL
+	panel_detalle.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_aplicar_fondo_seccion_boton(panel_detalle)
+	columnas.add_child(panel_detalle)
+
+	var margen_detalle := MarginContainer.new()
+	margen_detalle.add_theme_constant_override("margin_left", 10)
+	margen_detalle.add_theme_constant_override("margin_top", 10)
+	margen_detalle.add_theme_constant_override("margin_right", 10)
+	margen_detalle.add_theme_constant_override("margin_bottom", 10)
+	panel_detalle.add_child(margen_detalle)
 
 	_detalle_riesgo = VBoxContainer.new()
 	_detalle_riesgo.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_detalle_riesgo.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	_detalle_riesgo.add_theme_constant_override("separation", 7)
-	scroll_detalle.add_child(_detalle_riesgo)
+	_detalle_riesgo.add_theme_constant_override("separation", 6)
+	margen_detalle.add_child(_detalle_riesgo)
 
-	_estado.text = "Registro oficial de especies de Torres"
 	_solicitar_catalogo_riesgo()
-
 
 func _solicitar_catalogo_riesgo() -> void:
 	if _request_id_riesgo_catalogo >= 0:
@@ -2654,21 +2685,21 @@ func _actualizar_lista_catalogo_riesgo() -> void:
 		return
 	for hijo in _lista_riesgo.get_children():
 		hijo.queue_free()
+
 	var grupo := ButtonGroup.new()
 	var primera_id := ""
 	var coincidencias := 0
 	var clasificadas := 0
 	var no_determinadas := 0
 	var en_revision := 0
+
 	for registro in _registros_riesgo:
 		var estado_registro := str(registro.get("estado_clasificacion", "no_determinado"))
 		match estado_registro:
-			"clasificado":
-				clasificadas += 1
-			"en_revision":
-				en_revision += 1
-			_:
-				no_determinadas += 1
+			"clasificado": clasificadas += 1
+			"en_revision": en_revision += 1
+			_: no_determinadas += 1
+
 		var nombre := str(registro.get("nombre", "Criatura"))
 		if not _filtro_riesgo.is_empty() and not nombre.to_lower().contains(_filtro_riesgo):
 			continue
@@ -2676,41 +2707,101 @@ func _actualizar_lista_catalogo_riesgo() -> void:
 		if primera_id.is_empty():
 			primera_id = id
 		coincidencias += 1
-		var estado := str(registro.get("estado_clasificacion", "no_determinado"))
+
 		var nivel := str(registro.get("nivel", ""))
-		var denominacion := str(registro.get("nivel_denominacion", ""))
-		var clasificacion := nivel if estado == "clasificado" and not nivel.is_empty() else "Riesgo no determinado"
-		if estado == "clasificado" and not denominacion.is_empty():
-			clasificacion = nivel + " · " + denominacion
-		if estado == "en_revision":
-			clasificacion = "Bajo revisión" if nivel.is_empty() else "Bajo revisión · " + nivel
+		var grado := nivel if estado_registro == "clasificado" and not nivel.is_empty() else "—"
+		if estado_registro == "en_revision":
+			grado = "REV."
+
 		var boton := Button.new()
-		boton.text = nombre + "\n" + clasificacion
-		boton.custom_minimum_size = Vector2(0.0, 48.0)
+		boton.custom_minimum_size = Vector2(0, 132)
 		boton.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		boton.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		boton.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 		boton.toggle_mode = true
 		boton.button_group = grupo
 		boton.button_pressed = id == _criatura_riesgo_seleccionada
 		boton.pressed.connect(_seleccionar_criatura_riesgo.bind(id))
 		_lista_riesgo.add_child(boton)
 		PIXEL_UI_THEME.apply(boton, false)
-	var resumen_catalogo := _contenido.get_node_or_null("ResumenCatalogoRiesgo") as Label
-	if is_instance_valid(resumen_catalogo):
-		resumen_catalogo.text = "%d especies · %d clasificadas · %d no determinadas · %d en revisión" % [
-			_registros_riesgo.size(), clasificadas, no_determinadas, en_revision
-		]
+
+		var tarjeta := VBoxContainer.new()
+		tarjeta.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		tarjeta.alignment = BoxContainer.ALIGNMENT_CENTER
+		tarjeta.add_theme_constant_override("separation", 2)
+		boton.add_child(tarjeta)
+
+		var imagen := TextureRect.new()
+		imagen.custom_minimum_size = Vector2(0, 78)
+		imagen.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		imagen.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		imagen.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		var ruta_sprite := str(RIESGO_SPRITES.get(nombre, ""))
+		if not ruta_sprite.is_empty() and ResourceLoader.exists(ruta_sprite):
+			imagen.texture = load(ruta_sprite) as Texture2D
+		else:
+			imagen.visible = false
+		tarjeta.add_child(imagen)
+
+		var etiqueta_nombre := Label.new()
+		etiqueta_nombre.text = nombre
+		etiqueta_nombre.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		etiqueta_nombre.clip_text = true
+		etiqueta_nombre.add_theme_font_size_override("font_size", 13)
+		tarjeta.add_child(etiqueta_nombre)
+
+		var etiqueta_grado := Label.new()
+		etiqueta_grado.text = grado
+		etiqueta_grado.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		etiqueta_grado.add_theme_font_size_override("font_size", 11)
+		etiqueta_grado.add_theme_color_override("font_color", Color("#D9C39A"))
+		tarjeta.add_child(etiqueta_grado)
+
+	_actualizar_metricas_riesgo(clasificadas, no_determinadas, en_revision)
+
 	if coincidencias == 0:
 		var vacio := Label.new()
-		vacio.text = "No hay coincidencias."
-		vacio.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		vacio.text = "Sin resultados"
+		vacio.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		_lista_riesgo.add_child(vacio)
-		_mostrar_mensaje_detalle_riesgo("No se encontraron criaturas con ese nombre.")
+		_mostrar_mensaje_detalle_riesgo("Sin resultados")
 		return
+
 	if _criatura_riesgo_seleccionada.is_empty() or not _existe_criatura_riesgo(_criatura_riesgo_seleccionada):
 		_criatura_riesgo_seleccionada = primera_id
 	_mostrar_detalle_criatura_riesgo(_criatura_riesgo_seleccionada)
 
+
+func _actualizar_metricas_riesgo(clasificadas: int, no_determinadas: int, en_revision: int) -> void:
+	var resumen := _contenido.get_node_or_null("ResumenCatalogoRiesgo") as HBoxContainer
+	if not is_instance_valid(resumen):
+		return
+	for hijo in resumen.get_children():
+		hijo.queue_free()
+	_resumen_metrica_riesgo(resumen, str(_registros_riesgo.size()), "ESPECIES")
+	_resumen_metrica_riesgo(resumen, str(clasificadas), "IPC")
+	_resumen_metrica_riesgo(resumen, str(no_determinadas), "SIN GRADO")
+	_resumen_metrica_riesgo(resumen, str(en_revision), "REVISIÓN")
+
+
+func _resumen_metrica_riesgo(padre: HBoxContainer, valor: String, titulo: String) -> void:
+	var panel := PanelContainer.new()
+	panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_aplicar_fondo_seccion_boton(panel)
+	padre.add_child(panel)
+	var columna := VBoxContainer.new()
+	columna.alignment = BoxContainer.ALIGNMENT_CENTER
+	columna.add_theme_constant_override("separation", 0)
+	panel.add_child(columna)
+	var numero := Label.new()
+	numero.text = valor
+	numero.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	numero.add_theme_font_size_override("font_size", 17)
+	columna.add_child(numero)
+	var etiqueta := Label.new()
+	etiqueta.text = titulo
+	etiqueta.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	etiqueta.add_theme_font_size_override("font_size", 9)
+	columna.add_child(etiqueta)
 
 func _existe_criatura_riesgo(criatura_id: String) -> bool:
 	for registro in _registros_riesgo:
@@ -2729,63 +2820,81 @@ func _mostrar_detalle_criatura_riesgo(criatura_id: String) -> void:
 		return
 	for hijo in _detalle_riesgo.get_children():
 		hijo.queue_free()
+
 	for registro in _registros_riesgo:
 		if str(registro.get("criatura_id", "")) != criatura_id:
 			continue
+
+		var nombre_texto := str(registro.get("nombre", "Criatura"))
+		var imagen := TextureRect.new()
+		imagen.custom_minimum_size = Vector2(0, 160)
+		imagen.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		imagen.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		imagen.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		var ruta_sprite := str(RIESGO_SPRITES.get(nombre_texto, ""))
+		if not ruta_sprite.is_empty() and ResourceLoader.exists(ruta_sprite):
+			imagen.texture = load(ruta_sprite) as Texture2D
+		else:
+			imagen.visible = false
+		_detalle_riesgo.add_child(imagen)
+
 		var nombre := Label.new()
-		nombre.text = str(registro.get("nombre", "Criatura"))
-		nombre.add_theme_font_size_override("font_size", 20)
+		nombre.text = nombre_texto
+		nombre.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		nombre.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		nombre.add_theme_font_size_override("font_size", 18)
 		_detalle_riesgo.add_child(nombre)
 
 		var estado := str(registro.get("estado_clasificacion", "no_determinado"))
 		var nivel := str(registro.get("nivel", ""))
 		var denominacion := str(registro.get("nivel_denominacion", ""))
-		var clasificacion := "Riesgo no determinado"
+		var clasificacion := "RIESGO NO DETERMINADO"
 		if estado == "clasificado" and not nivel.is_empty():
-			clasificacion = "Clasificación IPC: " + nivel
-			if not denominacion.is_empty():
-				clasificacion += " · " + denominacion
+			clasificacion = nivel + (" · " + denominacion if not denominacion.is_empty() else "")
 		elif estado == "en_revision":
-			clasificacion = "Clasificación en revisión" if nivel.is_empty() else "Clasificación en revisión · último grado " + nivel
+			clasificacion = "EN REVISIÓN"
+
+		var panel_grado := PanelContainer.new()
+		_aplicar_fondo_seccion_boton(panel_grado)
+		_detalle_riesgo.add_child(panel_grado)
 		var grado := Label.new()
 		grado.text = clasificacion
-		grado.add_theme_font_size_override("font_size", 16)
-		_detalle_riesgo.add_child(grado)
+		grado.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		grado.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		grado.add_theme_font_size_override("font_size", 14)
+		panel_grado.add_child(grado)
 
-		if estado == "clasificado":
-			var criterio := str(registro.get("nivel_criterio", ""))
-			var respuesta := str(registro.get("nivel_respuesta", ""))
-			if not criterio.is_empty():
-				_agregar_subtitulo_detalle_riesgo("Criterio del grado")
-				_agregar_linea_detalle_riesgo(criterio)
-			if not respuesta.is_empty():
-				_agregar_subtitulo_detalle_riesgo("Respuesta institucional")
-				_agregar_linea_detalle_riesgo(respuesta)
-		var confianza := str(registro.get("confianza", ""))
-		if not confianza.is_empty():
-			_agregar_linea_detalle_riesgo("Confianza de evaluación: " + confianza.capitalize())
-		var resumen := str(registro.get("resumen_publico", ""))
-		if not resumen.is_empty():
-			_agregar_linea_detalle_riesgo(resumen)
-		_agregar_separador_detalle_riesgo()
-		_agregar_subtitulo_detalle_riesgo("Descripción")
-		_agregar_linea_detalle_riesgo(str(registro.get("descripcion", "Sin descripción registrada.")))
-		_agregar_subtitulo_detalle_riesgo("Hábitat registrado")
-		var habitat := str(registro.get("habitat", ""))
-		_agregar_linea_detalle_riesgo(habitat if not habitat.is_empty() else "Sin hábitat registrado.")
+		var habitat := str(registro.get("habitat", "")).strip_edges()
+		if not habitat.is_empty():
+			_agregar_linea_detalle_riesgo(habitat)
+
+		var descripcion := str(registro.get("descripcion", "")).strip_edges()
+		if not descripcion.is_empty():
+			var texto_descripcion := Label.new()
+			texto_descripcion.text = descripcion
+			texto_descripcion.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			texto_descripcion.max_lines_visible = 4
+			_detalle_riesgo.add_child(texto_descripcion)
+
 		var etiquetas: Variant = registro.get("etiquetas", [])
 		if etiquetas is Array and not (etiquetas as Array).is_empty():
 			var etiquetas_texto := PackedStringArray()
 			for etiqueta in etiquetas:
 				etiquetas_texto.append(str(etiqueta))
-			_agregar_subtitulo_detalle_riesgo("Naturalezas documentadas")
-			_agregar_linea_detalle_riesgo(", ".join(etiquetas_texto))
-		var revision := str(registro.get("ultima_revision_at", ""))
-		if not revision.is_empty():
-			_agregar_linea_detalle_riesgo("Última revisión: " + revision)
-		return
+			var naturalezas := Label.new()
+			naturalezas.text = " · ".join(etiquetas_texto)
+			naturalezas.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			naturalezas.add_theme_font_size_override("font_size", 11)
+			_detalle_riesgo.add_child(naturalezas)
 
+		if estado == "clasificado":
+			var criterio := str(registro.get("nivel_criterio", "")).strip_edges()
+			var respuesta := str(registro.get("nivel_respuesta", "")).strip_edges()
+			if not criterio.is_empty():
+				_agregar_linea_detalle_riesgo(criterio)
+			if not respuesta.is_empty():
+				_agregar_linea_detalle_riesgo(respuesta)
+		return
 
 func _agregar_subtitulo_detalle_riesgo(texto: String) -> void:
 	var etiqueta := Label.new()
