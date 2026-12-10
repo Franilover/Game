@@ -137,10 +137,12 @@ func _run() -> void:
 	if not inventory.establecer_hotbar_slot(0, 7):
 		errors.append("La hotbar rechazó un espacio válido de mochila.")
 
+	var mano_izquierda_antes_hotbar := inventory.obtener_indice_mano_activa("izquierda")
+	var mano_derecha_antes_hotbar := inventory.obtener_indice_mano_activa("derecha")
 	inventory.seleccionar_hotbar(4)
 	if hotbar.obtener_indice_seleccionado() != 4:
 		errors.append("La hotbar no reflejó la selección restaurada desde InventoryRuntime.")
-	if inventory.obtener_indice_mano_activa("izquierda") != 2 or inventory.obtener_indice_mano_activa("derecha") != 15:
+	if inventory.obtener_indice_mano_activa("izquierda") != mano_izquierda_antes_hotbar or inventory.obtener_indice_mano_activa("derecha") != mano_derecha_antes_hotbar:
 		errors.append("Cambiar la hotbar alteró las selecciones independientes de las manos.")
 
 	hotbar.seleccionar_hotbar(2)

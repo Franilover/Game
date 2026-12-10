@@ -1463,13 +1463,11 @@ func _actualizar_opciones_selector_mano() -> void:
 		button.icon = ItemIconResolver.obtener_icono(datos) if not datos.is_empty() else null
 		button.tooltip_text = ""
 		var indice_activo := _inventory_ref.obtener_indice_mano_activa(mano)
-		var estilo_normal := PIXEL_UI_THEME.slot_style(false)
-		var estilo_seleccionado := PIXEL_UI_THEME.slot_style(true)
-		if estilo_normal != null:
-			button.add_theme_stylebox_override("normal", estilo_seleccionado if i == indice_activo and estilo_seleccionado != null else estilo_normal)
-			button.add_theme_stylebox_override("hover", estilo_seleccionado if estilo_seleccionado != null else estilo_normal)
-			button.add_theme_stylebox_override("pressed", estilo_seleccionado if estilo_seleccionado != null else estilo_normal)
-			button.add_theme_stylebox_override("disabled", estilo_normal)
+		# Mantener los espacios flotantes sin fondos al refrescar objetos.
+		# La selección activa se representa en el contenido, no con un marco.
+		var estilo_vacio := StyleBoxEmpty.new()
+		for estado in ["normal", "hover", "pressed", "disabled"]:
+			button.add_theme_stylebox_override(estado, estilo_vacio)
 	if _hand_item_hover_index >= 0:
 		_mostrar_detalle_item_mano(_hand_item_hover_index)
 
