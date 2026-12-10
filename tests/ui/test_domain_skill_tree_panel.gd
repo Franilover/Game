@@ -80,24 +80,46 @@ func _run() -> void:
 	add_child(inventory)
 	await get_tree().process_frame
 	var tabs := inventory.get_node("Window/Margin/Column/Tabs") as TabContainer
-	var habilidades_tab := inventory.get_node("Window/Margin/Column/Tabs/Habilidades") as Control
+	var profesiones_tab := inventory.get_node("Window/Margin/Column/Tabs/Profesiones") as Control
 	var notas_tab := inventory.get_node("Window/Margin/Column/Tabs/Notas") as Control
-	var boton_habilidades := inventory.get_node("Window/Margin/Column/TabButtons/Habilidades") as Button
+	var boton_profesiones := inventory.get_node("Window/Margin/Column/TabButtons/Profesiones") as Button
 	var boton_crafteo := inventory.get_node("Window/Margin/Column/TabButtons/Crafteo") as Button
 	var boton_notas := inventory.get_node("Window/Margin/Column/TabButtons/Notas") as Button
 	var barra_tabs := inventory.get_node("Window/Margin/Column/TabButtons") as HBoxContainer
-	_expect(barra_tabs.get_children().find(boton_habilidades) == barra_tabs.get_children().find(boton_crafteo) + 1, "Habilidades debe quedar inmediatamente después de Crafteo en la barra.")
-	_expect(tabs.get_tab_idx_from_control(habilidades_tab) == tabs.get_tab_idx_from_control(inventory.get_node("Window/Margin/Column/Tabs/Crafteo")) + 1, "El contenido de Habilidades debe quedar inmediatamente después de Crafteo.")
-	boton_habilidades.pressed.emit()
-	_expect(tabs.current_tab == tabs.get_tab_idx_from_control(habilidades_tab), "Habilidades debe abrir su pestaña.")
+	_expect(boton_profesiones.text == "Profesiones", "La pestaña debe identificarse como Profesiones.")
+	_expect(barra_tabs.get_children().find(boton_profesiones) == barra_tabs.get_children().find(boton_crafteo) + 1, "Profesiones debe quedar inmediatamente después de Crafteo en la barra.")
+	_expect(tabs.get_tab_idx_from_control(profesiones_tab) == tabs.get_tab_idx_from_control(inventory.get_node("Window/Margin/Column/Tabs/Crafteo")) + 1, "El contenido de Profesiones debe quedar inmediatamente después de Crafteo.")
+	_expect(inventory.get_node_or_null("Window/Margin/Column/TabButtons/Habilidades") == null, "La navegación ya no debe mostrar Habilidades.")
+	boton_profesiones.pressed.emit()
+	_expect(tabs.current_tab == tabs.get_tab_idx_from_control(profesiones_tab), "Profesiones debe abrir su pestaña.")
 	boton_notas.pressed.emit()
 	_expect(tabs.current_tab == tabs.get_tab_idx_from_control(notas_tab), "Notas debe conservar su destino.")
+
+	var instituciones := [{
+		"id": "institucion_prueba",
+		"nombre": "Casa de Comercio",
+		"descripcion": "Actividad comercial de Torres."
+	}]
+	var cargos := [{
+		"id": "cargo_prueba",
+		"institucion_id": "institucion_prueba",
+		"nombre": "Comerciante",
+		"descripcion": "Participación en la actividad comercial.",
+		"beneficios": ["Acceso a beneficios de prueba."]
+	}]
+	profesiones_tab.call("configurar_catalogos", instituciones, cargos, [])
+	var lista_profesiones: VBoxContainer = profesiones_tab.get("_contenedor_lista")
+	var detalle_profesiones: VBoxContainer = profesiones_tab.get("_contenedor_detalle")
+	_expect(lista_profesiones.get_child_count() == 1, "El panel debe mostrar las instituciones del catálogo.")
+	_expect(_contiene_texto(detalle_profesiones, "Comerciante"), "El detalle debe mostrar el cargo disponible.")
+	_expect(_contiene_texto(detalle_profesiones, "Beneficios"), "El detalle debe reservar una sección para beneficios.")
+	_expect(_contiene_texto(detalle_profesiones, "Acceso a beneficios de prueba."), "Los beneficios deben proceder del catálogo.")
 
 	inventory.queue_free()
 	if _failed:
 		get_tree().quit(1)
 		return
-	print("DomainSkillTreePanelContract: PASS")
+	print("ProfessionPanelContract: PASS")
 	get_tree().quit(0)
 
 
@@ -106,3 +128,15 @@ func _expect(condition: bool, message: String) -> void:
 		return
 	_failed = true
 	push_error("DomainSkillTreePanelContract: FAIL: " + message)
+
+
+func _contiene_texto(nodo: Node, texto: String) -> bool:
+	if nodo is Label and (nodo as Label).text.contains(texto):
+		return true
+	if nodo is Button and (nodo as Button).text.contains(texto):
+		return true
+	for hijo in nodo.get_children():
+		if _contiene_texto(hijo, texto):
+			return true
+	return false
+
