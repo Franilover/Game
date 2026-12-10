@@ -1,0 +1,62 @@
+# Auditoría técnica de Garlia — 10 de diciembre de 2026
+
+## Alcance
+
+Revisión de la estructura completa del repositorio `Franilover/Game` y de rutas críticas de inventario, crafteo, HUD, persistencia, streaming del mundo, diálogo, IA de criaturas y límites de datos.
+
+En el commit de esta auditoría, el árbol contiene 2.431 rutas: 459 scripts GDScript, 238 escenas, 50 archivos SQL y 125 escenas de pruebas. La revisión de estructura se complementó con lectura dirigida de código y ejecución de los workflows de Godot; no equivale a una revisión línea por línea de los 459 scripts.
+
+## Correcciones aplicadas
+
+1. **Selector de manos Q/E:** se eliminó la liberación temprana del router de entrada en la prueba. El helper permanece válido hasta terminar de probar las teclas.
+2. **Presentación del selector Q/E:** los botones flotantes conservan `StyleBoxEmpty` también después de actualizar el inventario. Antes, una actualización reintroducía marcos de ranura y contradecía el diseño sin fondos.
+3. **Contrato del Garudex:** el test distingue las seis secciones normales del inventario de la página `Notas`, reservada al modo Historia. La enciclopedia y la mesa Garumi permanecen fuera del inventario.
+4. **Actualización del crafteo:** el test lee las etiquetas de stock contenidas en la cuadrícula de ingredientes, en lugar de acceder a `.text` sobre un `GridContainer`.
+5. **Fabricación real:** `CraftingUI` intentaba llamar `fabricar_desde_ui()` directamente sobre `GarliaInventory`, método que no está expuesto por ese nodo. Ahora utiliza `fabricar()`, la API pública del inventario que delega la transacción en `InventoryController`, actualiza la vista y emite las señales correspondientes.
+6. **Contrato de detalle de receta:** se alineó la prueba con el layout implementado: la columna se mantiene reservada para evitar saltos, pero debe permanecer sin receta ni datos hasta seleccionar una.
+
+## Verificación
+
+En el commit `edc01bc13a4141d06b611d806b5023b59b8687cc`:
+
+- **Garlia Fast Checks:** correcto. Importación y compilación de scripts superadas; pasaron, entre otros, los contratos de progresión, profesiones, scroll del inventario administrativo, selector Q/E, refresco de crafteo, ajustes de UI, catálogo de Historia y presentación del selector de guardados.
+- **Garumi Encyclopedia G Shortcut:** correcto. Importación, comportamiento Garumi y flujo de apertura/cierre del Garudex pasaron.
+- **GDScript Quality (Advisory):** workflow finalizado correctamente. El linter sigue reportando 4.977 problemas heredados/de estilo, principalmente longitud de líneas; es un aviso y no bloquea el CI. No se ocultó ni se rebajó el umbral de compilación para conseguir el resultado.
+
+## Deuda técnica priorizada
+
+### P1 — Refactor por límites pequeños y verificables
+
+Los archivos GDScript de mayor tamaño siguen concentrando demasiadas responsabilidades:
+
+- `scripts/world/npc/npc_schedule_system.gd` — 234 KB
+- `scripts/gameplay/dialogue/dialogue_system.gd` — 195 KB
+- `scripts/world/npc/npc_conversation_system.gd` — 172 KB
+- `scripts/world/kingdoms/reino_torres.gd` — 147 KB
+- `scripts/ui/services/building_service_ui.gd` — 129 KB
+- `scripts/ui/admin/admin_inventory.gd` — 123 KB
+- `scripts/world/main.gd` — 115 KB
+- `scripts/core/game_state.gd` — 112 KB
+- `scripts/creatures/creature_ai.gd` — 104 KB
+
+Conviene separar responsabilidades en servicios y componentes existentes, manteniendo contratos de señales, dependencias explícitas y pruebas por dominio. No se hizo una extracción masiva: mover lógica entre estos archivos sin pruebas de integración suficientes podría romper ciclo de vida, guardado o referencias de escenas.
+
+### P1 — Conciliar documentación y snapshot de mundo
+
+`docs/architecture/CURRENT_STATE.md` está fechado el 16 de noviembre de 2026. Documenta un recuento anterior de criaturas; el log de carga del snapshot incluido en el build observado durante esta auditoría informa 9 biomas, 14 ecosistemas, 38 hábitats y 22 criaturas. Esto no demuestra por sí solo que el canon de Supabase esté equivocado: hay que contrastar el snapshot empaquetado con el catálogo canónico antes de actualizar cifras o datos.
+
+### P1 — Preservar la frontera de persistencia
+
+La arquitectura existente mantiene repositorios/adaptadores y snapshots de estado. La ruta de guardado tiene contratos de escritura temporal, validación y recuperación. No se encontró evidencia suficiente para justificar cambiar ese flujo en esta pasada. Prioridad para una próxima intervención: pruebas de interrupción real del proceso, migración de partidas antiguas y roundtrip de escena completa, sin alterar el canon remoto.
+
+### P2 — Reducir la deuda de estilo de forma incremental
+
+El linter registra 4.977 problemas, con predominio de líneas largas. Deben corregirse por archivo cuando se trabaje en cada módulo y luego convertir el chequeo en una puerta gradual; no conviene aplicar un formateo masivo sin revisar diffs y resultados funcionales.
+
+### P2 — Mantener Actions al día
+
+Los workflows muestran avisos de compatibilidad por acciones que todavía declaran Node.js 20 y son ejecutadas con Node.js 24. Se debe revisar la matriz de versiones de `actions/checkout` y `actions/setup-python` antes de actualizar, validando cada cambio en CI.
+
+## Límites respetados
+
+No se modificó Supabase, SQL, catálogos canónicos, datos de personajes, criaturas, recetas ni balance. Tampoco se alteró `main` ni se integraron ramas divergentes. Los cambios se limitaron a la rama `work/design-and-architecture` y a correcciones apoyadas por código y pruebas.
