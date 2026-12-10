@@ -526,6 +526,7 @@ func abrir(datos: Dictionary, fuente: Creature = null, iniciativa_directa: bool 
 						str(accion_oferta.get("mision_clave", "")).strip_edges(),
 						_fuente.get_personaje_game_id().strip_edges()
 					)
+	_anexar_acciones_afiliacion(datos_seleccionados)
 	_dialogo_en_transito = _es_dialogo_en_transito(datos_seleccionados)
 	var acciones_final_variant: Variant = datos_seleccionados.get("acciones", [])
 	var tiene_accion_exclusiva := _dialogo_tiene_accion_final_exclusiva(acciones_final_variant)
@@ -640,6 +641,37 @@ func _debe_usar_menu_social(
 
 ## Estas acciones requieren una resolución propia y no deben mezclarse con
 ## las opciones habituales de conversación.
+func _anexar_acciones_afiliacion(datos_dialogo: Dictionary) -> void:
+	if not is_instance_valid(_fuente) or GameState.player_state == null:
+		return
+	var personaje_id := _fuente.get_personaje_game_id().strip_edges()
+	var institucion_id := str(
+		DIALOGUE_ACTION_HANDLER_SCRIPT.obtener_institucion_responsable(personaje_id)
+	).strip_edges()
+	if institucion_id.is_empty():
+		return
+	var afiliacion: Dictionary = GameState.player_state.obtener_afiliacion(institucion_id)
+	if str(afiliacion.get("estado", "")) != "postulacion":
+		return
+	var acciones_variant: Variant = datos_dialogo.get("acciones", [])
+	if acciones_variant is Array and not (acciones_variant as Array).is_empty():
+		return
+	datos_dialogo["acciones"] = [
+		{
+			"tipo": "resolver_postulacion",
+			"institucion_id": institucion_id,
+			"aceptada": true,
+			"texto": "Aceptar postulación"
+		},
+		{
+			"tipo": "resolver_postulacion",
+			"institucion_id": institucion_id,
+			"aceptada": false,
+			"texto": "Rechazar postulación"
+		}
+	]
+
+
 func _dialogo_tiene_accion_final_exclusiva(acciones_variant: Variant) -> bool:
 	if not acciones_variant is Array:
 		return false
@@ -647,7 +679,7 @@ func _dialogo_tiene_accion_final_exclusiva(acciones_variant: Variant) -> bool:
 		if not accion_variant is Dictionary:
 			continue
 		var tipo := str((accion_variant as Dictionary).get("tipo", "")).strip_edges().to_lower()
-		if tipo in ["aceptar_mision", "rechazar_mision", "seguir_jugador", "evento_social"]:
+		if tipo in ["aceptar_mision", "rechazar_mision", "seguir_jugador", "evento_social", "resolver_postulacion"]:
 			return true
 	return false
 
