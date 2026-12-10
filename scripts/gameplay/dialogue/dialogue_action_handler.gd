@@ -7,7 +7,9 @@ const INSTITUCIONES_RESPONSABLES := {
 	"7eb50782-9b20-486e-b3b7-2e093abcf7b0": "d33dd0ca-350b-411e-90fe-2714287debbb", # Liam → Expediciones
 	"d3e1db53-4ad5-484d-b4c9-cf64a5210393": "c48f7ebb-240f-4132-b727-adbc4b965e4c", # Abel → Herbolario
 	"decb6ebd-e7d3-45f7-b7ae-5a1f4421cacd": "0d3654c2-ba67-49a6-b3d4-828901c9ac27", # Nima → Casa de Estudio
-	"734f80a6-fde9-4641-8b84-e16fdb81f3a7": "f3e72818-08ae-469e-9074-bfe4e70c1b39" # Narel → Archivo Real
+	"734f80a6-fde9-4641-8b84-e16fdb81f3a7": "f3e72818-08ae-469e-9074-bfe4e70c1b39", # Narel → Archivo Real
+	"c84d2653-4244-40f5-a094-d19d14c308a0": "caccd62e-15cc-42c8-95cf-684005355e01", # Bruna → Taller de Oficios
+	"010f41fd-6c8f-4a1c-bf62-83a8c7939c25": "61cb3dad-d7eb-407f-9c74-b2f1d12f5318" # Mara → Casa de Cuidado
 }
 
 
