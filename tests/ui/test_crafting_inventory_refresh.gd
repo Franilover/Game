@@ -102,8 +102,12 @@ func _run() -> void:
 		errores.append("El filtro de espadas afectó al crafteo general.")
 	if not ui._es_receta_exclusiva_estacion(receta_forja):
 		errores.append("El crafteo general mostró una receta exclusiva de la forja.")
-	if ui._panel_detalle.visible:
-		errores.append("El panel de detalle de crafteo ocupó espacio antes de seleccionar una receta.")
+	# La columna de detalle reserva su espacio para evitar saltos de layout,
+	# pero no debe mostrar una receta ni datos de otra selección.
+	if not ui._panel_detalle.visible or not ui._receta_seleccionada.is_empty():
+		errores.append("El detalle debe quedar reservado y sin receta seleccionada.")
+	if not ui._detalle_nombre.text.is_empty() or ui._detalle_icono.texture != null:
+		errores.append("El detalle mostró datos de una receta antes de seleccionarla.")
 	var recetas_forja := [
 		{"nombre": "Forjar punta de hacha", "propiedades": {"estacion": "forja", "edificio_id": "forja"}},
 		{"nombre": "Forjar punta de azada", "propiedades": {"estacion": "forja", "edificio_id": "forja"}},

@@ -1030,11 +1030,10 @@ func _craftear(receta: Dictionary, calidad_forja: String = "", precision_forja: 
 		objeto_resultado["temperatura_final_forja"] = snappedf(temperatura_forja, 0.1)
 	var ingredientes: Array = receta.get("ingredientes", []) as Array
 
-	# La fabricación se confirma en una única transacción del runtime.
-	# Si faltan ingredientes o no cabe el resultado, no se modifica ningún slot.
-	# La forja se ejecuta desde una estación abierta; usar la operación de UI
-	# evita que el input gate del personaje rechace la transacción.
-	if not inventario.has_method("fabricar_desde_ui") or not inventario.fabricar_desde_ui(ingredientes, objeto_resultado):
+	# GarliaInventory expone fabricar(), que delega la operación transaccional
+	# en InventoryController y publica las señales de actualización de la UI.
+	# No invocar aquí el método interno del controlador sobre el nodo de UI.
+	if not inventario.has_method("fabricar") or not inventario.fabricar(ingredientes, objeto_resultado):
 		_estado.text = "No se pudo completar la fabricación: revisa los materiales y el espacio."
 		return
 
