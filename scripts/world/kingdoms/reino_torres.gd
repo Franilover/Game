@@ -1858,9 +1858,14 @@ func _salir_del_interior() -> void:
 
 
 func obtener_estado_guardado() -> Dictionary:
+	var posicion_interior := _jugador.global_position if _interior_activo and is_instance_valid(_jugador) else Vector2.ZERO
 	return {
 		"interior_activo": _interior_activo,
 		"entrada_id": _entrada_interior_id,
+		"posicion_interior": {
+			"x": posicion_interior.x,
+			"y": posicion_interior.y
+		},
 		"posicion_exterior": {
 			"x": _posicion_exterior.x,
 			"y": _posicion_exterior.y
@@ -1889,9 +1894,18 @@ func restaurar_estado_guardado(estado: Dictionary) -> void:
 		push_warning("ReinoTorres: no se pudo restaurar el interior; entrada desconocida: " + entrada_id)
 		return
 
-	# GameState ya colocó al jugador en sus coordenadas guardadas dentro
-	# de la habitación. Conservarlas antes de reconstruir la capa interior.
+	# El estado de la zona guarda por separado las coordenadas interiores.
+	# Al reconstruir Torres, Main puede haber aplicado temporalmente el spawn
+	# exterior; nunca debemos confundirlo con la posición dentro del edificio.
 	var posicion_interior := _jugador.global_position
+	var interior_variant: Variant = estado.get("posicion_interior", {})
+	if interior_variant is Dictionary:
+		var interior := interior_variant as Dictionary
+		if interior.has("x") and interior.has("y"):
+			posicion_interior = Vector2(
+				float(interior.get("x", posicion_interior.x)),
+				float(interior.get("y", posicion_interior.y))
+			)
 	var posicion_exterior_guardada := Vector2.ZERO
 	var tiene_posicion_exterior := false
 	var exterior_variant: Variant = estado.get("posicion_exterior", {})
