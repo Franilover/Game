@@ -101,6 +101,8 @@ func _cargar_catalogos() -> void:
 	if not is_instance_valid(SupabaseClient):
 		_mensaje.text = "No se pudo conectar con el catálogo."
 		return
+	if not SupabaseClient.esta_autenticado():
+		return
 	if not _instituciones_cargadas and _request_instituciones < 0:
 		_request_instituciones = SupabaseClient.get_rest(
 			"instituciones",
@@ -162,12 +164,42 @@ func _al_respuesta_catalogo(
 	actualizar()
 
 
+func configurar_catalogos(
+	instituciones: Array,
+	cargos: Array,
+	rangos: Array
+) -> void:
+	_instituciones = _copiar_registros(instituciones)
+	_cargos = _copiar_registros(cargos)
+	_rangos = _copiar_registros(rangos)
+	_instituciones_cargadas = true
+	_cargos_cargados = true
+	_rangos_cargados = true
+	if _institucion_seleccionada.is_empty() and not _instituciones.is_empty():
+		_institucion_seleccionada = str(_instituciones[0].get("id", ""))
+	actualizar()
+
+
+func _copiar_registros(origen: Array) -> Array[Dictionary]:
+	var resultado: Array[Dictionary] = []
+	for fila in origen:
+		if fila is Dictionary:
+			resultado.append((fila as Dictionary).duplicate(true))
+	return resultado
+
+
 func actualizar() -> void:
 	if not is_instance_valid(_contenedor_lista) or not is_instance_valid(_contenedor_detalle):
 		return
+	if not (_instituciones_cargadas and _cargos_cargados and _rangos_cargados):
+		_cargar_catalogos()
 	_reconstruir_lista()
 	if _instituciones.is_empty():
-		_mostrar_estado("Cargando profesiones…" if not _instituciones_cargadas else "No hay instituciones publicadas.")
+		var esperando := _request_instituciones >= 0 or _request_cargos >= 0 or _request_rangos >= 0
+		var texto_estado := "Cargando profesiones…" if esperando else (
+			"Conéctate para consultar las profesiones." if is_instance_valid(SupabaseClient) and not SupabaseClient.esta_autenticado() else "No hay instituciones publicadas."
+		)
+		_mostrar_estado(texto_estado)
 		return
 	if _institucion_seleccionada.is_empty() or _buscar_institucion(_institucion_seleccionada).is_empty():
 		_institucion_seleccionada = str(_instituciones[0].get("id", ""))
