@@ -2532,7 +2532,7 @@ func _construir_registro_riesgo() -> void:
 	_contenido.add_child(encabezado)
 
 	var descripcion := Label.new()
-	descripcion.text = "Clasificación universal por especie · Los ejemplares excepcionales conservan evaluaciones propias."
+	descripcion.text = "Clasificación universal por especie · C-I Observación · C-II Precaución · C-III Peligrosa · C-IV Crítica · C-V Extrema."
 	descripcion.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	descripcion.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_contenido.add_child(descripcion)
@@ -2719,8 +2719,11 @@ func _mostrar_detalle_criatura_riesgo(criatura_id: String) -> void:
 		_agregar_linea_detalle_riesgo(habitat if not habitat.is_empty() else "Sin hábitat registrado.")
 		var etiquetas: Variant = registro.get("etiquetas", [])
 		if etiquetas is Array and not (etiquetas as Array).is_empty():
+			var etiquetas_texto := PackedStringArray()
+			for etiqueta in etiquetas:
+				etiquetas_texto.append(str(etiqueta))
 			_agregar_subtitulo_detalle_riesgo("Naturalezas documentadas")
-			_agregar_linea_detalle_riesgo(", ".join(etiquetas))
+			_agregar_linea_detalle_riesgo(", ".join(etiquetas_texto))
 		var revision := str(registro.get("ultima_revision_at", ""))
 		if not revision.is_empty():
 			_agregar_linea_detalle_riesgo("Última revisión: " + revision)
