@@ -166,7 +166,10 @@ func resolver_postulacion(
 	if indice < 0 or str(afiliaciones[indice].get("estado", "")) != "postulacion":
 		return false
 	if not aceptada:
+		var era_principal := bool(afiliaciones[indice].get("es_principal", false))
 		afiliaciones.remove_at(indice)
+		if era_principal:
+			_normalizar_afiliacion_principal()
 		return true
 	var afiliacion := afiliaciones[indice].duplicate(true)
 	afiliacion["estado"] = "miembro"
@@ -217,9 +220,28 @@ func abandonar_afiliacion(institucion_id: String) -> bool:
 		return false
 	var era_principal := bool(afiliaciones[indice].get("es_principal", false))
 	afiliaciones.remove_at(indice)
-	if era_principal and not afiliaciones.is_empty():
-		var siguiente := afiliaciones[0].duplicate(true)
-		siguiente["es_principal"] = true
-		afiliaciones[0] = siguiente
+	if era_principal:
+		_normalizar_afiliacion_principal()
 	return true
+
+
+func _normalizar_afiliacion_principal() -> void:
+	if afiliaciones.is_empty():
+		return
+	var indice_elegido := -1
+	for i in range(afiliaciones.size()):
+		if bool(afiliaciones[i].get("es_principal", false)):
+			indice_elegido = i
+			break
+	if indice_elegido < 0:
+		for i in range(afiliaciones.size()):
+			if str(afiliaciones[i].get("estado", "")) == "miembro":
+				indice_elegido = i
+				break
+	if indice_elegido < 0:
+		indice_elegido = 0
+	for i in range(afiliaciones.size()):
+		var registro := afiliaciones[i].duplicate(true)
+		registro["es_principal"] = i == indice_elegido
+		afiliaciones[i] = registro
 
