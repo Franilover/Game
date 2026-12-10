@@ -13,6 +13,10 @@ var tile: Vector2i = Vector2i.ZERO
 var tile_valido: bool = false
 var facing: Vector2 = Vector2.DOWN
 
+## Afiliaciones del jugador. Cada registro conserva institución, función,
+## rango, estado de postulación y progreso sin depender de nodos/UI.
+var afiliaciones: Array[Dictionary] = []
+
 func to_dictionary() -> Dictionary:
 	return {
 		"health": health,
@@ -22,7 +26,8 @@ func to_dictionary() -> Dictionary:
 		"position": {"x": position.x, "y": position.y},
 		"tile_valid": tile_valido,
 		"tile": {"x": tile.x, "y": tile.y},
-		"facing": {"x": facing.x, "y": facing.y}
+		"facing": {"x": facing.x, "y": facing.y},
+		"afiliaciones": afiliaciones.duplicate(true)
 	}
 
 func from_dictionary(data: Dictionary) -> void:
@@ -34,6 +39,25 @@ func from_dictionary(data: Dictionary) -> void:
 		stamina = clampf(stamina_guardada / 100.0 * 3.0, 0.0, 3.0)
 	else:
 		stamina = clampf(stamina_guardada, 0.0, 3.0)
+	var afiliaciones_variant: Variant = data.get("afiliaciones", [])
+	afiliaciones.clear()
+	if afiliaciones_variant is Array:
+		for afiliacion_variant in afiliaciones_variant as Array:
+			if not afiliacion_variant is Dictionary:
+				continue
+			var afiliacion := (afiliacion_variant as Dictionary).duplicate(true)
+			var institucion_id := str(afiliacion.get("institucion_id", "")).strip_edges()
+			if institucion_id.is_empty():
+				continue
+			if _buscar_indice_afiliacion(institucion_id) >= 0:
+				continue
+			var estado := str(afiliacion.get("estado", "postulacion")).strip_edges().to_lower()
+			if estado not in ["postulacion", "miembro", "suspendida"]:
+				continue
+			afiliacion["estado"] = estado
+			afiliacion["progreso"] = maxi(int(afiliacion.get("progreso", 0)), 0)
+			afiliaciones.append(afiliacion)
+
 	position_valida = bool(data.get("position_valid", false))
 	tile_valido = bool(data.get("tile_valid", false))
 
@@ -73,3 +97,90 @@ func normalizar_reservas_vitales(
 		vida_segura = reserva_compartida
 		mana_seguro = reserva_compartida
 	return {"health": vida_segura, "mana": mana_seguro}
+
+func _buscar_indice_afiliacion(institucion_id: String) -> int:
+	var id := institucion_id.strip_edges()
+	if id.is_empty():
+		return -1
+	for i in range(afiliaciones.size()):
+		if str(afiliaciones[i].get("institucion_id", "")) == id:
+			return i
+	return -1
+
+
+func obtener_afiliaciones() -> Array[Dictionary]:
+	return afiliaciones.duplicate(true)
+
+
+func obtener_afiliacion(institucion_id: String) -> Dictionary:
+	var indice := _buscar_indice_afiliacion(institucion_id)
+	if indice < 0:
+		return {}
+	return afiliaciones[indice].duplicate(true)
+
+
+func registrar_postulacion(
+	institucion_id: String,
+	rol_id: String,
+	fecha: String = ""
+) -> bool:
+	var id := institucion_id.strip_edges()
+	var funcion_id := rol_id.strip_edges()
+	if id.is_empty() or funcion_id.is_empty() or _buscar_indice_afiliacion(id) >= 0:
+		return false
+	afiliaciones.append({
+		"institucion_id": id,
+		"rol_id": funcion_id,
+		"rango_id": "",
+		"estado": "postulacion",
+		"progreso": 0,
+		"fecha_postulacion": fecha,
+		"es_principal": afiliaciones.is_empty()
+	})
+	return true
+
+
+func resolver_postulacion(
+	institucion_id: String,
+	aceptada: bool,
+	rango_inicial_id: String = ""
+) -> bool:
+	var indice := _buscar_indice_afiliacion(institucion_id)
+	if indice < 0 or str(afiliaciones[indice].get("estado", "")) != "postulacion":
+		return false
+	if not aceptada:
+		afiliaciones.remove_at(indice)
+		return true
+	var afiliacion := afiliaciones[indice].duplicate(true)
+	afiliacion["estado"] = "miembro"
+	afiliacion["rango_id"] = rango_inicial_id.strip_edges()
+	afiliacion["fecha_ingreso"] = Time.get_datetime_string_from_system(true)
+	afiliaciones[indice] = afiliacion
+	return true
+
+
+func actualizar_progreso_afiliacion(
+	institucion_id: String,
+	cantidad: int
+) -> bool:
+	var indice := _buscar_indice_afiliacion(institucion_id)
+	if indice < 0 or str(afiliaciones[indice].get("estado", "")) != "miembro":
+		return false
+	var afiliacion := afiliaciones[indice].duplicate(true)
+	afiliacion["progreso"] = maxi(int(afiliacion.get("progreso", 0)) + cantidad, 0)
+	afiliaciones[indice] = afiliacion
+	return true
+
+
+func abandonar_afiliacion(institucion_id: String) -> bool:
+	var indice := _buscar_indice_afiliacion(institucion_id)
+	if indice < 0:
+		return false
+	var era_principal := bool(afiliaciones[indice].get("es_principal", false))
+	afiliaciones.remove_at(indice)
+	if era_principal and not afiliaciones.is_empty():
+		var siguiente := afiliaciones[0].duplicate(true)
+		siguiente["es_principal"] = true
+		afiliaciones[0] = siguiente
+	return true
+
