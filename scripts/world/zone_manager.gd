@@ -46,6 +46,11 @@ var _saltus_player_fisica_previa: bool = true
 var _saltus_player_input_previo: bool = true
 var _saltus_player_unhandled_previo: bool = true
 
+# Retorno de entrenamiento aplicado por Main después de resolver cualquier spawn.
+var _retorno_entrenamiento_pendiente := false
+var _retorno_entrenamiento_posicion := Vector2.ZERO
+var _retorno_entrenamiento_velocidad := Vector2.ZERO
+
 # Retorno temporal de prácticas del Cuartel. Conserva la zona y posición
 # exactas sin mover el Player fuera de Main/Entities.
 var _entrenamiento_activo := false
@@ -1309,6 +1314,9 @@ func salir_zona_entrenamiento() -> bool:
 	var tipo := _entrenamiento_tipo
 	var posicion := _entrenamiento_posicion
 	var velocidad := _entrenamiento_velocidad
+	_retorno_entrenamiento_pendiente = true
+	_retorno_entrenamiento_posicion = posicion
+	_retorno_entrenamiento_velocidad = velocidad
 	# Main resuelve el spawn al recibir zona_cambiada. Publicar primero la
 	# posición y el tipo de origen hace que use el punto exacto de entrada,
 	# en lugar del spawn central por defecto de Torres.
@@ -1337,6 +1345,17 @@ func salir_zona_entrenamiento() -> bool:
 	_entrenamiento_zona_path = ""
 	_entrenamiento_tipo = ""
 	return true
+
+
+func consumir_retorno_entrenamiento() -> Dictionary:
+	if not _retorno_entrenamiento_pendiente:
+		return {"valido": false}
+	_retorno_entrenamiento_pendiente = false
+	return {
+		"valido": true,
+		"posicion": _retorno_entrenamiento_posicion,
+		"velocidad": _retorno_entrenamiento_velocidad
+	}
 
 
 func _cambiar_zona(path: String, tipo: String) -> void:
