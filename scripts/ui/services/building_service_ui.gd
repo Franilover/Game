@@ -2725,6 +2725,11 @@ func _actualizar_lista_catalogo_riesgo() -> void:
 		PIXEL_UI_THEME.apply(boton, false)
 
 		var tarjeta := VBoxContainer.new()
+		tarjeta.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		tarjeta.offset_left = 5.0
+		tarjeta.offset_top = 4.0
+		tarjeta.offset_right = -5.0
+		tarjeta.offset_bottom = -4.0
 		tarjeta.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		tarjeta.alignment = BoxContainer.ALIGNMENT_CENTER
 		tarjeta.add_theme_constant_override("separation", 2)
