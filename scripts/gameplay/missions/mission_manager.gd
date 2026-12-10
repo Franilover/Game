@@ -726,24 +726,64 @@ func _entregar_recompensas_transaccional(
 	var recompensas: Array = recompensas_variant as Array if recompensas_variant is Array else []
 	var inventario_anterior := inventario.serializar_estado_partida()
 	var cantidad_entregada := 0
+	var recompensas_profesionales: Array[Dictionary] = []
 	for recompensa_variant in recompensas:
 		if not recompensa_variant is Dictionary:
 			inventario.cargar_estado_partida(inventario_anterior)
 			return false
 		var recompensa := recompensa_variant as Dictionary
 		var tipo := str(recompensa.get("tipo", "")).strip_edges().to_lower()
-		if tipo != "item":
+		if tipo == "item":
+			var objeto := _construir_objeto_recompensa(recompensa)
+			if objeto.is_empty() or not inventario.agregar_objeto_desde_ui(objeto):
+				inventario.cargar_estado_partida(inventario_anterior)
+				return false
+			cantidad_entregada += 1
+		elif tipo == "experiencia_profesional":
+			if not _recompensa_profesional_valida(recompensa):
+				inventario.cargar_estado_partida(inventario_anterior)
+				return false
+			recompensas_profesionales.append(recompensa.duplicate(true))
+		else:
 			inventario.cargar_estado_partida(inventario_anterior)
 			return false
-		var objeto := _construir_objeto_recompensa(recompensa)
-		if objeto.is_empty() or not inventario.agregar_objeto_desde_ui(objeto):
+
+	# Aplicar experiencia después de validar y entregar todos los objetos evita
+	# conceder progreso si el inventario no pudo completar la transacción.
+	for recompensa_profesional in recompensas_profesionales:
+		var datos: Dictionary = recompensa_profesional.get("datos", {})
+		var institucion_id := str(datos.get("institucion_id", "")).strip_edges()
+		var cantidad := maxi(1, int(recompensa_profesional.get("cantidad", 0)))
+		if not GameState.player_state.actualizar_progreso_afiliacion(institucion_id, cantidad):
 			inventario.cargar_estado_partida(inventario_anterior)
 			return false
-		cantidad_entregada += 1
+
 	_recompensas_reclamadas[mision_id] = true
 	if cantidad_entregada > 0:
 		Events.notification_pushed.emit("Recompensas recibidas: " + str(mision.get("nombre", "Misión")))
+	for recompensa_profesional in recompensas_profesionales:
+		var datos: Dictionary = recompensa_profesional.get("datos", {})
+		var nombre_profesion := str(datos.get("nombre_profesion", "profesión"))
+		var cantidad := maxi(1, int(recompensa_profesional.get("cantidad", 0)))
+		Events.notification_pushed.emit("Experiencia de %s: +%d" % [nombre_profesion, cantidad])
+	if not recompensas_profesionales.is_empty():
+		GameState.guardar_progreso_actual("recompensa de profesión")
 	return true
+
+
+func _recompensa_profesional_valida(recompensa: Dictionary) -> bool:
+	if not is_instance_valid(GameState.player_state):
+		return false
+	var datos_variant: Variant = recompensa.get("datos", {})
+	if not datos_variant is Dictionary:
+		return false
+	var datos := datos_variant as Dictionary
+	var institucion_id := str(datos.get("institucion_id", "")).strip_edges()
+	var cantidad := int(recompensa.get("cantidad", 0))
+	if institucion_id.is_empty() or cantidad <= 0:
+		return false
+	var afiliacion: Dictionary = GameState.player_state.obtener_afiliacion(institucion_id)
+	return str(afiliacion.get("estado", "")) == "miembro"
 
 ## Reintenta entregas que quedaron pendientes cuando el inventario vuelve a tener espacio.
 func reintentar_recompensas_pendientes(inventario: GarliaInventory) -> void:
