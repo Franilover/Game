@@ -1,6 +1,15 @@
 extends RefCounted
 class_name DialogueActionHandler
 
+const INSTITUCIONES_RESPONSABLES := {
+	"eab4b01e-a4e6-41eb-961f-7e55f57f040c": "6a77034f-3fbc-40fe-9269-3e3ee01a737c",
+	"dac6a98b-abee-4397-9ce6-9753c60edf3e": "a1e9965a-8b05-4991-8b9a-76f5303d1fbd"
+}
+
+
+static func obtener_institucion_responsable(personaje_game_id: String) -> String:
+	return str(INSTITUCIONES_RESPONSABLES.get(personaje_game_id.strip_edges(), ""))
+
 ## Ejecuta acciones finales sin depender de la interfaz de DialogueSystem.
 ## Devuelve el resultado para que el coordinador presente notificaciones y cierre.
 
@@ -23,6 +32,8 @@ func ejecutar(
 			return _ejecutar_rechazar_mision(accion, fuente, misiones)
 		"seguir_jugador":
 			return _ejecutar_seguimiento(fuente, jugador)
+		"resolver_postulacion":
+			return _ejecutar_resolver_postulacion(accion, fuente)
 	return _resultado(false, true)
 
 
@@ -99,6 +110,32 @@ func _ejecutar_rechazar_mision(accion: Dictionary, fuente: Object, misiones: Obj
 		if mision_variant is Dictionary:
 			nombre_mision = str(mision_variant.get("nombre", clave))
 	return _resultado(true, true, "Has rechazado el encargo: " + nombre_mision)
+
+
+func _ejecutar_resolver_postulacion(accion: Dictionary, fuente: Object) -> Dictionary:
+	if not _objeto_valido(fuente) or not fuente.has_method("get_personaje_game_id"):
+		return _resultado(false, true)
+	var personaje_id := str(fuente.call("get_personaje_game_id")).strip_edges()
+	var institucion_responsable := obtener_institucion_responsable(personaje_id)
+	var institucion_solicitada := str(accion.get("institucion_id", "")).strip_edges()
+	if institucion_responsable.is_empty() or institucion_solicitada != institucion_responsable:
+		return _resultado(false, true)
+	if GameState.player_state == null:
+		return _resultado(false, true)
+	var afiliacion: Dictionary = GameState.player_state.obtener_afiliacion(institucion_responsable)
+	if str(afiliacion.get("estado", "")) != "postulacion":
+		return _resultado(false, true)
+	var aceptada := bool(accion.get("aceptada", false))
+	if not GameState.player_state.resolver_postulacion(institucion_responsable, aceptada):
+		return _resultado(false, true)
+	GameState.guardar_progreso_actual("resolución de postulación institucional")
+	var institucion_nombre := str(afiliacion.get("institucion_nombre", "la institución"))
+	var mensaje := (
+		"Tu postulación a %s fue aceptada." % institucion_nombre
+		if aceptada
+		else "Tu postulación a %s fue rechazada." % institucion_nombre
+	)
+	return _resultado(true, true, mensaje)
 
 
 func _ejecutar_seguimiento(fuente: Object, jugador: Object) -> Dictionary:
