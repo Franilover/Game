@@ -86,6 +86,12 @@ var _lista_riesgo: GridContainer
 var _detalle_riesgo: VBoxContainer
 var _filtro_riesgo := ""
 var _criatura_riesgo_seleccionada := ""
+var _catalogo_instituciones: Array[Dictionary] = []
+var _catalogo_cargos: Array[Dictionary] = []
+var _request_id_afiliaciones_instituciones := -1
+var _request_id_afiliaciones_cargos := -1
+var _afiliaciones_instituciones_cargadas := false
+var _afiliaciones_cargos_cargados := false
 signal solicitar_destino_viaje(destino_id: String)
 signal solicitar_expedicion_saltus
 signal solicitar_exploracion_3d
@@ -311,7 +317,133 @@ func _abrir_afiliaciones() -> void:
 		return
 	_tipo_anterior_afiliaciones = _tipo
 	_tipo = "afiliaciones"
+	_cargar_catalogo_afiliaciones()
 	_actualizar()
+
+
+func _cargar_catalogo_afiliaciones() -> void:
+	if not SupabaseClient.request_completed.is_connected(_al_respuesta_catalogo_afiliaciones):
+		SupabaseClient.request_completed.connect(_al_respuesta_catalogo_afiliaciones)
+	if not _afiliaciones_instituciones_cargadas and _request_id_afiliaciones_instituciones < 0:
+		_request_id_afiliaciones_instituciones = SupabaseClient.get_rest(
+			"instituciones",
+			"select=id,nombre,tipo,descripcion,funcion&reino=eq.Torres&order=nombre.asc"
+		)
+	if not _afiliaciones_cargos_cargados and _request_id_afiliaciones_cargos < 0:
+		_request_id_afiliaciones_cargos = SupabaseClient.get_rest(
+			"institucion_cargos",
+			"select=id,institucion_id,nombre,descripcion,orden&activo=eq.true&order=orden.asc"
+		)
+
+
+func _al_respuesta_catalogo_afiliaciones(
+	request_id: int,
+	resultado: int,
+	codigo_http: int,
+	_cabeceras: PackedStringArray,
+	cuerpo: PackedByteArray
+) -> void:
+	var es_instituciones := request_id == _request_id_afiliaciones_instituciones
+	var es_cargos := request_id == _request_id_afiliaciones_cargos
+	if not es_instituciones and not es_cargos:
+		return
+	if es_instituciones:
+		_request_id_afiliaciones_instituciones = -1
+	else:
+		_request_id_afiliaciones_cargos = -1
+	if resultado != HTTPRequest.RESULT_SUCCESS or codigo_http < 200 or codigo_http >= 300:
+		push_warning("BuildingServiceUI: no se pudo cargar el catálogo de afiliaciones (HTTP %d)." % codigo_http)
+		return
+	var datos: Variant = JSON.parse_string(cuerpo.get_string_from_utf8())
+	if not datos is Array:
+		push_warning("BuildingServiceUI: respuesta inválida del catálogo de afiliaciones.")
+		return
+	var registros: Array[Dictionary] = []
+	for fila_variant in datos as Array:
+		if fila_variant is Dictionary:
+			registros.append((fila_variant as Dictionary).duplicate(true))
+	if es_instituciones:
+		_catalogo_instituciones = registros
+		_afiliaciones_instituciones_cargadas = true
+	else:
+		_catalogo_cargos = registros
+		_afiliaciones_cargos_cargados = true
+	if _tipo == "afiliaciones":
+		_actualizar()
+
+
+func _institucion_del_edificio_actual() -> Dictionary:
+	var nombre_buscado := ""
+	match _tipo_anterior_afiliaciones:
+		"consejo": nombre_buscado = "Consejo de Torres"
+		"cuartel": nombre_buscado = "Guardia de Torres"
+		"centro_expediciones": nombre_buscado = "Centro de Expediciones"
+		"casa_comercio": nombre_buscado = "Casa de Comercio"
+		"herbolario", "vivero": nombre_buscado = "Herbolario de Torres"
+		_: return {}
+	for institucion in _catalogo_instituciones:
+		if str(institucion.get("nombre", "")) == nombre_buscado:
+			return institucion.duplicate(true)
+	return {}
+
+
+func _postular_a_cargo(institucion: Dictionary, cargo: Dictionary) -> void:
+	var institucion_id := str(institucion.get("id", ""))
+	var cargo_id := str(cargo.get("id", ""))
+	if not GameState.player_state.registrar_postulacion(
+		institucion_id,
+		cargo_id,
+		Time.get_datetime_string_from_system(true),
+		str(institucion.get("nombre", "")),
+		str(cargo.get("nombre", ""))
+	):
+		return
+	GameState.guardar_progreso_actual("postulación a institución")
+	_actualizar()
+
+
+func _construir_opciones_postulacion() -> void:
+	var institucion := _institucion_del_edificio_actual()
+	if institucion.is_empty():
+		return
+	var institucion_id := str(institucion.get("id", ""))
+	if GameState.player_state.obtener_afiliacion(institucion_id).size() > 0:
+		return
+	var titulo := Label.new()
+	titulo.text = str(institucion.get("nombre", "Institución"))
+	titulo.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	titulo.add_theme_font_size_override("font_size", 16)
+	_contenido.add_child(titulo)
+	if not _afiliaciones_instituciones_cargadas or not _afiliaciones_cargos_cargados:
+		var cargando := Label.new()
+		cargando.text = "Cargando cargos…"
+		cargando.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		_contenido.add_child(cargando)
+		return
+	var cargos_disponibles: Array[Dictionary] = []
+	for cargo in _catalogo_cargos:
+		if str(cargo.get("institucion_id", "")) == institucion_id:
+			cargos_disponibles.append(cargo)
+	if cargos_disponibles.is_empty():
+		var vacio := Label.new()
+		vacio.text = "No hay cargos disponibles."
+		vacio.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		_contenido.add_child(vacio)
+		return
+	var rejilla := GridContainer.new()
+	rejilla.columns = 2
+	rejilla.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	rejilla.add_theme_constant_override("h_separation", 8)
+	rejilla.add_theme_constant_override("v_separation", 8)
+	_contenido.add_child(rejilla)
+	for cargo in cargos_disponibles:
+		var boton := Button.new()
+		boton.text = str(cargo.get("nombre", "Postular"))
+		boton.custom_minimum_size = Vector2(0, 56)
+		boton.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		boton.pressed.connect(_postular_a_cargo.bind(institucion, cargo))
+		rejilla.add_child(boton)
+		PIXEL_UI_THEME.apply(boton, false)
 
 
 func _construir_afiliaciones() -> void:
@@ -381,6 +513,8 @@ func _construir_afiliaciones() -> void:
 			abandonar.pressed.connect(_abandonar_afiliacion.bind(str(afiliacion.get("institucion_id", ""))))
 			columna.add_child(abandonar)
 			PIXEL_UI_THEME.apply(abandonar, false)
+
+	_construir_opciones_postulacion()
 
 	var volver := Button.new()
 	volver.text = "Volver"
@@ -3065,5 +3199,7 @@ func _mostrar_mensaje_detalle_riesgo(texto: String) -> void:
 
 
 func _exit_tree() -> void:
+	if SupabaseClient.request_completed.is_connected(_al_respuesta_catalogo_afiliaciones):
+		SupabaseClient.request_completed.disconnect(_al_respuesta_catalogo_afiliaciones)
 	if SupabaseClient.request_completed.is_connected(_al_respuesta_catalogo_riesgo):
 		SupabaseClient.request_completed.disconnect(_al_respuesta_catalogo_riesgo)
