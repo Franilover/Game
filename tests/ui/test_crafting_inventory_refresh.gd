@@ -151,7 +151,7 @@ func _run() -> void:
 		errores.append("El panel de detalle no apareció al seleccionar una receta.")
 	if ui._lista_scroll.size.x <= 0.0:
 		errores.append("La lista de recetas no recibió un ancho válido tras mostrar el detalle.")
-	if not ui._detalle_ingredientes.text.contains("0/2"):
+	if not _texto_contenido_etiquetas(ui._detalle_ingredientes).contains("0/2"):
 		errores.append("La receta no mostró el stock inicial del inventario.")
 
 	inventario.items = [{
@@ -162,12 +162,12 @@ func _run() -> void:
 		"max_stack": 10
 	}]
 	inventario.inventory_changed.emit()
-	if not ui._detalle_ingredientes.text.contains("2/2"):
+	if not _texto_contenido_etiquetas(ui._detalle_ingredientes).contains("2/2"):
 		errores.append("La receta no actualizó los materiales al cambiar el inventario.")
 
 	inventario.items.clear()
 	inventario.inventory_changed.emit()
-	if not ui._detalle_ingredientes.text.contains("0/2"):
+	if not _texto_contenido_etiquetas(ui._detalle_ingredientes).contains("0/2"):
 		errores.append("La receta conservó stock obsoleto después de consumir materiales.")
 
 	# La receta de prueba sólo aparece tras aprender la habilidad que la habilita.
@@ -303,3 +303,11 @@ func _run() -> void:
 		return
 	print("CraftingInventoryRefresh: PASS")
 	get_tree().quit(0)
+
+func _texto_contenido_etiquetas(nodo: Node) -> String:
+	var texto := ""
+	if nodo is Label:
+		texto = (nodo as Label).text
+	for hijo in nodo.get_children():
+		texto += " " + _texto_contenido_etiquetas(hijo)
+	return texto
