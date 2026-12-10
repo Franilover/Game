@@ -640,7 +640,7 @@ func finalizar() -> void:
 	var jugador_restaurado := get_tree().get_first_node_in_group("player") as Node2D
 	if is_instance_valid(jugador_restaurado):
 		_jugador = jugador_restaurado
-		_jugador.global_position = _posicion_inicio_jugador
+		# ZoneManager es la única autoridad de la posición de retorno.
 		if _jugador is CharacterBody2D:
 			(_jugador as CharacterBody2D).velocity = _velocidad_jugador_original_vector
 		_jugador.process_mode = _jugador_process_mode_original
