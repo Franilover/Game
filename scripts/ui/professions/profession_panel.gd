@@ -218,7 +218,9 @@ func _construir_detalle() -> void:
 	if institucion.is_empty():
 		_mostrar_estado("Selecciona una profesión.")
 		return
-	var afiliaciones: Array[Dictionary] = GameState.player_state.obtener_afiliaciones()
+	var afiliaciones: Array[Dictionary] = []
+	if is_instance_valid(GameState.player_state):
+		afiliaciones = GameState.player_state.obtener_afiliaciones()
 	var afiliacion := _buscar_afiliacion(_institucion_seleccionada, afiliaciones)
 	var nombre := str(institucion.get("nombre", "Institución"))
 	var icono: Texture2D = ICONOS_INSTITUCIONES.get(nombre)
