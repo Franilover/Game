@@ -68,6 +68,8 @@ func _probar_rollback_sin_reintento_recursivo(errores: Array[String]) -> void:
 		_recompensa("manzana_test", "Manzana"),
 		_recompensa("pala_test", "Pala de Madera")
 	])
+	_probar_recompensa_experiencia_profesional(errores)
+
 	await get_tree().process_frame
 
 	var reintentos_externos := 0
@@ -169,3 +171,35 @@ func _probar_resolucion_item_canonico(errores: Array[String]) -> void:
 	gestor.free()
 	world_items.free()
 	world_data.free()
+
+
+func _probar_recompensa_experiencia_profesional(errores: Array[String]) -> void:
+	var estado_anterior := GameState.player_state
+	var jugador_state := PlayerState.new()
+	GameState.player_state = jugador_state
+	var institucion_id := "institucion_profesion_test"
+	if not jugador_state.registrar_postulacion(institucion_id, "cargo_test"):
+		errores.append("No se pudo preparar la afiliación de prueba.")
+	if not jugador_state.resolver_postulacion(institucion_id, true):
+		errores.append("No se pudo aceptar la afiliación de prueba.")
+	var gestor := _crear_gestor([{
+		"tipo": "experiencia_profesional",
+		"cantidad": 25,
+		"datos": {
+			"institucion_id": institucion_id,
+			"nombre_profesion": "Artesano"
+		}
+	}])
+	var inventario := _crear_inventario(1)
+	await get_tree().process_frame
+	if not gestor.entregar_recompensas("mision_recompensa_test", inventario):
+		errores.append("No se entregó la experiencia profesional a un miembro.")
+	var afiliacion: Dictionary = jugador_state.obtener_afiliacion(institucion_id)
+	if int(afiliacion.get("progreso", 0)) != 25:
+		errores.append("La experiencia profesional no se sumó al progreso de la afiliación.")
+	if not bool(gestor._recompensas_reclamadas.get("mision_recompensa_test", false)):
+		errores.append("La recompensa profesional no quedó reclamada.")
+	inventario.queue_free()
+	gestor.queue_free()
+	GameState.player_state = estado_anterior
+	await get_tree().process_frame
