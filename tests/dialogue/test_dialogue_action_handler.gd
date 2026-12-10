@@ -53,6 +53,15 @@ class FakeMissions:
 func _ready() -> void:
 	var errores: Array[String] = []
 	var handler := HandlerScript.new()
+	var responsable_guardia := HandlerScript.obtener_institucion_responsable("eab4b01e-a4e6-41eb-961f-7e55f57f040c")
+	var responsable_comercio := HandlerScript.obtener_institucion_responsable("dac6a98b-abee-4397-9ce6-9753c60edf3e")
+	var responsable_desconocido := HandlerScript.obtener_institucion_responsable("npc_sin_responsabilidad")
+	if responsable_guardia != "6a77034f-3fbc-40fe-9269-3e3ee01a737c":
+		errores.append("Darven debe revisar las postulaciones de la Guardia.")
+	if responsable_comercio != "a1e9965a-8b05-4991-8b9a-76f5303d1fbd":
+		errores.append("Saira debe revisar las postulaciones de Comercio.")
+	if not responsable_desconocido.is_empty():
+		errores.append("Un personaje sin institución responsable no debe poder resolver postulaciones.")
 	var fuente := FakeSource.new()
 	var relaciones := FakeRelationships.new()
 	var misiones := FakeMissions.new()
