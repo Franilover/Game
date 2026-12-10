@@ -66,7 +66,9 @@ signal solicitar_exploracion_3d
 
 
 func configurar(tipo: String, inventario: InventoryController, world_items: GarliaWorldItems, jugador: Node = null) -> void:
-	_tipo = tipo
+	# El identificador de entrada y el identificador de interfaz no siempre
+	# coinciden. Mantener una única clave canónica para el servicio del Consejo.
+	_tipo = "consejo" if tipo.strip_edges().to_lower() == "sala_consejo" else tipo.strip_edges().to_lower()
 	_inventario = inventario
 	_world_items = world_items
 	_jugador = jugador
