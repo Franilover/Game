@@ -260,6 +260,14 @@ func aceptar_mision(identificador: String, personaje_origen_id: String = "") -> 
 	if mision_id.is_empty():
 		return false
 
+	var institucion_profesional_id := _obtener_institucion_mision(mision)
+	if not institucion_profesional_id.is_empty():
+		if not is_instance_valid(GameState.player_state):
+			return false
+		var afiliacion: Dictionary = GameState.player_state.obtener_afiliacion(institucion_profesional_id)
+		if str(afiliacion.get("estado", "")) != "miembro":
+			return false
+
 	var estado := str(_estado.get(mision_id, "disponible"))
 
 	if estado == "activa":
@@ -288,6 +296,23 @@ func aceptar_mision(identificador: String, personaje_origen_id: String = "") -> 
 	)
 
 	return true
+
+
+func _obtener_institucion_mision(mision: Dictionary) -> String:
+	var recompensas_variant: Variant = mision.get("recompensas", [])
+	if not recompensas_variant is Array:
+		return ""
+	for recompensa_variant in recompensas_variant as Array:
+		if not recompensa_variant is Dictionary:
+			continue
+		var recompensa := recompensa_variant as Dictionary
+		if str(recompensa.get("tipo", "")).strip_edges().to_lower() != "experiencia_profesional":
+			continue
+		var datos_variant: Variant = recompensa.get("datos", {})
+		if not datos_variant is Dictionary:
+			continue
+		return str((datos_variant as Dictionary).get("institucion_id", "")).strip_edges()
+	return ""
 
 
 func registrar_dialogo(
