@@ -60,6 +60,8 @@ var _panel: PanelContainer
 var _fondo: ColorRect
 var _contenido: VBoxContainer
 var _barra_superior: HBoxContainer
+var _boton_afiliaciones: Button
+var _tipo_anterior_afiliaciones := ""
 var _saldo_superior: Label
 var _titulo_horno_superior: Label
 var _tab_reparacion_forja: Button
@@ -192,6 +194,13 @@ func _crear_interfaz() -> void:
 	saldo_margen.add_child(_saldo_superior)
 	_barra_superior.add_child(saldo_panel)
 
+	_boton_afiliaciones = Button.new()
+	_boton_afiliaciones.text = "Afiliaciones"
+	_boton_afiliaciones.custom_minimum_size = Vector2(0, 32)
+	_boton_afiliaciones.pressed.connect(_abrir_afiliaciones)
+	_barra_superior.add_child(_boton_afiliaciones)
+	PIXEL_UI_THEME.apply(_boton_afiliaciones, false)
+
 	var cerrar_superior := Button.new()
 	cerrar_superior.text = "×"
 	cerrar_superior.custom_minimum_size = Vector2(32, 32)
@@ -231,6 +240,7 @@ func _actualizar() -> void:
 		match _tipo:
 			"cuartel": titulo.text = "CUARTEL DE LA GUARDIA"
 			"consejo": titulo.text = "SALA DEL CONSEJO"
+			"afiliaciones": titulo.text = "AFILIACIONES"
 			"cuartel_licencia": titulo.text = "LICENCIAS"
 			"cuartel_armas": titulo.text = "ARSENAL"
 			"cuartel_entrenamiento": titulo.text = "ENTRENAMIENTO"
@@ -259,7 +269,8 @@ func _actualizar() -> void:
 		_titulo_horno_superior.visible = true
 	elif is_instance_valid(_titulo_horno_superior):
 		_titulo_horno_superior.visible = false
-	_saldo_superior.visible = _tipo not in ["vivero", "consejo"]
+	_saldo_superior.visible = _tipo not in ["vivero", "consejo", "afiliaciones"]
+	_boton_afiliaciones.visible = _tipo in ["cuartel", "consejo", "centro_expediciones", "casa_comercio", "herbolario", "vivero", "casa_estudio"]
 	_tab_reparacion_forja.visible = _tipo == "forja"
 	_tab_fabricacion_forja.visible = _tipo == "forja"
 	_saldo_superior.text = "%d" % GameState.obtener_dinero()
@@ -267,6 +278,7 @@ func _actualizar() -> void:
 	match _tipo:
 		"cuartel": _construir_menu_cuartel()
 		"consejo": _construir_registro_riesgo()
+		"afiliaciones": _construir_afiliaciones()
 		"forja": _construir_forja()
 		"horno": _construir_horno()
 		"panaderia": _construir_panaderia()
@@ -292,6 +304,94 @@ func _actualizar() -> void:
 		etiqueta.add_theme_color_override("font_outline_color", Color("#302014"))
 		etiqueta.add_theme_constant_override("outline_size", 2)
 	call_deferred("_ajustar_menu_al_viewport")
+
+
+func _abrir_afiliaciones() -> void:
+	if _tipo == "afiliaciones":
+		return
+	_tipo_anterior_afiliaciones = _tipo
+	_tipo = "afiliaciones"
+	_actualizar()
+
+
+func _construir_afiliaciones() -> void:
+	var afiliaciones: Array[Dictionary] = GameState.player_state.obtener_afiliaciones()
+	if afiliaciones.is_empty():
+		var vacio := Label.new()
+		vacio.text = "Aún no tienes afiliaciones."
+		vacio.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		vacio.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		vacio.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		vacio.size_flags_vertical = Control.SIZE_EXPAND_FILL
+		_contenido.add_child(vacio)
+	else:
+		var rejilla := GridContainer.new()
+		rejilla.columns = 2
+		rejilla.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		rejilla.add_theme_constant_override("h_separation", 8)
+		rejilla.add_theme_constant_override("v_separation", 8)
+		_contenido.add_child(rejilla)
+		for afiliacion in afiliaciones:
+			var tarjeta := PanelContainer.new()
+			tarjeta.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			tarjeta.set_meta("ui_background_role", "floating")
+			PIXEL_UI_THEME.apply(tarjeta, false)
+			var superficie := PIXEL_UI_THEME.floating_surface_style()
+			if superficie != null:
+				tarjeta.add_theme_stylebox_override("panel", superficie)
+			rejilla.add_child(tarjeta)
+			var columna := VBoxContainer.new()
+			columna.add_theme_constant_override("separation", 5)
+			tarjeta.add_child(columna)
+			var nombre := Label.new()
+			nombre.text = str(afiliacion.get("institucion_nombre", afiliacion.get("institucion_id", "Institución")))
+			nombre.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+			nombre.add_theme_font_size_override("font_size", 14)
+			columna.add_child(nombre)
+			var funcion := str(afiliacion.get("rol_nombre", afiliacion.get("rol_id", "Sin función asignada")))
+			var rango := str(afiliacion.get("rango_nombre", afiliacion.get("rango_id", "")))
+			var estado := str(afiliacion.get("estado", "postulacion"))
+			var detalle := Label.new()
+			detalle.text = funcion
+			if not rango.is_empty():
+				detalle.text += " · " + rango
+			detalle.text += "\\n" + ("Miembro" if estado == "miembro" else "Postulación en revisión" if estado == "postulacion" else "Suspendida")
+			detalle.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+			detalle.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			columna.add_child(detalle)
+			var progreso := ProgressBar.new()
+			progreso.min_value = 0
+			progreso.max_value = 100
+			progreso.value = clampi(int(afiliacion.get("progreso", 0)), 0, 100)
+			progreso.show_percentage = false
+			progreso.custom_minimum_size = Vector2(0, 9)
+			columna.add_child(progreso)
+			PIXEL_UI_THEME.apply(progreso, false)
+			var abandonar := Button.new()
+			abandonar.text = "Retirar afiliación"
+			abandonar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			abandonar.pressed.connect(_abandonar_afiliacion.bind(str(afiliacion.get("institucion_id", ""))))
+			columna.add_child(abandonar)
+			PIXEL_UI_THEME.apply(abandonar, false)
+
+	var volver := Button.new()
+	volver.text = "Volver"
+	volver.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	volver.pressed.connect(_volver_de_afiliaciones)
+	_contenido.add_child(volver)
+	PIXEL_UI_THEME.apply(volver, false)
+
+
+func _abandonar_afiliacion(institucion_id: String) -> void:
+	if GameState.player_state.abandonar_afiliacion(institucion_id):
+		GameState.guardar_progreso_actual("actualización de afiliación")
+		_actualizar()
+
+
+func _volver_de_afiliaciones() -> void:
+	_tipo = _tipo_anterior_afiliaciones if not _tipo_anterior_afiliaciones.is_empty() else "cuartel"
+	_tipo_anterior_afiliaciones = ""
+	_actualizar()
 
 
 func _ajustar_menu_al_viewport() -> void:
