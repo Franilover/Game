@@ -2526,16 +2526,22 @@ func _unhandled_input(event: InputEvent) -> void:
 
 func _construir_registro_riesgo() -> void:
 	var encabezado := Label.new()
-	encabezado.text = "ÍNDICE DE PELIGROSIDAD DE CRIATURAS"
+	encabezado.text = "REGISTRO DE RIESGO DE ESPECIES"
 	encabezado.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	encabezado.add_theme_font_size_override("font_size", 17)
 	_contenido.add_child(encabezado)
 
 	var descripcion := Label.new()
-	descripcion.text = "Clasificación universal por especie · Los grados y sus criterios se consultan desde el registro oficial."
+	descripcion.text = "Consejo de Torres · Clasificación universal IPC por especie. Los grados y sus criterios proceden del registro oficial."
 	descripcion.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	descripcion.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_contenido.add_child(descripcion)
+
+	var resumen_catalogo := Label.new()
+	resumen_catalogo.name = "ResumenCatalogoRiesgo"
+	resumen_catalogo.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	resumen_catalogo.text = "Consultando especies registradas..."
+	_contenido.add_child(resumen_catalogo)
 
 	var columnas := HBoxContainer.new()
 	columnas.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -2549,11 +2555,23 @@ func _construir_registro_riesgo() -> void:
 	columna_lista.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	columnas.add_child(columna_lista)
 
+	var fila_busqueda := HBoxContainer.new()
+	fila_busqueda.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	columna_lista.add_child(fila_busqueda)
+
 	var filtro := LineEdit.new()
 	filtro.placeholder_text = "Buscar criatura..."
 	filtro.clear_button_enabled = true
+	filtro.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	filtro.text_changed.connect(_filtrar_catalogo_riesgo)
-	columna_lista.add_child(filtro)
+	fila_busqueda.add_child(filtro)
+
+	var actualizar := Button.new()
+	actualizar.text = "Actualizar"
+	actualizar.custom_minimum_size = Vector2(88.0, 0.0)
+	actualizar.pressed.connect(_solicitar_catalogo_riesgo)
+	fila_busqueda.add_child(actualizar)
+	PIXEL_UI_THEME.apply(actualizar, false)
 
 	var scroll_lista := ScrollContainer.new()
 	scroll_lista.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -2578,17 +2596,23 @@ func _construir_registro_riesgo() -> void:
 	_detalle_riesgo.add_theme_constant_override("separation", 7)
 	scroll_detalle.add_child(_detalle_riesgo)
 
-	_mostrar_mensaje_detalle_riesgo("Consultando el registro del Archivo Real...")
 	_estado.text = "Registro oficial de especies de Torres"
+	_solicitar_catalogo_riesgo()
+
+
+func _solicitar_catalogo_riesgo() -> void:
+	if _request_id_riesgo_catalogo >= 0:
+		return
 	if not SupabaseClient.request_completed.is_connected(_al_respuesta_catalogo_riesgo):
 		SupabaseClient.request_completed.connect(_al_respuesta_catalogo_riesgo)
-	if _request_id_riesgo_catalogo < 0:
-		_request_id_riesgo_catalogo = SupabaseClient.get_rest(
-			"v_ipc_catalogo_publico",
-			"select=criatura_id,nombre,descripcion,habitat,nivel,estado_clasificacion,confianza,etiquetas,resumen_publico,ultima_revision_at,nivel_denominacion,nivel_criterio,nivel_respuesta&order=nombre.asc"
-		)
-		if _request_id_riesgo_catalogo < 0:
-			_mostrar_mensaje_detalle_riesgo("No se pudo iniciar la consulta del registro de criaturas.")
+	if _registros_riesgo.is_empty():
+		_mostrar_mensaje_detalle_riesgo("Consultando el registro del Consejo...")
+	_request_id_riesgo_catalogo = SupabaseClient.get_rest(
+		"v_ipc_catalogo_publico",
+		"select=criatura_id,nombre,descripcion,habitat,nivel,estado_clasificacion,confianza,etiquetas,resumen_publico,ultima_revision_at,nivel_denominacion,nivel_criterio,nivel_respuesta&order=nombre.asc"
+	)
+	if _request_id_riesgo_catalogo < 0 and _registros_riesgo.is_empty():
+		_mostrar_mensaje_detalle_riesgo("No se pudo iniciar la consulta del registro de criaturas.")
 
 
 func _al_respuesta_catalogo_riesgo(
@@ -2631,7 +2655,18 @@ func _actualizar_lista_catalogo_riesgo() -> void:
 	var grupo := ButtonGroup.new()
 	var primera_id := ""
 	var coincidencias := 0
+	var clasificadas := 0
+	var no_determinadas := 0
+	var en_revision := 0
 	for registro in _registros_riesgo:
+		var estado_registro := str(registro.get("estado_clasificacion", "no_determinado"))
+		match estado_registro:
+			"clasificado":
+				clasificadas += 1
+			"en_revision":
+				en_revision += 1
+			_:
+				no_determinadas += 1
 		var nombre := str(registro.get("nombre", "Criatura"))
 		if not _filtro_riesgo.is_empty() and not nombre.to_lower().contains(_filtro_riesgo):
 			continue
@@ -2658,6 +2693,11 @@ func _actualizar_lista_catalogo_riesgo() -> void:
 		boton.pressed.connect(_seleccionar_criatura_riesgo.bind(id))
 		_lista_riesgo.add_child(boton)
 		PIXEL_UI_THEME.apply(boton, false)
+	var resumen_catalogo := _contenido.get_node_or_null("ResumenCatalogoRiesgo") as Label
+	if is_instance_valid(resumen_catalogo):
+		resumen_catalogo.text = "%d especies · %d clasificadas · %d no determinadas · %d en revisión" % [
+			_registros_riesgo.size(), clasificadas, no_determinadas, en_revision
+		]
 	if coincidencias == 0:
 		var vacio := Label.new()
 		vacio.text = "No hay coincidencias."
