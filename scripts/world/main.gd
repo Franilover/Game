@@ -1072,6 +1072,16 @@ func _inicializar_runtime_de_zona() -> void:
 				var posicion_pasaje: Variant = retorno_pasaje.get("posicion", Vector2.ZERO)
 				if posicion_pasaje is Vector2:
 					_player.global_position = posicion_pasaje
+		# El retorno de entrenamiento prevalece sobre el spawn general de Torres.
+		if _zone_manager.has_method("consumir_retorno_entrenamiento"):
+			var retorno_entrenamiento: Dictionary = _zone_manager.call("consumir_retorno_entrenamiento")
+			if bool(retorno_entrenamiento.get("valido", false)):
+				var posicion_entrenamiento: Variant = retorno_entrenamiento.get("posicion", Vector2.ZERO)
+				if posicion_entrenamiento is Vector2:
+					_player.global_position = posicion_entrenamiento
+				var velocidad_entrenamiento: Variant = retorno_entrenamiento.get("velocidad", Vector2.ZERO)
+				if velocidad_entrenamiento is Vector2:
+					_player.velocity = velocidad_entrenamiento
 		_player.velocity = Vector2.ZERO
 		print("Main: reino activo → ", tipo_zona_actual)
 	else:
