@@ -412,6 +412,10 @@ func _esta_configurado() -> bool:
 	return _auth != null and not _auth.SUPABASE_URL.is_empty() and not _auth.SUPABASE_PUBLISHABLE_KEY.is_empty()
 
 
+func esta_autenticado() -> bool:
+	return _auth != null and _auth.esta_autenticado()
+
+
 func cargar_relaciones_ecologicas() -> void:
 	if _auth == null or not _auth.esta_autenticado():
 		return
