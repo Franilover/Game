@@ -9,7 +9,9 @@ const ICONOS_INSTITUCIONES := {
 	"Casa de Comercio": preload("res://assets/art/kingdom/Torres/Edificios/Casa_de_Comercio.png"),
 	"Herbolario de Torres": preload("res://assets/art/kingdom/Torres/Edificios/Herbolario.png"),
 	"Casa de Estudio": preload("res://assets/art/kingdom/Torres/Edificios/Casa_de_Estudio_Oris.png"),
-	"Archivo Real": preload("res://assets/art/kingdom/Torres/Edificios/Archivo_Real.png")
+	"Archivo Real": preload("res://assets/art/kingdom/Torres/Edificios/Archivo_Real.png"),
+	"Taller de Oficios": preload("res://assets/art/kingdom/Torres/Edificios/Forja.png"),
+	"Casa de Cuidado": preload("res://assets/art/kingdom/Torres/Edificios/Corrales.png")
 }
 
 var _instituciones: Array[Dictionary] = []
