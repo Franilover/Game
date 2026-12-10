@@ -4,7 +4,7 @@
 [ext_resource type="Script" path="res://scripts/ui/inventory/world_map.gd" id="4_world_map"]
 [ext_resource type="Script" path="res://scripts/ui/inventory/relationships.gd" id="5_relationships"]
 [ext_resource type="Script" path="res://scripts/ui/admin/admin_inventory.gd" id="6_admin_inventory"]
-[ext_resource type="Script" path="res://scripts/ui/progression/domain_skill_tree_panel.gd" id="8_skill_tree"]
+[ext_resource type="Script" path="res://scripts/ui/professions/profession_panel.gd" id="8_professions"]
 [ext_resource type="PackedScene" path="res://scenes/ui/crafting/crafting_panel.tscn" id="7_crafting"]
 
 [sub_resource type="ButtonGroup" id="ButtonGroup_tabs"]
@@ -107,7 +107,7 @@ toggle_mode = true
 button_group = SubResource("ButtonGroup_tabs")
 text = "Crafteo"
 
-[node name="Habilidades" type="Button" parent="Window/Margin/Column/TabButtons"]
+[node name="Profesiones" type="Button" parent="Window/Margin/Column/TabButtons"]
 custom_minimum_size = Vector2(0, 26)
 layout_mode = 2
 size_flags_horizontal = 3
@@ -118,7 +118,7 @@ theme_override_font_sizes/font_size = 11
 theme_override_styles/focus = SubResource("StyleBox_tab_focus")
 toggle_mode = true
 button_group = SubResource("ButtonGroup_tabs")
-text = "Habilidades"
+text = "Profesiones"
 
 [node name="Mapa" type="Button" parent="Window/Margin/Column/TabButtons" unique_id=3001000203]
 custom_minimum_size = Vector2(0, 26)
@@ -399,10 +399,10 @@ size_flags_horizontal = 3
 size_flags_vertical = 3
 clip_contents = true
 
-[node name="Habilidades" type="Control" parent="Window/Margin/Column/Tabs"]
+[node name="Profesiones" type="Control" parent="Window/Margin/Column/Tabs"]
 layout_mode = 2
 size_flags_vertical = 3
-script = ExtResource("8_skill_tree")
+script = ExtResource("8_professions")
 
 [node name="Mapa" type="Control" parent="Window/Margin/Column/Tabs" unique_id=3001000102]
 layout_mode = 2
