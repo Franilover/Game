@@ -640,7 +640,11 @@ func finalizar() -> void:
 		var regreso: Variant = await gestor_zonas.call("salir_zona_entrenamiento")
 		if not bool(regreso):
 			push_warning("BarracksTrainingSession: no se pudo completar el regreso a la zona de origen.")
-	if is_instance_valid(_jugador):
+	# La transición puede reconstruir el nodo Player. Usar la referencia activa
+	# del grupo evita dejar el personaje nuevo en el spawn de Torres.
+	var jugador_restaurado := get_tree().get_first_node_in_group("player") as Node2D
+	if is_instance_valid(jugador_restaurado):
+		_jugador = jugador_restaurado
 		_jugador.global_position = _posicion_inicio_jugador
 		if _jugador is CharacterBody2D:
 			(_jugador as CharacterBody2D).velocity = _velocidad_jugador_original_vector
