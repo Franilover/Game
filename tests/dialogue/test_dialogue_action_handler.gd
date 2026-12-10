@@ -57,6 +57,8 @@ func _ready() -> void:
 	var responsable_comercio := HandlerScript.obtener_institucion_responsable("dac6a98b-abee-4397-9ce6-9753c60edf3e")
 	var responsable_expediciones := HandlerScript.obtener_institucion_responsable("7eb50782-9b20-486e-b3b7-2e093abcf7b0")
 	var responsable_herbolario := HandlerScript.obtener_institucion_responsable("d3e1db53-4ad5-484d-b4c9-cf64a5210393")
+	var responsable_investigacion := HandlerScript.obtener_institucion_responsable("decb6ebd-e7d3-45f7-b7ae-5a1f4421cacd")
+	var responsable_archivo := HandlerScript.obtener_institucion_responsable("734f80a6-fde9-4641-8b84-e16fdb81f3a7")
 	var responsable_desconocido := HandlerScript.obtener_institucion_responsable("npc_sin_responsabilidad")
 	if responsable_guardia != "6a77034f-3fbc-40fe-9269-3e3ee01a737c":
 		errores.append("Darven debe revisar las postulaciones de la Guardia.")
@@ -66,6 +68,10 @@ func _ready() -> void:
 		errores.append("Liam debe revisar las postulaciones del Centro de Expediciones.")
 	if responsable_herbolario != "c48f7ebb-240f-4132-b727-adbc4b965e4c":
 		errores.append("Abel debe revisar las postulaciones del Herbolario.")
+	if responsable_investigacion != "0d3654c2-ba67-49a6-b3d4-828901c9ac27":
+		errores.append("Nima debe revisar las postulaciones de la Casa de Estudio.")
+	if responsable_archivo != "f3e72818-08ae-469e-9074-bfe4e70c1b39":
+		errores.append("Narel debe revisar las postulaciones del Archivo Real.")
 	if not responsable_desconocido.is_empty():
 		errores.append("Un personaje sin institución responsable no debe poder resolver postulaciones.")
 	var fuente := FakeSource.new()
