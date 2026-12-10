@@ -47,8 +47,6 @@ func _run() -> void:
 		if hud.esta_selector_mano_abierto():
 			errors.append("Q abrió el selector de manos detrás de un modal.")
 		selector_modal.queue_free()
-		if router_created_for_selector:
-			selector_input_router.queue_free()
 		await get_tree().process_frame
 		hud._abrir_selector_mano("izquierda")
 		if not hud.esta_selector_mano_abierto():
@@ -119,6 +117,9 @@ func _run() -> void:
 					errors.append("La tecla %d no seleccionó el espacio correcto de Q/E." % (indice_prueba + 1))
 				if hud.esta_selector_mano_abierto():
 					errors.append("La tecla %d no cerró el selector de %s." % [indice_prueba + 1, mano_prueba])
+		if router_created_for_selector and is_instance_valid(selector_input_router):
+			selector_input_router.queue_free()
+			await get_tree().process_frame
 		var inventory_replacement := InventoryScene.instantiate() as GarliaInventory
 		get_tree().root.add_child(inventory_replacement)
 		await get_tree().process_frame

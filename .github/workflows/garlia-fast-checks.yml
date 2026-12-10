@@ -137,7 +137,7 @@ jobs:
             run_scene "res://tests/persistence/test_game_state_roundtrip.tscn" 90
             run_scene "res://tests/world/test_discovery_state_contract.tscn"
           fi
-          if $run_all || grep -qE '^(scripts/world/(procedural|render|entities|first_person)/|scripts/world/world_|scripts/world/zone_manager.gd|tests/world/(test_world_streamer_prefetch|test_render_budget_backpressure|test_procedural_kernel|test_zone_spawn_resume|test_world_terrain_visual|test_static_forest_map|test_first_person_experience_contract|test_first_person_hud_marker_contract|test_bosque_susurra_tree_contract))' <<<"$changed_files"; then
+          if $run_all || grep -qE '^(scenes/world/(main|mundo_abierto|omnisia|reserva_carmesi)\.tscn$|scripts/world/(procedural|render|entities|first_person)/|scripts/world/world_|scripts/world/zone_manager.gd|tests/world/(test_world_streamer_prefetch|test_render_budget_backpressure|test_procedural_kernel|test_zone_spawn_resume|test_world_terrain_visual|test_static_forest_map|test_first_person_experience_contract|test_first_person_hud_marker_contract|test_bosque_susurra_tree_contract))' <<<"$changed_files"; then
             run_scene "res://tests/world/test_world_streamer_prefetch.tscn"
             run_scene "res://tests/world/test_first_person_experience_contract.tscn"
             run_scene "res://tests/world/test_first_person_hud_marker_contract.tscn"
@@ -157,7 +157,7 @@ jobs:
             run_scene "res://tests/world/test_npc_building_entry_collision.tscn"
             run_scene "res://tests/persistence/test_npc_mind_core.tscn" 60
           fi
-          if $run_all || grep -qE '^(scripts/world/(kingdoms|expeditions)/|scripts/world/zone_manager.gd|tests/world/(test_expedition_travel_contract|test_zone_manager_torres_fallback|test_zone_spawn_resume_contract)\.(gd|tscn))' <<<"$changed_files"; then
+          if $run_all || grep -qE '^(scenes/world/(kingdoms|expeditions)/|scripts/world/(kingdoms|expeditions)/|scripts/world/zone_manager.gd|tests/world/(test_expedition_travel_contract|test_zone_manager_torres_fallback|test_zone_spawn_resume_contract)\.(gd|tscn))' <<<"$changed_files"; then
             run_scene "res://tests/world/test_expedition_travel_contract.tscn" 60
             run_scene "res://tests/world/test_expedition_route_contract.tscn"
             run_scene "res://tests/world/test_zone_manager_torres_fallback.tscn" 60
@@ -189,7 +189,7 @@ jobs:
             run_scene "res://tests/dialogue/test_dialogue_mission_memory.tscn"
             run_scene "res://tests/dialogue/test_dialogue_mission_ambient_reaction.tscn"
           fi
-          if $run_all || grep -qE '^(scripts/creatures/|tests/creatures/)' <<<"$changed_files"; then
+          if $run_all || grep -qE '^(scenes/(creatures|garumis)/|scripts/creatures/|tests/creatures/)' <<<"$changed_files"; then
             run_scene "res://tests/creatures/test_creature_ai_target_policy.tscn"
             run_scene "res://tests/creatures/test_creature_movement_npc_safety.tscn"
             run_scene "res://tests/creatures/test_garumi_noncombat_contract.tscn"
@@ -207,7 +207,7 @@ jobs:
             run_scene "res://tests/world/test_world_map_npc_portraits.tscn"
             run_scene "res://tests/world/test_world_map_sprite_aspect.tscn"
           fi
-          if $run_all || grep -qE '^(scenes/|scripts/ui/|tests/ui/|addons/TileMapDual/|project.godot)' <<<"$changed_files"; then
+          if $run_all || grep -qE '^(scenes/(ui|previews)/|scripts/ui/|tests/ui/|addons/TileMapDual/|project.godot)' <<<"$changed_files"; then
             run_scene "res://tests/ui/test_domain_skill_tree_panel.tscn"
             run_scene "res://tests/ui/test_admin_inventory_scroll.tscn"
             run_scene "res://tests/ui/test_hotbar_selection_sync.tscn"
