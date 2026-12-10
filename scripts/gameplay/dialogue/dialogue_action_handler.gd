@@ -2,8 +2,10 @@ extends RefCounted
 class_name DialogueActionHandler
 
 const INSTITUCIONES_RESPONSABLES := {
-	"eab4b01e-a4e6-41eb-961f-7e55f57f040c": "6a77034f-3fbc-40fe-9269-3e3ee01a737c",
-	"dac6a98b-abee-4397-9ce6-9753c60edf3e": "a1e9965a-8b05-4991-8b9a-76f5303d1fbd"
+	"eab4b01e-a4e6-41eb-961f-7e55f57f040c": "6a77034f-3fbc-40fe-9269-3e3ee01a737c", # Darven → Guardia
+	"dac6a98b-abee-4397-9ce6-9753c60edf3e": "a1e9965a-8b05-4991-8b9a-76f5303d1fbd", # Saira → Comercio
+	"7eb50782-9b20-486e-b3b7-2e093abcf7b0": "d33dd0ca-350b-411e-90fe-2714287debbb", # Liam → Expediciones
+	"d3e1db53-4ad5-484d-b4c9-cf64a5210393": "c48f7ebb-240f-4132-b727-adbc4b965e4c" # Abel → Herbolario
 }
 
 
