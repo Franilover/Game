@@ -231,7 +231,6 @@ func _reconstruir_lista() -> void:
 		if icono != null:
 			boton.icon = icono
 			boton.expand_icon = true
-			boton.icon_max_width = 38
 		boton.pressed.connect(_seleccionar_institucion.bind(id))
 		PIXEL_UI_THEME.apply(boton, false)
 		_contenedor_lista.add_child(boton)
