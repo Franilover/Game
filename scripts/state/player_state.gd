@@ -57,6 +57,19 @@ func from_dictionary(data: Dictionary) -> void:
 			afiliacion["estado"] = estado
 			afiliacion["progreso"] = maxi(int(afiliacion.get("progreso", 0)), 0)
 			afiliaciones.append(afiliacion)
+	if not afiliaciones.is_empty():
+		var principal_encontrada := false
+		for i in range(afiliaciones.size()):
+			var registro := afiliaciones[i].duplicate(true)
+			var es_principal := bool(registro.get("es_principal", false)) and not principal_encontrada
+			registro["es_principal"] = es_principal
+			if es_principal:
+				principal_encontrada = true
+			afiliaciones[i] = registro
+		if not principal_encontrada:
+			var primera := afiliaciones[0].duplicate(true)
+			primera["es_principal"] = true
+			afiliaciones[0] = primera
 
 	position_valida = bool(data.get("position_valid", false))
 	tile_valido = bool(data.get("tile_valid", false))
@@ -122,7 +135,9 @@ func obtener_afiliacion(institucion_id: String) -> Dictionary:
 func registrar_postulacion(
 	institucion_id: String,
 	rol_id: String,
-	fecha: String = ""
+	fecha: String = "",
+	institucion_nombre: String = "",
+	rol_nombre: String = ""
 ) -> bool:
 	var id := institucion_id.strip_edges()
 	var funcion_id := rol_id.strip_edges()
@@ -130,7 +145,9 @@ func registrar_postulacion(
 		return false
 	afiliaciones.append({
 		"institucion_id": id,
+		"institucion_nombre": institucion_nombre.strip_edges(),
 		"rol_id": funcion_id,
+		"rol_nombre": rol_nombre.strip_edges(),
 		"rango_id": "",
 		"estado": "postulacion",
 		"progreso": 0,
@@ -169,6 +186,28 @@ func actualizar_progreso_afiliacion(
 	var afiliacion := afiliaciones[indice].duplicate(true)
 	afiliacion["progreso"] = maxi(int(afiliacion.get("progreso", 0)) + cantidad, 0)
 	afiliaciones[indice] = afiliacion
+	return true
+
+
+func establecer_afiliacion_principal(institucion_id: String) -> bool:
+	var indice_principal := _buscar_indice_afiliacion(institucion_id)
+	if indice_principal < 0 or str(afiliaciones[indice_principal].get("estado", "")) != "miembro":
+		return false
+	for i in range(afiliaciones.size()):
+		var registro := afiliaciones[i].duplicate(true)
+		registro["es_principal"] = i == indice_principal
+		afiliaciones[i] = registro
+	return true
+
+
+func actualizar_rango_afiliacion(institucion_id: String, rango_id: String, rango_nombre: String = "") -> bool:
+	var indice := _buscar_indice_afiliacion(institucion_id)
+	if indice < 0 or str(afiliaciones[indice].get("estado", "")) != "miembro":
+		return false
+	var registro := afiliaciones[indice].duplicate(true)
+	registro["rango_id"] = rango_id.strip_edges()
+	registro["rango_nombre"] = rango_nombre.strip_edges()
+	afiliaciones[indice] = registro
 	return true
 
 
