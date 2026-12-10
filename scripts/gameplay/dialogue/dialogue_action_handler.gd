@@ -6,8 +6,8 @@ const INSTITUCIONES_RESPONSABLES := {
 	"dac6a98b-abee-4397-9ce6-9753c60edf3e": "a1e9965a-8b05-4991-8b9a-76f5303d1fbd", # Saira → Comercio
 	"7eb50782-9b20-486e-b3b7-2e093abcf7b0": "d33dd0ca-350b-411e-90fe-2714287debbb", # Liam → Expediciones
 	"d3e1db53-4ad5-484d-b4c9-cf64a5210393": "c48f7ebb-240f-4132-b727-adbc4b965e4c", # Abel → Herbolario
-	"decb6ebd-e7d3-45f7-b7ae-5a1f4421cacd": "", # Nima → Casa de Estudio (ID cargado abajo)
-	"734f80a6-fde9-4641-8b84-e16fdb81f3a7": "" # Narel → Archivo Real (ID cargado abajo)
+	"decb6ebd-e7d3-45f7-b7ae-5a1f4421cacd": "0d3654c2-ba67-49a6-b3d4-828901c9ac27", # Nima → Casa de Estudio
+	"734f80a6-fde9-4641-8b84-e16fdb81f3a7": "f3e72818-08ae-469e-9074-bfe4e70c1b39" # Narel → Archivo Real
 }
 
 
