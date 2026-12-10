@@ -2532,7 +2532,7 @@ func _construir_registro_riesgo() -> void:
 	_contenido.add_child(encabezado)
 
 	var descripcion := Label.new()
-	descripcion.text = "Clasificación universal por especie · C-I Observación · C-II Precaución · C-III Peligrosa · C-IV Crítica · C-V Extrema."
+	descripcion.text = "Clasificación universal por especie · Los grados y sus criterios se consultan desde el registro oficial."
 	descripcion.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	descripcion.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_contenido.add_child(descripcion)
@@ -2585,7 +2585,7 @@ func _construir_registro_riesgo() -> void:
 	if _request_id_riesgo_catalogo < 0:
 		_request_id_riesgo_catalogo = SupabaseClient.get_rest(
 			"v_ipc_catalogo_publico",
-			"select=criatura_id,nombre,descripcion,habitat,nivel,estado_clasificacion,confianza,etiquetas,resumen_publico,ultima_revision_at&order=nombre.asc"
+			"select=criatura_id,nombre,descripcion,habitat,nivel,estado_clasificacion,confianza,etiquetas,resumen_publico,ultima_revision_at,nivel_denominacion,nivel_criterio,nivel_respuesta&order=nombre.asc"
 		)
 		if _request_id_riesgo_catalogo < 0:
 			_mostrar_mensaje_detalle_riesgo("No se pudo iniciar la consulta del registro de criaturas.")
@@ -2641,9 +2641,12 @@ func _actualizar_lista_catalogo_riesgo() -> void:
 		coincidencias += 1
 		var estado := str(registro.get("estado_clasificacion", "no_determinado"))
 		var nivel := str(registro.get("nivel", ""))
+		var denominacion := str(registro.get("nivel_denominacion", ""))
 		var clasificacion := nivel if estado == "clasificado" and not nivel.is_empty() else "Riesgo no determinado"
+		if estado == "clasificado" and not denominacion.is_empty():
+			clasificacion = nivel + " · " + denominacion
 		if estado == "en_revision":
-			clasificacion = "Bajo revisión"
+			clasificacion = "Bajo revisión" if nivel.is_empty() else "Bajo revisión · " + nivel
 		var boton := Button.new()
 		boton.text = nombre + "\n" + clasificacion
 		boton.custom_minimum_size = Vector2(0.0, 48.0)
@@ -2695,16 +2698,28 @@ func _mostrar_detalle_criatura_riesgo(criatura_id: String) -> void:
 
 		var estado := str(registro.get("estado_clasificacion", "no_determinado"))
 		var nivel := str(registro.get("nivel", ""))
+		var denominacion := str(registro.get("nivel_denominacion", ""))
 		var clasificacion := "Riesgo no determinado"
 		if estado == "clasificado" and not nivel.is_empty():
 			clasificacion = "Clasificación IPC: " + nivel
+			if not denominacion.is_empty():
+				clasificacion += " · " + denominacion
 		elif estado == "en_revision":
-			clasificacion = "Clasificación en revisión"
+			clasificacion = "Clasificación en revisión" if nivel.is_empty() else "Clasificación en revisión · último grado " + nivel
 		var grado := Label.new()
 		grado.text = clasificacion
 		grado.add_theme_font_size_override("font_size", 16)
 		_detalle_riesgo.add_child(grado)
 
+		if estado == "clasificado":
+			var criterio := str(registro.get("nivel_criterio", ""))
+			var respuesta := str(registro.get("nivel_respuesta", ""))
+			if not criterio.is_empty():
+				_agregar_subtitulo_detalle_riesgo("Criterio del grado")
+				_agregar_linea_detalle_riesgo(criterio)
+			if not respuesta.is_empty():
+				_agregar_subtitulo_detalle_riesgo("Respuesta institucional")
+				_agregar_linea_detalle_riesgo(respuesta)
 		var confianza := str(registro.get("confianza", ""))
 		if not confianza.is_empty():
 			_agregar_linea_detalle_riesgo("Confianza de evaluación: " + confianza.capitalize())
