@@ -15,6 +15,7 @@ func _run() -> void:
 	await _probar_rollback_sin_reintento_recursivo(errores)
 	await _probar_entrega_idempotente(errores)
 	_probar_resolucion_item_canonico(errores)
+	await _probar_recompensa_experiencia_profesional(errores)
 	if not errores.is_empty():
 		for error in errores:
 			push_error("MissionRewardDelivery: FAIL: " + error)
@@ -68,8 +69,6 @@ func _probar_rollback_sin_reintento_recursivo(errores: Array[String]) -> void:
 		_recompensa("manzana_test", "Manzana"),
 		_recompensa("pala_test", "Pala de Madera")
 	])
-	_probar_recompensa_experiencia_profesional(errores)
-
 	await get_tree().process_frame
 
 	var reintentos_externos := 0
