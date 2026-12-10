@@ -59,6 +59,7 @@ var _entrenamiento_zona_path := ""
 var _entrenamiento_tipo := ""
 var _entrenamiento_posicion := Vector2.ZERO
 var _entrenamiento_velocidad := Vector2.ZERO
+var _entrenamiento_estado_zona: Dictionary = {}
 
 
 
@@ -1286,6 +1287,11 @@ func entrar_zona_entrenamiento(path: String, tipo: String) -> bool:
 	_entrenamiento_zona_path = ruta_origen
 	_entrenamiento_tipo = tipo_actual
 	_entrenamiento_posicion = jugador.global_position
+	_entrenamiento_estado_zona.clear()
+	if zona_actual.has_method("obtener_estado_guardado"):
+		var estado_origen: Variant = zona_actual.call("obtener_estado_guardado")
+		if estado_origen is Dictionary:
+			_entrenamiento_estado_zona = (estado_origen as Dictionary).duplicate(true)
 	_entrenamiento_velocidad = Vector2.ZERO
 	if jugador is CharacterBody2D:
 		_entrenamiento_velocidad = (jugador as CharacterBody2D).velocity
@@ -1295,6 +1301,7 @@ func entrar_zona_entrenamiento(path: String, tipo: String) -> bool:
 		_entrenamiento_activo = false
 		_entrenamiento_zona_path = ""
 		_entrenamiento_tipo = ""
+		_entrenamiento_estado_zona.clear()
 		return false
 	var spawn := zona_actual.get_node_or_null("PlayerSpawn") as Node2D
 	if is_instance_valid(spawn):
@@ -1315,12 +1322,8 @@ func salir_zona_entrenamiento() -> bool:
 	var tipo := _entrenamiento_tipo
 	var posicion := _entrenamiento_posicion
 	var velocidad := _entrenamiento_velocidad
-	var estado_zona: Dictionary = {}
-	if is_instance_valid(zona_actual) and zona_actual.has_method("obtener_estado_guardado"):
-		var estado_variant: Variant = zona_actual.call("obtener_estado_guardado")
-		if estado_variant is Dictionary:
-			estado_zona = (estado_variant as Dictionary).duplicate(true)
-	_retorno_entrenamiento_estado_zona = estado_zona
+	_retorno_entrenamiento_estado_zona = _entrenamiento_estado_zona.duplicate(true)
+	_entrenamiento_estado_zona.clear()
 	_retorno_entrenamiento_pendiente = true
 	_retorno_entrenamiento_posicion = posicion
 	_retorno_entrenamiento_velocidad = velocidad
