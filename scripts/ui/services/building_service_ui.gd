@@ -60,7 +60,6 @@ var _panel: PanelContainer
 var _fondo: ColorRect
 var _contenido: VBoxContainer
 var _barra_superior: HBoxContainer
-var _boton_afiliaciones: Button
 var _tipo_anterior_afiliaciones := ""
 var _saldo_superior: Label
 var _titulo_horno_superior: Label
