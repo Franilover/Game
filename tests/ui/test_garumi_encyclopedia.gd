@@ -25,10 +25,18 @@ func _run() -> void:
 	var garumis_tab := inventario.get_node_or_null("Window/Margin/Column/Tabs/Garumis")
 	var boton_garumis := inventario.get_node_or_null("Window/Margin/Column/TabButtons/Garumis")
 	_check(garumis_tab == null and boton_garumis == null, "El inventario no debe contener una pestaña ni un botón de Garumis.")
-	_check(tabs.get_tab_count() == 6, "Al retirar Garumis, el inventario debe conservar sus seis páginas restantes.")
+	# Notas es una página reservada al modo Historia, no una sección del inventario normal.
+	var paginas_inventario := 0
+	for pagina in tabs.get_children():
+		if pagina.name != "Notas":
+			paginas_inventario += 1
+	_check(paginas_inventario == 6, "El inventario normal debe conservar sus seis secciones, incluida Profesiones.")
+	_check(tabs.get_node_or_null("Profesiones") != null, "El inventario debe conservar la sección Profesiones.")
 	var hub := GARUMI_HUB_SCENE.instantiate() as Control
 	_check(hub != null, "La mesa de Garumis debe disponer de una interfaz independiente.")
 	if hub == null:
+		inventario.queue_free()
+		await get_tree().process_frame
 		get_tree().quit(1)
 		return
 	add_child(hub)
@@ -55,6 +63,8 @@ func _run() -> void:
 	garudex.call("configurar_como_garudex")
 	_check(garudex != null, "El Garudex debe poder abrirse como una interfaz independiente de la pestaña de vínculos.")
 	if garudex == null:
+		inventario.queue_free()
+		await get_tree().process_frame
 		get_tree().quit(1)
 		return
 	garudex.call("_aplicar_catalogo_desde_filas", filas_catalogo)
@@ -71,6 +81,13 @@ func _run() -> void:
 	_check(item_oruvan != null and item_oruvan.get_text(0) == "1", "El número normal/de origen debe aparecer a la izquierda.")
 	_check(item_oruvan != null and item_oruvan.get_text(1) == "Oruvan", "El nombre debe quedar en la columna central.")
 	_check(item_oruvan != null and item_oruvan.get_text(2) == "4", "El número global debe aparecer a la derecha.")
+	# Liberar las interfaces temporales también cuando falla una aserción.
+	if is_instance_valid(garudex):
+		garudex.queue_free()
+	if is_instance_valid(inventario):
+		inventario.queue_free()
+	await get_tree().process_frame
+
 	if _failed:
 		push_error("GarumiEncyclopedia: FAIL")
 		get_tree().quit(1)
