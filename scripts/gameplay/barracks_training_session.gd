@@ -163,7 +163,6 @@ func _crear_criatura_entrenamiento(especie_id: String) -> bool:
 		"comportamiento": especie_id,
 		"stats_dnd": {"hp_max": vida, "defensa": 0, "ataque": ataque}
 	})
-	criatura.set_meta("barracks_training_target", true)
 	criatura.set_meta("barracks_training_temporary", true)
 	criatura.collision_layer = 2
 	criatura.collision_mask = 1
@@ -256,7 +255,6 @@ func _crear_zlish_entrenamiento(vida: int, ataque: int) -> bool:
 		"nombre": "Zlish",
 		"stats_dnd": {"hp_max": vida, "defensa": 0, "ataque": ataque}
 	})
-	zlish.set_meta("barracks_training_target", true)
 	zlish.set_meta("barracks_training_temporary", true)
 	_arena_root.add_child(zlish)
 	zlish.global_position = _arena_root.to_global(Vector2(76.0, 0.0))
@@ -480,9 +478,6 @@ func _process(delta: float) -> void:
 		_actualizar_barra_vida_zlish()
 	elif _criatura_ia_temporal:
 		_actualizar_barra_vida_zlish()
-		if not _modo_oleadas and _contrincante.health <= 1:
-			_finalizar_con_resultado("¡Entrenamiento completado! Has superado al Zlish.")
-			return
 		if int(_jugador.get("health")) <= 1:
 			_finalizar_con_resultado("Entrenamiento terminado. Puedes volver a intentarlo.")
 			return
