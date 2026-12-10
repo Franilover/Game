@@ -55,11 +55,17 @@ func _ready() -> void:
 	var handler := HandlerScript.new()
 	var responsable_guardia := HandlerScript.obtener_institucion_responsable("eab4b01e-a4e6-41eb-961f-7e55f57f040c")
 	var responsable_comercio := HandlerScript.obtener_institucion_responsable("dac6a98b-abee-4397-9ce6-9753c60edf3e")
+	var responsable_expediciones := HandlerScript.obtener_institucion_responsable("7eb50782-9b20-486e-b3b7-2e093abcf7b0")
+	var responsable_herbolario := HandlerScript.obtener_institucion_responsable("d3e1db53-4ad5-484d-b4c9-cf64a5210393")
 	var responsable_desconocido := HandlerScript.obtener_institucion_responsable("npc_sin_responsabilidad")
 	if responsable_guardia != "6a77034f-3fbc-40fe-9269-3e3ee01a737c":
 		errores.append("Darven debe revisar las postulaciones de la Guardia.")
 	if responsable_comercio != "a1e9965a-8b05-4991-8b9a-76f5303d1fbd":
 		errores.append("Saira debe revisar las postulaciones de Comercio.")
+	if responsable_expediciones != "d33dd0ca-350b-411e-90fe-2714287debbb":
+		errores.append("Liam debe revisar las postulaciones del Centro de Expediciones.")
+	if responsable_herbolario != "c48f7ebb-240f-4132-b727-adbc4b965e4c":
+		errores.append("Abel debe revisar las postulaciones del Herbolario.")
 	if not responsable_desconocido.is_empty():
 		errores.append("Un personaje sin institución responsable no debe poder resolver postulaciones.")
 	var fuente := FakeSource.new()
