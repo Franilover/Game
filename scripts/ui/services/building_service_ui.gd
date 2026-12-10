@@ -54,6 +54,12 @@ var _bancal_seleccionado := "BancalOeste"
 var _seccion_biblioteca := "criaturas"
 var _seccion_clinica := "basico"
 var _seleccion_equipo_expedicion: Dictionary = {}
+var _request_id_riesgo_catalogo: int = -1
+var _registros_riesgo: Array[Dictionary] = []
+var _lista_riesgo: VBoxContainer
+var _detalle_riesgo: VBoxContainer
+var _filtro_riesgo := ""
+var _criatura_riesgo_seleccionada := ""
 signal solicitar_destino_viaje(destino_id: String)
 signal solicitar_expedicion_saltus
 signal solicitar_exploracion_3d
@@ -198,6 +204,7 @@ func _actualizar() -> void:
 		titulo.add_theme_font_size_override("font_size", 18)
 		match _tipo:
 			"cuartel": titulo.text = "CUARTEL DE LA GUARDIA"
+			"consejo": titulo.text = "SALA DEL CONSEJO"
 			"cuartel_licencia": titulo.text = "LICENCIAS"
 			"cuartel_armas": titulo.text = "ARSENAL"
 			"cuartel_entrenamiento": titulo.text = "ENTRENAMIENTO"
@@ -226,13 +233,14 @@ func _actualizar() -> void:
 		_titulo_horno_superior.visible = true
 	elif is_instance_valid(_titulo_horno_superior):
 		_titulo_horno_superior.visible = false
-	_saldo_superior.visible = _tipo != "vivero"
+	_saldo_superior.visible = _tipo not in ["vivero", "consejo"]
 	_tab_reparacion_forja.visible = _tipo == "forja"
 	_tab_fabricacion_forja.visible = _tipo == "forja"
 	_saldo_superior.text = "%d" % GameState.obtener_dinero()
 
 	match _tipo:
 		"cuartel": _construir_menu_cuartel()
+		"consejo": _construir_registro_riesgo()
 		"forja": _construir_forja()
 		"horno": _construir_horno()
 		"panaderia": _construir_panaderia()
@@ -2514,3 +2522,244 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_ESCAPE:
 		cerrar_interfaz()
 		get_viewport().set_input_as_handled()
+
+
+func _construir_registro_riesgo() -> void:
+	var encabezado := Label.new()
+	encabezado.text = "ÍNDICE DE PELIGROSIDAD DE CRIATURAS"
+	encabezado.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	encabezado.add_theme_font_size_override("font_size", 17)
+	_contenido.add_child(encabezado)
+
+	var descripcion := Label.new()
+	descripcion.text = "Clasificación universal por especie · Los ejemplares excepcionales conservan evaluaciones propias."
+	descripcion.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	descripcion.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_contenido.add_child(descripcion)
+
+	var columnas := HBoxContainer.new()
+	columnas.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	columnas.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	columnas.add_theme_constant_override("separation", 10)
+	_contenido.add_child(columnas)
+
+	var columna_lista := VBoxContainer.new()
+	columna_lista.custom_minimum_size = Vector2(245.0, 0.0)
+	columna_lista.size_flags_horizontal = Control.SIZE_FILL
+	columna_lista.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	columnas.add_child(columna_lista)
+
+	var filtro := LineEdit.new()
+	filtro.placeholder_text = "Buscar criatura..."
+	filtro.clear_button_enabled = true
+	filtro.text_changed.connect(_filtrar_catalogo_riesgo)
+	columna_lista.add_child(filtro)
+
+	var scroll_lista := ScrollContainer.new()
+	scroll_lista.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	scroll_lista.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	scroll_lista.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	columna_lista.add_child(scroll_lista)
+
+	_lista_riesgo = VBoxContainer.new()
+	_lista_riesgo.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_lista_riesgo.add_theme_constant_override("separation", 4)
+	scroll_lista.add_child(_lista_riesgo)
+
+	var scroll_detalle := ScrollContainer.new()
+	scroll_detalle.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	scroll_detalle.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	scroll_detalle.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	columnas.add_child(scroll_detalle)
+
+	_detalle_riesgo = VBoxContainer.new()
+	_detalle_riesgo.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_detalle_riesgo.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_detalle_riesgo.add_theme_constant_override("separation", 7)
+	scroll_detalle.add_child(_detalle_riesgo)
+
+	_mostrar_mensaje_detalle_riesgo("Consultando el registro del Archivo Real...")
+	_estado.text = "Registro oficial de especies de Torres"
+	if not SupabaseClient.request_completed.is_connected(_al_respuesta_catalogo_riesgo):
+		SupabaseClient.request_completed.connect(_al_respuesta_catalogo_riesgo)
+	if _request_id_riesgo_catalogo < 0:
+		_request_id_riesgo_catalogo = SupabaseClient.get_rest(
+			"v_ipc_catalogo_publico",
+			"select=criatura_id,nombre,descripcion,habitat,nivel,estado_clasificacion,confianza,etiquetas,resumen_publico,ultima_revision_at&order=nombre.asc"
+		)
+		if _request_id_riesgo_catalogo < 0:
+			_mostrar_mensaje_detalle_riesgo("No se pudo iniciar la consulta del registro de criaturas.")
+
+
+func _al_respuesta_catalogo_riesgo(
+	request_id: int,
+	resultado: int,
+	codigo_http: int,
+	_cabeceras: PackedStringArray,
+	cuerpo: PackedByteArray
+) -> void:
+	if request_id != _request_id_riesgo_catalogo:
+		return
+	_request_id_riesgo_catalogo = -1
+	if resultado != HTTPRequest.RESULT_SUCCESS or codigo_http < 200 or codigo_http >= 300:
+		_mostrar_mensaje_detalle_riesgo("No se pudo cargar el registro de criaturas. Comprueba la conexión e inténtalo de nuevo.")
+		return
+	var datos: Variant = JSON.parse_string(cuerpo.get_string_from_utf8())
+	if not datos is Array:
+		_mostrar_mensaje_detalle_riesgo("Supabase devolvió un registro de criaturas con formato inválido.")
+		return
+	_registros_riesgo.clear()
+	for valor in datos:
+		if valor is Dictionary:
+			_registros_riesgo.append(valor)
+	if _registros_riesgo.is_empty():
+		_mostrar_mensaje_detalle_riesgo("No hay especies disponibles en el registro.")
+		return
+	_actualizar_lista_catalogo_riesgo()
+
+
+func _filtrar_catalogo_riesgo(texto: String) -> void:
+	_filtro_riesgo = texto.strip_edges().to_lower()
+	_actualizar_lista_catalogo_riesgo()
+
+
+func _actualizar_lista_catalogo_riesgo() -> void:
+	if not is_instance_valid(_lista_riesgo):
+		return
+	for hijo in _lista_riesgo.get_children():
+		hijo.queue_free()
+	var grupo := ButtonGroup.new()
+	var primera_id := ""
+	var coincidencias := 0
+	for registro in _registros_riesgo:
+		var nombre := str(registro.get("nombre", "Criatura"))
+		if not _filtro_riesgo.is_empty() and not nombre.to_lower().contains(_filtro_riesgo):
+			continue
+		var id := str(registro.get("criatura_id", ""))
+		if primera_id.is_empty():
+			primera_id = id
+		coincidencias += 1
+		var estado := str(registro.get("estado_clasificacion", "no_determinado"))
+		var nivel := str(registro.get("nivel", ""))
+		var clasificacion := nivel if estado == "clasificado" and not nivel.is_empty() else "Riesgo no determinado"
+		if estado == "en_revision":
+			clasificacion = "Bajo revisión"
+		var boton := Button.new()
+		boton.text = nombre + "\n" + clasificacion
+		boton.custom_minimum_size = Vector2(0.0, 48.0)
+		boton.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		boton.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		boton.toggle_mode = true
+		boton.button_group = grupo
+		boton.button_pressed = id == _criatura_riesgo_seleccionada
+		boton.pressed.connect(_seleccionar_criatura_riesgo.bind(id))
+		_lista_riesgo.add_child(boton)
+		PIXEL_UI_THEME.apply(boton, false)
+	if coincidencias == 0:
+		var vacio := Label.new()
+		vacio.text = "No hay coincidencias."
+		vacio.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		_lista_riesgo.add_child(vacio)
+		_mostrar_mensaje_detalle_riesgo("No se encontraron criaturas con ese nombre.")
+		return
+	if _criatura_riesgo_seleccionada.is_empty() or not _existe_criatura_riesgo(_criatura_riesgo_seleccionada):
+		_criatura_riesgo_seleccionada = primera_id
+	_mostrar_detalle_criatura_riesgo(_criatura_riesgo_seleccionada)
+
+
+func _existe_criatura_riesgo(criatura_id: String) -> bool:
+	for registro in _registros_riesgo:
+		if str(registro.get("criatura_id", "")) == criatura_id:
+			return true
+	return false
+
+
+func _seleccionar_criatura_riesgo(criatura_id: String) -> void:
+	_criatura_riesgo_seleccionada = criatura_id
+	_mostrar_detalle_criatura_riesgo(criatura_id)
+
+
+func _mostrar_detalle_criatura_riesgo(criatura_id: String) -> void:
+	if not is_instance_valid(_detalle_riesgo):
+		return
+	for hijo in _detalle_riesgo.get_children():
+		hijo.queue_free()
+	for registro in _registros_riesgo:
+		if str(registro.get("criatura_id", "")) != criatura_id:
+			continue
+		var nombre := Label.new()
+		nombre.text = str(registro.get("nombre", "Criatura"))
+		nombre.add_theme_font_size_override("font_size", 20)
+		nombre.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		_detalle_riesgo.add_child(nombre)
+
+		var estado := str(registro.get("estado_clasificacion", "no_determinado"))
+		var nivel := str(registro.get("nivel", ""))
+		var clasificacion := "Riesgo no determinado"
+		if estado == "clasificado" and not nivel.is_empty():
+			clasificacion = "Clasificación IPC: " + nivel
+		elif estado == "en_revision":
+			clasificacion = "Clasificación en revisión"
+		var grado := Label.new()
+		grado.text = clasificacion
+		grado.add_theme_font_size_override("font_size", 16)
+		_detalle_riesgo.add_child(grado)
+
+		var confianza := str(registro.get("confianza", ""))
+		if not confianza.is_empty():
+			_agregar_linea_detalle_riesgo("Confianza de evaluación: " + confianza.capitalize())
+		var resumen := str(registro.get("resumen_publico", ""))
+		if not resumen.is_empty():
+			_agregar_linea_detalle_riesgo(resumen)
+		_agregar_separador_detalle_riesgo()
+		_agregar_subtitulo_detalle_riesgo("Descripción")
+		_agregar_linea_detalle_riesgo(str(registro.get("descripcion", "Sin descripción registrada.")))
+		_agregar_subtitulo_detalle_riesgo("Hábitat registrado")
+		var habitat := str(registro.get("habitat", ""))
+		_agregar_linea_detalle_riesgo(habitat if not habitat.is_empty() else "Sin hábitat registrado.")
+		var etiquetas: Variant = registro.get("etiquetas", [])
+		if etiquetas is Array and not (etiquetas as Array).is_empty():
+			_agregar_subtitulo_detalle_riesgo("Naturalezas documentadas")
+			_agregar_linea_detalle_riesgo(", ".join(etiquetas))
+		var revision := str(registro.get("ultima_revision_at", ""))
+		if not revision.is_empty():
+			_agregar_linea_detalle_riesgo("Última revisión: " + revision)
+		return
+
+
+func _agregar_subtitulo_detalle_riesgo(texto: String) -> void:
+	var etiqueta := Label.new()
+	etiqueta.text = texto
+	etiqueta.add_theme_font_size_override("font_size", 14)
+	_detalle_riesgo.add_child(etiqueta)
+
+
+func _agregar_linea_detalle_riesgo(texto: String) -> void:
+	var etiqueta := Label.new()
+	etiqueta.text = texto
+	etiqueta.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	etiqueta.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_detalle_riesgo.add_child(etiqueta)
+
+
+func _agregar_separador_detalle_riesgo() -> void:
+	var separador := HSeparator.new()
+	_detalle_riesgo.add_child(separador)
+
+
+func _mostrar_mensaje_detalle_riesgo(texto: String) -> void:
+	if not is_instance_valid(_detalle_riesgo):
+		return
+	for hijo in _detalle_riesgo.get_children():
+		hijo.queue_free()
+	var mensaje := Label.new()
+	mensaje.text = texto
+	mensaje.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	mensaje.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	mensaje.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_detalle_riesgo.add_child(mensaje)
+
+
+func _exit_tree() -> void:
+	if SupabaseClient.request_completed.is_connected(_al_respuesta_catalogo_riesgo):
+		SupabaseClient.request_completed.disconnect(_al_respuesta_catalogo_riesgo)
