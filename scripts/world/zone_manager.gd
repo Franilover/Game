@@ -1325,6 +1325,7 @@ func salir_zona_entrenamiento() -> bool:
 	GameState.world_state.flags["zona_actual_tipo"] = tipo
 	await _cambiar_zona(ruta, tipo)
 	if tipo_actual != tipo or not is_instance_valid(zona_actual):
+		_retorno_entrenamiento_pendiente = false
 		return false
 	# La zona recién cargada puede terminar de colocar al Player durante su
 	# primer frame. Reacquirirlo después de ese frame evita escribir sobre una
