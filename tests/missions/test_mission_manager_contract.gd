@@ -173,6 +173,8 @@ func _run() -> void:
 	if str(objeto_recompensa.get("id", "")) != "item_prueba" or int(objeto_recompensa.get("cantidad", 0)) != 2:
 		errores.append("La definición de objeto de recompensa no se normalizó correctamente.")
 
+	_probar_requisito_afiliacion_profesional(errores)
+
 	_finalizar(errores)
 
 
@@ -184,3 +186,35 @@ func _finalizar(errores: Array[String]) -> void:
 		return
 	print("MissionManagerContract: PASS")
 	get_tree().quit(0)
+
+
+func _probar_requisito_afiliacion_profesional(errores: Array[String]) -> void:
+	var estado_anterior := GameState.player_state
+	var estado_jugador := PlayerState.new()
+	GameState.player_state = estado_jugador
+	var institucion_id := "institucion_encargo_test"
+	var mision := {
+		"id": "encargo_profesional_test",
+		"clave": "encargo_profesional_test",
+		"nombre": "Encargo profesional",
+		"objetivos": [],
+		"recompensas": [{
+			"tipo": "experiencia_profesional",
+			"cantidad": 10,
+			"datos": {"institucion_id": institucion_id}
+		}]
+	}
+	var gestor := MissionManagerScript.new() as MissionManagerService
+	add_child(gestor)
+	gestor._misiones = [mision]
+	gestor._misiones_por_id = {"encargo_profesional_test": mision.duplicate(true)}
+	if gestor.aceptar_mision("encargo_profesional_test"):
+		errores.append("Un jugador sin afiliación aceptó un encargo profesional.")
+	if not estado_jugador.registrar_postulacion(institucion_id, "cargo_test"):
+		errores.append("No se pudo preparar la postulación profesional.")
+	if not estado_jugador.resolver_postulacion(institucion_id, true):
+		errores.append("No se pudo aceptar la postulación profesional.")
+	if not gestor.aceptar_mision("encargo_profesional_test"):
+		errores.append("Un miembro no pudo aceptar el encargo de su institución.")
+	gestor.queue_free()
+	GameState.player_state = estado_anterior
