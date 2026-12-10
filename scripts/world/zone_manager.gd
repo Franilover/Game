@@ -1309,13 +1309,23 @@ func salir_zona_entrenamiento() -> bool:
 	var tipo := _entrenamiento_tipo
 	var posicion := _entrenamiento_posicion
 	var velocidad := _entrenamiento_velocidad
+	# Main resuelve el spawn al recibir zona_cambiada. Publicar primero la
+	# posición y el tipo de origen hace que use el punto exacto de entrada,
+	# en lugar del spawn central por defecto de Torres.
+	GameState.player_state.position = posicion
+	GameState.player_state.position_valida = true
+	GameState.world_state.flags["zona_actual_tipo"] = tipo
 	await _cambiar_zona(ruta, tipo)
 	if tipo_actual != tipo or not is_instance_valid(zona_actual):
 		return false
 	# La zona recién cargada puede terminar de colocar al Player durante su
 	# primer frame. Reacquirirlo después de ese frame evita escribir sobre una
 	# referencia anterior y dejar al jugador en el spawn central de Torres.
-	await get_tree().process_frame
+	# Main aplica su spawn de reino y sincroniza la cámara de forma
+	# diferida. Esperar esos frames antes de imponer la posición evita que
+	# su inicialización vuelva a enviar al jugador a la plaza.
+	for _frame in range(3):
+		await get_tree().process_frame
 	var jugador_restaurado := _obtener_jugador_principal()
 	if not is_instance_valid(jugador_restaurado):
 		push_warning("ZoneManager: no se encontró Player al restaurar el punto de entrada del entrenamiento.")
