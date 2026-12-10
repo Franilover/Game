@@ -200,13 +200,6 @@ func _crear_interfaz() -> void:
 	saldo_margen.add_child(_saldo_superior)
 	_barra_superior.add_child(saldo_panel)
 
-	_boton_afiliaciones = Button.new()
-	_boton_afiliaciones.text = "Afiliaciones"
-	_boton_afiliaciones.custom_minimum_size = Vector2(0, 32)
-	_boton_afiliaciones.pressed.connect(_abrir_afiliaciones)
-	_barra_superior.add_child(_boton_afiliaciones)
-	PIXEL_UI_THEME.apply(_boton_afiliaciones, false)
-
 	var cerrar_superior := Button.new()
 	cerrar_superior.text = "×"
 	cerrar_superior.custom_minimum_size = Vector2(32, 32)
@@ -276,7 +269,6 @@ func _actualizar() -> void:
 	elif is_instance_valid(_titulo_horno_superior):
 		_titulo_horno_superior.visible = false
 	_saldo_superior.visible = _tipo not in ["vivero", "consejo", "afiliaciones"]
-	_boton_afiliaciones.visible = _tipo in ["cuartel", "consejo", "centro_expediciones", "casa_comercio", "herbolario", "vivero", "casa_estudio"]
 	_tab_reparacion_forja.visible = _tipo == "forja"
 	_tab_fabricacion_forja.visible = _tipo == "forja"
 	_saldo_superior.text = "%d" % GameState.obtener_dinero()
