@@ -59,6 +59,8 @@ func _ready() -> void:
 	var responsable_herbolario := HandlerScript.obtener_institucion_responsable("d3e1db53-4ad5-484d-b4c9-cf64a5210393")
 	var responsable_investigacion := HandlerScript.obtener_institucion_responsable("decb6ebd-e7d3-45f7-b7ae-5a1f4421cacd")
 	var responsable_archivo := HandlerScript.obtener_institucion_responsable("734f80a6-fde9-4641-8b84-e16fdb81f3a7")
+	var responsable_artesania := HandlerScript.obtener_institucion_responsable("c84d2653-4244-40f5-a094-d19d14c308a0")
+	var responsable_cuidado := HandlerScript.obtener_institucion_responsable("010f41fd-6c8f-4a1c-bf62-83a8c7939c25")
 	var responsable_desconocido := HandlerScript.obtener_institucion_responsable("npc_sin_responsabilidad")
 	if responsable_guardia != "6a77034f-3fbc-40fe-9269-3e3ee01a737c":
 		errores.append("Darven debe revisar las postulaciones de la Guardia.")
@@ -72,6 +74,10 @@ func _ready() -> void:
 		errores.append("Nima debe revisar las postulaciones de la Casa de Estudio.")
 	if responsable_archivo != "f3e72818-08ae-469e-9074-bfe4e70c1b39":
 		errores.append("Narel debe revisar las postulaciones del Archivo Real.")
+	if responsable_artesania != "caccd62e-15cc-42c8-95cf-684005355e01":
+		errores.append("Bruna debe revisar las postulaciones del Taller de Oficios.")
+	if responsable_cuidado != "61cb3dad-d7eb-407f-9c74-b2f1d12f5318":
+		errores.append("Mara debe revisar las postulaciones de la Casa de Cuidado.")
 	if not responsable_desconocido.is_empty():
 		errores.append("Un personaje sin institución responsable no debe poder resolver postulaciones.")
 	var fuente := FakeSource.new()
