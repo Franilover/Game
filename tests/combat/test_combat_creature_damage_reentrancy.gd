@@ -68,6 +68,14 @@ func _run() -> void:
 		if int(eventos[0].get("cantidad", 0)) != 5 or int(eventos[1].get("cantidad", 0)) != 10:
 			errores.append("Los eventos no conservaron la cantidad de daño de cada invocación.")
 
+	# Las criaturas temporales de combate no deben heredar la protección
+	# de los objetivos de sparring no letal: deben poder morir a 0 HP.
+	criatura.restaurar_estado_vital(2, true)
+	criatura.set_meta("barracks_training_temporary", true)
+	var danio_mortal := criatura.take_damage(10, "Prueba/Entrenamiento")
+	if danio_mortal != 2 or criatura.health != 0 or criatura.is_alive:
+		errores.append("Un rival temporal de entrenamiento no pudo morir al llegar a 0 HP.")
+
 	if not errores.is_empty():
 		for error in errores:
 			push_error("CreatureDamageReentrancy: FAIL: " + error)
