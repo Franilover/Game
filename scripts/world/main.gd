@@ -1112,6 +1112,13 @@ func _inicializar_runtime_de_zona() -> void:
 			var velocidad_entrenamiento: Variant = retorno_entrenamiento.get("velocidad", Vector2.ZERO)
 			if velocidad_entrenamiento is Vector2:
 				_player.velocity = velocidad_entrenamiento
+			# Torres reconstruye sus interiores dinámicamente al cargar la zona.
+			# Restaurar el edificio activo después de recuperar las coordenadas del jugador.
+			var estado_zona_entrenamiento: Variant = retorno_entrenamiento.get("estado_zona", {})
+			var zona_retorno: Node = _zone_manager.call("obtener_zona_actual") if _zone_manager.has_method("obtener_zona_actual") else null
+			if estado_zona_entrenamiento is Dictionary and not (estado_zona_entrenamiento as Dictionary).is_empty():
+				if is_instance_valid(zona_retorno) and zona_retorno.has_method("restaurar_estado_guardado"):
+					zona_retorno.call("restaurar_estado_guardado", (estado_zona_entrenamiento as Dictionary).duplicate(true))
 
 	# El spawn final de reinos/interiores y los retornos de expedición se
 	# aplican después de configurar HUD, cámara y dependencias.
