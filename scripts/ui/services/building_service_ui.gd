@@ -355,7 +355,7 @@ func _construir_afiliaciones() -> void:
 			detalle.text = funcion
 			if not rango.is_empty():
 				detalle.text += " · " + rango
-			detalle.text += "\\n" + ("Miembro" if estado == "miembro" else "Postulación en revisión" if estado == "postulacion" else "Suspendida")
+			detalle.text += "\n" + ("Miembro" if estado == "miembro" else "Postulación en revisión" if estado == "postulacion" else "Suspendida")
 			detalle.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 			detalle.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 			columna.add_child(detalle)
