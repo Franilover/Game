@@ -2743,9 +2743,17 @@ func _actualizar_lista_catalogo_riesgo() -> void:
 		var ruta_sprite := str(RIESGO_SPRITES.get(nombre, ""))
 		if not ruta_sprite.is_empty() and ResourceLoader.exists(ruta_sprite):
 			imagen.texture = load(ruta_sprite) as Texture2D
+			tarjeta.add_child(imagen)
 		else:
-			imagen.visible = false
-		tarjeta.add_child(imagen)
+			var iniciales := Label.new()
+			iniciales.text = nombre.left(1).to_upper()
+			iniciales.custom_minimum_size = Vector2(0, 78)
+			iniciales.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			iniciales.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+			iniciales.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+			iniciales.add_theme_font_size_override("font_size", 34)
+			iniciales.add_theme_color_override("font_color", Color("#BDA987"))
+			tarjeta.add_child(iniciales)
 
 		var etiqueta_nombre := Label.new()
 		etiqueta_nombre.text = nombre
@@ -2839,9 +2847,17 @@ func _mostrar_detalle_criatura_riesgo(criatura_id: String) -> void:
 		var ruta_sprite := str(RIESGO_SPRITES.get(nombre_texto, ""))
 		if not ruta_sprite.is_empty() and ResourceLoader.exists(ruta_sprite):
 			imagen.texture = load(ruta_sprite) as Texture2D
+			_detalle_riesgo.add_child(imagen)
 		else:
-			imagen.visible = false
-		_detalle_riesgo.add_child(imagen)
+			var iniciales := Label.new()
+			iniciales.text = nombre_texto.left(1).to_upper()
+			iniciales.custom_minimum_size = Vector2(0, 160)
+			iniciales.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			iniciales.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+			iniciales.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+			iniciales.add_theme_font_size_override("font_size", 58)
+			iniciales.add_theme_color_override("font_color", Color("#BDA987"))
+			_detalle_riesgo.add_child(iniciales)
 
 		var nombre := Label.new()
 		nombre.text = nombre_texto
