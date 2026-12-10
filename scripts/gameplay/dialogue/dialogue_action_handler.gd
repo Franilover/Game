@@ -91,6 +91,30 @@ func _ejecutar_aceptar_mision(accion: Dictionary, fuente: Object, misiones: Obje
 	if _objeto_valido(fuente) and fuente.has_method("get_personaje_game_id"):
 		personaje_id = str(fuente.call("get_personaje_game_id")).strip_edges()
 	if not bool(misiones.call("aceptar_mision", clave, personaje_id)):
+		var mision_no_aceptada: Dictionary = (
+			misiones.call("buscar_mision_por_clave", clave)
+			if misiones.has_method("buscar_mision_por_clave")
+			else {}
+		)
+		var recompensas_variant: Variant = mision_no_aceptada.get("recompensas", [])
+		if recompensas_variant is Array:
+			for recompensa_variant in recompensas_variant as Array:
+				if not recompensa_variant is Dictionary:
+					continue
+				var recompensa := recompensa_variant as Dictionary
+				if str(recompensa.get("tipo", "")).strip_edges().to_lower() != "experiencia_profesional":
+					continue
+				var datos_variant: Variant = recompensa.get("datos", {})
+				if not datos_variant is Dictionary:
+					continue
+				var institucion_id := str((datos_variant as Dictionary).get("institucion_id", "")).strip_edges()
+				var afiliacion: Dictionary = (
+					GameState.player_state.obtener_afiliacion(institucion_id)
+					if is_instance_valid(GameState.player_state)
+					else {}
+				)
+				if str(afiliacion.get("estado", "")) != "miembro":
+					return _resultado(false, true, "Debes formar parte de esta institución para aceptar sus encargos.")
 		return _resultado(false, true)
 
 	var nombre_mision := clave
