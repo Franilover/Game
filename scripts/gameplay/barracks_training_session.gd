@@ -411,7 +411,7 @@ func _crear_interfaz() -> void:
 	PIXEL_UI_THEME.apply(_vida_jugador_label, false)
 	_actualizar_vida_jugador()
 
-	if _zlish_temporal:
+	if _zlish_temporal or _criatura_ia_temporal:
 		_nombre_zlish = Label.new()
 		_nombre_zlish.text = _nombre_contrincante_actual.to_upper()
 		_nombre_zlish.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
@@ -419,14 +419,16 @@ func _crear_interfaz() -> void:
 		fila.add_child(_nombre_zlish)
 
 		_barra_vida_zlish = ProgressBar.new()
-		_barra_vida_zlish.name = "ZlishHealthBar"
+		_barra_vida_zlish.name = "OpponentHealthBar"
 		_barra_vida_zlish.custom_minimum_size = Vector2(112.0, 14.0)
 		_barra_vida_zlish.size = Vector2(112.0, 14.0)
 		_barra_vida_zlish.min_value = 0.0
-		_barra_vida_zlish.max_value = _contrincante.max_health
-		_barra_vida_zlish.value = _contrincante.health
+		_barra_vida_zlish.max_value = maxf(1.0, float(_contrincante.max_health))
+		_barra_vida_zlish.value = clampf(float(_contrincante.health), 0.0, _barra_vida_zlish.max_value)
 		fila.add_child(_barra_vida_zlish)
 		PIXEL_UI_THEME.apply(_barra_vida_zlish, false)
+		if not _contrincante.health_changed.is_connected(_al_cambiar_vida_contrincante):
+			_contrincante.health_changed.connect(_al_cambiar_vida_contrincante)
 
 	var terminar := Button.new()
 	terminar.text = "Salir"
@@ -465,6 +467,9 @@ func _process(delta: float) -> void:
 	if not is_instance_valid(_contrincante):
 		finalizar()
 		return
+	# Sincronizar antes de evaluar la muerte para que la barra llegue a cero
+	# incluso en el último frame del combate.
+	_actualizar_barra_vida_zlish()
 	if not _jugador.get("is_alive") or (not _modo_manqui and not _contrincante.is_alive):
 		_finalizar_con_resultado("Entrenamiento finalizado.")
 		return
@@ -556,14 +561,20 @@ func _limitar_a_arena(posicion_global: Vector2) -> Vector2:
 	return _arena_root.to_global(local)
 
 
+func _al_cambiar_vida_contrincante(vida_actual: int, vida_maxima: int) -> void:
+	if not is_instance_valid(_barra_vida_zlish):
+		return
+	_barra_vida_zlish.max_value = maxf(1.0, float(vida_maxima))
+	_barra_vida_zlish.value = clampf(float(vida_actual), 0.0, _barra_vida_zlish.max_value)
+
+
 func _actualizar_barra_vida_zlish() -> void:
 	if not (_zlish_temporal or _criatura_ia_temporal) or not is_instance_valid(_contrincante):
 		return
 	if not is_instance_valid(_barra_vida_zlish):
 		return
-	# La barra vive en el HUD superior y se sincroniza cada frame con la vida real.
-	_barra_vida_zlish.max_value = maxf(1.0, float(_contrincante.max_health))
-	_barra_vida_zlish.value = clampf(float(_contrincante.health), 0.0, _barra_vida_zlish.max_value)
+	# El polling cubre cambios de vida externos; la señal actualiza al instante.
+	_al_cambiar_vida_contrincante(_contrincante.health, _contrincante.max_health)
 
 
 func _finalizar_con_resultado(mensaje: String) -> void:
