@@ -101,6 +101,24 @@ func _run() -> void:
 			errors.append("Seleccionar la mano derecha alteró la selección de la mano izquierda.")
 		if hud.esta_selector_mano_abierto() or hud._hand_selector_activo != "":
 			errors.append("La selección de la mano derecha no cerró y limpió el selector.")
+
+		# El router no debe tragarse 1–3: con Dones temporalmente desactivados,
+		# esas teclas pertenecen al selector de las manos.
+		for mano_prueba in ["izquierda", "derecha"]:
+			for indice_prueba in range(3):
+				var tecla_prueba := InputEventKey.new()
+				tecla_prueba.keycode = KEY_1 + indice_prueba
+				tecla_prueba.physical_keycode = KEY_1 + indice_prueba
+				tecla_prueba.pressed = true
+				if selector_input_router._procesar_entrada_dones(tecla_prueba):
+					errors.append("El router consumió la tecla %d con Dones desactivados." % (indice_prueba + 1))
+				hud._abrir_selector_mano(mano_prueba)
+				hud._input(tecla_prueba)
+				var indice_esperado := indice_prueba if mano_prueba == "izquierda" else indice_prueba + 12
+				if inventory.obtener_indice_mano_activa(mano_prueba) != indice_esperado:
+					errors.append("La tecla %d no seleccionó el espacio correcto de Q/E." % (indice_prueba + 1))
+				if hud.esta_selector_mano_abierto():
+					errors.append("La tecla %d no cerró el selector de %s." % [indice_prueba + 1, mano_prueba])
 		var inventory_replacement := InventoryScene.instantiate() as GarliaInventory
 		get_tree().root.add_child(inventory_replacement)
 		await get_tree().process_frame
