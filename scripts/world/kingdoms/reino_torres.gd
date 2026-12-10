@@ -2211,6 +2211,9 @@ func _construir_habitacion(entrada: Dictionary) -> void:
 			_agregar_sprite_mueble(cuarto, "AsientoClinicaEste", MUEBLE_SILLA_FRENTE, Vector2(125, 72), Vector2.ONE, 1)
 		"consejo":
 			_agregar_sprite_mueble(cuarto, "MesaConsejo", MUEBLE_MESA_DOCUMENTOS, Vector2(0, -5), Vector2(2.0, 1.25), 1)
+			# Punto de consulta delante de la mesa: el mobiliario por sí solo
+			# no recibe interacciones contextuales.
+			_agregar_estacion_edificio(cuarto, "consejo", "Consultar registro del Consejo", Vector2(0, 48))
 			for i in range(8):
 				var x := -240.0 + float(i % 4) * 160.0
 				var y := -105.0 if i < 4 else 92.0
@@ -3050,7 +3053,10 @@ func abrir_tienda_admin(
 
 
 func _abrir_menu_servicio_edificio(tipo: String) -> void:
-	if tipo in ["biblioteca", "clinica", "taberna", "escuela"]:
+	# Acepta tanto el ID de entrada usado por el panel Admin como la clave
+	# canónica que consume BuildingServiceUI.
+	var tipo_interfaz := "consejo" if tipo.strip_edges().to_lower() == "sala_consejo" else tipo.strip_edges().to_lower()
+	if tipo_interfaz in ["biblioteca", "clinica", "taberna", "escuela"]:
 		return # Menús desactivados temporalmente.
 	if get_tree().get_first_node_in_group("building_service_ui") != null:
 		return
@@ -3074,7 +3080,7 @@ func _abrir_menu_servicio_edificio(tipo: String) -> void:
 	if interfaz.has_signal("solicitar_exploracion_3d"):
 		interfaz.connect("solicitar_exploracion_3d", Callable(self, "_iniciar_exploracion_3d"))
 	get_tree().root.add_child(interfaz)
-	interfaz.call("configurar", tipo, inventario, world_items, _jugador)
+	interfaz.call("configurar", tipo_interfaz, inventario, world_items, _jugador)
 
 
 func _iniciar_exploracion_3d() -> void:
@@ -3128,6 +3134,8 @@ func _puede_interactuar_estacion_edificio(_jugador_objetivo: Node, tipo: String)
 		return _entrada_interior_id == "cuartel"
 	if tipo.begins_with("herbolario_"):
 		return _entrada_interior_id == "herbolario"
+	if tipo == "consejo":
+		return _entrada_interior_id == "sala_consejo"
 	return _entrada_interior_id == tipo
 
 
