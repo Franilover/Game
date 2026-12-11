@@ -66,12 +66,16 @@ func _comprobar_apertura_de_puerta() -> void:
 		_crear_cuerpo_con_colision(nombre, cuarto)
 	_comprobar(ReinoTorresScript.aplicar_apertura_puerta_habitacion(cuarto), "La acción de abrir debe reconocer la puerta de la habitación.")
 	await get_tree().physics_frame
-	var forma_puerta := puerta.get_node("CollisionShape2D") as CollisionShape2D
-	_comprobar(puerta.collision_layer == 0 and forma_puerta.disabled, "Abrir la puerta debe retirar la colisión de la hoja.")
+	var forma_puerta := puerta.get_node_or_null("CollisionShape2D") as CollisionShape2D
+	_comprobar(is_instance_valid(forma_puerta), "La puerta de prueba debe contener una forma de colisión.")
+	if is_instance_valid(forma_puerta):
+		_comprobar(puerta.collision_layer == 0 and forma_puerta.disabled, "Abrir la puerta debe retirar la colisión de la hoja.")
 	for nombre in ["HabitacionMuroInferiorO_205", "HabitacionMuroInferiorE_205"]:
 		var muro := cuarto.get_node(nombre) as StaticBody2D
-		var forma_muro := muro.get_node("CollisionShape2D") as CollisionShape2D
-		_comprobar(muro.collision_layer == 1 and not forma_muro.disabled, "Abrir la puerta no debe desactivar los tramos laterales del muro.")
+		var forma_muro := muro.get_node_or_null("CollisionShape2D") as CollisionShape2D
+		_comprobar(is_instance_valid(forma_muro), "Cada tramo lateral debe conservar su forma de colisión.")
+		if is_instance_valid(forma_muro):
+			_comprobar(muro.collision_layer == 1 and not forma_muro.disabled, "Abrir la puerta no debe desactivar los tramos laterales del muro.")
 	cuarto.queue_free()
 
 
@@ -79,6 +83,7 @@ func _crear_cuerpo_con_colision(nombre: String, padre: Node) -> StaticBody2D:
 	var cuerpo := StaticBody2D.new()
 	cuerpo.name = nombre
 	var forma := CollisionShape2D.new()
+	forma.name = "CollisionShape2D"
 	var rectangulo := RectangleShape2D.new()
 	rectangulo.size = Vector2(40.0, 16.0)
 	forma.shape = rectangulo
