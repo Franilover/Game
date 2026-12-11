@@ -1133,6 +1133,8 @@ func _retirar_npcs_froslia() -> void:
 			continue
 		npc.remove_from_group("froslia_game_npc")
 		npc.remove_from_group("interactable")
+		if npc.is_queued_for_deletion():
+			continue
 		npc.queue_free()
 
 
@@ -1166,8 +1168,13 @@ func _materializar_npcs_froslia() -> void:
 
 	var existentes: Dictionary = {}
 	for npc in get_tree().get_nodes_in_group("froslia_game_npc"):
-		if is_instance_valid(npc):
-			existentes[str(npc.get_meta("froslia_npc_clave", ""))] = npc
+		if not is_instance_valid(npc):
+			continue
+		if not npc_reutilizable_en_reconciliacion(npc):
+			npc.remove_from_group("froslia_game_npc")
+			npc.remove_from_group("interactable")
+			continue
+		existentes[str(npc.get_meta("froslia_npc_clave", ""))] = npc
 
 	var escena_criatura := _obtener_escena_criatura()
 	if escena_criatura == null:
@@ -1283,12 +1290,25 @@ func _retirar_npcs_reino_torres() -> void:
 		npc.queue_free()
 
 
+static func npc_reutilizable_en_reconciliacion(npc: Node) -> bool:
+	return (
+		npc is Creature
+		and is_instance_valid(npc)
+		and npc.is_inside_tree()
+		and not npc.is_queued_for_deletion()
+	)
+
+
 func _deduplicar_npcs_reino_torres(npcs: Array) -> void:
 	var identidades_vistas: Dictionary = {}
 	for npc_variant in npcs:
 		if not npc_variant is Creature or not is_instance_valid(npc_variant):
 			continue
 		var npc := npc_variant as Creature
+		if not npc_reutilizable_en_reconciliacion(npc):
+			npc.remove_from_group("torres_game_npc")
+			npc.remove_from_group("interactable")
+			continue
 		var personaje_id := npc.get_personaje_game_id().strip_edges()
 		var clave_local := str(npc.get_meta("habitante_local_clave", "")).strip_edges()
 		if personaje_id.is_empty() and clave_local.is_empty():
@@ -1360,7 +1380,7 @@ func _materializar_npcs_reino_torres() -> void:
 	for npc_existente in npcs_actuales:
 		if (
 			npc_existente is Creature
-			and is_instance_valid(npc_existente)
+			and npc_reutilizable_en_reconciliacion(npc_existente)
 			and npc_existente.is_in_group("torres_game_npc")
 		):
 			existentes[(npc_existente as Creature).get_personaje_game_id()] = npc_existente
@@ -1510,6 +1530,10 @@ func _materializar_habitantes_sin_oficio(zona: Node2D) -> void:
 		if not npc_variant is Creature or not is_instance_valid(npc_variant):
 			continue
 		var npc_existente := npc_variant as Creature
+		if not npc_reutilizable_en_reconciliacion(npc_existente):
+			npc_existente.remove_from_group("torres_game_npc")
+			npc_existente.remove_from_group("interactable")
+			continue
 		if plantilla == null:
 			plantilla = npc_existente
 		var clave_existente := str(npc_existente.get_meta("habitante_local_clave", ""))
