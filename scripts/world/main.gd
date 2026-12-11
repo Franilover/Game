@@ -1120,6 +1120,21 @@ func _inicializar_runtime_de_zona() -> void:
 				if is_instance_valid(zona_retorno) and zona_retorno.has_method("restaurar_estado_guardado"):
 					zona_retorno.call("restaurar_estado_guardado", (estado_zona_entrenamiento as Dictionary).duplicate(true))
 
+	# Una partida nueva de Torres comienza en la habitación del jugador.
+	# Las partidas cargadas conservan su posición válida y nunca se fuerzan a la cama.
+	if (
+		tipo_zona_actual == "reino_torres"
+		and not GameState.player_state.position_valida
+		and not bool(GameState.world_state.flags.get("posada_inicio_resuelto", false))
+	):
+		var zona_inicio_posada: Node = _zone_manager.obtener_zona_actual()
+		if is_instance_valid(zona_inicio_posada) and zona_inicio_posada.has_method("iniciar_en_habitacion_jugador"):
+			if bool(zona_inicio_posada.call("iniciar_en_habitacion_jugador")):
+				GameState.world_state.flags["posada_inicio_resuelto"] = true
+				GameState.player_state.position = _player.global_position
+				GameState.player_state.position_valida = true
+				print("Main: partida nueva → habitación de la Posada.")
+
 	# El spawn final de reinos/interiores y los retornos de expedición se
 	# aplican después de configurar HUD, cámara y dependencias.
 	sincronizar_camara_con_jugador()
