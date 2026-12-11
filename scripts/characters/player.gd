@@ -1380,6 +1380,18 @@ func _cancelar_animacion_muerte() -> void:
 	_death_tween = null
 
 
+## Entrada común para los sistemas que detecten un desmayo por agotamiento.
+## La recuperación conserva el inventario y utiliza la misma cama que la muerte.
+func desmayarse() -> void:
+	if not is_alive:
+		return
+	var menu_muerte := get_tree().get_first_node_in_group("death_menu")
+	if not is_instance_valid(menu_muerte) or not menu_muerte.has_method("resolver_desmayo"):
+		push_warning("Player: no se encontró DeathMenu para resolver el desmayo.")
+		return
+	menu_muerte.call_deferred("resolver_desmayo")
+
+
 func reaparecer_en_red(posicion: Vector2) -> void:
 	_cancelar_animacion_muerte()
 	_muerte_visual_procesada = false
