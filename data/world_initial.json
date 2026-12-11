@@ -4785,7 +4785,7 @@
       "ecosistema_id": "dfa7498a-f866-4834-a636-4a5364c119b1"
     }
   ],
-  "generado_en": "2026-12-11T01:03:02.326862+00:00",
+  "generado_en": "2026-12-11T10:46:03.275217+00:00",
   "reinos_game": [
     {
       "id": "c32fb9f8-a9bf-4fbf-ad91-3aa851c96c5a",
@@ -12155,6 +12155,21 @@
       "personaje_id": "14dbc59a-8cdb-42be-b96f-0846b2c4a7ff",
       "reino_nombre": "Torres",
       "reino_game_id": "d2b3833f-db72-4803-8cab-bdeebdffbf8a",
+      "ubicacion_clave": null
+    },
+    {
+      "id": "d9fdfe58-3c20-4312-83ec-4a6f14aca67a",
+      "nombre": "Logan",
+      "rutinas": [],
+      "reino_id": "923c469b-95fb-4dcd-885d-078508cad059",
+      "bioma_ids": [
+        "4050b74b-0925-4666-9387-7322ff8ee1c6"
+      ],
+      "criatura_id": "51cabb9f-cb8e-44fe-9172-2049c40f2276",
+      "reino_clave": "omnisia",
+      "personaje_id": "2fa5f338-8648-4a94-8c0e-1804f88c4d9c",
+      "reino_nombre": "Omnisia",
+      "reino_game_id": "c32fb9f8-a9bf-4fbf-ad91-3aa851c96c5a",
       "ubicacion_clave": null
     },
     {
