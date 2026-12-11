@@ -279,7 +279,9 @@ func _configurar_relationships(relationship_system: RelationshipSystemService) -
 func _crear_acceso_crafteo() -> void:
 	if is_instance_valid(_crafting_overlay):
 		return
-	var ventana := $Window as Control
+	# El botón y el overlay cuelgan de la raíz de Inventory, no de Window.
+	# Window es un PanelContainer y fuerza a sus hijos a ocupar todo su rectángulo.
+	# La raíz es un Control de pantalla completa y respeta los anchors del botón.
 	# El PNG se dibuja en un TextureRect hijo. El botón conserva un
 	# rectángulo propio de 48x48 y no toma el tamaño natural de la imagen.
 	_crafting_button = Button.new()
@@ -309,7 +311,7 @@ func _crear_acceso_crafteo() -> void:
 		push_error("Inventario: no se pudo leer Craft Button.png; el acceso a Crafteo quedará sin textura.")
 	_crafting_button.add_child(icono_crafteo)
 	_crafting_button.pressed.connect(abrir_crafteo)
-	ventana.add_child(_crafting_button)
+	add_child(_crafting_button)
 
 	_crafting_overlay = Control.new()
 	_crafting_overlay.name = "CraftingOverlay"
@@ -317,7 +319,7 @@ func _crear_acceso_crafteo() -> void:
 	_crafting_overlay.z_index = 20
 	_crafting_overlay.visible = false
 	_crafting_overlay.mouse_filter = Control.MOUSE_FILTER_STOP
-	ventana.add_child(_crafting_overlay)
+	add_child(_crafting_overlay)
 
 	var fondo := ColorRect.new()
 	fondo.name = "CraftingBackdrop"
