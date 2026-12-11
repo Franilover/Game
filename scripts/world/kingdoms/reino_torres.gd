@@ -2918,6 +2918,7 @@ func _salir_modo_edicion_posada() -> void:
 	if not _posada_editor_activo:
 		return
 	_cancelar_seleccion_mueble_posada()
+	_guardar_posiciones_muebles_posada()
 	_posada_editor_activo = false
 	if is_instance_valid(_jugador):
 		_jugador.visible = true
@@ -2931,6 +2932,8 @@ func _salir_modo_edicion_posada() -> void:
 	_posada_editor_camera = null
 	if is_instance_valid(_posada_editor_boton):
 		_posada_editor_boton.text = "Editar habitación"
+	if not GameState.active_save_id.is_empty():
+		GameState.call_deferred("guardar_partida")
 	Events.notification_pushed.emit("Distribución de la habitación guardada.")
 
 
@@ -3115,8 +3118,6 @@ func _guardar_posiciones_muebles_posada() -> void:
 		posiciones[sprite.name] = {"x": sprite.position.x, "y": sprite.position.y}
 	GameState.world_state.flags["posada_muebles_posiciones"] = posiciones
 	_sincronizar_interacciones_muebles_posada(cuarto)
-	if not GameState.active_save_id.is_empty():
-		GameState.call_deferred("guardar_partida")
 
 
 
