@@ -130,9 +130,11 @@ func _guardar_cache_catalogo_remoto(clave: String, datos: Variant) -> bool:
 	if not datos is Array and not datos is Dictionary:
 		return false
 	var directorio := ProjectSettings.globalize_path(REMOTE_CATALOG_CACHE_DIR)
-	if DirAccess.make_dir_recursive_absolute(directorio) != OK:
-		push_warning("SupabaseClient: no se pudo crear la caché de catálogos.")
-		return false
+	if not DirAccess.dir_exists_absolute(directorio):
+		var error_directorio := DirAccess.make_dir_recursive_absolute(directorio)
+		if error_directorio != OK and not DirAccess.dir_exists_absolute(directorio):
+			push_warning("SupabaseClient: no se pudo crear la caché de catálogos.")
+			return false
 	var archivo := FileAccess.open(_ruta_cache_catalogo_remoto(clave), FileAccess.WRITE)
 	if archivo == null:
 		push_warning("SupabaseClient: no se pudo guardar caché de " + clave + ".")
