@@ -63,6 +63,9 @@ func _run() -> void:
 	cliente.cargar_perfiles_economicos()
 	cliente.cargar_relaciones_ecologicas()
 	cliente.cargar_reinos_game()
+	cliente.cargar_personajes_game()
+	if int(cliente.get("_request_personajes_game_id")) != -1:
+		errores.append("El roster de personajes inició una solicitud estando offline.")
 	cliente.cargar_especies_jugables()
 	cliente.cargar_personaje_regalos()
 	cliente.cargar_personaje_social()
