@@ -1,0 +1,106 @@
+name: Garlia Offline Linux Export
+
+on:
+  push:
+    branches: ["work/design-and-architecture"]
+    paths:
+      - "assets/**"
+      - "art/**"
+      - "data/**"
+      - "scenes/**"
+      - "scripts/**"
+      - "tilesets/**"
+      - "fonts/**"
+      - "project.godot"
+      - "export_presets.cfg"
+      - ".github/workflows/garlia-offline-linux-export.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  export-and-offline-smoke:
+    name: Export Linux and launch without network
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          lfs: true
+
+      - name: Install Godot 4.7 and export templates
+        shell: bash
+        run: |
+          set -euo pipefail
+          version="4.7-stable"
+          godot_zip="Godot_v${version}_linux.x86_64.zip"
+          templates_zip="Godot_v${version}_export_templates.tpz"
+          wget -q "https://github.com/godotengine/godot/releases/download/${version}/${godot_zip}"
+          wget -q "https://github.com/godotengine/godot/releases/download/${version}/${templates_zip}"
+          unzip -q "${godot_zip}"
+          sudo install "Godot_v${version}_linux.x86_64" /usr/local/bin/godot
+          mkdir -p "${HOME}/.local/share/godot/export_templates/4.7.stable"
+          mkdir -p /tmp/godot-templates
+          unzip -q "${templates_zip}" -d /tmp/godot-templates
+          cp -a /tmp/godot-templates/templates/. "${HOME}/.local/share/godot/export_templates/4.7.stable/"
+          godot --version
+
+      - name: Import project resources
+        run: godot --headless --editor --import --path . --quit
+
+      - name: Export Linux x86_64
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p EXPORT
+          godot --headless --path . --export-release "Linux" EXPORT/Garlia.x86_64
+          test -s EXPORT/Garlia.x86_64
+          chmod +x EXPORT/Garlia.x86_64
+
+      - name: Launch exported game with outbound network blocked
+        shell: bash
+        run: |
+          set -euo pipefail
+          log_file="${RUNNER_TEMP}/garlia-offline-launch.log"
+          sudo iptables -I OUTPUT 1 -j DROP
+          trap 'sudo iptables -D OUTPUT -j DROP 2>/dev/null || true' EXIT
+          set +e
+          timeout --signal=TERM --kill-after=5s 20s ./EXPORT/Garlia.x86_64 --headless --verbose >"${log_file}" 2>&1
+          status=$?
+          set -e
+          sudo iptables -D OUTPUT -j DROP
+          trap - EXIT
+          cat "${log_file}"
+          if [[ "${status}" -ne 124 && "${status}" -ne 0 ]]; then
+            echo "Exported game exited unexpectedly with status ${status}."
+            exit 1
+          fi
+          if grep -E 'SCRIPT ERROR:|Parse Error:|Compile Error:|Failed to load script' "${log_file}"; then
+            echo "Exported game reported a script or resource loading error."
+            exit 1
+          fi
+          if [[ "${status}" -eq 124 ]]; then
+            echo "OfflineExportSmoke: PASS game remained running for 20 seconds with outbound network blocked."
+          else
+            echo "OfflineExportSmoke: PASS game exited normally with outbound network blocked."
+          fi
+
+      - name: Package Linux build
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd EXPORT
+          zip -q -r Garlia-Linux-x86_64.zip Garlia.x86_64
+          sha256sum Garlia-Linux-x86_64.zip > Garlia-Linux-x86_64.zip.sha256
+
+      - name: Upload offline-tested Linux build
+        uses: actions/upload-artifact@v4
+        with:
+          name: Garlia-Linux-x86_64-offline-tested
+          path: |
+            EXPORT/Garlia-Linux-x86_64.zip
+            EXPORT/Garlia-Linux-x86_64.zip.sha256
+          if-no-files-found: error
+          retention-days: 14
