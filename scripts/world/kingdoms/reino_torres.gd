@@ -20,6 +20,7 @@ const MUEBLE_YUNQUE: Texture2D = preload("res://assets/art/kingdom/Torres/Edific
 const MUEBLE_ESTANTERIA_PAN: Texture2D = preload("res://assets/art/kingdom/Torres/Edificios/Muebles/estanteria con pan.png")
 const MUEBLE_ARMARIO: Texture2D = preload("res://assets/art/kingdom/Torres/Edificios/Muebles/armario.png")
 const MUEBLE_PUERTA: Texture2D = preload("res://assets/art/kingdom/Torres/Edificios/Muebles/Puerta.png")
+const MUEBLE_PUERTA_ABIERTA: Texture2D = preload("res://assets/art/kingdom/Torres/Edificios/Muebles/Puerta Abierta.png")
 const MUEBLE_MESA_DOCUMENTOS: Texture2D = preload("res://assets/art/kingdom/Torres/Edificios/Muebles/mesa documentos.png")
 const MUEBLE_MESA_PLATOS: Texture2D = preload("res://assets/art/kingdom/Torres/Edificios/Muebles/mesa platos.png")
 const MERCADO_PUESTO: Texture2D = preload("res://assets/art/kingdom/Torres/Edificios/Mercado Puesto.png")
@@ -2796,6 +2797,14 @@ func _construir_pasillo_posada(cuarto: Node2D) -> void:
 	_agregar_interaccion_mueble_posada(cuarto, "InteraccionCamaJugador", Vector2(340.0, -275.0), "cama")
 	_agregar_interaccion_mueble_posada(cuarto, "InteraccionCofreJugador", Vector2(330.0, -185.0), "cofre")
 	_agregar_interaccion_mueble_posada(cuarto, "InteraccionEscritorioJugador", Vector2(445.0, -190.0), "calendario")
+	_agregar_objetivo_habitacion_posada(
+		cuarto,
+		"ObjetivoSalirHabitacionJugador",
+		Vector2(380.0, -65.0),
+		"Salir al pasillo",
+		Callable(self, "_puede_salir_habitacion_posada"),
+		Callable(self, "_salir_habitacion_posada")
+	)
 	_agregar_sprite_mueble(cuarto, "CamaHuespedEste", MUEBLE_CAMA, Vector2(605.0, -315.0), Vector2(1.6, 1.6), 1)
 	_agregar_sprite_mueble(cuarto, "ArmarioHuespedEste", MUEBLE_ARMARIO, Vector2(715.0, -320.0), Vector2(1.05, 1.05), 1)
 	_agregar_sprite_mueble(cuarto, "CofreHuespedEste", MUEBLE_COFRE, Vector2(600.0, -185.0), Vector2(1.0, 1.0), 1)
@@ -2834,17 +2843,39 @@ func _abrir_puerta_habitacion_jugador(cuarto: Node) -> void:
 	var puerta := cuarto.get_node_or_null("PuertaHabitacionPropia") as StaticBody2D
 	if not is_instance_valid(puerta):
 		return
+
+	# La hoja queda realmente abierta: sin colisión y con el sprite dedicado.
+	puerta.collision_layer = 0
+	puerta.collision_mask = 0
 	var colision := puerta.get_node_or_null("CollisionShape2D") as CollisionShape2D
 	if is_instance_valid(colision):
 		colision.set_deferred("disabled", true)
 	var visual := puerta.get_node_or_null("PuertaVisual") as Sprite2D
 	if is_instance_valid(visual):
-		visual.rotation_degrees = 90.0
-		visual.position = Vector2(22.0, 0.0)
+		visual.texture = MUEBLE_PUERTA_ABIERTA
+		visual.rotation = 0.0
+		visual.position = Vector2.ZERO
+
 	for objetivo_nombre in ["ObjetivoAlquilarHabitacion", "ObjetivoAbrirPuertaHabitacion"]:
 		var objetivo := cuarto.get_node_or_null(objetivo_nombre)
 		if is_instance_valid(objetivo):
 			objetivo.queue_free()
+
+
+func _puede_salir_habitacion_posada(_jugador_objetivo: Node) -> bool:
+	return _interior_activo and _entrada_interior_id == "posada"
+
+
+func _salir_habitacion_posada(jugador_objetivo: Node) -> void:
+	if not _puede_salir_habitacion_posada(jugador_objetivo):
+		return
+	var cuarto := _capa_interior.get_node_or_null("Habitacion_posada") as Node2D
+	if not is_instance_valid(cuarto) or not is_instance_valid(_jugador):
+		return
+	# El destino queda en el pasillo, delante del vano y fuera de las colisiones.
+	_jugador.global_position = cuarto.to_global(Vector2(380.0, -5.0))
+	if _jugador is CharacterBody2D:
+		(_jugador as CharacterBody2D).velocity = Vector2.ZERO
 
 
 func _agregar_objetivo_habitacion_posada(
