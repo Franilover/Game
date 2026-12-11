@@ -60,3 +60,29 @@ Los workflows muestran avisos de compatibilidad por acciones que todavía declar
 ## Límites respetados
 
 No se modificó Supabase, SQL, catálogos canónicos, datos de personajes, criaturas, recetas ni balance. Tampoco se alteró `main` ni se integraron ramas divergentes. Los cambios se limitaron a la rama `work/design-and-architecture` y a correcciones apoyadas por código y pruebas.
+
+
+## Segunda pasada — navegación NPC
+
+Se encontró y corrigió una causa de invalidación repetida de la malla de navegación:
+
+- `NPCScheduleSystem.actualizar()` consulta `NPCNavigationSystem.actualizar()` cada 0,5 segundos.
+- La firma de colisiones recorría todo el árbol e incluía cualquier `CollisionShape2D` o `CollisionPolygon2D`, incluso las formas hijas de `CharacterBody2D` y otros cuerpos dinámicos.
+- Al desplazarse un NPC o el jugador, la transformación global de su forma cambiaba y la firma parecía distinta aunque los obstáculos del reino no hubieran cambiado. Eso podía iniciar una reconstrucción de la malla de 104 × 68 celdas.
+- La firma ahora sólo considera `StaticBody2D`, `AnimatableBody2D` y las formas/polígonos que pertenecen directamente a esos cuerpos. Los cuerpos dinámicos se excluyen con sus subárboles.
+
+Se amplió `tests/world/test_npc_navigation_system.gd`: añade un NPC de prueba, registra la firma con la puerta estática y mueve el NPC. La firma debe permanecer estable; desactivar la colisión de la puerta sí debe cambiarla.
+
+### Verificación de esta pasada
+
+Commit `7db8c36f3ed970e9f8e69fdc464ff16a671f138c`:
+
+- Importación y compilación Godot 4.7: correctas.
+- `NPCNavigationSystemIntegration`: PASS.
+- `NPCScheduleRules`: PASS.
+- `NPCScheduleContext`: PASS.
+- `NPCScheduleTorresNavigationBounds`: PASS.
+- `NPCBuildingEntryCollision`: PASS.
+- `NPCMindCore`: PASS.
+- Garlia Fast Checks: success.
+- GDScript Quality (Advisory): success; se mantiene el baseline de 4.977 avisos del linter. Los avisos de retorno/longitud de línea en `npc_navigation_system.gd` ya estaban en el archivo antes de esta corrección; el test nuevo no añadió avisos.
