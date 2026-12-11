@@ -5,7 +5,7 @@ const PIXEL_UI_THEME = preload("res://scripts/ui/pixel_ui_theme.gd")
 const MENU_LAYOUT = preload("res://scripts/ui/menu_layout.gd")
 const MENU_MOTION = preload("res://scripts/ui/menu_motion.gd")
 const CRAFTING_SCENE: PackedScene = preload("res://scenes/ui/crafting/crafting_panel.tscn")
-const CRAFTING_BUTTON_TEXTURE: Texture2D = preload("res://assets/art/UI/Menus/Default/Craft Button.png")
+const CRAFTING_BUTTON_IMAGE_PATH := "res://assets/art/UI/Menus/Default/Craft Button.png"
 
 const SLOT_SCENE: PackedScene = preload(
 	"res://scenes/ui/inventory/inventory_slot.tscn"
@@ -282,9 +282,13 @@ func _crear_acceso_crafteo() -> void:
 	var ventana := $Window as Control
 	_crafting_button = TextureButton.new()
 	_crafting_button.name = "CraftingFloatingButton"
-	_crafting_button.texture_normal = CRAFTING_BUTTON_TEXTURE
-	_crafting_button.texture_hover = CRAFTING_BUTTON_TEXTURE
-	_crafting_button.texture_pressed = CRAFTING_BUTTON_TEXTURE
+	var textura_boton := _cargar_textura_boton_crafteo()
+	if textura_boton != null:
+		_crafting_button.texture_normal = textura_boton
+		_crafting_button.texture_hover = textura_boton
+		_crafting_button.texture_pressed = textura_boton
+	else:
+		push_error("Inventario: no se pudo leer Craft Button.png; el acceso a Crafteo quedará sin textura.")
 	_crafting_button.ignore_texture_size = true
 	_crafting_button.stretch_mode = TextureButton.STRETCH_KEEP_ASPECT_CENTERED
 	_crafting_button.custom_minimum_size = Vector2(48, 48)
@@ -335,6 +339,19 @@ func _crear_acceso_crafteo() -> void:
 	_crafting_close_button.pressed.connect(cerrar_crafteo)
 	_crafting_overlay.add_child(_crafting_close_button)
 
+
+func _cargar_textura_boton_crafteo() -> Texture2D:
+	# Leer el PNG como bytes evita que el parser dependa de un loader de
+	# recursos para un archivo de arte añadido recientemente.
+	if not FileAccess.file_exists(CRAFTING_BUTTON_IMAGE_PATH):
+		return null
+	var bytes := FileAccess.get_file_as_bytes(CRAFTING_BUTTON_IMAGE_PATH)
+	if bytes.is_empty():
+		return null
+	var imagen := Image.new()
+	if imagen.load_png_from_buffer(bytes) != OK:
+		return null
+	return ImageTexture.create_from_image(imagen)
 
 func abrir_crafteo() -> void:
 	if not is_instance_valid(_crafting_overlay):
