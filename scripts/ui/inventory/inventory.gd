@@ -81,6 +81,8 @@ var _siguiente_popup_don_id: int = 1
 var _crafting_panel: Control
 var _crafting_button: Button
 var _profession_button: Button
+var _crafteo_disponible: bool = true
+var _profesiones_disponibles: bool = true
 
 
 @onready var grid: GridContainer = $Window/Margin/Column/Tabs/Inventario/InventoryContent/LeftPanel/InventoryScroll/Grid
@@ -381,6 +383,8 @@ func _cargar_textura_boton(ruta_imagen: String) -> Texture2D:
 
 
 func _abrir_profesiones() -> void:
+	if not _profesiones_disponibles:
+		return
 	var tabs := get_node_or_null("Window/Margin/Column/Tabs") as TabContainer
 	var panel := get_node_or_null("Window/Margin/Column/Tabs/Profesiones")
 	if not is_instance_valid(tabs) or not is_instance_valid(panel):
@@ -404,12 +408,57 @@ func _actualizar_visibilidad_accesos_flotantes() -> void:
 	var tab_inventario := get_node_or_null("Window/Margin/Column/Tabs/Inventario")
 	var mostrar := is_instance_valid(tab_inventario) and tabs.current_tab == tabs.get_tab_idx_from_control(tab_inventario)
 	if is_instance_valid(_crafting_button):
-		_crafting_button.visible = mostrar
+		_crafting_button.visible = mostrar and _crafteo_disponible
 	if is_instance_valid(_profession_button):
-		_profession_button.visible = mostrar
+		_profession_button.visible = mostrar and _profesiones_disponibles
+
+
+# API pública para que el flujo de historia o gameplay limite los accesos
+# sin modificar la escena ni depender de los botones visuales.
+func configurar_accesos_contexto(crafteo_habilitado: bool = true, profesiones_habilitadas: bool = true) -> void:
+	_crafteo_disponible = crafteo_habilitado
+	_profesiones_disponibles = profesiones_habilitadas
+	_aplicar_disponibilidad_pestanas()
+
+
+func establecer_crafteo_disponible(disponible: bool) -> void:
+	_crafteo_disponible = disponible
+	_aplicar_disponibilidad_pestanas()
+
+
+func establecer_profesiones_disponibles(disponible: bool) -> void:
+	_profesiones_disponibles = disponible
+	_aplicar_disponibilidad_pestanas()
+
+
+func _aplicar_disponibilidad_pestanas() -> void:
+	var tabs := get_node_or_null("Window/Margin/Column/Tabs") as TabContainer
+	if not is_instance_valid(tabs):
+		_actualizar_visibilidad_accesos_flotantes()
+		return
+	var tab_inventario := get_node_or_null("Window/Margin/Column/Tabs/Inventario")
+	var tab_crafteo := _crafting_panel
+	var tab_profesiones := get_node_or_null("Window/Margin/Column/Tabs/Profesiones")
+	var indice_crafteo := tabs.get_tab_idx_from_control(tab_crafteo) if is_instance_valid(tab_crafteo) else -1
+	var indice_profesiones := tabs.get_tab_idx_from_control(tab_profesiones) if is_instance_valid(tab_profesiones) else -1
+	var ocultar_tab_actual := (
+		(not _crafteo_disponible and indice_crafteo >= 0 and tabs.current_tab == indice_crafteo)
+		or (not _profesiones_disponibles and indice_profesiones >= 0 and tabs.current_tab == indice_profesiones)
+	)
+	# Cambiar primero a Inventario evita dejar el TabContainer mostrando una
+	# página que acaba de ocultarse durante una escena o transición de historia.
+	if ocultar_tab_actual and is_instance_valid(tab_inventario):
+		tabs.current_tab = tabs.get_tab_idx_from_control(tab_inventario)
+	if indice_crafteo >= 0:
+		tabs.set_tab_hidden(indice_crafteo, not _crafteo_disponible)
+	if indice_profesiones >= 0:
+		tabs.set_tab_hidden(indice_profesiones, not _profesiones_disponibles)
+	_actualizar_visibilidad_accesos_flotantes()
 
 
 func abrir_crafteo() -> void:
+	if not _crafteo_disponible:
+		return
 	if not is_instance_valid(_crafting_panel):
 		_crear_acceso_crafteo()
 	if not is_instance_valid(_crafting_panel):
