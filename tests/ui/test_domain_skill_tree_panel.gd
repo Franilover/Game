@@ -108,6 +108,9 @@ func _run() -> void:
 		"beneficios": ["Acceso a beneficios de prueba."]
 	}]
 	profesiones_tab.call("configurar_catalogos", instituciones, cargos, [])
+	# La UI reconstruye filas con queue_free(); esperar al siguiente frame
+	# antes de medir el contenido ya reemplazado por el catálogo de prueba.
+	await get_tree().process_frame
 	var lista_profesiones: VBoxContainer = profesiones_tab.get("_contenedor_lista")
 	var detalle_profesiones: VBoxContainer = profesiones_tab.get("_contenedor_detalle")
 	_expect(lista_profesiones.get_child_count() == 1, "El panel debe mostrar las instituciones del catálogo.")
