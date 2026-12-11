@@ -51,6 +51,8 @@ func _comprobar_restricciones_de_colocacion() -> void:
 	_comprobar(not ReinoTorresScript.validar_rectangulo_mueble_posada(Rect2(Vector2(70.0, -180.0), Vector2(30.0, 20.0)), limites, obstaculos, pasillo), "Debe rechazar muebles fuera de los márgenes de pared.")
 	obstaculos.append(Rect2(Vector2(108.0, -198.0), Vector2(30.0, 30.0)))
 	_comprobar(not ReinoTorresScript.validar_rectangulo_mueble_posada(libre, limites, obstaculos, pasillo), "Debe rechazar solapamientos con la huella de otros muebles.")
+	var obstaculos_cercanos: Array[Rect2] = [Rect2(Vector2(139.0, -200.0), Vector2(30.0, 30.0))]
+	_comprobar(not ReinoTorresScript.validar_rectangulo_mueble_posada(libre, limites, obstaculos_cercanos, pasillo), "Debe conservar una separación mínima entre muebles aunque sus imágenes no se toquen.")
 
 
 func _comprobar_apertura_de_puerta() -> void:
