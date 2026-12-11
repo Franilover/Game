@@ -97,6 +97,7 @@ var _posada_editor_layer: CanvasLayer = null
 var _posada_editor_boton: Button = null
 var _posada_editor_activo := false
 var _posada_editor_mueble: Sprite2D = null
+var _posada_editor_arrastrando := false
 var _posada_editor_posicion_original := Vector2.ZERO
 var _posada_editor_camera: Camera2D = null
 var _posada_editor_camera_pos_original := Vector2.ZERO
@@ -2910,7 +2911,7 @@ func _entrar_modo_edicion_posada() -> void:
 		_posada_editor_camera.reset_smoothing()
 	if is_instance_valid(_posada_editor_boton):
 		_posada_editor_boton.text = "Guardar habitación"
-	Events.notification_pushed.emit("Edición activa: haz clic en un mueble y vuelve a hacer clic para colocarlo. Clic derecho cancela.")
+	Events.notification_pushed.emit("Arrastra los muebles para moverlos. Amarillo: ubicación válida; rojo: ubicación bloqueada. Clic derecho cancela.")
 
 
 func _salir_modo_edicion_posada() -> void:
@@ -2940,30 +2941,38 @@ func _unhandled_input(event: InputEvent) -> void:
 		_salir_modo_edicion_posada()
 		get_viewport().set_input_as_handled()
 		return
-	if event is InputEventMouseButton and event.pressed:
-		var raton := event as InputEventMouseButton
-		if raton.button_index == MOUSE_BUTTON_RIGHT:
-			_cancelar_seleccion_mueble_posada()
-			get_viewport().set_input_as_handled()
-			return
-		if raton.button_index == MOUSE_BUTTON_LEFT:
-			if not is_instance_valid(_posada_editor_mueble):
-				var encontrado := _buscar_mueble_posada_bajo_cursor()
-				if is_instance_valid(encontrado):
-					_seleccionar_mueble_posada_editor(encontrado)
+	if not event is InputEventMouseButton:
+		return
+	var raton := event as InputEventMouseButton
+	if raton.button_index == MOUSE_BUTTON_RIGHT and raton.pressed:
+		_cancelar_seleccion_mueble_posada()
+		get_viewport().set_input_as_handled()
+		return
+	if raton.button_index != MOUSE_BUTTON_LEFT:
+		return
+	if raton.pressed:
+		if not is_instance_valid(_posada_editor_mueble):
+			var encontrado := _buscar_mueble_posada_bajo_cursor()
+			if is_instance_valid(encontrado):
+				_seleccionar_mueble_posada_editor(encontrado)
+		else:
+			_posada_editor_arrastrando = true
+	else:
+		if is_instance_valid(_posada_editor_mueble) and _posada_editor_arrastrando:
+			_posada_editor_arrastrando = false
+			if _validar_posicion_mueble_posada(_posada_editor_mueble):
+				_guardar_posiciones_muebles_posada()
+				_cancelar_seleccion_mueble_posada(false)
 			else:
-				if _validar_posicion_mueble_posada(_posada_editor_mueble):
-					_guardar_posiciones_muebles_posada()
-					_cancelar_seleccion_mueble_posada(false)
-				else:
-					Events.notification_pushed.emit("Ese lugar está ocupado o fuera de tu habitación.")
-			get_viewport().set_input_as_handled()
+				Events.notification_pushed.emit("Ese lugar está ocupado o fuera de tu habitación.")
+	get_viewport().set_input_as_handled()
 
 
 func _actualizar_vista_editor_posada() -> void:
 	if not is_instance_valid(_posada_editor_mueble):
 		return
-	_posada_editor_mueble.global_position = get_global_mouse_position()
+	if _posada_editor_arrastrando:
+		_posada_editor_mueble.global_position = get_global_mouse_position()
 	var valido := _validar_posicion_mueble_posada(_posada_editor_mueble)
 	var material := _posada_editor_mueble.material as ShaderMaterial
 	if is_instance_valid(material):
@@ -2996,6 +3005,7 @@ func _seleccionar_mueble_posada_editor(sprite: Sprite2D) -> void:
 	if not is_instance_valid(sprite):
 		return
 	_posada_editor_mueble = sprite
+	_posada_editor_arrastrando = true
 	_posada_editor_posicion_original = sprite.position
 	var shader := Shader.new()
 	shader.code = """
@@ -3033,6 +3043,7 @@ func _cancelar_seleccion_mueble_posada(restaurar: bool = true) -> void:
 	_posada_editor_mueble.material = null
 	_posada_editor_mueble.modulate = Color.WHITE
 	_posada_editor_mueble = null
+	_posada_editor_arrastrando = false
 
 
 func _validar_posicion_mueble_posada(sprite: Sprite2D) -> bool:
