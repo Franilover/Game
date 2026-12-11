@@ -154,10 +154,11 @@ func _run() -> void:
 
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(cache_path))
 	print(
-		"OfflineWorldSnapshot: PASS bundled=true cache=true biomes=%d "
-		+ "ecosystems=%d creatures=%d items=81 recipes=30 drops=7 "
-		+ "species=3 eterium=true economy=21 ecology=5 kingdoms=3 iums=19"
-		% [biomas.size(), ecosistemas, criaturas]
+		(
+			"OfflineWorldSnapshot: PASS bundled=true cache=true biomes=%d "
+			+ "ecosystems=%d creatures=%d items=81 recipes=30 drops=7 "
+			+ "species=3 eterium=true economy=21 ecology=5 kingdoms=3 iums=19"
+		) % [biomas.size(), ecosistemas, criaturas]
 	)
 	get_tree().quit(0)
 
