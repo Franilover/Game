@@ -55,7 +55,7 @@ func _ready() -> void:
 	_expect(relaciones.call("_cargar_sprite_mapa", "", "Cris", true) is Texture2D, "Relaciones debe resolver el sprite corporal existente de Cris aunque Omnisia no publique propiedades.habitantes.")
 	_expect(relaciones.call("_cargar_sprite_mapa", "", "Logan", true) is Texture2D, "Relaciones debe resolver el sprite corporal existente de Logan aunque Omnisia no publique propiedades.habitantes.")
 	_expect(relaciones.call("_cargar_sprite_mapa", "Elisa", "Elisa", true) is Texture2D, "Relaciones debe resolver el sprite corporal de Elisa desde Ahiba/Personajes.")
-	_expect(relaciones.call("_cargar_retrato_cara", "Milo", "Milo", "ahiba") is Texture2D, "Relaciones debe resolver el retrato de Milo desde Ahiba/Personajes.")
+	_expect(relaciones.call("_cargar_retrato_cara", "Milo", "Milo", "ahiba") is Texture2D, "Relaciones debe resolver el retrato de Milo desde Ahiba/Personajes/heads.")
 
 	var seccion_admin := admin.find_child("Kingdom_omnisia", true, false) as Control
 	_expect(seccion_admin != null, "Admin > Aldeanos debe crear la sección Omnisia al llegar el catálogo remoto.")
