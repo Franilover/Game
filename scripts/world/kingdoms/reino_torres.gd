@@ -2790,11 +2790,12 @@ func _construir_pasillo_posada(cuarto: Node2D) -> void:
 	_agregar_sprite_mueble(cuarto, "CamaHabitacionPropia", MUEBLE_CAMA, Vector2(340.0, -315.0), Vector2(1.75, 1.75), 1)
 	_agregar_sprite_mueble(cuarto, "ArmarioHabitacionPropia", MUEBLE_ARMARIO, Vector2(455.0, -320.0), Vector2(1.15, 1.15), 1)
 	_agregar_sprite_mueble(cuarto, "CofreHabitacionPropia", MUEBLE_COFRE, Vector2(330.0, -185.0), Vector2(1.05, 1.05), 1)
-	_agregar_sprite_mueble(cuarto, "MesaNocheHabitacionPropia", MUEBLE_MESA, Vector2(445.0, -190.0), Vector2(0.95, 0.95), 1)
+	_agregar_sprite_mueble(cuarto, "EscritorioHabitacionPropia", MUEBLE_MESA_DOCUMENTOS, Vector2(445.0, -190.0), Vector2(0.95, 0.95), 1)
 	_agregar_sprite_mueble(cuarto, "SillaHabitacionPropia", MUEBLE_SILLA_FRENTE, Vector2(445.0, -135.0), Vector2(0.9, 0.9), 1)
 	_abrir_puerta_habitacion_jugador(cuarto)
 	_agregar_interaccion_mueble_posada(cuarto, "InteraccionCamaJugador", Vector2(340.0, -275.0), "cama")
 	_agregar_interaccion_mueble_posada(cuarto, "InteraccionCofreJugador", Vector2(330.0, -185.0), "cofre")
+	_agregar_interaccion_mueble_posada(cuarto, "InteraccionEscritorioJugador", Vector2(445.0, -190.0), "calendario")
 	_agregar_sprite_mueble(cuarto, "CamaHuespedEste", MUEBLE_CAMA, Vector2(605.0, -315.0), Vector2(1.6, 1.6), 1)
 	_agregar_sprite_mueble(cuarto, "ArmarioHuespedEste", MUEBLE_ARMARIO, Vector2(715.0, -320.0), Vector2(1.05, 1.05), 1)
 	_agregar_sprite_mueble(cuarto, "CofreHuespedEste", MUEBLE_COFRE, Vector2(600.0, -185.0), Vector2(1.0, 1.0), 1)
@@ -2819,6 +2820,8 @@ func _agregar_interaccion_mueble_posada(
 			objetivo.call("configurar_cama")
 		"cofre":
 			objetivo.call("configurar_cofre", "posada_habitacion_principal")
+		"calendario":
+			objetivo.call("configurar_calendario")
 		_:
 			objetivo.free()
 			return
