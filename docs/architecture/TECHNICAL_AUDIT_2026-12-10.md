@@ -181,7 +181,7 @@ Se inspeccionó en modo lectura la función RPC `get_mundo_inicial_ambiental_v3(
 
 Se regeneró `data/world_initial.json` directamente desde la respuesta actual de la RPC, sin modificar tablas ni funciones de Supabase. El snapshot ahora incluye los catálogos de mundo que consume `WorldData`:
 
-- 9 biomas, 14 ecosistemas, 39 hábitats y 27 criaturas.
+- 9 biomas, 15 ecosistemas, 41 hábitats y 31 criaturas (incluye el ecosistema sin bioma y sus hábitats).
 - 3 reinos de juego, 21 personajes, 4 Garumis, 28 props.
 - 14 diálogos, 11 misiones y 10 habilidades de dominio.
 - Calendario, perfiles ambientales, modificadores estacionales y ecosistemas sin bioma.

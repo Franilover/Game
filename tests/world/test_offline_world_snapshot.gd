@@ -50,6 +50,7 @@ func _run() -> void:
 		return
 	var biomas: Array = biomas_variant as Array
 	var ecosistemas := 0
+	var habitats := 0
 	var criaturas := 0
 	for bioma_variant in biomas:
 		if not bioma_variant is Dictionary:
@@ -59,10 +60,28 @@ func _run() -> void:
 				continue
 			ecosistemas += 1
 			for habitat_variant in (ecosistema_variant as Dictionary).get("habitats", []):
-				if habitat_variant is Dictionary:
-					criaturas += ((habitat_variant as Dictionary).get("criaturas", []) as Array).size()
+				if not habitat_variant is Dictionary:
+					continue
+				habitats += 1
+				var criaturas_variant: Variant = (habitat_variant as Dictionary).get("criaturas", [])
+				if criaturas_variant is Array:
+					criaturas += (criaturas_variant as Array).size()
+	for ecosistema_variant in bundled.mundo.get("ecosistemas_sin_bioma", []):
+		if not ecosistema_variant is Dictionary:
+			continue
+		ecosistemas += 1
+		for habitat_variant in (ecosistema_variant as Dictionary).get("habitats", []):
+			if not habitat_variant is Dictionary:
+				continue
+			habitats += 1
+			var criaturas_variant: Variant = (habitat_variant as Dictionary).get("criaturas", [])
+			if criaturas_variant is Array:
+				criaturas += (criaturas_variant as Array).size()
 	if ecosistemas <= 0:
 		_fail("El snapshot local no contiene ecosistemas utilizables.")
+		return
+	if habitats <= 0:
+		_fail("El snapshot local no contiene hábitats utilizables.")
 		return
 	if criaturas <= 0:
 		_fail("El snapshot local no contiene criaturas utilizables.")
@@ -156,9 +175,9 @@ func _run() -> void:
 	print(
 		(
 			"OfflineWorldSnapshot: PASS bundled=true cache=true biomes=%d "
-			+ "ecosystems=%d creatures=%d items=81 recipes=30 drops=7 "
+			+ "ecosystems=%d habitats=%d creatures=%d items=81 recipes=30 drops=7 "
 			+ "species=3 eterium=true economy=21 ecology=5 kingdoms=3 iums=19"
-		) % [biomas.size(), ecosistemas, criaturas]
+		) % [biomas.size(), ecosistemas, habitats, criaturas]
 	)
 	get_tree().quit(0)
 
