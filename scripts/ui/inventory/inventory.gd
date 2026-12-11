@@ -79,7 +79,7 @@ var _menu_dones_slot: PopupMenu
 var _siguiente_popup_don_id: int = 1
 var _crafting_overlay: Control
 var _crafting_panel: Control
-var _crafting_button: TextureButton
+var _crafting_button: Button
 var _crafting_close_button: Button
 
 
@@ -280,32 +280,34 @@ func _crear_acceso_crafteo() -> void:
 	if is_instance_valid(_crafting_overlay):
 		return
 	var ventana := $Window as Control
-	_crafting_button = TextureButton.new()
+	# El PNG se dibuja en un TextureRect hijo. El botón conserva un
+	# rectángulo propio de 48x48 y no toma el tamaño natural de la imagen.
+	_crafting_button = Button.new()
 	_crafting_button.name = "CraftingFloatingButton"
-	var textura_boton := _cargar_textura_boton_crafteo()
-	if textura_boton != null:
-		_crafting_button.texture_normal = textura_boton
-		_crafting_button.texture_hover = textura_boton
-		_crafting_button.texture_pressed = textura_boton
-	else:
-		push_error("Inventario: no se pudo leer Craft Button.png; el acceso a Crafteo quedará sin textura.")
-	# El botón tiene un rectángulo fijo; la textura debe escalarse dentro
-	# de él y nunca imponer su tamaño natural al Control.
-	_crafting_button.ignore_texture_size = true
-	_crafting_button.stretch_mode = TextureButton.STRETCH_SCALE
+	_crafting_button.text = ""
+	_crafting_button.flat = true
+	_crafting_button.focus_mode = Control.FOCUS_NONE
 	_crafting_button.custom_minimum_size = Vector2(48, 48)
-	_crafting_button.anchor_left = 1.0
-	_crafting_button.anchor_top = 1.0
-	_crafting_button.anchor_right = 1.0
-	_crafting_button.anchor_bottom = 1.0
+	_crafting_button.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
 	_crafting_button.offset_left = -56.0
 	_crafting_button.offset_top = -56.0
 	_crafting_button.offset_right = -8.0
 	_crafting_button.offset_bottom = -8.0
 	_crafting_button.size = Vector2(48, 48)
-	_crafting_button.scale = Vector2.ONE
-	_crafting_button.tooltip_text = ""
 	_crafting_button.z_index = 10
+	_crafting_button.tooltip_text = ""
+	var icono_crafteo := TextureRect.new()
+	icono_crafteo.name = "CraftingButtonIcon"
+	icono_crafteo.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	icono_crafteo.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	icono_crafteo.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	icono_crafteo.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	var textura_boton := _cargar_textura_boton_crafteo()
+	if textura_boton != null:
+		icono_crafteo.texture = textura_boton
+	else:
+		push_error("Inventario: no se pudo leer Craft Button.png; el acceso a Crafteo quedará sin textura.")
+	_crafting_button.add_child(icono_crafteo)
 	_crafting_button.pressed.connect(abrir_crafteo)
 	ventana.add_child(_crafting_button)
 
