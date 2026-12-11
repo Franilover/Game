@@ -71,9 +71,11 @@ func _run() -> void:
 					criaturas += (lista_criaturas as Array).size()
 					for criatura_variant in lista_criaturas as Array:
 						if criatura_variant is Dictionary:
-							var criatura_id := str((criatura_variant as Dictionary).get("id", "")).strip_edges()
-							if not criatura_id.is_empty():
-								criaturas_por_id[criatura_id] = true
+							var criatura_id_bioma := str(
+								(criatura_variant as Dictionary).get("id", "")
+							).strip_edges()
+							if not criatura_id_bioma.is_empty():
+								criaturas_por_id[criatura_id_bioma] = true
 	for ecosistema_variant in bundled.mundo.get("ecosistemas_sin_bioma", []):
 		if not ecosistema_variant is Dictionary:
 			continue
@@ -89,9 +91,11 @@ func _run() -> void:
 				criaturas += (lista_criaturas_huerfanas as Array).size()
 				for criatura_variant in lista_criaturas_huerfanas as Array:
 					if criatura_variant is Dictionary:
-						var criatura_id := str((criatura_variant as Dictionary).get("id", "")).strip_edges()
-						if not criatura_id.is_empty():
-							criaturas_por_id[criatura_id] = true
+						var criatura_id_huerfana := str(
+							(criatura_variant as Dictionary).get("id", "")
+						).strip_edges()
+						if not criatura_id_huerfana.is_empty():
+							criaturas_por_id[criatura_id_huerfana] = true
 	if ecosistemas <= 0:
 		_fail("El snapshot local no contiene ecosistemas utilizables.")
 		return
