@@ -2974,12 +2974,12 @@ func _construir_pasillo_posada(cuarto: Node2D) -> void:
 	_agregar_sprite_mueble(cuarto, "MesaHuespedOeste", MUEBLE_MESA, Vector2(43.0, -115.0), Vector2(0.8, 0.8), 1)
 	_agregar_sprite_mueble(cuarto, "SillaHuespedOeste", MUEBLE_SILLA_FRENTE, Vector2(43.0, -80.0), Vector2(0.75, 0.75), 1)
 	# Habitación del jugador, centrada en x=240.
-	_agregar_sprite_mueble(cuarto, "CamaHabitacionPropia", MUEBLE_CAMA, Vector2(130.0, -185.0), Vector2(1.55, 1.55), 1)
+	_agregar_sprite_mueble(cuarto, "CamaHabitacionPropia", MUEBLE_CAMA, Vector2(132.0, -185.0), Vector2(1.25, 1.25), 1)
 	_agregar_sprite_mueble(cuarto, "ArmarioHabitacionPropia", MUEBLE_ARMARIO, Vector2(280.0, -185.0), Vector2(1.0, 1.0), 1)
 	_agregar_sprite_mueble(cuarto, "CofreHabitacionPropia", MUEBLE_COFRE, Vector2(130.0, -110.0), Vector2(0.95, 0.95), 1)
 	_agregar_sprite_mueble(cuarto, "EscritorioHabitacionPropia", MUEBLE_MESA_DOCUMENTOS, Vector2(280.0, -110.0), Vector2(0.88, 0.88), 1)
-	_agregar_sprite_mueble(cuarto, "SillaHabitacionPropia", MUEBLE_SILLA_FRENTE, Vector2(280.0, -70.0), Vector2(0.82, 0.82), 1)
-	_agregar_interaccion_mueble_posada(cuarto, "InteraccionCamaJugador", Vector2(130.0, -155.0), "cama")
+	_agregar_sprite_mueble(cuarto, "SillaHabitacionPropia", MUEBLE_SILLA_FRENTE, Vector2(280.0, -76.0), Vector2(0.82, 0.82), 1)
+	_agregar_interaccion_mueble_posada(cuarto, "InteraccionCamaJugador", Vector2(132.0, -155.0), "cama")
 	_agregar_interaccion_mueble_posada(cuarto, "InteraccionCofreJugador", Vector2(130.0, -110.0), "cofre")
 	_agregar_interaccion_mueble_posada(cuarto, "InteraccionEscritorioJugador", Vector2(280.0, -110.0), "calendario")
 	(cuarto.get_node("CofreHabitacionPropia") as Sprite2D).set_meta("posada_interaccion_node", "InteraccionCofreJugador")
@@ -2992,8 +2992,6 @@ func _construir_pasillo_posada(cuarto: Node2D) -> void:
 		Callable(self, "_puede_abrir_puerta_habitacion_posada"),
 		Callable(self, "_interactuar_abrir_puerta_habitacion_posada")
 	)
-	if bool(_obtener_estado_posada().get("puerta_habitacion_abierta", false)):
-		_abrir_puerta_habitacion_jugador(cuarto, false)
 	if bool(_obtener_estado_posada().get("puerta_habitacion_abierta", false)):
 		_abrir_puerta_habitacion_jugador(cuarto, false)
 	_agregar_sprite_mueble(cuarto, "CamaHuespedEste", MUEBLE_CAMA, Vector2(382.0, -200.0), Vector2(1.2, 1.2), 1)
