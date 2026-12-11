@@ -41,16 +41,16 @@ func _run() -> void:
 	var regalos_recibidos: Array = []
 	repositorio.reglas_cargadas.connect(
 		func(reglas: Array) -> void:
-			reglas_recibidas = reglas.duplicate(true)
+			reglas_recibidas.append(reglas.duplicate(true))
 	)
 	repositorio.regalos_cargados.connect(
 		func(regalos: Array) -> void:
-			regalos_recibidos = regalos.duplicate(true)
+			regalos_recibidos.append(regalos.duplicate(true))
 	)
 	repositorio._cargar_cache_local_si_necesario()
-	if reglas_recibidas.size() < 10:
+	if reglas_recibidas.is_empty() or (reglas_recibidas[0] as Array).size() < 10:
 		errores.append("La copia offline debe incluir los perfiles sociales.")
-	if regalos_recibidos.is_empty():
+	if regalos_recibidos.is_empty() or (regalos_recibidos[0] as Array).is_empty():
 		errores.append("La copia offline debe incluir las preferencias de regalos.")
 	repositorio.free()
 
@@ -94,7 +94,7 @@ func _run() -> void:
 	var resumen := (
 		"OfflineProfessionSocialCatalogs: PASS institutions=9 cargos=9 ranks=0 "
 		+ "social_rules=%d gifts=%d saved_friendship=42"
-		% [reglas_recibidas.size(), regalos_recibidos.size()]
+		% [(reglas_recibidas[0] as Array).size(), (regalos_recibidos[0] as Array).size()]
 	)
 	print(resumen)
 	get_tree().quit(0)
