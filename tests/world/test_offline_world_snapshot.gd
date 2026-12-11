@@ -3,6 +3,7 @@ extends Node
 const WorldDataScript = preload("res://scripts/world/world_data.gd")
 const ValidatorScript = preload("res://scripts/state/world_snapshot_validator.gd")
 const WorldItemsScript = preload("res://scripts/infrastructure/garlia_world_items.gd")
+const SupabaseClientScript = preload("res://scripts/infrastructure/supabase_client.gd")
 
 
 func _ready() -> void:
@@ -78,6 +79,28 @@ func _run() -> void:
 		return
 	world_items.free()
 
+	var client := SupabaseClientScript.new() as GarliaSupabaseClient
+	add_child(client)
+	if client.obtener_especies_jugables().size() != 3:
+		_fail("SupabaseClient no hidrata las especies jugables sin conexión.")
+		return
+	if not client.tiene_eterium_runtime():
+		_fail("SupabaseClient no hidrata las reglas runtime de Eterium.")
+		return
+	if client.obtener_especie_eterium_game().size() != 3:
+		_fail("SupabaseClient no hidrata las reglas Eterium por especie.")
+		return
+	if client.obtener_perfiles_economicos().size() != 21:
+		_fail("SupabaseClient no hidrata los perfiles económicos.")
+		return
+	if client.obtener_relaciones_ecologicas().size() != 5:
+		_fail("SupabaseClient no hidrata las relaciones ecológicas.")
+		return
+	if client.obtener_reinos_game().size() != 3:
+		_fail("SupabaseClient no hidrata los reinos de juego.")
+		return
+	client.free()
+
 	var contract_dir := ProjectSettings.globalize_path("user://contracts")
 	DirAccess.make_dir_recursive_absolute(contract_dir)
 	var cache_path := "user://contracts/offline_world_snapshot_cache.json"
@@ -97,7 +120,7 @@ func _run() -> void:
 		return
 
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(cache_path))
-	print("OfflineWorldSnapshot: PASS bundled=true cache=true biomes=%d ecosystems=%d creatures=%d items=81 recipes=30 drops=true" % [biomas.size(), ecosistemas, criaturas])
+	print("OfflineWorldSnapshot: PASS bundled=true cache=true biomes=%d ecosystems=%d creatures=%d items=81 recipes=30 drops=7 species=3 eterium=true economy=21 ecology=5 kingdoms=3" % [biomas.size(), ecosistemas, criaturas])
 	get_tree().quit(0)
 
 

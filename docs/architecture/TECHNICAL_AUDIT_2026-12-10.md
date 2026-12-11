@@ -198,9 +198,16 @@ Se añadió `data/offline_gameplay_catalogs.json`, exportación de sólo lectura
 
 ### Límites detectados que siguen abiertos
 
-- El cliente todavía no hidrata todos los catálogos del nuevo snapshot de runtime (Eterium, especie-Eterium, relaciones ecológicas y perfiles económicos) al arrancar sin conexión; exportarlos no basta hasta conectar sus señales/consumidores al bootstrap local.
-- Los perfiles sociales y preferencias de regalos están en `offline_profession_social_snapshot.json`; instituciones/cargos/rangos tienen su propio cargador local.
+- Se conecta el bootstrap offline de `SupabaseClient`: al arrancar hidrata especies jugables, runtime de Eterium, reglas Eterium por especie, relaciones ecológicas, perfiles económicos y reinos desde los snapshots incluidos. Las respuestas remotas posteriores pueden reemplazar esos datos; los indicadores de remoto evitan confundir la copia local con una sincronización confirmada.
+- Las reglas sociales y preferencias de regalos se hidratan desde `offline_profession_social_snapshot.json`; instituciones/cargos/rangos conservan su cargador local de profesiones.
 - El snapshot de mundo reporta 0 lugares de juego activos en la consulta actual; no debe confundirse con el catálogo general de lugares geográficos.
-- El contrato headless comprueba la hidratación de mundo, items, recetas y drops; no simula todavía una sesión gráfica completa con la red físicamente desconectada.
+- El contrato headless ampliado comprueba la hidratación de mundo, items, recetas, drops, especies, Eterium, perfiles económicos, relaciones ecológicas y reinos sin una sesión autenticada. No simula todavía una sesión gráfica completa con la red físicamente desconectada.
 
 No se hicieron escrituras en Supabase ni cambios de canon.
+
+## Séptima pasada — bootstrap offline de catálogos independientes
+
+- `SupabaseClient._ready()` hidrata los catálogos incluidos antes de programar solicitudes remotas. Se conservan separados los estados “disponible localmente” y “sincronizado remotamente”, para que los datos locales no bloqueen una actualización cuando vuelva la conexión.
+- Se hidratan desde el snapshot de juego: especies jugables, reglas de Eterium, reglas de Eterium por especie, perfiles económicos y relaciones ecológicas. Los reinos y habilidades se leen del snapshot completo del mundo.
+- Reglas sociales y regalos se leen del snapshot social existente.
+- El contrato offline se amplía para instanciar un cliente sin autenticación y verificar getters y cantidades reales de esos catálogos.

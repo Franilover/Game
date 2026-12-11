@@ -2,6 +2,9 @@ extends Node
 class_name GarliaSupabaseClient
 
 const WorldSnapshotValidatorScript = preload("res://scripts/state/world_snapshot_validator.gd")
+const BUNDLED_GAMEPLAY_CATALOGS_PATH := "res://data/offline_gameplay_catalogs.json"
+const BUNDLED_WORLD_PATH := "res://data/world_initial.json"
+const BUNDLED_SOCIAL_PATH := "res://data/offline_profession_social_snapshot.json"
 
 signal relaciones_ecologicas_cargadas(relaciones: Array)
 signal reinos_game_cargados(reinos: Array)
@@ -75,22 +78,107 @@ var _solicitud_en_curso: bool = false
 var _intento_actual: int = 0
 var _sincronizacion_inicial_realizada: bool = false
 var _eterium_runtime: Dictionary = {}
+var _eterium_runtime_remoto_cargado := false
 var _especie_eterium_game: Array = []
 var _especie_eterium_game_cargado: bool = false
+var _especie_eterium_game_remoto_cargado := false
 var _especies_jugables: Array = []
 var _ruta_cache_especies_jugables: String = CACHE_ESPECIES_JUGABLES_PATH
 var _especies_jugables_remotas_cargadas: bool = false
 var _intentos_especies_jugables: int = 0
 var _reintento_especies_programado: bool = false
 var _personaje_social: Array = []
+var _personaje_social_remoto_cargado := false
 var _personaje_regalos: Array = []
+var _personaje_regalos_remoto_cargado := false
 var _perfiles_economicos: Array = []
 var _perfiles_economicos_cargados: bool = false
+var _perfiles_economicos_remoto_cargado := false
 var _request_perfiles_economicos_id: int = -1
 var _relaciones_ecologicas: Array = []
+var _relaciones_ecologicas_remotas_cargadas := false
 var _reinos_game: Array = []
+var _reinos_game_remotos_cargados := false
 var _mundo_activo_en_escena: bool = false
 var _auth: GarliaAuth = null
+
+
+func _leer_snapshot_bundleado(ruta: String) -> Dictionary:
+	if not FileAccess.file_exists(ruta):
+		return {}
+	var archivo := FileAccess.open(ruta, FileAccess.READ)
+	if archivo == null:
+		return {}
+	var datos: Variant = JSON.parse_string(archivo.get_as_text())
+	archivo.close()
+	return datos as Dictionary if datos is Dictionary else {}
+
+
+func _copiar_catalogo_bundleado(origen: Dictionary, clave: String) -> Array:
+	var valor: Variant = origen.get(clave, [])
+	if not valor is Array:
+		return []
+	var registros: Array = []
+	for fila in valor as Array:
+		if fila is Dictionary:
+			registros.append((fila as Dictionary).duplicate(true))
+	return registros
+
+
+func _cargar_catalogos_bundleados() -> void:
+	var gameplay := _leer_snapshot_bundleado(BUNDLED_GAMEPLAY_CATALOGS_PATH)
+	var mundo := _leer_snapshot_bundleado(BUNDLED_WORLD_PATH)
+	var social := _leer_snapshot_bundleado(BUNDLED_SOCIAL_PATH)
+
+	var especies := _copiar_catalogo_bundleado(gameplay, "especies_jugables")
+	if not especies.is_empty():
+		_especies_jugables = _normalizar_especies_jugables(especies)
+		especies_jugables_cargadas.emit(_especies_jugables.duplicate(true))
+
+	var reglas_eterium: Variant = gameplay.get("eterium_runtime", {})
+	if reglas_eterium is Dictionary and not (reglas_eterium as Dictionary).is_empty():
+		_eterium_runtime = (reglas_eterium as Dictionary).duplicate(true)
+		eterium_runtime_cargado.emit(_eterium_runtime.duplicate(true))
+
+	_especie_eterium_game = _copiar_catalogo_bundleado(gameplay, "especie_eterium_game")
+	_especie_eterium_game_cargado = not _especie_eterium_game.is_empty()
+	if _especie_eterium_game_cargado:
+		especie_eterium_game_cargado.emit(_especie_eterium_game.duplicate(true))
+
+	_personaje_social = _copiar_catalogo_bundleado(social, "reglas_sociales")
+	_personaje_regalos = _copiar_catalogo_bundleado(social, "regalos")
+	if not _personaje_social.is_empty():
+		personaje_social_cargado.emit(_personaje_social.duplicate(true))
+	if not _personaje_regalos.is_empty():
+		personaje_regalos_cargado.emit(_personaje_regalos.duplicate(true))
+
+	_perfiles_economicos = _copiar_catalogo_bundleado(gameplay, "perfiles_economicos")
+	_perfiles_economicos_cargados = not _perfiles_economicos.is_empty()
+	if _perfiles_economicos_cargados:
+		perfiles_economicos_cargados.emit(_perfiles_economicos.duplicate(true))
+
+	_relaciones_ecologicas = _copiar_catalogo_bundleado(gameplay, "relaciones_ecologicas")
+	if not _relaciones_ecologicas.is_empty():
+		relaciones_ecologicas_cargadas.emit(_relaciones_ecologicas.duplicate(true))
+
+	_reinos_game = _copiar_catalogo_bundleado(mundo, "reinos_game")
+	if not _reinos_game.is_empty():
+		reinos_game_cargados.emit(_reinos_game.duplicate(true))
+
+	var habilidades := _copiar_catalogo_bundleado(mundo, "habilidades_dominios_game")
+	if not habilidades.is_empty():
+		habilidades_dominios_game_cargadas.emit(habilidades)
+
+	print(
+		"SupabaseClient: catálogos offline hidratados → especies=", _especies_jugables.size(),
+		", Eterium=", not _eterium_runtime.is_empty(),
+		", especies Eterium=", _especie_eterium_game.size(),
+		", perfiles económicos=", _perfiles_economicos.size(),
+		", relaciones ecológicas=", _relaciones_ecologicas.size(),
+		", reinos=", _reinos_game.size(),
+		", reglas sociales=", _personaje_social.size(),
+		", regalos=", _personaje_regalos.size()
+	)
 
 
 func configurar_dependencias(auth: GarliaAuth) -> void:
@@ -175,7 +263,7 @@ func _al_completar_habilidades_dominios_game(
 
 ## Perfiles económicos canónicos: oficio, salario y consumo.
 func cargar_perfiles_economicos() -> void:
-	if _perfiles_economicos_cargados or _request_perfiles_economicos_id >= 0:
+	if _perfiles_economicos_remoto_cargado or _request_perfiles_economicos_id >= 0:
 		return
 	if not _esta_configurado():
 		return
@@ -209,6 +297,7 @@ func _al_completar_request_perfiles_economicos(
 		if perfil_variant is Dictionary:
 			_perfiles_economicos.append((perfil_variant as Dictionary).duplicate(true))
 	_perfiles_economicos_cargados = true
+	_perfiles_economicos_remoto_cargado = true
 	print("SupabaseClient: perfiles económicos cargados → ", _perfiles_economicos.size())
 	perfiles_economicos_cargados.emit(_perfiles_economicos.duplicate(true))
 
@@ -235,6 +324,7 @@ func establecer_mundo_activo(activo: bool) -> void:
 
 
 func _ready() -> void:
+	_cargar_catalogos_bundleados()
 	_http = _crear_http_request()
 	_http.request_completed.connect(_al_completar_solicitud)
 
@@ -419,7 +509,7 @@ func esta_autenticado() -> bool:
 func cargar_relaciones_ecologicas() -> void:
 	if _auth == null or not _auth.esta_autenticado():
 		return
-	if _http_relaciones_ecologicas == null:
+	if _relaciones_ecologicas_remotas_cargadas or _http_relaciones_ecologicas == null:
 		return
 	if _http_relaciones_ecologicas.get_http_client_status() != HTTPClient.STATUS_DISCONNECTED:
 		return
@@ -475,8 +565,9 @@ func _al_completar_relaciones_ecologicas(
 				(relacion_variant as Dictionary).duplicate(true)
 			)
 
+	_relaciones_ecologicas_remotas_cargadas = true
 	print(
-		"SupabaseClient: relaciones ecológicas cargadas → ",
+		"SupabaseClient: relaciones ecológicas cargadas → "
 		_relaciones_ecologicas.size()
 	)
 
@@ -493,7 +584,7 @@ func cargar_reinos_game() -> void:
 		return
 	if _http_reinos_game == null:
 		return
-	if not _reinos_game.is_empty():
+	if _reinos_game_remotos_cargados:
 		return
 	if _http_reinos_game.get_http_client_status() != HTTPClient.STATUS_DISCONNECTED:
 		return
@@ -532,6 +623,7 @@ func _al_completar_reinos_game(
 		if reino_variant is Dictionary:
 			_reinos_game.append((reino_variant as Dictionary).duplicate(true))
 
+	_reinos_game_remotos_cargados = true
 	print("SupabaseClient: reinos_game cargados → ", _reinos_game.size())
 	reinos_game_cargados.emit(_reinos_game.duplicate(true))
 
@@ -728,7 +820,7 @@ func cargar_personaje_regalos() -> void:
 	if _auth == null or not _auth.esta_autenticado():
 		return
 
-	if not _personaje_regalos.is_empty() or _http_personaje_regalos == null:
+	if _personaje_regalos_remoto_cargado or _http_personaje_regalos == null:
 		return
 	if _http_personaje_regalos.get_http_client_status() != HTTPClient.STATUS_DISCONNECTED:
 		return
@@ -762,6 +854,7 @@ func _al_completar_personaje_regalos(
 	for regalo_variant in json.data as Array:
 		if regalo_variant is Dictionary:
 			_personaje_regalos.append((regalo_variant as Dictionary).duplicate(true))
+	_personaje_regalos_remoto_cargado = true
 	print("SupabaseClient: preferencias de regalos cargadas → ", _personaje_regalos.size())
 	personaje_regalos_cargados.emit(_personaje_regalos.duplicate(true))
 
@@ -774,7 +867,7 @@ func cargar_personaje_social() -> void:
 	if _auth == null or not _auth.esta_autenticado():
 		return
 
-	if not _personaje_social.is_empty() or _http_personaje_social == null:
+	if _personaje_social_remoto_cargado or _http_personaje_social == null:
 		return
 	if _http_personaje_social.get_http_client_status() != HTTPClient.STATUS_DISCONNECTED:
 		return
@@ -811,6 +904,7 @@ func _al_completar_personaje_social(
 	for regla_variant in json.data as Array:
 		if regla_variant is Dictionary:
 			_personaje_social.append((regla_variant as Dictionary).duplicate(true))
+	_personaje_social_remoto_cargado = true
 	print("SupabaseClient: reglas sociales cargadas → ", _personaje_social.size())
 	personaje_social_cargado.emit(_personaje_social.duplicate(true))
 
@@ -833,7 +927,7 @@ func cargar_especie_eterium_game() -> void:
 	if _auth == null or not _auth.esta_autenticado():
 		return
 
-	if not _especie_eterium_game.is_empty():
+	if _especie_eterium_game_remoto_cargado:
 		return
 	if _http_especie_eterium_game == null:
 		return
@@ -870,6 +964,7 @@ func _al_completar_especie_eterium_game(
 		if regla_variant is Dictionary:
 			_especie_eterium_game.append((regla_variant as Dictionary).duplicate(true))
 	_especie_eterium_game_cargado = true
+	_especie_eterium_game_remoto_cargado = true
 	print("SupabaseClient: reglas Eterium de especies cargadas → ", _especie_eterium_game.size())
 	especie_eterium_game_cargado.emit(_especie_eterium_game.duplicate(true))
 
@@ -890,7 +985,7 @@ func cargar_eterium_runtime() -> void:
 	if _auth == null or not _auth.esta_autenticado():
 		return
 
-	if not _eterium_runtime.is_empty():
+	if _eterium_runtime_remoto_cargado:
 		return
 
 	if _http_eterium == null:
@@ -958,6 +1053,7 @@ func _al_completar_eterium_runtime(
 		return
 
 	_eterium_runtime = datos.duplicate(true)
+	_eterium_runtime_remoto_cargado = true
 
 	print(
 		"SupabaseClient: Eterium runtime cargado. Organismos = ",
