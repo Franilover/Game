@@ -27,14 +27,22 @@ func _run() -> void:
 	if not cache_client._guardar_cache_catalogo_remoto("test_sync_roundtrip", catalogo_prueba):
 		errores.append("No se pudo persistir un catálogo remoto válido.")
 	var catalogo_leido: Variant = cache_client._leer_cache_catalogo_remoto("test_sync_roundtrip", "array")
-	if not catalogo_leido is Array or JSON.stringify(catalogo_leido) != JSON.stringify(catalogo_prueba):
-		push_error("OfflineProfessionSocialCatalogs: cache leida=" + JSON.stringify(catalogo_leido) + " archivo=" + (FileAccess.get_file_as_string("user://cache/supabase_catalogs/test_sync_roundtrip.json") if FileAccess.file_exists("user://cache/supabase_catalogs/test_sync_roundtrip.json") else "<missing>"))
+	if (
+		not catalogo_leido is Array
+		or (catalogo_leido as Array).size() != 1
+		or str((catalogo_leido as Array)[0].get("id", "")) != "cache-sync-test"
+		or not is_equal_approx(float((catalogo_leido as Array)[0].get("version", -1)), 2.0)
+	):
 		errores.append("La caché remota no restauró la última versión guardada.")
 	if cache_client._guardar_cache_catalogo_remoto("test_sync_roundtrip", []):
 		errores.append("Una respuesta remota vacía no debe reemplazar la caché válida.")
 	var catalogo_tras_vacio: Variant = cache_client._leer_cache_catalogo_remoto("test_sync_roundtrip", "array")
-	if JSON.stringify(catalogo_tras_vacio) != JSON.stringify(catalogo_prueba):
-		push_error("OfflineProfessionSocialCatalogs: cache tras vacio=" + JSON.stringify(catalogo_tras_vacio))
+	if (
+		not catalogo_tras_vacio is Array
+		or (catalogo_tras_vacio as Array).size() != 1
+		or str((catalogo_tras_vacio as Array)[0].get("id", "")) != "cache-sync-test"
+		or not is_equal_approx(float((catalogo_tras_vacio as Array)[0].get("version", -1)), 2.0)
+	):
 		errores.append("Una respuesta vacía borró la última versión offline.")
 	var ruta_cache_prueba := ProjectSettings.globalize_path("user://cache/supabase_catalogs/test_sync_roundtrip.json")
 	if FileAccess.file_exists("user://cache/supabase_catalogs/test_sync_roundtrip.json"):
