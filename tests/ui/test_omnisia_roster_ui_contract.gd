@@ -68,11 +68,9 @@ func _ready() -> void:
 			for nombre in ["Cris", "Logan"]:
 				var tarjeta: Button = null
 				for tarjeta_variant in grid_relaciones.get_children():
-					if tarjeta_variant is Button:
-						var etiqueta_nombre := (tarjeta_variant as Button).find_child("Label", true, false) as Label
-						if etiqueta_nombre != null and etiqueta_nombre.text == nombre:
-							tarjeta = tarjeta_variant as Button
-							break
+					if tarjeta_variant is Button and str((tarjeta_variant as Button).get_meta("personaje_nombre", "")) == nombre:
+						tarjeta = tarjeta_variant as Button
+						break
 				_expect(tarjeta != null, "Relaciones debe crear tarjeta para " + nombre + ".")
 				if tarjeta != null:
 					_expect(tarjeta.get_node_or_null("TextureRect") != null, "La tarjeta de " + nombre + " debe mostrar su sprite, no iniciales.")
