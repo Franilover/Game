@@ -32,6 +32,7 @@ const MAX_INTENTOS_INICIALES: int = 3
 const RETRASO_REINTENTO: float = 1.5
 const INTERVALO_REINTENTO_ESPECIES: float = 30.0
 const INTERVALO_SINCRONIZACION: float = 60.0
+const INTERVALO_ACTUALIZACION_CATALOGOS_MS: int = 300000
 const RPC_ETERIUM_RUNTIME := (
 	"/rest/v1/rpc/get_eterium_runtime_v1"
 )
@@ -78,6 +79,7 @@ var _timer: Timer
 var _solicitud_en_curso: bool = false
 var _intento_actual: int = 0
 var _sincronizacion_inicial_realizada: bool = false
+var _ultima_actualizacion_catalogos_ms: int = 0
 var _eterium_runtime: Dictionary = {}
 var _eterium_runtime_remoto_cargado := false
 var _especie_eterium_game: Array = []
@@ -1384,6 +1386,11 @@ func _programar_siguiente_sincronizacion() -> void:
 
 
 func _al_timer_sincronizacion() -> void:
+	# Los catálogos son pequeños y se pueden reintentar mientras hay partida.
+	# Una descarga fallida conserva la última caché; una respuesta válida la
+	# reemplaza. La actualización periódica también detecta cambios nuevos.
+	_actualizar_catalogos_remotos_si_corresponde()
+
 	if _solicitud_en_curso:
 		_programar_siguiente_sincronizacion()
 		return
@@ -1397,3 +1404,24 @@ func _al_timer_sincronizacion() -> void:
 
 	_intento_actual = 0
 	_solicitar_mundo()
+
+
+func _actualizar_catalogos_remotos_si_corresponde() -> void:
+	if _auth == null or not _auth.esta_autenticado():
+		return
+	var ahora := Time.get_ticks_msec()
+	if (
+		_ultima_actualizacion_catalogos_ms == 0
+		or ahora - _ultima_actualizacion_catalogos_ms >= INTERVALO_ACTUALIZACION_CATALOGOS_MS
+	):
+		_eterium_runtime_remoto_cargado = false
+		_especie_eterium_game_remoto_cargado = false
+		_personaje_social_remoto_cargado = false
+		_personaje_regalos_remoto_cargado = false
+		_relaciones_ecologicas_remotas_cargadas = false
+		_reinos_game_remotos_cargados = false
+		_perfiles_economicos_remoto_cargado = false
+		_ultima_actualizacion_catalogos_ms = ahora
+	_cargar_catalogos_autenticados()
+	cargar_perfiles_economicos()
+	cargar_habilidades_dominios_game()
