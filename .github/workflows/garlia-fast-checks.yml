@@ -5,6 +5,7 @@ on:
     branches: [main, "work/design-and-architecture", "feat/ecologia-habilidades-sociales-supabase", "fix/combat-temporal-contract-v1", "feat/garumi-world-presence", "feat/garumi-triple-combat-supabase-attacks", "refactor/p1-player-locomotion", "feat/torres-night-lanterns", "feat/dialogue-continuity-npcs", "fix/p0-godot47-crafting-token-type", "feat/npc-relational-memory-decay"]
     paths:
       - "scripts/**"
+      - "assets/**"
       - "scenes/**"
       - "tests/**"
       - "addons/TileMapDual/**"
@@ -14,6 +15,7 @@ on:
     branches: [main]
     paths:
       - "scripts/**"
+      - "assets/**"
       - "scenes/**"
       - "tests/**"
       - "addons/TileMapDual/**"
