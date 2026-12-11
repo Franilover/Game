@@ -23,6 +23,20 @@ func _run() -> void:
 	if auth.get("_request") != null:
 		errores.append("La autenticación creó una solicitud HTTP estando offline.")
 
+	GarliaAuth.simular_offline = true
+	var sala_resultado: Variant = await GarliaSalas._hacer_peticion(
+		"https://example.invalid/rest/v1/salas",
+		HTTPClient.METHOD_GET,
+		PackedStringArray()
+	)
+	if sala_resultado != null:
+		errores.append("El transporte de salas no fue bloqueado por el modo offline.")
+	if not GarliaWorldNetwork._validar_token_supabase("token").is_empty():
+		errores.append("La validación de token siguió consultando Supabase estando offline.")
+	if not GarliaWorldNetwork._obtener_username_supabase("usuario", "token").is_empty():
+		errores.append("La consulta de identidad siguió consultando Supabase estando offline.")
+	GarliaAuth.simular_offline = false
+
 	var cliente = ClientScript.new()
 	add_child(cliente)
 	auth.access_token = "token-de-prueba"
