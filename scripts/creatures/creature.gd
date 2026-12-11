@@ -3,7 +3,7 @@ class_name Creature
 
 const PIXELGRAFIA_FONT = preload("res://assets/fonts/Pixelgrafia.ttf")
 const SHOP_UI_PATH := "res://scripts/ui/commerce/shop_ui.gd"
-const NPC_SHOP_CATALOG_SCRIPT: Script = preload("res://scripts/ui/commerce/npc_shop_catalog.gd")
+const NPC_SHOP_CATALOG_SCRIPT = preload("res://scripts/ui/commerce/npc_shop_catalog.gd")
 const COMBAT_DEFENSE_SCRIPT: Script = preload("res://scripts/gameplay/combat/combat_defense.gd")
 const SHARED_ASSET_LIBRARY: Script = preload("res://scripts/shared/assets/shared_asset_library.gd")
 const CHARACTER_APPEARANCE_SCRIPT: Script = preload("res://scripts/characters/character_appearance.gd")
