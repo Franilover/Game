@@ -23,6 +23,7 @@ const MUEBLE_PUERTA: Texture2D = preload("res://assets/art/kingdom/Torres/Edific
 const MUEBLE_PUERTA_ABIERTA: Texture2D = preload("res://assets/art/kingdom/Torres/Edificios/Muebles/Puerta Abierta.png")
 const MUEBLE_MESA_DOCUMENTOS: Texture2D = preload("res://assets/art/kingdom/Torres/Edificios/Muebles/mesa documentos.png")
 const MUEBLE_MESA_PLATOS: Texture2D = preload("res://assets/art/kingdom/Torres/Edificios/Muebles/mesa platos.png")
+const MUEBLE_COCINA: Texture2D = preload("res://assets/art/kingdom/Torres/Edificios/Muebles/Cocina.png")
 const MERCADO_PUESTO: Texture2D = preload("res://assets/art/kingdom/Torres/Edificios/Mercado Puesto.png")
 const PIXEL_UI_THEME: Script = preload("res://scripts/ui/pixel_ui_theme.gd")
 const MENU_LAYOUT: Script = preload("res://scripts/ui/menu_layout.gd")
@@ -121,7 +122,8 @@ const POSADA_CATALOGO_MUEBLES: Array[Dictionary] = [
 	{"id": "silla", "nombre": "Silla", "precio": 20},
 	{"id": "armario", "nombre": "Armario", "precio": 60},
 	{"id": "cofre", "nombre": "Cofre", "precio": 100},
-	{"id": "escritorio", "nombre": "Escritorio", "precio": 80}
+	{"id": "escritorio", "nombre": "Escritorio", "precio": 80},
+	{"id": "cocina", "nombre": "Cocina", "precio": 120}
 ]
 const POSADA_SEPARACION_MUEBLES := 4.0
 const POSADA_MARGEN_PARED := 12.0
@@ -2802,6 +2804,7 @@ func _obtener_textura_mueble_posada(mueble_id: String) -> Texture2D:
 		"armario": return MUEBLE_ARMARIO
 		"cofre": return MUEBLE_COFRE
 		"escritorio": return MUEBLE_MESA_DOCUMENTOS
+		"cocina": return MUEBLE_COCINA
 	return null
 
 
@@ -2813,6 +2816,8 @@ func _construir_tienda_muebles_posada() -> void:
 	var seleccion_valida := false
 	for mueble: Dictionary in POSADA_CATALOGO_MUEBLES:
 		var id := str(mueble.get("id", ""))
+		if id == "cocina":
+			continue # La cocina se compra exclusivamente en la Forja.
 		var seleccionado := id == _posada_mueble_seleccionado
 		seleccion_valida = seleccion_valida or seleccionado
 		var boton: Button = MENU_LAYOUT.crear_boton_sprite(_obtener_textura_mueble_posada(id), seleccionado, Vector2(58, 58))
@@ -3384,7 +3389,7 @@ func _actualizar_panel_muebles_posada() -> void:
 		_posada_editor_lista.remove_child(hijo)
 		hijo.queue_free()
 	var stock := _obtener_stock_muebles_posada()
-	var orden := ["mesa", "silla", "cofre", "armario", "escritorio"]
+	var orden := ["mesa", "silla", "cofre", "armario", "escritorio", "cocina"]
 	var cantidad_total := 0
 	for id in orden:
 		var cantidad := maxi(0, int(stock.get(id, 0)))
@@ -3436,8 +3441,8 @@ func _crear_mueble_dinamico_posada(cuarto: Node2D, mueble_id: String, nombre: St
 	sprite.set_meta("posada_mueble_ocupa_espacio", true)
 	_registrar_huella_mueble_posada(sprite, textura)
 	cuarto.add_child(sprite)
-	if mueble_id == "cofre" or mueble_id == "escritorio":
-		var tipo_interaccion := "cofre" if mueble_id == "cofre" else "calendario"
+	if mueble_id in ["cofre", "escritorio", "cocina"]:
+		var tipo_interaccion := "cofre" if mueble_id == "cofre" else ("calendario" if mueble_id == "escritorio" else "cocina")
 		var nombre_objetivo := "Interaccion_" + nombre
 		_agregar_interaccion_mueble_posada(cuarto, nombre_objetivo, posicion, tipo_interaccion)
 		sprite.set_meta("posada_interaccion_node", nombre_objetivo)
@@ -3619,6 +3624,8 @@ func _agregar_interaccion_mueble_posada(
 			objetivo.call("configurar_cofre", "posada_habitacion_principal")
 		"calendario":
 			objetivo.call("configurar_calendario")
+		"cocina":
+			objetivo.call("configurar_cocina")
 		_:
 			objetivo.free()
 			return
