@@ -316,23 +316,24 @@ func _crear_acceso_crafteo() -> void:
 
 	_crafting_overlay = Control.new()
 	_crafting_overlay.name = "CraftingOverlay"
-	_crafting_overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_crafting_overlay.z_index = 20
 	_crafting_overlay.visible = false
 	_crafting_overlay.mouse_filter = Control.MOUSE_FILTER_STOP
 	add_child(_crafting_overlay)
 
-	var fondo := ColorRect.new()
-	fondo.name = "CraftingBackdrop"
-	fondo.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	fondo.color = Color(0.035, 0.025, 0.018, 0.92)
-	fondo.mouse_filter = Control.MOUSE_FILTER_STOP
-	_crafting_overlay.add_child(fondo)
+	# Crafteo comparte el marco flotante y las dimensiones de Window.
+	# Así conserva el mismo lenguaje visual que Profesiones sin cubrir la pantalla.
+	var marco := PanelContainer.new()
+	marco.name = "CraftingFrame"
+	marco.set_meta("ui_background_role", "floating")
+	marco.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	PIXEL_UI_THEME.apply(marco, false)
+	_crafting_overlay.add_child(marco)
 
 	_crafting_panel = CRAFTING_SCENE.instantiate() as Control
 	_crafting_panel.name = "CraftingPanel"
 	_crafting_panel.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	_crafting_overlay.add_child(_crafting_panel)
+	marco.add_child(_crafting_panel)
 
 	_crafting_close_button = Button.new()
 	_crafting_close_button.name = "CloseCraftingButton"
@@ -381,8 +382,14 @@ func _actualizar_posicion_boton_crafteo() -> void:
 	# PanelContainer, pero se posicionan dentro de sus límites visuales.
 	var transformacion_raiz := get_global_transform_with_canvas()
 	var transformacion_ventana := ventana.get_global_transform_with_canvas()
+	var origen_canvas := transformacion_ventana * Vector2.ZERO
 	var esquina_canvas := transformacion_ventana * ventana.size
+	var origen_local := transformacion_raiz.affine_inverse() * origen_canvas
 	var esquina_local := transformacion_raiz.affine_inverse() * esquina_canvas
+	if is_instance_valid(_crafting_overlay):
+		_crafting_overlay.set_anchors_and_offsets_preset(Control.PRESET_TOP_LEFT)
+		_crafting_overlay.position = origen_local
+		_crafting_overlay.size = esquina_local - origen_local
 	if is_instance_valid(_crafting_button):
 		_crafting_button.set_anchors_and_offsets_preset(Control.PRESET_TOP_LEFT)
 		_crafting_button.position = esquina_local - Vector2(56.0, 56.0)
