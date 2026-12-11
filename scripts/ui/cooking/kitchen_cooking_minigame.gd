@@ -687,7 +687,7 @@ func _finalizar_coccion() -> void:
 		if calidad == "fallida":
 			Events.notification_pushed.emit("La preparación se arruinó; los ingredientes se perdieron.")
 		else:
-			var etiqueta := {"excelente": "calidad excelente", "buena": "buena calidad", "defectuosa": "calidad defectuosa"}.get(calidad, calidad)
+			var etiqueta: String = str({"excelente": "calidad excelente", "buena": "buena calidad", "defectuosa": "calidad defectuosa"}.get(calidad, calidad))
 			Events.notification_pushed.emit("Preparaste %s · %s." % [nombre_resultado, etiqueta])
 			if GameState.has_method("registrar_fabricacion_progresion"):
 				GameState.registrar_fabricacion_progresion(receta, objeto)
@@ -710,7 +710,7 @@ func _mostrar_resultado(calidad: String, transaccion_ok: bool, objeto: Dictionar
 	elif calidad == "fallida":
 		texto.text = "La preparación se quemó. No obtuviste el plato y los ingredientes se consumieron."
 	else:
-		var etiqueta := {"excelente": "Excelente", "buena": "Buena", "defectuosa": "Defectuosa"}.get(calidad, calidad.capitalize())
+		var etiqueta: String = str({"excelente": "Excelente", "buena": "Buena", "defectuosa": "Defectuosa"}.get(calidad, calidad.capitalize()))
 		texto.text = "%s\n\nHas preparado %s." % [etiqueta, str(objeto.get("nombre", "Comida"))]
 	_contenido.add_child(texto)
 	var botones := HBoxContainer.new()
