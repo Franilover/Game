@@ -18,6 +18,7 @@ var _esperando: bool = false
 
 
 func _ready() -> void:
+	add_to_group("death_menu")
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	# El menú permanece en la escena, pero cerrado no debe bloquear
 	# ningún click del juego ni de otras interfaces.
@@ -79,7 +80,6 @@ func _reaparecer() -> void:
 		return
 
 	var inventario := _inventory
-
 	if inventario != null and is_instance_valid(inventario):
 		if inventario.has_method("limpiar_inventario"):
 			inventario.call("limpiar_inventario")
@@ -89,14 +89,66 @@ func _reaparecer() -> void:
 		get_tree().paused = false
 		return
 
-	if _player.has_method("reaparecer"):
+	# La transición a Torres necesita que ZoneManager y su escena puedan procesar.
+	get_tree().paused = false
+	var recuperado_en_posada := await _reaparecer_en_posada()
+	if not recuperado_en_posada and _player.has_method("reaparecer"):
 		_player.call("reaparecer")
 
 	_cerrar()
-	get_tree().paused = false
+	# Persistimos inmediatamente la pérdida de objetos y la nueva ubicación.
+	GameState.guardar_progreso_actual("reaparecer en la Posada después de morir")
 
-	# Persistimos inmediatamente la pérdida de objetos y el nuevo spawn.
-	GameState.guardar_progreso_actual("reaparecer después de morir")
+
+## Punto de recuperación compartido por muerte y desmayo.
+## En sesiones multijugador la autoridad conserva el control del respawn.
+func _reaparecer_en_posada() -> bool:
+	if GarliaMultiplayer.es_servidor_dedicado() or GarliaWorldNetwork.es_cliente_en_mundo_global():
+		return false
+
+	var main := get_tree().root.find_child("Main", true, false)
+	if not is_instance_valid(main):
+		return false
+	var zone_manager := main.get_node_or_null("World/ZoneManager")
+	if not is_instance_valid(zone_manager):
+		return false
+
+	if str(zone_manager.call("obtener_tipo_actual")) != "reino_torres":
+		zone_manager.call("entrar_reino", "torres")
+		for _intento in range(600):
+			await get_tree().process_frame
+			if (
+				not bool(zone_manager.call("esta_transicionando"))
+				and str(zone_manager.call("obtener_tipo_actual")) == "reino_torres"
+			):
+				break
+		if (
+				bool(zone_manager.call("esta_transicionando"))
+				or str(zone_manager.call("obtener_tipo_actual")) != "reino_torres"
+			):
+				push_warning("DeathMenu: no se pudo completar el regreso a Torres para reaparecer en la Posada.")
+				return false
+		await get_tree().process_frame
+		await get_tree().process_frame
+
+	var zona := zone_manager.call("obtener_zona_actual") as Node
+	if not is_instance_valid(zona) or not zona.has_method("reaparecer_jugador_en_habitacion"):
+		return false
+	return bool(zona.call("reaparecer_jugador_en_habitacion", _player))
+
+
+## Entrada pública para los sistemas que detecten un desmayo.
+## No elimina objetos del inventario; sólo recupera al jugador en su cama.
+func resolver_desmayo() -> void:
+	if _esperando or _abierto or _player == null or not is_instance_valid(_player):
+		return
+	_esperando = true
+	get_tree().paused = false
+	var recuperado_en_posada := await _reaparecer_en_posada()
+	if not recuperado_en_posada and _player.has_method("reaparecer"):
+		_player.call("reaparecer")
+	_esperando = false
+	GameState.guardar_progreso_actual("recuperación tras desmayo en la Posada")
 
 
 func _volver_al_menu() -> void:
