@@ -9,6 +9,16 @@ const PlayerScene: PackedScene = preload("res://scenes/characters/player.tscn")
 const ZoneManagerScript = preload("res://scripts/world/zone_manager.gd")
 
 
+class DelayedSaveRepository:
+	extends "res://scripts/infrastructure/save_file_repository.gd"
+
+	var delay_msec: int = 0
+
+	func escribir_partida(id: String, datos: Dictionary) -> bool:
+		OS.delay_msec(delay_msec)
+		return super.escribir_partida(id, datos)
+
+
 func _ready() -> void:
 	call_deferred("_run")
 
@@ -562,6 +572,51 @@ func _run() -> void:
 		if int(aventura_reabierta.world_state.flags.get("adventure_progress_marker", 0)) != 92:
 			errores.append("El progreso normal no sobrevivió a cerrar y reabrir el estado.")
 		aventura_reabierta.queue_free()
+
+		# Una solicitud recibida durante el worker debe quedar en cola y persistir
+		# el estado más reciente, no perderse ni dejar un snapshot obsoleto como final.
+		var repositorio_lento := DelayedSaveRepository.new()
+		repositorio_lento.configurar(directorio_aventura)
+		repositorio_lento.delay_msec = 250
+		aventura_runtime.save_repository = repositorio_lento
+		aventura_runtime.world_state.flags["adventure_progress_marker"] = 93
+		if not aventura_runtime.guardar_progreso_actual("primera escritura concurrente"):
+			errores.append("No pudo iniciar la primera escritura del contrato concurrente.")
+		aventura_runtime.world_state.flags["adventure_progress_marker"] = 94
+		if not aventura_runtime.guardar_progreso_actual("solicitud recibida durante el worker"):
+			errores.append("La segunda solicitud durante el worker fue rechazada.")
+		if not aventura_runtime._guardado_pendiente_despues_worker:
+			errores.append("La segunda solicitud no quedó marcada para persistirse al terminar el worker.")
+
+		var frames_espera_guardado := 0
+		while (
+			aventura_runtime._save_thread != null
+			or aventura_runtime._guardado_en_curso
+			or aventura_runtime._guardado_pendiente_despues_worker
+		) and frames_espera_guardado < 300:
+			await get_tree().process_frame
+			frames_espera_guardado += 1
+
+		# No liberar el repositorio si el test alcanzó el timeout con un worker activo.
+		var reintentos_union_worker := 0
+		while aventura_runtime._save_thread != null and reintentos_union_worker < 3:
+			aventura_runtime._actualizar_guardado_en_segundo_plano(true)
+			await get_tree().process_frame
+			reintentos_union_worker += 1
+
+		if (
+			aventura_runtime._save_thread != null
+			or aventura_runtime._guardado_en_curso
+			or aventura_runtime._guardado_pendiente_despues_worker
+		):
+			errores.append("La cola de guardados no terminó dentro del límite de espera.")
+		else:
+			var archivo_concurrente := aventura_runtime._leer_archivo_partida(id_aventura)
+			var estado_concurrente: Dictionary = archivo_concurrente.get("estado", {}) as Dictionary
+			var flags_concurrentes: Dictionary = estado_concurrente.get("flags", {}) as Dictionary
+			if int(flags_concurrentes.get("adventure_progress_marker", 0)) != 94:
+				errores.append("La cola de guardados terminó con un snapshot obsoleto en lugar del más reciente.")
+
 		aventura_runtime.save_repository.eliminar_partida(id_aventura)
 	aventura_runtime.queue_free()
 
