@@ -664,7 +664,10 @@ func _al_cambio_de_zona(tipo: String, _zona: Node) -> void:
 	if is_instance_valid(_inventory):
 		_inventory.establecer_modo_historia(es_modo_historia)
 	if is_instance_valid(_hud):
-		_hud.establecer_modo_historia(es_modo_historia)
+		if _hud.has_method("establecer_modo_historia"):
+			_hud.call("establecer_modo_historia", es_modo_historia)
+		else:
+			push_error("Main: UI/HUD no tiene el método establecer_modo_historia; comprueba que hud.tscn tenga adjunto scripts/ui/hud/hud.gd.")
 	if is_instance_valid(_pause_menu):
 		_pause_menu.establecer_modo_historia(es_modo_historia)
 	if es_modo_historia and _carga_historia_activa:
@@ -1857,7 +1860,10 @@ func _configurar_hud(world_context: WorldContext, world_gen: WorldGenerator = nu
 		push_error("Main: no se encontró UI/HUD.")
 		return
 
-	_hud.configurar(_player, world_context, MissionManager, world_gen.entity_manager if world_gen != null else null, _supabase_client, _inventory, WorldData, GameState)
+	var inventario_hud := _inventory as GarliaInventory
+	if _inventory != null and inventario_hud == null:
+		push_error("Main: UI/Inventory no tiene el script GarliaInventory; el HUD se configurará sin acceso al inventario.")
+	_hud.configurar(_player, world_context, MissionManager, world_gen.entity_manager if world_gen != null else null, _supabase_client, inventario_hud, WorldData, GameState)
 	if is_instance_valid(_world_atmosphere):
 		_hud.configurar_reloj_calendario(_world_atmosphere)
 
