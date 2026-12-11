@@ -682,8 +682,18 @@ func _tiene_stamina(cantidad: float) -> bool:
 func restaurar_stamina(cantidad: float) -> bool:
 	return stamina_controller.restaurar(cantidad)
 
-## Punto de entrada para sentarse en un banco, descansar o dormir.
+## Punto de entrada para sentarse en un banco o descansar brevemente.
 func recuperar_cargas_por_descanso() -> void:
+	stamina_controller.reiniciar()
+
+
+## Recuperación completa al dormir una noche.
+## Respeta VitalState para especies con vida y Eterium compartidos.
+func recuperar_estado_por_dormir() -> void:
+	if not is_alive:
+		return
+	restaurar_estado_vital(max_health, true, max_mana)
+	eterium.reiniciar()
 	stamina_controller.reiniciar()
 
 func restaurar_eterium(cantidad: float) -> bool:
