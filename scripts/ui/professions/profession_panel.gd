@@ -29,6 +29,7 @@ var _cache_local_cargado := false
 var _remoto_instituciones_cargado := false
 var _remoto_cargos_cargado := false
 var _remoto_rangos_cargado := false
+var _catalogos_configurados_externamente := false
 var _institucion_seleccionada := ""
 var _contenedor_lista: VBoxContainer
 var _contenedor_detalle: VBoxContainer
@@ -222,6 +223,8 @@ func _al_respuesta_catalogo(
 		_request_rangos = -1
 	else:
 		return
+	if _catalogos_configurados_externamente:
+		return
 	if resultado != HTTPRequest.RESULT_SUCCESS or codigo_http < 200 or codigo_http >= 300:
 		_marcar_catalogo_remoto_cargado(tipo)
 		push_warning(
@@ -263,6 +266,9 @@ func configurar_catalogos(
 	cargos: Array,
 	rangos: Array
 ) -> void:
+	# Una configuración explícita tiene prioridad sobre respuestas HTTP que
+	# hayan quedado en vuelo desde _ready().
+	_catalogos_configurados_externamente = true
 	_instituciones = _copiar_registros(instituciones)
 	_cargos = _copiar_registros(cargos)
 	_rangos = _copiar_registros(rangos)
