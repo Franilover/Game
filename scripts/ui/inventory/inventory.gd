@@ -1906,6 +1906,13 @@ func fabricar(ingredientes: Array, resultado: Dictionary) -> bool:
 	_emitir_objeto_activo()
 	return true
 
+
+## Penalización de una estación: consume ingredientes sin crear un resultado.
+## La señal del controlador mantiene sincronizados los slots y la hotbar.
+func consumir_ingredientes_desde_ui(ingredientes: Array) -> bool:
+	return inventory_controller.consumir_ingredientes_desde_ui(ingredientes)
+
+
 func usar_objeto_activo(usuario: Player = null) -> bool:
 	return usar_objeto_en_indice(obtener_indice_inventario_hotbar(indice_hotbar_activo), usuario)
 
