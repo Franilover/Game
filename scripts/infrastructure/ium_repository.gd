@@ -7,6 +7,8 @@ signal simulacion_completada(proceso: Dictionary)
 signal simulacion_fallida(mensaje: String)
 signal registro_completado()
 
+const BUNDLED_GAMEPLAY_CATALOGS_PATH := "res://data/offline_gameplay_catalogs.json"
+
 var _client: GarliaSupabaseClient
 var _requests: Dictionary = {}
 
@@ -16,9 +18,34 @@ func configurar(client: GarliaSupabaseClient) -> void:
 		_client.request_completed.connect(_al_request)
 
 func cargar_iums() -> void:
+	var locales := _leer_iums_bundleados()
+	if not locales.is_empty():
+		iums_cargados.emit(locales)
 	if _client == null:
 		return
-	_registrar(_client.solicitar_rpc("get_iums_disponibles"), "iums")
+	var request_id := _client.solicitar_rpc("get_iums_disponibles")
+	if request_id >= 0:
+		_registrar(request_id, "iums")
+
+
+func _leer_iums_bundleados() -> Array:
+	if not FileAccess.file_exists(BUNDLED_GAMEPLAY_CATALOGS_PATH):
+		return []
+	var archivo := FileAccess.open(BUNDLED_GAMEPLAY_CATALOGS_PATH, FileAccess.READ)
+	if archivo == null:
+		return []
+	var datos: Variant = JSON.parse_string(archivo.get_as_text())
+	archivo.close()
+	if not datos is Dictionary:
+		return []
+	var registros: Variant = (datos as Dictionary).get("iums", [])
+	if not registros is Array:
+		return []
+	var iums: Array = []
+	for registro in registros as Array:
+		if registro is Dictionary:
+			iums.append((registro as Dictionary).duplicate(true))
+	return iums
 
 func cargar_procesos(jugador_id: String) -> void:
 	if _client == null or jugador_id.is_empty():

@@ -211,3 +211,10 @@ No se hicieron escrituras en Supabase ni cambios de canon.
 - Se hidratan desde el snapshot de juego: especies jugables, reglas de Eterium, reglas de Eterium por especie, perfiles económicos y relaciones ecológicas. Los reinos y habilidades se leen del snapshot completo del mundo.
 - Reglas sociales y regalos se leen del snapshot social existente.
 - El contrato offline se amplía para instanciar un cliente sin autenticación y verificar getters y cantidades reales de esos catálogos.
+
+
+## Novena pasada — catálogo IUM offline
+
+- Se incorporan los 19 registros devueltos por `get_iums_disponibles()` al snapshot de catálogos.
+- `IUMRepository.cargar_iums()` emite primero el catálogo empaquetado y, cuando existe conexión, solicita la versión remota para actualizarlo.
+- La simulación y el progreso individual de procesos continúan siendo operaciones de servidor; el catálogo base de IUMs ya no requiere internet para poblar el laboratorio.

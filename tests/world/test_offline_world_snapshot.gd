@@ -2,8 +2,10 @@ extends Node
 
 const WorldDataScript = preload("res://scripts/world/world_data.gd")
 const ValidatorScript = preload("res://scripts/state/world_snapshot_validator.gd")
+var _iums_recibidos: Array = []
 const WorldItemsScript = preload("res://scripts/infrastructure/garlia_world_items.gd")
 const SupabaseClientScript = preload("res://scripts/infrastructure/supabase_client.gd")
+const IUMRepositoryScript = preload("res://scripts/infrastructure/ium_repository.gd")
 
 
 func _ready() -> void:
@@ -115,6 +117,14 @@ func _run() -> void:
 		return
 	client.free()
 
+	var ium_repository := IUMRepositoryScript.new() as IUMRepository
+	ium_repository.iums_cargados.connect(_al_cargar_iums_offline)
+	ium_repository.cargar_iums()
+	if _iums_recibidos.size() != 19:
+		_fail("IUMRepository no hidrata los 19 IUMs sin conexión.")
+		return
+	ium_repository.free()
+
 	var contract_dir := ProjectSettings.globalize_path("user://contracts")
 	DirAccess.make_dir_recursive_absolute(contract_dir)
 	var cache_path := "user://contracts/offline_world_snapshot_cache.json"
@@ -134,8 +144,12 @@ func _run() -> void:
 		return
 
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(cache_path))
-	print("OfflineWorldSnapshot: PASS bundled=true cache=true biomes=%d ecosystems=%d creatures=%d items=81 recipes=30 drops=7 species=3 eterium=true economy=21 ecology=5 kingdoms=3" % [biomas.size(), ecosistemas, criaturas])
+	print("OfflineWorldSnapshot: PASS bundled=true cache=true biomes=%d ecosystems=%d creatures=%d items=81 recipes=30 drops=7 species=3 eterium=true economy=21 ecology=5 kingdoms=3 iums=19" % [biomas.size(), ecosistemas, criaturas])
 	get_tree().quit(0)
+
+
+func _al_cargar_iums_offline(datos: Array) -> void:
+	_iums_recibidos = datos.duplicate(true)
 
 
 func _fail(message: String) -> void:

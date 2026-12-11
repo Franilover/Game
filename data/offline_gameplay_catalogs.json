@@ -7433,5 +7433,241 @@
   ],
   "snapshot_version": 1,
   "snapshot_source": "Supabase read-only export",
-  "snapshot_generated_at": "2026-12-10"
+  "snapshot_generated_at": "2026-12-10",
+  "iums": [
+    {
+      "id": "dispersio",
+      "oris": [
+        "Kinetoris",
+        "Thermoris"
+      ],
+      "tipo": null,
+      "nombre": "Dispersio",
+      "topologia": "Distribución de una interacción recibida hacia múltiples regiones.",
+      "descripcion": "1 Difusión + 1 Propagación + 1 Absorción",
+      "nivel_minimo": null
+    },
+    {
+      "id": "fluxor",
+      "oris": [
+        "Kinetoris",
+        "Electroris"
+      ],
+      "tipo": null,
+      "nombre": "Fluxus",
+      "topologia": "Flujo como movimiento que se propaga sobre una base material y puede repetirse.",
+      "descripcion": "1 Cinética + 1 Masa + 1 Ciclo",
+      "nivel_minimo": null
+    },
+    {
+      "id": "formix",
+      "oris": [
+        "Densoris",
+        "Vitoris",
+        "Genoris",
+        "Transmutoris"
+      ],
+      "tipo": null,
+      "nombre": "Forma",
+      "topologia": "Organización material informada sometida a desgaste y transformación.",
+      "descripcion": "1 Masa + 1 Información + 1 Entropía",
+      "nivel_minimo": null
+    },
+    {
+      "id": "fulgor",
+      "oris": [
+        "Thermoris",
+        "Electroris"
+      ],
+      "tipo": null,
+      "nombre": "Fulgor",
+      "topologia": "Energía luminosa o eléctrica activada y liberada como impulso",
+      "descripcion": "1 Cinética + 1 Potencial + 1 Catálisis",
+      "nivel_minimo": null
+    },
+    {
+      "id": "inductio",
+      "oris": [
+        "Electroris",
+        "Quimioris",
+        "Vitoris",
+        "Genoris",
+        "Transmutoris"
+      ],
+      "tipo": null,
+      "nombre": "Inductio",
+      "topologia": "Activación inducida que convierte una influencia recibida en respuesta transformadora.",
+      "descripcion": "1 Inducción + 1 Estímulo + 1 Catálisis",
+      "nivel_minimo": null
+    },
+    {
+      "id": "metus",
+      "oris": [
+        "Transmutoris"
+      ],
+      "tipo": null,
+      "nombre": "Mutatio",
+      "topologia": "Cambio dirigido: la transición proporciona el cambio de estado y la catálisis inicia y sostiene la transformación.",
+      "descripcion": "2 Transición + 1 Catálisis",
+      "nivel_minimo": null
+    },
+    {
+      "id": "patrix",
+      "oris": [
+        "Electroris",
+        "Quimioris",
+        "Mentoris",
+        "Genoris"
+      ],
+      "tipo": null,
+      "nombre": "Codex",
+      "topologia": "Patrón organizado que conserva información y una posibilidad de activación.",
+      "descripcion": "1 Información + 1 Potencial + 1 Equilibrio",
+      "nivel_minimo": null
+    },
+    {
+      "id": "percolatio",
+      "oris": [
+        "Quimioris",
+        "Vitoris"
+      ],
+      "tipo": null,
+      "nombre": "Percolatio",
+      "topologia": "Recepción selectiva que transforma y asimila lo que atraviesa el sistema.",
+      "descripcion": "1 Filtración + 1 Adaptación + 1 Integración",
+      "nivel_minimo": null
+    },
+    {
+      "id": "pondus",
+      "oris": [
+        "Gravioris",
+        "Densoris"
+      ],
+      "tipo": null,
+      "nombre": "Pondus",
+      "topologia": "Peso, carga y gravedad con estabilidad estructural",
+      "descripcion": "1 Masa + 1 Equilibrio + 1 Integración",
+      "nivel_minimo": null
+    },
+    {
+      "id": "radiatio",
+      "oris": [
+        "Thermoris"
+      ],
+      "tipo": null,
+      "nombre": "Radiatio",
+      "topologia": "Emisión dirigida que se proyecta y se extiende por el espacio.",
+      "descripcion": "1 Emisión + 1 Proyección + 1 Propagación",
+      "nivel_minimo": null
+    },
+    {
+      "id": "receptio",
+      "oris": [
+        "Vitoris",
+        "Mentoris"
+      ],
+      "tipo": null,
+      "nombre": "Receptio",
+      "topologia": "Recepción activa que capta una interacción y estabiliza el estado recibido.",
+      "descripcion": "1 Absorción + 1 Percepción + 1 Equilibrio",
+      "nivel_minimo": null
+    },
+    {
+      "id": "resonantia",
+      "oris": [
+        "Kinetoris",
+        "Mentoris"
+      ],
+      "tipo": null,
+      "nombre": "Resonantia",
+      "topologia": "Acoplamiento recíproco que mantiene una respuesta repetitiva entre estados.",
+      "descripcion": "1 Resonancia + 1 Ciclo + 1 Interacción",
+      "nivel_minimo": null
+    },
+    {
+      "id": "retentio",
+      "oris": [
+        "Gravioris",
+        "Thermoris",
+        "Densoris",
+        "Genoris"
+      ],
+      "tipo": null,
+      "nombre": "Retentio",
+      "topologia": "Recepción conservada y concentrada sin pérdida inmediata.",
+      "descripcion": "1 Reserva + 1 Concentración + 1 Equilibrio",
+      "nivel_minimo": null
+    },
+    {
+      "id": "ruina",
+      "oris": [
+        "Quimioris"
+      ],
+      "tipo": null,
+      "nombre": "Ruina",
+      "topologia": "Desorden que se repite, desgaste constante",
+      "descripcion": "2 Entropía + 1 Ciclo",
+      "nivel_minimo": null
+    },
+    {
+      "id": "sensia",
+      "oris": [
+        "Vitoris",
+        "Mentoris"
+      ],
+      "tipo": null,
+      "nombre": "Sensus",
+      "topologia": "Percepción que desencadena y orienta una respuesta.",
+      "descripcion": "1 Percepción + 1 Voluntad + 1 Catálisis",
+      "nivel_minimo": null
+    },
+    {
+      "id": "tensia",
+      "oris": [
+        "Gravioris",
+        "Densoris"
+      ],
+      "tipo": null,
+      "nombre": "Tensio",
+      "topologia": "Tensión almacenada que puede degradarse o liberarse.",
+      "descripcion": "2 Potencial + 1 Entropía",
+      "nivel_minimo": null
+    },
+    {
+      "id": "transmissio",
+      "oris": [
+        "Kinetoris",
+        "Thermoris",
+        "Electroris",
+        "Genoris"
+      ],
+      "tipo": null,
+      "nombre": "Transmissio",
+      "topologia": "Transporte dirigido de una interacción a través de una trayectoria.",
+      "descripcion": "1 Canalización + 1 Conducción + 1 Propagación",
+      "nivel_minimo": null
+    },
+    {
+      "id": "velox",
+      "oris": [
+        "Kinetoris"
+      ],
+      "tipo": null,
+      "nombre": "Velox",
+      "topologia": "Movimiento rápido y cambio de estado dinámico",
+      "descripcion": "2 Cinética + 1 Transición",
+      "nivel_minimo": null
+    },
+    {
+      "id": "voluntas",
+      "oris": [
+        "Mentoris"
+      ],
+      "tipo": null,
+      "nombre": "Voluntas",
+      "topologia": "Intención percibida que dirige un cambio.",
+      "descripcion": "1 Voluntad + 1 Percepción + 1 Transición",
+      "nivel_minimo": null
+    }
+  ]
 }
