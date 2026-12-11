@@ -78,11 +78,9 @@ var _iconos_dones_inventario: Array[TextureRect] = []
 var _ids_tipos_dones: Array[String] = []
 var _menu_dones_slot: PopupMenu
 var _siguiente_popup_don_id: int = 1
-var _crafting_overlay: Control
 var _crafting_panel: Control
 var _crafting_button: Button
 var _profession_button: Button
-var _crafting_close_button: Button
 
 
 @onready var grid: GridContainer = $Window/Margin/Column/Tabs/Inventario/InventoryContent/LeftPanel/InventoryScroll/Grid
@@ -275,13 +273,11 @@ func _configurar_relationships(relationship_system: RelationshipSystemService) -
 
 
 func _crear_acceso_crafteo() -> void:
-	if is_instance_valid(_crafting_overlay):
+	if is_instance_valid(_crafting_panel):
 		return
-	# El botón y el overlay cuelgan de la raíz de Inventory, no de Window.
-	# Window es un PanelContainer y fuerza a sus hijos a ocupar todo su rectángulo.
-	# La raíz es un Control de pantalla completa y respeta los anchors del botón.
-	# El PNG se dibuja en un TextureRect hijo. El botón conserva un
-	# rectángulo propio de 48x48 y no toma el tamaño natural de la imagen.
+	# Crafteo es una página real del mismo TabContainer que Profesiones.
+	# La barra superior permanece visible y el contenido ocupa exactamente
+	# el área de una pestaña; no necesita overlay, marco extra ni botón X.
 	_crafting_button = Button.new()
 	_crafting_button.name = "CraftingFloatingButton"
 	_crafting_button.text = ""
@@ -314,40 +310,16 @@ func _crear_acceso_crafteo() -> void:
 	_profession_button = _crear_boton_acceso_flotante("ProfessionFloatingButton", PROFESSION_BUTTON_IMAGE_PATH, _abrir_profesiones)
 	add_child(_profession_button)
 
-	_crafting_overlay = Control.new()
-	_crafting_overlay.name = "CraftingOverlay"
-	_crafting_overlay.z_index = 20
-	_crafting_overlay.visible = false
-	_crafting_overlay.mouse_filter = Control.MOUSE_FILTER_STOP
-	add_child(_crafting_overlay)
-
-	# Crafteo comparte el marco flotante y las dimensiones de Window.
-	# Así conserva el mismo lenguaje visual que Profesiones sin cubrir la pantalla.
-	var marco := PanelContainer.new()
-	marco.name = "CraftingFrame"
-	marco.set_meta("ui_background_role", "floating")
-	marco.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	PIXEL_UI_THEME.apply(marco, false)
-	_crafting_overlay.add_child(marco)
-
 	_crafting_panel = CRAFTING_SCENE.instantiate() as Control
-	_crafting_panel.name = "CraftingPanel"
-	_crafting_panel.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	marco.add_child(_crafting_panel)
-
-	_crafting_close_button = Button.new()
-	_crafting_close_button.name = "CloseCraftingButton"
-	_crafting_close_button.text = "×"
-	_crafting_close_button.custom_minimum_size = Vector2(28, 28)
-	_crafting_close_button.anchor_left = 1.0
-	_crafting_close_button.anchor_right = 1.0
-	_crafting_close_button.offset_left = -34.0
-	_crafting_close_button.offset_right = -6.0
-	_crafting_close_button.offset_top = 4.0
-	_crafting_close_button.offset_bottom = 32.0
-	_crafting_close_button.z_index = 30
-	_crafting_close_button.pressed.connect(cerrar_crafteo)
-	_crafting_overlay.add_child(_crafting_close_button)
+	_crafting_panel.name = "Crafteo"
+	var tabs := get_node_or_null("Window/Margin/Column/Tabs") as TabContainer
+	if not is_instance_valid(tabs):
+		push_error("Inventario: no se encontró TabContainer para integrar Crafteo.")
+		_crafting_panel.queue_free()
+		_crafting_panel = null
+		return
+	tabs.add_child(_crafting_panel)
+	_crafting_panel.set_meta("ui_background_role", "floating")
 
 
 func _crear_boton_acceso_flotante(nombre: String, ruta_imagen: String, accion: Callable) -> Button:
@@ -435,7 +407,6 @@ func _actualizar_visibilidad_accesos_flotantes() -> void:
 		return
 	var tab_inventario := get_node_or_null("Window/Margin/Column/Tabs/Inventario")
 	var mostrar := is_instance_valid(tab_inventario) and tabs.current_tab == tabs.get_tab_idx_from_control(tab_inventario)
-	mostrar = mostrar and (not is_instance_valid(_crafting_overlay) or not _crafting_overlay.visible)
 	if is_instance_valid(_crafting_button):
 		_crafting_button.visible = mostrar
 	if is_instance_valid(_profession_button):
@@ -443,19 +414,25 @@ func _actualizar_visibilidad_accesos_flotantes() -> void:
 
 
 func abrir_crafteo() -> void:
-	if not is_instance_valid(_crafting_overlay):
+	if not is_instance_valid(_crafting_panel):
 		_crear_acceso_crafteo()
-	if not is_instance_valid(_crafting_overlay):
+	if not is_instance_valid(_crafting_panel):
 		return
-	_crafting_overlay.visible = true
+	var tabs := get_node_or_null("Window/Margin/Column/Tabs") as TabContainer
+	if not is_instance_valid(tabs):
+		return
+	tabs.current_tab = tabs.get_tab_idx_from_control(_crafting_panel)
 	_actualizar_visibilidad_accesos_flotantes()
-	if is_instance_valid(_crafting_panel) and _crafting_panel.has_method("actualizar"):
+	if _crafting_panel.has_method("actualizar"):
 		_crafting_panel.call("actualizar")
 
 
 func cerrar_crafteo() -> void:
-	if is_instance_valid(_crafting_overlay):
-		_crafting_overlay.visible = false
+	var tabs := get_node_or_null("Window/Margin/Column/Tabs") as TabContainer
+	var tab_inventario := get_node_or_null("Window/Margin/Column/Tabs/Inventario")
+	if is_instance_valid(tabs) and is_instance_valid(tab_inventario):
+		if tabs.current_tab == tabs.get_tab_idx_from_control(_crafting_panel):
+			tabs.current_tab = tabs.get_tab_idx_from_control(tab_inventario)
 	_actualizar_visibilidad_accesos_flotantes()
 	get_viewport().gui_release_focus()
 
