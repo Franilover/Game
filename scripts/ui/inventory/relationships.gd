@@ -44,6 +44,10 @@ func _ready() -> void:
 			senal_mundo_actualizado.connect(_al_catalogo_personajes_actualizado)
 
 	_actualizar()
+	# El snapshot completo se pausa durante la partida; pedir solo el roster
+	# al abrir Relaciones permite mostrar altas recientes sin cargar topología.
+	if WorldData.has_method("solicitar_actualizacion_personajes_game"):
+		WorldData.call_deferred("solicitar_actualizacion_personajes_game")
 	if not get_viewport().size_changed.is_connected(_adaptar_layout):
 		get_viewport().size_changed.connect(_adaptar_layout)
 	call_deferred("_adaptar_layout")
