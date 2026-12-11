@@ -56,15 +56,15 @@ func _comprobar_restricciones_de_colocacion() -> void:
 
 
 func _comprobar_apertura_de_puerta() -> void:
-	var torres := ReinoTorresScript.new() as Node2D
-	add_child(torres)
 	var cuarto := Node2D.new()
-	torres.add_child(cuarto)
+	add_child(cuarto)
 	var puerta := _crear_cuerpo_con_colision("PuertaHabitacionPropia", cuarto)
-	puerta.add_child(Sprite2D.new())
+	var visual := Sprite2D.new()
+	visual.name = "PuertaVisual"
+	puerta.add_child(visual)
 	for nombre in ["HabitacionMuroInferiorO_205", "HabitacionMuroInferiorE_205"]:
 		_crear_cuerpo_con_colision(nombre, cuarto)
-	torres.call("_abrir_puerta_habitacion_jugador", cuarto, false)
+	_comprobar(ReinoTorresScript.aplicar_apertura_puerta_habitacion(cuarto), "La acción de abrir debe reconocer la puerta de la habitación.")
 	await get_tree().physics_frame
 	var forma_puerta := puerta.get_node("CollisionShape2D") as CollisionShape2D
 	_comprobar(puerta.collision_layer == 0 and forma_puerta.disabled, "Abrir la puerta debe retirar la colisión de la hoja.")
@@ -72,7 +72,7 @@ func _comprobar_apertura_de_puerta() -> void:
 		var muro := cuarto.get_node(nombre) as StaticBody2D
 		var forma_muro := muro.get_node("CollisionShape2D") as CollisionShape2D
 		_comprobar(muro.collision_layer == 1 and not forma_muro.disabled, "Abrir la puerta no debe desactivar los tramos laterales del muro.")
-	torres.queue_free()
+	cuarto.queue_free()
 
 
 func _crear_cuerpo_con_colision(nombre: String, padre: Node) -> StaticBody2D:
