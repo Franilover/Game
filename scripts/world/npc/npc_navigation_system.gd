@@ -25,6 +25,7 @@ var _terreno_visual: Node = null
 var _malla: AStarGrid2D = null
 var _malla_lista := false
 var _construyendo_malla := false
+var _revision_generacion_malla := 0
 var _firma_colisiones := ""
 var _tiempo_cambio_colisiones := -1.0
 
@@ -40,11 +41,12 @@ func actualizar(zona_actual: Node2D, delta: float) -> bool:
 		invalidar()
 		return false
 	if zona_actual != _zona:
+		_revision_generacion_malla += 1
 		_zona = zona_actual
 		_malla = null
 		_malla_lista = false
 		_construyendo_malla = false
-		call_deferred("_construir_malla", zona_actual)
+		call_deferred("_construir_malla", zona_actual, _revision_generacion_malla)
 		return false
 	if not esta_lista():
 		return false
@@ -54,6 +56,7 @@ func actualizar(zona_actual: Node2D, delta: float) -> bool:
 
 
 func invalidar() -> void:
+	_revision_generacion_malla += 1
 	_zona = null
 	_terreno_visual = null
 	_malla = null
@@ -88,8 +91,10 @@ func _detectar_cambios_geometria(zona: Node2D, delta: float) -> bool:
 	if _tiempo_cambio_colisiones < ESPERA_RECONSTRUCCION_NAVEGACION:
 		return true
 	_tiempo_cambio_colisiones = -1.0
+	_revision_generacion_malla += 1
 	_malla_lista = false
-	call_deferred("_construir_malla", zona)
+	_construyendo_malla = false
+	call_deferred("_construir_malla", zona, _revision_generacion_malla)
 	return true
 
 
@@ -141,14 +146,18 @@ func _agregar_firma_colisiones(nodo: Node, partes: PackedStringArray) -> void:
 		_agregar_firma_colisiones(hijo, partes)
 
 
-func _construir_malla(zona: Node2D) -> void:
+
+func _construir_malla(zona: Node2D, revision: int) -> void:
+	if revision != _revision_generacion_malla:
+		return
 	if _construyendo_malla:
 		return
 	_construyendo_malla = true
 	await get_tree().physics_frame
 
-	if not is_instance_valid(zona) or zona != _zona:
-		_construyendo_malla = false
+	if revision != _revision_generacion_malla or not is_instance_valid(zona) or zona != _zona:
+		if revision == _revision_generacion_malla:
+			_construyendo_malla = false
 		return
 
 	_terreno_visual = get_tree().get_first_node_in_group("world_terrain_visual")
@@ -193,12 +202,14 @@ func _construir_malla(zona: Node2D) -> void:
 			if celdas_procesadas >= CELDAS_POR_LOTE and not (x == TAMANO_MALLA.x - 1 and y == TAMANO_MALLA.y - 1):
 				celdas_procesadas = 0
 				await get_tree().physics_frame
-				if not is_instance_valid(zona) or zona != _zona:
-					_construyendo_malla = false
+				if revision != _revision_generacion_malla or not is_instance_valid(zona) or zona != _zona:
+					if revision == _revision_generacion_malla:
+						_construyendo_malla = false
 					return
 
-	if not is_instance_valid(zona) or zona != _zona:
-		_construyendo_malla = false
+	if revision != _revision_generacion_malla or not is_instance_valid(zona) or zona != _zona:
+		if revision == _revision_generacion_malla:
+			_construyendo_malla = false
 		return
 
 	_malla = nueva_malla
