@@ -43,7 +43,7 @@ func _comprobar_huella_alpha_y_transformacion() -> void:
 
 func _comprobar_restricciones_de_colocacion() -> void:
 	var limites := Rect2(Vector2(75.0, -245.0), Vector2(260.0, 200.0))
-	var pasillo := Rect2(Vector2(190.0, -245.0), Vector2(30.0, 200.0))
+	var pasillo := Rect2(Vector2(182.0, -245.0), Vector2(46.0, 200.0))
 	var obstaculos: Array[Rect2] = []
 	var libre := Rect2(Vector2(105.0, -200.0), Vector2(32.0, 28.0))
 	_comprobar(ReinoTorresScript.validar_rectangulo_mueble_posada(libre, limites, obstaculos, pasillo), "Debe aceptar una posición libre dentro de la habitación.")
