@@ -61,8 +61,15 @@ func establecer_modo_offline_prueba(activar: bool) -> bool:
 			_request.cancel_request()
 	else:
 		if not esta_autenticado() and not refresh_token.is_empty():
-			call_deferred("_restaurar_sesion")
+			call_deferred("_restaurar_sesion_despues_de_prueba")
 	return true
+
+
+func _restaurar_sesion_despues_de_prueba() -> void:
+	while _request_busy and not simular_offline:
+		await get_tree().process_frame
+	if not simular_offline and not esta_autenticado() and not refresh_token.is_empty():
+		_restaurar_sesion()
 
 
 func _al_timeout_reintento_restauracion() -> void:
