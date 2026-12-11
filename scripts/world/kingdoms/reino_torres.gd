@@ -2411,6 +2411,9 @@ func reaparecer_jugador_en_habitacion(jugador: Node = null) -> bool:
 		_jugador.global_position = punto_cama
 		if _jugador is CharacterBody2D:
 			(_jugador as CharacterBody2D).velocity = Vector2.ZERO
+	GameState.world_state.flags["zona_actual_tipo"] = "reino_torres"
+	GameState.player_state.position = punto_cama
+	GameState.player_state.position_valida = true
 	return true
 
 
