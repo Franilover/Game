@@ -80,30 +80,38 @@ func _run() -> void:
 	add_child(inventory)
 	await get_tree().process_frame
 	var tabs := inventory.get_node("Window/Margin/Column/Tabs") as TabContainer
+	var inventario_tab := inventory.get_node("Window/Margin/Column/Tabs/Inventario") as Control
 	var profesiones_tab := inventory.get_node("Window/Margin/Column/Tabs/Profesiones") as Control
 	var notas_tab := inventory.get_node("Window/Margin/Column/Tabs/Notas") as Control
-	var boton_profesiones := inventory.get_node("Window/Margin/Column/TabButtons/Profesiones") as Button
+	var crafteo_tab := inventory.get_node_or_null("Window/Margin/Column/Tabs/Crafteo") as Control
+	var boton_profesiones := inventory.get_node_or_null("ProfessionFloatingButton") as Button
+	var boton_crafteo := inventory.get_node_or_null("CraftingFloatingButton") as Button
 	var boton_notas := inventory.get_node("Window/Margin/Column/TabButtons/Notas") as Button
 	var barra_tabs := inventory.get_node("Window/Margin/Column/TabButtons") as HBoxContainer
-	_expect(boton_profesiones.text == "Profesiones", "La pestaña debe identificarse como Profesiones.")
-	_expect(inventory.get_node_or_null("Window/Margin/Column/TabButtons/Crafteo") == null, "Crafteo ya no debe ocupar una pestaña.")
-	_expect(inventory.get_node_or_null("Window/Margin/Column/Tabs/Crafteo") == null, "El panel de Crafteo debe vivir fuera del TabContainer.")
-	_expect(inventory.get_node_or_null("Window/CraftingFloatingButton") != null, "El inventario debe mostrar el botón flotante de Crafteo.")
-	_expect(inventory.get_node_or_null("Window/CraftingOverlay") != null, "El acceso debe abrir una capa propia de Crafteo.")
-	_expect(barra_tabs.get_children().find(boton_profesiones) >= 0, "Profesiones debe conservar su posición en la navegación.")
-	_expect(inventory.get_node_or_null("Window/Margin/Column/TabButtons/Habilidades") == null, "La navegación ya no debe mostrar Habilidades.")
-	boton_profesiones.pressed.emit()
-	_expect(tabs.current_tab == tabs.get_tab_idx_from_control(profesiones_tab), "Profesiones debe abrir su pestaña.")
+	_expect(is_instance_valid(boton_profesiones), "Profesiones debe disponer de su botón flotante.")
+	_expect(is_instance_valid(boton_crafteo), "Crafteo debe disponer de su botón flotante.")
+	_expect(is_instance_valid(crafteo_tab), "Crafteo debe integrarse como página del TabContainer.")
+	_expect(inventory.get_node_or_null("Window/Margin/Column/TabButtons/Profesiones") == null, "Profesiones no debe duplicarse en la barra superior.")
+	_expect(inventory.get_node_or_null("Window/Margin/Column/TabButtons/Crafteo") == null, "Crafteo no debe ocupar un botón de la barra superior.")
+	_expect(barra_tabs.get_children().find(boton_notas) >= 0, "Notas debe conservar su posición en la navegación.")
+	_expect(inventory.get_node_or_null("Window/Margin/Column/TabButtons/Habilidades") == null, "La navegación no debe mostrar Habilidades.")
+	if is_instance_valid(boton_profesiones):
+		boton_profesiones.pressed.emit()
+		_expect(tabs.current_tab == tabs.get_tab_idx_from_control(profesiones_tab), "El botón flotante debe abrir la página Profesiones.")
 	boton_notas.pressed.emit()
 	_expect(tabs.current_tab == tabs.get_tab_idx_from_control(notas_tab), "Notas debe conservar su destino.")
-	var boton_crafteo := inventory.get_node("Window/CraftingFloatingButton") as TextureButton
-	var overlay_crafteo := inventory.get_node("Window/CraftingOverlay") as Control
-	var cerrar_crafteo := inventory.get_node("Window/CraftingOverlay/CloseCraftingButton") as Button
-	_expect(not overlay_crafteo.visible and boton_crafteo.visible, "El panel de Crafteo debe iniciar cerrado.")
-	boton_crafteo.pressed.emit()
-	_expect(overlay_crafteo.visible and not boton_crafteo.visible, "El botón flotante debe abrir Crafteo sobre el inventario.")
-	cerrar_crafteo.pressed.emit()
-	_expect(not overlay_crafteo.visible and boton_crafteo.visible, "El botón de cierre debe regresar al inventario.")
+	tabs.current_tab = tabs.get_tab_idx_from_control(inventario_tab)
+	await get_tree().process_frame
+	if is_instance_valid(boton_crafteo):
+		_expect(boton_crafteo.visible, "El botón de Crafteo debe mostrarse al volver a Inventario.")
+		boton_crafteo.pressed.emit()
+		_expect(tabs.current_tab == tabs.get_tab_idx_from_control(crafteo_tab), "El botón flotante debe abrir la página Crafteo.")
+		_expect(not boton_crafteo.visible, "El acceso flotante debe ocultarse fuera de Inventario.")
+		_expect(not boton_profesiones.visible, "El acceso a Profesiones debe ocultarse fuera de Inventario.")
+	tabs.current_tab = tabs.get_tab_idx_from_control(inventario_tab)
+	await get_tree().process_frame
+	_expect(boton_crafteo.visible and boton_profesiones.visible, "Ambos accesos deben regresar al mostrarse Inventario.")
+
 
 	var instituciones := [{
 		"id": "institucion_prueba",
