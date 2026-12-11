@@ -263,11 +263,8 @@ func _dormir() -> void:
 
 	# La pantalla queda a oscuras durante el salto al día siguiente.
 	var pudo_dormir := bool(atmosfera.call("dormir_hasta_manana"))
-	if pudo_dormir:
-		if jugador.has_method("recuperar_estado_por_dormir"):
-			jugador.call("recuperar_estado_por_dormir")
-		elif jugador.has_method("recuperar_cargas_por_descanso"):
-			jugador.call("recuperar_cargas_por_descanso")
+	if pudo_dormir and jugador.has_method("recuperar_cargas_por_descanso"):
+		jugador.call("recuperar_cargas_por_descanso")
 	if is_instance_valid(visual):
 		visual.position = posicion_visual
 		visual.scale = escala_visual
