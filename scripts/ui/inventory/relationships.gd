@@ -446,6 +446,7 @@ func _crear_tarjeta_personaje(personaje: Dictionary, rejilla: GridContainer) -> 
 	var textura := textura_cara
 	if textura != null:
 		var retrato := TextureRect.new()
+		retrato.name = "CharacterPortraitTexture"
 		retrato.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 		retrato.offset_left = 4.0
 		retrato.offset_top = 3.0
