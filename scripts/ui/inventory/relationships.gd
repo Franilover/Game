@@ -430,6 +430,14 @@ func _crear_tarjeta_personaje(personaje: Dictionary, rejilla: GridContainer) -> 
 		var ruta_cuerpo := str(visual.get("sprite_path", "")).strip_edges()
 		if not ruta_retrato.is_empty() and ruta_retrato != ruta_cuerpo:
 			textura_cara = _cargar_textura_ruta(ruta_retrato)
+	# Omnisia y otros reinos pueden tener sprite corporal sin retrato dedicado.
+	# Usar ese recurso como imagen de tarjeta evita dejar al personaje reducido a iniciales.
+	if textura_cara == null:
+		textura_cara = _cargar_sprite_mapa(
+			str(personaje.get("sprite_key", "")).strip_edges(),
+			nombre,
+			true
+		)
 	var textura := textura_cara
 	if textura != null:
 		var retrato := TextureRect.new()
