@@ -12,7 +12,7 @@ var _visible_panel := false
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	if not OS.has_feature("editor"):
-		set_process_input(false)
+		queue_free()
 		return
 	layer = 250
 	_crear_interfaz()
