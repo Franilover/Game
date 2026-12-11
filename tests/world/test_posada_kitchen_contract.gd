@@ -4,6 +4,7 @@ const KitchenScript = preload("res://scripts/ui/cooking/kitchen_cooking_minigame
 const WorldInteractableScript = preload("res://scripts/gameplay/interaction/world_interactable.gd")
 const ReinoTorresScript = preload("res://scripts/world/kingdoms/reino_torres.gd")
 const PosadaFurnitureCatalog = preload("res://scripts/world/kingdoms/posada_furniture_catalog.gd")
+const ItemIconResolver = preload("res://scripts/ui/item_icon_resolver.gd")
 
 var _errores: Array[String] = []
 
@@ -36,6 +37,7 @@ func _comprobar_recetas_y_calidad() -> void:
 		"propiedades": {"estacion": "molino", "tipo_proceso": "molienda"}
 	}
 	_comprobar(KitchenScript.es_receta_de_cocina(receta_pan), "La cocina debe aceptar la receta canónica de horneado de pan.")
+	_comprobar(ItemIconResolver.tiene_icono({"nombre": "Pan"}), "El icono de Pan debe incluirse en los recursos exportados para cocinar sin depender del escaneo de archivos.")
 	_comprobar(KitchenScript.es_receta_de_cocina(receta_cocina), "La cocina debe aceptar recetas asignadas explícitamente a la estación cocina.")
 	_comprobar(not KitchenScript.es_receta_de_cocina(receta_molino), "La cocina no debe apropiarse de procesos de otras estaciones.")
 	_comprobar(KitchenScript.calcular_calidad(TAU * 1.0, 3) == "fallida", "Una mezcla incompleta debe fallar.")
