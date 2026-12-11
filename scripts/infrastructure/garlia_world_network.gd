@@ -69,6 +69,14 @@ var _dash_local_pendiente := false
 var _salto_local_pendiente := false
 
 
+func establecer_modo_offline_prueba(activar: bool) -> void:
+	if not activar:
+		return
+	for hijo in get_children():
+		if hijo is HTTPRequest and hijo.get_http_client_status() != HTTPClient.STATUS_DISCONNECTED:
+			(hijo as HTTPRequest).cancel_request()
+
+
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	if not GarliaMultiplayer.connected_to_game.is_connected(_al_conectar_con_servidor):
