@@ -335,7 +335,7 @@ func _process(_delta: float) -> void:
 		return
 	var posicion_local := to_local(_jugador.global_position)
 	if _entrada_interior_id == "posada" and is_instance_valid(_posada_editor_boton):
-		_posada_editor_boton.visible = Rect2(Vector2(110.0, -245.0), Vector2(260.0, 200.0)).has_point(posicion_local)
+		_posada_editor_boton.visible = Rect2(Vector2(75.0, -245.0), Vector2(260.0, 200.0)).has_point(posicion_local)
 	var mitad_ancho := _interior_ancho_actual / 2.0
 	var mitad_alto := _interior_alto_actual / 2.0
 	posicion_local.x = clampf(posicion_local.x, -mitad_ancho + 30.0, mitad_ancho - 30.0)
@@ -2042,7 +2042,7 @@ func _obtener_dimensiones_interior(tipo: String) -> Vector2:
 		"castillo":
 			return Vector2(704.0, 416.0)
 		"posada":
-			return Vector2(1280.0, 640.0)
+			return Vector2(1024.0, 576.0)
 		"biblioteca", "archivo", "centro_expediciones", "taberna", "escuela", "comercio", "consejo", "cuartel":
 			return Vector2(640.0, 384.0)
 		"vivero", "granero", "molino", "corrales", "clinica", "carpinteria", "taller":
@@ -2421,7 +2421,7 @@ func iniciar_en_habitacion_jugador() -> bool:
 
 func _obtener_posicion_cama_posada(cuarto: Node2D) -> Vector2:
 	var cama := cuarto.get_node_or_null("CamaHabitacionPropia") as Sprite2D
-	return cama.position if is_instance_valid(cama) else Vector2(215.0, -190.0)
+	return cama.position if is_instance_valid(cama) else Vector2(180.0, -190.0)
 
 
 func reaparecer_jugador_en_habitacion(jugador: Node = null) -> bool:
@@ -2783,10 +2783,10 @@ func _construir_pasillo_posada(cuarto: Node2D) -> void:
 	# Distribución compacta: recepción al oeste, tres cuartos al norte y
 	# corredor corto frente a las puertas.
 	# Se conserva libre el tramo x=-12..132 para llegar a la salida del vestíbulo.
-	_agregar_muro_pasillo_posada(cuarto, "PasilloMuroSur", Vector2(362.0, 55.0), Vector2(460.0, 20.0))
-	_agregar_muro_pasillo_posada(cuarto, "PasilloMuroEste", Vector2(582.0, 5.0), Vector2(20.0, 110.0))
-	for centro_x: float in [0.0, 240.0, 480.0]:
-		var es_habitacion_propia := centro_x == 240.0
+	_agregar_muro_pasillo_posada(cuarto, "PasilloMuroSur", Vector2(322.0, 55.0), Vector2(380.0, 20.0))
+	_agregar_muro_pasillo_posada(cuarto, "PasilloMuroEste", Vector2(502.0, 5.0), Vector2(20.0, 110.0))
+	for centro_x: float in [0.0, 205.0, 410.0]:
+		var es_habitacion_propia := centro_x == 205.0
 		var ancho_habitacion := 190.0
 		var alto_habitacion := 200.0
 		var y_fondo := -245.0
@@ -2828,27 +2828,27 @@ func _construir_pasillo_posada(cuarto: Node2D) -> void:
 	_agregar_sprite_mueble(cuarto, "MesaHuespedOeste", MUEBLE_MESA, Vector2(43.0, -115.0), Vector2(0.8, 0.8), 1)
 	_agregar_sprite_mueble(cuarto, "SillaHuespedOeste", MUEBLE_SILLA_FRENTE, Vector2(43.0, -80.0), Vector2(0.75, 0.75), 1)
 	# Habitación del jugador, centrada en x=240.
-	_agregar_sprite_mueble(cuarto, "CamaHabitacionPropia", MUEBLE_CAMA, Vector2(215.0, -190.0), Vector2(1.55, 1.55), 1)
-	_agregar_sprite_mueble(cuarto, "ArmarioHabitacionPropia", MUEBLE_ARMARIO, Vector2(290.0, -190.0), Vector2(1.0, 1.0), 1)
-	_agregar_sprite_mueble(cuarto, "CofreHabitacionPropia", MUEBLE_COFRE, Vector2(210.0, -115.0), Vector2(0.95, 0.95), 1)
-	_agregar_sprite_mueble(cuarto, "EscritorioHabitacionPropia", MUEBLE_MESA_DOCUMENTOS, Vector2(280.0, -115.0), Vector2(0.88, 0.88), 1)
-	_agregar_sprite_mueble(cuarto, "SillaHabitacionPropia", MUEBLE_SILLA_FRENTE, Vector2(280.0, -80.0), Vector2(0.82, 0.82), 1)
-	_agregar_interaccion_mueble_posada(cuarto, "InteraccionCamaJugador", Vector2(215.0, -160.0), "cama")
-	_agregar_interaccion_mueble_posada(cuarto, "InteraccionCofreJugador", Vector2(210.0, -115.0), "cofre")
-	_agregar_interaccion_mueble_posada(cuarto, "InteraccionEscritorioJugador", Vector2(280.0, -115.0), "calendario")
+	_agregar_sprite_mueble(cuarto, "CamaHabitacionPropia", MUEBLE_CAMA, Vector2(180.0, -190.0), Vector2(1.55, 1.55), 1)
+	_agregar_sprite_mueble(cuarto, "ArmarioHabitacionPropia", MUEBLE_ARMARIO, Vector2(255.0, -190.0), Vector2(1.0, 1.0), 1)
+	_agregar_sprite_mueble(cuarto, "CofreHabitacionPropia", MUEBLE_COFRE, Vector2(175.0, -115.0), Vector2(0.95, 0.95), 1)
+	_agregar_sprite_mueble(cuarto, "EscritorioHabitacionPropia", MUEBLE_MESA_DOCUMENTOS, Vector2(245.0, -115.0), Vector2(0.88, 0.88), 1)
+	_agregar_sprite_mueble(cuarto, "SillaHabitacionPropia", MUEBLE_SILLA_FRENTE, Vector2(245.0, -80.0), Vector2(0.82, 0.82), 1)
+	_agregar_interaccion_mueble_posada(cuarto, "InteraccionCamaJugador", Vector2(180.0, -160.0), "cama")
+	_agregar_interaccion_mueble_posada(cuarto, "InteraccionCofreJugador", Vector2(175.0, -115.0), "cofre")
+	_agregar_interaccion_mueble_posada(cuarto, "InteraccionEscritorioJugador", Vector2(245.0, -115.0), "calendario")
 	_agregar_objetivo_habitacion_posada(
 		cuarto,
 		"ObjetivoAbrirPuertaHabitacion",
-		Vector2(240.0, -45.0),
+		Vector2(205.0, -45.0),
 		"Abrir puerta",
 		Callable(self, "_puede_abrir_puerta_habitacion_posada"),
 		Callable(self, "_interactuar_abrir_puerta_habitacion_posada")
 	)
-	_agregar_sprite_mueble(cuarto, "CamaHuespedEste", MUEBLE_CAMA, Vector2(452.0, -200.0), Vector2(1.2, 1.2), 1)
-	_agregar_sprite_mueble(cuarto, "ArmarioHuespedEste", MUEBLE_ARMARIO, Vector2(523.0, -200.0), Vector2(0.85, 0.85), 1)
-	_agregar_sprite_mueble(cuarto, "CofreHuespedEste", MUEBLE_COFRE, Vector2(452.0, -115.0), Vector2(0.8, 0.8), 1)
-	_agregar_sprite_mueble(cuarto, "MesaHuespedEste", MUEBLE_MESA, Vector2(523.0, -115.0), Vector2(0.8, 0.8), 1)
-	_agregar_sprite_mueble(cuarto, "SillaHuespedEste", MUEBLE_SILLA_FRENTE, Vector2(523.0, -80.0), Vector2(0.75, 0.75), 1)
+	_agregar_sprite_mueble(cuarto, "CamaHuespedEste", MUEBLE_CAMA, Vector2(382.0, -200.0), Vector2(1.2, 1.2), 1)
+	_agregar_sprite_mueble(cuarto, "ArmarioHuespedEste", MUEBLE_ARMARIO, Vector2(453.0, -200.0), Vector2(0.85, 0.85), 1)
+	_agregar_sprite_mueble(cuarto, "CofreHuespedEste", MUEBLE_COFRE, Vector2(382.0, -115.0), Vector2(0.8, 0.8), 1)
+	_agregar_sprite_mueble(cuarto, "MesaHuespedEste", MUEBLE_MESA, Vector2(453.0, -115.0), Vector2(0.8, 0.8), 1)
+	_agregar_sprite_mueble(cuarto, "SillaHuespedEste", MUEBLE_SILLA_FRENTE, Vector2(453.0, -80.0), Vector2(0.75, 0.75), 1)
 	_aplicar_posiciones_muebles_posada(cuarto)
 
 
@@ -2892,7 +2892,7 @@ func _entrar_modo_edicion_posada() -> void:
 	if not is_instance_valid(cuarto) or not is_instance_valid(_jugador):
 		return
 	var posicion_jugador_local := cuarto.to_local(_jugador.global_position)
-	if not Rect2(Vector2(110.0, -245.0), Vector2(260.0, 200.0)).has_point(posicion_jugador_local):
+	if not Rect2(Vector2(75.0, -245.0), Vector2(260.0, 200.0)).has_point(posicion_jugador_local):
 		return
 	_posada_editor_activo = true
 	_posada_editor_fisica_original = _jugador.is_physics_processing()
@@ -2906,7 +2906,7 @@ func _entrar_modo_edicion_posada() -> void:
 	if is_instance_valid(_posada_editor_camera):
 		_posada_editor_camera_pos_original = _posada_editor_camera.global_position
 		_posada_editor_zoom_original = _posada_editor_camera.zoom
-		_posada_editor_camera.global_position = cuarto.to_global(Vector2(240.0, -145.0))
+		_posada_editor_camera.global_position = cuarto.to_global(Vector2(205.0, -145.0))
 		_posada_editor_camera.zoom = Vector2(1.15, 1.15)
 		_posada_editor_camera.reset_smoothing()
 	if is_instance_valid(_posada_editor_boton):
@@ -3058,7 +3058,7 @@ func _validar_posicion_mueble_posada(sprite: Sprite2D) -> bool:
 	if not is_instance_valid(cuarto):
 		return false
 	var local := cuarto.to_local(sprite.global_position)
-	var limites := Rect2(Vector2(110.0, -245.0), Vector2(260.0, 200.0))
+	var limites := Rect2(Vector2(75.0, -245.0), Vector2(260.0, 200.0))
 	if local.x - mitad.x < limites.position.x + 12.0 or local.x + mitad.x > limites.end.x - 12.0:
 		return false
 	if local.y - mitad.y < limites.position.y + 12.0 or local.y + mitad.y > limites.end.y - 12.0:
@@ -3160,7 +3160,7 @@ func _abrir_puerta_habitacion_jugador(cuarto: Node) -> void:
 	var colision := puerta.get_node_or_null("CollisionShape2D") as CollisionShape2D
 	if is_instance_valid(colision):
 		colision.set_deferred("disabled", true)
-	for nombre_muro: String in ["HabitacionMuroInferiorO_240", "HabitacionMuroInferiorE_240"]:
+	for nombre_muro: String in ["HabitacionMuroInferiorO_205", "HabitacionMuroInferiorE_205"]:
 		var muro := cuarto.get_node_or_null(nombre_muro) as StaticBody2D
 		if not is_instance_valid(muro):
 			continue
