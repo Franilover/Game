@@ -92,26 +92,14 @@ func _cargar_fuente_local() -> void:
 		elegido = cache
 		origen = "cache del jugador"
 	elif not cache.is_empty():
-		var fecha_cache := str(
-			cache.get(
-				"generado_en",
-				""
-			)
-		)
-
-		var fecha_incluido := str(
-			elegido.get(
-				"generado_en",
-				""
-			)
-		)
-
-		if (
-			fecha_cache > fecha_incluido
-			or fecha_cache == fecha_incluido
-		):
-			elegido = cache
-			origen = "cache del jugador"
+		if not _mundo_completo_para_offline(cache):
+			origen = "snapshot incluido (caché anterior incompleta)"
+		else:
+			var fecha_cache := str(cache.get("generado_en", ""))
+			var fecha_incluido := str(elegido.get("generado_en", ""))
+			if fecha_cache >= fecha_incluido:
+				elegido = cache
+				origen = "cache del jugador"
 
 	_aplicar_mundo(
 		elegido,
@@ -473,6 +461,26 @@ func _guardar_cache(
 	print(
 		"WorldData: cache local actualizado."
 	)
+
+
+func _mundo_completo_para_offline(datos: Dictionary) -> bool:
+	for campo in [
+		"reinos_game",
+		"personajes_game",
+		"dialogos_game",
+		"misiones_game",
+		"garumis_game",
+		"props_game",
+		"lugares_game",
+		"habilidades_dominios_game"
+	]:
+		if not datos.get(campo, null) is Array:
+			return false
+	if not datos.get("calendario", null) is Dictionary:
+		return false
+	if not datos.get("factores_abioticos", null) is Dictionary:
+		return false
+	return true
 
 
 func _mundo_valido(

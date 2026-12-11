@@ -27,6 +27,14 @@ func _run() -> void:
 	if not ValidatorScript.es_valido(bundled.mundo):
 		_fail("El snapshot incluido no supera el validador canónico.")
 		return
+	if not bundled._mundo_completo_para_offline(bundled.mundo):
+		_fail("El snapshot incluido no contiene todos los catálogos de primer arranque.")
+		return
+	var cache_antigua := bundled.mundo.duplicate(true)
+	cache_antigua.erase("reinos_game")
+	if bundled._mundo_completo_para_offline(cache_antigua):
+		_fail("Una caché anterior sin reinos se consideró completa.")
+		return
 	if int(bundled.mundo.get("snapshot_version", 0)) != 2:
 		_fail("El snapshot del mundo no corresponde a la versión completa.")
 		return
