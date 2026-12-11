@@ -1,0 +1,77 @@
+extends Node
+
+const ProfessionPanelScript = preload("res://scripts/ui/professions/profession_panel.gd")
+const SocialRepositoryScript = preload("res://scripts/infrastructure/social_repository.gd")
+const RelationshipSystemScript = preload("res://scripts/gameplay/social/relationship_system.gd")
+const RelationshipsUIScript = preload("res://scripts/ui/inventory/relationships.gd")
+
+
+class MockGameState:
+	extends Node
+
+	func obtener_relacion_social_jugador_npc(personaje_id: String) -> Dictionary:
+		if personaje_id == "npc-offline":
+			return {"amistad": 42.0, "confianza": 18.0, "respeto": 25.0, "afecto": 11.0}
+		return {}
+
+
+func _ready() -> void:
+	call_deferred("_run")
+
+
+func _run() -> void:
+	var errores: Array[String] = []
+	var profesiones = ProfessionPanelScript.new()
+	if not profesiones._cargar_catalogos_locales():
+		errores.append("No se pudo cargar el snapshot local de profesiones.")
+	if profesiones._instituciones.size() != 9 or profesiones._cargos.size() != 9:
+		errores.append("El snapshot debe incluir las nueve instituciones y los nueve cargos actuales.")
+	if not profesiones._instituciones_cargadas or not profesiones._cargos_cargados or not profesiones._rangos_cargados:
+		errores.append("Los catálogos deben estar disponibles sin red.")
+	if not profesiones._rangos.is_empty():
+		errores.append("El snapshot debe reflejar que actualmente no hay rangos publicados.")
+	profesiones.free()
+
+	var repositorio = SocialRepositoryScript.new()
+	var reglas_recibidas: Array = []
+	var regalos_recibidos: Array = []
+	repositorio.reglas_cargadas.connect(func(reglas: Array) -> void: reglas_recibidas = reglas.duplicate(true))
+	repositorio.regalos_cargados.connect(func(regalos: Array) -> void: regalos_recibidos = regalos.duplicate(true))
+	repositorio._cargar_cache_local_si_necesario()
+	if reglas_recibidas.size() < 10:
+		errores.append("La copia offline debe incluir los perfiles sociales.")
+	if regalos_recibidos.is_empty():
+		errores.append("La copia offline debe incluir las preferencias de regalos.")
+	repositorio.free()
+
+	var sistema = RelationshipSystemScript.new()
+	var estado_prueba = MockGameState.new()
+	sistema._game_state = estado_prueba
+	var guardada: Dictionary = sistema.obtener_relacion("npc-offline")
+	if float(guardada.get("amistad", -1.0)) != 42.0:
+		errores.append("No se devolvió la amistad guardada mientras las reglas siguen sin cargar.")
+
+	var ui = RelationshipsUIScript.new()
+	add_child(ui)
+	ui.configurar(sistema)
+	ui._personajes_por_id["npc-offline"] = {"nombre":"Elian","asset_key":"Elian","sprite_key":"","sprite_path":"","portrait_path":"","reino":"torres"}
+	ui._seleccionar("npc-offline", "Elian")
+	var barra := ui.detalle.get_node_or_null("FriendshipPanel/FriendshipMargin/FriendshipContent/FriendshipBar") as ProgressBar
+	if barra == null:
+		errores.append("La UI no creó la barra para una relación ya guardada.")
+	elif not is_equal_approx(barra.value, 42.0):
+		errores.append("La barra no refleja la amistad persistida.")
+	for child in ui.detalle.get_children():
+		if child is Label and (child as Label).text.to_lower().contains("cargando"):
+			errores.append("La UI mostró un indicador de carga para una relación guardada.")
+	ui.queue_free()
+	estado_prueba.free()
+	sistema.free()
+
+	if not errores.is_empty():
+		for error in errores:
+			push_error("OfflineProfessionSocialCatalogs: FAIL: " + error)
+		get_tree().quit(1)
+		return
+	print("OfflineProfessionSocialCatalogs: PASS institutions=9 cargos=9 ranks=0 social_rules=%d gifts=%d saved_friendship=42" % [reglas_recibidas.size(), regalos_recibidos.size()])
+	get_tree().quit(0)

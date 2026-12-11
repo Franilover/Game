@@ -1,0 +1,581 @@
+{
+  "instituciones": [
+    {
+      "id": "f3e72818-08ae-469e-9074-bfe4e70c1b39",
+      "nombre": "Archivo Real",
+      "tipo": "Archivo",
+      "descripcion": "Institución dedicada a conservar y organizar el conocimiento de Torres.",
+      "funcion": "Registro, conservación y consulta de documentos e historia."
+    },
+    {
+      "id": "a1e9965a-8b05-4991-8b9a-76f5303d1fbd",
+      "nombre": "Casa de Comercio",
+      "tipo": "Comercio",
+      "descripcion": "Institución vinculada al comercio de Torres.",
+      "funcion": "Actividad y gestión comercial."
+    },
+    {
+      "id": "61cb3dad-d7eb-407f-9c74-b2f1d12f5318",
+      "nombre": "Casa de Cuidado",
+      "tipo": "Cuidado",
+      "descripcion": "Institución dedicada a la atención de animales y al mantenimiento de sus espacios de cuidado.",
+      "funcion": "Organiza tareas de alimentación, observación, atención y mantenimiento de los espacios para animales."
+    },
+    {
+      "id": "0d3654c2-ba67-49a6-b3d4-828901c9ac27",
+      "nombre": "Casa de Estudio",
+      "tipo": "Investigación",
+      "descripcion": "Institución dedicada a la investigación y el estudio.",
+      "funcion": "Estudio de fenómenos naturales y de Oris."
+    },
+    {
+      "id": "d33dd0ca-350b-411e-90fe-2714287debbb",
+      "nombre": "Centro de Expediciones",
+      "tipo": "Exploración",
+      "descripcion": "Institución dedicada a las expediciones.",
+      "funcion": "Organización y desarrollo de exploraciones."
+    },
+    {
+      "id": "0e28f002-2d6d-49ec-916a-be6966688134",
+      "nombre": "Consejo de Torres",
+      "tipo": "Gobierno",
+      "descripcion": "Institución de gobierno de Torres.",
+      "funcion": "Participación en el consejo y asuntos del reino."
+    },
+    {
+      "id": "6a77034f-3fbc-40fe-9269-3e3ee01a737c",
+      "nombre": "Guardia de Torres",
+      "tipo": "Defensa",
+      "descripcion": "Institución encargada de la guardia de Torres.",
+      "funcion": "Protección y seguridad del reino."
+    },
+    {
+      "id": "c48f7ebb-240f-4132-b727-adbc4b965e4c",
+      "nombre": "Herbolario de Torres",
+      "tipo": "Botánica",
+      "descripcion": "Institución dedicada al estudio y trabajo con plantas.",
+      "funcion": "Conocimiento y aprovechamiento de plantas."
+    },
+    {
+      "id": "caccd62e-15cc-42c8-95cf-684005355e01",
+      "nombre": "Taller de Oficios",
+      "tipo": "Oficios",
+      "descripcion": "Institución dedicada a la fabricación, reparación y mantenimiento de herramientas y objetos de Torres.",
+      "funcion": "Organiza trabajos de fabricación, reparación y pedidos de otras instituciones."
+    }
+  ],
+  "cargos": [
+    {
+      "id": "b73126c9-b6ae-4e48-a203-28f2bdf9cd39",
+      "institucion_id": "0e28f002-2d6d-49ec-916a-be6966688134",
+      "nombre": "Consejero",
+      "descripcion": "Participación en las tareas del Consejo de Torres.",
+      "beneficios": [],
+      "orden": 1
+    },
+    {
+      "id": "3f77cd97-c6bc-4b74-9d64-67852ce3b22a",
+      "institucion_id": "6a77034f-3fbc-40fe-9269-3e3ee01a737c",
+      "nombre": "Guardia",
+      "descripcion": "Servicio en la Guardia de Torres.",
+      "beneficios": [],
+      "orden": 1
+    },
+    {
+      "id": "6ee05a5a-395c-4ab9-8c95-05b10d52a407",
+      "institucion_id": "d33dd0ca-350b-411e-90fe-2714287debbb",
+      "nombre": "Explorador",
+      "descripcion": "Participación en las expediciones de Torres.",
+      "beneficios": [],
+      "orden": 1
+    },
+    {
+      "id": "57c6dd11-018e-4689-848a-f87202f84154",
+      "institucion_id": "a1e9965a-8b05-4991-8b9a-76f5303d1fbd",
+      "nombre": "Comerciante",
+      "descripcion": "Actividad dentro de la Casa de Comercio.",
+      "beneficios": [],
+      "orden": 1
+    },
+    {
+      "id": "4d2846db-1f0b-4c80-9ee5-da00745584c4",
+      "institucion_id": "c48f7ebb-240f-4132-b727-adbc4b965e4c",
+      "nombre": "Herbolario",
+      "descripcion": "Trabajo con plantas en el Herbolario de Torres.",
+      "beneficios": [],
+      "orden": 1
+    },
+    {
+      "id": "666ff5b2-8d27-4397-9b98-7735259588be",
+      "institucion_id": "f3e72818-08ae-469e-9074-bfe4e70c1b39",
+      "nombre": "Archivero",
+      "descripcion": "Conservación y organización de registros en el Archivo Real.",
+      "beneficios": [],
+      "orden": 1
+    },
+    {
+      "id": "29402fed-6e66-4fb9-95c1-47f7eae79798",
+      "institucion_id": "caccd62e-15cc-42c8-95cf-684005355e01",
+      "nombre": "Artesano",
+      "descripcion": "Fabricación, reparación y mantenimiento de herramientas y objetos.",
+      "beneficios": [],
+      "orden": 1
+    },
+    {
+      "id": "9dbe7fbe-7cb9-46d6-9523-40d6eeb1ebe2",
+      "institucion_id": "61cb3dad-d7eb-407f-9c74-b2f1d12f5318",
+      "nombre": "Cuidador",
+      "descripcion": "Atención de animales, observación de su bienestar y mantenimiento de sus espacios.",
+      "beneficios": [],
+      "orden": 1
+    },
+    {
+      "id": "424cc65c-654d-4bbf-8b12-5d7f20fb3b18",
+      "institucion_id": "0d3654c2-ba67-49a6-b3d4-828901c9ac27",
+      "nombre": "Investigadora",
+      "descripcion": "Investigación y estudio de fenómenos de Oris dentro de la Casa de Estudio.",
+      "beneficios": [],
+      "orden": 1
+    }
+  ],
+  "rangos": [],
+  "reglas_sociales": [
+    {
+      "personaje_game_id": "d3e1db53-4ad5-484d-b4c9-cf64a5210393",
+      "amistad_inicial": 0,
+      "confianza_inicial": 0,
+      "respeto_inicial": 0,
+      "afecto_inicial": 0,
+      "sociabilidad": 70,
+      "curiosidad": 60,
+      "generosidad": 65,
+      "prudencia": 45,
+      "agresividad": 10,
+      "activo": true
+    },
+    {
+      "personaje_game_id": "55bc62b3-d32b-4246-ab97-b5a04d731763",
+      "amistad_inicial": 0,
+      "confianza_inicial": 0,
+      "respeto_inicial": 0,
+      "afecto_inicial": 0,
+      "sociabilidad": 60,
+      "curiosidad": 80,
+      "generosidad": 50,
+      "prudencia": 70,
+      "agresividad": 5,
+      "activo": true
+    },
+    {
+      "personaje_game_id": "7eb50782-9b20-486e-b3b7-2e093abcf7b0",
+      "amistad_inicial": 0,
+      "confianza_inicial": 0,
+      "respeto_inicial": 0,
+      "afecto_inicial": 0,
+      "sociabilidad": 45,
+      "curiosidad": 55,
+      "generosidad": 35,
+      "prudencia": 80,
+      "agresividad": 20,
+      "activo": true
+    },
+    {
+      "personaje_game_id": "ca96b5e8-7fce-4db5-a15c-88ed19913454",
+      "amistad_inicial": 0,
+      "confianza_inicial": 0,
+      "respeto_inicial": 0,
+      "afecto_inicial": 0,
+      "sociabilidad": 78,
+      "curiosidad": 50,
+      "generosidad": 80,
+      "prudencia": 45,
+      "agresividad": 10,
+      "activo": true
+    },
+    {
+      "personaje_game_id": "c84d2653-4244-40f5-a094-d19d14c308a0",
+      "amistad_inicial": 0,
+      "confianza_inicial": 0,
+      "respeto_inicial": 0,
+      "afecto_inicial": 0,
+      "sociabilidad": 40,
+      "curiosidad": 45,
+      "generosidad": 55,
+      "prudencia": 80,
+      "agresividad": 20,
+      "activo": true
+    },
+    {
+      "personaje_game_id": "eab4b01e-a4e6-41eb-961f-7e55f57f040c",
+      "amistad_inicial": 0,
+      "confianza_inicial": 0,
+      "respeto_inicial": 0,
+      "afecto_inicial": 0,
+      "sociabilidad": 35,
+      "curiosidad": 35,
+      "generosidad": 45,
+      "prudencia": 90,
+      "agresividad": 30,
+      "activo": true
+    },
+    {
+      "personaje_game_id": "dac6a98b-abee-4397-9ce6-9753c60edf3e",
+      "amistad_inicial": 0,
+      "confianza_inicial": 0,
+      "respeto_inicial": 0,
+      "afecto_inicial": 0,
+      "sociabilidad": 88,
+      "curiosidad": 85,
+      "generosidad": 45,
+      "prudencia": 60,
+      "agresividad": 10,
+      "activo": true
+    },
+    {
+      "personaje_game_id": "734f80a6-fde9-4641-8b84-e16fdb81f3a7",
+      "amistad_inicial": 0,
+      "confianza_inicial": 0,
+      "respeto_inicial": 0,
+      "afecto_inicial": 0,
+      "sociabilidad": 35,
+      "curiosidad": 95,
+      "generosidad": 55,
+      "prudencia": 70,
+      "agresividad": 5,
+      "activo": true
+    },
+    {
+      "personaje_game_id": "010f41fd-6c8f-4a1c-bf62-83a8c7939c25",
+      "amistad_inicial": 0,
+      "confianza_inicial": 0,
+      "respeto_inicial": 0,
+      "afecto_inicial": 0,
+      "sociabilidad": 30,
+      "curiosidad": 55,
+      "generosidad": 60,
+      "prudencia": 90,
+      "agresividad": 15,
+      "activo": true
+    },
+    {
+      "personaje_game_id": "decb6ebd-e7d3-45f7-b7ae-5a1f4421cacd",
+      "amistad_inicial": 0,
+      "confianza_inicial": 0,
+      "respeto_inicial": 0,
+      "afecto_inicial": 0,
+      "sociabilidad": 75,
+      "curiosidad": 95,
+      "generosidad": 65,
+      "prudencia": 65,
+      "agresividad": 10,
+      "activo": true
+    },
+    {
+      "personaje_game_id": "bbc9c5d9-4e3f-436c-8e83-3a9e06466a66",
+      "amistad_inicial": 0,
+      "confianza_inicial": 0,
+      "respeto_inicial": 0,
+      "afecto_inicial": 0,
+      "sociabilidad": 90,
+      "curiosidad": 65,
+      "generosidad": 75,
+      "prudencia": 45,
+      "agresividad": 10,
+      "activo": true
+    },
+    {
+      "personaje_game_id": "1916a1f6-6888-4e73-9b47-34471fc273e2",
+      "amistad_inicial": 0,
+      "confianza_inicial": 0,
+      "respeto_inicial": 0,
+      "afecto_inicial": 0,
+      "sociabilidad": 50,
+      "curiosidad": 50,
+      "generosidad": 50,
+      "prudencia": 50,
+      "agresividad": 0,
+      "activo": true
+    },
+    {
+      "personaje_game_id": "ae41fd35-9ed5-4803-824c-3be06e70478d",
+      "amistad_inicial": 0,
+      "confianza_inicial": 0,
+      "respeto_inicial": 0,
+      "afecto_inicial": 0,
+      "sociabilidad": 50,
+      "curiosidad": 50,
+      "generosidad": 50,
+      "prudencia": 50,
+      "agresividad": 0,
+      "activo": true
+    },
+    {
+      "personaje_game_id": "c0efad70-0a10-4327-9bb0-e169658182a6",
+      "amistad_inicial": 0,
+      "confianza_inicial": 0,
+      "respeto_inicial": 0,
+      "afecto_inicial": 0,
+      "sociabilidad": 50,
+      "curiosidad": 50,
+      "generosidad": 50,
+      "prudencia": 50,
+      "agresividad": 0,
+      "activo": true
+    },
+    {
+      "personaje_game_id": "945cdd07-e394-4042-b9b9-57782dabe5f3",
+      "amistad_inicial": 0,
+      "confianza_inicial": 0,
+      "respeto_inicial": 0,
+      "afecto_inicial": 0,
+      "sociabilidad": 50,
+      "curiosidad": 50,
+      "generosidad": 50,
+      "prudencia": 50,
+      "agresividad": 0,
+      "activo": true
+    },
+    {
+      "personaje_game_id": "a4baaad0-f817-4d1e-baae-90f5d1fd2b81",
+      "amistad_inicial": 0,
+      "confianza_inicial": 0,
+      "respeto_inicial": 0,
+      "afecto_inicial": 0,
+      "sociabilidad": 50,
+      "curiosidad": 50,
+      "generosidad": 50,
+      "prudencia": 50,
+      "agresividad": 0,
+      "activo": true
+    },
+    {
+      "personaje_game_id": "19fbbc0e-1001-461a-ae2a-d352c2ec03c4",
+      "amistad_inicial": 0,
+      "confianza_inicial": 0,
+      "respeto_inicial": 0,
+      "afecto_inicial": 0,
+      "sociabilidad": 50,
+      "curiosidad": 50,
+      "generosidad": 50,
+      "prudencia": 50,
+      "agresividad": 0,
+      "activo": true
+    },
+    {
+      "personaje_game_id": "f789894e-5ecb-400a-bbea-0bb7b0b5d05f",
+      "amistad_inicial": 0,
+      "confianza_inicial": 0,
+      "respeto_inicial": 0,
+      "afecto_inicial": 0,
+      "sociabilidad": 50,
+      "curiosidad": 50,
+      "generosidad": 50,
+      "prudencia": 50,
+      "agresividad": 0,
+      "activo": true
+    },
+    {
+      "personaje_game_id": "b6ac3465-c369-43bc-9e46-7789f8fd6e2c",
+      "amistad_inicial": 0,
+      "confianza_inicial": 0,
+      "respeto_inicial": 0,
+      "afecto_inicial": 0,
+      "sociabilidad": 50,
+      "curiosidad": 50,
+      "generosidad": 50,
+      "prudencia": 50,
+      "agresividad": 0,
+      "activo": true
+    },
+    {
+      "personaje_game_id": "f7eba5c3-8ce5-45d3-8d7b-0f0a0ccb2961",
+      "amistad_inicial": 0,
+      "confianza_inicial": 0,
+      "respeto_inicial": 0,
+      "afecto_inicial": 0,
+      "sociabilidad": 50,
+      "curiosidad": 50,
+      "generosidad": 50,
+      "prudencia": 50,
+      "agresividad": 0,
+      "activo": true
+    },
+    {
+      "personaje_game_id": "c9f598d5-e673-45b0-aa18-de58be7e4e4d",
+      "amistad_inicial": 0,
+      "confianza_inicial": 0,
+      "respeto_inicial": 0,
+      "afecto_inicial": 0,
+      "sociabilidad": 50,
+      "curiosidad": 50,
+      "generosidad": 50,
+      "prudencia": 50,
+      "agresividad": 0,
+      "activo": true
+    }
+  ],
+  "regalos": [
+    {
+      "personaje_game_id": "dac6a98b-abee-4397-9ce6-9753c60edf3e",
+      "item_id": "6791be24-76b2-415e-8726-5838cc4343e8",
+      "reaccion": "gusta",
+      "amistad": 2,
+      "confianza": 0,
+      "respeto": 0,
+      "afecto": 2,
+      "activo": true
+    },
+    {
+      "personaje_game_id": "c84d2653-4244-40f5-a094-d19d14c308a0",
+      "item_id": "6791be24-76b2-415e-8726-5838cc4343e8",
+      "reaccion": "neutral",
+      "amistad": 0,
+      "confianza": 0,
+      "respeto": 0,
+      "afecto": 0,
+      "activo": true
+    },
+    {
+      "personaje_game_id": "734f80a6-fde9-4641-8b84-e16fdb81f3a7",
+      "item_id": "0117d138-51ff-4b1b-a317-f8318bf161fa",
+      "reaccion": "encanta",
+      "amistad": 2,
+      "confianza": 0,
+      "respeto": 4,
+      "afecto": 0,
+      "activo": true
+    },
+    {
+      "personaje_game_id": "734f80a6-fde9-4641-8b84-e16fdb81f3a7",
+      "item_id": "191edb36-2ad9-4fcc-8840-9260b0530ad3",
+      "reaccion": "gusta",
+      "amistad": 2,
+      "confianza": 0,
+      "respeto": 1,
+      "afecto": 0,
+      "activo": true
+    },
+    {
+      "personaje_game_id": "c84d2653-4244-40f5-a094-d19d14c308a0",
+      "item_id": "e71aa2d6-ebe4-4ac5-a60d-360e37478c8d",
+      "reaccion": "gusta",
+      "amistad": 1,
+      "confianza": 0,
+      "respeto": 3,
+      "afecto": 0,
+      "activo": true
+    },
+    {
+      "personaje_game_id": "c84d2653-4244-40f5-a094-d19d14c308a0",
+      "item_id": "768a51e5-e34b-4f11-92e7-a6e7dd3bf55c",
+      "reaccion": "gusta",
+      "amistad": 1,
+      "confianza": 0,
+      "respeto": 2,
+      "afecto": 0,
+      "activo": true
+    },
+    {
+      "personaje_game_id": "eab4b01e-a4e6-41eb-961f-7e55f57f040c",
+      "item_id": "eba98757-eea3-4fe4-a215-7dd6a9a99bda",
+      "reaccion": "gusta",
+      "amistad": 2,
+      "confianza": 0,
+      "respeto": 2,
+      "afecto": 0,
+      "activo": true
+    },
+    {
+      "personaje_game_id": "dac6a98b-abee-4397-9ce6-9753c60edf3e",
+      "item_id": "222f21a0-21f6-4a35-8239-862c6e072f2e",
+      "reaccion": "gusta",
+      "amistad": 2,
+      "confianza": 0,
+      "respeto": 0,
+      "afecto": 2,
+      "activo": true
+    },
+    {
+      "personaje_game_id": "ca96b5e8-7fce-4db5-a15c-88ed19913454",
+      "item_id": "222f21a0-21f6-4a35-8239-862c6e072f2e",
+      "reaccion": "neutral",
+      "amistad": 0,
+      "confianza": 0,
+      "respeto": 0,
+      "afecto": 0,
+      "activo": true
+    },
+    {
+      "personaje_game_id": "734f80a6-fde9-4641-8b84-e16fdb81f3a7",
+      "item_id": "4b1ee67d-8fab-4562-9f5d-bb57af01b433",
+      "reaccion": "gusta",
+      "amistad": 1,
+      "confianza": 0,
+      "respeto": 3,
+      "afecto": 0,
+      "activo": true
+    },
+    {
+      "personaje_game_id": "dac6a98b-abee-4397-9ce6-9753c60edf3e",
+      "item_id": "4b1ee67d-8fab-4562-9f5d-bb57af01b433",
+      "reaccion": "encanta",
+      "amistad": 4,
+      "confianza": 0,
+      "respeto": 0,
+      "afecto": 4,
+      "activo": true
+    },
+    {
+      "personaje_game_id": "eab4b01e-a4e6-41eb-961f-7e55f57f040c",
+      "item_id": "2eac0eb8-c33a-47ed-a7b6-dd0342d55ee8",
+      "reaccion": "gusta",
+      "amistad": 2,
+      "confianza": 0,
+      "respeto": 3,
+      "afecto": 0,
+      "activo": true
+    },
+    {
+      "personaje_game_id": "eab4b01e-a4e6-41eb-961f-7e55f57f040c",
+      "item_id": "988dc246-6f86-4301-90f7-22a32d386ff7",
+      "reaccion": "gusta",
+      "amistad": 2,
+      "confianza": 0,
+      "respeto": 0,
+      "afecto": 1,
+      "activo": true
+    },
+    {
+      "personaje_game_id": "ca96b5e8-7fce-4db5-a15c-88ed19913454",
+      "item_id": "988dc246-6f86-4301-90f7-22a32d386ff7",
+      "reaccion": "encanta",
+      "amistad": 5,
+      "confianza": 0,
+      "respeto": 0,
+      "afecto": 4,
+      "activo": true
+    },
+    {
+      "personaje_game_id": "dac6a98b-abee-4397-9ce6-9753c60edf3e",
+      "item_id": "41770fa4-849d-4ec6-9d79-5db67bfe1c94",
+      "reaccion": "neutral",
+      "amistad": 0,
+      "confianza": 0,
+      "respeto": 0,
+      "afecto": 0,
+      "activo": true
+    },
+    {
+      "personaje_game_id": "ca96b5e8-7fce-4db5-a15c-88ed19913454",
+      "item_id": "41770fa4-849d-4ec6-9d79-5db67bfe1c94",
+      "reaccion": "gusta",
+      "amistad": 2,
+      "confianza": 0,
+      "respeto": 0,
+      "afecto": 1,
+      "activo": true
+    }
+  ],
+  "snapshot_version": 1,
+  "generated_at": "2026-12-10"
+}

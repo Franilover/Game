@@ -2,6 +2,8 @@ extends Control
 class_name ProfessionPanel
 
 const PIXEL_UI_THEME = preload("res://scripts/ui/pixel_ui_theme.gd")
+const BUNDLED_SNAPSHOT_PATH := "res://data/offline_profession_social_snapshot.json"
+const USER_CACHE_PATH := "user://cache/profession_catalog.json"
 const ICONOS_INSTITUCIONES := {
 	"Consejo de Torres": preload("res://assets/art/kingdom/Torres/Edificios/Casa_del_Consejo.png"),
 	"Guardia de Torres": preload("res://assets/art/kingdom/Torres/Edificios/Cuartel_de_la_Guardia.png"),
@@ -23,6 +25,10 @@ var _rangos_cargados := false
 var _request_instituciones := -1
 var _request_cargos := -1
 var _request_rangos := -1
+var _cache_local_cargado := false
+var _remoto_instituciones_cargado := false
+var _remoto_cargos_cargado := false
+var _remoto_rangos_cargado := false
 var _institucion_seleccionada := ""
 var _contenedor_lista: VBoxContainer
 var _contenedor_detalle: VBoxContainer
@@ -33,6 +39,7 @@ var _institucion_pendiente_abandono := ""
 
 func _ready() -> void:
 	_construir_interfaz()
+	_cargar_catalogos_locales()
 	if is_instance_valid(SupabaseClient) and not SupabaseClient.request_completed.is_connected(_al_respuesta_catalogo):
 		SupabaseClient.request_completed.connect(_al_respuesta_catalogo)
 	_dialogo_abandonar = ConfirmationDialog.new()
@@ -101,27 +108,92 @@ func _construir_interfaz() -> void:
 	PIXEL_UI_THEME.apply(self, false)
 
 
+func _cargar_catalogos_locales() -> bool:
+	if _cache_local_cargado:
+		return _instituciones_cargadas and _cargos_cargados and _rangos_cargados
+	_cache_local_cargado = true
+	var cache := _leer_snapshot_catalogo(USER_CACHE_PATH)
+	var incluido := _leer_snapshot_catalogo(BUNDLED_SNAPSHOT_PATH)
+	if cache.is_empty() and incluido.is_empty():
+		return false
+	var instituciones_variant: Variant = cache.get("instituciones", incluido.get("instituciones", null))
+	var cargos_variant: Variant = cache.get("cargos", incluido.get("cargos", null))
+	var rangos_variant: Variant = cache.get("rangos", incluido.get("rangos", null))
+	if not instituciones_variant is Array or not cargos_variant is Array or not rangos_variant is Array:
+		return false
+	_instituciones = _copiar_registros(instituciones_variant as Array)
+	_cargos = _copiar_registros(cargos_variant as Array)
+	_rangos = _copiar_registros(rangos_variant as Array)
+	_instituciones_cargadas = true
+	_cargos_cargados = true
+	_rangos_cargados = true
+	if _institucion_seleccionada.is_empty() and not _instituciones.is_empty():
+		_institucion_seleccionada = str(_instituciones[0].get("id", ""))
+	return true
+
+
+func _leer_snapshot_catalogo(ruta: String) -> Dictionary:
+	if ruta.is_empty() or not FileAccess.file_exists(ruta):
+		return {}
+	var archivo := FileAccess.open(ruta, FileAccess.READ)
+	if archivo == null:
+		return {}
+	var texto := archivo.get_as_text()
+	archivo.close()
+	var datos: Variant = JSON.parse_string(texto)
+	return datos as Dictionary if datos is Dictionary else {}
+
+
+func _guardar_cache_catalogos() -> void:
+	var directorio := ProjectSettings.globalize_path("user://cache")
+	var error := DirAccess.make_dir_recursive_absolute(directorio)
+	if error != OK and error != ERR_ALREADY_EXISTS:
+		push_warning("ProfessionPanel: no se pudo crear el directorio de caché local.")
+		return
+	var archivo := FileAccess.open(USER_CACHE_PATH, FileAccess.WRITE)
+	if archivo == null:
+		push_warning("ProfessionPanel: no se pudo actualizar la caché local de profesiones.")
+		return
+	archivo.store_string(JSON.stringify({
+		"actualizado_en": Time.get_datetime_string_from_system(true),
+		"instituciones": _instituciones,
+		"cargos": _cargos,
+		"rangos": _rangos
+	}))
+	archivo.close()
+
+
 func _cargar_catalogos() -> void:
-	if not is_instance_valid(SupabaseClient):
-		_mensaje.text = "No se pudo conectar con el catálogo."
+	if not is_instance_valid(SupabaseClient) or not SupabaseClient.esta_autenticado():
 		return
-	if not SupabaseClient.esta_autenticado():
-		return
-	if not _instituciones_cargadas and _request_instituciones < 0:
+	if not _remoto_instituciones_cargado and _request_instituciones < 0:
 		_request_instituciones = SupabaseClient.get_rest(
 			"instituciones",
 			"select=id,nombre,tipo,descripcion,funcion&reino=eq.Torres&order=nombre.asc"
 		)
-	if not _cargos_cargados and _request_cargos < 0:
+	if not _remoto_cargos_cargado and _request_cargos < 0:
 		_request_cargos = SupabaseClient.get_rest(
 			"institucion_cargos",
 			"select=id,institucion_id,nombre,descripcion,beneficios,orden&activo=eq.true&order=orden.asc"
 		)
-	if not _rangos_cargados and _request_rangos < 0:
+	if not _remoto_rangos_cargado and _request_rangos < 0:
 		_request_rangos = SupabaseClient.get_rest(
 			"institucion_rangos",
 			"select=id,institucion_id,nombre,descripcion,nivel,orden&activo=eq.true&order=nivel.asc"
 		)
+
+
+func _marcar_catalogo_remoto_cargado(tipo: String) -> void:
+	match tipo:
+		"instituciones":
+			_remoto_instituciones_cargado = true
+			_instituciones_cargadas = true
+		"cargos":
+			_remoto_cargos_cargado = true
+			_cargos_cargados = true
+		"rangos":
+			_remoto_rangos_cargado = true
+			_rangos_cargados = true
 
 
 func _al_respuesta_catalogo(
@@ -144,12 +216,15 @@ func _al_respuesta_catalogo(
 	else:
 		return
 	if resultado != HTTPRequest.RESULT_SUCCESS or codigo_http < 200 or codigo_http >= 300:
-		_mensaje.text = "No se pudo cargar el catálogo de profesiones."
-		push_warning("ProfessionPanel: error HTTP %d al cargar %s." % [codigo_http, tipo])
+		_marcar_catalogo_remoto_cargado(tipo)
+		push_warning("ProfessionPanel: no se pudo actualizar %s (HTTP %d); se conserva el catálogo local." % [tipo, codigo_http])
+		actualizar()
 		return
 	var datos: Variant = JSON.parse_string(cuerpo.get_string_from_utf8())
 	if not datos is Array:
-		_mensaje.text = "El catálogo recibido no es válido."
+		_marcar_catalogo_remoto_cargado(tipo)
+		push_warning("ProfessionPanel: respuesta inválida al actualizar %s; se conserva el catálogo local." % tipo)
+		actualizar()
 		return
 	var registros: Array[Dictionary] = []
 	for fila in datos as Array:
@@ -165,6 +240,8 @@ func _al_respuesta_catalogo(
 		"rangos":
 			_rangos = registros
 			_rangos_cargados = true
+	_marcar_catalogo_remoto_cargado(tipo)
+	_guardar_cache_catalogos()
 	actualizar()
 
 

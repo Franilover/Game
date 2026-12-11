@@ -161,3 +161,13 @@ En la última ejecución de Garlia Fast Checks (48681549646):
 - Garlia Fast Checks: success.
 
 El chequeo GDScript Quality (Advisory) de esta pasada finalizó con 4.977 problemas del baseline del proyecto. No se detectaron nuevas advertencias de formato en las líneas añadidas; no se hizo un formateo masivo de los módulos existentes.
+
+
+## Quinta pasada — catálogos locales de profesiones y relaciones (10 de diciembre)
+
+- Se añade `data/offline_profession_social_snapshot.json`, copia de lectura del estado actual de Supabase: 9 instituciones de Torres, 9 cargos, 0 rangos publicados, 21 perfiles sociales y 16 preferencias de regalos. No se modificaron tablas ni canon.
+- Profesiones carga primero `user://cache/profession_catalog.json` y usa el snapshot incluido como respaldo. Las respuestas remotas correctas actualizan la caché; un error conserva los datos locales y termina el estado de carga.
+- SocialRepository emite reglas y regalos desde `user://cache/social_catalog.json` o el snapshot incluido antes de sincronizar con Supabase. Cada respuesta remota actualiza solo su bloque.
+- RelationshipsUI muestra primero la relación guardada sin esperar las reglas remotas. RelationshipSystem no crea valores iniciales provisionales antes de disponer de las reglas.
+- Las afiliaciones, relaciones jugador-NPC, recuerdos y relaciones NPC-NPC permanecen en el estado privado de la partida. El `.bak` es la copia recuperable del último guardado completo, no el snapshot de catálogos.
+- Se agrega el contrato headless `OfflineProfessionSocialCatalogs` para comprobar catálogo offline y lectura inmediata de amistad guardada.

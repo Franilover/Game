@@ -586,11 +586,11 @@ func _seleccionar(personaje_id: String, nombre: String) -> void:
 
 	var sistema := _relationship_system
 	var relacion: Dictionary = {}
-	if sistema != null and is_instance_valid(sistema) and sistema.has_method("esta_cargado"):
-		if bool(sistema.call("esta_cargado")):
-			var relacion_variant: Variant = sistema.call("obtener_relacion", personaje_id)
-			if relacion_variant is Dictionary:
-				relacion = relacion_variant as Dictionary
+	if sistema != null and is_instance_valid(sistema) and sistema.has_method("obtener_relacion"):
+		# Lee el estado persistido aunque la sincronización remota siga pendiente.
+		var relacion_variant: Variant = sistema.call("obtener_relacion", personaje_id)
+		if relacion_variant is Dictionary:
+			relacion = relacion_variant as Dictionary
 
 	var datos_personaje: Dictionary = _personajes_por_id.get(personaje_id, {})
 	var asset_key := str(datos_personaje.get("asset_key", nombre))
@@ -691,8 +691,14 @@ func _seleccionar(personaje_id: String, nombre: String) -> void:
 		_restaurar_scroll_despues_de_seleccionar(scroll_guardado, personaje_id)
 
 	if relacion.is_empty():
+		var pendiente := (
+			sistema != null
+			and is_instance_valid(sistema)
+			and sistema.has_method("esta_cargado")
+			and not bool(sistema.call("esta_cargado"))
+		)
 		var estado_relacion := Label.new()
-		estado_relacion.text = "Relaciones sociales cargando..."
+		estado_relacion.text = "Relaciones sociales cargando..." if pendiente else "Sin datos sociales disponibles en esta copia local."
 		estado_relacion.add_theme_font_size_override("font_size", 9)
 		detalle.add_child(estado_relacion)
 		return

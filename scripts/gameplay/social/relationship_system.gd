@@ -87,6 +87,10 @@ func obtener_relacion(personaje_id: String) -> Dictionary:
 	if not guardada.is_empty():
 		return guardada
 
+	# No crear ni persistir valores iniciales provisionales antes de recibir reglas.
+	if not _cargado:
+		return {}
+
 	var personaje: Dictionary = WorldData.obtener_personaje_game_por_id(personaje_id)
 	if personaje.is_empty():
 		return {}
