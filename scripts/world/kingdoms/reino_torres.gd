@@ -2017,7 +2017,7 @@ func _obtener_dimensiones_interior(tipo: String) -> Vector2:
 		"castillo":
 			return Vector2(704.0, 416.0)
 		"posada":
-			return Vector2(1536.0, 896.0)
+			return Vector2(1920.0, 896.0)
 		"biblioteca", "archivo", "centro_expediciones", "taberna", "escuela", "comercio", "consejo", "cuartel":
 			return Vector2(640.0, 384.0)
 		"vivero", "granero", "molino", "corrales", "clinica", "carpinteria", "taller":
@@ -2750,8 +2750,8 @@ func _construir_pasillo_posada(cuarto: Node2D) -> void:
 	# Tres habitaciones amplias ocupan el ala norte; el corredor recorre su frente.
 	# El vestíbulo y la salida permanecen despejados a la izquierda.
 	var textura_pared := load("res://assets/tilesets/Muro Madera Oscuro.png") as Texture2D
-	_agregar_muro_pasillo_posada(cuarto, "PasilloMuroSur", Vector2(400.0, 250.0), Vector2(760.0, 20.0))
-	_agregar_muro_pasillo_posada(cuarto, "PasilloMuroEste", Vector2(780.0, 90.0), Vector2(20.0, 340.0))
+	_agregar_muro_pasillo_posada(cuarto, "PasilloMuroSur", Vector2(500.0, 250.0), Vector2(960.0, 20.0))
+	_agregar_muro_pasillo_posada(cuarto, "PasilloMuroEste", Vector2(980.0, 90.0), Vector2(20.0, 340.0))
 	for centro_x: float in [0.0, 380.0, 760.0]:
 		# La habitación del jugador es más amplia; las dos habitaciones de
 		# huéspedes se desplazan para conservar separación y circulación.
