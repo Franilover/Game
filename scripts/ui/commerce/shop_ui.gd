@@ -6,6 +6,8 @@ const MENU_LAYOUT = preload("res://scripts/ui/menu_layout.gd")
 const ITEM_ICON_RESOLVER = preload("res://scripts/ui/item_icon_resolver.gd")
 const COMMERCE_SERVICE = preload("res://scripts/ui/commerce/commerce_service.gd")
 const COMMERCE_ROW = preload("res://scripts/ui/commerce/commerce_row.gd")
+const POSADA_FURNITURE_CATALOG = preload("res://scripts/world/kingdoms/posada_furniture_catalog.gd")
+const MUEBLE_COCINA_TEXTURE: Texture2D = preload("res://assets/art/kingdom/Torres/Edificios/Muebles/Cocina.png")
 const STOCK_MINIMO := 2
 const STOCK_MAXIMO := 5
 
@@ -276,6 +278,11 @@ func _actualizar_catalogo() -> void:
 		hijo.queue_free()
 	_productos.clear()
 
+	# La cocina es mobiliario de la habitación, no un item de items_game.
+	# Se ofrece como producto propio de la Forja y se guarda en el stock de la Posada.
+	if _modo == "comprar" and str(_tienda.get("ubicacion", "")).to_lower() == "forja":
+		_crear_fila_mueble_cocina()
+
 	if not is_instance_valid(_world_items):
 		_mostrar_estado("No se pudo cargar el catálogo de la tienda.")
 		return
@@ -331,6 +338,83 @@ func _todos_productos_agotados() -> bool:
 		if int(_stock.get(str(producto.get("item_id", "")), 0)) > 0:
 			return false
 	return true
+
+
+func _crear_fila_mueble_cocina() -> void:
+	var fila := PanelContainer.new()
+	fila.name = "ShopKitchenFurnitureCard"
+	fila.custom_minimum_size = Vector2(0.0, 86.0)
+	fila.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	fila.set_meta("ui_background_role", "floating")
+	PIXEL_UI_THEME.apply(fila, false)
+	_lista.add_child(fila)
+
+	var margen := MarginContainer.new()
+	for lado in ["left", "top", "right", "bottom"]:
+		margen.add_theme_constant_override("margin_" + lado, 6)
+	fila.add_child(margen)
+
+	var contenido := HBoxContainer.new()
+	contenido.add_theme_constant_override("separation", 10)
+	margen.add_child(contenido)
+
+	var imagen := TextureRect.new()
+	imagen.texture = MUEBLE_COCINA_TEXTURE
+	imagen.custom_minimum_size = Vector2(66.0, 66.0)
+	imagen.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	imagen.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	imagen.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	contenido.add_child(imagen)
+
+	var textos := VBoxContainer.new()
+	textos.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	textos.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	textos.add_theme_constant_override("separation", 3)
+	contenido.add_child(textos)
+
+	var nombre := Label.new()
+	nombre.text = POSADA_FURNITURE_CATALOG.COCINA_NOMBRE
+	nombre.add_theme_font_size_override("font_size", 14)
+	textos.add_child(nombre)
+
+	var descripcion := Label.new()
+	descripcion.text = "Mueble para tu habitación. Permite preparar recetas cuando lo coloques."
+	descripcion.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	descripcion.add_theme_font_size_override("font_size", 10)
+	textos.add_child(descripcion)
+
+	var comprar := Button.new()
+	comprar.text = "Comprar · %d ¤" % POSADA_FURNITURE_CATALOG.COCINA_PRECIO
+	comprar.custom_minimum_size = Vector2(142.0, 42.0)
+	comprar.disabled = GameState.obtener_dinero() < POSADA_FURNITURE_CATALOG.COCINA_PRECIO
+	comprar.pressed.connect(_comprar_mueble_cocina)
+	PIXEL_UI_THEME.apply(comprar, false)
+	contenido.add_child(comprar)
+
+
+func _comprar_mueble_cocina() -> void:
+	if _modo != "comprar" or str(_tienda.get("ubicacion", "")).strip_edges().to_lower() != "forja":
+		return
+	var precio := POSADA_FURNITURE_CATALOG.COCINA_PRECIO
+	if not GameState.modificar_dinero(-precio):
+		_mostrar_estado("No tienes suficientes monedas.")
+		return
+
+	var flags: Dictionary = GameState.world_state.flags
+	var estado_variant: Variant = flags.get(POSADA_FURNITURE_CATALOG.POSADA_ESTADO_FLAG, {})
+	var estado: Dictionary = estado_variant.duplicate(true) if estado_variant is Dictionary else {}
+	var muebles_variant: Variant = estado.get("muebles_disponibles", {})
+	var muebles: Dictionary = muebles_variant.duplicate(true) if muebles_variant is Dictionary else {}
+	var id := POSADA_FURNITURE_CATALOG.COCINA_ID
+	muebles[id] = maxi(0, int(muebles.get(id, 0))) + 1
+	estado["muebles_disponibles"] = muebles
+	flags[POSADA_FURNITURE_CATALOG.POSADA_ESTADO_FLAG] = estado
+	GameState.world_state.flags = flags
+	GameState.call_deferred("_ejecutar_guardado_rapido")
+
+	_actualizar_catalogo()
+	_mostrar_estado("Compraste la cocina. Entra a Editar habitación para colocarla.")
+	Events.notification_pushed.emit("Compraste la cocina para tu habitación.")
 
 
 func _crear_fila_producto(producto: Dictionary) -> void:
