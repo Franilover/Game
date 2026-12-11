@@ -645,9 +645,13 @@ func _comprobar_rechazo_npc_en_eliminacion(errores: Array[String]) -> void:
 	add_child(npc_reunion)
 	npc_social.is_alive = true
 	npc_reunion.is_alive = true
+	if not NPCScheduleScript.npc_en_arbol_y_no_eliminado(npc_social):
+		errores.append("Un NPC vivo en escena debe figurar como instancia activa.")
 	if not conversaciones._npc_puede_conversar(npc_social):
 		errores.append("Un NPC vivo y presente debe poder participar en una conversación normal.")
 	npc_social.queue_free()
+	if NPCScheduleScript.npc_en_arbol_y_no_eliminado(npc_social):
+		errores.append("La agenda debe excluir inmediatamente un NPC marcado para eliminación.")
 	if conversaciones._npc_puede_conversar(npc_social):
 		errores.append("Un NPC marcado para eliminación no debe continuar una conversación social.")
 
@@ -657,6 +661,8 @@ func _comprobar_rechazo_npc_en_eliminacion(errores: Array[String]) -> void:
 	if not conversaciones._npc_puede_participar_reunion(npc_reunion):
 		errores.append("Un NPC válido en la reunión del castillo debe poder participar.")
 	npc_reunion.queue_free()
+	if NPCScheduleScript.npc_en_arbol_y_no_eliminado(npc_reunion):
+		errores.append("El grupo de NPCs activos debe descartar instancias en retirada.")
 	if conversaciones._npc_puede_participar_reunion(npc_reunion):
 		errores.append("Un NPC marcado para eliminación no debe continuar en la reunión.")
 	conversaciones.queue_free()

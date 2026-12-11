@@ -456,10 +456,22 @@ static func reserva_puesto_interior_vigente(npc: Creature) -> bool:
 	)
 
 
+static func npc_en_arbol_y_no_eliminado(npc: Creature) -> bool:
+	return (
+		is_instance_valid(npc)
+		and npc.is_inside_tree()
+		and not npc.is_queued_for_deletion()
+	)
+
+
 func _obtener_npcs_torres() -> Array:
 	if _actualizacion_en_curso:
 		return _npcs_actualizacion
-	return get_tree().get_nodes_in_group("torres_game_npc")
+	var npcs_activos: Array = []
+	for candidato in get_tree().get_nodes_in_group("torres_game_npc"):
+		if candidato is Creature and npc_en_arbol_y_no_eliminado(candidato):
+			npcs_activos.append(candidato)
+	return npcs_activos
 
 
 ## Comparte el estado temporal del tick; fuera de él consulta la fuente de tiempo.
@@ -755,15 +767,20 @@ func actualizar(delta: float = INTERVALO_ACTUALIZACION) -> void:
 	var dia_semana := posmod(int(tiempo.get("dia", 1)) - 1, 5)
 	var minutos := clampi(int(floor(float(tiempo.get("hora_del_dia", 0.0)) * 60.0)), 0, 1439)
 
-	_npcs_actualizacion = get_tree().get_nodes_in_group("torres_game_npc")
+	_npcs_actualizacion.clear()
+	for candidato in get_tree().get_nodes_in_group("torres_game_npc"):
+		if candidato is Creature and npc_en_arbol_y_no_eliminado(candidato):
+			_npcs_actualizacion.append(candidato)
 	_registrar_importacion_diaria_harina_saira(_npcs_actualizacion)
 	_actualizacion_en_curso = true
 	_tiempo_mundo_actualizacion = tiempo
 	_jugador_actualizacion = get_tree().get_first_node_in_group("player") as Node2D
 	for npc_variant in _npcs_actualizacion:
-		if not npc_variant is Creature or not is_instance_valid(npc_variant):
+		if not npc_variant is Creature:
 			continue
 		var npc := npc_variant as Creature
+		if not npc_en_arbol_y_no_eliminado(npc):
+			continue
 		# Un NPC muerto conserva su instancia para que el estado visual no se
 		# confunda con una baja del catálogo, pero nunca debe reanudar rutinas.
 		if not npc.is_alive:
@@ -2307,9 +2324,9 @@ func _el_npc_tiene_rutina_en_ubicacion(nombre_buscado: String, ubicacion_buscada
 
 func _buscar_npc_por_nombre(nombre_buscado: String) -> Creature:
 	for candidato_variant in _obtener_npcs_torres():
-		if candidato_variant is Creature and is_instance_valid(candidato_variant):
+		if candidato_variant is Creature and npc_en_arbol_y_no_eliminado(candidato_variant):
 			var candidato := candidato_variant as Creature
-			if candidato.get_nombre_visual().strip_edges().to_lower() == nombre_buscado:
+			if candidato.is_alive and candidato.get_nombre_visual().strip_edges().to_lower() == nombre_buscado:
 				return candidato
 	return null
 
@@ -4515,7 +4532,7 @@ func _seleccionar_companero_social(npc: Creature, presion_social: float) -> Crea
 	var mejor_puntuacion := -INF
 	var id_npc := npc.get_personaje_game_id().strip_edges()
 	for candidato_variant in _obtener_npcs_torres():
-		if not candidato_variant is Creature or not is_instance_valid(candidato_variant):
+		if not candidato_variant is Creature or not npc_en_arbol_y_no_eliminado(candidato_variant):
 			continue
 		var candidato := candidato_variant as Creature
 		if candidato == npc or not candidato.is_alive:
@@ -4815,7 +4832,7 @@ func _buscar_npc_por_id_social(personaje_id: String) -> Creature:
 	if buscado.is_empty():
 		return null
 	for candidato_variant in _obtener_npcs_torres():
-		if candidato_variant is Creature and is_instance_valid(candidato_variant):
+		if candidato_variant is Creature and npc_en_arbol_y_no_eliminado(candidato_variant):
 			var candidato := candidato_variant as Creature
 			if candidato.get_personaje_game_id().strip_edges().to_lower() == buscado:
 				return candidato
