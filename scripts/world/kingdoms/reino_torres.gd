@@ -2775,8 +2775,9 @@ func _construir_pasillo_posada(cuarto: Node2D) -> void:
 		var ancho_muro_inferior := 70.0
 		var desplazamiento_muro_inferior := 90.0
 		if es_habitacion_propia:
+			# Vano de 240 px para que el cuerpo del jugador no roce los extremos.
 			ancho_muro_inferior = 45.0
-			desplazamiento_muro_inferior = 102.5
+			desplazamiento_muro_inferior = 142.5
 		_agregar_muro_pasillo_posada(
 			cuarto,
 			"HabitacionMuroInferiorO_%d" % int(centro_x),
@@ -2871,11 +2872,22 @@ func _abrir_puerta_habitacion_jugador(cuarto: Node) -> void:
 	if not is_instance_valid(puerta):
 		return
 
-	# Abrir significa cambiar al sprite específico y retirar sólo la hitbox
-	# de la hoja. El jugador cruza caminando por el vano, sin teletransporte.
+	# Abrir retira toda colisión asociada a la hoja y a los dos tramos
+	# inferiores del muro. Los tres cuerpos son independientes: desactivar
+	# sólo la forma de la puerta dejaba los extremos bloqueando el vano.
+	puerta.collision_layer = 0
+	puerta.collision_mask = 0
 	var colision := puerta.get_node_or_null("CollisionShape2D") as CollisionShape2D
 	if is_instance_valid(colision):
 		colision.set_deferred("disabled", true)
+	for nombre_muro: String in ["HabitacionMuroInferiorO_380", "HabitacionMuroInferiorE_380"]:
+		var muro := cuarto.get_node_or_null(nombre_muro) as StaticBody2D
+		if not is_instance_valid(muro):
+			continue
+		muro.collision_layer = 0
+		muro.collision_mask = 0
+		for forma_muro: CollisionShape2D in muro.find_children("*", "CollisionShape2D", true, false):
+			forma_muro.set_deferred("disabled", true)
 	var visual := puerta.get_node_or_null("PuertaVisual") as Sprite2D
 	if is_instance_valid(visual):
 		visual.texture = MUEBLE_PUERTA_ABIERTA
