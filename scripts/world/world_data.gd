@@ -56,6 +56,10 @@ func configurar_dependencias(supabase_client: GarliaSupabaseClient) -> void:
 		_supabase_client.error_conexion.connect(_al_error_remoto)
 	if not _supabase_client.habilidades_dominios_game_cargadas.is_connected(_al_habilidades_dominios_cargadas):
 		_supabase_client.habilidades_dominios_game_cargadas.connect(_al_habilidades_dominios_cargadas)
+	if _supabase_client.has_signal("personajes_game_cargados"):
+		var senal_personajes: Signal = _supabase_client.personajes_game_cargados
+		if not senal_personajes.is_connected(_al_personajes_game_cargados):
+			senal_personajes.connect(_al_personajes_game_cargados)
 	_supabase_client.call_deferred("cargar_habilidades_dominios_game")
 
 func _ready() -> void:
@@ -290,6 +294,18 @@ func _actualizar_configuracion_ia_en_vivo(mundo_remoto: Dictionary) -> void:
 			ai.configurar_criatura()
 
 	print("WorldData: configuraciones de IA canónicas sincronizadas en vivo → ", configuraciones.size(), " especies.")
+
+
+## Se solicita al abrir Relaciones para actualizar habitantes sin bajar el mundo completo.
+func solicitar_actualizacion_personajes_game() -> void:
+	if _supabase_client == null or not is_instance_valid(_supabase_client):
+		return
+	if _supabase_client.has_method("cargar_personajes_game"):
+		_supabase_client.call_deferred("cargar_personajes_game")
+
+
+func _al_personajes_game_cargados(personajes: Array) -> void:
+	_actualizar_rutinas_personajes_game_en_vivo({"personajes_game": personajes})
 
 
 func _actualizar_rutinas_personajes_game_en_vivo(mundo_remoto: Dictionary) -> void:
