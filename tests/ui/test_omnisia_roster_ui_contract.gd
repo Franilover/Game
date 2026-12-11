@@ -94,6 +94,8 @@ func _ready() -> void:
 			var elisa_id := "8e1cb48c-71c6-4c2e-a5cf-e8dbe575de04"
 			_expect(GameState.registrar_personaje_conocido(elisa_id), "Hablar con Elisa debe registrar su descubrimiento.")
 			await get_tree().process_frame
+			seccion_ahiba = relaciones.find_child("Kingdom_ahiba", true, false) as Control
+			grid_ahiba = seccion_ahiba.find_child("KingdomCharacterGrid", true, false) as GridContainer
 			var tarjeta_elisa := grid_ahiba.get_child(0) as Button
 			for tarjeta_variant in grid_ahiba.get_children():
 				if tarjeta_variant is Button and str((tarjeta_variant as Button).get_meta("personaje_nombre", "")) == "Elisa":
