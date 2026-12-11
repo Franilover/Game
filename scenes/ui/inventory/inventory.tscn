@@ -93,19 +93,6 @@ toggle_mode = true
 button_group = SubResource("ButtonGroup_tabs")
 text = "Notas"
 
-[node name="Profesiones" type="Button" parent="Window/Margin/Column/TabButtons"]
-custom_minimum_size = Vector2(0, 26)
-layout_mode = 2
-size_flags_horizontal = 3
-theme_override_colors/font_color = Color(0.65, 0.52, 0.35, 1)
-theme_override_colors/font_hovered_color = Color(0.9, 0.79, 0.58, 1)
-theme_override_colors/font_pressed_color = Color(0.95, 0.88, 0.7, 1)
-theme_override_font_sizes/font_size = 11
-theme_override_styles/focus = SubResource("StyleBox_tab_focus")
-toggle_mode = true
-button_group = SubResource("ButtonGroup_tabs")
-text = "Profesiones"
-
 [node name="Mapa" type="Button" parent="Window/Margin/Column/TabButtons" unique_id=3001000203]
 custom_minimum_size = Vector2(0, 26)
 layout_mode = 2
