@@ -2954,6 +2954,7 @@ func _construir_pasillo_posada(cuarto: Node2D) -> void:
 		puerta.name = "PuertaHabitacionPropia" if es_habitacion_propia else "PuertaHabitacion_%d" % int(centro_x)
 		puerta.position = Vector2(centro_x, y_puerta)
 		var forma_puerta := CollisionShape2D.new()
+		forma_puerta.name = "CollisionShape2D"
 		var rect_puerta := RectangleShape2D.new()
 		rect_puerta.size = Vector2(110.0, 20.0)
 		forma_puerta.shape = rect_puerta
