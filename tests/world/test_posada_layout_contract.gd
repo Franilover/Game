@@ -1,0 +1,90 @@
+extends Node
+
+const ReinoTorresScript = preload("res://scripts/world/kingdoms/reino_torres.gd")
+
+var _errores: Array[String] = []
+
+
+func _ready() -> void:
+	call_deferred("_ejecutar")
+
+
+func _ejecutar() -> void:
+	_comprobar_huella_alpha_y_transformacion()
+	_comprobar_restricciones_de_colocacion()
+	await _comprobar_apertura_de_puerta()
+	if _errores.is_empty():
+		print("PosadaLayoutContract: PASS")
+		get_tree().quit(0)
+		return
+	for error in _errores:
+		push_error("PosadaLayoutContract: FAIL: " + error)
+	get_tree().quit(1)
+
+
+func _comprobar_huella_alpha_y_transformacion() -> void:
+	var imagen := Image.create(16, 16, false, Image.FORMAT_RGBA8)
+	imagen.fill(Color(0.0, 0.0, 0.0, 0.0))
+	imagen.fill_rect(Rect2i(4, 2, 8, 12), Color.WHITE)
+	var sprite := Sprite2D.new()
+	sprite.texture = ImageTexture.create_from_image(imagen)
+	sprite.centered = true
+	sprite.position = Vector2(100.0, 50.0)
+	sprite.scale = Vector2(2.0, 1.0)
+	sprite.set_meta("posada_hitbox_rect", Rect2(Vector2(-4.0, -6.0), Vector2(8.0, 12.0)))
+	var cuarto := Node2D.new()
+	add_child(cuarto)
+	cuarto.add_child(sprite)
+	var huella := ReinoTorresScript.obtener_rectangulo_huella_mueble(sprite, cuarto)
+	_comprobar(huella.position.distance_to(Vector2(92.0, 44.0)) < 0.01, "La huella debe respetar el margen transparente y la escala del sprite.")
+	_comprobar(huella.size.distance_to(Vector2(16.0, 12.0)) < 0.01, "La huella debe transformar el tamaño real del área opaca.")
+	cuarto.queue_free()
+
+
+func _comprobar_restricciones_de_colocacion() -> void:
+	var limites := Rect2(Vector2(75.0, -245.0), Vector2(260.0, 200.0))
+	var pasillo := Rect2(Vector2(190.0, -245.0), Vector2(30.0, 200.0))
+	var obstaculos: Array[Rect2] = []
+	var libre := Rect2(Vector2(105.0, -200.0), Vector2(32.0, 28.0))
+	_comprobar(ReinoTorresScript.validar_rectangulo_mueble_posada(libre, limites, obstaculos, pasillo), "Debe aceptar una posición libre dentro de la habitación.")
+	_comprobar(not ReinoTorresScript.validar_rectangulo_mueble_posada(Rect2(Vector2(195.0, -180.0), Vector2(20.0, 20.0)), limites, obstaculos, pasillo), "Debe proteger el corredor de acceso.")
+	_comprobar(not ReinoTorresScript.validar_rectangulo_mueble_posada(Rect2(Vector2(70.0, -180.0), Vector2(30.0, 20.0)), limites, obstaculos, pasillo), "Debe rechazar muebles fuera de los márgenes de pared.")
+	obstaculos.append(Rect2(Vector2(108.0, -198.0), Vector2(30.0, 30.0)))
+	_comprobar(not ReinoTorresScript.validar_rectangulo_mueble_posada(libre, limites, obstaculos, pasillo), "Debe rechazar solapamientos con la huella de otros muebles.")
+
+
+func _comprobar_apertura_de_puerta() -> void:
+	var torres := ReinoTorresScript.new() as Node2D
+	add_child(torres)
+	var cuarto := Node2D.new()
+	torres.add_child(cuarto)
+	var puerta := _crear_cuerpo_con_colision("PuertaHabitacionPropia", cuarto)
+	puerta.add_child(Sprite2D.new())
+	for nombre in ["HabitacionMuroInferiorO_205", "HabitacionMuroInferiorE_205"]:
+		_crear_cuerpo_con_colision(nombre, cuarto)
+	torres.call("_abrir_puerta_habitacion_jugador", cuarto, false)
+	await get_tree().physics_frame
+	var forma_puerta := puerta.get_node("CollisionShape2D") as CollisionShape2D
+	_comprobar(puerta.collision_layer == 0 and forma_puerta.disabled, "Abrir la puerta debe retirar la colisión de la hoja.")
+	for nombre in ["HabitacionMuroInferiorO_205", "HabitacionMuroInferiorE_205"]:
+		var muro := cuarto.get_node(nombre) as StaticBody2D
+		var forma_muro := muro.get_node("CollisionShape2D") as CollisionShape2D
+		_comprobar(muro.collision_layer == 1 and not forma_muro.disabled, "Abrir la puerta no debe desactivar los tramos laterales del muro.")
+	torres.queue_free()
+
+
+func _crear_cuerpo_con_colision(nombre: String, padre: Node) -> StaticBody2D:
+	var cuerpo := StaticBody2D.new()
+	cuerpo.name = nombre
+	var forma := CollisionShape2D.new()
+	var rectangulo := RectangleShape2D.new()
+	rectangulo.size = Vector2(40.0, 16.0)
+	forma.shape = rectangulo
+	cuerpo.add_child(forma)
+	padre.add_child(cuerpo)
+	return cuerpo
+
+
+func _comprobar(condicion: bool, mensaje: String) -> void:
+	if not condicion:
+		_errores.append(mensaje)
