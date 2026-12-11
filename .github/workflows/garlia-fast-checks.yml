@@ -199,12 +199,12 @@ jobs:
           if $run_all || grep -qE '^(scripts/ui/(inventory/relationships|professions/profession_panel)\.gd|scripts/infrastructure/(social_repository|supabase_client)\.gd|scripts/gameplay/social/relationship_system\.gd|data/offline_profession_social_snapshot\.json|tests/ui/test_offline_profession_social_catalogs\.(gd|tscn)|\.github/workflows/garlia-fast-checks\.yml$)' <<<"$changed_files"; then
             run_scene "res://tests/ui/test_offline_profession_social_catalogs.tscn"
           fi
-          if $run_all || grep -qE '^(scripts/world/world_data.gd|scripts/infrastructure/(garlia_world_items|supabase_client|ium_repository)\.gd|scripts/ui/(admin/admin_inventory|inventory/relationships)\.gd|data/(world_initial|offline_gameplay_catalogs)\.json|tests/ui/test_omnisia_roster_ui_contract\.(gd|tscn)|tests/world/test_(world_snapshot_validator|offline_world_snapshot)\.gd)' <<<"$changed_files"; then
+          if $run_all || grep -qE '^(scripts/world/world_data.gd|scripts/infrastructure/(garlia_world_items|supabase_client|ium_repository)\.gd|scripts/ui/(admin/admin_inventory|inventory/relationships)\.gd|data/(world_initial|offline_gameplay_catalogs)\.json|tests/ui/test_omnisia_roster_ui_contract\.(gd|tscn)|tests/world/test_(world_snapshot_validator|offline_world_snapshot)\.gd|\.github/workflows/garlia-fast-checks\.yml$)' <<<"$changed_files"; then
             run_scene "res://tests/ui/test_omnisia_roster_ui_contract.tscn"
             run_scene "res://tests/world/test_world_snapshot_validator.tscn"
             run_scene "res://tests/world/test_offline_world_snapshot.tscn"
           fi
-          if $run_all || grep -qE '^(scripts/infrastructure/(garlia_auth|garlia_salas|garlia_world_network|supabase_client)\.gd|scripts/dev/offline_test_panel\.gd|tests/infrastructure/test_supabase_offline_test_mode\.(gd|tscn)tests/infrastructure/test_supabase_offline_test_mode\.(gd|tscn)|tests/world/(mock_garlia_auth|test_auth_offline_restore)\.gd|project\.godot|\.github/workflows/garlia-fast-checks\.yml$)' <<<"$changed_files"; then
+          if $run_all || grep -qE '^(scripts/infrastructure/(garlia_auth|garlia_salas|garlia_world_network|supabase_client)\.gd|scripts/dev/offline_test_panel\.gd|tests/infrastructure/test_supabase_offline_test_mode\.(gd|tscn)|tests/world/(mock_garlia_auth|test_auth_offline_restore)\.gd|project\.godot|\.github/workflows/garlia-fast-checks\.yml$)' <<<"$changed_files"; then
             run_scene "res://tests/infrastructure/test_supabase_offline_test_mode.tscn"
             run_scene "res://tests/world/test_auth_offline_restore.tscn"
           fi
