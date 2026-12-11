@@ -281,6 +281,9 @@ func establecer_modo_offline_prueba(activar: bool) -> bool:
 		return false
 	_simular_offline_prueba = activar
 	if activar:
+		_solicitud_en_curso = false
+		_request_perfiles_economicos_id = -1
+		_request_habilidades_dominios_id = -1
 		for request in [
 			_http, _http_eterium, _http_especies, _http_especie_eterium_game,
 			_http_personaje_social, _http_personaje_regalos,
