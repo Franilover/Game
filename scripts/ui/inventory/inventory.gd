@@ -4,6 +4,8 @@ class_name GarliaInventory
 const PIXEL_UI_THEME = preload("res://scripts/ui/pixel_ui_theme.gd")
 const MENU_LAYOUT = preload("res://scripts/ui/menu_layout.gd")
 const MENU_MOTION = preload("res://scripts/ui/menu_motion.gd")
+const CRAFTING_SCENE: PackedScene = preload("res://scenes/ui/crafting/crafting_panel.tscn")
+const CRAFTING_BUTTON_TEXTURE: Texture2D = preload("res://assets/art/UI/Menus/Default/Craft Button.png")
 
 const SLOT_SCENE: PackedScene = preload(
 	"res://scenes/ui/inventory/inventory_slot.tscn"
@@ -75,6 +77,10 @@ var _iconos_dones_inventario: Array[TextureRect] = []
 var _ids_tipos_dones: Array[String] = []
 var _menu_dones_slot: PopupMenu
 var _siguiente_popup_don_id: int = 1
+var _crafting_overlay: Control
+var _crafting_panel: Control
+var _crafting_button: TextureButton
+var _crafting_close_button: Button
 
 
 @onready var grid: GridContainer = $Window/Margin/Column/Tabs/Inventario/InventoryContent/LeftPanel/InventoryScroll/Grid
@@ -168,7 +174,6 @@ func _inicializar_navegacion_tabs() -> void:
 	var tabs: TabContainer = $Window/Margin/Column/Tabs
 
 	var boton_inventario: Button = $Window/Margin/Column/TabButtons/Inventario
-	var boton_crafteo: Button = $Window/Margin/Column/TabButtons/Crafteo
 	var boton_mapa: Button = $Window/Margin/Column/TabButtons/Mapa
 	var boton_relaciones: Button = $Window/Margin/Column/TabButtons/Relaciones
 	var boton_admin: Button = $Window/Margin/Column/TabButtons/Admin
@@ -178,9 +183,6 @@ func _inicializar_navegacion_tabs() -> void:
 
 	boton_inventario.pressed.connect(func() -> void:
 		tabs.current_tab = tabs.get_tab_idx_from_control($Window/Margin/Column/Tabs/Inventario)
-	)
-	boton_crafteo.pressed.connect(func() -> void:
-		tabs.current_tab = tabs.get_tab_idx_from_control($Window/Margin/Column/Tabs/Crafteo)
 	)
 	boton_mapa.pressed.connect(func() -> void:
 		tabs.current_tab = tabs.get_tab_idx_from_control($Window/Margin/Column/Tabs/Mapa)
@@ -274,18 +276,95 @@ func _configurar_relationships(relationship_system: RelationshipSystemService) -
 		push_warning("Inventario: la pestaña Relaciones no tiene el método configurar().")
 
 
-func _configurar_crafting() -> void:
-	var crafting := get_node_or_null("Window/Margin/Column/Tabs/Crafteo") as Control
-	if not is_instance_valid(crafting):
-		push_warning("Inventario: no se encontró la pestaña Crafteo.")
+func _crear_acceso_crafteo() -> void:
+	if is_instance_valid(_crafting_overlay):
 		return
-	# La pestaña se instancia desde crafting_panel.tscn. Invocar su API por
-	# método evita depender de la caché global de clases de GDScript al cargar
-	# el inventario durante el cambio de zona.
-	if crafting.has_method("configurar"):
-		crafting.call("configurar", self, _world_items)
+	var ventana := $Window as Control
+	_crafting_button = TextureButton.new()
+	_crafting_button.name = "CraftingFloatingButton"
+	_crafting_button.texture_normal = CRAFTING_BUTTON_TEXTURE
+	_crafting_button.texture_hover = CRAFTING_BUTTON_TEXTURE
+	_crafting_button.texture_pressed = CRAFTING_BUTTON_TEXTURE
+	_crafting_button.ignore_texture_size = true
+	_crafting_button.stretch_mode = TextureButton.STRETCH_KEEP_ASPECT_CENTERED
+	_crafting_button.custom_minimum_size = Vector2(48, 48)
+	_crafting_button.anchor_left = 1.0
+	_crafting_button.anchor_top = 1.0
+	_crafting_button.anchor_right = 1.0
+	_crafting_button.anchor_bottom = 1.0
+	_crafting_button.offset_left = -58.0
+	_crafting_button.offset_top = -58.0
+	_crafting_button.offset_right = -8.0
+	_crafting_button.offset_bottom = -8.0
+	_crafting_button.tooltip_text = ""
+	_crafting_button.z_index = 10
+	_crafting_button.pressed.connect(abrir_crafteo)
+	ventana.add_child(_crafting_button)
+
+	_crafting_overlay = Control.new()
+	_crafting_overlay.name = "CraftingOverlay"
+	_crafting_overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_crafting_overlay.z_index = 20
+	_crafting_overlay.visible = false
+	_crafting_overlay.mouse_filter = Control.MOUSE_FILTER_STOP
+	ventana.add_child(_crafting_overlay)
+
+	var fondo := ColorRect.new()
+	fondo.name = "CraftingBackdrop"
+	fondo.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	fondo.color = Color(0.035, 0.025, 0.018, 0.92)
+	fondo.mouse_filter = Control.MOUSE_FILTER_STOP
+	_crafting_overlay.add_child(fondo)
+
+	_crafting_panel = CRAFTING_SCENE.instantiate() as Control
+	_crafting_panel.name = "CraftingPanel"
+	_crafting_panel.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_crafting_overlay.add_child(_crafting_panel)
+
+	_crafting_close_button = Button.new()
+	_crafting_close_button.name = "CloseCraftingButton"
+	_crafting_close_button.text = "×"
+	_crafting_close_button.custom_minimum_size = Vector2(28, 28)
+	_crafting_close_button.anchor_left = 1.0
+	_crafting_close_button.anchor_right = 1.0
+	_crafting_close_button.offset_left = -34.0
+	_crafting_close_button.offset_right = -6.0
+	_crafting_close_button.offset_top = 4.0
+	_crafting_close_button.offset_bottom = 32.0
+	_crafting_close_button.z_index = 30
+	_crafting_close_button.pressed.connect(cerrar_crafteo)
+	_crafting_overlay.add_child(_crafting_close_button)
+
+
+func abrir_crafteo() -> void:
+	if not is_instance_valid(_crafting_overlay):
+		_crear_acceso_crafteo()
+	if not is_instance_valid(_crafting_overlay):
+		return
+	_crafting_overlay.visible = true
+	_crafting_button.visible = false
+	if is_instance_valid(_crafting_panel) and _crafting_panel.has_method("actualizar"):
+		_crafting_panel.call("actualizar")
+
+
+func cerrar_crafteo() -> void:
+	if is_instance_valid(_crafting_overlay):
+		_crafting_overlay.visible = false
+	if is_instance_valid(_crafting_button):
+		_crafting_button.visible = true
+	get_viewport().gui_release_focus()
+
+
+func _configurar_crafting() -> void:
+	if not is_instance_valid(_crafting_panel):
+		_crear_acceso_crafteo()
+	if not is_instance_valid(_crafting_panel):
+		push_warning("Inventario: no se pudo crear el panel de Crafteo.")
+		return
+	if _crafting_panel.has_method("configurar"):
+		_crafting_panel.call("configurar", self, _world_items)
 	else:
-		push_warning("Inventario: la pestaña Crafteo no tiene el método configurar().")
+		push_warning("Inventario: el panel de Crafteo no tiene el método configurar().")
 
 
 func serializar_estado_partida() -> Dictionary:
@@ -382,6 +461,7 @@ func _ready() -> void:
 	equip_button.pressed.connect(_al_equipar_seleccionado)
 	place_button.pressed.connect(_al_colocar_seleccionado)
 	_inicializar_navegacion_tabs()
+	_crear_acceso_crafteo()
 	_conectar_estado_auth_admin()
 	_actualizar_admin_tab()
 	_cargar_notas_historia()
@@ -778,6 +858,7 @@ func abrir() -> void:
 	_cerrar_dialogos_activos()
 	_abierto = true
 	visible = true
+	cerrar_crafteo()
 	MENU_MOTION.mostrar($Window, $Dim)
 	_programar_actualizacion_vista_personaje()
 	_notificar_estado_inventario_a_hogar(true)
@@ -2050,7 +2131,6 @@ func _configurar_layout_inventario() -> void:
 	var barra := $Window/Margin/Column/TabButtons as HBoxContainer
 	var botones := [
 		$Window/Margin/Column/TabButtons/Inventario,
-		$Window/Margin/Column/TabButtons/Crafteo,
 		$Window/Margin/Column/TabButtons/Profesiones,
 		$Window/Margin/Column/TabButtons/Mapa,
 		$Window/Margin/Column/TabButtons/Relaciones,
