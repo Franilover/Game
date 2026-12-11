@@ -31,9 +31,11 @@ func _run() -> void:
 	)
 	if sala_resultado != null:
 		errores.append("El transporte de salas no fue bloqueado por el modo offline.")
-	if not GarliaWorldNetwork._validar_token_supabase("token").is_empty():
+	var validacion_token: Dictionary = await GarliaWorldNetwork._validar_token_supabase("token")
+	if not validacion_token.is_empty():
 		errores.append("La validación de token siguió consultando Supabase estando offline.")
-	if not GarliaWorldNetwork._obtener_username_supabase("usuario", "token").is_empty():
+	var username_supabase: String = await GarliaWorldNetwork._obtener_username_supabase("usuario", "token")
+	if not username_supabase.is_empty():
 		errores.append("La consulta de identidad siguió consultando Supabase estando offline.")
 	GarliaAuth.simular_offline = false
 
