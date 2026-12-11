@@ -1292,8 +1292,8 @@ func _retirar_npcs_reino_torres() -> void:
 
 static func npc_reutilizable_en_reconciliacion(npc: Node) -> bool:
 	return (
-		npc is Creature
-		and is_instance_valid(npc)
+		is_instance_valid(npc)
+		and npc is Creature
 		and npc.is_inside_tree()
 		and not npc.is_queued_for_deletion()
 	)

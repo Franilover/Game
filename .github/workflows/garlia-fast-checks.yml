@@ -149,7 +149,7 @@ jobs:
             if grep -E '(^| )ERROR:|SCRIPT ERROR:|: FAIL:' <<<"$output"; then exit 1; fi
             echo "::endgroup::"
           fi
-          if $run_all || grep -qE '^(scripts/world/(main|npc)/|scripts/gameplay/social/npc_mind\.gd$|tests/world/test_(npc|local_npc_catalog)|tests/persistence/test_npc_mind_core\.(gd|tscn)|\.github/workflows/garlia-fast-checks\.yml$)' <<<"$changed_files"; then
+          if $run_all || grep -qE '^(scripts/world/(main\\.gd$|npc/)|scripts/gameplay/social/npc_mind\.gd$|tests/world/test_(npc|local_npc_catalog)|tests/persistence/test_npc_mind_core\.(gd|tscn)|\.github/workflows/garlia-fast-checks\.yml$)' <<<"$changed_files"; then
             run_scene "res://tests/world/test_local_npc_catalog.tscn"
             run_scene "res://tests/world/test_npc_schedule_rules.tscn"
             run_scene "res://tests/world/test_npc_navigation_system.tscn"
