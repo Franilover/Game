@@ -115,7 +115,6 @@ func _leer_snapshot_bundleado(ruta: String) -> Dictionary:
 	return datos as Dictionary if datos is Dictionary else {}
 
 
-func _copiar_catalogo_bundleado(origen: Dictionary, clave: String) -> Array:
 
 func _ruta_cache_catalogo_remoto(clave: String) -> String:
 	return REMOTE_CATALOG_CACHE_DIR + "/" + clave + ".json"
@@ -196,6 +195,9 @@ func _cargar_cache_catalogos_remotos() -> void:
 	if reinos is Array and not (reinos as Array).is_empty():
 		_reinos_game = (reinos as Array).duplicate(true)
 		reinos_game_cargados.emit(_reinos_game.duplicate(true))
+
+
+func _copiar_catalogo_bundleado(origen: Dictionary, clave: String) -> Array:
 
 	var valor: Variant = origen.get(clave, [])
 	if not valor is Array:
