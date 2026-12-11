@@ -1392,15 +1392,9 @@ func _crear_hueco_mano(nombre: String, tecla: String) -> Button:
 	slot.offset_bottom = 0.0
 	slot.offset_left = -134.0 if tecla == "Q" else 86.0
 	slot.offset_right = -86.0 if tecla == "Q" else 134.0
+	# Q/E son botones flotantes del HUD: conservan button_normal y sus
+	# variantes de hover/pressed del tema activo.
 	PIXEL_UI_THEME.apply(slot)
-	# Los huecos Q/E usan el marco de ranura, nunca button_normal.
-	var estilo_normal := PIXEL_UI_THEME.slot_style(false)
-	var estilo_activo := PIXEL_UI_THEME.slot_style(true)
-	if estilo_normal != null:
-		slot.add_theme_stylebox_override("normal", estilo_normal)
-		slot.add_theme_stylebox_override("hover", estilo_activo if estilo_activo != null else estilo_normal)
-		slot.add_theme_stylebox_override("pressed", estilo_activo if estilo_activo != null else estilo_normal)
-		slot.add_theme_stylebox_override("disabled", estilo_normal)
 	slot.tooltip_text = ""
 	var etiqueta_tecla := slot.get_node_or_null("HandKey") as Label
 	if etiqueta_tecla != null:
@@ -1423,10 +1417,18 @@ func _crear_hueco_mano(nombre: String, tecla: String) -> Button:
 
 
 func _actualizar_estilo_huecos_manos() -> void:
-	var estilo_normal := PIXEL_UI_THEME.slot_style(false)
-	var estilo_activo := PIXEL_UI_THEME.slot_style(true)
+	var estilo_normal := PIXEL_UI_THEME.button_surface_style()
+	var estilo_hover := PIXEL_UI_THEME.button_hover_style()
+	var estilo_activo := PIXEL_UI_THEME.button_pressed_style()
+	var estilo_deshabilitado := PIXEL_UI_THEME.button_disabled_style()
 	if estilo_normal == null:
 		return
+	if estilo_hover == null:
+		estilo_hover = estilo_normal
+	if estilo_activo == null:
+		estilo_activo = estilo_normal
+	if estilo_deshabilitado == null:
+		estilo_deshabilitado = estilo_normal
 	for par in [
 		{"slot": _left_hand_display, "mano": "izquierda"},
 		{"slot": _right_hand_display, "mano": "derecha"}
@@ -1435,9 +1437,10 @@ func _actualizar_estilo_huecos_manos() -> void:
 		if not is_instance_valid(slot):
 			continue
 		var activo := _hand_selector_activo == str(par["mano"])
-		slot.add_theme_stylebox_override("normal", estilo_activo if activo and estilo_activo != null else estilo_normal)
-		slot.add_theme_stylebox_override("hover", estilo_activo if estilo_activo != null else estilo_normal)
-		slot.add_theme_stylebox_override("pressed", estilo_activo if estilo_activo != null else estilo_normal)
+		slot.add_theme_stylebox_override("normal", estilo_activo if activo else estilo_normal)
+		slot.add_theme_stylebox_override("hover", estilo_hover)
+		slot.add_theme_stylebox_override("pressed", estilo_activo)
+		slot.add_theme_stylebox_override("disabled", estilo_deshabilitado)
 
 func _al_cambiar_inventario_manos() -> void:
 	_actualizar_huecos_manos("", 0, {})

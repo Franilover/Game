@@ -3,6 +3,7 @@ extends Node
 const InventoryScene = preload("res://scenes/ui/inventory/inventory.tscn")
 const HotbarScene = preload("res://scenes/ui/inventory/hotbar.tscn")
 const HUDScene = preload("res://scenes/ui/hud/hud.tscn")
+const PixelUITheme = preload("res://scripts/ui/pixel_ui_theme.gd")
 
 
 func _ready() -> void:
@@ -30,6 +31,22 @@ func _run() -> void:
 		get_tree().root.add_child(hud)
 		await get_tree().process_frame
 		hud.configurar(null, null, null, null, null, inventory)
+		for tecla in ["Q", "E"]:
+			var boton_mano: Button = (
+				hud._left_hand_display if tecla == "Q" else hud._right_hand_display
+			)
+			_comprobar_estilo_boton(
+				boton_mano, "normal", "button_normal.png", errors, tecla
+			)
+			_comprobar_estilo_boton(
+				boton_mano, "hover", "button_hover.png", errors, tecla
+			)
+			_comprobar_estilo_boton(
+				boton_mano, "pressed", "button_pressed.png", errors, tecla
+			)
+			_comprobar_estilo_boton(
+				boton_mano, "disabled", "button_disabled.png", errors, tecla
+			)
 		var selector_input_router := get_tree().get_first_node_in_group("gameplay_input_router") as GameplayInputRouter
 		var router_created_for_selector := false
 		if selector_input_router == null:
@@ -49,6 +66,12 @@ func _run() -> void:
 		selector_modal.queue_free()
 		await get_tree().process_frame
 		hud._abrir_selector_mano("izquierda")
+		_comprobar_estilo_boton(
+			hud._left_hand_display, "normal", "button_pressed.png", errors, "Q activo"
+		)
+		_comprobar_estilo_boton(
+			hud._right_hand_display, "normal", "button_normal.png", errors, "E inactivo"
+		)
 		if not hud.esta_selector_mano_abierto():
 			errors.append("El selector Q no abrió con un inventario válido.")
 		elif hud._hand_selector_buttons[1].text != "2":
@@ -79,6 +102,12 @@ func _run() -> void:
 			"max_stack": 10
 		}
 		hud._abrir_selector_mano("derecha")
+		_comprobar_estilo_boton(
+			hud._left_hand_display, "normal", "button_normal.png", errors, "Q inactivo"
+		)
+		_comprobar_estilo_boton(
+			hud._right_hand_display, "normal", "button_pressed.png", errors, "E activo"
+		)
 		hud._mostrar_detalle_item_mano(0)
 		if not hud._hand_item_hover_label.visible or hud._hand_item_hover_label.text != "Piedra pulida  ×4":
 			errors.append("El hover E no mostró el nombre y cantidad del objeto.")
@@ -243,3 +272,26 @@ func _run() -> void:
 		return
 	print("HotbarSelectionSync: PASS")
 	get_tree().quit(0)
+
+
+func _comprobar_estilo_boton(
+	boton: Button,
+	estado: String,
+	textura_esperada: String,
+	errores: Array[String],
+	tecla: String
+) -> void:
+	if not is_instance_valid(boton):
+		errores.append("No existe el botón flotante %s." % tecla)
+		return
+	var estilo := boton.get_theme_stylebox(estado)
+	if not estilo is StyleBoxTexture:
+		errores.append("El estado %s de %s no usa una textura de botón." % [estado, tecla])
+		return
+	var textura: Texture2D = (estilo as StyleBoxTexture).texture
+	if textura == null or textura.resource_path.get_file() != textura_esperada:
+		errores.append(
+			"El estado %s de %s no usa %s." % [estado, tecla, textura_esperada]
+		)
+
+
