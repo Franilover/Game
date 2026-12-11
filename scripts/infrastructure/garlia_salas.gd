@@ -30,6 +30,11 @@ func _ready() -> void:
 	_crear_request()
 
 
+func establecer_modo_offline_prueba(activar: bool) -> void:
+	if activar and _request != null and _request.get_http_client_status() != HTTPClient.STATUS_DISCONNECTED:
+		_request.cancel_request()
+
+
 func _crear_request() -> void:
 	if _request != null:
 		return
