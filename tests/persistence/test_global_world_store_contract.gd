@@ -116,7 +116,7 @@ func _run() -> void:
 		if not store.guardar_desde_runtime():
 			errores.append("No guardó el stock compartido de edificios.")
 		else:
-			var mundo_guardado := store._leer_json_dictionary(ruta)
+			var mundo_guardado: Dictionary = store._leer_json_dictionary(ruta)
 			var flags_guardados: Variant = mundo_guardado.get("flags", {})
 			var existencias_guardadas: Variant = (flags_guardados as Dictionary).get("existencias_edificios", {}) if flags_guardados is Dictionary else {}
 			var stock_panaderia: Variant = (existencias_guardadas as Dictionary).get("panaderia", {}) if existencias_guardadas is Dictionary else {}
