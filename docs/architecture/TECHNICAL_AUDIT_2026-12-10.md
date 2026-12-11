@@ -114,3 +114,50 @@ El workflow de Godot 4.7 confirmó:
 - GDScript Quality (Advisory): success.
 
 Después se ajustaron dos cadenas largas de la nueva prueba sin cambiar su comportamiento. El commit de formato `b46bc2156e1f2499b4bb6b03b686b59c7afa64d4` también pasó ambos workflows. El baseline del linter quedó en 4.976 avisos; la prueba modificada no añadió avisos nuevos.
+
+## Cuarta pasada — selector de manos y ciclo de vida NPC
+
+### HUD Q/E y selector de seis espacios
+
+Se corrigió la asignación de estilos del HUD tras distinguir los dos controles:
+
+- Los botones Q/E conservan su marco de ranura (slot_frame / slot_selected).
+- Los seis botones verticales que aparecen al abrir una mano usan los estados del tema button_normal, button_hover, button_pressed y button_disabled. El espacio activo muestra el estado presionado.
+- El panel que contiene la columna continúa sin panel/fondo propio.
+
+La prueba HotbarSelectionSync ahora comprueba los seis botones para ambas manos, además de que Q/E mantengan sus marcos. El cambio quedó en el commit fb3d824984a7cbb704b4ed6b12eae3f07cf598aa.
+
+### Retirada de NPC mientras una conversación está activa
+
+Se alineó la validación de conversaciones normales, sociales autónomas y reuniones del castillo con una única condición de presencia: instancia válida, dentro del árbol, visible, viva y no marcada para eliminación. Antes, una entidad que ya había recibido queue_free() todavía podía participar durante el resto del frame porque seguía existiendo hasta el final de éste.
+
+La regresión está integrada en NPCScheduleContext; comprueba que un NPC válido puede participar y que deja de ser elegible inmediatamente después de queue_free(). Commit: 4994a390ddcaa98d99dc3a37283e355d4e3bf629.
+
+### Agenda y selección de compañeros
+
+La agenda ahora construye su snapshot sólo con NPCs que siguen dentro del árbol y no están en retirada. Las consultas de compañero social y búsquedas por identidad/nombre también excluyen nodos marcados para eliminación. Los NPC muertos siguen entrando en el ciclo que limpia su estado temporal; no se confundió muerte con retirada de escena.
+
+Commit: f196756695cc36fc967052f452e7d259757088d4.
+
+### Reconciliación de habitantes al cambiar de reino
+
+Se encontró otra carrera: durante la reconciliación, una instancia antigua que ya estaba en queue_free() podía aparecer primero en el grupo, ocupar la identidad canónica y provocar que se descartara la instancia viva que venía después.
+
+Ahora la reconciliación de Torres elimina del grupo las instancias en retirada antes de deduplicar; los habitantes locales no las usan como plantilla ni como registro existente. Froslia aplica el mismo filtro al construir su índice de habitantes. El test LocalNPCatalog cubre el orden adverso: instancia en retirada primero, instancia viva después y una segunda instancia viva duplicada al final.
+
+Se añadió npc_reutilizable_en_reconciliacion() y se amplió el filtro de CI para que cambios en scripts/world/main.gd ejecuten esta batería. Commits: 0843a059b301a35950ac8b85c347ea80e4dc2c4c, ede76e18d666e0f2dbe5e9861684b9e198ec3f86 y 997c7245dbb60dc3f54414bd957a367df415989a.
+
+### Verificación
+
+En la última ejecución de Garlia Fast Checks (48681549646):
+
+- Importación y compilación Godot 4.7: correctas.
+- LocalNPCatalog: PASS.
+- NPCNavigationSystemIntegration: PASS.
+- NPCScheduleContext: PASS.
+- NPCScheduleTorresNavigationBounds: PASS.
+- NPCBuildingEntryCollision: PASS.
+- NPCMindCore: PASS.
+- Garlia Fast Checks: success.
+
+El chequeo GDScript Quality (Advisory) de esta pasada finalizó con 4.977 problemas del baseline del proyecto. No se detectaron nuevas advertencias de formato en las líneas añadidas; no se hizo un formateo masivo de los módulos existentes.
