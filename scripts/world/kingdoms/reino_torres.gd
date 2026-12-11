@@ -2385,7 +2385,6 @@ func iniciar_en_habitacion_jugador() -> bool:
 	var cuarto := _capa_interior.get_node_or_null("Habitacion_posada") as Node2D
 	if not is_instance_valid(cuarto):
 		return false
-	_abrir_puerta_habitacion_jugador(cuarto)
 	_jugador.global_position = cuarto.to_global(Vector2(380.0, -235.0))
 	if _jugador is CharacterBody2D:
 		(_jugador as CharacterBody2D).velocity = Vector2.ZERO
@@ -2780,8 +2779,7 @@ func _construir_pasillo_posada(cuarto: Node2D) -> void:
 		visual_puerta.z_index = -7
 		puerta.add_child(visual_puerta)
 		cuarto.add_child(puerta)
-		# La habitación central pertenece al jugador desde el inicio.
-		# La puerta se abre automáticamente al construir el pasillo.
+		# La habitación central pertenece al jugador; su puerta inicia cerrada.
 	# Las tres habitaciones aprovechan el fondo con camas grandes y mobiliario lateral.
 	_agregar_sprite_mueble(cuarto, "CamaHuespedOeste", MUEBLE_CAMA, Vector2(75.0, -315.0), Vector2(1.6, 1.6), 1)
 	_agregar_sprite_mueble(cuarto, "ArmarioHuespedOeste", MUEBLE_ARMARIO, Vector2(185.0, -320.0), Vector2(1.05, 1.05), 1)
@@ -2793,17 +2791,16 @@ func _construir_pasillo_posada(cuarto: Node2D) -> void:
 	_agregar_sprite_mueble(cuarto, "CofreHabitacionPropia", MUEBLE_COFRE, Vector2(330.0, -185.0), Vector2(1.05, 1.05), 1)
 	_agregar_sprite_mueble(cuarto, "EscritorioHabitacionPropia", MUEBLE_MESA_DOCUMENTOS, Vector2(445.0, -190.0), Vector2(0.95, 0.95), 1)
 	_agregar_sprite_mueble(cuarto, "SillaHabitacionPropia", MUEBLE_SILLA_FRENTE, Vector2(445.0, -135.0), Vector2(0.9, 0.9), 1)
-	_abrir_puerta_habitacion_jugador(cuarto)
 	_agregar_interaccion_mueble_posada(cuarto, "InteraccionCamaJugador", Vector2(340.0, -275.0), "cama")
 	_agregar_interaccion_mueble_posada(cuarto, "InteraccionCofreJugador", Vector2(330.0, -185.0), "cofre")
 	_agregar_interaccion_mueble_posada(cuarto, "InteraccionEscritorioJugador", Vector2(445.0, -190.0), "calendario")
 	_agregar_objetivo_habitacion_posada(
 		cuarto,
-		"ObjetivoSalirHabitacionJugador",
+		"ObjetivoAbrirPuertaHabitacion",
 		Vector2(380.0, -65.0),
-		"Salir al pasillo",
-		Callable(self, "_puede_salir_habitacion_posada"),
-		Callable(self, "_salir_habitacion_posada")
+		"Abrir puerta",
+		Callable(self, "_puede_abrir_puerta_habitacion_posada"),
+		Callable(self, "_interactuar_abrir_puerta_habitacion_posada")
 	)
 	_agregar_sprite_mueble(cuarto, "CamaHuespedEste", MUEBLE_CAMA, Vector2(605.0, -315.0), Vector2(1.6, 1.6), 1)
 	_agregar_sprite_mueble(cuarto, "ArmarioHuespedEste", MUEBLE_ARMARIO, Vector2(715.0, -320.0), Vector2(1.05, 1.05), 1)
@@ -2844,9 +2841,8 @@ func _abrir_puerta_habitacion_jugador(cuarto: Node) -> void:
 	if not is_instance_valid(puerta):
 		return
 
-	# La hoja queda realmente abierta: sin colisión y con el sprite dedicado.
-	puerta.collision_layer = 0
-	puerta.collision_mask = 0
+	# Abrir significa cambiar al sprite específico y retirar sólo la hitbox
+	# de la hoja. El jugador cruza caminando por el vano, sin teletransporte.
 	var colision := puerta.get_node_or_null("CollisionShape2D") as CollisionShape2D
 	if is_instance_valid(colision):
 		colision.set_deferred("disabled", true)
@@ -2855,11 +2851,9 @@ func _abrir_puerta_habitacion_jugador(cuarto: Node) -> void:
 		visual.texture = MUEBLE_PUERTA_ABIERTA
 		visual.rotation = 0.0
 		visual.position = Vector2.ZERO
-
-	for objetivo_nombre in ["ObjetivoAlquilarHabitacion", "ObjetivoAbrirPuertaHabitacion"]:
-		var objetivo := cuarto.get_node_or_null(objetivo_nombre)
-		if is_instance_valid(objetivo):
-			objetivo.queue_free()
+	var objetivo := cuarto.get_node_or_null("ObjetivoAbrirPuertaHabitacion")
+	if is_instance_valid(objetivo):
+		objetivo.queue_free()
 
 
 func _puede_salir_habitacion_posada(_jugador_objetivo: Node) -> bool:
@@ -2914,19 +2908,7 @@ func _interactuar_abrir_puerta_habitacion_posada(jugador_objetivo: Node) -> void
 	var cuarto := _capa_interior.get_node_or_null("Habitacion_posada")
 	if not is_instance_valid(cuarto):
 		return
-	var puerta := cuarto.get_node_or_null("PuertaHabitacionPropia") as StaticBody2D
-	if not is_instance_valid(puerta):
-		return
-	var colision := puerta.get_node_or_null("CollisionShape2D") as CollisionShape2D
-	if is_instance_valid(colision):
-		colision.set_deferred("disabled", true)
-	var visual := puerta.get_node_or_null("PuertaVisual") as Sprite2D
-	if is_instance_valid(visual):
-		visual.rotation_degrees = 90.0
-		visual.position = Vector2(22.0, 0.0)
-	var objetivo := cuarto.get_node_or_null("ObjetivoAbrirPuertaHabitacion")
-	if is_instance_valid(objetivo):
-		objetivo.queue_free()
+	_abrir_puerta_habitacion_jugador(cuarto)
 	Events.notification_pushed.emit("La puerta de tu habitación está abierta.")
 
 
