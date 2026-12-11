@@ -186,7 +186,7 @@ Se regeneró `data/world_initial.json` directamente desde la respuesta actual de
 - 14 diálogos, 11 misiones y 10 habilidades de dominio.
 - Calendario, perfiles ambientales, modificadores estacionales y ecosistemas sin bioma.
 
-Se añadió `data/offline_gameplay_catalogs.json`, exportación de sólo lectura de los catálogos independientes que la RPC del mundo no entrega: 81 items de juego, 30 recetas, 7 reglas de drops, 3 especies jugables, 3 reglas de Eterium por especie, runtime de Eterium, 5 relaciones ecológicas y 21 perfiles económicos. El catálogo de ejemplares está vacío en la base actual.
+Se añadió `data/offline_gameplay_catalogs.json`, exportación de sólo lectura de los catálogos independientes que la RPC del mundo no entrega: 81 items de juego, 30 recetas, 7 reglas de drops, 3 especies jugables, 3 reglas de Eterium por especie, runtime de Eterium, 5 relaciones ecológicas, 21 perfiles económicos y 19 IUMs. El catálogo de ejemplares está vacío en la base actual.
 
 ### Cambios de consumo local
 
@@ -194,14 +194,14 @@ Se añadió `data/offline_gameplay_catalogs.json`, exportación de sólo lectura
 
 ### Verificación añadida
 
-`OfflineWorldSnapshot` ahora comprueba que el snapshot del mundo incluya los catálogos raíz y que una instalación sin cachés de usuario pueda hidratar los 81 items, 30 recetas y reglas de drops desde el snapshot empaquetado.
+`OfflineWorldSnapshot` comprueba que una instalación sin cachés de usuario pueda hidratar mundo, items, recetas, drops, especies, Eterium, economía, relaciones ecológicas, reinos, reglas sociales, regalos e IUMs.
 
 ### Límites detectados que siguen abiertos
 
 - Se conecta el bootstrap offline de `SupabaseClient`: al arrancar hidrata especies jugables, runtime de Eterium, reglas Eterium por especie, relaciones ecológicas, perfiles económicos y reinos desde los snapshots incluidos. Las respuestas remotas posteriores pueden reemplazar esos datos; los indicadores de remoto evitan confundir la copia local con una sincronización confirmada.
 - Las reglas sociales y preferencias de regalos se hidratan desde `offline_profession_social_snapshot.json`; instituciones/cargos/rangos conservan su cargador local de profesiones.
 - El snapshot de mundo reporta 0 lugares de juego activos en la consulta actual; no debe confundirse con el catálogo general de lugares geográficos.
-- El contrato headless ampliado comprueba la hidratación de mundo, items, recetas, drops, especies, Eterium, perfiles económicos, relaciones ecológicas y reinos sin una sesión autenticada. No simula todavía una sesión gráfica completa con la red físicamente desconectada.
+- El contrato headless ampliado comprueba la hidratación de mundo, items, recetas, drops, especies, Eterium, perfiles económicos, relaciones ecológicas y reinos sin una sesión autenticada. El contrato se ejecuta sin autenticación ni cachés previas; todavía no simula una sesión gráfica completa con el adaptador de red físicamente desconectado.
 
 No se hicieron escrituras en Supabase ni cambios de canon.
 
@@ -218,3 +218,17 @@ No se hicieron escrituras en Supabase ni cambios de canon.
 - Se incorporan los 19 registros devueltos por `get_iums_disponibles()` al snapshot de catálogos.
 - `IUMRepository.cargar_iums()` emite primero el catálogo empaquetado y, cuando existe conexión, solicita la versión remota para actualizarlo.
 - La simulación y el progreso individual de procesos continúan siendo operaciones de servidor; el catálogo base de IUMs ya no requiere internet para poblar el laboratorio.
+
+
+## Octava pasada — protección frente a cachés parciales antiguas
+
+- Una caché anterior podía tener una fecha posterior al snapshot incluido y aun así carecer de los catálogos raíz.
+- `WorldData` ahora compara fechas sólo si la caché cumple el contrato completo de primer arranque (reinos, personajes, diálogos, misiones, Garumis, props, lugares, habilidades, calendario y factores abióticos). Si no, prevalece el snapshot incluido.
+- Se amplía el contrato para verificar que un snapshot completo se acepte y que una caché sin reinos sea considerada incompleta.
+
+## Alcance offline y límites funcionales
+
+- La aventura local, mundo, ecología, personajes, objetos, recetas, profesiones, relaciones sociales, especies, Eterium y catálogo base de IUMs ya tienen datos incluidos.
+- El laboratorio puede mostrar los IUMs offline, pero la simulación y la consulta de procesos personales siguen dependiendo de RPC/servidor.
+- El sistema de Dones conserva comportamientos base locales, pero su catálogo y progreso de personaje siguen dependiendo de Supabase; actualmente su UI está temporalmente desactivada.
+- Multijugador, autenticación remota y operaciones administrativas siguen requiriendo conexión por diseño.
