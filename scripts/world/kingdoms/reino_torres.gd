@@ -95,6 +95,8 @@ var _menu_posada_vista := "principal"
 var _posada_mueble_seleccionado := "mesa"
 var _posada_editor_layer: CanvasLayer = null
 var _posada_editor_boton: Button = null
+var _posada_editor_panel: PanelContainer = null
+var _posada_editor_lista: VBoxContainer = null
 var _posada_editor_activo := false
 var _posada_editor_mueble: Sprite2D = null
 var _posada_editor_arrastrando := false
@@ -2326,6 +2328,10 @@ func _agregar_sprite_mueble(padre: Node, nombre: String, textura: Texture2D, pos
 	sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	sprite.z_index = z
 	padre.add_child(sprite)
+	if _entrada_interior_id == "posada" and nombre in ["CamaHabitacionPropia", "ArmarioHabitacionPropia", "CofreHabitacionPropia", "EscritorioHabitacionPropia", "SillaHabitacionPropia"]:
+		var ids_mueble := {"CamaHabitacionPropia": "cama", "ArmarioHabitacionPropia": "armario", "CofreHabitacionPropia": "cofre", "EscritorioHabitacionPropia": "escritorio", "SillaHabitacionPropia": "silla"}
+		sprite.set_meta("posada_mueble_editable", true)
+		sprite.set_meta("posada_mueble_id", str(ids_mueble[nombre]))
 
 	# El tipo de mueble determina automáticamente su interacción compartida.
 	# La cama y el cofre del cuarto propio ya tienen objetivos dedicados para
@@ -2660,6 +2666,7 @@ func _obtener_textura_mueble_posada(mueble_id: String) -> Texture2D:
 		"silla": return MUEBLE_SILLA_FRENTE
 		"armario": return MUEBLE_ARMARIO
 		"cofre": return MUEBLE_COFRE
+		"escritorio": return MUEBLE_MESA_DOCUMENTOS
 	return null
 
 
@@ -2714,10 +2721,8 @@ func _mostrar_detalle_mueble_posada(detalle: VBoxContainer) -> void:
 	nombre.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	detalle.add_child(nombre)
 	var estado := _obtener_estado_posada()
-	var comprados_variant: Variant = estado.get("muebles_comprados", {})
-	var comprados: Dictionary = comprados_variant if comprados_variant is Dictionary else {}
 	var info := Label.new()
-	info.text = "%d monedas\nEn propiedad: %d" % [int(definicion.get("precio", 0)), int(comprados.get(_posada_mueble_seleccionado, 0))]
+	info.text = "%d monedas\nEn propiedad: %d" % [int(definicion.get("precio", 0)), _obtener_stock_mueble_posada(_posada_mueble_seleccionado)]
 	info.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	detalle.add_child(info)
 	var comprar := Button.new()
@@ -2749,10 +2754,10 @@ func _comprar_mueble_posada(mueble_id: String) -> void:
 			_menu_posada_estado.text = "No tienes suficientes monedas."
 		return
 	var estado := _obtener_estado_posada()
-	var comprados_variant: Variant = estado.get("muebles_comprados", {})
-	var comprados: Dictionary = comprados_variant.duplicate(true) if comprados_variant is Dictionary else {}
-	comprados[mueble_id] = maxi(0, int(comprados.get(mueble_id, 0))) + 1
-	estado["muebles_comprados"] = comprados
+	var disponibles_variant: Variant = estado.get("muebles_disponibles", {})
+	var disponibles: Dictionary = disponibles_variant.duplicate(true) if disponibles_variant is Dictionary else {}
+	disponibles[mueble_id] = maxi(0, int(disponibles.get(mueble_id, 0))) + 1
+	estado["muebles_disponibles"] = disponibles
 	_guardar_estado_posada(estado)
 	if is_instance_valid(_menu_posada_estado):
 		_menu_posada_estado.text = "Compraste: " + mueble_id.capitalize() + ". Ya está disponible para colocar."
@@ -2841,6 +2846,8 @@ func _construir_pasillo_posada(cuarto: Node2D) -> void:
 	_agregar_interaccion_mueble_posada(cuarto, "InteraccionCamaJugador", Vector2(180.0, -160.0), "cama")
 	_agregar_interaccion_mueble_posada(cuarto, "InteraccionCofreJugador", Vector2(175.0, -115.0), "cofre")
 	_agregar_interaccion_mueble_posada(cuarto, "InteraccionEscritorioJugador", Vector2(245.0, -115.0), "calendario")
+	(cuarto.get_node("CofreHabitacionPropia") as Sprite2D).set_meta("posada_interaccion_node", "InteraccionCofreJugador")
+	(cuarto.get_node("EscritorioHabitacionPropia") as Sprite2D).set_meta("posada_interaccion_node", "InteraccionEscritorioJugador")
 	_agregar_objetivo_habitacion_posada(
 		cuarto,
 		"ObjetivoAbrirPuertaHabitacion",
@@ -2854,6 +2861,8 @@ func _construir_pasillo_posada(cuarto: Node2D) -> void:
 	_agregar_sprite_mueble(cuarto, "CofreHuespedEste", MUEBLE_COFRE, Vector2(382.0, -115.0), Vector2(0.8, 0.8), 1)
 	_agregar_sprite_mueble(cuarto, "MesaHuespedEste", MUEBLE_MESA, Vector2(453.0, -115.0), Vector2(0.8, 0.8), 1)
 	_agregar_sprite_mueble(cuarto, "SillaHuespedEste", MUEBLE_SILLA_FRENTE, Vector2(453.0, -80.0), Vector2(0.75, 0.75), 1)
+	_aplicar_muebles_retirados_posada(cuarto)
+	_reconstruir_muebles_adicionales_posada(cuarto)
 	_aplicar_posiciones_muebles_posada(cuarto)
 
 
@@ -2881,6 +2890,50 @@ func _crear_control_editor_posada() -> void:
 	_posada_editor_boton.pressed.connect(_alternar_modo_edicion_posada)
 	raiz.add_child(_posada_editor_boton)
 	PIXEL_UI_THEME.apply(_posada_editor_boton, false)
+	_crear_panel_inventario_muebles_posada(raiz)
+
+
+func _crear_panel_inventario_muebles_posada(raiz: Control) -> void:
+	_posada_editor_panel = PanelContainer.new()
+	_posada_editor_panel.name = "InventarioMueblesPosada"
+	_posada_editor_panel.set_anchors_and_offsets_preset(Control.PRESET_CENTER_LEFT)
+	_posada_editor_panel.offset_left = 18.0
+	_posada_editor_panel.offset_right = 218.0
+	_posada_editor_panel.offset_top = -190.0
+	_posada_editor_panel.offset_bottom = 190.0
+	_posada_editor_panel.mouse_filter = Control.MOUSE_FILTER_STOP
+	_posada_editor_panel.visible = false
+	_posada_editor_panel.set_meta("ui_background_role", "floating")
+	PIXEL_UI_THEME.apply(_posada_editor_panel, false)
+	raiz.add_child(_posada_editor_panel)
+	var margen := MarginContainer.new()
+	margen.add_theme_constant_override("margin_left", 8)
+	margen.add_theme_constant_override("margin_top", 8)
+	margen.add_theme_constant_override("margin_right", 8)
+	margen.add_theme_constant_override("margin_bottom", 8)
+	_posada_editor_panel.add_child(margen)
+	var columna := VBoxContainer.new()
+	columna.add_theme_constant_override("separation", 6)
+	margen.add_child(columna)
+	var titulo := Label.new()
+	titulo.text = "Muebles guardados"
+	titulo.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	columna.add_child(titulo)
+	var ayuda := Label.new()
+	ayuda.text = "Clic para colocar · clic derecho para guardar"
+	ayuda.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	ayuda.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	ayuda.add_theme_font_size_override("font_size", 10)
+	columna.add_child(ayuda)
+	var scroll := ScrollContainer.new()
+	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	columna.add_child(scroll)
+	_posada_editor_lista = VBoxContainer.new()
+	_posada_editor_lista.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_posada_editor_lista.add_theme_constant_override("separation", 5)
+	scroll.add_child(_posada_editor_lista)
+	_actualizar_panel_muebles_posada()
 
 
 func _alternar_modo_edicion_posada() -> void:
@@ -2916,7 +2969,10 @@ func _entrar_modo_edicion_posada() -> void:
 		_posada_editor_camera.reset_smoothing()
 	if is_instance_valid(_posada_editor_boton):
 		_posada_editor_boton.text = "Guardar habitación"
-	Events.notification_pushed.emit("Arrastra los muebles para moverlos. Amarillo: ubicación válida; rojo: ubicación bloqueada. Clic derecho cancela.")
+	if is_instance_valid(_posada_editor_panel):
+		_posada_editor_panel.visible = true
+	_actualizar_panel_muebles_posada()
+	Events.notification_pushed.emit("Arrastra los muebles para moverlos. Clic derecho sobre uno para guardarlo en el panel izquierdo.")
 
 
 func _salir_modo_edicion_posada() -> void:
@@ -2937,6 +2993,8 @@ func _salir_modo_edicion_posada() -> void:
 	_posada_editor_camera = null
 	if is_instance_valid(_posada_editor_boton):
 		_posada_editor_boton.text = "Editar habitación"
+	if is_instance_valid(_posada_editor_panel):
+		_posada_editor_panel.visible = false
 	if not GameState.active_save_id.is_empty():
 		GameState.call_deferred("guardar_partida")
 	Events.notification_pushed.emit("Distribución de la habitación guardada.")
@@ -2958,8 +3016,16 @@ func _input(event: InputEvent) -> void:
 	if is_instance_valid(_posada_editor_boton) and _posada_editor_boton.visible:
 		if _posada_editor_boton.get_global_rect().has_point(raton.position):
 			return
+	if is_instance_valid(_posada_editor_panel) and _posada_editor_panel.visible:
+		if _posada_editor_panel.get_global_rect().has_point(raton.position):
+			return
 	if raton.button_index == MOUSE_BUTTON_RIGHT and raton.pressed:
-		_cancelar_seleccion_mueble_posada()
+		if is_instance_valid(_posada_editor_mueble):
+			_cancelar_seleccion_mueble_posada()
+		else:
+			var mueble_bajo_cursor := _buscar_mueble_posada_bajo_cursor()
+			if is_instance_valid(mueble_bajo_cursor):
+				_retirar_mueble_posada(mueble_bajo_cursor)
 		get_viewport().set_input_as_handled()
 		return
 	if raton.button_index != MOUSE_BUTTON_LEFT:
@@ -3006,10 +3072,9 @@ func _buscar_mueble_posada_bajo_cursor() -> Sprite2D:
 
 func _obtener_muebles_editables_posada(cuarto: Node2D) -> Array[Sprite2D]:
 	var resultado: Array[Sprite2D] = []
-	for nombre in ["CamaHabitacionPropia", "ArmarioHabitacionPropia", "CofreHabitacionPropia", "EscritorioHabitacionPropia", "SillaHabitacionPropia"]:
-		var sprite := cuarto.get_node_or_null(nombre) as Sprite2D
-		if is_instance_valid(sprite):
-			resultado.append(sprite)
+	for hijo in cuarto.get_children():
+		if hijo is Sprite2D and hijo.has_meta("posada_mueble_editable") and bool(hijo.get_meta("posada_mueble_editable")):
+			resultado.append(hijo as Sprite2D)
 	return resultado
 
 
@@ -3102,6 +3167,191 @@ func _aplicar_posiciones_muebles_posada(cuarto: Node2D) -> void:
 	_sincronizar_interacciones_muebles_posada(cuarto)
 
 
+func _obtener_stock_mueble_posada(mueble_id: String) -> int:
+	var estado := _obtener_estado_posada()
+	var total := 0
+	for clave in ["muebles_disponibles", "muebles_comprados"]:
+		var variante: Variant = estado.get(clave, {})
+		if variante is Dictionary:
+			total += maxi(0, int((variante as Dictionary).get(mueble_id, 0)))
+	return total
+
+
+func _obtener_stock_muebles_posada() -> Dictionary:
+	var resultado: Dictionary = {}
+	var estado := _obtener_estado_posada()
+	for clave in ["muebles_disponibles", "muebles_comprados"]:
+		var variante: Variant = estado.get(clave, {})
+		if variante is Dictionary:
+			for id in (variante as Dictionary).keys():
+				resultado[str(id)] = maxi(0, int(resultado.get(str(id), 0))) + maxi(0, int((variante as Dictionary).get(id, 0)))
+	return resultado
+
+
+func _actualizar_panel_muebles_posada() -> void:
+	if not is_instance_valid(_posada_editor_lista):
+		return
+	for hijo in _posada_editor_lista.get_children():
+		_posada_editor_lista.remove_child(hijo)
+		hijo.queue_free()
+	var stock := _obtener_stock_muebles_posada()
+	var orden := ["mesa", "silla", "cofre", "armario", "escritorio"]
+	var cantidad_total := 0
+	for id in orden:
+		var cantidad := maxi(0, int(stock.get(id, 0)))
+		if cantidad <= 0:
+			continue
+		cantidad_total += cantidad
+		var boton := Button.new()
+		boton.text = "%s  ×%d" % [id.capitalize(), cantidad]
+		boton.icon = _obtener_textura_mueble_posada(id)
+		boton.icon_alignment = HORIZONTAL_ALIGNMENT_LEFT
+		boton.expand_icon = true
+		boton.custom_minimum_size = Vector2(176.0, 44.0)
+		boton.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		boton.pressed.connect(_colocar_mueble_desde_panel.bind(id))
+		_posada_editor_lista.add_child(boton)
+		PIXEL_UI_THEME.apply(boton, false)
+	if cantidad_total == 0:
+		var vacio := Label.new()
+		vacio.text = "No tienes muebles guardados."
+		vacio.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		vacio.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		_posada_editor_lista.add_child(vacio)
+
+
+func _escala_mueble_posada(mueble_id: String) -> Vector2:
+	match mueble_id:
+		"silla": return Vector2(0.82, 0.82)
+		"cofre": return Vector2(0.95, 0.95)
+		"armario": return Vector2(0.9, 0.9)
+		"escritorio": return Vector2(0.88, 0.88)
+		_: return Vector2(0.9, 0.9)
+
+
+func _crear_mueble_dinamico_posada(cuarto: Node2D, mueble_id: String, nombre: String, posicion: Vector2, escala: Vector2) -> Sprite2D:
+	var textura := _obtener_textura_mueble_posada(mueble_id)
+	if textura == null:
+		return null
+	var sprite := Sprite2D.new()
+	sprite.name = nombre
+	sprite.texture = textura
+	sprite.position = posicion
+	sprite.scale = escala
+	sprite.centered = true
+	sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	sprite.z_index = 1
+	sprite.set_meta("posada_mueble_editable", true)
+	sprite.set_meta("posada_mueble_dinamico", true)
+	sprite.set_meta("posada_mueble_id", mueble_id)
+	cuarto.add_child(sprite)
+	if mueble_id == "cofre" or mueble_id == "escritorio":
+		var tipo_interaccion := "cofre" if mueble_id == "cofre" else "calendario"
+		var nombre_objetivo := "Interaccion_" + nombre
+		_agregar_interaccion_mueble_posada(cuarto, nombre_objetivo, posicion, tipo_interaccion)
+		sprite.set_meta("posada_interaccion_node", nombre_objetivo)
+	return sprite
+
+
+func _reconstruir_muebles_adicionales_posada(cuarto: Node2D) -> void:
+	var variante: Variant = GameState.world_state.flags.get("posada_muebles_colocados", [])
+	if not variante is Array:
+		return
+	for registro_variant in variante:
+		if not registro_variant is Dictionary:
+			continue
+		var registro := registro_variant as Dictionary
+		var id := str(registro.get("id", ""))
+		var nombre := str(registro.get("nombre", ""))
+		if id.is_empty() or nombre.is_empty() or cuarto.has_node(NodePath(nombre)):
+			continue
+		var posicion := Vector2(float(registro.get("x", 205.0)), float(registro.get("y", -145.0)))
+		var escala := Vector2(float(registro.get("sx", 0.9)), float(registro.get("sy", 0.9)))
+		_crear_mueble_dinamico_posada(cuarto, id, nombre, posicion, escala)
+
+
+func _aplicar_muebles_retirados_posada(cuarto: Node2D) -> void:
+	var estado := _obtener_estado_posada()
+	var retirados_variant: Variant = estado.get("muebles_retirados", {})
+	if not retirados_variant is Dictionary:
+		return
+	for nombre_variant in (retirados_variant as Dictionary).keys():
+		var nombre := str(nombre_variant)
+		var sprite := cuarto.get_node_or_null(NodePath(nombre)) as Sprite2D
+		if not is_instance_valid(sprite):
+			continue
+		var interaccion := str(sprite.get_meta("posada_interaccion_node", ""))
+		if not interaccion.is_empty():
+			var objetivo := cuarto.get_node_or_null(NodePath(interaccion))
+			if is_instance_valid(objetivo):
+				objetivo.queue_free()
+		sprite.queue_free()
+
+
+func _colocar_mueble_desde_panel(mueble_id: String) -> void:
+	if not _posada_editor_activo or _obtener_stock_mueble_posada(mueble_id) <= 0:
+		_actualizar_panel_muebles_posada()
+		return
+	var cuarto := _capa_interior.get_node_or_null("Habitacion_posada") as Node2D
+	if not is_instance_valid(cuarto):
+		return
+	var nombre := "MueblePosada_%s_%d" % [mueble_id, Time.get_ticks_usec()]
+	var sprite := _crear_mueble_dinamico_posada(cuarto, mueble_id, nombre, Vector2(205.0, -145.0), _escala_mueble_posada(mueble_id))
+	if not is_instance_valid(sprite):
+		return
+	var candidatos: Array[Vector2] = [Vector2(300.0, -210.0), Vector2(110.0, -210.0), Vector2(300.0, -145.0), Vector2(110.0, -145.0), Vector2(300.0, -80.0), Vector2(110.0, -80.0), Vector2(205.0, -225.0), Vector2(205.0, -65.0)]
+	var encontrado := false
+	for candidato in candidatos:
+		sprite.position = candidato
+		if _validar_posicion_mueble_posada(sprite):
+			encontrado = true
+			break
+	if not encontrado:
+		sprite.queue_free()
+		Events.notification_pushed.emit("No hay espacio libre para colocar ese mueble.")
+		return
+	var estado := _obtener_estado_posada()
+	var disponibles_variant: Variant = estado.get("muebles_disponibles", {})
+	var disponibles: Dictionary = disponibles_variant.duplicate(true) if disponibles_variant is Dictionary else {}
+	disponibles[mueble_id] = maxi(0, int(disponibles.get(mueble_id, 0)) - 1)
+	estado["muebles_disponibles"] = disponibles
+	_guardar_estado_posada(estado)
+	_guardar_posiciones_muebles_posada()
+	_actualizar_panel_muebles_posada()
+	GameState.call_deferred("_ejecutar_guardado_rapido")
+
+
+func _retirar_mueble_posada(sprite: Sprite2D) -> void:
+	if not is_instance_valid(sprite):
+		return
+	var mueble_id := str(sprite.get_meta("posada_mueble_id", ""))
+	if mueble_id.is_empty() or mueble_id == "cama":
+		Events.notification_pushed.emit("La cama debe permanecer en la habitación para permitir el descanso y la recuperación.")
+		return
+	var estado := _obtener_estado_posada()
+	var disponibles_variant: Variant = estado.get("muebles_disponibles", {})
+	var disponibles: Dictionary = disponibles_variant.duplicate(true) if disponibles_variant is Dictionary else {}
+	disponibles[mueble_id] = maxi(0, int(disponibles.get(mueble_id, 0))) + 1
+	estado["muebles_disponibles"] = disponibles
+	if not bool(sprite.get_meta("posada_mueble_dinamico", false)):
+		var retirados_variant: Variant = estado.get("muebles_retirados", {})
+		var retirados: Dictionary = retirados_variant.duplicate(true) if retirados_variant is Dictionary else {}
+		retirados[sprite.name] = true
+		estado["muebles_retirados"] = retirados
+	var nombre_interaccion := str(sprite.get_meta("posada_interaccion_node", ""))
+	if not nombre_interaccion.is_empty():
+		var cuarto := _capa_interior.get_node_or_null("Habitacion_posada") as Node2D
+		var objetivo := cuarto.get_node_or_null(NodePath(nombre_interaccion)) if is_instance_valid(cuarto) else null
+		if is_instance_valid(objetivo):
+			objetivo.queue_free()
+	sprite.queue_free()
+	_guardar_estado_posada(estado)
+	_guardar_posiciones_muebles_posada()
+	_actualizar_panel_muebles_posada()
+	GameState.call_deferred("_ejecutar_guardado_rapido")
+	Events.notification_pushed.emit("Mueble guardado en el panel de la izquierda.")
+
+
 func _sincronizar_interacciones_muebles_posada(cuarto: Node2D) -> void:
 	var vinculos := {
 		"CamaHabitacionPropia": ["InteraccionCamaJugador", "Interaccion_CamaHabitacionPropia"],
@@ -3120,6 +3370,13 @@ func _sincronizar_interacciones_muebles_posada(cuarto: Node2D) -> void:
 			if nombre_mueble == "CamaHabitacionPropia" and indice == 0:
 				desplazamiento = Vector2(0.0, 30.0)
 			objetivo.position = sprite.position + desplazamiento
+	for sprite in _obtener_muebles_editables_posada(cuarto):
+		var nombre_objetivo := str(sprite.get_meta("posada_interaccion_node", ""))
+		if nombre_objetivo.is_empty():
+			continue
+		var objetivo := cuarto.get_node_or_null(NodePath(nombre_objetivo)) as Node2D
+		if is_instance_valid(objetivo):
+			objetivo.position = sprite.position
 
 
 func _guardar_posiciones_muebles_posada() -> void:
@@ -3127,9 +3384,14 @@ func _guardar_posiciones_muebles_posada() -> void:
 	if not is_instance_valid(cuarto):
 		return
 	var posiciones: Dictionary = {}
+	var colocados: Array[Dictionary] = []
 	for sprite in _obtener_muebles_editables_posada(cuarto):
-		posiciones[sprite.name] = {"x": sprite.position.x, "y": sprite.position.y}
+		if bool(sprite.get_meta("posada_mueble_dinamico", false)):
+			colocados.append({"id": str(sprite.get_meta("posada_mueble_id", "")), "nombre": sprite.name, "x": sprite.position.x, "y": sprite.position.y, "sx": sprite.scale.x, "sy": sprite.scale.y})
+		else:
+			posiciones[sprite.name] = {"x": sprite.position.x, "y": sprite.position.y}
 	GameState.world_state.flags["posada_muebles_posiciones"] = posiciones
+	GameState.world_state.flags["posada_muebles_colocados"] = colocados
 	_sincronizar_interacciones_muebles_posada(cuarto)
 
 
