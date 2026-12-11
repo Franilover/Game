@@ -3,6 +3,7 @@ extends Node
 const NavigationScript = preload("res://scripts/world/npc/npc_navigation_system.gd")
 
 var _malla_construida := false
+var _cantidad_mallas := 0
 
 
 func _ready() -> void:
@@ -85,6 +86,29 @@ func _run() -> void:
 	if navegacion.esta_lista():
 		errores.append("Invalidar la navegación no limpió el estado de la malla.")
 
+	# Una reconstrucción suspendida no debe publicar datos después de cambiar de zona.
+	var zona_obsoleta := Node2D.new()
+	zona_obsoleta.name = "TorresObsoletaTestZone"
+	add_child(zona_obsoleta)
+	navegacion.actualizar(zona_obsoleta, 0.5)
+	await get_tree().physics_frame
+	await get_tree().physics_frame
+	navegacion.invalidar()
+
+	var zona_actual := Node2D.new()
+	zona_actual.name = "TorresCurrentTestZone"
+	add_child(zona_actual)
+	_malla_construida = false
+	navegacion.actualizar(zona_actual, 0.5)
+	var limite_restauracion := get_tree().create_timer(10.0)
+	while not _malla_construida and limite_restauracion.time_left > 0.0:
+		await get_tree().process_frame
+	if not _malla_construida or not navegacion.esta_lista():
+		errores.append("La navegación no reconstruyó la zona vigente.")
+	elif navegacion._zona != zona_actual:
+		errores.append("Una reconstrucción obsoleta reemplazó la zona vigente.")
+	if _cantidad_mallas != 2:
+		errores.append("Se publicó una malla obsoleta adicional: %d." % _cantidad_mallas)
 	if errores.is_empty():
 		print("NPCNavigationSystemIntegration: PASS")
 		get_tree().quit(0)
@@ -95,4 +119,5 @@ func _run() -> void:
 
 
 func _al_construir_malla(_celdas_modificadas: Array[Vector2] = []) -> void:
+	_cantidad_mallas += 1
 	_malla_construida = true
