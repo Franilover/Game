@@ -2793,7 +2793,7 @@ func _construir_pasillo_posada(cuarto: Node2D) -> void:
 		var mitad_ancho := ancho_habitacion / 2.0
 		_agregar_muro_pasillo_posada(cuarto, "HabitacionMuroFondo_%d" % int(centro_x), Vector2(centro_x, y_fondo), Vector2(ancho_habitacion, 20.0))
 		_agregar_muro_pasillo_posada(cuarto, "HabitacionMuroLateralO_%d" % int(centro_x), Vector2(centro_x - mitad_ancho, y_centro), Vector2(20.0, alto_habitacion))
-		_agregar_muro_pasillo_posada(cuarto, "HabitacionMuroLateralE_%d" % int(centro_x), Vector2(centro_x + mitad_ancho, y_centro), Vector2(20.0, alto_habitacion + 2.0))
+		_agregar_muro_pasillo_posada(cuarto, "HabitacionMuroLateralE_%d" % int(centro_x), Vector2(centro_x + mitad_ancho, y_centro), Vector2(20.0, alto_habitacion))
 		var ancho_muro_inferior := 70.0
 		var desplazamiento_muro_inferior := 70.0
 		if es_habitacion_propia:
