@@ -2872,10 +2872,10 @@ func _crear_control_editor_posada() -> void:
 	_posada_editor_boton = Button.new()
 	_posada_editor_boton.name = "EditarHabitacion"
 	_posada_editor_boton.text = "Editar habitación"
-	_posada_editor_boton.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
-	_posada_editor_boton.offset_left = -190.0
+	_posada_editor_boton.set_anchors_and_offsets_preset(Control.PRESET_TOP_LEFT)
+	_posada_editor_boton.offset_left = 18.0
 	_posada_editor_boton.offset_top = 18.0
-	_posada_editor_boton.offset_right = -18.0
+	_posada_editor_boton.offset_right = 190.0
 	_posada_editor_boton.offset_bottom = 58.0
 	_posada_editor_boton.mouse_filter = Control.MOUSE_FILTER_STOP
 	_posada_editor_boton.pressed.connect(_alternar_modo_edicion_posada)
@@ -2942,7 +2942,7 @@ func _salir_modo_edicion_posada() -> void:
 	Events.notification_pushed.emit("Distribución de la habitación guardada.")
 
 
-func _unhandled_input(event: InputEvent) -> void:
+func _input(event: InputEvent) -> void:
 	if not _posada_editor_activo:
 		return
 	if event is InputEventKey and event.pressed and event.keycode == KEY_ESCAPE:
@@ -2952,6 +2952,12 @@ func _unhandled_input(event: InputEvent) -> void:
 	if not event is InputEventMouseButton:
 		return
 	var raton := event as InputEventMouseButton
+	# El botón de guardar debe seguir recibiendo su propio clic; el resto de
+	# los eventos se capturan aquí antes de que otros controles de la HUD
+	# puedan consumirlos y bloquear el arrastre de los sprites del mundo.
+	if is_instance_valid(_posada_editor_boton) and _posada_editor_boton.visible:
+		if _posada_editor_boton.get_global_rect().has_point(raton.position):
+			return
 	if raton.button_index == MOUSE_BUTTON_RIGHT and raton.pressed:
 		_cancelar_seleccion_mueble_posada()
 		get_viewport().set_input_as_handled()
@@ -2963,9 +2969,6 @@ func _unhandled_input(event: InputEvent) -> void:
 			var encontrado := _buscar_mueble_posada_bajo_cursor()
 			if is_instance_valid(encontrado):
 				_seleccionar_mueble_posada_editor(encontrado)
-		else:
-			_posada_editor_offset_cursor = _posada_editor_mueble.global_position - get_global_mouse_position()
-			_posada_editor_arrastrando = true
 	else:
 		if is_instance_valid(_posada_editor_mueble) and _posada_editor_arrastrando:
 			_posada_editor_arrastrando = false
