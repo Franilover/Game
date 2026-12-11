@@ -120,8 +120,12 @@ const POSADA_CATALOGO_MUEBLES: Array[Dictionary] = [
 	{"id": "mesa", "nombre": "Mesa", "precio": 35},
 	{"id": "silla", "nombre": "Silla", "precio": 20},
 	{"id": "armario", "nombre": "Armario", "precio": 60},
-	{"id": "cofre", "nombre": "Cofre", "precio": 100}
+	{"id": "cofre", "nombre": "Cofre", "precio": 100},
+	{"id": "escritorio", "nombre": "Escritorio", "precio": 80}
 ]
+const POSADA_SEPARACION_MUEBLES := 4.0
+const POSADA_MARGEN_PARED := 12.0
+const POSADA_PASO_COLOCACION := 24.0
 
 # La cámara se limita a la habitación activa y recupera exactamente sus límites
 # anteriores al salir, sin alterar el encuadre del exterior de Torres.
@@ -2094,6 +2098,18 @@ func _construir_habitacion(entrada: Dictionary) -> void:
 	acabado.z_index = -10
 	acabado.call("configurar", tipo, dimensiones, _entrada_interior_id)
 	cuarto.add_child(acabado)
+	if tipo == "posada" and _textura_luz_farol != null:
+		var luz_posada := PointLight2D.new()
+		luz_posada.name = "LuzCalidaPosada"
+		luz_posada.position = Vector2(205.0, -145.0)
+		luz_posada.texture = _textura_luz_farol
+		luz_posada.texture_scale = 3.0
+		luz_posada.color = Color("#ffdfb2")
+		luz_posada.energy = 0.38
+		luz_posada.range_item_cull_mask = 1
+		luz_posada.blend_mode = Light2D.BLEND_MODE_ADD
+		luz_posada.shadow_enabled = false
+		cuarto.add_child(luz_posada)
 
 	# Las colisiones siguen el tamaño real de esta habitación. La abertura
 	# inferior conserva la posición de la puerta usada por el jugador.
@@ -2331,10 +2347,14 @@ func _agregar_sprite_mueble(padre: Node, nombre: String, textura: Texture2D, pos
 	sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	sprite.z_index = z
 	padre.add_child(sprite)
+	if _entrada_interior_id == "posada":
+		_registrar_huella_mueble_posada(sprite, textura)
+		sprite.set_meta("posada_mueble_ocupa_espacio", true)
 	if _entrada_interior_id == "posada" and nombre in ["CamaHabitacionPropia", "ArmarioHabitacionPropia", "CofreHabitacionPropia", "EscritorioHabitacionPropia", "SillaHabitacionPropia"]:
 		var ids_mueble := {"CamaHabitacionPropia": "cama", "ArmarioHabitacionPropia": "armario", "CofreHabitacionPropia": "cofre", "EscritorioHabitacionPropia": "escritorio", "SillaHabitacionPropia": "silla"}
 		sprite.set_meta("posada_mueble_editable", true)
 		sprite.set_meta("posada_mueble_id", str(ids_mueble[nombre]))
+		sprite.set_meta("posada_posicion_base", posicion)
 
 	# El tipo de mueble determina automáticamente su interacción compartida.
 	# La cama y el cofre del cuarto propio ya tienen objetivos dedicados para
@@ -2351,6 +2371,60 @@ func _agregar_sprite_mueble(padre: Node, nombre: String, textura: Texture2D, pos
 		else:
 			objetivo.call("configurar_cofre", "torres:" + _entrada_interior_id + ":" + nombre)
 		padre.add_child(objetivo)
+
+
+func _registrar_huella_mueble_posada(sprite: Sprite2D, textura: Texture2D) -> void:
+	if not is_instance_valid(sprite) or textura == null:
+		return
+	var huella := Rect2(Vector2.ZERO, textura.get_size())
+	var imagen := textura.get_image()
+	if imagen != null:
+		var opacos := imagen.get_used_rect()
+		if opacos.size.x > 0 and opacos.size.y > 0:
+			huella = Rect2(Vector2(float(opacos.position.x), float(opacos.position.y)), Vector2(float(opacos.size.x), float(opacos.size.y)))
+	if sprite.centered:
+		huella.position -= textura.get_size() * 0.5
+	sprite.set_meta("posada_hitbox_rect", huella)
+
+
+static func obtener_rectangulo_huella_mueble(sprite: Sprite2D, cuarto: Node2D) -> Rect2:
+	if not is_instance_valid(sprite) or not is_instance_valid(cuarto):
+		return Rect2()
+	var huella := sprite.get_rect()
+	var huella_guardada: Variant = sprite.get_meta("posada_hitbox_rect", huella)
+	if typeof(huella_guardada) == TYPE_RECT2:
+		huella = huella_guardada
+	if sprite.flip_h:
+		huella.position.x = -huella.end.x
+	var transformacion: Transform2D = cuarto.global_transform.affine_inverse() * sprite.global_transform
+	var p0 := transformacion * huella.position
+	var p1 := transformacion * Vector2(huella.end.x, huella.position.y)
+	var p2 := transformacion * huella.end
+	var p3 := transformacion * Vector2(huella.position.x, huella.end.y)
+	var minimo := Vector2(minf(minf(p0.x, p1.x), minf(p2.x, p3.x)), minf(minf(p0.y, p1.y), minf(p2.y, p3.y)))
+	var maximo := Vector2(maxf(maxf(p0.x, p1.x), maxf(p2.x, p3.x)), maxf(maxf(p0.y, p1.y), maxf(p2.y, p3.y)))
+	return Rect2(minimo, maximo - minimo)
+
+
+static func validar_rectangulo_mueble_posada(candidato: Rect2, limites: Rect2, obstaculos: Array[Rect2], zona_paso: Rect2, margen: float = 12.0, separacion: float = 4.0) -> bool:
+	if candidato.size.x <= 0.0 or candidato.size.y <= 0.0:
+		return false
+	var area_util := Rect2(limites.position + Vector2(margen, margen), limites.size - Vector2(margen * 2.0, margen * 2.0))
+	if area_util.size.x <= 0.0 or area_util.size.y <= 0.0:
+		return false
+	if candidato.position.x < area_util.position.x or candidato.position.y < area_util.position.y:
+		return false
+	if candidato.end.x > area_util.end.x or candidato.end.y > area_util.end.y:
+		return false
+	if zona_paso.size.x > 0.0 and zona_paso.size.y > 0.0 and candidato.intersects(zona_paso):
+		return false
+	var candidato_ampliado := candidato.grow(separacion * 0.5)
+	for obstaculo in obstaculos:
+		if obstaculo.size.x <= 0.0 or obstaculo.size.y <= 0.0:
+			continue
+		if candidato_ampliado.intersects(obstaculo.grow(separacion * 0.5)):
+			return false
+	return true
 
 
 func _agregar_sprite_decorativo(padre: Node, nombre: String, textura: Texture2D, posicion: Vector2, escala: Vector2 = Vector2.ONE, z: int = 1) -> void:
@@ -2667,14 +2741,14 @@ func _mostrar_menu_posada(vista: String = "principal") -> void:
 	match vista:
 		"principal":
 			if es_propietario_permanente:
-				_menu_posada_estado.text = "Tu habitación es propia y permanente. Está al final del pasillo, a la derecha."
+				_menu_posada_estado.text = "Tu habitación es propia y permanente. Está al final del pasillo, a la derecha.\nCama: descanso nocturno · Cofre: almacenamiento · Escritorio: calendario."
 				_crear_boton_posada("Tienda de muebles", Callable(self, "_mostrar_menu_posada").bind("muebles"))
 				_crear_boton_posada("Ampliar habitación", Callable(self, "_mostrar_menu_posada").bind("ampliar"))
 			elif tiene_habitacion:
 				var dia_actual := _obtener_dia_mundo_absoluto()
 				var dias_restantes := maxi(0, int(estado.get("proximo_cobro_dia", dia_actual + 30)) - dia_actual) if dia_actual >= 0 else 30
 				var deuda := maxi(0, int(estado.get("alquiler_deuda", 0)))
-				_menu_posada_estado.text = "Tu habitación está disponible. El primer mes fue gratuito; después cuesta 100 monedas cada 30 días. Próximo cobro en %d días." % dias_restantes
+				_menu_posada_estado.text = "Tu habitación está disponible. El primer mes fue gratuito; después cuesta 100 monedas cada 30 días. Próximo cobro en %d días.\nCama: descanso nocturno · Cofre: almacenamiento · Escritorio: calendario." % dias_restantes
 				if deuda > 0:
 					_menu_posada_estado.text += "\nAlquiler pendiente: %d monedas." % deuda
 				_crear_boton_posada("Tienda de muebles", Callable(self, "_mostrar_menu_posada").bind("muebles"))
@@ -2743,7 +2817,6 @@ func _construir_tienda_muebles_posada() -> void:
 		seleccion_valida = seleccion_valida or seleccionado
 		var boton: Button = MENU_LAYOUT.crear_boton_sprite(_obtener_textura_mueble_posada(id), seleccionado, Vector2(58, 58))
 		boton.button_group = grupo
-		boton.tooltip_text = str(mueble.get("nombre", "Mueble"))
 		boton.pressed.connect(_seleccionar_mueble_posada.bind(id))
 		lista.add_child(boton)
 		PIXEL_UI_THEME.apply(boton, false)
@@ -2901,14 +2974,14 @@ func _construir_pasillo_posada(cuarto: Node2D) -> void:
 	_agregar_sprite_mueble(cuarto, "MesaHuespedOeste", MUEBLE_MESA, Vector2(43.0, -115.0), Vector2(0.8, 0.8), 1)
 	_agregar_sprite_mueble(cuarto, "SillaHuespedOeste", MUEBLE_SILLA_FRENTE, Vector2(43.0, -80.0), Vector2(0.75, 0.75), 1)
 	# Habitación del jugador, centrada en x=240.
-	_agregar_sprite_mueble(cuarto, "CamaHabitacionPropia", MUEBLE_CAMA, Vector2(180.0, -190.0), Vector2(1.55, 1.55), 1)
-	_agregar_sprite_mueble(cuarto, "ArmarioHabitacionPropia", MUEBLE_ARMARIO, Vector2(255.0, -190.0), Vector2(1.0, 1.0), 1)
-	_agregar_sprite_mueble(cuarto, "CofreHabitacionPropia", MUEBLE_COFRE, Vector2(175.0, -115.0), Vector2(0.95, 0.95), 1)
-	_agregar_sprite_mueble(cuarto, "EscritorioHabitacionPropia", MUEBLE_MESA_DOCUMENTOS, Vector2(245.0, -115.0), Vector2(0.88, 0.88), 1)
-	_agregar_sprite_mueble(cuarto, "SillaHabitacionPropia", MUEBLE_SILLA_FRENTE, Vector2(245.0, -80.0), Vector2(0.82, 0.82), 1)
-	_agregar_interaccion_mueble_posada(cuarto, "InteraccionCamaJugador", Vector2(180.0, -160.0), "cama")
-	_agregar_interaccion_mueble_posada(cuarto, "InteraccionCofreJugador", Vector2(175.0, -115.0), "cofre")
-	_agregar_interaccion_mueble_posada(cuarto, "InteraccionEscritorioJugador", Vector2(245.0, -115.0), "calendario")
+	_agregar_sprite_mueble(cuarto, "CamaHabitacionPropia", MUEBLE_CAMA, Vector2(130.0, -185.0), Vector2(1.55, 1.55), 1)
+	_agregar_sprite_mueble(cuarto, "ArmarioHabitacionPropia", MUEBLE_ARMARIO, Vector2(280.0, -185.0), Vector2(1.0, 1.0), 1)
+	_agregar_sprite_mueble(cuarto, "CofreHabitacionPropia", MUEBLE_COFRE, Vector2(130.0, -110.0), Vector2(0.95, 0.95), 1)
+	_agregar_sprite_mueble(cuarto, "EscritorioHabitacionPropia", MUEBLE_MESA_DOCUMENTOS, Vector2(280.0, -110.0), Vector2(0.88, 0.88), 1)
+	_agregar_sprite_mueble(cuarto, "SillaHabitacionPropia", MUEBLE_SILLA_FRENTE, Vector2(280.0, -70.0), Vector2(0.82, 0.82), 1)
+	_agregar_interaccion_mueble_posada(cuarto, "InteraccionCamaJugador", Vector2(130.0, -155.0), "cama")
+	_agregar_interaccion_mueble_posada(cuarto, "InteraccionCofreJugador", Vector2(130.0, -110.0), "cofre")
+	_agregar_interaccion_mueble_posada(cuarto, "InteraccionEscritorioJugador", Vector2(280.0, -110.0), "calendario")
 	(cuarto.get_node("CofreHabitacionPropia") as Sprite2D).set_meta("posada_interaccion_node", "InteraccionCofreJugador")
 	(cuarto.get_node("EscritorioHabitacionPropia") as Sprite2D).set_meta("posada_interaccion_node", "InteraccionEscritorioJugador")
 	_agregar_objetivo_habitacion_posada(
@@ -2919,6 +2992,10 @@ func _construir_pasillo_posada(cuarto: Node2D) -> void:
 		Callable(self, "_puede_abrir_puerta_habitacion_posada"),
 		Callable(self, "_interactuar_abrir_puerta_habitacion_posada")
 	)
+	if bool(_obtener_estado_posada().get("puerta_habitacion_abierta", false)):
+		_abrir_puerta_habitacion_jugador(cuarto, false)
+	if bool(_obtener_estado_posada().get("puerta_habitacion_abierta", false)):
+		_abrir_puerta_habitacion_jugador(cuarto, false)
 	_agregar_sprite_mueble(cuarto, "CamaHuespedEste", MUEBLE_CAMA, Vector2(382.0, -200.0), Vector2(1.2, 1.2), 1)
 	_agregar_sprite_mueble(cuarto, "ArmarioHuespedEste", MUEBLE_ARMARIO, Vector2(453.0, -200.0), Vector2(0.85, 0.85), 1)
 	_agregar_sprite_mueble(cuarto, "CofreHuespedEste", MUEBLE_COFRE, Vector2(382.0, -115.0), Vector2(0.8, 0.8), 1)
@@ -3203,43 +3280,80 @@ func _cancelar_seleccion_mueble_posada(restaurar: bool = true) -> void:
 	_posada_editor_arrastrando = false
 
 
+func _obtener_muebles_posada_que_ocupan_espacio(cuarto: Node2D) -> Array[Sprite2D]:
+	var resultado: Array[Sprite2D] = []
+	for nodo in cuarto.find_children("*", "Sprite2D", true, false):
+		if not nodo is Sprite2D:
+			continue
+		var sprite := nodo as Sprite2D
+		if bool(sprite.get_meta("posada_mueble_ocupa_espacio", false)):
+			resultado.append(sprite)
+	return resultado
+
+
 func _validar_posicion_mueble_posada(sprite: Sprite2D) -> bool:
 	if not is_instance_valid(sprite):
 		return false
-	var tamano := sprite.get_rect().size * sprite.global_scale.abs() * 0.8
-	var mitad := tamano * 0.5
 	var cuarto := _capa_interior.get_node_or_null("Habitacion_posada") as Node2D
 	if not is_instance_valid(cuarto):
 		return false
-	var local := cuarto.to_local(sprite.global_position)
 	var limites := _obtener_limites_habitacion_posada()
-	if local.x - mitad.x < limites.position.x + 12.0 or local.x + mitad.x > limites.end.x - 12.0:
-		return false
-	if local.y - mitad.y < limites.position.y + 12.0 or local.y + mitad.y > limites.end.y - 12.0:
-		return false
-	var candidato := Rect2(local - mitad, tamano)
-	for otro in _obtener_muebles_editables_posada(cuarto):
+	var candidato := obtener_rectangulo_huella_mueble(sprite, cuarto)
+	var obstaculos: Array[Rect2] = []
+	for otro in _obtener_muebles_posada_que_ocupan_espacio(cuarto):
 		if otro == sprite:
 			continue
-		var otro_tamano := otro.get_rect().size * otro.global_scale.abs() * 0.8
-		var otro_rect := Rect2(cuarto.to_local(otro.global_position) - otro_tamano * 0.5, otro_tamano)
-		if candidato.intersects(otro_rect):
-			return false
-	return true
+		obstaculos.append(obtener_rectangulo_huella_mueble(otro, cuarto))
+	var zona_paso := Rect2(Vector2(182.0, limites.position.y), Vector2(46.0, limites.size.y))
+	return validar_rectangulo_mueble_posada(candidato, limites, obstaculos, zona_paso, POSADA_MARGEN_PARED, POSADA_SEPARACION_MUEBLES)
+
+
+func _buscar_posicion_libre_mueble_posada(sprite: Sprite2D, preferencia: Vector2) -> bool:
+	if not is_instance_valid(sprite):
+		return false
+	var limites := _obtener_limites_habitacion_posada()
+	var candidatos: Array[Vector2] = []
+	var y := limites.position.y + POSADA_MARGEN_PARED + 18.0
+	while y <= limites.end.y - POSADA_MARGEN_PARED - 18.0:
+		var x := limites.position.x + POSADA_MARGEN_PARED + 18.0
+		while x <= limites.end.x - POSADA_MARGEN_PARED - 18.0:
+			candidatos.append(Vector2(x, y))
+			x += POSADA_PASO_COLOCACION
+		y += POSADA_PASO_COLOCACION
+	candidatos.sort_custom(func(a: Vector2, b: Vector2) -> bool:
+		return a.distance_squared_to(preferencia) < b.distance_squared_to(preferencia)
+	)
+	var posicion_original := sprite.position
+	for candidato in candidatos:
+		sprite.position = candidato
+		if _validar_posicion_mueble_posada(sprite):
+			return true
+	sprite.position = posicion_original
+	return false
 
 
 func _aplicar_posiciones_muebles_posada(cuarto: Node2D) -> void:
 	var guardadas_variant: Variant = GameState.world_state.flags.get("posada_muebles_posiciones", {})
-	if not guardadas_variant is Dictionary:
-		return
-	var guardadas := guardadas_variant as Dictionary
-	for nombre in guardadas.keys():
-		var sprite := cuarto.get_node_or_null(NodePath(str(nombre))) as Sprite2D
-		var posicion_variant: Variant = guardadas[nombre]
-		if not is_instance_valid(sprite) or not posicion_variant is Dictionary:
+	if guardadas_variant is Dictionary:
+		var guardadas := guardadas_variant as Dictionary
+		for nombre in guardadas.keys():
+			var sprite := cuarto.get_node_or_null(NodePath(str(nombre))) as Sprite2D
+			var posicion_variant: Variant = guardadas[nombre]
+			if not is_instance_valid(sprite) or not posicion_variant is Dictionary:
+				continue
+			var posicion := posicion_variant as Dictionary
+			sprite.position = Vector2(float(posicion.get("x", sprite.position.x)), float(posicion.get("y", sprite.position.y)))
+	for sprite in _obtener_muebles_editables_posada(cuarto):
+		if _validar_posicion_mueble_posada(sprite):
 			continue
-		var posicion := posicion_variant as Dictionary
-		sprite.position = Vector2(float(posicion.get("x", sprite.position.x)), float(posicion.get("y", sprite.position.y)))
+		var preferencia := sprite.position
+		var base_variant: Variant = sprite.get_meta("posada_posicion_base", preferencia)
+		var base: Vector2 = preferencia
+		if typeof(base_variant) == TYPE_VECTOR2:
+			base = base_variant
+		sprite.position = base
+		if not _validar_posicion_mueble_posada(sprite) and not _buscar_posicion_libre_mueble_posada(sprite, preferencia):
+			push_warning("Posada: no se encontró una posición libre para " + sprite.name + "; se conservó su ubicación base.")
 	_sincronizar_interacciones_muebles_posada(cuarto)
 
 
@@ -3320,6 +3434,8 @@ func _crear_mueble_dinamico_posada(cuarto: Node2D, mueble_id: String, nombre: St
 	sprite.set_meta("posada_mueble_editable", true)
 	sprite.set_meta("posada_mueble_dinamico", true)
 	sprite.set_meta("posada_mueble_id", mueble_id)
+	sprite.set_meta("posada_mueble_ocupa_espacio", true)
+	_registrar_huella_mueble_posada(sprite, textura)
 	cuarto.add_child(sprite)
 	if mueble_id == "cofre" or mueble_id == "escritorio":
 		var tipo_interaccion := "cofre" if mueble_id == "cofre" else "calendario"
@@ -3377,13 +3493,7 @@ func _colocar_mueble_desde_panel(mueble_id: String) -> void:
 	var sprite := _crear_mueble_dinamico_posada(cuarto, mueble_id, nombre, Vector2(205.0, -145.0), _escala_mueble_posada(mueble_id))
 	if not is_instance_valid(sprite):
 		return
-	var candidatos: Array[Vector2] = [Vector2(300.0, -210.0), Vector2(110.0, -210.0), Vector2(300.0, -145.0), Vector2(110.0, -145.0), Vector2(300.0, -80.0), Vector2(110.0, -80.0), Vector2(205.0, -225.0), Vector2(205.0, -65.0)]
-	var encontrado := false
-	for candidato in candidatos:
-		sprite.position = candidato
-		if _validar_posicion_mueble_posada(sprite):
-			encontrado = true
-			break
+	var encontrado := _buscar_posicion_libre_mueble_posada(sprite, Vector2(205.0, -145.0))
 	if not encontrado:
 		var nombre_objetivo := str(sprite.get_meta("posada_interaccion_node", ""))
 		if not nombre_objetivo.is_empty():
@@ -3516,29 +3626,19 @@ func _agregar_interaccion_mueble_posada(
 	padre.add_child(objetivo)
 
 
-func _abrir_puerta_habitacion_jugador(cuarto: Node) -> void:
+func _abrir_puerta_habitacion_jugador(cuarto: Node, guardar_estado: bool = true) -> void:
 	if not is_instance_valid(cuarto):
 		return
 	var puerta := cuarto.get_node_or_null("PuertaHabitacionPropia") as StaticBody2D
 	if not is_instance_valid(puerta):
 		return
-
-	# Abrir retira toda colisión asociada a la hoja y a los dos tramos
-	# inferiores del muro. Los tres cuerpos son independientes: desactivar
-	# sólo la forma de la puerta dejaba los extremos bloqueando el vano.
+	# Sólo se retira la colisión de la hoja; los dos tramos laterales del muro
+	# permanecen sólidos y evitan que se atraviese toda la pared.
 	puerta.collision_layer = 0
 	puerta.collision_mask = 0
 	var colision := puerta.get_node_or_null("CollisionShape2D") as CollisionShape2D
 	if is_instance_valid(colision):
 		colision.set_deferred("disabled", true)
-	for nombre_muro: String in ["HabitacionMuroInferiorO_205", "HabitacionMuroInferiorE_205"]:
-		var muro := cuarto.get_node_or_null(nombre_muro) as StaticBody2D
-		if not is_instance_valid(muro):
-			continue
-		muro.collision_layer = 0
-		muro.collision_mask = 0
-		for forma_muro: CollisionShape2D in muro.find_children("*", "CollisionShape2D", true, false):
-			forma_muro.set_deferred("disabled", true)
 	var visual := puerta.get_node_or_null("PuertaVisual") as Sprite2D
 	if is_instance_valid(visual):
 		visual.texture = MUEBLE_PUERTA_ABIERTA
@@ -3547,6 +3647,10 @@ func _abrir_puerta_habitacion_jugador(cuarto: Node) -> void:
 	var objetivo := cuarto.get_node_or_null("ObjetivoAbrirPuertaHabitacion")
 	if is_instance_valid(objetivo):
 		objetivo.queue_free()
+	if guardar_estado:
+		var estado := _obtener_estado_posada()
+		estado["puerta_habitacion_abierta"] = true
+		_guardar_estado_posada(estado)
 
 
 func _puede_salir_habitacion_posada(_jugador_objetivo: Node) -> bool:
