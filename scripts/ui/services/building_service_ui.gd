@@ -976,7 +976,39 @@ func _guardar_reparacion() -> void:
 	GameState.call_deferred("_ejecutar_guardado_rapido")
 
 
+func _migrar_muebles_antiguos_a_posada() -> void:
+	if not is_instance_valid(_inventario):
+		return
+	var estado_variant: Variant = GameState.world_state.flags.get("posada_estado", {})
+	var estado: Dictionary = estado_variant.duplicate(true) if estado_variant is Dictionary else {}
+	var disponibles_variant: Variant = estado.get("muebles_disponibles", {})
+	var disponibles: Dictionary = disponibles_variant.duplicate(true) if disponibles_variant is Dictionary else {}
+	var cambio := false
+	for indice in range(_inventario.runtime.state.items.size() - 1, -1, -1):
+		var objeto: Dictionary = _inventario.runtime.state.items[indice]
+		var item_id := str(objeto.get("item_id", objeto.get("id", "")))
+		if not item_id.begins_with("carpinteria_mueble_"):
+			continue
+		var mueble_id := item_id.trim_prefix("carpinteria_mueble_")
+		var reconocido := false
+		for definicion in CATALOGO_CARPINTERIA:
+			if str(definicion.get("id", "")) == mueble_id:
+				reconocido = true
+				break
+		if not reconocido:
+			continue
+		var cantidad := maxi(1, int(objeto.get("cantidad", 1)))
+		disponibles[mueble_id] = maxi(0, int(disponibles.get(mueble_id, 0))) + cantidad
+		_inventario.quitar_cantidad_desde_ui(indice, cantidad)
+		cambio = true
+	if cambio:
+		estado["muebles_disponibles"] = disponibles
+		GameState.world_state.flags["posada_estado"] = estado
+		GameState.call_deferred("_ejecutar_guardado_rapido")
+
+
 func _construir_carpinteria() -> void:
+	_migrar_muebles_antiguos_a_posada()
 	if not is_instance_valid(_inventario):
 		_agregar_texto("No se pudo acceder al inventario.")
 		return
