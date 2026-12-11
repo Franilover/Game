@@ -567,7 +567,7 @@ func _al_completar_relaciones_ecologicas(
 
 	_relaciones_ecologicas_remotas_cargadas = true
 	print(
-		"SupabaseClient: relaciones ecológicas cargadas → "
+		"SupabaseClient: relaciones ecológicas cargadas → ",
 		_relaciones_ecologicas.size()
 	)
 
