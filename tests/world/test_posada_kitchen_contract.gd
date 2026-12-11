@@ -45,12 +45,14 @@ func _comprobar_recetas_y_calidad() -> void:
 	_comprobar(KitchenScript.calcular_calidad(TAU * 1.25, 2) == "buena", "Dos aciertos deben producir buena calidad.")
 	_comprobar(KitchenScript.calcular_calidad(TAU * 1.25, 3) == "excelente", "Tres aciertos deben producir calidad excelente.")
 	_comprobar(PosadaFurnitureCatalog.COCINA_PRECIO == 120, "El precio de la cocina debe mantenerse centralizado en el catálogo compartido.")
-	var flags: Dictionary = {}
+	var flags: Dictionary = {"dia_actual": 3, "posada_estado": {"muebles_disponibles": {"mesa": 2}}}
 	PosadaFurnitureCatalog.agregar_unidad_cocina(flags)
 	PosadaFurnitureCatalog.agregar_unidad_cocina(flags)
 	var estado: Dictionary = flags.get(PosadaFurnitureCatalog.POSADA_ESTADO_FLAG, {})
 	var muebles: Dictionary = estado.get("muebles_disponibles", {})
 	_comprobar(int(muebles.get(PosadaFurnitureCatalog.COCINA_ID, 0)) == 2, "Cada compra debe añadirse al inventario persistente de muebles de la Posada.")
+	_comprobar(int(muebles.get("mesa", 0)) == 2, "Comprar la cocina no debe reemplazar ni perder otros muebles guardados.")
+	_comprobar(int(flags.get("dia_actual", 0)) == 3, "Comprar la cocina debe conservar el resto de flags de la partida.")
 
 
 func _comprobar_interaccion_cocina() -> void:
