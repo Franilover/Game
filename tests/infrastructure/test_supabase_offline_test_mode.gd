@@ -91,5 +91,5 @@ func _run() -> void:
 			push_error("SupabaseOfflineTestMode: FAIL: " + error)
 		get_tree().quit(1)
 		return
-	print("SupabaseOfflineTestMode: PASS auth_blocked=true rpc_rest_blocked=true catalog_requests_blocked=true")
+	print("SupabaseOfflineTestMode: PASS auth_blocked=true rpc_rest_blocked=true catalog_requests_blocked=true roster_blocked=true")
 	get_tree().quit(0)
