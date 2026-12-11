@@ -99,6 +99,8 @@ var _posada_editor_activo := false
 var _posada_editor_mueble: Sprite2D = null
 var _posada_editor_arrastrando := false
 var _posada_editor_posicion_original := Vector2.ZERO
+var _posada_editor_offset_cursor := Vector2.ZERO
+var _posada_editor_z_original := 0
 var _posada_editor_camera: Camera2D = null
 var _posada_editor_camera_pos_original := Vector2.ZERO
 var _posada_editor_zoom_original := Vector2.ONE
@@ -335,7 +337,10 @@ func _process(_delta: float) -> void:
 		return
 	var posicion_local := to_local(_jugador.global_position)
 	if _entrada_interior_id == "posada" and is_instance_valid(_posada_editor_boton):
-		_posada_editor_boton.visible = Rect2(Vector2(75.0, -245.0), Vector2(260.0, 200.0)).has_point(posicion_local)
+		var cuarto_posada := _capa_interior.get_node_or_null("Habitacion_posada") as Node2D
+		if is_instance_valid(cuarto_posada):
+			var jugador_en_cuarto := cuarto_posada.to_local(_jugador.global_position)
+			_posada_editor_boton.visible = Rect2(Vector2(75.0, -245.0), Vector2(260.0, 200.0)).has_point(jugador_en_cuarto)
 	var mitad_ancho := _interior_ancho_actual / 2.0
 	var mitad_alto := _interior_alto_actual / 2.0
 	posicion_local.x = clampf(posicion_local.x, -mitad_ancho + 30.0, mitad_ancho - 30.0)
@@ -2959,6 +2964,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			if is_instance_valid(encontrado):
 				_seleccionar_mueble_posada_editor(encontrado)
 		else:
+			_posada_editor_offset_cursor = _posada_editor_mueble.global_position - get_global_mouse_position()
 			_posada_editor_arrastrando = true
 	else:
 		if is_instance_valid(_posada_editor_mueble) and _posada_editor_arrastrando:
@@ -2975,7 +2981,7 @@ func _actualizar_vista_editor_posada() -> void:
 	if not is_instance_valid(_posada_editor_mueble):
 		return
 	if _posada_editor_arrastrando:
-		_posada_editor_mueble.global_position = get_global_mouse_position()
+		_posada_editor_mueble.global_position = get_global_mouse_position() + _posada_editor_offset_cursor
 	var valido := _validar_posicion_mueble_posada(_posada_editor_mueble)
 	var material := _posada_editor_mueble.material as ShaderMaterial
 	if is_instance_valid(material):
@@ -3010,6 +3016,9 @@ func _seleccionar_mueble_posada_editor(sprite: Sprite2D) -> void:
 	_posada_editor_mueble = sprite
 	_posada_editor_arrastrando = true
 	_posada_editor_posicion_original = sprite.position
+	_posada_editor_offset_cursor = sprite.global_position - get_global_mouse_position()
+	_posada_editor_z_original = sprite.z_index
+	sprite.z_index = 20
 	var shader := Shader.new()
 	shader.code = """
 shader_type canvas_item;
@@ -3045,6 +3054,7 @@ func _cancelar_seleccion_mueble_posada(restaurar: bool = true) -> void:
 		_posada_editor_mueble.position = _posada_editor_posicion_original
 	_posada_editor_mueble.material = null
 	_posada_editor_mueble.modulate = Color.WHITE
+	_posada_editor_mueble.z_index = _posada_editor_z_original
 	_posada_editor_mueble = null
 	_posada_editor_arrastrando = false
 
