@@ -104,6 +104,8 @@ var _reinos_game: Array = []
 var _reinos_game_remotos_cargados := false
 var _mundo_activo_en_escena: bool = false
 var _auth: GarliaAuth = null
+var _simular_offline_prueba: bool = false
+var _requests_compartidos: Array[HTTPRequest] = []
 
 
 func _leer_snapshot_bundleado(ruta: String) -> Dictionary:
@@ -271,6 +273,52 @@ func _cargar_catalogos_bundleados() -> void:
 	)
 
 
+func establecer_modo_offline_prueba(activar: bool) -> bool:
+	if not OS.has_feature("editor"):
+		return false
+	_simular_offline_prueba = activar
+	if activar:
+		for request in [
+			_http, _http_eterium, _http_especies, _http_especie_eterium_game,
+			_http_personaje_social, _http_personaje_regalos,
+			_http_relaciones_ecologicas, _http_reinos_game
+		]:
+			_cancelar_request_si_activa(request)
+		for request in _requests_compartidos.duplicate():
+			_cancelar_request_si_activa(request)
+	else:
+		forzar_actualizacion_catalogos_remotos()
+	return true
+
+
+func esta_en_modo_offline_prueba() -> bool:
+	return _simular_offline_prueba
+
+
+func forzar_actualizacion_catalogos_remotos() -> void:
+	if _simular_offline_prueba or _auth == null or not _auth.esta_autenticado():
+		return
+	_eterium_runtime_remoto_cargado = false
+	_especie_eterium_game_remoto_cargado = false
+	_personaje_social_remoto_cargado = false
+	_personaje_regalos_remoto_cargado = false
+	_relaciones_ecologicas_remotas_cargadas = false
+	_reinos_game_remotos_cargados = false
+	_perfiles_economicos_remoto_cargado = false
+	_ultima_actualizacion_catalogos_ms = Time.get_ticks_msec()
+	_cargar_catalogos_autenticados()
+	cargar_especies_jugables()
+	cargar_perfiles_economicos()
+	cargar_habilidades_dominios_game()
+	print("SupabaseClient: actualización manual de catálogos solicitada tras reconexión.")
+
+
+func _cancelar_request_si_activa(request: HTTPRequest) -> void:
+	if request != null and is_instance_valid(request):
+		if request.get_http_client_status() != HTTPClient.STATUS_DISCONNECTED:
+			request.cancel_request()
+
+
 func configurar_dependencias(auth: GarliaAuth) -> void:
 	_auth = auth
 	if not _auth.login_succeeded.is_connected(_al_login_succeeded):
@@ -294,6 +342,8 @@ func _al_login_succeeded(_perfil: Dictionary) -> void:
 
 func _al_session_restored() -> void:
 	_cargar_catalogos_autenticados()
+	if not _simular_offline_prueba:
+		forzar_actualizacion_catalogos_remotos()
 
 
 func _cargar_catalogos_autenticados() -> void:
@@ -310,6 +360,8 @@ func _cargar_catalogos_autenticados() -> void:
 
 ## Catálogo canónico de habilidades: independiente del snapshot geográfico.
 func cargar_habilidades_dominios_game() -> void:
+	if _simular_offline_prueba:
+		return
 	if not _esta_configurado():
 		return
 	if _request_habilidades_dominios_id >= 0:
@@ -353,6 +405,8 @@ func _al_completar_habilidades_dominios_game(
 
 ## Perfiles económicos canónicos: oficio, salario y consumo.
 func cargar_perfiles_economicos() -> void:
+	if _simular_offline_prueba:
+		return
 	if _perfiles_economicos_remoto_cargado or _request_perfiles_economicos_id >= 0:
 		return
 	if not _esta_configurado():
@@ -522,6 +576,8 @@ func delete_rest(recurso: String, query: String) -> int:
 	return _request_compartido(path, HTTPClient.METHOD_DELETE, "")
 
 func _request_compartido(path: String, method: int, body: String) -> int:
+	if _simular_offline_prueba:
+		return -1
 	if not _esta_configurado():
 		push_error("SupabaseClient: no se puede realizar la solicitud sin GarliaAuth.")
 		return -1
@@ -531,12 +587,15 @@ func _request_compartido(path: String, method: int, body: String) -> int:
 	var http := HTTPRequest.new()
 	http.timeout = HTTP_TIMEOUT
 	add_child(http)
+	_requests_compartidos.append(http)
 	var callback := func(resultado: int, codigo_http: int, cabeceras: PackedStringArray, cuerpo: PackedByteArray) -> void:
+		_requests_compartidos.erase(http)
 		request_completed.emit(request_id, resultado, codigo_http, cabeceras, cuerpo)
 		http.queue_free()
 	http.request_completed.connect(callback, CONNECT_ONE_SHOT)
 	var resultado := http.request(_auth.SUPABASE_URL + path, _crear_headers(), method, body)
 	if resultado != OK:
+		_requests_compartidos.erase(http)
 		http.queue_free()
 		call_deferred("_emitir_request_fallida", request_id)
 	return request_id
@@ -588,6 +647,8 @@ func obtener_diagnostico_debug() -> Dictionary:
 	}
 
 func probar_conexion_debug() -> int:
+	if _simular_offline_prueba:
+		return -1
 	if not _esta_configurado():
 		return -1
 	return get_rest("reinos_game", "select=id,clave,activo,orden&activo=eq.true&limit=1")
@@ -601,6 +662,8 @@ func esta_autenticado() -> bool:
 
 
 func cargar_relaciones_ecologicas() -> void:
+	if _simular_offline_prueba:
+		return
 	if _auth == null or not _auth.esta_autenticado():
 		return
 	if _relaciones_ecologicas_remotas_cargadas or _http_relaciones_ecologicas == null:
@@ -674,6 +737,8 @@ func obtener_relaciones_ecologicas() -> Array:
 
 
 func cargar_reinos_game() -> void:
+	if _simular_offline_prueba:
+		return
 	if _auth == null:
 		return
 	if _http_reinos_game == null:
@@ -740,6 +805,8 @@ func obtener_reino_game(clave: String) -> Dictionary:
 
 
 func cargar_especies_jugables() -> void:
+	if _simular_offline_prueba:
+		return
 	# Las especies jugables son catálogo público del juego.
 	# Supabase RLS permite SELECT a anon y authenticated; no requieren sesión.
 	if _auth == null:
@@ -914,6 +981,8 @@ func obtener_especies_jugables() -> Array:
 	return _especies_jugables.duplicate(true)
 
 func cargar_personaje_regalos() -> void:
+	if _simular_offline_prueba:
+		return
 	if _auth == null or not _auth.esta_autenticado():
 		return
 
@@ -965,6 +1034,8 @@ func obtener_personaje_regalos() -> Array:
 
 
 func cargar_personaje_social() -> void:
+	if _simular_offline_prueba:
+		return
 	if _auth == null or not _auth.esta_autenticado():
 		return
 
@@ -1029,6 +1100,8 @@ func obtener_regla_social_personaje(personaje_id: String) -> Dictionary:
 
 
 func cargar_especie_eterium_game() -> void:
+	if _simular_offline_prueba:
+		return
 	if _auth == null or not _auth.esta_autenticado():
 		return
 
@@ -1091,6 +1164,8 @@ func obtener_especie_eterium_game() -> Array:
 
 
 func cargar_eterium_runtime() -> void:
+	if _simular_offline_prueba:
+		return
 	if _auth == null or not _auth.esta_autenticado():
 		return
 
@@ -1242,6 +1317,10 @@ func solicitar_actualizacion() -> void:
 
 
 func _solicitar_mundo() -> void:
+	if _simular_offline_prueba:
+		_solicitud_en_curso = false
+		_programar_siguiente_sincronizacion()
+		return
 	if _solicitud_en_curso:
 		return
 
@@ -1388,6 +1467,9 @@ func _programar_siguiente_sincronizacion() -> void:
 
 
 func _al_timer_sincronizacion() -> void:
+	if _simular_offline_prueba:
+		_programar_siguiente_sincronizacion()
+		return
 	# Los catálogos son pequeños y se pueden reintentar mientras hay partida.
 	# Una descarga fallida conserva la última caché; una respuesta válida la
 	# reemplaza. La actualización periódica también detecta cambios nuevos.
