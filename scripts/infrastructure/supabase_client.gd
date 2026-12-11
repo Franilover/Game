@@ -201,6 +201,9 @@ func _cargar_cache_catalogos_remotos() -> void:
 	if reinos is Array and not (reinos as Array).is_empty():
 		_reinos_game = (reinos as Array).duplicate(true)
 		reinos_game_cargados.emit(_reinos_game.duplicate(true))
+	var habilidades: Variant = _leer_cache_catalogo_remoto("habilidades_dominios_game", "array")
+	if habilidades is Array and not (habilidades as Array).is_empty():
+		habilidades_dominios_game_cargadas.emit((habilidades as Array).duplicate(true))
 
 
 func _copiar_catalogo_bundleado(origen: Dictionary, clave: String) -> Array:
@@ -378,6 +381,8 @@ func _al_completar_habilidades_dominios_game(
 	_cabeceras: PackedStringArray,
 	cuerpo: PackedByteArray
 ) -> void:
+	if _simular_offline_prueba:
+		return
 	# La señal compartida multiplexa solicitudes; ignorar todo salvo la tabla propia.
 	if request_id != _request_habilidades_dominios_id:
 		return
@@ -399,6 +404,8 @@ func _al_completar_habilidades_dominios_game(
 		if str(registro.get("dominio_id", "")).strip_edges().is_empty():
 			continue
 		habilidades.append(registro)
+	if not habilidades.is_empty():
+		_guardar_cache_catalogo_remoto("habilidades_dominios_game", habilidades)
 	print("SupabaseClient: habilidades de dominio recibidas → ", habilidades.size(), " nodos.")
 	habilidades_dominios_game_cargadas.emit(habilidades)
 
@@ -426,6 +433,8 @@ func _al_completar_request_perfiles_economicos(
 	_cabeceras: PackedStringArray,
 	cuerpo: PackedByteArray
 ) -> void:
+	if _simular_offline_prueba:
+		return
 	if request_id != _request_perfiles_economicos_id:
 		return
 	_request_perfiles_economicos_id = -1
@@ -590,7 +599,8 @@ func _request_compartido(path: String, method: int, body: String) -> int:
 	_requests_compartidos.append(http)
 	var callback := func(resultado: int, codigo_http: int, cabeceras: PackedStringArray, cuerpo: PackedByteArray) -> void:
 		_requests_compartidos.erase(http)
-		request_completed.emit(request_id, resultado, codigo_http, cabeceras, cuerpo)
+		if not _simular_offline_prueba:
+			request_completed.emit(request_id, resultado, codigo_http, cabeceras, cuerpo)
 		http.queue_free()
 	http.request_completed.connect(callback, CONNECT_ONE_SHOT)
 	var resultado := http.request(_auth.SUPABASE_URL + path, _crear_headers(), method, body)
@@ -692,6 +702,8 @@ func _al_completar_relaciones_ecologicas(
 	_cabeceras: PackedStringArray,
 	cuerpo: PackedByteArray
 ) -> void:
+	if _simular_offline_prueba:
+		return
 	if resultado != HTTPRequest.RESULT_SUCCESS:
 		print("SupabaseClient: error de red cargando relaciones ecológicas.")
 		return
@@ -765,6 +777,8 @@ func _al_completar_reinos_game(
 	_cabeceras: PackedStringArray,
 	cuerpo: PackedByteArray
 ) -> void:
+	if _simular_offline_prueba:
+		return
 	if resultado != HTTPRequest.RESULT_SUCCESS:
 		print("SupabaseClient: error de red cargando reinos_game.")
 		return
@@ -844,6 +858,8 @@ func _al_completar_especies_jugables(
 	_cabeceras: PackedStringArray,
 	cuerpo: PackedByteArray
 ) -> void:
+	if _simular_offline_prueba:
+		return
 	if resultado != HTTPRequest.RESULT_SUCCESS:
 		print("SupabaseClient: error de red cargando especies jugables. Resultado: ", resultado)
 		_reintentar_carga_especies_jugables("resultado de red " + str(resultado))
@@ -1006,6 +1022,8 @@ func _al_completar_personaje_regalos(
 	_cabeceras: PackedStringArray,
 	cuerpo: PackedByteArray
 ) -> void:
+	if _simular_offline_prueba:
+		return
 	if resultado != HTTPRequest.RESULT_SUCCESS:
 		print("SupabaseClient: error de red cargando preferencias de regalos.")
 		return
@@ -1062,6 +1080,8 @@ func _al_completar_personaje_social(
 	_cabeceras: PackedStringArray,
 	cuerpo: PackedByteArray
 ) -> void:
+	if _simular_offline_prueba:
+		return
 	if resultado != HTTPRequest.RESULT_SUCCESS:
 		print("SupabaseClient: error de red cargando reglas sociales.")
 		return
@@ -1127,6 +1147,8 @@ func _al_completar_especie_eterium_game(
 	_cabeceras: PackedStringArray,
 	cuerpo: PackedByteArray
 ) -> void:
+	if _simular_offline_prueba:
+		return
 	if resultado != HTTPRequest.RESULT_SUCCESS:
 		print("SupabaseClient: error de red cargando reglas Eterium de especies.")
 		return
@@ -1202,6 +1224,8 @@ func _al_completar_eterium_runtime(
 	_cabeceras: PackedStringArray,
 	cuerpo: PackedByteArray
 ) -> void:
+	if _simular_offline_prueba:
+		return
 	if resultado != HTTPRequest.RESULT_SUCCESS:
 		print("SupabaseClient: error de red cargando Eterium.")
 		return
@@ -1363,6 +1387,8 @@ func _al_completar_solicitud(
 	_cabeceras: PackedStringArray,
 	cuerpo: PackedByteArray
 ) -> void:
+	if _simular_offline_prueba:
+		return
 	_solicitud_en_curso = false
 
 	if resultado != HTTPRequest.RESULT_SUCCESS:
