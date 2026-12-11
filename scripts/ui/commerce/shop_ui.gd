@@ -400,15 +400,7 @@ func _comprar_mueble_cocina() -> void:
 		_mostrar_estado("No tienes suficientes monedas.")
 		return
 
-	var flags: Dictionary = GameState.world_state.flags
-	var estado_variant: Variant = flags.get(POSADA_FURNITURE_CATALOG.POSADA_ESTADO_FLAG, {})
-	var estado: Dictionary = estado_variant.duplicate(true) if estado_variant is Dictionary else {}
-	var muebles_variant: Variant = estado.get("muebles_disponibles", {})
-	var muebles: Dictionary = muebles_variant.duplicate(true) if muebles_variant is Dictionary else {}
-	var id := POSADA_FURNITURE_CATALOG.COCINA_ID
-	muebles[id] = maxi(0, int(muebles.get(id, 0))) + 1
-	estado["muebles_disponibles"] = muebles
-	flags[POSADA_FURNITURE_CATALOG.POSADA_ESTADO_FLAG] = estado
+	POSADA_FURNITURE_CATALOG.agregar_unidad_cocina(GameState.world_state.flags)
 
 	_actualizar_catalogo()
 	_mostrar_estado("Compraste la cocina. Entra a Editar habitación para colocarla.")
