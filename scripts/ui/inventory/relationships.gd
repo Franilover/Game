@@ -420,6 +420,7 @@ func _crear_tarjeta_personaje(personaje: Dictionary, rejilla: GridContainer) -> 
 	boton.clip_contents = true
 	boton.text = ""
 	boton.set_meta("personaje_id", personaje_id)
+	boton.set_meta("personaje_nombre", nombre)
 	boton.tooltip_text = ""
 	boton.add_theme_stylebox_override("focus", StyleBoxEmpty.new())
 	boton.button_down.connect(_guardar_scroll_antes_de_seleccionar)
