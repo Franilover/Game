@@ -86,3 +86,31 @@ Commit `7db8c36f3ed970e9f8e69fdc464ff16a671f138c`:
 - `NPCMindCore`: PASS.
 - Garlia Fast Checks: success.
 - GDScript Quality (Advisory): success; se mantiene el baseline de 4.977 avisos del linter. Los avisos de retorno/longitud de línea en `npc_navigation_system.gd` ya estaban en el archivo antes de esta corrección; el test nuevo no añadió avisos.
+
+
+## Tercera pasada — cola de guardados
+
+Se añadió una regresión de integración para el coordinador de guardados asíncronos en `tests/persistence/test_game_state_roundtrip.gd`.
+
+El test usa un `SaveFileRepository` derivado que introduce un retraso determinista sólo dentro del contrato de prueba. Inicia una escritura, cambia el progreso y solicita otra mientras el primer worker sigue activo. Comprueba que:
+
+- la segunda solicitud queda en cola, sin rechazarse;
+- se procesa el worker inicial y se inicia el guardado pendiente;
+- el estado final del JSON contiene el segundo marcador, no el snapshot anterior;
+- el test no libera el repositorio con un worker todavía activo.
+
+### Verificación
+
+Commit de la regresión: `3021529a6e02fedec6293d9f3363c53dcc99ede4`.
+
+El workflow de Godot 4.7 confirmó:
+
+- `SaveFileRepositoryContract: PASS`
+- `GameStateSavePayloadContract: PASS`
+- `GameStateRoundtrip: PASS`
+- `DiscoveryStateContract: PASS`
+- Importación y compilación: correctas.
+- Garlia Fast Checks: success.
+- GDScript Quality (Advisory): success.
+
+Después se ajustaron dos cadenas largas de la nueva prueba sin cambiar su comportamiento. El commit de formato `b46bc2156e1f2499b4bb6b03b686b59c7afa64d4` también pasó ambos workflows. El baseline del linter quedó en 4.976 avisos; la prueba modificada no añadió avisos nuevos.
