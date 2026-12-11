@@ -7,6 +7,7 @@ const VUELTAS_AMASADO := TAU * 1.25
 const INTENTOS_CALOR_MAXIMOS := 5
 
 class CocinaVisual extends Control:
+	const VUELTAS_REQUERIDAS := TAU * 1.25
 	var fase := "amasar"
 	var progreso_amasado := 0.0
 	var recorrido := PackedVector2Array()
@@ -64,7 +65,7 @@ class CocinaVisual extends Control:
 		if recorrido.size() > 1:
 			draw_polyline(recorrido, Color("#FFF0C8"), 3.0, true)
 			draw_circle(recorrido[recorrido.size() - 1], 5.0, Color("#FFF0C8"))
-		draw_arc(centro, minf(radio_x, radio_y) + 20.0, -PI * 0.5, -PI * 0.5 + TAU * clampf(progreso_amasado / VUELTAS_AMASADO, 0.0, 1.0), 48, Color("#E6B96E"), 5.0, true)
+		draw_arc(centro, minf(radio_x, radio_y) + 20.0, -PI * 0.5, -PI * 0.5 + TAU * clampf(progreso_amasado / VUELTAS_REQUERIDAS, 0.0, 1.0), 48, Color("#E6B96E"), 5.0, true)
 		var progreso_texto := clampf(progreso_amasado / VUELTAS_AMASADO, 0.0, 1.0)
 		draw_rect(Rect2(Vector2(size.x * 0.2, size.y * 0.88), Vector2(size.x * 0.6, 7.0)), Color("#4B3024"))
 		draw_rect(Rect2(Vector2(size.x * 0.2, size.y * 0.88), Vector2(size.x * 0.6 * progreso_texto, 7.0)), Color("#E6B96E"))
@@ -270,7 +271,7 @@ func _actualizar_recetas() -> void:
 	_recetas.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
 		return str(a.get("nombre", "")) < str(b.get("nombre", ""))
 	)
-	if _receta_id_seleccionada.is_empty() or not _buscar_receta(_receta_id_seleccionada).is_empty() == false:
+	if _receta_id_seleccionada.is_empty() or _buscar_receta(_receta_id_seleccionada).is_empty():
 		_receta_id_seleccionada = str(_recetas[0].get("id", "")) if not _recetas.is_empty() else ""
 	_receta_seleccionada = _buscar_receta(_receta_id_seleccionada)
 	_renderizar_seleccion()
