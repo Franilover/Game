@@ -20,12 +20,16 @@ var _failed := false
 var _personajes_originales: Array[Dictionary] = []
 var _reinos_originales: Array[Dictionary] = []
 var _mundo_original: Dictionary = {}
+var _conocidos_original: Dictionary = {}
 
 
 func _ready() -> void:
 	_personajes_originales = WorldData._personajes_game.duplicate(true)
 	_reinos_originales = WorldData._reinos_game.duplicate(true)
 	_mundo_original = WorldData.mundo.duplicate(true)
+	var conocidos_variant: Variant = GameState.world_state.flags.get("personajes_conocidos", {})
+	_conocidos_original = (conocidos_variant as Dictionary).duplicate(true) if conocidos_variant is Dictionary else {}
+	GameState.world_state.flags["personajes_conocidos"] = {}
 	WorldData._personajes_game = []
 	WorldData._reinos_game = []
 	WorldData.mundo["personajes_game"] = []
@@ -80,7 +84,25 @@ func _ready() -> void:
 						break
 				_expect(tarjeta_ahiba != null, "Relaciones debe crear tarjeta para " + nombre + ".")
 				if tarjeta_ahiba != null:
-					_expect(tarjeta_ahiba.get_node_or_null("CharacterPortraitTexture") != null, "La tarjeta de " + nombre + " debe mostrar su sprite, no iniciales.")
+					var retrato_ahiba := tarjeta_ahiba.get_node_or_null("CharacterPortraitTexture") as TextureRect
+					_expect(retrato_ahiba != null, "La tarjeta de " + nombre + " debe mostrar su Head, no iniciales.")
+					if retrato_ahiba != null:
+						_expect(retrato_ahiba.modulate == Color.BLACK, "El Head de " + nombre + " debe verse como silueta antes de conocerlo.")
+					var etiqueta_nombre := tarjeta_ahiba.get_node_or_null("NameButtonSurface/MarginContainer/Label") as Label
+					_expect(etiqueta_nombre == null or etiqueta_nombre.text == "?", "El nombre de " + nombre + " debe permanecer oculto antes de hablar.")
+
+			var elisa_id := "8e1cb48c-71c6-4c2e-a5cf-e8dbe575de04"
+			_expect(GameState.registrar_personaje_conocido(elisa_id), "Hablar con Elisa debe registrar su descubrimiento.")
+			await get_tree().process_frame
+			var tarjeta_elisa := grid_ahiba.get_child(0) as Button
+			for tarjeta_variant in grid_ahiba.get_children():
+				if tarjeta_variant is Button and str((tarjeta_variant as Button).get_meta("personaje_nombre", "")) == "Elisa":
+					tarjeta_elisa = tarjeta_variant as Button
+					break
+			var retrato_elisa := tarjeta_elisa.get_node_or_null("CharacterPortraitTexture") as TextureRect
+			_expect(retrato_elisa != null and retrato_elisa.modulate == Color.WHITE, "Al conocer a Elisa se debe revelar su Head original.")
+			var nombre_elisa := tarjeta_elisa.get_node_or_null("NameButtonSurface/MarginContainer/Label") as Label
+			_expect(nombre_elisa != null and nombre_elisa.text == "Elisa", "Al conocer a Elisa se debe revelar su nombre.")
 
 	var seccion_relaciones := relaciones.find_child("Kingdom_omnisia", true, false) as Control
 	_expect(seccion_relaciones != null, "Relaciones debe crear la sección Omnisia al llegar el catálogo remoto.")
@@ -104,6 +126,7 @@ func _ready() -> void:
 	WorldData._personajes_game = _personajes_originales
 	WorldData._reinos_game = _reinos_originales
 	WorldData.mundo = _mundo_original
+	GameState.world_state.flags["personajes_conocidos"] = _conocidos_original
 	if _failed:
 		get_tree().quit(1)
 		return
