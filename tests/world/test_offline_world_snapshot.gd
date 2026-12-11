@@ -52,6 +52,7 @@ func _run() -> void:
 	var ecosistemas := 0
 	var habitats := 0
 	var criaturas := 0
+	var criaturas_por_id: Dictionary = {}
 	for bioma_variant in biomas:
 		if not bioma_variant is Dictionary:
 			continue
@@ -68,6 +69,11 @@ func _run() -> void:
 				)
 				if lista_criaturas is Array:
 					criaturas += (lista_criaturas as Array).size()
+					for criatura_variant in lista_criaturas as Array:
+						if criatura_variant is Dictionary:
+							var criatura_id := str((criatura_variant as Dictionary).get("id", "")).strip_edges()
+							if not criatura_id.is_empty():
+								criaturas_por_id[criatura_id] = true
 	for ecosistema_variant in bundled.mundo.get("ecosistemas_sin_bioma", []):
 		if not ecosistema_variant is Dictionary:
 			continue
@@ -81,14 +87,22 @@ func _run() -> void:
 			)
 			if lista_criaturas_huerfanas is Array:
 				criaturas += (lista_criaturas_huerfanas as Array).size()
+				for criatura_variant in lista_criaturas_huerfanas as Array:
+					if criatura_variant is Dictionary:
+						var criatura_id := str((criatura_variant as Dictionary).get("id", "")).strip_edges()
+						if not criatura_id.is_empty():
+							criaturas_por_id[criatura_id] = true
 	if ecosistemas <= 0:
 		_fail("El snapshot local no contiene ecosistemas utilizables.")
 		return
 	if habitats <= 0:
 		_fail("El snapshot local no contiene hábitats utilizables.")
 		return
-	if criaturas <= 0:
-		_fail("El snapshot local no contiene criaturas utilizables.")
+	if criaturas_por_id.size() != 22:
+		_fail("El snapshot local debe incluir 22 especies de criatura únicas.")
+		return
+	if biomas.size() != 9 or ecosistemas != 15 or habitats != 41 or criaturas != 31:
+		_fail("La jerarquía ecológica no coincide con el snapshot canónico completo.")
 		return
 
 	var campos_requeridos := [
@@ -179,9 +193,9 @@ func _run() -> void:
 	print(
 		(
 			"OfflineWorldSnapshot: PASS bundled=true cache=true biomes=%d "
-			+ "ecosystems=%d habitats=%d creatures=%d items=81 recipes=30 drops=7 "
+			+ "ecosystems=%d habitats=%d creatures=%d placements=%d items=81 recipes=30 drops=7 "
 			+ "species=3 eterium=true economy=21 ecology=5 kingdoms=3 iums=19"
-		) % [biomas.size(), ecosistemas, habitats, criaturas]
+		) % [biomas.size(), ecosistemas, habitats, criaturas_por_id.size(), criaturas]
 	)
 	get_tree().quit(0)
 
