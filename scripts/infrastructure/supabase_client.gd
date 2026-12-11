@@ -150,7 +150,7 @@ func _cargar_catalogos_bundleados() -> void:
 	if not _personaje_social.is_empty():
 		personaje_social_cargado.emit(_personaje_social.duplicate(true))
 	if not _personaje_regalos.is_empty():
-		personaje_regalos_cargado.emit(_personaje_regalos.duplicate(true))
+		personaje_regalos_cargados.emit(_personaje_regalos.duplicate(true))
 
 	_perfiles_economicos = _copiar_catalogo_bundleado(gameplay, "perfiles_economicos")
 	_perfiles_economicos_cargados = not _perfiles_economicos.is_empty()
