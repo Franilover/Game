@@ -36,16 +36,10 @@ func _run() -> void:
 				hud._left_hand_display if tecla == "Q" else hud._right_hand_display
 			)
 			_comprobar_estilo_boton(
-				boton_mano, "normal", "button_normal.png", errors, tecla
+				boton_mano, "normal", "slot_frame.png", errors, tecla
 			)
 			_comprobar_estilo_boton(
-				boton_mano, "hover", "button_hover.png", errors, tecla
-			)
-			_comprobar_estilo_boton(
-				boton_mano, "pressed", "button_pressed.png", errors, tecla
-			)
-			_comprobar_estilo_boton(
-				boton_mano, "disabled", "button_disabled.png", errors, tecla
+				boton_mano, "hover", "slot_selected.png", errors, tecla
 			)
 		var selector_input_router := get_tree().get_first_node_in_group("gameplay_input_router") as GameplayInputRouter
 		var router_created_for_selector := false
@@ -67,11 +61,12 @@ func _run() -> void:
 		await get_tree().process_frame
 		hud._abrir_selector_mano("izquierda")
 		_comprobar_estilo_boton(
-			hud._left_hand_display, "normal", "button_pressed.png", errors, "Q activo"
+			hud._left_hand_display, "normal", "slot_selected.png", errors, "Q activo"
 		)
 		_comprobar_estilo_boton(
-			hud._right_hand_display, "normal", "button_normal.png", errors, "E inactivo"
+			hud._right_hand_display, "normal", "slot_frame.png", errors, "E inactivo"
 		)
+		_comprobar_estilos_seis_opciones(hud, inventory, "izquierda", errors)
 		if not hud.esta_selector_mano_abierto():
 			errors.append("El selector Q no abrió con un inventario válido.")
 		elif hud._hand_selector_buttons[1].text != "2":
@@ -92,8 +87,7 @@ func _run() -> void:
 			errors.append("El detalle hover de Q no apareció a la derecha del espacio.")
 		if not hud._hand_selector.get_theme_stylebox("panel") is StyleBoxEmpty:
 			errors.append("El selector Q/E conserva un fondo de panel.")
-		if not hud._hand_selector_buttons[1].get_theme_stylebox("normal") is StyleBoxEmpty:
-			errors.append("Los espacios del selector Q/E conservan un fondo.")
+		_comprobar_estilos_seis_opciones(hud, inventory, "izquierda", errors)
 		hud._ocultar_detalle_item_mano()
 		inventory.items[12] = {
 			"id": "right_hand_hover_item",
@@ -103,11 +97,12 @@ func _run() -> void:
 		}
 		hud._abrir_selector_mano("derecha")
 		_comprobar_estilo_boton(
-			hud._left_hand_display, "normal", "button_normal.png", errors, "Q inactivo"
+			hud._left_hand_display, "normal", "slot_frame.png", errors, "Q inactivo"
 		)
 		_comprobar_estilo_boton(
-			hud._right_hand_display, "normal", "button_pressed.png", errors, "E activo"
+			hud._right_hand_display, "normal", "slot_selected.png", errors, "E activo"
 		)
+		_comprobar_estilos_seis_opciones(hud, inventory, "derecha", errors)
 		hud._mostrar_detalle_item_mano(0)
 		if not hud._hand_item_hover_label.visible or hud._hand_item_hover_label.text != "Piedra pulida  ×4":
 			errors.append("El hover E no mostró el nombre y cantidad del objeto.")
@@ -274,6 +269,43 @@ func _run() -> void:
 	get_tree().quit(0)
 
 
+func _comprobar_estilos_seis_opciones(
+	hud: HUD,
+	inventario: GarliaInventory,
+	mano: String,
+	errores: Array[String]
+) -> void:
+	var indice_activo := inventario.obtener_indice_mano_activa(mano)
+	for i in range(hud._hand_selector_buttons.size()):
+		var esperado := "button_normal.png"
+		if i == indice_activo % 12:
+			esperado = "button_pressed.png"
+		_comprobar_estilo_boton(
+			hud._hand_selector_buttons[i], "normal", esperado, errores, "selector %d" % (i + 1)
+		)
+		_comprobar_estilo_boton(
+			hud._hand_selector_buttons[i],
+			"hover",
+			"button_hover.png",
+			errores,
+			"selector %d" % (i + 1)
+		)
+		_comprobar_estilo_boton(
+			hud._hand_selector_buttons[i],
+			"pressed",
+			"button_pressed.png",
+			errores,
+			"selector %d" % (i + 1)
+		)
+		_comprobar_estilo_boton(
+			hud._hand_selector_buttons[i],
+			"disabled",
+			"button_disabled.png",
+			errores,
+			"selector %d" % (i + 1)
+		)
+
+
 func _comprobar_estilo_boton(
 	boton: Button,
 	estado: String,
@@ -282,11 +314,11 @@ func _comprobar_estilo_boton(
 	tecla: String
 ) -> void:
 	if not is_instance_valid(boton):
-		errores.append("No existe el botón flotante %s." % tecla)
+		errores.append("No existe el espacio %s." % tecla)
 		return
 	var estilo := boton.get_theme_stylebox(estado)
 	if not estilo is StyleBoxTexture:
-		errores.append("El estado %s de %s no usa una textura de botón." % [estado, tecla])
+		errores.append("El estado %s de %s no conserva una textura de estilo." % [estado, tecla])
 		return
 	var textura: Texture2D = (estilo as StyleBoxTexture).texture
 	if textura == null or textura.resource_path.get_file() != textura_esperada:

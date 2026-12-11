@@ -286,22 +286,36 @@ static func _apply_control(control: Control, use_pixel_titles: bool = true, forc
 	# Los estados normal, hover y pressed ya tienen el diseño visual propio del juego.
 	if control is BaseButton:
 		control.add_theme_stylebox_override("focus", _obtener_estilo_foco())
-		var normal: StyleBox = button_surface_style()
-		var hover: StyleBox = button_hover_style()
-		var pressed: StyleBox = button_pressed_style()
-		var disabled: StyleBox = button_disabled_style()
-		if normal == null:
-			normal = button_fallback_style()
-		if hover == null:
-			hover = normal
-		if pressed == null:
-			pressed = normal
-		if disabled == null:
-			disabled = normal
-		control.add_theme_stylebox_override("normal", normal)
-		control.add_theme_stylebox_override("hover", hover)
-		control.add_theme_stylebox_override("pressed", pressed)
-		control.add_theme_stylebox_override("disabled", disabled)
+		var is_hand_slot := control is Button and control.name.ends_with("HandSlot")
+		if is_hand_slot:
+			var hand_slot: StyleBox = slot_style(false)
+			var selected_hand_slot: StyleBox = slot_style(true)
+			if hand_slot != null:
+				control.add_theme_stylebox_override("normal", hand_slot)
+				control.add_theme_stylebox_override(
+					"hover", selected_hand_slot if selected_hand_slot != null else hand_slot
+				)
+				control.add_theme_stylebox_override(
+					"pressed", selected_hand_slot if selected_hand_slot != null else hand_slot
+				)
+				control.add_theme_stylebox_override("disabled", hand_slot)
+		else:
+			var normal: StyleBox = button_surface_style()
+			var hover: StyleBox = button_hover_style()
+			var pressed: StyleBox = button_pressed_style()
+			var disabled: StyleBox = button_disabled_style()
+			if normal == null:
+				normal = button_fallback_style()
+			if hover == null:
+				hover = normal
+			if pressed == null:
+				pressed = normal
+			if disabled == null:
+				disabled = normal
+			control.add_theme_stylebox_override("normal", normal)
+			control.add_theme_stylebox_override("hover", hover)
+			control.add_theme_stylebox_override("pressed", pressed)
+			control.add_theme_stylebox_override("disabled", disabled)
 
 	if control is Button:
 		# Texto claro con contorno oscuro para mantener la legibilidad.

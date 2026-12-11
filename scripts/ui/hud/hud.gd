@@ -1392,9 +1392,11 @@ func _crear_hueco_mano(nombre: String, tecla: String) -> Button:
 	slot.offset_bottom = 0.0
 	slot.offset_left = -134.0 if tecla == "Q" else 86.0
 	slot.offset_right = -86.0 if tecla == "Q" else 134.0
-	# Q/E son botones flotantes del HUD: conservan button_normal y sus
-	# variantes de hover/pressed del tema activo.
+	# Q/E conservan el marco de ranura; el tema aplica su estado base.
 	PIXEL_UI_THEME.apply(slot)
+	var estilo_slot := PIXEL_UI_THEME.slot_style(false)
+	if estilo_slot != null:
+		slot.add_theme_stylebox_override("disabled", estilo_slot)
 	slot.tooltip_text = ""
 	var etiqueta_tecla := slot.get_node_or_null("HandKey") as Label
 	if etiqueta_tecla != null:
@@ -1417,18 +1419,10 @@ func _crear_hueco_mano(nombre: String, tecla: String) -> Button:
 
 
 func _actualizar_estilo_huecos_manos() -> void:
-	var estilo_normal := PIXEL_UI_THEME.button_surface_style()
-	var estilo_hover := PIXEL_UI_THEME.button_hover_style()
-	var estilo_activo := PIXEL_UI_THEME.button_pressed_style()
-	var estilo_deshabilitado := PIXEL_UI_THEME.button_disabled_style()
+	var estilo_normal := PIXEL_UI_THEME.slot_style(false)
+	var estilo_activo := PIXEL_UI_THEME.slot_style(true)
 	if estilo_normal == null:
 		return
-	if estilo_hover == null:
-		estilo_hover = estilo_normal
-	if estilo_activo == null:
-		estilo_activo = estilo_normal
-	if estilo_deshabilitado == null:
-		estilo_deshabilitado = estilo_normal
 	for par in [
 		{"slot": _left_hand_display, "mano": "izquierda"},
 		{"slot": _right_hand_display, "mano": "derecha"}
@@ -1437,10 +1431,12 @@ func _actualizar_estilo_huecos_manos() -> void:
 		if not is_instance_valid(slot):
 			continue
 		var activo := _hand_selector_activo == str(par["mano"])
-		slot.add_theme_stylebox_override("normal", estilo_activo if activo else estilo_normal)
+		var estilo_actual := estilo_activo if activo and estilo_activo != null else estilo_normal
+		var estilo_hover := estilo_activo if estilo_activo != null else estilo_normal
+		slot.add_theme_stylebox_override("normal", estilo_actual)
 		slot.add_theme_stylebox_override("hover", estilo_hover)
-		slot.add_theme_stylebox_override("pressed", estilo_activo)
-		slot.add_theme_stylebox_override("disabled", estilo_deshabilitado)
+		slot.add_theme_stylebox_override("pressed", estilo_hover)
+		slot.add_theme_stylebox_override("disabled", estilo_normal)
 
 func _al_cambiar_inventario_manos() -> void:
 	_actualizar_huecos_manos("", 0, {})
@@ -1466,11 +1462,24 @@ func _actualizar_opciones_selector_mano() -> void:
 		button.icon = ItemIconResolver.obtener_icono(datos) if not datos.is_empty() else null
 		button.tooltip_text = ""
 		var indice_activo := _inventory_ref.obtener_indice_mano_activa(mano)
-		# Mantener los espacios flotantes sin fondos al refrescar objetos.
-		# La selección activa se representa en el contenido, no con un marco.
-		var estilo_vacio := StyleBoxEmpty.new()
-		for estado in ["normal", "hover", "pressed", "disabled"]:
-			button.add_theme_stylebox_override(estado, estilo_vacio)
+		var estilo_normal := PIXEL_UI_THEME.button_surface_style()
+		var estilo_hover := PIXEL_UI_THEME.button_hover_style()
+		var estilo_presionado := PIXEL_UI_THEME.button_pressed_style()
+		var estilo_deshabilitado := PIXEL_UI_THEME.button_disabled_style()
+		if estilo_normal == null:
+			continue
+		if estilo_hover == null:
+			estilo_hover = estilo_normal
+		if estilo_presionado == null:
+			estilo_presionado = estilo_normal
+		if estilo_deshabilitado == null:
+			estilo_deshabilitado = estilo_normal
+		button.add_theme_stylebox_override(
+			"normal", estilo_presionado if indice == indice_activo else estilo_normal
+		)
+		button.add_theme_stylebox_override("hover", estilo_hover)
+		button.add_theme_stylebox_override("pressed", estilo_presionado)
+		button.add_theme_stylebox_override("disabled", estilo_deshabilitado)
 	if _hand_item_hover_index >= 0:
 		_mostrar_detalle_item_mano(_hand_item_hover_index)
 
@@ -1526,7 +1535,8 @@ func _crear_selector_manos() -> void:
 		push_error("HUD: no se pudo instanciar hud_hand_item_selector.tscn.")
 		return
 	PIXEL_UI_THEME.apply(_hand_selector)
-	# El selector es una columna flotante de números e iconos, sin panel ni fondos.
+	# La columna no tiene panel propio; cada uno de sus seis botones
+	# conserva las texturas button del tema activo.
 	_hand_selector.add_theme_stylebox_override("panel", StyleBoxEmpty.new())
 	_hand_selector_grid = _hand_selector.get_node_or_null("Buttons") as VBoxContainer
 	if _hand_selector_grid == null:
@@ -1545,13 +1555,6 @@ func _crear_selector_manos() -> void:
 		button.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 		button.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		button.expand_icon = true
-		# El selector es flotante: conserva los números, sin dibujar fondos
-		# que compitan con los sprites de los objetos.
-		var estilo_vacio := StyleBoxEmpty.new()
-		button.add_theme_stylebox_override("normal", estilo_vacio)
-		button.add_theme_stylebox_override("hover", estilo_vacio)
-		button.add_theme_stylebox_override("pressed", estilo_vacio)
-		button.add_theme_stylebox_override("disabled", estilo_vacio)
 		button.text = str(i + 1)
 		button.pressed.connect(_al_pulsar_selector_mano.bind(i))
 		button.mouse_entered.connect(_mostrar_detalle_item_mano.bind(i))
