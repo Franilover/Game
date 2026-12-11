@@ -2757,8 +2757,26 @@ func _construir_pasillo_posada(cuarto: Node2D) -> void:
 		_agregar_muro_pasillo_posada(cuarto, "HabitacionMuroFondo_%d" % int(centro_x), Vector2(centro_x, -405.0), Vector2(250.0, 20.0))
 		_agregar_muro_pasillo_posada(cuarto, "HabitacionMuroLateralO_%d" % int(centro_x), Vector2(centro_x - 125.0, -235.0), Vector2(20.0, 340.0))
 		_agregar_muro_pasillo_posada(cuarto, "HabitacionMuroLateralE_%d" % int(centro_x), Vector2(centro_x + 125.0, -235.0), Vector2(20.0, 340.0))
-		_agregar_muro_pasillo_posada(cuarto, "HabitacionMuroInferiorO_%d" % int(centro_x), Vector2(centro_x - 90.0, -65.0), Vector2(70.0, 20.0))
-		_agregar_muro_pasillo_posada(cuarto, "HabitacionMuroInferiorE_%d" % int(centro_x), Vector2(centro_x + 90.0, -65.0), Vector2(70.0, 20.0))
+		# El vano central es más ancho para dejar pasar al personaje incluso
+		# con su cápsula de colisión; las habitaciones de huéspedes conservan
+		# una abertura más estrecha.
+		var ancho_muro_inferior := 70.0
+		var desplazamiento_muro_inferior := 90.0
+		if centro_x == 380.0:
+			ancho_muro_inferior = 45.0
+			desplazamiento_muro_inferior = 102.5
+		_agregar_muro_pasillo_posada(
+			cuarto,
+			"HabitacionMuroInferiorO_%d" % int(centro_x),
+			Vector2(centro_x - desplazamiento_muro_inferior, -65.0),
+			Vector2(ancho_muro_inferior, 20.0)
+		)
+		_agregar_muro_pasillo_posada(
+			cuarto,
+			"HabitacionMuroInferiorE_%d" % int(centro_x),
+			Vector2(centro_x + desplazamiento_muro_inferior, -65.0),
+			Vector2(ancho_muro_inferior, 20.0)
+		)
 		var puerta := StaticBody2D.new()
 		puerta.name = "PuertaHabitacion_%d" % int(centro_x)
 		puerta.position = Vector2(centro_x, -65.0)
