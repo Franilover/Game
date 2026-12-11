@@ -3625,11 +3625,20 @@ func _agregar_interaccion_mueble_posada(
 
 
 func _abrir_puerta_habitacion_jugador(cuarto: Node, guardar_estado: bool = true) -> void:
-	if not is_instance_valid(cuarto):
+	if not aplicar_apertura_puerta_habitacion(cuarto):
 		return
+	if guardar_estado:
+		var estado := _obtener_estado_posada()
+		estado["puerta_habitacion_abierta"] = true
+		_guardar_estado_posada(estado)
+
+
+static func aplicar_apertura_puerta_habitacion(cuarto: Node) -> bool:
+	if not is_instance_valid(cuarto):
+		return false
 	var puerta := cuarto.get_node_or_null("PuertaHabitacionPropia") as StaticBody2D
 	if not is_instance_valid(puerta):
-		return
+		return false
 	# Sólo se retira la colisión de la hoja; los dos tramos laterales del muro
 	# permanecen sólidos y evitan que se atraviese toda la pared.
 	puerta.collision_layer = 0
@@ -3645,11 +3654,7 @@ func _abrir_puerta_habitacion_jugador(cuarto: Node, guardar_estado: bool = true)
 	var objetivo := cuarto.get_node_or_null("ObjetivoAbrirPuertaHabitacion")
 	if is_instance_valid(objetivo):
 		objetivo.queue_free()
-	if guardar_estado:
-		var estado := _obtener_estado_posada()
-		estado["puerta_habitacion_abierta"] = true
-		_guardar_estado_posada(estado)
-
+	return true
 
 func _puede_salir_habitacion_posada(_jugador_objetivo: Node) -> bool:
 	return _interior_activo and _entrada_interior_id == "posada"
