@@ -412,6 +412,58 @@
       "prudencia": 50,
       "agresividad": 0,
       "activo": true
+    },
+    {
+      "personaje_game_id": "8e1cb48c-71c6-4c2e-a5cf-e8dbe575de04",
+      "amistad_inicial": 0,
+      "confianza_inicial": 0,
+      "respeto_inicial": 0,
+      "afecto_inicial": 0,
+      "sociabilidad": 50,
+      "curiosidad": 50,
+      "generosidad": 50,
+      "prudencia": 50,
+      "agresividad": 0,
+      "activo": true
+    },
+    {
+      "personaje_game_id": "0f16ca7a-ba54-41a8-bc00-008a3a5e32f8",
+      "amistad_inicial": 0,
+      "confianza_inicial": 0,
+      "respeto_inicial": 0,
+      "afecto_inicial": 0,
+      "sociabilidad": 50,
+      "curiosidad": 50,
+      "generosidad": 50,
+      "prudencia": 50,
+      "agresividad": 0,
+      "activo": true
+    },
+    {
+      "personaje_game_id": "27762456-68cd-4be2-a26d-564395b9598a",
+      "amistad_inicial": 0,
+      "confianza_inicial": 0,
+      "respeto_inicial": 0,
+      "afecto_inicial": 0,
+      "sociabilidad": 50,
+      "curiosidad": 50,
+      "generosidad": 50,
+      "prudencia": 50,
+      "agresividad": 0,
+      "activo": true
+    },
+    {
+      "personaje_game_id": "11c762a6-f09c-4970-a1b2-1a2d796707e2",
+      "amistad_inicial": 0,
+      "confianza_inicial": 0,
+      "respeto_inicial": 0,
+      "afecto_inicial": 0,
+      "sociabilidad": 50,
+      "curiosidad": 50,
+      "generosidad": 50,
+      "prudencia": 50,
+      "agresividad": 0,
+      "activo": true
     }
   ],
   "regalos": [
