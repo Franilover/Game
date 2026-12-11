@@ -98,7 +98,6 @@ var _posada_editor_boton: Button = null
 var _posada_editor_activo := false
 var _posada_editor_mueble: Sprite2D = null
 var _posada_editor_posicion_original := Vector2.ZERO
-var _posada_editor_posicion_jugador := Vector2.ZERO
 var _posada_editor_camera: Camera2D = null
 var _posada_editor_camera_pos_original := Vector2.ZERO
 var _posada_editor_zoom_original := Vector2.ONE
@@ -2430,7 +2429,7 @@ func reaparecer_jugador_en_habitacion(jugador: Node = null) -> bool:
 	var cuarto := _capa_interior.get_node_or_null("Habitacion_posada") as Node2D
 	if not is_instance_valid(cuarto):
 		return false
-	var punto_cama := cuarto.to_global(Vector2(232.0, -293.0))
+	var punto_cama := cuarto.to_global(Vector2(215.0, -190.0))
 	if _jugador.has_method("reaparecer_en_red"):
 		_jugador.call("reaparecer_en_red", punto_cama)
 	else:
@@ -2885,7 +2884,6 @@ func _entrar_modo_edicion_posada() -> void:
 	if not is_instance_valid(cuarto) or not is_instance_valid(_jugador):
 		return
 	_posada_editor_activo = true
-	_posada_editor_posicion_jugador = _jugador.global_position
 	_posada_editor_fisica_original = _jugador.is_physics_processing()
 	_posada_editor_input_original = _jugador.is_processing_input()
 	_posada_editor_unhandled_original = _jugador.is_processing_unhandled_input()
@@ -3140,7 +3138,7 @@ func _abrir_puerta_habitacion_jugador(cuarto: Node) -> void:
 	var colision := puerta.get_node_or_null("CollisionShape2D") as CollisionShape2D
 	if is_instance_valid(colision):
 		colision.set_deferred("disabled", true)
-	for nombre_muro: String in ["HabitacionMuroInferiorO_260", "HabitacionMuroInferiorE_260"]:
+	for nombre_muro: String in ["HabitacionMuroInferiorO_240", "HabitacionMuroInferiorE_240"]:
 		var muro := cuarto.get_node_or_null(nombre_muro) as StaticBody2D
 		if not is_instance_valid(muro):
 			continue
