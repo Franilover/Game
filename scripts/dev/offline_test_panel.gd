@@ -1,7 +1,7 @@
 extends CanvasLayer
 class_name GarliaOfflineTestPanel
 
-const PANEL_TITULO := "GARLIA · PRUEBA DE CONEXIÓN"
+const PANEL_TITULO := "GARLIA · PRUEBA OFFLINE DE SUPABASE"
 
 var _panel: PanelContainer
 var _estado: Label
@@ -60,7 +60,7 @@ func _crear_interfaz() -> void:
 	_estado.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	columna.add_child(_estado)
 	_toggle = CheckButton.new()
-	_toggle.text = "Simular pérdida de conexión"
+	_toggle.text = "Simular desconexión de Supabase"
 	_toggle.toggled.connect(_al_cambiar_offline)
 	columna.add_child(_toggle)
 	var acciones := HBoxContainer.new()
@@ -77,7 +77,7 @@ func _crear_interfaz() -> void:
 	)
 	acciones.add_child(cerrar)
 	var ayuda := Label.new()
-	ayuda.text = "F9 abre/cierra este panel. Solo funciona al ejecutar desde Godot Editor."
+	ayuda.text = "F9 abre/cierra este panel. Solo afecta solicitudes a Supabase; no desactiva tu Wi-Fi ni el servidor multijugador."
 	ayuda.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	columna.add_child(ayuda)
 
