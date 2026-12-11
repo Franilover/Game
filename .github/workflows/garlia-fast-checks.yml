@@ -158,13 +158,14 @@ jobs:
             run_scene "res://tests/world/test_npc_building_entry_collision.tscn"
             run_scene "res://tests/persistence/test_npc_mind_core.tscn" 60
           fi
-          if $run_all || grep -qE '^(scenes/world/(kingdoms|expeditions)/|scripts/world/(kingdoms|expeditions)/|scripts/world/zone_manager.gd|tests/world/(test_expedition_travel_contract|test_zone_manager_torres_fallback|test_zone_spawn_resume_contract|test_posada_layout_contract)\.(gd|tscn))' <<<"$changed_files"; then
+          if $run_all || grep -qE '^(scenes/world/(kingdoms|expeditions)/|scripts/world/(kingdoms|expeditions)/|scripts/gameplay/interaction/world_interactable\.gd$|scripts/ui/cooking/|scripts/world/zone_manager.gd|tests/world/(test_expedition_travel_contract|test_zone_manager_torres_fallback|test_zone_spawn_resume_contract|test_posada_layout_contract|test_posada_kitchen_contract)\.(gd|tscn))' <<<"$changed_files"; then
             run_scene "res://tests/world/test_expedition_travel_contract.tscn" 60
             run_scene "res://tests/world/test_expedition_route_contract.tscn"
             run_scene "res://tests/world/test_zone_manager_torres_fallback.tscn" 60
             run_scene "res://tests/world/test_zone_spawn_resume_contract.tscn"
             run_scene "res://tests/world/test_omnisia_story_base_contract.tscn"
             run_scene "res://tests/world/test_posada_layout_contract.tscn"
+            run_scene "res://tests/world/test_posada_kitchen_contract.tscn"
           fi
           if $run_all || grep -qE '^(scripts/gameplay/combat/|scripts/characters/player.gd|scripts/gameplay/player/|tests/combat/|tests/player/)' <<<"$changed_files"; then
             run_scene "res://tests/combat/test_combat_temporal_contract.tscn"
