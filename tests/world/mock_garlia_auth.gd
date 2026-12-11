@@ -1,6 +1,7 @@
 extends "res://scripts/infrastructure/garlia_auth.gd"
 
-var simular_offline: bool = true
+func _init() -> void:
+	simular_offline = true
 var llamadas_refresh: int = 0
 var llamadas_perfil: int = 0
 
