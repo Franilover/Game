@@ -116,10 +116,17 @@ func _cargar_catalogos_locales() -> bool:
 	var incluido := _leer_snapshot_catalogo(BUNDLED_SNAPSHOT_PATH)
 	if cache.is_empty() and incluido.is_empty():
 		return false
-	var instituciones_variant: Variant = cache.get("instituciones", incluido.get("instituciones", null))
+	var instituciones_variant: Variant = cache.get(
+		"instituciones",
+		incluido.get("instituciones", null)
+	)
 	var cargos_variant: Variant = cache.get("cargos", incluido.get("cargos", null))
 	var rangos_variant: Variant = cache.get("rangos", incluido.get("rangos", null))
-	if not instituciones_variant is Array or not cargos_variant is Array or not rangos_variant is Array:
+	if (
+		not instituciones_variant is Array
+		or not cargos_variant is Array
+		or not rangos_variant is Array
+	):
 		return false
 	_instituciones = _copiar_registros(instituciones_variant as Array)
 	_cargos = _copiar_registros(cargos_variant as Array)
@@ -217,13 +224,19 @@ func _al_respuesta_catalogo(
 		return
 	if resultado != HTTPRequest.RESULT_SUCCESS or codigo_http < 200 or codigo_http >= 300:
 		_marcar_catalogo_remoto_cargado(tipo)
-		push_warning("ProfessionPanel: no se pudo actualizar %s (HTTP %d); se conserva el catálogo local." % [tipo, codigo_http])
+		push_warning(
+			"ProfessionPanel: no se pudo actualizar %s (HTTP %d); se conserva el catálogo local."
+			% [tipo, codigo_http]
+		)
 		actualizar()
 		return
 	var datos: Variant = JSON.parse_string(cuerpo.get_string_from_utf8())
 	if not datos is Array:
 		_marcar_catalogo_remoto_cargado(tipo)
-		push_warning("ProfessionPanel: respuesta inválida al actualizar %s; se conserva el catálogo local." % tipo)
+		push_warning(
+			"ProfessionPanel: respuesta inválida al actualizar %s; se conserva el catálogo local."
+			% tipo
+		)
 		actualizar()
 		return
 	var registros: Array[Dictionary] = []

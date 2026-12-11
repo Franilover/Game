@@ -698,7 +698,10 @@ func _seleccionar(personaje_id: String, nombre: String) -> void:
 			and not bool(sistema.call("esta_cargado"))
 		)
 		var estado_relacion := Label.new()
-		estado_relacion.text = "Relaciones sociales cargando..." if pendiente else "Sin datos sociales disponibles en esta copia local."
+		if pendiente:
+			estado_relacion.text = "Relaciones sociales cargando..."
+		else:
+			estado_relacion.text = "Sin datos sociales disponibles en esta copia local."
 		estado_relacion.add_theme_font_size_override("font_size", 9)
 		detalle.add_child(estado_relacion)
 		return
