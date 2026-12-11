@@ -231,6 +231,7 @@ const ENTRADAS: Array[Dictionary] = [
 
 
 func _exit_tree() -> void:
+	_salir_modo_edicion_posada()
 	# La interfaz de la posada vive en SceneTree.root, fuera de esta escena.
 	# Ocultarla y liberarla evita conservar botones con Callables a este nodo.
 	_cerrar_menu_posada()
