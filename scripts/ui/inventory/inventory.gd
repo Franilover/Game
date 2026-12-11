@@ -6,6 +6,7 @@ const MENU_LAYOUT = preload("res://scripts/ui/menu_layout.gd")
 const MENU_MOTION = preload("res://scripts/ui/menu_motion.gd")
 const CRAFTING_SCENE: PackedScene = preload("res://scenes/ui/crafting/crafting_panel.tscn")
 const CRAFTING_BUTTON_IMAGE_PATH := "res://assets/art/UI/Menus/Default/Craft Button.png"
+const PROFESSION_BUTTON_IMAGE_PATH := "res://assets/art/UI/Menus/Default/Boton de profesiones.png"
 
 const SLOT_SCENE: PackedScene = preload(
 	"res://scenes/ui/inventory/inventory_slot.tscn"
@@ -80,6 +81,7 @@ var _siguiente_popup_don_id: int = 1
 var _crafting_overlay: Control
 var _crafting_panel: Control
 var _crafting_button: Button
+var _profession_button: Button
 var _crafting_close_button: Button
 
 
@@ -304,7 +306,7 @@ func _crear_acceso_crafteo() -> void:
 	icono_crafteo.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	icono_crafteo.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	icono_crafteo.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	var textura_boton := _cargar_textura_boton_crafteo()
+	var textura_boton := _cargar_textura_boton(CRAFTING_BUTTON_IMAGE_PATH)
 	if textura_boton != null:
 		icono_crafteo.texture = textura_boton
 	else:
@@ -312,6 +314,9 @@ func _crear_acceso_crafteo() -> void:
 	_crafting_button.add_child(icono_crafteo)
 	_crafting_button.pressed.connect(abrir_crafteo)
 	add_child(_crafting_button)
+
+	_profession_button = _crear_boton_acceso_flotante("ProfessionFloatingButton", PROFESSION_BUTTON_IMAGE_PATH, _abrir_profesiones)
+	add_child(_profession_button)
 
 	_crafting_overlay = Control.new()
 	_crafting_overlay.name = "CraftingOverlay"
@@ -348,36 +353,73 @@ func _crear_acceso_crafteo() -> void:
 	_crafting_overlay.add_child(_crafting_close_button)
 
 
+func _crear_boton_acceso_flotante(nombre: String, ruta_imagen: String, accion: Callable) -> Button:
+	var boton := Button.new()
+	boton.name = nombre
+	boton.text = ""
+	boton.flat = true
+	boton.focus_mode = Control.FOCUS_NONE
+	boton.custom_minimum_size = Vector2(48, 48)
+	boton.size = Vector2(48, 48)
+	boton.z_index = 10
+	boton.tooltip_text = ""
+	var icono := TextureRect.new()
+	icono.name = "Icon"
+	icono.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	icono.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	icono.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	icono.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	icono.texture = _cargar_textura_boton(ruta_imagen)
+	if icono.texture == null:
+		push_error("Inventario: no se pudo cargar el icono del acceso flotante: " + ruta_imagen)
+	boton.add_child(icono)
+	boton.pressed.connect(accion)
+	return boton
+
+
 func _actualizar_posicion_boton_crafteo() -> void:
-	if not is_instance_valid(_crafting_button):
-		return
 	var ventana := get_node_or_null("Window") as Control
 	if not is_instance_valid(ventana):
 		return
-	# El botón sigue siendo hermano de Window para evitar el layout forzado
-	# por PanelContainer, pero su posición se calcula dentro de sus límites
-	# visuales transformados (incluida la escala de escritorio/móvil).
+	# Ambos botones son hermanos de Window para evitar el layout forzado por
+	# PanelContainer, pero se posicionan dentro de sus límites visuales.
 	var transformacion_raiz := get_global_transform_with_canvas()
 	var transformacion_ventana := ventana.get_global_transform_with_canvas()
 	var esquina_canvas := transformacion_ventana * ventana.size
 	var esquina_local := transformacion_raiz.affine_inverse() * esquina_canvas
-	_crafting_button.set_anchors_and_offsets_preset(Control.PRESET_TOP_LEFT)
-	_crafting_button.position = esquina_local - Vector2(56.0, 56.0)
-	_crafting_button.size = Vector2(48.0, 48.0)
+	if is_instance_valid(_crafting_button):
+		_crafting_button.set_anchors_and_offsets_preset(Control.PRESET_TOP_LEFT)
+		_crafting_button.position = esquina_local - Vector2(56.0, 56.0)
+		_crafting_button.size = Vector2(48.0, 48.0)
+	if is_instance_valid(_profession_button):
+		_profession_button.set_anchors_and_offsets_preset(Control.PRESET_TOP_LEFT)
+		_profession_button.position = esquina_local - Vector2(108.0, 56.0)
+		_profession_button.size = Vector2(48.0, 48.0)
 
 
-func _cargar_textura_boton_crafteo() -> Texture2D:
-	# Leer el PNG como bytes evita que el parser dependa de un loader de
-	# recursos para un archivo de arte añadido recientemente.
-	if not FileAccess.file_exists(CRAFTING_BUTTON_IMAGE_PATH):
+func _cargar_textura_boton(ruta_imagen: String) -> Texture2D:
+	if not FileAccess.file_exists(ruta_imagen):
 		return null
-	var bytes := FileAccess.get_file_as_bytes(CRAFTING_BUTTON_IMAGE_PATH)
+	var bytes := FileAccess.get_file_as_bytes(ruta_imagen)
 	if bytes.is_empty():
 		return null
 	var imagen := Image.new()
 	if imagen.load_png_from_buffer(bytes) != OK:
 		return null
 	return ImageTexture.create_from_image(imagen)
+
+
+func _abrir_profesiones() -> void:
+	var tabs := get_node_or_null("Window/Margin/Column/Tabs") as TabContainer
+	var panel := get_node_or_null("Window/Margin/Column/Tabs/Profesiones")
+	if not is_instance_valid(tabs) or not is_instance_valid(panel):
+		push_warning("Inventario: no se encontró la pestaña Profesiones.")
+		return
+	cerrar_crafteo()
+	tabs.current_tab = tabs.get_tab_idx_from_control(panel)
+	if panel.has_method("actualizar"):
+		panel.call("actualizar")
+
 
 func abrir_crafteo() -> void:
 	if not is_instance_valid(_crafting_overlay):
