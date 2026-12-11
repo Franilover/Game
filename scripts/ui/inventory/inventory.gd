@@ -179,7 +179,6 @@ func _inicializar_navegacion_tabs() -> void:
 	var boton_mapa: Button = $Window/Margin/Column/TabButtons/Mapa
 	var boton_relaciones: Button = $Window/Margin/Column/TabButtons/Relaciones
 	var boton_admin: Button = $Window/Margin/Column/TabButtons/Admin
-	var boton_profesiones: Button = $Window/Margin/Column/TabButtons/Profesiones
 	var boton_cerrar: Button = $Window/Margin/Column/TabButtons/CloseButton
 	var boton_notas: Button = $Window/Margin/Column/TabButtons/Notas
 
@@ -201,15 +200,12 @@ func _inicializar_navegacion_tabs() -> void:
 	boton_notas.pressed.connect(func() -> void:
 		tabs.current_tab = tabs.get_tab_idx_from_control($Window/Margin/Column/Tabs/Notas)
 	)
-	boton_profesiones.pressed.connect(func() -> void:
-		tabs.current_tab = tabs.get_tab_idx_from_control($Window/Margin/Column/Tabs/Profesiones)
-		var panel := get_node_or_null("Window/Margin/Column/Tabs/Profesiones")
-		if is_instance_valid(panel) and panel.has_method("actualizar"):
-			panel.call("actualizar")
-	)
 	boton_cerrar.pressed.connect(cerrar)
 
 	boton_inventario.button_pressed = true
+	if not tabs.tab_changed.is_connected(_al_cambiar_tab_inventario):
+		tabs.tab_changed.connect(_al_cambiar_tab_inventario)
+	_actualizar_visibilidad_accesos_flotantes()
 	_actualizar_admin_tab()
 
 
@@ -419,6 +415,24 @@ func _abrir_profesiones() -> void:
 	tabs.current_tab = tabs.get_tab_idx_from_control(panel)
 	if panel.has_method("actualizar"):
 		panel.call("actualizar")
+	_actualizar_visibilidad_accesos_flotantes()
+
+
+func _al_cambiar_tab_inventario(_indice: int) -> void:
+	_actualizar_visibilidad_accesos_flotantes()
+
+
+func _actualizar_visibilidad_accesos_flotantes() -> void:
+	var tabs := get_node_or_null("Window/Margin/Column/Tabs") as TabContainer
+	if not is_instance_valid(tabs):
+		return
+	var tab_inventario := get_node_or_null("Window/Margin/Column/Tabs/Inventario")
+	var mostrar := is_instance_valid(tab_inventario) and tabs.current_tab == tabs.get_tab_idx_from_control(tab_inventario)
+	mostrar = mostrar and (not is_instance_valid(_crafting_overlay) or not _crafting_overlay.visible)
+	if is_instance_valid(_crafting_button):
+		_crafting_button.visible = mostrar
+	if is_instance_valid(_profession_button):
+		_profession_button.visible = mostrar
 
 
 func abrir_crafteo() -> void:
@@ -427,7 +441,7 @@ func abrir_crafteo() -> void:
 	if not is_instance_valid(_crafting_overlay):
 		return
 	_crafting_overlay.visible = true
-	_crafting_button.visible = false
+	_actualizar_visibilidad_accesos_flotantes()
 	if is_instance_valid(_crafting_panel) and _crafting_panel.has_method("actualizar"):
 		_crafting_panel.call("actualizar")
 
@@ -435,8 +449,7 @@ func abrir_crafteo() -> void:
 func cerrar_crafteo() -> void:
 	if is_instance_valid(_crafting_overlay):
 		_crafting_overlay.visible = false
-	if is_instance_valid(_crafting_button):
-		_crafting_button.visible = true
+	_actualizar_visibilidad_accesos_flotantes()
 	get_viewport().gui_release_focus()
 
 
@@ -2216,7 +2229,6 @@ func _configurar_layout_inventario() -> void:
 	var barra := $Window/Margin/Column/TabButtons as HBoxContainer
 	var botones := [
 		$Window/Margin/Column/TabButtons/Inventario,
-		$Window/Margin/Column/TabButtons/Profesiones,
 		$Window/Margin/Column/TabButtons/Mapa,
 		$Window/Margin/Column/TabButtons/Relaciones,
 		$Window/Margin/Column/TabButtons/Admin,
