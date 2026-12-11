@@ -111,6 +111,9 @@ var _posada_editor_input_original := true
 var _posada_editor_unhandled_original := true
 var _atmosfera_posada: WorldAtmosphere = null
 const POSADA_COSTE_HABITACION := 100
+const POSADA_MAX_NIVEL_AMPLIACION := 2
+const POSADA_COSTES_AMPLIACION: Array[int] = [250, 500]
+const POSADA_ALTO_EXTRA_POR_NIVEL := 80.0
 const POSADA_FLAG := "posada_estado"
 # Precios iniciales de la tienda; se mantienen centralizados para poder ajustar la economía.
 const POSADA_CATALOGO_MUEBLES: Array[Dictionary] = [
@@ -342,7 +345,7 @@ func _process(_delta: float) -> void:
 		var cuarto_posada := _capa_interior.get_node_or_null("Habitacion_posada") as Node2D
 		if is_instance_valid(cuarto_posada):
 			var jugador_en_cuarto := cuarto_posada.to_local(_jugador.global_position)
-			_posada_editor_boton.visible = Rect2(Vector2(75.0, -245.0), Vector2(260.0, 200.0)).has_point(jugador_en_cuarto)
+			_posada_editor_boton.visible = _obtener_limites_habitacion_posada().has_point(jugador_en_cuarto)
 	var mitad_ancho := _interior_ancho_actual / 2.0
 	var mitad_alto := _interior_alto_actual / 2.0
 	posicion_local.x = clampf(posicion_local.x, -mitad_ancho + 30.0, mitad_ancho - 30.0)
@@ -2374,6 +2377,54 @@ func _obtener_estado_posada() -> Dictionary:
 	return {}
 
 
+func _obtener_nivel_ampliacion_posada() -> int:
+	var estado := _obtener_estado_posada()
+	return clampi(int(estado.get("nivel_ampliacion", 0)), 0, POSADA_MAX_NIVEL_AMPLIACION)
+
+
+func _obtener_limites_habitacion_posada() -> Rect2:
+	var nivel := _obtener_nivel_ampliacion_posada()
+	var extra := float(nivel) * POSADA_ALTO_EXTRA_POR_NIVEL
+	return Rect2(Vector2(75.0, -245.0 - extra), Vector2(260.0, 200.0 + extra))
+
+
+func _comprar_ampliacion_posada() -> void:
+	var nivel := _obtener_nivel_ampliacion_posada()
+	if nivel >= POSADA_MAX_NIVEL_AMPLIACION:
+		return
+	var coste := POSADA_COSTES_AMPLIACION[nivel]
+	if not GameState.modificar_dinero(-coste):
+		Events.notification_pushed.emit("No tienes suficientes monedas para ampliar la habitación.")
+		return
+	var estado := _obtener_estado_posada()
+	estado["nivel_ampliacion"] = nivel + 1
+	_guardar_estado_posada(estado)
+	var cuarto := _capa_interior.get_node_or_null("Habitacion_posada") as Node2D
+	if is_instance_valid(cuarto):
+		_reconstruir_muros_habitacion_posada(cuarto)
+	Events.notification_pushed.emit("Tu habitación ahora tiene más espacio.")
+	_mostrar_menu_posada("ampliar")
+
+
+func _reconstruir_muros_habitacion_posada(cuarto: Node2D) -> void:
+	for nombre in [
+		"HabitacionMuroFondo_205", "HabitacionMuroFondo_205Visual",
+		"HabitacionMuroLateralO_205", "HabitacionMuroLateralO_205Visual",
+		"HabitacionMuroLateralE_205", "HabitacionMuroLateralE_205Visual"
+	]:
+		var muro := cuarto.get_node_or_null(NodePath(nombre))
+		if is_instance_valid(muro):
+			cuarto.remove_child(muro)
+			muro.queue_free()
+	var limites := _obtener_limites_habitacion_posada()
+	var puerta_y := -45.0
+	var fondo_y := limites.position.y
+	var alto := limites.size.y
+	_agregar_muro_pasillo_posada(cuarto, "HabitacionMuroFondo_205", Vector2(205.0, fondo_y), Vector2(260.0, 20.0))
+	_agregar_muro_pasillo_posada(cuarto, "HabitacionMuroLateralO_205", Vector2(75.0, (fondo_y + puerta_y) * 0.5), Vector2(20.0, alto))
+	_agregar_muro_pasillo_posada(cuarto, "HabitacionMuroLateralE_205", Vector2(335.0, (fondo_y + puerta_y) * 0.5), Vector2(20.0, alto))
+
+
 func _posada_habitacion_comprada() -> bool:
 	var estado := _obtener_estado_posada()
 	# La habitación del jugador forma parte de su inicio de partida.
@@ -2618,6 +2669,7 @@ func _mostrar_menu_posada(vista: String = "principal") -> void:
 			if es_propietario_permanente:
 				_menu_posada_estado.text = "Tu habitación es propia y permanente. Está al final del pasillo, a la derecha."
 				_crear_boton_posada("Tienda de muebles", Callable(self, "_mostrar_menu_posada").bind("muebles"))
+				_crear_boton_posada("Ampliar habitación", Callable(self, "_mostrar_menu_posada").bind("ampliar"))
 			elif tiene_habitacion:
 				var dia_actual := _obtener_dia_mundo_absoluto()
 				var dias_restantes := maxi(0, int(estado.get("proximo_cobro_dia", dia_actual + 30)) - dia_actual) if dia_actual >= 0 else 30
@@ -2626,6 +2678,7 @@ func _mostrar_menu_posada(vista: String = "principal") -> void:
 				if deuda > 0:
 					_menu_posada_estado.text += "\nAlquiler pendiente: %d monedas." % deuda
 				_crear_boton_posada("Tienda de muebles", Callable(self, "_mostrar_menu_posada").bind("muebles"))
+				_crear_boton_posada("Ampliar habitación", Callable(self, "_mostrar_menu_posada").bind("ampliar"))
 			else:
 				_menu_posada_estado.text = "La habitación central está disponible. El primer mes es gratis; después el alquiler cuesta 100 monedas cada 30 días."
 		"comprar":
@@ -2637,6 +2690,14 @@ func _mostrar_menu_posada(vista: String = "principal") -> void:
 				_menu_posada_estado.text = "Muebles para tu habitación."
 				_menu_posada_panel.custom_minimum_size = Vector2(660, 0)
 				_construir_tienda_muebles_posada()
+		"ampliar":
+			var nivel_ampliacion := _obtener_nivel_ampliacion_posada()
+			if nivel_ampliacion >= POSADA_MAX_NIVEL_AMPLIACION:
+				_menu_posada_estado.text = "Tu habitación ya alcanzó su tamaño máximo."
+			else:
+				var coste := POSADA_COSTES_AMPLIACION[nivel_ampliacion]
+				_menu_posada_estado.text = "Nivel actual: %d/%d. La ampliación añade 80 píxeles de profundidad y conserva tus muebles. Coste: %d monedas." % [nivel_ampliacion, POSADA_MAX_NIVEL_AMPLIACION, coste]
+				_crear_boton_posada("Ampliar por %d monedas" % coste, Callable(self, "_comprar_ampliacion_posada"), GameState.obtener_dinero() < coste)
 
 	if vista != "muebles":
 		_menu_posada_panel.custom_minimum_size = Vector2(310, 0)
@@ -2795,15 +2856,17 @@ func _construir_pasillo_posada(cuarto: Node2D) -> void:
 	# Se conserva libre el tramo x=-12..132 para llegar a la salida del vestíbulo.
 	_agregar_muro_pasillo_posada(cuarto, "PasilloMuroSur", Vector2(322.0, 55.0), Vector2(380.0, 20.0))
 	_agregar_muro_pasillo_posada(cuarto, "PasilloMuroEste", Vector2(502.0, 5.0), Vector2(20.0, 110.0))
+	var nivel_ampliacion := _obtener_nivel_ampliacion_posada()
 	for centro_x: float in [0.0, 205.0, 410.0]:
 		var es_habitacion_propia := centro_x == 205.0
 		var ancho_habitacion := 190.0
 		var alto_habitacion := 200.0
-		var y_fondo := -245.0
-		var y_centro := -145.0
 		var y_puerta := -45.0
 		if es_habitacion_propia:
 			ancho_habitacion = 260.0
+			alto_habitacion += float(nivel_ampliacion) * POSADA_ALTO_EXTRA_POR_NIVEL
+		var y_fondo := y_puerta - alto_habitacion
+		var y_centro := (y_fondo + y_puerta) * 0.5
 		var mitad_ancho := ancho_habitacion / 2.0
 		_agregar_muro_pasillo_posada(cuarto, "HabitacionMuroFondo_%d" % int(centro_x), Vector2(centro_x, y_fondo), Vector2(ancho_habitacion, 20.0))
 		_agregar_muro_pasillo_posada(cuarto, "HabitacionMuroLateralO_%d" % int(centro_x), Vector2(centro_x - mitad_ancho, y_centro), Vector2(20.0, alto_habitacion))
@@ -2950,7 +3013,7 @@ func _entrar_modo_edicion_posada() -> void:
 	if not is_instance_valid(cuarto) or not is_instance_valid(_jugador):
 		return
 	var posicion_jugador_local := cuarto.to_local(_jugador.global_position)
-	if not Rect2(Vector2(75.0, -245.0), Vector2(260.0, 200.0)).has_point(posicion_jugador_local):
+	if not _obtener_limites_habitacion_posada().has_point(posicion_jugador_local):
 		return
 	_posada_editor_activo = true
 	_posada_editor_fisica_original = _jugador.is_physics_processing()
@@ -2964,7 +3027,8 @@ func _entrar_modo_edicion_posada() -> void:
 	if is_instance_valid(_posada_editor_camera):
 		_posada_editor_camera_pos_original = _posada_editor_camera.global_position
 		_posada_editor_zoom_original = _posada_editor_camera.zoom
-		_posada_editor_camera.global_position = cuarto.to_global(Vector2(205.0, -145.0))
+		var limites_habitacion := _obtener_limites_habitacion_posada()
+		_posada_editor_camera.global_position = cuarto.to_global(limites_habitacion.position + limites_habitacion.size * 0.5)
 		_posada_editor_camera.zoom = Vector2(1.15, 1.15)
 		_posada_editor_camera.reset_smoothing()
 	if is_instance_valid(_posada_editor_boton):
@@ -3063,11 +3127,23 @@ func _buscar_mueble_posada_bajo_cursor() -> Sprite2D:
 		return null
 	var raton := get_global_mouse_position()
 	var muebles := _obtener_muebles_editables_posada(cuarto)
+	var mejor_mueble: Sprite2D = null
+	var mejor_z := -2147483648
+	# Los huecos transparentes del sprite no interceptan el clic.
+	# Se prioriza el elemento que realmente queda encima en el dibujo.
 	for i in range(muebles.size() - 1, -1, -1):
 		var sprite := muebles[i]
-		if sprite.get_rect().has_point(sprite.to_local(raton)):
-			return sprite
-	return null
+		if sprite.z_index < mejor_z:
+			continue
+		var punto_local := sprite.to_local(raton)
+		if not sprite.get_rect().has_point(punto_local):
+			continue
+		if not sprite.is_pixel_opaque(punto_local, 0.12):
+			continue
+		if sprite.z_index > mejor_z or mejor_mueble == null:
+			mejor_mueble = sprite
+			mejor_z = sprite.z_index
+	return mejor_mueble
 
 
 func _obtener_muebles_editables_posada(cuarto: Node2D) -> Array[Sprite2D]:
@@ -3136,7 +3212,7 @@ func _validar_posicion_mueble_posada(sprite: Sprite2D) -> bool:
 	if not is_instance_valid(cuarto):
 		return false
 	var local := cuarto.to_local(sprite.global_position)
-	var limites := Rect2(Vector2(75.0, -245.0), Vector2(260.0, 200.0))
+	var limites := _obtener_limites_habitacion_posada()
 	if local.x - mitad.x < limites.position.x + 12.0 or local.x + mitad.x > limites.end.x - 12.0:
 		return false
 	if local.y - mitad.y < limites.position.y + 12.0 or local.y + mitad.y > limites.end.y - 12.0:
