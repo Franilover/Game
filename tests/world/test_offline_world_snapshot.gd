@@ -68,7 +68,16 @@ func _run() -> void:
 		_fail("El snapshot local no contiene criaturas utilizables.")
 		return
 
-	for campo in ["reinos_game", "personajes_game", "garumis_game", "props_game", "dialogos_game", "misiones_game", "habilidades_dominios_game"]:
+	var campos_requeridos := [
+		"reinos_game",
+		"personajes_game",
+		"garumis_game",
+		"props_game",
+		"dialogos_game",
+		"misiones_game",
+		"habilidades_dominios_game"
+	]
+	for campo in campos_requeridos:
 		var catalogo: Variant = bundled.mundo.get(campo, null)
 		if not catalogo is Array:
 			_fail("El snapshot del mundo no incluye el catálogo " + campo + ".")
@@ -144,7 +153,12 @@ func _run() -> void:
 		return
 
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(cache_path))
-	print("OfflineWorldSnapshot: PASS bundled=true cache=true biomes=%d ecosystems=%d creatures=%d items=81 recipes=30 drops=7 species=3 eterium=true economy=21 ecology=5 kingdoms=3 iums=19" % [biomas.size(), ecosistemas, criaturas])
+	print(
+		"OfflineWorldSnapshot: PASS bundled=true cache=true biomes=%d "
+		+ "ecosystems=%d creatures=%d items=81 recipes=30 drops=7 "
+		+ "species=3 eterium=true economy=21 ecology=5 kingdoms=3 iums=19"
+		% [biomas.size(), ecosistemas, criaturas]
+	)
 	get_tree().quit(0)
 
 
