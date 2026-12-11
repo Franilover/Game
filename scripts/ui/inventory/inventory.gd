@@ -358,10 +358,6 @@ func _actualizar_posicion_boton_crafteo() -> void:
 	var esquina_canvas := transformacion_ventana * ventana.size
 	var origen_local := transformacion_raiz.affine_inverse() * origen_canvas
 	var esquina_local := transformacion_raiz.affine_inverse() * esquina_canvas
-	if is_instance_valid(_crafting_overlay):
-		_crafting_overlay.set_anchors_and_offsets_preset(Control.PRESET_TOP_LEFT)
-		_crafting_overlay.position = origen_local
-		_crafting_overlay.size = esquina_local - origen_local
 	if is_instance_valid(_crafting_button):
 		_crafting_button.set_anchors_and_offsets_preset(Control.PRESET_TOP_LEFT)
 		_crafting_button.position = esquina_local - Vector2(56.0, 56.0)
@@ -430,7 +426,7 @@ func abrir_crafteo() -> void:
 func cerrar_crafteo() -> void:
 	var tabs := get_node_or_null("Window/Margin/Column/Tabs") as TabContainer
 	var tab_inventario := get_node_or_null("Window/Margin/Column/Tabs/Inventario")
-	if is_instance_valid(tabs) and is_instance_valid(tab_inventario):
+	if is_instance_valid(tabs) and is_instance_valid(tab_inventario) and is_instance_valid(_crafting_panel):
 		if tabs.current_tab == tabs.get_tab_idx_from_control(_crafting_panel):
 			tabs.current_tab = tabs.get_tab_idx_from_control(tab_inventario)
 	_actualizar_visibilidad_accesos_flotantes()
