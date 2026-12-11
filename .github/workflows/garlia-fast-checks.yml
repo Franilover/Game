@@ -211,6 +211,40 @@ jobs:
           if $run_all || grep -qE '^tests/library/' <<<"$changed_files"; then
             run_scene "res://tests/library/test_library_field_journal_contract.tscn"
           fi
+
+          if $run_all || grep -qE '^scripts/world/kingdoms/reino_torres\.gd$|^tests/world/test_posada_layout_contract\.(gd|tscn)$|^\.github/workflows/garlia-fast-checks\.yml          if $run_all || grep -qE '^(scripts/ui/inventory/world_map\.gd$|tests/world/test_world_map_)' <<<"$changed_files"; then
+            run_scene "res://tests/world/test_world_map_npc_portraits.tscn"
+            run_scene "res://tests/world/test_world_map_sprite_aspect.tscn"
+          fi
+          if $run_all || grep -qE '^(scenes/(ui|previews)/|scripts/ui/|tests/ui/|addons/TileMapDual/|project.godot)' <<<"$changed_files"; then
+            run_scene "res://tests/ui/test_domain_skill_tree_panel.tscn"
+            run_scene "res://tests/ui/test_admin_inventory_scroll.tscn"
+            run_scene "res://tests/ui/test_hotbar_selection_sync.tscn"
+            run_scene "res://tests/ui/test_crafting_inventory_refresh.tscn"
+            run_scene "res://tests/ui/test_ui_base_settings.tscn"
+            run_scene "res://tests/ui/test_story_catalog_contract.tscn"
+            run_scene "res://tests/ui/test_save_selector_presentation_contract.tscn"
+          fi
+          if ! $run_all && [[ -z "$changed_files" ]]; then
+            echo "No tracked files changed; import/compile check completed."
+          fi
+          if $run_all || grep -qE '^(scripts/world/entities/world_spawn_rules\.gd$|tests/world/test_mineral_mining_contract\.(gd|tscn)$|supabase/migrations/.*mineral_veins.*\.sql$|\.github/workflows/garlia-fast-checks\.yml$)' <<<"$changed_files"; then
+            echo "::group::Mineral mining contract"
+            output="$(timeout 30s godot --headless --path . res://tests/world/test_mineral_mining_contract.tscn 2>&1)" || { printf '%s\\n' "$output"; exit 1; }
+            printf '%s\\n' "$output"
+            if grep -E '(^| )ERROR:|SCRIPT ERROR:|MineralMiningContract: FAIL:' <<<"$output"; then
+              echo "Mineral mining contract reported errors."
+              exit 1
+            fi
+            if ! grep -q 'MineralMiningContract: PASS' <<<"$output"; then
+              echo "Mineral mining contract did not report PASS."
+              exit 1
+            fi
+            echo "::endgroup::"
+          fi
+ <<<"$changed_files"; then
+            run_scene "res://tests/world/test_posada_layout_contract.tscn"
+          fi
           if $run_all || grep -qE '^(scripts/ui/inventory/world_map\.gd$|tests/world/test_world_map_)' <<<"$changed_files"; then
             run_scene "res://tests/world/test_world_map_npc_portraits.tscn"
             run_scene "res://tests/world/test_world_map_sprite_aspect.tscn"
