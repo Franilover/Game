@@ -5,8 +5,9 @@ class_name WorldInteractable
 
 const CHEST_UI_SCRIPT = preload("res://scripts/ui/inventory/hogar_chest_inventory.gd")
 const CALENDAR_PANEL_SCRIPT = preload("res://scripts/ui/world_calendar_panel.gd")
+const KITCHEN_MINIGAME_SCENE: PackedScene = preload("res://scenes/ui/cooking/kitchen_cooking_minigame.tscn")
 
-enum ActionType { CHEST, BED, CALENDAR }
+enum ActionType { CHEST, BED, CALENDAR, COOKING }
 
 var _action_type: ActionType = ActionType.CHEST
 var _interaction_text := ""
@@ -47,6 +48,13 @@ func configurar_calendario(storage_owner: Node = null, storage_index: int = -1) 
 	add_to_group("interactable")
 
 
+func configurar_cocina() -> void:
+	_action_type = ActionType.COOKING
+	_interaction_text = "Cocinar"
+	_interaction_distance = 72.0
+	add_to_group("interactable")
+
+
 func es_dialogable() -> bool:
 	return true
 
@@ -81,6 +89,8 @@ func can_interact(jugador: Node) -> bool:
 				tipo = "cama"
 			ActionType.CALENDAR:
 				tipo = "calendario"
+			ActionType.COOKING:
+				tipo = "cocina"
 		if not bool(_storage_owner.call("puede_interactuar_mueble", tipo, jugador, _storage_index)):
 			return false
 	return (jugador as Node2D).global_position.distance_to(global_position) <= _interaction_distance
@@ -96,6 +106,36 @@ func interact(jugador: Node) -> void:
 			_dormir()
 		ActionType.CALENDAR:
 			_abrir_calendario()
+		ActionType.COOKING:
+			_abrir_cocina(jugador)
+
+
+func _abrir_cocina(jugador: Node) -> void:
+	var inventario := get_tree().get_first_node_in_group("inventory")
+	if not is_instance_valid(inventario):
+		push_warning("WorldInteractable: no se encontró el inventario para cocinar.")
+		return
+	if not inventario.has_method("obtener_objetos") or not inventario.has_method("fabricar"):
+		push_warning("WorldInteractable: el inventario no expone las operaciones necesarias para cocinar.")
+		return
+	var world_items := get_tree().root.find_child("WorldItems", true, false)
+	if not is_instance_valid(world_items):
+		push_warning("WorldInteractable: no se encontró Systems/WorldItems para cargar recetas.")
+		return
+	var minijuego := KITCHEN_MINIGAME_SCENE.instantiate()
+	if not is_instance_valid(minijuego):
+		push_warning("WorldInteractable: no se pudo crear la interfaz de cocina.")
+		return
+	if not minijuego.has_method("configurar"):
+		minijuego.free()
+		push_error("WorldInteractable: la escena de cocina no expone configurar().")
+		return
+	minijuego.call("configurar", inventario, world_items, jugador)
+	var escena_actual := get_tree().current_scene
+	if not is_instance_valid(escena_actual):
+		minijuego.free()
+		return
+	escena_actual.add_child(minijuego)
 
 
 func _abrir_cofre() -> void:
