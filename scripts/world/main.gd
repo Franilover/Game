@@ -1131,6 +1131,7 @@ func _inicializar_runtime_de_zona() -> void:
 		if is_instance_valid(zona_inicio_posada) and zona_inicio_posada.has_method("iniciar_en_habitacion_jugador"):
 			if bool(zona_inicio_posada.call("iniciar_en_habitacion_jugador")):
 				GameState.world_state.flags["posada_inicio_resuelto"] = true
+				GameState.world_state.flags["zona_actual_tipo"] = tipo_zona_actual
 				GameState.player_state.position = _player.global_position
 				GameState.player_state.position_valida = true
 				print("Main: partida nueva → habitación de la Posada.")
