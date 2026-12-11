@@ -2793,12 +2793,36 @@ func _construir_pasillo_posada(cuarto: Node2D) -> void:
 	_agregar_sprite_mueble(cuarto, "MesaNocheHabitacionPropia", MUEBLE_MESA, Vector2(445.0, -190.0), Vector2(0.95, 0.95), 1)
 	_agregar_sprite_mueble(cuarto, "SillaHabitacionPropia", MUEBLE_SILLA_FRENTE, Vector2(445.0, -135.0), Vector2(0.9, 0.9), 1)
 	_abrir_puerta_habitacion_jugador(cuarto)
+	_agregar_interaccion_mueble_posada(cuarto, "InteraccionCamaJugador", Vector2(340.0, -275.0), "cama")
+	_agregar_interaccion_mueble_posada(cuarto, "InteraccionCofreJugador", Vector2(330.0, -185.0), "cofre")
 	_agregar_sprite_mueble(cuarto, "CamaHuespedEste", MUEBLE_CAMA, Vector2(605.0, -315.0), Vector2(1.6, 1.6), 1)
 	_agregar_sprite_mueble(cuarto, "ArmarioHuespedEste", MUEBLE_ARMARIO, Vector2(715.0, -320.0), Vector2(1.05, 1.05), 1)
 	_agregar_sprite_mueble(cuarto, "CofreHuespedEste", MUEBLE_COFRE, Vector2(600.0, -185.0), Vector2(1.0, 1.0), 1)
 	_agregar_sprite_mueble(cuarto, "MesaHuespedEste", MUEBLE_MESA, Vector2(710.0, -185.0), Vector2(0.95, 0.95), 1)
 	_agregar_sprite_mueble(cuarto, "SillaHuespedEste", MUEBLE_SILLA_FRENTE, Vector2(710.0, -130.0), Vector2(0.9, 0.9), 1)
 
+
+
+func _agregar_interaccion_mueble_posada(
+	padre: Node,
+	nombre: String,
+	posicion: Vector2,
+	tipo: String
+) -> void:
+	var objetivo := WORLD_INTERACTABLE_SCRIPT.new() as Node2D
+	if not is_instance_valid(objetivo):
+		return
+	objetivo.name = nombre
+	objetivo.position = posicion
+	match tipo:
+		"cama":
+			objetivo.call("configurar_cama")
+		"cofre":
+			objetivo.call("configurar_cofre", "posada_habitacion_principal")
+		_:
+			objetivo.free()
+			return
+	padre.add_child(objetivo)
 
 
 func _abrir_puerta_habitacion_jugador(cuarto: Node) -> void:
