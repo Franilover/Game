@@ -3,6 +3,7 @@ class_name Creature
 
 const PIXELGRAFIA_FONT = preload("res://assets/fonts/Pixelgrafia.ttf")
 const SHOP_UI_PATH := "res://scripts/ui/commerce/shop_ui.gd"
+const NPC_SHOP_CATALOG_SCRIPT: Script = preload("res://scripts/ui/commerce/npc_shop_catalog.gd")
 const COMBAT_DEFENSE_SCRIPT: Script = preload("res://scripts/gameplay/combat/combat_defense.gd")
 const SHARED_ASSET_LIBRARY: Script = preload("res://scripts/shared/assets/shared_asset_library.gd")
 const CHARACTER_APPEARANCE_SCRIPT: Script = preload("res://scripts/characters/character_appearance.gd")
@@ -1655,10 +1656,10 @@ func get_interaction_distance() -> float:
 
 
 func _obtener_tienda_npc() -> Dictionary:
-	var shop_script := SHARED_ASSET_LIBRARY.obtener_recurso(SHOP_UI_PATH) as Script
-	if shop_script == null:
-		return {}
-	var tienda_variant: Variant = shop_script.call("tienda_para_npc", self)
+	# El resolver es un recurso separado de la UI. Llamar directamente al
+	# método estático evita usar Object.call() sobre el recurso GDScript,
+	# donde los métodos estáticos no se exponen como métodos de instancia.
+	var tienda_variant: Variant = NPC_SHOP_CATALOG_SCRIPT.tienda_para_npc(self)
 	return tienda_variant as Dictionary if tienda_variant is Dictionary else {}
 
 
