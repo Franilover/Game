@@ -6,29 +6,11 @@ const MENU_LAYOUT = preload("res://scripts/ui/menu_layout.gd")
 const ITEM_ICON_RESOLVER = preload("res://scripts/ui/item_icon_resolver.gd")
 const COMMERCE_SERVICE = preload("res://scripts/ui/commerce/commerce_service.gd")
 const COMMERCE_ROW = preload("res://scripts/ui/commerce/commerce_row.gd")
+const NPC_SHOP_CATALOG = preload("res://scripts/ui/commerce/npc_shop_catalog.gd")
 const POSADA_FURNITURE_CATALOG = preload("res://scripts/world/kingdoms/posada_furniture_catalog.gd")
 const MUEBLE_COCINA_TEXTURE: Texture2D = preload("res://assets/art/kingdom/Torres/Edificios/Muebles/Cocina.png")
 const STOCK_MINIMO := 2
 const STOCK_MAXIMO := 5
-
-const TIENDAS: Dictionary = {
-	"panaderia": {
-		"nombre": "Panadería",
-		"productos": ["pan"],
-		"actividades": ["atender"]
-	},
-	"forja": {
-		"nombre": "Forja",
-		"productos": ["espada de madera", "espada de piedra", "hacha de hierro", "azada de hierro", "pala de hierro", "pico de hierro"],
-		"actividades": ["forjar", "revisar_herramientas"]
-	},
-	"casa_comercio": {
-		"nombre": "Casa de comercio",
-		"productos": ["carta aoris", "pluma aoris", "arco aoris", "espada aoris", "casco aoris", "pechera aoris"],
-		"actividades": ["comerciar"]
-	}
-}
-
 
 var _vendedor: Node = null
 var _inventario: InventoryController = null
@@ -51,27 +33,7 @@ var _jugador_unhandled_previo := true
 
 
 static func tienda_para_npc(npc: Node) -> Dictionary:
-	if not is_instance_valid(npc):
-		return {}
-	# Estas metadata no existen en todos los estados del NPC. Comprobarlas
-	# explícitamente evita errores de Object.get_meta() en personajes sin rutina.
-	if not npc.has_meta("rutina_en_edificio") or not bool(npc.get_meta("rutina_en_edificio")):
-		return {}
-	if not npc.has_meta("rutina_ubicacion"):
-		return {}
-	var ubicacion := str(npc.get_meta("rutina_ubicacion")).strip_edges().to_lower()
-	var tienda_variant: Variant = TIENDAS.get(ubicacion, {})
-	if not tienda_variant is Dictionary:
-		return {}
-	var resultado := (tienda_variant as Dictionary).duplicate(true)
-	var datos_variant: Variant = npc.get("datos")
-	var actividad := str((datos_variant as Dictionary).get("actividad_actual", "")) if datos_variant is Dictionary else ""
-	var actividades: Array = resultado.get("actividades", [])
-	if not actividades.has(actividad):
-		return {}
-	resultado["ubicacion"] = ubicacion
-	resultado["vendedor"] = str(npc.call("get_nombre_visual")) if npc.has_method("get_nombre_visual") else "Comerciante"
-	return resultado
+	return NPC_SHOP_CATALOG.tienda_para_npc(npc)
 
 
 func configurar(vendedor: Node, inventario: InventoryController, world_items: GarliaWorldItems, jugador: Node) -> void:
@@ -79,7 +41,7 @@ func configurar(vendedor: Node, inventario: InventoryController, world_items: Ga
 	_inventario = inventario
 	_world_items = world_items
 	_jugador = jugador
-	_tienda = tienda_para_npc(vendedor)
+	_tienda = NPC_SHOP_CATALOG.tienda_para_npc(vendedor)
 	_dia_clave = _obtener_dia_clave()
 
 func configurar_vista_admin(ubicacion: String, inventario: InventoryController, world_items: GarliaWorldItems, jugador: Node) -> void:
@@ -88,7 +50,7 @@ func configurar_vista_admin(ubicacion: String, inventario: InventoryController, 
 	_world_items = world_items
 	_jugador = jugador
 	var clave := ubicacion.strip_edges().to_lower()
-	var definicion: Variant = TIENDAS.get(clave, {})
+	var definicion: Variant = NPC_SHOP_CATALOG.TIENDAS.get(clave, {})
 	_tienda = definicion.duplicate(true) if definicion is Dictionary else {}
 	if _tienda.is_empty():
 		push_warning("GarliaShopUI: no existe una tienda registrada para '%s'." % clave)
