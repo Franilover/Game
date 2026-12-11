@@ -9,6 +9,7 @@ const REMOTE_CATALOG_CACHE_DIR := "user://cache/supabase_catalogs"
 
 signal relaciones_ecologicas_cargadas(relaciones: Array)
 signal reinos_game_cargados(reinos: Array)
+signal personajes_game_cargados(personajes: Array)
 signal mundo_cargado(datos: Dictionary)
 signal eterium_runtime_cargado(datos: Dictionary)
 signal especies_jugables_cargadas(especies: Array)
@@ -53,6 +54,9 @@ const API_ESPECIE_ETERIUM_GAME := (
 const API_REINOS_GAME := (
 	"/rest/v1/reinos_game?select=id,reino_id,clave,activo,orden,propiedades&activo=eq.true&order=orden.asc"
 )
+const API_PERSONAJES_GAME := (
+	"/rest/v1/personajes_game?select=id,nombre,criatura_id,personaje_id,reino_game_id,ubicacion_clave&activo=eq.true&order=nombre.asc"
+)
 const API_HABILIDADES_DOMINIOS_GAME := (
 	"select=id,dominio_id,dominio_nombre,dominio_orden,nombre,descripcion,resumen,visible,orden_visual,"
 	+ "requisitos,prerrequisitos,fuente_aprendizaje,efecto_tipo,efecto_referencia,efecto_descripcion"
@@ -75,6 +79,7 @@ var _http_relaciones_ecologicas: HTTPRequest
 var _http_reinos_game: HTTPRequest
 var _next_request_id: int = 1
 var _request_habilidades_dominios_id: int = -1
+var _request_personajes_game_id: int = -1
 var _timer: Timer
 var _solicitud_en_curso: bool = false
 var _intento_actual: int = 0
@@ -520,6 +525,7 @@ func _ready() -> void:
 	call_deferred("cargar_perfiles_economicos")
 	request_completed.connect(_al_completar_request_perfiles_economicos)
 	request_completed.connect(_al_completar_habilidades_dominios_game)
+	request_completed.connect(_al_completar_personajes_game)
 	call_deferred("cargar_habilidades_dominios_game")
 
 	_timer = Timer.new()
@@ -749,6 +755,54 @@ func _al_completar_relaciones_ecologicas(
 
 func obtener_relaciones_ecologicas() -> Array:
 	return _relaciones_ecologicas.duplicate(true)
+
+
+## Catálogo liviano para actualizar el roster social sin descargar el snapshot
+## geográfico completo mientras la partida está activa.
+func cargar_personajes_game() -> void:
+	if _simular_offline_prueba or not _esta_configurado():
+		return
+	if _request_personajes_game_id >= 0:
+		return
+	_request_personajes_game_id = get_rest("personajes_game", API_PERSONAJES_GAME.trim_prefix("/rest/v1/personajes_game?"))
+	if _request_personajes_game_id < 0:
+		_request_personajes_game_id = -1
+
+
+func _al_completar_personajes_game(
+	request_id: int,
+	resultado: int,
+	codigo_http: int,
+	_cabeceras: PackedStringArray,
+	cuerpo: PackedByteArray
+) -> void:
+	if request_id != _request_personajes_game_id:
+		return
+	_request_personajes_game_id = -1
+	if _simular_offline_prueba:
+		return
+	if resultado != HTTPRequest.RESULT_SUCCESS or codigo_http < 200 or codigo_http >= 300:
+		push_warning("SupabaseClient: no se pudo actualizar personajes_game (HTTP " + str(codigo_http) + ").")
+		return
+	var json := JSON.new()
+	if json.parse(cuerpo.get_string_from_utf8()) != OK or not json.data is Array:
+		push_warning("SupabaseClient: personajes_game no devolvió una lista JSON válida.")
+		return
+	var personajes: Array = []
+	var ids_vistos: Dictionary = {}
+	for personaje_variant in json.data as Array:
+		if not personaje_variant is Dictionary:
+			return
+		var personaje := (personaje_variant as Dictionary).duplicate(true)
+		var personaje_id := str(personaje.get("id", "")).strip_edges()
+		if personaje_id.is_empty() or ids_vistos.has(personaje_id):
+			return
+		ids_vistos[personaje_id] = true
+		personajes.append(personaje)
+	if personajes.is_empty():
+		return
+	personajes_game_cargados.emit(personajes)
+	print("SupabaseClient: roster de personajes actualizado → ", personajes.size(), " habitantes.")
 
 
 func cargar_reinos_game() -> void:
