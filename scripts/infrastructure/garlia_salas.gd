@@ -200,6 +200,8 @@ func _hacer_peticion(
 	headers: PackedStringArray,
 	cuerpo: String = ""
 ) -> Variant:
+	if GarliaAuth.simular_offline:
+		return null
 	if _request == null:
 		_crear_request()
 
