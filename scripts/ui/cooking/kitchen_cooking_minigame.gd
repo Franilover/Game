@@ -66,7 +66,7 @@ class CocinaVisual extends Control:
 			draw_polyline(recorrido, Color("#FFF0C8"), 3.0, true)
 			draw_circle(recorrido[recorrido.size() - 1], 5.0, Color("#FFF0C8"))
 		draw_arc(centro, minf(radio_x, radio_y) + 20.0, -PI * 0.5, -PI * 0.5 + TAU * clampf(progreso_amasado / VUELTAS_REQUERIDAS, 0.0, 1.0), 48, Color("#E6B96E"), 5.0, true)
-		var progreso_texto := clampf(progreso_amasado / VUELTAS_AMASADO, 0.0, 1.0)
+		var progreso_texto := clampf(progreso_amasado / VUELTAS_REQUERIDAS, 0.0, 1.0)
 		draw_rect(Rect2(Vector2(size.x * 0.2, size.y * 0.88), Vector2(size.x * 0.6, 7.0)), Color("#4B3024"))
 		draw_rect(Rect2(Vector2(size.x * 0.2, size.y * 0.88), Vector2(size.x * 0.6 * progreso_texto, 7.0)), Color("#E6B96E"))
 
