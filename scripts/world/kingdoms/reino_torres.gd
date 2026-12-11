@@ -93,6 +93,17 @@ var _menu_posada_contenido: VBoxContainer = null
 var _menu_posada_estado: Label = null
 var _menu_posada_vista := "principal"
 var _posada_mueble_seleccionado := "mesa"
+var _posada_editor_layer: CanvasLayer = null
+var _posada_editor_boton: Button = null
+var _posada_editor_activo := false
+var _posada_editor_mueble: Sprite2D = null
+var _posada_editor_posicion_original := Vector2.ZERO
+var _posada_editor_posicion_jugador := Vector2.ZERO
+var _posada_editor_camera: Camera2D = null
+var _posada_editor_zoom_original := Vector2.ONE
+var _posada_editor_fisica_original := true
+var _posada_editor_input_original := true
+var _posada_editor_unhandled_original := true
 var _atmosfera_posada: WorldAtmosphere = null
 const POSADA_COSTE_HABITACION := 100
 const POSADA_FLAG := "posada_estado"
@@ -316,6 +327,9 @@ func _process(_delta: float) -> void:
 		_jugador = get_tree().get_first_node_in_group("player") as Node2D
 	_actualizar_viento_vegetacion()
 	if not is_instance_valid(_jugador) or not _interior_activo:
+		return
+	if _posada_editor_activo:
+		_actualizar_vista_editor_posada()
 		return
 	var posicion_local := to_local(_jugador.global_position)
 	var mitad_ancho := _interior_ancho_actual / 2.0
@@ -1474,6 +1488,8 @@ func _entrar_al_interior(entrada: Dictionary) -> void:
 	_capa_interior.visible = true
 	_capa_interior.process_mode = Node.PROCESS_MODE_INHERIT
 	_construir_habitacion(entrada)
+	if _entrada_interior_id == "posada":
+		_crear_control_editor_posada()
 	_ubicar_npcs_del_edificio_en_interior(entrada)
 	_jugador.global_position = to_global(Vector2(0, 70))
 	_limitar_camara_a_interior()
@@ -1836,6 +1852,11 @@ func _devolver_npcs_del_interior_al_exterior(npcs: Array) -> void:
 func _salir_del_interior() -> void:
 	if not _interior_activo or not is_instance_valid(_jugador):
 		return
+	_salir_modo_edicion_posada()
+	if is_instance_valid(_posada_editor_layer):
+		_posada_editor_layer.queue_free()
+	_posada_editor_layer = null
+	_posada_editor_boton = null
 	_cerrar_menu_posada()
 	var npcs_actuales := get_tree().get_nodes_in_group("torres_game_npc")
 	_devolver_npcs_del_interior_al_exterior(npcs_actuales)
@@ -2017,7 +2038,7 @@ func _obtener_dimensiones_interior(tipo: String) -> Vector2:
 		"castillo":
 			return Vector2(704.0, 416.0)
 		"posada":
-			return Vector2(1920.0, 896.0)
+			return Vector2(1280.0, 640.0)
 		"biblioteca", "archivo", "centro_expediciones", "taberna", "escuela", "comercio", "consejo", "cuartel":
 			return Vector2(640.0, 384.0)
 		"vivero", "granero", "molino", "corrales", "clinica", "carpinteria", "taller":
@@ -2089,16 +2110,16 @@ func _construir_habitacion(entrada: Dictionary) -> void:
 			_agregar_sprite_mueble(cuarto, "SillaPanadero", MUEBLE_SILLA_DERECHA, Vector2(55, 105), Vector2.ONE, 1, true)
 			_agregar_sprite_mueble(cuarto, "AlmacenHarina", MUEBLE_ARMARIO, Vector2(-205, 65), Vector2(0.9, 0.9), 1)
 		"posada":
-			# Vestíbulo a la izquierda: el pasillo queda despejado hacia la derecha.
-			_agregar_sprite_mueble(cuarto, "MostradorRecepcion", MUEBLE_MESA, Vector2(-220, -150), Vector2(1.8, 1), 1)
-			_agregar_sprite_mueble(cuarto, "ArmarioPosada", MUEBLE_ARMARIO, Vector2(-340, -145), Vector2(0.9, 0.9), 1)
-			_agregar_estacion_posada(cuarto, Vector2(-220, -105))
-			_agregar_sprite_mueble(cuarto, "Mesa0", MUEBLE_MESA_PLATOS, Vector2(-330, 25), Vector2(0.95, 0.9), 1)
-			_agregar_sprite_mueble(cuarto, "SillaMesa0", MUEBLE_SILLA_FRENTE, Vector2(-330, 62), Vector2.ONE, 1)
-			_agregar_sprite_mueble(cuarto, "SillaExtra0", MUEBLE_SILLA_FRENTE, Vector2(-330, 102), Vector2.ONE, 1)
-			_agregar_sprite_mueble(cuarto, "Mesa1", MUEBLE_MESA_PLATOS, Vector2(-180, 25), Vector2(0.95, 0.9), 1)
-			_agregar_sprite_mueble(cuarto, "SillaMesa1", MUEBLE_SILLA_FRENTE, Vector2(-180, 62), Vector2.ONE, 1)
-			_agregar_sprite_mueble(cuarto, "SillaExtra1", MUEBLE_SILLA_FRENTE, Vector2(-180, 102), Vector2.ONE, 1)
+			# Vestíbulo compacto a la izquierda, sin invadir el corredor.
+			_agregar_sprite_mueble(cuarto, "MostradorRecepcion", MUEBLE_MESA, Vector2(-150, -112), Vector2(1.5, 0.9), 1)
+			_agregar_sprite_mueble(cuarto, "ArmarioPosada", MUEBLE_ARMARIO, Vector2(-230, -108), Vector2(0.85, 0.85), 1)
+			_agregar_estacion_posada(cuarto, Vector2(-150, -78))
+			_agregar_sprite_mueble(cuarto, "Mesa0", MUEBLE_MESA_PLATOS, Vector2(-224, 18), Vector2(0.85, 0.82), 1)
+			_agregar_sprite_mueble(cuarto, "SillaMesa0", MUEBLE_SILLA_FRENTE, Vector2(-224, 52), Vector2(0.9, 0.9), 1)
+			_agregar_sprite_mueble(cuarto, "SillaExtra0", MUEBLE_SILLA_FRENTE, Vector2(-224, 84), Vector2(0.9, 0.9), 1)
+			_agregar_sprite_mueble(cuarto, "Mesa1", MUEBLE_MESA_PLATOS, Vector2(-122, 18), Vector2(0.85, 0.82), 1)
+			_agregar_sprite_mueble(cuarto, "SillaMesa1", MUEBLE_SILLA_FRENTE, Vector2(-122, 52), Vector2(0.9, 0.9), 1)
+			_agregar_sprite_mueble(cuarto, "SillaExtra1", MUEBLE_SILLA_FRENTE, Vector2(-122, 84), Vector2(0.9, 0.9), 1)
 			_construir_pasillo_posada(cuarto)
 		"vivero":
 			var tilemap_tierra: TileMapDual = TORRES_VIVERO_BUILDER.crear_tilemap_tierra(cuarto)
@@ -2385,7 +2406,7 @@ func iniciar_en_habitacion_jugador() -> bool:
 	var cuarto := _capa_interior.get_node_or_null("Habitacion_posada") as Node2D
 	if not is_instance_valid(cuarto):
 		return false
-	_jugador.global_position = cuarto.to_global(Vector2(380.0, -235.0))
+	_jugador.global_position = cuarto.to_global(Vector2(232.0, -293.0))
 	if _jugador is CharacterBody2D:
 		(_jugador as CharacterBody2D).velocity = Vector2.ZERO
 	return true
@@ -2404,7 +2425,7 @@ func reaparecer_jugador_en_habitacion(jugador: Node = null) -> bool:
 	var cuarto := _capa_interior.get_node_or_null("Habitacion_posada") as Node2D
 	if not is_instance_valid(cuarto):
 		return false
-	var punto_cama := cuarto.to_global(Vector2(380.0, -235.0))
+	var punto_cama := cuarto.to_global(Vector2(232.0, -293.0))
 	if _jugador.has_method("reaparecer_en_red"):
 		_jugador.call("reaparecer_en_red", punto_cama)
 	else:
@@ -2728,9 +2749,9 @@ func _agregar_muro_pasillo_posada(padre: Node, nombre: String, posicion: Vector2
 		sprite.name = nombre + "Visual"
 		sprite.texture = textura
 		sprite.centered = true
-		sprite.position = posicion
+		sprite.position = posicion - Vector2.ONE
 		sprite.region_enabled = true
-		sprite.region_rect = Rect2(Vector2.ZERO, dimensiones)
+		sprite.region_rect = Rect2(Vector2.ZERO, dimensiones + Vector2(2.0, 2.0))
 		sprite.texture_repeat = CanvasItem.TEXTURE_REPEAT_ENABLED
 		sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 		sprite.z_index = -8
@@ -2747,61 +2768,41 @@ func _agregar_muro_pasillo_posada(padre: Node, nombre: String, posicion: Vector2
 
 
 func _construir_pasillo_posada(cuarto: Node2D) -> void:
-	# Tres habitaciones amplias ocupan el ala norte; el corredor recorre su frente.
-	# El vestíbulo y la salida permanecen despejados a la izquierda.
-	var textura_pared := load("res://assets/tilesets/Muro Madera Oscuro.png") as Texture2D
-	_agregar_muro_pasillo_posada(cuarto, "PasilloMuroSur", Vector2(500.0, 250.0), Vector2(960.0, 20.0))
-	_agregar_muro_pasillo_posada(cuarto, "PasilloMuroEste", Vector2(980.0, 90.0), Vector2(20.0, 340.0))
-	for centro_x: float in [0.0, 380.0, 760.0]:
-		# La habitación del jugador es más amplia; las dos habitaciones de
-		# huéspedes se desplazan para conservar separación y circulación.
-		var es_habitacion_propia := centro_x == 380.0
-		var ancho_habitacion := 250.0
-		var alto_habitacion := 340.0
-		var y_fondo := -405.0
-		var y_centro := -235.0
-		var y_puerta := -65.0
+	# Distribución compacta: recepción al oeste, tres cuartos al norte y
+	# corredor corto frente a las puertas.
+	_agregar_muro_pasillo_posada(cuarto, "PasilloMuroSur", Vector2(340.0, 150.0), Vector2(660.0, 20.0))
+	_agregar_muro_pasillo_posada(cuarto, "PasilloMuroEste", Vector2(670.0, 35.0), Vector2(20.0, 250.0))
+	for centro_x: float in [0.0, 260.0, 520.0]:
+		var es_habitacion_propia := centro_x == 260.0
+		var ancho_habitacion := 210.0
+		var alto_habitacion := 260.0
+		var y_fondo := -350.0
+		var y_centro := -220.0
+		var y_puerta := -90.0
 		if es_habitacion_propia:
-			ancho_habitacion = 340.0
-			alto_habitacion = 420.0
-			y_fondo = -445.0
-			y_puerta = -25.0
+			ancho_habitacion = 280.0
+			alto_habitacion = 320.0
+			y_fondo = -390.0
+			y_centro = -230.0
+			y_puerta = -70.0
 		var mitad_ancho := ancho_habitacion / 2.0
-		_agregar_muro_pasillo_posada(cuarto, "HabitacionMuroFondo_%d" % int(centro_x), Vector2(centro_x, y_fondo), Vector2(ancho_habitacion, 20.0))
-		_agregar_muro_pasillo_posada(cuarto, "HabitacionMuroLateralO_%d" % int(centro_x), Vector2(centro_x - mitad_ancho, y_centro), Vector2(20.0, alto_habitacion))
-		_agregar_muro_pasillo_posada(cuarto, "HabitacionMuroLateralE_%d" % int(centro_x), Vector2(centro_x + mitad_ancho, y_centro), Vector2(20.0, alto_habitacion))
-		# El vano central de la habitación propia es más ancho para facilitar
-		# el paso del jugador con su cápsula de colisión.
+		_agregar_muro_pasillo_posada(cuarto, "HabitacionMuroFondo_%d" % int(centro_x), Vector2(centro_x, y_fondo), Vector2(ancho_habitacion + 2.0, 20.0))
+		_agregar_muro_pasillo_posada(cuarto, "HabitacionMuroLateralO_%d" % int(centro_x), Vector2(centro_x - mitad_ancho, y_centro), Vector2(20.0, alto_habitacion + 2.0))
+		_agregar_muro_pasillo_posada(cuarto, "HabitacionMuroLateralE_%d" % int(centro_x), Vector2(centro_x + mitad_ancho, y_centro), Vector2(20.0, alto_habitacion + 2.0))
 		var ancho_muro_inferior := 70.0
-		var desplazamiento_muro_inferior := 90.0
+		var desplazamiento_muro_inferior := 70.0
 		if es_habitacion_propia:
-			# Vano de 240 px para que el cuerpo del jugador no roce los extremos.
-			ancho_muro_inferior = 45.0
-			desplazamiento_muro_inferior = 142.5
-		_agregar_muro_pasillo_posada(
-			cuarto,
-			"HabitacionMuroInferiorO_%d" % int(centro_x),
-			Vector2(centro_x - desplazamiento_muro_inferior, y_puerta),
-			Vector2(ancho_muro_inferior, 20.0)
-		)
-		_agregar_muro_pasillo_posada(
-			cuarto,
-			"HabitacionMuroInferiorE_%d" % int(centro_x),
-			Vector2(centro_x + desplazamiento_muro_inferior, y_puerta),
-			Vector2(ancho_muro_inferior, 20.0)
-		)
+			desplazamiento_muro_inferior = 105.0
+		_agregar_muro_pasillo_posada(cuarto, "HabitacionMuroInferiorO_%d" % int(centro_x), Vector2(centro_x - desplazamiento_muro_inferior, y_puerta), Vector2(ancho_muro_inferior, 20.0))
+		_agregar_muro_pasillo_posada(cuarto, "HabitacionMuroInferiorE_%d" % int(centro_x), Vector2(centro_x + desplazamiento_muro_inferior, y_puerta), Vector2(ancho_muro_inferior, 20.0))
 		var puerta := StaticBody2D.new()
-		puerta.name = "PuertaHabitacion_%d" % int(centro_x)
+		puerta.name = "PuertaHabitacionPropia" if es_habitacion_propia else "PuertaHabitacion_%d" % int(centro_x)
 		puerta.position = Vector2(centro_x, y_puerta)
 		var forma_puerta := CollisionShape2D.new()
 		var rect_puerta := RectangleShape2D.new()
 		rect_puerta.size = Vector2(110.0, 20.0)
 		forma_puerta.shape = rect_puerta
 		puerta.add_child(forma_puerta)
-		if centro_x == 380.0:
-			puerta.name = "PuertaHabitacionPropia"
-		else:
-			puerta.name = "PuertaHabitacion_%d" % int(centro_x)
 		var visual_puerta := Sprite2D.new()
 		visual_puerta.name = "PuertaVisual"
 		visual_puerta.texture = MUEBLE_PUERTA
@@ -2810,34 +2811,36 @@ func _construir_pasillo_posada(cuarto: Node2D) -> void:
 		visual_puerta.z_index = -7
 		puerta.add_child(visual_puerta)
 		cuarto.add_child(puerta)
-		# La habitación central pertenece al jugador; su puerta inicia cerrada.
-	# Las tres habitaciones aprovechan el fondo con camas grandes y mobiliario lateral.
-	_agregar_sprite_mueble(cuarto, "CamaHuespedOeste", MUEBLE_CAMA, Vector2(-40.0, -315.0), Vector2(1.6, 1.6), 1)
-	_agregar_sprite_mueble(cuarto, "ArmarioHuespedOeste", MUEBLE_ARMARIO, Vector2(70.0, -320.0), Vector2(1.05, 1.05), 1)
-	_agregar_sprite_mueble(cuarto, "CofreHuespedOeste", MUEBLE_COFRE, Vector2(-45.0, -185.0), Vector2(1.0, 1.0), 1)
-	_agregar_sprite_mueble(cuarto, "MesaHuespedOeste", MUEBLE_MESA, Vector2(65.0, -185.0), Vector2(0.95, 0.95), 1)
-	_agregar_sprite_mueble(cuarto, "SillaHuespedOeste", MUEBLE_SILLA_FRENTE, Vector2(65.0, -130.0), Vector2(0.9, 0.9), 1)
-	_agregar_sprite_mueble(cuarto, "CamaHabitacionPropia", MUEBLE_CAMA, Vector2(340.0, -315.0), Vector2(1.75, 1.75), 1)
-	_agregar_sprite_mueble(cuarto, "ArmarioHabitacionPropia", MUEBLE_ARMARIO, Vector2(455.0, -320.0), Vector2(1.15, 1.15), 1)
-	_agregar_sprite_mueble(cuarto, "CofreHabitacionPropia", MUEBLE_COFRE, Vector2(330.0, -185.0), Vector2(1.05, 1.05), 1)
-	_agregar_sprite_mueble(cuarto, "EscritorioHabitacionPropia", MUEBLE_MESA_DOCUMENTOS, Vector2(445.0, -190.0), Vector2(0.95, 0.95), 1)
-	_agregar_sprite_mueble(cuarto, "SillaHabitacionPropia", MUEBLE_SILLA_FRENTE, Vector2(445.0, -135.0), Vector2(0.9, 0.9), 1)
-	_agregar_interaccion_mueble_posada(cuarto, "InteraccionCamaJugador", Vector2(340.0, -275.0), "cama")
-	_agregar_interaccion_mueble_posada(cuarto, "InteraccionCofreJugador", Vector2(330.0, -185.0), "cofre")
-	_agregar_interaccion_mueble_posada(cuarto, "InteraccionEscritorioJugador", Vector2(445.0, -190.0), "calendario")
+
+	# Cuartos de huéspedes: mobiliario agrupado sin invadir el corredor.
+	_agregar_sprite_mueble(cuarto, "CamaHuespedOeste", MUEBLE_CAMA, Vector2(-30.0, -300.0), Vector2(1.35, 1.35), 1)
+	_agregar_sprite_mueble(cuarto, "ArmarioHuespedOeste", MUEBLE_ARMARIO, Vector2(48.0, -300.0), Vector2(0.9, 0.9), 1)
+	_agregar_sprite_mueble(cuarto, "CofreHuespedOeste", MUEBLE_COFRE, Vector2(-30.0, -190.0), Vector2(0.85, 0.85), 1)
+	_agregar_sprite_mueble(cuarto, "MesaHuespedOeste", MUEBLE_MESA, Vector2(48.0, -190.0), Vector2(0.85, 0.85), 1)
+	_agregar_sprite_mueble(cuarto, "SillaHuespedOeste", MUEBLE_SILLA_FRENTE, Vector2(48.0, -145.0), Vector2(0.8, 0.8), 1)
+	# Habitación del jugador, centrada en x=260.
+	_agregar_sprite_mueble(cuarto, "CamaHabitacionPropia", MUEBLE_CAMA, Vector2(232.0, -293.0), Vector2(1.55, 1.55), 1)
+	_agregar_sprite_mueble(cuarto, "ArmarioHabitacionPropia", MUEBLE_ARMARIO, Vector2(312.0, -296.0), Vector2(1.0, 1.0), 1)
+	_agregar_sprite_mueble(cuarto, "CofreHabitacionPropia", MUEBLE_COFRE, Vector2(225.0, -199.0), Vector2(0.95, 0.95), 1)
+	_agregar_sprite_mueble(cuarto, "EscritorioHabitacionPropia", MUEBLE_MESA_DOCUMENTOS, Vector2(305.0, -203.0), Vector2(0.88, 0.88), 1)
+	_agregar_sprite_mueble(cuarto, "SillaHabitacionPropia", MUEBLE_SILLA_FRENTE, Vector2(305.0, -163.0), Vector2(0.82, 0.82), 1)
+	_agregar_interaccion_mueble_posada(cuarto, "InteraccionCamaJugador", Vector2(232.0, -263.0), "cama")
+	_agregar_interaccion_mueble_posada(cuarto, "InteraccionCofreJugador", Vector2(225.0, -199.0), "cofre")
+	_agregar_interaccion_mueble_posada(cuarto, "InteraccionEscritorioJugador", Vector2(305.0, -203.0), "calendario")
 	_agregar_objetivo_habitacion_posada(
 		cuarto,
 		"ObjetivoAbrirPuertaHabitacion",
-		Vector2(380.0, -25.0),
+		Vector2(260.0, -70.0),
 		"Abrir puerta",
 		Callable(self, "_puede_abrir_puerta_habitacion_posada"),
 		Callable(self, "_interactuar_abrir_puerta_habitacion_posada")
 	)
-	_agregar_sprite_mueble(cuarto, "CamaHuespedEste", MUEBLE_CAMA, Vector2(720.0, -315.0), Vector2(1.6, 1.6), 1)
-	_agregar_sprite_mueble(cuarto, "ArmarioHuespedEste", MUEBLE_ARMARIO, Vector2(830.0, -320.0), Vector2(1.05, 1.05), 1)
-	_agregar_sprite_mueble(cuarto, "CofreHuespedEste", MUEBLE_COFRE, Vector2(715.0, -185.0), Vector2(1.0, 1.0), 1)
-	_agregar_sprite_mueble(cuarto, "MesaHuespedEste", MUEBLE_MESA, Vector2(825.0, -185.0), Vector2(0.95, 0.95), 1)
-	_agregar_sprite_mueble(cuarto, "SillaHuespedEste", MUEBLE_SILLA_FRENTE, Vector2(825.0, -130.0), Vector2(0.9, 0.9), 1)
+	_agregar_sprite_mueble(cuarto, "CamaHuespedEste", MUEBLE_CAMA, Vector2(492.0, -300.0), Vector2(1.35, 1.35), 1)
+	_agregar_sprite_mueble(cuarto, "ArmarioHuespedEste", MUEBLE_ARMARIO, Vector2(570.0, -300.0), Vector2(0.9, 0.9), 1)
+	_agregar_sprite_mueble(cuarto, "CofreHuespedEste", MUEBLE_COFRE, Vector2(491.0, -190.0), Vector2(0.85, 0.85), 1)
+	_agregar_sprite_mueble(cuarto, "MesaHuespedEste", MUEBLE_MESA, Vector2(570.0, -190.0), Vector2(0.85, 0.85), 1)
+	_agregar_sprite_mueble(cuarto, "SillaHuespedEste", MUEBLE_SILLA_FRENTE, Vector2(570.0, -145.0), Vector2(0.8, 0.8), 1)
+	_aplicar_posiciones_muebles_posada(cuarto)
 
 
 
@@ -2880,7 +2883,7 @@ func _abrir_puerta_habitacion_jugador(cuarto: Node) -> void:
 	var colision := puerta.get_node_or_null("CollisionShape2D") as CollisionShape2D
 	if is_instance_valid(colision):
 		colision.set_deferred("disabled", true)
-	for nombre_muro: String in ["HabitacionMuroInferiorO_380", "HabitacionMuroInferiorE_380"]:
+	for nombre_muro: String in ["HabitacionMuroInferiorO_260", "HabitacionMuroInferiorE_260"]:
 		var muro := cuarto.get_node_or_null(nombre_muro) as StaticBody2D
 		if not is_instance_valid(muro):
 			continue
