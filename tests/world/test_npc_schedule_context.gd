@@ -341,6 +341,7 @@ func _run() -> void:
 	_comprobar_reservas_sociales(agenda, npc_a, npc_b, errores)
 	_comprobar_cancelacion_objetivo_social_limpia_reintentos(agenda, npc_a, npc_b, errores)
 	_comprobar_limpieza_npc_muerto(agenda, errores)
+	_comprobar_rechazo_npc_en_eliminacion(errores)
 	_comprobar_memoria_diaria(agenda, npc_a, errores)
 	_comprobar_seleccion_rutina_y_copia(agenda, npc_a, errores)
 	_comprobar_destinos_rutina(npc_a, errores)
@@ -628,6 +629,37 @@ func _comprobar_cancelacion_objetivo_social_limpia_reintentos(
 	if bool(npc.get_meta("rutina_en_transito", true)) or str(npc.get_meta("rutina_firma", "x")) != "":
 		errores.append("La cancelación conservó el tránsito o la firma de la iniciativa anterior.")
 	mind_stub.queue_free()
+
+
+
+
+func _comprobar_rechazo_npc_en_eliminacion(errores: Array[String]) -> void:
+	var conversaciones := NPCConversationScript.new() as NPCConversationSystem
+	var npc_social := CreatureScene.instantiate() as Creature
+	var npc_reunion := CreatureScene.instantiate() as Creature
+	if not is_instance_valid(conversaciones) or not is_instance_valid(npc_social) or not is_instance_valid(npc_reunion):
+		errores.append("No se pudieron crear los participantes para probar el descarte de conversaciones.")
+		return
+	add_child(conversaciones)
+	add_child(npc_social)
+	add_child(npc_reunion)
+	npc_social.is_alive = true
+	npc_reunion.is_alive = true
+	if not conversaciones._npc_puede_conversar(npc_social):
+		errores.append("Un NPC vivo y presente debe poder participar en una conversación normal.")
+	npc_social.queue_free()
+	if conversaciones._npc_puede_conversar(npc_social):
+		errores.append("Un NPC marcado para eliminación no debe continuar una conversación social.")
+
+	npc_reunion.set_meta("rutina_en_edificio", true)
+	npc_reunion.set_meta("rutina_edificio_id", "castillo")
+	npc_reunion.set_meta("rutina_actual", "reunion_nocturna_castillo")
+	if not conversaciones._npc_puede_participar_reunion(npc_reunion):
+		errores.append("Un NPC válido en la reunión del castillo debe poder participar.")
+	npc_reunion.queue_free()
+	if conversaciones._npc_puede_participar_reunion(npc_reunion):
+		errores.append("Un NPC marcado para eliminación no debe continuar en la reunión.")
+	conversaciones.queue_free()
 
 
 func _comprobar_limpieza_npc_muerto(

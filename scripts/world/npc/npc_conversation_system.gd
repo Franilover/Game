@@ -1441,7 +1441,7 @@ func _esta_en_reunion_castillo() -> bool:
 
 
 func _npc_puede_participar_reunion(npc: Creature) -> bool:
-	if not is_instance_valid(npc) or not npc.is_inside_tree() or not npc.is_visible_in_tree() or not npc.is_alive:
+	if not _npc_presente_y_vivo(npc):
 		return false
 	if (
 		not npc.get_meta("rutina_en_edificio", false)
@@ -2498,7 +2498,7 @@ func _npc_presente_y_vivo(npc: Creature) -> bool:
 func _npc_puede_conversar(npc: Creature) -> bool:
 	if _conversacion_activa.get("_reunion_castillo", false):
 		return _esta_en_reunion_castillo() and _npc_puede_participar_reunion(npc)
-	if not is_instance_valid(npc) or not npc.is_inside_tree() or not npc.is_visible_in_tree() or not npc.is_alive:
+	if not _npc_presente_y_vivo(npc):
 		return false
 	# Un NPC ocupado en otra interacción, acercamiento o actividad no puede
 	# ser tomado por una conversación ambiental distinta.
