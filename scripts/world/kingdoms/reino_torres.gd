@@ -3199,7 +3199,7 @@ func _salir_habitacion_posada(jugador_objetivo: Node) -> void:
 	if not is_instance_valid(cuarto) or not is_instance_valid(_jugador):
 		return
 	# El destino queda en el pasillo, delante del vano y fuera de las colisiones.
-	_jugador.global_position = cuarto.to_global(Vector2(240.0, -20.0))
+	_jugador.global_position = cuarto.to_global(Vector2(205.0, -20.0))
 	if _jugador is CharacterBody2D:
 		(_jugador as CharacterBody2D).velocity = Vector2.ZERO
 
