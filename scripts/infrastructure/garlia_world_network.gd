@@ -469,6 +469,8 @@ func _sanear_identidad_visual(identidad: Dictionary, nombre_verificado: String) 
 
 
 func _obtener_especie_jugable_canonica(especie_id: String, token: String) -> Dictionary:
+	if GarliaAuth.simular_offline:
+		return {}
 	if especie_id.is_empty() or token.is_empty():
 		return {}
 	if _especies_jugables_cache.is_empty():
@@ -525,6 +527,8 @@ func _obtener_especie_jugable_canonica(especie_id: String, token: String) -> Dic
 
 
 func _obtener_runtime_eterium(token: String) -> Dictionary:
+	if GarliaAuth.simular_offline:
+		return {}
 	if not _eterium_runtime_global.is_empty():
 		return _eterium_runtime_global.duplicate(true)
 	var request := HTTPRequest.new()
@@ -557,6 +561,8 @@ func _obtener_runtime_eterium(token: String) -> Dictionary:
 
 
 func _obtener_reglas_eterium_especies(token: String) -> Array:
+	if GarliaAuth.simular_offline:
+		return []
 	if _reglas_especies_eterium_cargadas:
 		return _reglas_especies_eterium_global.duplicate(true)
 	var request := HTTPRequest.new()
@@ -588,6 +594,8 @@ func _obtener_reglas_eterium_especies(token: String) -> Array:
 
 
 func _obtener_username_supabase(user_id: String, token: String) -> String:
+	if GarliaAuth.simular_offline:
+		return ""
 	if user_id.is_empty() or token.is_empty():
 		return ""
 	var request := HTTPRequest.new()
@@ -617,6 +625,8 @@ func _obtener_username_supabase(user_id: String, token: String) -> String:
 
 
 func _validar_token_supabase(token: String) -> Dictionary:
+	if GarliaAuth.simular_offline:
+		return {}
 	if token.is_empty():
 		return {}
 	var request := HTTPRequest.new()
