@@ -51,10 +51,29 @@ func _run() -> void:
 	forma_puerta.shape = rectangulo_puerta
 	puerta.add_child(forma_puerta)
 	zona.add_child(puerta)
+
+	# Las formas de personajes móviles no pertenecen a la firma de obstáculos
+	# estáticos: mover un NPC no debe programar una reconstrucción de la malla.
+	var personaje_movil := CharacterBody2D.new()
+	personaje_movil.name = "NPCMovilTest"
+	personaje_movil.position = Vector2(120.0, 120.0)
+	var forma_personaje := CollisionShape2D.new()
+	var circulo_personaje := CircleShape2D.new()
+	circulo_personaje.radius = 14.0
+	forma_personaje.shape = circulo_personaje
+	personaje_movil.add_child(forma_personaje)
+	zona.add_child(personaje_movil)
 	await get_tree().physics_frame
+
 	var firma_puerta_cerrada := navegacion._obtener_firma_colisiones(zona)
 	if firma_puerta_cerrada == navegacion._firma_colisiones:
 		errores.append("Añadir una colisión de puerta debe cambiar la firma de navegación.")
+
+	personaje_movil.global_position += Vector2(48.0, 0.0)
+	await get_tree().physics_frame
+	var firma_tras_mover_npc := navegacion._obtener_firma_colisiones(zona)
+	if firma_tras_mover_npc != firma_puerta_cerrada:
+		errores.append("Mover un NPC no debe cambiar la firma de obstáculos estáticos.")
 
 	forma_puerta.set_deferred("disabled", true)
 	await get_tree().physics_frame

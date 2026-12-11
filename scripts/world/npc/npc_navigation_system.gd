@@ -100,7 +100,13 @@ func _obtener_firma_colisiones(raiz: Node) -> String:
 
 
 func _agregar_firma_colisiones(nodo: Node, partes: PackedStringArray) -> void:
-	if nodo is StaticBody2D or nodo is AnimatableBody2D:
+	var cuerpo_estatico := nodo is StaticBody2D or nodo is AnimatableBody2D
+	# CharacterBody2D, RigidBody2D y Area2D no pertenecen a la geometría fija
+	# que construye esta malla. Sus formas se mueven durante el juego y no
+	# deben invalidar la navegación cada vez que un NPC o el jugador camina.
+	if nodo is CollisionObject2D and not cuerpo_estatico:
+		return
+	if cuerpo_estatico:
 		var cuerpo := nodo as CollisionObject2D
 		partes.append("BODY:%s:%s:%d:%d" % [
 			str(cuerpo.get_path()),
@@ -110,23 +116,27 @@ func _agregar_firma_colisiones(nodo: Node, partes: PackedStringArray) -> void:
 		])
 	elif nodo is CollisionShape2D:
 		var forma := nodo as CollisionShape2D
-		var geometria := "sin_forma"
-		if forma.shape != null:
-			geometria = "%d:%s" % [forma.shape.get_instance_id(), str(forma.shape.get_rect())]
-		partes.append("SHAPE:%s:%s:%s:%s" % [
-			str(forma.get_path()),
-			str(forma.global_transform),
-			str(forma.disabled),
-			geometria
-		])
+		var padre := forma.get_parent()
+		if padre is StaticBody2D or padre is AnimatableBody2D:
+			var geometria := "sin_forma"
+			if forma.shape != null:
+				geometria = "%d:%s" % [forma.shape.get_instance_id(), str(forma.shape.get_rect())]
+			partes.append("SHAPE:%s:%s:%s:%s" % [
+				str(forma.get_path()),
+				str(forma.global_transform),
+				str(forma.disabled),
+				geometria
+			])
 	elif nodo is CollisionPolygon2D:
 		var poligono := nodo as CollisionPolygon2D
-		partes.append("POLYGON:%s:%s:%s:%s" % [
-			str(poligono.get_path()),
-			str(poligono.global_transform),
-			str(poligono.disabled),
-			str(poligono.polygon)
-		])
+		var padre := poligono.get_parent()
+		if padre is StaticBody2D or padre is AnimatableBody2D:
+			partes.append("POLYGON:%s:%s:%s:%s" % [
+				str(poligono.get_path()),
+				str(poligono.global_transform),
+				str(poligono.disabled),
+				str(poligono.polygon)
+			])
 	for hijo in nodo.get_children():
 		_agregar_firma_colisiones(hijo, partes)
 
