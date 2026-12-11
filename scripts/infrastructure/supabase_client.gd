@@ -55,7 +55,7 @@ const API_REINOS_GAME := (
 	"/rest/v1/reinos_game?select=id,reino_id,clave,activo,orden,propiedades&activo=eq.true&order=orden.asc"
 )
 const API_PERSONAJES_GAME := (
-	"/rest/v1/personajes_game?select=id,nombre,criatura_id,personaje_id,reino_game_id,ubicacion_clave&activo=eq.true&order=nombre.asc"
+	"/rest/v1/personajes_game?select=id,nombre,criatura_id,personaje_id,reino_game_id,ubicacion_clave,reinos_game(clave)&activo=eq.true&order=nombre.asc"
 )
 const API_HABILIDADES_DOMINIOS_GAME := (
 	"select=id,dominio_id,dominio_nombre,dominio_orden,nombre,descripcion,resumen,visible,orden_visual,"
