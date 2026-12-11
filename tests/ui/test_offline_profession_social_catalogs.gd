@@ -5,6 +5,7 @@ const SocialRepositoryScript = preload("res://scripts/infrastructure/social_repo
 const RelationshipSystemScript = preload("res://scripts/gameplay/social/relationship_system.gd")
 const RelationshipsUIScript = preload("res://scripts/ui/inventory/relationships.gd")
 const SupabaseClientScript = preload("res://scripts/infrastructure/supabase_client.gd")
+const IUMRepositoryScript = preload("res://scripts/infrastructure/ium_repository.gd")
 
 
 class MockGameState:
@@ -48,6 +49,24 @@ func _run() -> void:
 	if FileAccess.file_exists("user://cache/supabase_catalogs/test_sync_roundtrip.json"):
 		DirAccess.remove_absolute(ruta_cache_prueba)
 	cache_client.free()
+
+	var ruta_cache_iums := "user://cache/iums.json"
+	var existia_cache_iums := FileAccess.file_exists(ruta_cache_iums)
+	var cache_iums_anterior := FileAccess.get_file_as_string(ruta_cache_iums) if existia_cache_iums else ""
+	var repositorio_iums = IUMRepositoryScript.new()
+	var iums_prueba := [{"id": "offline-cache-test", "nombre": "IUM de prueba", "oris": []}]
+	repositorio_iums._guardar_iums_cache(iums_prueba)
+	var iums_leidos: Array = repositorio_iums._leer_iums_cache()
+	if iums_leidos.size() != 1 or str(iums_leidos[0].get("id", "")) != "offline-cache-test":
+		errores.append("El catálogo de IUMs no conserva su última versión remota para uso offline.")
+	if existia_cache_iums:
+		var restauracion_cache_iums := FileAccess.open(ruta_cache_iums, FileAccess.WRITE)
+		if restauracion_cache_iums != null:
+			restauracion_cache_iums.store_string(cache_iums_anterior)
+			restauracion_cache_iums.close()
+	else:
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(ruta_cache_iums))
+	repositorio_iums.free()
 
 	var profesiones = ProfessionPanelScript.new()
 	if not profesiones._cargar_catalogos_locales():
