@@ -10,6 +10,7 @@ const CATALOG_CACHE_PATH: String = "user://cache/items_game.json"
 const RECIPES_CACHE_PATH: String = "user://cache/recetas_game.json"
 const DROPS_CACHE_PATH: String = "user://cache/criatura_drops.json"
 const EXEMPLARES_CACHE_PATH: String = "user://cache/item_ejemplares.json"
+const BUNDLED_CATALOGS_PATH := "res://data/offline_gameplay_catalogs.json"
 const MAX_RECIPES_RETRIES: int = 3
 const INTERVALO_REINTENTO_OFFLINE: float = 30.0
 const INTERVALO_ACTUALIZACION_CATALOGOS: float = 300.0
@@ -231,10 +232,14 @@ func _al_recibir_catalogo(
 
 func _cargar_catalogo_local() -> void:
 	var datos := _leer_cache_catalogo(CATALOG_CACHE_PATH)
+	var origen := "caché local"
 	if datos.is_empty():
-		print("GarliaWorldItems: no existe caché local válida de objetos.")
+		datos = _leer_catalogo_incluido("items_game")
+		origen = "snapshot incluido"
+	if datos.is_empty():
+		print("GarliaWorldItems: no existe catálogo local válido de objetos.")
 		return
-	_procesar_catalogo(datos, "caché local", false)
+	_procesar_catalogo(datos, origen, false)
 
 
 func _procesar_catalogo(datos: Array, origen: String, guardar_cache: bool) -> void:
@@ -321,6 +326,22 @@ func _guardar_cache_catalogo(ruta: String, datos: Array, etiqueta: String) -> vo
 	print("GarliaWorldItems: caché de %s actualizada." % etiqueta)
 
 
+func _leer_catalogo_incluido(clave: String) -> Array:
+	if not FileAccess.file_exists(BUNDLED_CATALOGS_PATH):
+		return []
+	var archivo := FileAccess.open(BUNDLED_CATALOGS_PATH, FileAccess.READ)
+	if archivo == null:
+		return []
+	var datos: Variant = JSON.parse_string(archivo.get_as_text())
+	archivo.close()
+	if not datos is Dictionary:
+		return []
+	var registros: Variant = (datos as Dictionary).get(clave, [])
+	if not registros is Array:
+		return []
+	return (registros as Array).duplicate(true)
+
+
 func _leer_cache_catalogo(ruta: String) -> Array:
 	if not FileAccess.file_exists(ruta):
 		return []
@@ -355,10 +376,14 @@ func cargar_recetas() -> void:
 
 func _cargar_recetas_local() -> void:
 	var datos := _leer_cache_catalogo(RECIPES_CACHE_PATH)
+	var origen := "caché local"
 	if datos.is_empty():
-		print("GarliaWorldItems: no existe caché local de recetas.")
+		datos = _leer_catalogo_incluido("recetas_game")
+		origen = "snapshot incluido"
+	if datos.is_empty():
+		print("GarliaWorldItems: no existe catálogo local de recetas.")
 		return
-	_procesar_recetas(datos, "caché local", false)
+	_procesar_recetas(datos, origen, false)
 
 
 func _al_recibir_recetas(resultado: int, response_code: int, _headers: PackedStringArray, body: PackedByteArray) -> void:
@@ -693,10 +718,14 @@ func cargar_drops() -> void:
 
 func _cargar_drops_local() -> void:
 	var datos := _leer_cache_catalogo(DROPS_CACHE_PATH)
+	var origen := "caché local"
 	if datos.is_empty():
-		print("GarliaWorldItems: no existe caché local de drops.")
+		datos = _leer_catalogo_incluido("criatura_drops")
+		origen = "snapshot incluido"
+	if datos.is_empty():
+		print("GarliaWorldItems: no existe catálogo local de drops.")
 		return
-	_procesar_catalogo_drops(datos, "caché local", false)
+	_procesar_catalogo_drops(datos, origen, false)
 
 
 func _al_recibir_drops(resultado: int, response_code: int, _headers: PackedStringArray, body: PackedByteArray) -> void:

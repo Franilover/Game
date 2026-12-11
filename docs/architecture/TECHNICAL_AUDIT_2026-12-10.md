@@ -171,3 +171,36 @@ El chequeo GDScript Quality (Advisory) de esta pasada finalizó con 4.977 proble
 - RelationshipsUI muestra primero la relación guardada sin esperar las reglas remotas. RelationshipSystem no crea valores iniciales provisionales antes de disponer de las reglas.
 - Las afiliaciones, relaciones jugador-NPC, recuerdos y relaciones NPC-NPC permanecen en el estado privado de la partida. El `.bak` es la copia recuperable del último guardado completo, no el snapshot de catálogos.
 - Se agrega el contrato headless `OfflineProfessionSocialCatalogs` para comprobar catálogo offline y lectura inmediata de amistad guardada.
+
+
+## Sexta pasada — cobertura real del primer arranque offline (10 de diciembre)
+
+### Auditoría de la fuente canónica
+
+Se inspeccionó en modo lectura la función RPC `get_mundo_inicial_ambiental_v3()` y los catálogos consumidos por el cliente. El snapshot anterior `data/world_initial.json` sólo tenía la jerarquía ecológica y omitía los catálogos raíz que la propia RPC ya devuelve.
+
+Se regeneró `data/world_initial.json` directamente desde la respuesta actual de la RPC, sin modificar tablas ni funciones de Supabase. El snapshot ahora incluye los catálogos de mundo que consume `WorldData`:
+
+- 9 biomas, 14 ecosistemas, 39 hábitats y 27 criaturas.
+- 3 reinos de juego, 21 personajes, 4 Garumis, 28 props.
+- 14 diálogos, 11 misiones y 10 habilidades de dominio.
+- Calendario, perfiles ambientales, modificadores estacionales y ecosistemas sin bioma.
+
+Se añadió `data/offline_gameplay_catalogs.json`, exportación de sólo lectura de los catálogos independientes que la RPC del mundo no entrega: 81 items de juego, 30 recetas, 7 reglas de drops, 3 especies jugables, 3 reglas de Eterium por especie, runtime de Eterium, 5 relaciones ecológicas y 21 perfiles económicos. El catálogo de ejemplares está vacío en la base actual.
+
+### Cambios de consumo local
+
+`GarliaWorldItems` conserva prioridad de caché del usuario, pero ahora usa el snapshot incluido como respaldo para items, recetas y drops cuando se instala el juego sin caché previa. Las respuestas remotas siguen actualizando las cachés existentes.
+
+### Verificación añadida
+
+`OfflineWorldSnapshot` ahora comprueba que el snapshot del mundo incluya los catálogos raíz y que una instalación sin cachés de usuario pueda hidratar los 81 items, 30 recetas y reglas de drops desde el snapshot empaquetado.
+
+### Límites detectados que siguen abiertos
+
+- El cliente todavía no hidrata todos los catálogos del nuevo snapshot de runtime (Eterium, especie-Eterium, relaciones ecológicas y perfiles económicos) al arrancar sin conexión; exportarlos no basta hasta conectar sus señales/consumidores al bootstrap local.
+- Los perfiles sociales y preferencias de regalos están en `offline_profession_social_snapshot.json`; instituciones/cargos/rangos tienen su propio cargador local.
+- El snapshot de mundo reporta 0 lugares de juego activos en la consulta actual; no debe confundirse con el catálogo general de lugares geográficos.
+- El contrato headless comprueba la hidratación de mundo, items, recetas y drops; no simula todavía una sesión gráfica completa con la red físicamente desconectada.
+
+No se hicieron escrituras en Supabase ni cambios de canon.

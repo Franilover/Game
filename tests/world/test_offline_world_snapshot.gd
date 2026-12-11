@@ -2,6 +2,7 @@ extends Node
 
 const WorldDataScript = preload("res://scripts/world/world_data.gd")
 const ValidatorScript = preload("res://scripts/state/world_snapshot_validator.gd")
+const WorldItemsScript = preload("res://scripts/infrastructure/garlia_world_items.gd")
 
 
 func _ready() -> void:
@@ -53,6 +54,27 @@ func _run() -> void:
 		_fail("El snapshot local no contiene criaturas utilizables.")
 		return
 
+	for campo in ["reinos_game", "personajes_game", "garumis_game", "props_game", "dialogos_game", "misiones_game", "habilidades_dominios_game"]:
+		var catalogo: Variant = bundled.mundo.get(campo, null)
+		if not catalogo is Array:
+			_fail("El snapshot del mundo no incluye el catálogo " + campo + ".")
+			return
+
+	var world_items := WorldItemsScript.new() as GarliaWorldItems
+	world_items._cargar_catalogo_local()
+	world_items._cargar_recetas_local()
+	world_items._cargar_drops_local()
+	if not world_items.catalogo_disponible or world_items.catalogo.size() != 81:
+		_fail("El snapshot offline no hidrata los 81 items del catálogo.")
+		return
+	if not world_items.recetas_disponibles or world_items.recetas.size() != 30:
+		_fail("El snapshot offline no hidrata las 30 recetas.")
+		return
+	if not world_items.drops_disponibles or world_items._reglas_drops_por_criatura.is_empty():
+		_fail("El snapshot offline no hidrata las reglas de drops.")
+		return
+	world_items.free()
+
 	var contract_dir := ProjectSettings.globalize_path("user://contracts")
 	DirAccess.make_dir_recursive_absolute(contract_dir)
 	var cache_path := "user://contracts/offline_world_snapshot_cache.json"
@@ -72,7 +94,7 @@ func _run() -> void:
 		return
 
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(cache_path))
-	print("OfflineWorldSnapshot: PASS bundled=true cache=true biomes=%d ecosystems=%d creatures=%d" % [biomas.size(), ecosistemas, criaturas])
+	print("OfflineWorldSnapshot: PASS bundled=true cache=true biomes=%d ecosystems=%d creatures=%d items=81 recipes=30 drops=true" % [biomas.size(), ecosistemas, criaturas])
 	get_tree().quit(0)
 
 
