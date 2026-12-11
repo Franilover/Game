@@ -31,13 +31,15 @@ func _comprobar_huella_alpha_y_transformacion() -> void:
 	sprite.centered = true
 	sprite.position = Vector2(100.0, 50.0)
 	sprite.scale = Vector2(2.0, 1.0)
-	sprite.set_meta("posada_hitbox_rect", Rect2(Vector2(-4.0, -6.0), Vector2(8.0, 12.0)))
 	var cuarto := Node2D.new()
 	add_child(cuarto)
 	cuarto.add_child(sprite)
+	var controlador := ReinoTorresScript.new()
+	controlador.call("_registrar_huella_mueble_posada", sprite, sprite.texture)
 	var huella := ReinoTorresScript.obtener_rectangulo_huella_mueble(sprite, cuarto)
 	_comprobar(huella.position.distance_to(Vector2(92.0, 44.0)) < 0.01, "La huella debe respetar el margen transparente y la escala del sprite.")
 	_comprobar(huella.size.distance_to(Vector2(16.0, 12.0)) < 0.01, "La huella debe transformar el tamaño real del área opaca.")
+	controlador.free()
 	cuarto.queue_free()
 
 
