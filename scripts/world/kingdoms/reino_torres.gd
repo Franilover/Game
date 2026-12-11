@@ -2412,10 +2412,15 @@ func iniciar_en_habitacion_jugador() -> bool:
 	var cuarto := _capa_interior.get_node_or_null("Habitacion_posada") as Node2D
 	if not is_instance_valid(cuarto):
 		return false
-	_jugador.global_position = cuarto.to_global(Vector2(215.0, -190.0))
+	_jugador.global_position = cuarto.to_global(_obtener_posicion_cama_posada(cuarto))
 	if _jugador is CharacterBody2D:
 		(_jugador as CharacterBody2D).velocity = Vector2.ZERO
 	return true
+
+
+func _obtener_posicion_cama_posada(cuarto: Node2D) -> Vector2:
+	var cama := cuarto.get_node_or_null("CamaHabitacionPropia") as Sprite2D
+	return cama.position if is_instance_valid(cama) else Vector2(215.0, -190.0)
 
 
 func reaparecer_jugador_en_habitacion(jugador: Node = null) -> bool:
@@ -2431,7 +2436,7 @@ func reaparecer_jugador_en_habitacion(jugador: Node = null) -> bool:
 	var cuarto := _capa_interior.get_node_or_null("Habitacion_posada") as Node2D
 	if not is_instance_valid(cuarto):
 		return false
-	var punto_cama := cuarto.to_global(Vector2(215.0, -190.0))
+	var punto_cama := cuarto.to_global(_obtener_posicion_cama_posada(cuarto))
 	if _jugador.has_method("reaparecer_en_red"):
 		_jugador.call("reaparecer_en_red", punto_cama)
 	else:
