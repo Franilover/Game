@@ -3138,7 +3138,7 @@ func _buscar_mueble_posada_bajo_cursor() -> Sprite2D:
 		var punto_local := sprite.to_local(raton)
 		if not sprite.get_rect().has_point(punto_local):
 			continue
-		if not sprite.is_pixel_opaque(punto_local, 0.12):
+		if not sprite.is_pixel_opaque(punto_local):
 			continue
 		if sprite.z_index > mejor_z or mejor_mueble == null:
 			mejor_mueble = sprite
