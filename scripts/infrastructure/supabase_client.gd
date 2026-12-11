@@ -5,6 +5,7 @@ const WorldSnapshotValidatorScript = preload("res://scripts/state/world_snapshot
 const BUNDLED_GAMEPLAY_CATALOGS_PATH := "res://data/offline_gameplay_catalogs.json"
 const BUNDLED_WORLD_PATH := "res://data/world_initial.json"
 const BUNDLED_SOCIAL_PATH := "res://data/offline_profession_social_snapshot.json"
+const REMOTE_CATALOG_CACHE_DIR := "user://cache/supabase_catalogs"
 
 signal relaciones_ecologicas_cargadas(relaciones: Array)
 signal reinos_game_cargados(reinos: Array)
@@ -115,6 +116,87 @@ func _leer_snapshot_bundleado(ruta: String) -> Dictionary:
 
 
 func _copiar_catalogo_bundleado(origen: Dictionary, clave: String) -> Array:
+
+func _ruta_cache_catalogo_remoto(clave: String) -> String:
+	return REMOTE_CATALOG_CACHE_DIR + "/" + clave + ".json"
+
+
+func _guardar_cache_catalogo_remoto(clave: String, datos: Variant) -> bool:
+	if datos is Array and (datos as Array).is_empty():
+		return false
+	if datos is Dictionary and (datos as Dictionary).is_empty():
+		return false
+	if not datos is Array and not datos is Dictionary:
+		return false
+	var directorio := ProjectSettings.globalize_path(REMOTE_CATALOG_CACHE_DIR)
+	if DirAccess.make_dir_recursive_absolute(directorio) != OK:
+		push_warning("SupabaseClient: no se pudo crear la caché de catálogos.")
+		return false
+	var archivo := FileAccess.open(_ruta_cache_catalogo_remoto(clave), FileAccess.WRITE)
+	if archivo == null:
+		push_warning("SupabaseClient: no se pudo guardar caché de " + clave + ".")
+		return false
+	archivo.store_string(JSON.stringify({
+		"version": 1,
+		"actualizado_en": Time.get_datetime_string_from_system(true),
+		"datos": datos
+	}))
+	archivo.close()
+	return true
+
+
+func _leer_cache_catalogo_remoto(clave: String, tipo: String) -> Variant:
+	var ruta := _ruta_cache_catalogo_remoto(clave)
+	if not FileAccess.file_exists(ruta):
+		return [] if tipo == "array" else {}
+	var archivo := FileAccess.open(ruta, FileAccess.READ)
+	if archivo == null:
+		return [] if tipo == "array" else {}
+	var json := JSON.new()
+	var error := json.parse(archivo.get_as_text())
+	archivo.close()
+	if error != OK or not json.data is Dictionary:
+		return [] if tipo == "array" else {}
+	var datos: Variant = (json.data as Dictionary).get("datos", null)
+	if tipo == "array" and datos is Array and not (datos as Array).is_empty():
+		return (datos as Array).duplicate(true)
+	if tipo == "dictionary" and datos is Dictionary and not (datos as Dictionary).is_empty():
+		return (datos as Dictionary).duplicate(true)
+	return [] if tipo == "array" else {}
+
+
+func _cargar_cache_catalogos_remotos() -> void:
+	var eterium: Variant = _leer_cache_catalogo_remoto("eterium_runtime", "dictionary")
+	if eterium is Dictionary and not (eterium as Dictionary).is_empty():
+		_eterium_runtime = (eterium as Dictionary).duplicate(true)
+		eterium_runtime_cargado.emit(_eterium_runtime.duplicate(true))
+	var especie_eterium: Variant = _leer_cache_catalogo_remoto("especie_eterium_game", "array")
+	if especie_eterium is Array and not (especie_eterium as Array).is_empty():
+		_especie_eterium_game = (especie_eterium as Array).duplicate(true)
+		_especie_eterium_game_cargado = true
+		especie_eterium_game_cargado.emit(_especie_eterium_game.duplicate(true))
+	var social: Variant = _leer_cache_catalogo_remoto("personaje_social", "array")
+	if social is Array and not (social as Array).is_empty():
+		_personaje_social = (social as Array).duplicate(true)
+		personaje_social_cargado.emit(_personaje_social.duplicate(true))
+	var regalos: Variant = _leer_cache_catalogo_remoto("personaje_regalos", "array")
+	if regalos is Array and not (regalos as Array).is_empty():
+		_personaje_regalos = (regalos as Array).duplicate(true)
+		personaje_regalos_cargados.emit(_personaje_regalos.duplicate(true))
+	var perfiles: Variant = _leer_cache_catalogo_remoto("perfiles_economicos", "array")
+	if perfiles is Array and not (perfiles as Array).is_empty():
+		_perfiles_economicos = (perfiles as Array).duplicate(true)
+		_perfiles_economicos_cargados = true
+		perfiles_economicos_cargados.emit(_perfiles_economicos.duplicate(true))
+	var ecologia: Variant = _leer_cache_catalogo_remoto("relaciones_ecologicas", "array")
+	if ecologia is Array and not (ecologia as Array).is_empty():
+		_relaciones_ecologicas = (ecologia as Array).duplicate(true)
+		relaciones_ecologicas_cargadas.emit(_relaciones_ecologicas.duplicate(true))
+	var reinos: Variant = _leer_cache_catalogo_remoto("reinos_game", "array")
+	if reinos is Array and not (reinos as Array).is_empty():
+		_reinos_game = (reinos as Array).duplicate(true)
+		reinos_game_cargados.emit(_reinos_game.duplicate(true))
+
 	var valor: Variant = origen.get(clave, [])
 	if not valor is Array:
 		return []
@@ -168,6 +250,8 @@ func _cargar_catalogos_bundleados() -> void:
 	var habilidades := _copiar_catalogo_bundleado(mundo, "habilidades_dominios_game")
 	if not habilidades.is_empty():
 		habilidades_dominios_game_cargadas.emit(habilidades)
+
+	_cargar_cache_catalogos_remotos()
 
 	print(
 		"SupabaseClient: catálogos offline hidratados → especies=", _especies_jugables.size(),
@@ -292,11 +376,15 @@ func _al_completar_request_perfiles_economicos(
 	if json.parse(cuerpo.get_string_from_utf8()) != OK or not json.data is Array:
 		push_warning("SupabaseClient: perfiles económicos recibidos con formato inválido.")
 		return
-	_perfiles_economicos.clear()
+	var perfiles_nuevos: Array = []
 	for perfil_variant in json.data as Array:
 		if perfil_variant is Dictionary:
-			_perfiles_economicos.append((perfil_variant as Dictionary).duplicate(true))
+			perfiles_nuevos.append((perfil_variant as Dictionary).duplicate(true))
+	if perfiles_nuevos.is_empty() and not _perfiles_economicos.is_empty():
+		return
+	_perfiles_economicos = perfiles_nuevos
 	_perfiles_economicos_cargados = true
+	_guardar_cache_catalogo_remoto("perfiles_economicos", _perfiles_economicos)
 	_perfiles_economicos_remoto_cargado = true
 	print("SupabaseClient: perfiles económicos cargados → ", _perfiles_economicos.size())
 	perfiles_economicos_cargados.emit(_perfiles_economicos.duplicate(true))
@@ -557,15 +645,15 @@ func _al_completar_relaciones_ecologicas(
 		print("SupabaseClient: relaciones ecológicas no son una lista.")
 		return
 
-	_relaciones_ecologicas.clear()
-
+	var relaciones_nuevas: Array = []
 	for relacion_variant in json.data as Array:
 		if relacion_variant is Dictionary:
-			_relaciones_ecologicas.append(
-				(relacion_variant as Dictionary).duplicate(true)
-			)
-
+			relaciones_nuevas.append((relacion_variant as Dictionary).duplicate(true))
+	if relaciones_nuevas.is_empty() and not _relaciones_ecologicas.is_empty():
+		return
+	_relaciones_ecologicas = relaciones_nuevas
 	_relaciones_ecologicas_remotas_cargadas = true
+	_guardar_cache_catalogo_remoto("relaciones_ecologicas", _relaciones_ecologicas)
 	print(
 		"SupabaseClient: relaciones ecológicas cargadas → ",
 		_relaciones_ecologicas.size()
@@ -618,12 +706,15 @@ func _al_completar_reinos_game(
 		print("SupabaseClient: reinos_game no son una lista JSON válida.")
 		return
 
-	_reinos_game.clear()
+	var reinos_nuevos: Array = []
 	for reino_variant in json.data as Array:
 		if reino_variant is Dictionary:
-			_reinos_game.append((reino_variant as Dictionary).duplicate(true))
-
+			reinos_nuevos.append((reino_variant as Dictionary).duplicate(true))
+	if reinos_nuevos.is_empty() and not _reinos_game.is_empty():
+		return
+	_reinos_game = reinos_nuevos
 	_reinos_game_remotos_cargados = true
+	_guardar_cache_catalogo_remoto("reinos_game", _reinos_game)
 	print("SupabaseClient: reinos_game cargados → ", _reinos_game.size())
 	reinos_game_cargados.emit(_reinos_game.duplicate(true))
 
@@ -850,11 +941,15 @@ func _al_completar_personaje_regalos(
 	if json.parse(cuerpo.get_string_from_utf8()) != OK or not json.data is Array:
 		print("SupabaseClient: preferencias de regalos no son JSON válido.")
 		return
-	_personaje_regalos.clear()
+	var regalos_nuevos: Array = []
 	for regalo_variant in json.data as Array:
 		if regalo_variant is Dictionary:
-			_personaje_regalos.append((regalo_variant as Dictionary).duplicate(true))
+			regalos_nuevos.append((regalo_variant as Dictionary).duplicate(true))
+	if regalos_nuevos.is_empty() and not _personaje_regalos.is_empty():
+		return
+	_personaje_regalos = regalos_nuevos
 	_personaje_regalos_remoto_cargado = true
+	_guardar_cache_catalogo_remoto("personaje_regalos", _personaje_regalos)
 	print("SupabaseClient: preferencias de regalos cargadas → ", _personaje_regalos.size())
 	personaje_regalos_cargados.emit(_personaje_regalos.duplicate(true))
 
@@ -900,11 +995,15 @@ func _al_completar_personaje_social(
 	if json.parse(cuerpo.get_string_from_utf8()) != OK or not json.data is Array:
 		print("SupabaseClient: reglas sociales no son una lista JSON válida.")
 		return
-	_personaje_social.clear()
+	var reglas_nuevas: Array = []
 	for regla_variant in json.data as Array:
 		if regla_variant is Dictionary:
-			_personaje_social.append((regla_variant as Dictionary).duplicate(true))
+			reglas_nuevas.append((regla_variant as Dictionary).duplicate(true))
+	if reglas_nuevas.is_empty() and not _personaje_social.is_empty():
+		return
+	_personaje_social = reglas_nuevas
 	_personaje_social_remoto_cargado = true
+	_guardar_cache_catalogo_remoto("personaje_social", _personaje_social)
 	print("SupabaseClient: reglas sociales cargadas → ", _personaje_social.size())
 	personaje_social_cargado.emit(_personaje_social.duplicate(true))
 
@@ -959,12 +1058,16 @@ func _al_completar_especie_eterium_game(
 	if json.parse(cuerpo.get_string_from_utf8()) != OK or not json.data is Array:
 		print("SupabaseClient: reglas Eterium de especies no son una lista JSON válida.")
 		return
-	_especie_eterium_game.clear()
+	var reglas_nuevas: Array = []
 	for regla_variant in json.data as Array:
 		if regla_variant is Dictionary:
-			_especie_eterium_game.append((regla_variant as Dictionary).duplicate(true))
-	_especie_eterium_game_cargado = true
+			reglas_nuevas.append((regla_variant as Dictionary).duplicate(true))
+	if reglas_nuevas.is_empty() and not _especie_eterium_game.is_empty():
+		return
+	_especie_eterium_game = reglas_nuevas
+	_especie_eterium_game_cargado = not _especie_eterium_game.is_empty()
 	_especie_eterium_game_remoto_cargado = true
+	_guardar_cache_catalogo_remoto("especie_eterium_game", _especie_eterium_game)
 	print("SupabaseClient: reglas Eterium de especies cargadas → ", _especie_eterium_game.size())
 	especie_eterium_game_cargado.emit(_especie_eterium_game.duplicate(true))
 
@@ -1054,6 +1157,7 @@ func _al_completar_eterium_runtime(
 
 	_eterium_runtime = datos.duplicate(true)
 	_eterium_runtime_remoto_cargado = true
+	_guardar_cache_catalogo_remoto("eterium_runtime", _eterium_runtime)
 
 	print(
 		"SupabaseClient: Eterium runtime cargado. Organismos = ",
