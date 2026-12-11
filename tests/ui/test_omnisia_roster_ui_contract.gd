@@ -78,7 +78,7 @@ func _ready() -> void:
 					if tarjeta_variant is Button and str((tarjeta_variant as Button).get_meta("personaje_nombre", "")) == nombre:
 						tarjeta_ahiba = tarjeta_variant as Button
 						break
-			_expect(tarjeta_ahiba != null, "Relaciones debe crear tarjeta para " + nombre + ".")
+				_expect(tarjeta_ahiba != null, "Relaciones debe crear tarjeta para " + nombre + ".")
 				if tarjeta_ahiba != null:
 					_expect(tarjeta_ahiba.get_node_or_null("CharacterPortraitTexture") != null, "La tarjeta de " + nombre + " debe mostrar su sprite, no iniciales.")
 
