@@ -1130,7 +1130,7 @@ func _mostrar_detalle_mueble(
 	var cantidad_madera := int(definicion.get("madera", 0))
 	var costo := int(definicion.get("precio", 0))
 	precio.text = "%d monedas" % costo
-	inventario.text = "En inventario: %d" % _contar_item("carpinteria_mueble_" + _mueble_seleccionado)
+	inventario.text = "En tu habitación: %d" % _contar_mueble_posada(_mueble_seleccionado)
 
 	for hijo in materiales.get_children():
 		materiales.remove_child(hijo)
@@ -1186,46 +1186,43 @@ func _encargar_mueble(mueble_id: String) -> void:
 		return
 	var madera := int(definicion.get("madera", 0))
 	var precio := int(definicion.get("precio", 0))
-	var item_id := "carpinteria_mueble_" + mueble_id
 	if madera <= 0 or precio < 0 or _contar_item(ITEM_MADERA) < madera or GameState.obtener_dinero() < precio:
 		_mostrar_estado("Te faltan madera o monedas.")
 		return
 
-	# Primero se entrega el mueble; si no cabe, no se cobra ni se consume material.
-	var mueble_item := {
-		"id": item_id,
-		"item_id": item_id,
-		"nombre": str(definicion.get("nombre", "Mueble")),
-		"descripcion": "Mueble fabricado por encargo en la Carpintería de Torres.",
-		"tipo": "mueble",
-		"categoria_clave": "muebles",
-		"cantidad": 1,
-		"max_stack": 1,
-		"propiedades_game": {"origen": "carpinteria", "mueble_id": mueble_id}
-	}
-	if not _inventario.agregar_objeto_desde_ui(mueble_item):
-		_mostrar_estado("No tienes espacio en el inventario. No se cobró el encargo.")
-		return
-
+	# Los muebles encargados van directamente al almacén de la habitación,
+	# no ocupan una casilla de la mochila. La compra y los materiales se
+	# confirman antes de aumentar las existencias del panel de la Posada.
 	if not GameState.modificar_dinero(-precio):
-		var slot_entregado := _buscar_slot_item(item_id)
-		if slot_entregado >= 0:
-			_inventario.quitar_cantidad_desde_ui(slot_entregado, 1)
-		_mostrar_estado("No se pudo cobrar el encargo; el mueble fue retirado.")
+		_mostrar_estado("No se pudo cobrar el encargo.")
 		return
-
 	if not _consumir_item_total(ITEM_MADERA, madera):
 		GameState.modificar_dinero(precio)
-		var slot_entregado := _buscar_slot_item(item_id)
-		if slot_entregado >= 0:
-			_inventario.quitar_cantidad_desde_ui(slot_entregado, 1)
 		_mostrar_estado("No se pudo consumir la madera; se revirtió el pago.")
 		return
 
+	var estado_variant: Variant = GameState.world_state.flags.get("posada_estado", {})
+	var estado: Dictionary = estado_variant.duplicate(true) if estado_variant is Dictionary else {}
+	var disponibles_variant: Variant = estado.get("muebles_disponibles", {})
+	var disponibles: Dictionary = disponibles_variant.duplicate(true) if disponibles_variant is Dictionary else {}
+	disponibles[mueble_id] = maxi(0, int(disponibles.get(mueble_id, 0))) + 1
+	estado["muebles_disponibles"] = disponibles
+	GameState.world_state.flags["posada_estado"] = estado
+
 	GameState.call_deferred("_ejecutar_guardado_rapido")
-	_mostrar_estado("Recibiste %s en tu inventario." % str(definicion.get("nombre", "el mueble")))
+	_mostrar_estado("%s quedó guardado en el panel de muebles de tu habitación." % str(definicion.get("nombre", "El mueble")))
 	_actualizar()
 
+
+func _contar_mueble_posada(mueble_id: String) -> int:
+	var total := _contar_item("carpinteria_mueble_" + mueble_id)
+	var estado_variant: Variant = GameState.world_state.flags.get("posada_estado", {})
+	if not estado_variant is Dictionary:
+		return total
+	var disponibles_variant: Variant = (estado_variant as Dictionary).get("muebles_disponibles", {})
+	if disponibles_variant is Dictionary:
+		total += maxi(0, int((disponibles_variant as Dictionary).get(mueble_id, 0)))
+	return total
 
 
 func _construir_vivero() -> void:
