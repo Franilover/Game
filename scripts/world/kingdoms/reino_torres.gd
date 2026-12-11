@@ -30,6 +30,7 @@ const MENU_LAYOUT: Script = preload("res://scripts/ui/menu_layout.gd")
 const CONTEXTUAL_ACTION_TARGET_SCRIPT = preload("res://scripts/gameplay/interaction/contextual_action_target.gd")
 const WATERING_INTERACTABLE_SCRIPT: Script = preload("res://scripts/gameplay/interaction/watering_interactable.gd")
 const WORLD_INTERACTABLE_SCRIPT = preload("res://scripts/gameplay/interaction/world_interactable.gd")
+const POSADA_FURNITURE_CATALOG = preload("res://scripts/world/kingdoms/posada_furniture_catalog.gd")
 const RESEARCH_LAB_UI_SCENE: PackedScene = preload("res://scenes/ui/research_lab/research_lab.tscn")
 const ROYAL_ARCHIVE_UI_SCRIPT: Script = preload("res://scripts/ui/services/royal_archive.gd")
 const BUILDING_SERVICE_UI_SCRIPT: Script = preload("res://scripts/ui/services/building_service_ui.gd")
@@ -123,7 +124,7 @@ const POSADA_CATALOGO_MUEBLES: Array[Dictionary] = [
 	{"id": "armario", "nombre": "Armario", "precio": 60},
 	{"id": "cofre", "nombre": "Cofre", "precio": 100},
 	{"id": "escritorio", "nombre": "Escritorio", "precio": 80},
-	{"id": "cocina", "nombre": "Cocina", "precio": 120}
+	{"id": POSADA_FURNITURE_CATALOG.COCINA_ID, "nombre": POSADA_FURNITURE_CATALOG.COCINA_NOMBRE, "precio": POSADA_FURNITURE_CATALOG.COCINA_PRECIO}
 ]
 const POSADA_SEPARACION_MUEBLES := 4.0
 const POSADA_MARGEN_PARED := 12.0
