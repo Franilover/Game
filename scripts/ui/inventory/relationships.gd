@@ -351,6 +351,11 @@ func _clave_reino_personaje(personaje: Dictionary) -> String:
 	# del catálogo de reinos ni de campos descriptivos opcionales.
 	if str(personaje.get("reino_game_id", "")).strip_edges() == "c32fb9f8-a9bf-4fbf-ad91-3aa851c96c5a":
 		return "omnisia"
+	var relacion_reino_variant: Variant = personaje.get("reinos_game", {})
+	if relacion_reino_variant is Dictionary:
+		var clave_relacionada := str((relacion_reino_variant as Dictionary).get("clave", "")).strip_edges().to_lower()
+		if not clave_relacionada.is_empty():
+			return clave_relacionada
 	for campo in ["reino_clave", "reino", "reino_nombre", "nacionalidad"]:
 		var valor := str(personaje.get(campo, "")).strip_edges().to_lower()
 		if valor.contains("frosl"):
@@ -370,6 +375,8 @@ func _clave_reino_personaje(personaje: Dictionary) -> String:
 					return "torres"
 				if clave.contains("omnisia"):
 					return "omnisia"
+				if clave.contains("ahiba"):
+					return "ahiba"
 	return "sin_reino"
 
 
@@ -380,6 +387,8 @@ func _nombre_reino(clave: String) -> String:
 		return "Torres"
 	if clave == "omnisia":
 		return "Omnisia"
+	if clave == "ahiba":
+		return "Ahiba"
 	var reinos: Array[Dictionary] = WorldData.obtener_reinos_game()
 	for reino in reinos:
 		if str(reino.get("clave", "")).strip_edges().to_lower() == clave.to_lower() or str(reino.get("id", "")).strip_edges().to_lower() == clave.to_lower():
@@ -530,7 +539,7 @@ func _cargar_sprite_mapa(sprite_key: String, nombre: String, tiene_personaje: bo
 	if not nombre.is_empty() and not nombre.contains("/") and not nombre.contains("\\") and nombre not in claves:
 		claves.append(nombre)
 	var reino_actual := _reino_del_personaje_seleccionado(nombre)
-	var directorio := "Omnisia/Personajes/" if reino_actual == "omnisia" else ("Froslia/Personajes/" if reino_actual == "froslia" else "Torres/Personajes/")
+	var directorio := "Ahiba/Personajes/" if reino_actual == "ahiba" else ("Omnisia/Personajes/" if reino_actual == "omnisia" else ("Froslia/Personajes/" if reino_actual == "froslia" else "Torres/Personajes/"))
 	for clave in claves:
 		for extension in [".png", ".PNG"]:
 			var ruta: String = "res://assets/art/kingdom/" + directorio + clave + str(extension)
@@ -570,7 +579,7 @@ func _cargar_retrato_cara(asset_key: String, nombre: String, reino: String = "")
 	var reino_personaje := reino.to_lower()
 	if reino_personaje.is_empty():
 		reino_personaje = "froslia" if get_tree().get_first_node_in_group("froslia_reino") != null else "torres"
-	var directorio := "Froslia/Personajes/Heads/" if reino_personaje == "froslia" else ("Omnisia/Personajes/heads/" if reino_personaje == "omnisia" else "Torres/Personajes/heads/")
+	var directorio := "Ahiba/Personajes/" if reino_personaje == "ahiba" else ("Froslia/Personajes/Heads/" if reino_personaje == "froslia" else ("Omnisia/Personajes/heads/" if reino_personaje == "omnisia" else "Torres/Personajes/heads/"))
 	for clave in claves:
 		var ruta := "res://assets/art/kingdom/" + directorio + clave + ".png"
 		if ResourceLoader.exists(ruta):
