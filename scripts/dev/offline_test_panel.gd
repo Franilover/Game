@@ -106,11 +106,11 @@ func _actualizar_catalogos() -> void:
 func _actualizar_estado(mensaje: String = "") -> void:
 	if not is_instance_valid(_estado):
 		return
-	var offline := GarliaAuth.simular_offline or SupabaseClient.esta_en_modo_offline_prueba()
+	var offline: bool = GarliaAuth.simular_offline or SupabaseClient.esta_en_modo_offline_prueba()
 	_toggle.set_block_signals(true)
 	_toggle.button_pressed = offline
 	_toggle.set_block_signals(false)
-	var autenticado := GarliaAuth.esta_autenticado()
+	var autenticado: bool = GarliaAuth.esta_autenticado()
 	_estado.text = mensaje if not mensaje.is_empty() else (
 		"MODO OFFLINE DE PRUEBA ACTIVO. No se envían solicitudes a Supabase. Los catálogos locales siguen disponibles."
 		if offline else
