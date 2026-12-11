@@ -348,6 +348,24 @@ func _crear_acceso_crafteo() -> void:
 	_crafting_overlay.add_child(_crafting_close_button)
 
 
+func _actualizar_posicion_boton_crafteo() -> void:
+	if not is_instance_valid(_crafting_button):
+		return
+	var ventana := get_node_or_null("Window") as Control
+	if not is_instance_valid(ventana):
+		return
+	# El botón sigue siendo hermano de Window para evitar el layout forzado
+	# por PanelContainer, pero su posición se calcula dentro de sus límites
+	# visuales transformados (incluida la escala de escritorio/móvil).
+	var transformacion_raiz := get_global_transform_with_canvas()
+	var transformacion_ventana := ventana.get_global_transform_with_canvas()
+	var esquina_canvas := transformacion_ventana * ventana.size
+	var esquina_local := transformacion_raiz.affine_inverse() * esquina_canvas
+	_crafting_button.set_anchors_and_offsets_preset(Control.PRESET_TOP_LEFT)
+	_crafting_button.position = esquina_local - Vector2(56.0, 56.0)
+	_crafting_button.size = Vector2(48.0, 48.0)
+
+
 func _cargar_textura_boton_crafteo() -> Texture2D:
 	# Leer el PNG como bytes evita que el parser dependa de un loader de
 	# recursos para un archivo de arte añadido recientemente.
@@ -2190,3 +2208,4 @@ func _configurar_layout_inventario() -> void:
 			boton.custom_minimum_size.y = 26.0
 			boton.add_theme_font_size_override("font_size", 11)
 	MENU_LAYOUT.vigilar_panel_centrado(ventana, 10.0)
+	_actualizar_posicion_boton_crafteo()
