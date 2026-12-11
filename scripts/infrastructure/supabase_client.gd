@@ -289,6 +289,7 @@ func establecer_modo_offline_prueba(activar: bool) -> bool:
 		_solicitud_en_curso = false
 		_request_perfiles_economicos_id = -1
 		_request_habilidades_dominios_id = -1
+		_request_personajes_game_id = -1
 		for request in [
 			_http, _http_eterium, _http_especies, _http_especie_eterium_game,
 			_http_personaje_social, _http_personaje_regalos,
@@ -367,6 +368,7 @@ func _cargar_catalogos_autenticados() -> void:
 	cargar_personaje_regalos()
 	cargar_relaciones_ecologicas()
 	cargar_reinos_game()
+	cargar_personajes_game()
 
 
 ## Catálogo canónico de habilidades: independiente del snapshot geográfico.
