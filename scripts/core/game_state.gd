@@ -80,6 +80,7 @@ signal descubrimiento_mundo(nivel: String, id: String)
 signal habilidades_actualizadas
 signal garumis_vinculados_actualizados
 signal garumis_amigos_actualizados
+signal personajes_conocidos_actualizados
 signal dinero_cambiado(cantidad: int)
 signal existencias_edificio_cambiadas(edificio_id: String)
 
@@ -127,8 +128,43 @@ func _ready() -> void:
 	get_tree().scene_changed.connect(
 		_al_cambiar_escena
 	)
+	if Events.has_signal("dialog_opened") and not Events.dialog_opened.is_connected(_al_dialogo_abierto):
+		Events.dialog_opened.connect(_al_dialogo_abierto)
 
 	call_deferred("_revisar_escena_actual")
+
+
+
+func personaje_conocido(personaje_id: String) -> bool:
+	var conocidos_variant: Variant = world_state.flags.get("personajes_conocidos", {})
+	if not conocidos_variant is Dictionary:
+		return false
+	return bool((conocidos_variant as Dictionary).get(personaje_id.strip_edges(), false))
+
+
+func registrar_personaje_conocido(personaje_id: String) -> bool:
+	var id := personaje_id.strip_edges()
+	if id.is_empty() or personaje_conocido(id):
+		return false
+	var conocidos_variant: Variant = world_state.flags.get("personajes_conocidos", {})
+	var conocidos: Dictionary = (conocidos_variant as Dictionary).duplicate(true) if conocidos_variant is Dictionary else {}
+	conocidos[id] = true
+	world_state.flags["personajes_conocidos"] = conocidos
+	personajes_conocidos_actualizados.emit()
+	_al_cambio_guardable()
+	return true
+
+
+func _al_dialogo_abierto(hablante: String, _texto: String) -> void:
+	var nombre := hablante.strip_edges().to_lower()
+	if nombre.is_empty() or not is_instance_valid(_world_data):
+		return
+	for personaje in _world_data.obtener_personajes_game():
+		var nombre_catalogo := str(personaje.get("nombre", "")).strip_edges().to_lower()
+		var personaje_id := str(personaje.get("id", "")).strip_edges()
+		if not personaje_id.is_empty() and nombre_catalogo == nombre:
+			registrar_personaje_conocido(personaje_id)
+			return
 
 
 
