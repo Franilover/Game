@@ -3034,22 +3034,22 @@ func _cancelar_seleccion_mueble_posada(restaurar: bool = true) -> void:
 func _validar_posicion_mueble_posada(sprite: Sprite2D) -> bool:
 	if not is_instance_valid(sprite):
 		return false
-	var tamano := sprite.get_rect().size * sprite.global_scale.abs() * 0.62
+	var tamano := sprite.get_rect().size * sprite.global_scale.abs() * 0.8
 	var mitad := tamano * 0.5
 	var cuarto := _capa_interior.get_node_or_null("Habitacion_posada") as Node2D
 	if not is_instance_valid(cuarto):
 		return false
 	var local := cuarto.to_local(sprite.global_position)
 	var limites := Rect2(Vector2(120.0, -390.0), Vector2(280.0, 320.0))
-	if local.x - mitad.x < limites.position.x + 8.0 or local.x + mitad.x > limites.end.x - 8.0:
+	if local.x - mitad.x < limites.position.x + 12.0 or local.x + mitad.x > limites.end.x - 12.0:
 		return false
-	if local.y - mitad.y < limites.position.y + 8.0 or local.y + mitad.y > limites.end.y - 8.0:
+	if local.y - mitad.y < limites.position.y + 12.0 or local.y + mitad.y > limites.end.y - 12.0:
 		return false
 	var candidato := Rect2(local - mitad, tamano)
 	for otro in _obtener_muebles_editables_posada(cuarto):
 		if otro == sprite:
 			continue
-		var otro_tamano := otro.get_rect().size * otro.global_scale.abs() * 0.62
+		var otro_tamano := otro.get_rect().size * otro.global_scale.abs() * 0.8
 		var otro_rect := Rect2(cuarto.to_local(otro.global_position) - otro_tamano * 0.5, otro_tamano)
 		if candidato.intersects(otro_rect):
 			return false
