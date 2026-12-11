@@ -2776,7 +2776,7 @@ func _construir_pasillo_posada(cuarto: Node2D) -> void:
 	# Distribución compacta: recepción al oeste, tres cuartos al norte y
 	# corredor corto frente a las puertas.
 	# Se conserva libre el tramo x=-12..132 para llegar a la salida del vestíbulo.
-	_agregar_muro_pasillo_posada(cuarto, "PasilloMuroSur", Vector2(400.0, 150.0), Vector2(536.0, 20.0))
+	_agregar_muro_pasillo_posada(cuarto, "PasilloMuroSur", Vector2(388.0, 150.0), Vector2(512.0, 20.0))
 	_agregar_muro_pasillo_posada(cuarto, "PasilloMuroEste", Vector2(635.0, 35.0), Vector2(20.0, 250.0))
 	for centro_x: float in [0.0, 260.0, 520.0]:
 		var es_habitacion_propia := centro_x == 260.0
