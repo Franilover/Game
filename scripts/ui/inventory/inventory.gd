@@ -289,17 +289,21 @@ func _crear_acceso_crafteo() -> void:
 		_crafting_button.texture_pressed = textura_boton
 	else:
 		push_error("Inventario: no se pudo leer Craft Button.png; el acceso a Crafteo quedará sin textura.")
+	# El botón tiene un rectángulo fijo; la textura debe escalarse dentro
+	# de él y nunca imponer su tamaño natural al Control.
 	_crafting_button.ignore_texture_size = true
-	_crafting_button.stretch_mode = TextureButton.STRETCH_KEEP_ASPECT_CENTERED
+	_crafting_button.stretch_mode = TextureButton.STRETCH_SCALE
 	_crafting_button.custom_minimum_size = Vector2(48, 48)
 	_crafting_button.anchor_left = 1.0
 	_crafting_button.anchor_top = 1.0
 	_crafting_button.anchor_right = 1.0
 	_crafting_button.anchor_bottom = 1.0
-	_crafting_button.offset_left = -58.0
-	_crafting_button.offset_top = -58.0
+	_crafting_button.offset_left = -56.0
+	_crafting_button.offset_top = -56.0
 	_crafting_button.offset_right = -8.0
 	_crafting_button.offset_bottom = -8.0
+	_crafting_button.size = Vector2(48, 48)
+	_crafting_button.scale = Vector2.ONE
 	_crafting_button.tooltip_text = ""
 	_crafting_button.z_index = 10
 	_crafting_button.pressed.connect(abrir_crafteo)
