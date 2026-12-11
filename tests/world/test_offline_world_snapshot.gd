@@ -26,6 +26,9 @@ func _run() -> void:
 	if not ValidatorScript.es_valido(bundled.mundo):
 		_fail("El snapshot incluido no supera el validador canónico.")
 		return
+	if int(bundled.mundo.get("snapshot_version", 0)) != 2:
+		_fail("El snapshot del mundo no corresponde a la versión completa.")
+		return
 	if bundled.get("_supabase_client") != null:
 		_fail("La prueba offline conectó accidentalmente un cliente remoto.")
 		return
