@@ -4,6 +4,7 @@ const ProfessionPanelScript = preload("res://scripts/ui/professions/profession_p
 const SocialRepositoryScript = preload("res://scripts/infrastructure/social_repository.gd")
 const RelationshipSystemScript = preload("res://scripts/gameplay/social/relationship_system.gd")
 const RelationshipsUIScript = preload("res://scripts/ui/inventory/relationships.gd")
+const SupabaseClientScript = preload("res://scripts/infrastructure/supabase_client.gd")
 
 
 class MockGameState:
@@ -21,6 +22,23 @@ func _ready() -> void:
 
 func _run() -> void:
 	var errores: Array[String] = []
+	var cache_client = SupabaseClientScript.new()
+	var catalogo_prueba := [{"id": "cache-sync-test", "version": 2}]
+	if not cache_client._guardar_cache_catalogo_remoto("test_sync_roundtrip", catalogo_prueba):
+		errores.append("No se pudo persistir un catálogo remoto válido.")
+	var catalogo_leido: Variant = cache_client._leer_cache_catalogo_remoto("test_sync_roundtrip", "array")
+	if not catalogo_leido is Array or catalogo_leido != catalogo_prueba:
+		errores.append("La caché remota no restauró la última versión guardada.")
+	if cache_client._guardar_cache_catalogo_remoto("test_sync_roundtrip", []):
+		errores.append("Una respuesta remota vacía no debe reemplazar la caché válida.")
+	var catalogo_tras_vacio: Variant = cache_client._leer_cache_catalogo_remoto("test_sync_roundtrip", "array")
+	if catalogo_tras_vacio != catalogo_prueba:
+		errores.append("Una respuesta vacía borró la última versión offline.")
+	var ruta_cache_prueba := ProjectSettings.globalize_path("user://cache/supabase_catalogs/test_sync_roundtrip.json")
+	if FileAccess.file_exists("user://cache/supabase_catalogs/test_sync_roundtrip.json"):
+		DirAccess.remove_absolute(ruta_cache_prueba)
+	cache_client.free()
+
 	var profesiones = ProfessionPanelScript.new()
 	if not profesiones._cargar_catalogos_locales():
 		errores.append("No se pudo cargar el snapshot local de profesiones.")
