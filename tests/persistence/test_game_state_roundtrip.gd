@@ -615,7 +615,10 @@ func _run() -> void:
 			var estado_concurrente: Dictionary = archivo_concurrente.get("estado", {}) as Dictionary
 			var flags_concurrentes: Dictionary = estado_concurrente.get("flags", {}) as Dictionary
 			if int(flags_concurrentes.get("adventure_progress_marker", 0)) != 94:
-				errores.append("La cola de guardados terminó con un snapshot obsoleto en lugar del más reciente.")
+				errores.append(
+					"La cola de guardados terminó con un snapshot obsoleto "
+					+ "en lugar del más reciente."
+				)
 
 		aventura_runtime.save_repository.eliminar_partida(id_aventura)
 	aventura_runtime.queue_free()
@@ -641,7 +644,10 @@ func _run() -> void:
 	entities_anidado.add_child(player_anidado)
 	guardado_runtime._player = player_anidado
 	if not guardado_runtime._hay_runtime_partida_activo():
-		errores.append("No reconoció el runtime jugable cuando Main está anidado en una escena contenedora.")
+		errores.append(
+			"No reconoció el runtime jugable cuando Main está anidado "
+			+ "en una escena contenedora."
+		)
 	wrapper_runtime.queue_free()
 
 	guardado_runtime.queue_free()
