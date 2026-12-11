@@ -88,6 +88,10 @@ func _al_cambiar_offline(activar: bool) -> void:
 		return
 	GarliaAuth.establecer_modo_offline_prueba(activar)
 	SupabaseClient.establecer_modo_offline_prueba(activar)
+	if has_node("/root/GarliaSalas"):
+		GarliaSalas.establecer_modo_offline_prueba(activar)
+	if has_node("/root/GarliaWorldNetwork"):
+		GarliaWorldNetwork.establecer_modo_offline_prueba(activar)
 	_actualizar_estado()
 
 
