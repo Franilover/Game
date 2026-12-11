@@ -44,6 +44,8 @@ func _ready() -> void:
 			senal_mundo_actualizado.connect(_al_catalogo_personajes_actualizado)
 
 	_actualizar()
+	if not GameState.personajes_conocidos_actualizados.is_connected(_al_personajes_conocidos_actualizados):
+		GameState.personajes_conocidos_actualizados.connect(_al_personajes_conocidos_actualizados)
 	# El snapshot completo se pausa durante la partida; pedir solo el roster
 	# al abrir Relaciones permite mostrar altas recientes sin cargar topología.
 	if WorldData.has_method("solicitar_actualizacion_personajes_game"):
@@ -51,6 +53,12 @@ func _ready() -> void:
 	if not get_viewport().size_changed.is_connected(_adaptar_layout):
 		get_viewport().size_changed.connect(_adaptar_layout)
 	call_deferred("_adaptar_layout")
+
+
+func _al_personajes_conocidos_actualizados() -> void:
+	# El descubrimiento cambia presentación, no el catálogo remoto.
+	_firma_catalogo_personajes = ""
+	_actualizar()
 
 
 func _al_catalogo_personajes_actualizado() -> void:
@@ -452,6 +460,7 @@ func _crear_tarjeta_personaje(personaje: Dictionary, rejilla: GridContainer) -> 
 			nombre,
 			true
 		)
+	var conocido := GameState.personaje_conocido(personaje_id)
 	var textura := textura_cara
 	if textura != null:
 		var retrato := TextureRect.new()
@@ -466,12 +475,13 @@ func _crear_tarjeta_personaje(personaje: Dictionary, rejilla: GridContainer) -> 
 		retrato.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 		retrato.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		retrato.texture = textura
+		retrato.modulate = Color.WHITE if conocido else Color.BLACK
 		boton.add_child(retrato)
 	else:
 		var iniciales := Label.new()
 		iniciales.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 		iniciales.offset_bottom = -16.0
-		iniciales.text = nombre.substr(0, 2).to_upper()
+		iniciales.text = nombre.substr(0, 2).to_upper() if conocido else "?"
 		iniciales.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		iniciales.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		iniciales.add_theme_font_size_override("font_size", 14)
@@ -493,7 +503,7 @@ func _crear_tarjeta_personaje(personaje: Dictionary, rejilla: GridContainer) -> 
 	nombre_margen.add_theme_constant_override("margin_top", 0)
 	nombre_margen.add_theme_constant_override("margin_bottom", 0)
 	var etiqueta := Label.new()
-	etiqueta.text = nombre
+	etiqueta.text = nombre if conocido else "?"
 	etiqueta.clip_text = true
 	etiqueta.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	etiqueta.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
@@ -625,6 +635,7 @@ func _seleccionar(personaje_id: String, nombre: String) -> void:
 	var textura_cara := _cargar_retrato_cara(asset_key, nombre, str(datos_personaje.get("reino", "")))
 	if textura_cara == null and not portrait_path.is_empty() and portrait_path != sprite_path:
 		textura_cara = _cargar_textura_ruta(portrait_path)
+	var conocido := GameState.personaje_conocido(personaje_id)
 	var textura_retrato := textura_cara
 	var textura_mapa := _cargar_textura_ruta(sprite_path)
 	if textura_mapa == null:
@@ -657,6 +668,7 @@ func _seleccionar(personaje_id: String, nombre: String) -> void:
 	retrato_cara.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	retrato_cara.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	retrato_cara.texture = textura_retrato
+	retrato_cara.modulate = Color.WHITE if conocido else Color.BLACK
 	if textura_retrato == null:
 		var iniciales_retrato := Label.new()
 		iniciales_retrato.name = "CharacterFaceFallback"
@@ -685,6 +697,7 @@ func _seleccionar(personaje_id: String, nombre: String) -> void:
 	sprite_mapa.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	sprite_mapa.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	sprite_mapa.texture = textura_mapa
+	sprite_mapa.modulate = Color.WHITE if conocido else Color.BLACK
 	if textura_mapa == null:
 		var sin_sprite := Label.new()
 		sin_sprite.name = "MapSpriteFallback"
@@ -698,7 +711,7 @@ func _seleccionar(personaje_id: String, nombre: String) -> void:
 
 	var titulo := Button.new()
 	titulo.name = "CharacterName"
-	titulo.text = nombre
+	titulo.text = nombre if conocido else "Desconocido"
 	titulo.custom_minimum_size = Vector2(0.0, 28.0)
 	titulo.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	titulo.focus_mode = Control.FOCUS_NONE
@@ -712,6 +725,14 @@ func _seleccionar(personaje_id: String, nombre: String) -> void:
 	# Restaurar antes de cualquier salida temprana (p. ej. relaciones aún cargando).
 	if restaurar_scroll:
 		_restaurar_scroll_despues_de_seleccionar(scroll_guardado, personaje_id)
+
+	if not conocido:
+		var pista := Label.new()
+		pista.name = "UndiscoveredCharacterHint"
+		pista.text = "Habla con esta persona para conocerla."
+		pista.add_theme_font_size_override("font_size", 9)
+		detalle.add_child(pista)
+		return
 
 	if relacion.is_empty():
 		var pendiente := (
