@@ -100,6 +100,7 @@ var _posada_editor_mueble: Sprite2D = null
 var _posada_editor_posicion_original := Vector2.ZERO
 var _posada_editor_posicion_jugador := Vector2.ZERO
 var _posada_editor_camera: Camera2D = null
+var _posada_editor_camera_pos_original := Vector2.ZERO
 var _posada_editor_zoom_original := Vector2.ONE
 var _posada_editor_fisica_original := true
 var _posada_editor_input_original := true
@@ -2896,10 +2897,11 @@ func _entrar_modo_edicion_posada() -> void:
 	_jugador.set_process_input(false)
 	_jugador.set_process_unhandled_input(false)
 	_jugador.visible = false
-	_jugador.global_position = cuarto.to_global(Vector2(260.0, -230.0))
 	_posada_editor_camera = get_viewport().get_camera_2d()
 	if is_instance_valid(_posada_editor_camera):
+		_posada_editor_camera_pos_original = _posada_editor_camera.global_position
 		_posada_editor_zoom_original = _posada_editor_camera.zoom
+		_posada_editor_camera.global_position = cuarto.to_global(Vector2(260.0, -230.0))
 		_posada_editor_camera.zoom = Vector2(1.15, 1.15)
 		_posada_editor_camera.reset_smoothing()
 	if is_instance_valid(_posada_editor_boton):
@@ -2913,12 +2915,12 @@ func _salir_modo_edicion_posada() -> void:
 	_cancelar_seleccion_mueble_posada()
 	_posada_editor_activo = false
 	if is_instance_valid(_jugador):
-		_jugador.global_position = _posada_editor_posicion_jugador
 		_jugador.visible = true
 		_jugador.set_physics_process(_posada_editor_fisica_original)
 		_jugador.set_process_input(_posada_editor_input_original)
 		_jugador.set_process_unhandled_input(_posada_editor_unhandled_original)
 	if is_instance_valid(_posada_editor_camera):
+		_posada_editor_camera.global_position = _posada_editor_camera_pos_original
 		_posada_editor_camera.zoom = _posada_editor_zoom_original
 		_posada_editor_camera.reset_smoothing()
 	_posada_editor_camera = null
