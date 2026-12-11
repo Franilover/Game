@@ -2319,7 +2319,10 @@ func _agregar_sprite_mueble(padre: Node, nombre: String, textura: Texture2D, pos
 	padre.add_child(sprite)
 
 	# El tipo de mueble determina automáticamente su interacción compartida.
-	if textura == MUEBLE_CAMA or textura == MUEBLE_COFRE:
+	# La cama y el cofre del cuarto propio ya tienen objetivos dedicados para
+	# conservar el punto de descanso y el identificador persistente del cofre.
+	var es_mueble_habitacion_propia := _entrada_interior_id == "posada" and nombre in ["CamaHabitacionPropia", "CofreHabitacionPropia"]
+	if (textura == MUEBLE_CAMA or textura == MUEBLE_COFRE) and not es_mueble_habitacion_propia:
 		var objetivo: Node2D = WORLD_INTERACTABLE_SCRIPT.new() as Node2D
 		if not is_instance_valid(objetivo):
 			return
@@ -2749,7 +2752,7 @@ func _agregar_muro_pasillo_posada(padre: Node, nombre: String, posicion: Vector2
 		sprite.name = nombre + "Visual"
 		sprite.texture = textura
 		sprite.centered = true
-		sprite.position = posicion - Vector2.ONE
+		sprite.position = posicion
 		sprite.region_enabled = true
 		sprite.region_rect = Rect2(Vector2.ZERO, dimensiones + Vector2(2.0, 2.0))
 		sprite.texture_repeat = CanvasItem.TEXTURE_REPEAT_ENABLED
@@ -2770,8 +2773,9 @@ func _agregar_muro_pasillo_posada(padre: Node, nombre: String, posicion: Vector2
 func _construir_pasillo_posada(cuarto: Node2D) -> void:
 	# Distribución compacta: recepción al oeste, tres cuartos al norte y
 	# corredor corto frente a las puertas.
-	_agregar_muro_pasillo_posada(cuarto, "PasilloMuroSur", Vector2(340.0, 150.0), Vector2(660.0, 20.0))
-	_agregar_muro_pasillo_posada(cuarto, "PasilloMuroEste", Vector2(670.0, 35.0), Vector2(20.0, 250.0))
+	# Se conserva libre el tramo x=-12..132 para llegar a la salida del vestíbulo.
+	_agregar_muro_pasillo_posada(cuarto, "PasilloMuroSur", Vector2(400.0, 150.0), Vector2(536.0, 20.0))
+	_agregar_muro_pasillo_posada(cuarto, "PasilloMuroEste", Vector2(635.0, 35.0), Vector2(20.0, 250.0))
 	for centro_x: float in [0.0, 260.0, 520.0]:
 		var es_habitacion_propia := centro_x == 260.0
 		var ancho_habitacion := 210.0
@@ -2786,8 +2790,8 @@ func _construir_pasillo_posada(cuarto: Node2D) -> void:
 			y_centro = -230.0
 			y_puerta = -70.0
 		var mitad_ancho := ancho_habitacion / 2.0
-		_agregar_muro_pasillo_posada(cuarto, "HabitacionMuroFondo_%d" % int(centro_x), Vector2(centro_x, y_fondo), Vector2(ancho_habitacion + 2.0, 20.0))
-		_agregar_muro_pasillo_posada(cuarto, "HabitacionMuroLateralO_%d" % int(centro_x), Vector2(centro_x - mitad_ancho, y_centro), Vector2(20.0, alto_habitacion + 2.0))
+		_agregar_muro_pasillo_posada(cuarto, "HabitacionMuroFondo_%d" % int(centro_x), Vector2(centro_x, y_fondo), Vector2(ancho_habitacion, 20.0))
+		_agregar_muro_pasillo_posada(cuarto, "HabitacionMuroLateralO_%d" % int(centro_x), Vector2(centro_x - mitad_ancho, y_centro), Vector2(20.0, alto_habitacion))
 		_agregar_muro_pasillo_posada(cuarto, "HabitacionMuroLateralE_%d" % int(centro_x), Vector2(centro_x + mitad_ancho, y_centro), Vector2(20.0, alto_habitacion + 2.0))
 		var ancho_muro_inferior := 70.0
 		var desplazamiento_muro_inferior := 70.0
@@ -3166,7 +3170,7 @@ func _salir_habitacion_posada(jugador_objetivo: Node) -> void:
 	if not is_instance_valid(cuarto) or not is_instance_valid(_jugador):
 		return
 	# El destino queda en el pasillo, delante del vano y fuera de las colisiones.
-	_jugador.global_position = cuarto.to_global(Vector2(380.0, -5.0))
+	_jugador.global_position = cuarto.to_global(Vector2(260.0, -45.0))
 	if _jugador is CharacterBody2D:
 		(_jugador as CharacterBody2D).velocity = Vector2.ZERO
 
