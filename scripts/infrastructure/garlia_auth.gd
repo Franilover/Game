@@ -328,10 +328,6 @@ func iniciar_sesion(
 
 
 func _restaurar_sesion() -> void:
-	if simular_offline:
-		_restauracion_reintentable = true
-		session_restore_finished.emit()
-		return
 	if _restaurando_sesion:
 		return
 
