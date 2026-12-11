@@ -2843,6 +2843,260 @@ func _construir_pasillo_posada(cuarto: Node2D) -> void:
 	_aplicar_posiciones_muebles_posada(cuarto)
 
 
+func _crear_control_editor_posada() -> void:
+	if is_instance_valid(_posada_editor_layer):
+		_posada_editor_layer.queue_free()
+	_posada_editor_layer = CanvasLayer.new()
+	_posada_editor_layer.name = "EditorHabitacionPosada"
+	_posada_editor_layer.layer = 90
+	add_child(_posada_editor_layer)
+	var raiz := Control.new()
+	raiz.name = "Controles"
+	raiz.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	raiz.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_posada_editor_layer.add_child(raiz)
+	_posada_editor_boton = Button.new()
+	_posada_editor_boton.name = "EditarHabitacion"
+	_posada_editor_boton.text = "Editar habitación"
+	_posada_editor_boton.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
+	_posada_editor_boton.offset_left = -190.0
+	_posada_editor_boton.offset_top = 18.0
+	_posada_editor_boton.offset_right = -18.0
+	_posada_editor_boton.offset_bottom = 58.0
+	_posada_editor_boton.mouse_filter = Control.MOUSE_FILTER_STOP
+	_posada_editor_boton.pressed.connect(_alternar_modo_edicion_posada)
+	raiz.add_child(_posada_editor_boton)
+	PIXEL_UI_THEME.apply(_posada_editor_boton, false)
+
+
+func _alternar_modo_edicion_posada() -> void:
+	if _posada_editor_activo:
+		_salir_modo_edicion_posada()
+	else:
+		_entrar_modo_edicion_posada()
+
+
+func _entrar_modo_edicion_posada() -> void:
+	if _posada_editor_activo or not _interior_activo or _entrada_interior_id != "posada":
+		return
+	var cuarto := _capa_interior.get_node_or_null("Habitacion_posada") as Node2D
+	if not is_instance_valid(cuarto) or not is_instance_valid(_jugador):
+		return
+	_posada_editor_activo = true
+	_posada_editor_posicion_jugador = _jugador.global_position
+	_posada_editor_fisica_original = _jugador.is_physics_processing()
+	_posada_editor_input_original = _jugador.is_processing_input()
+	_posada_editor_unhandled_original = _jugador.is_processing_unhandled_input()
+	_jugador.set_physics_process(false)
+	_jugador.set_process_input(false)
+	_jugador.set_process_unhandled_input(false)
+	_jugador.visible = false
+	_jugador.global_position = cuarto.to_global(Vector2(260.0, -230.0))
+	_posada_editor_camera = get_viewport().get_camera_2d()
+	if is_instance_valid(_posada_editor_camera):
+		_posada_editor_zoom_original = _posada_editor_camera.zoom
+		_posada_editor_camera.zoom = Vector2(1.15, 1.15)
+		_posada_editor_camera.reset_smoothing()
+	if is_instance_valid(_posada_editor_boton):
+		_posada_editor_boton.text = "Guardar habitación"
+	Events.notification_pushed.emit("Edición activa: haz clic en un mueble y vuelve a hacer clic para colocarlo. Clic derecho cancela.")
+
+
+func _salir_modo_edicion_posada() -> void:
+	if not _posada_editor_activo:
+		return
+	_cancelar_seleccion_mueble_posada()
+	_posada_editor_activo = false
+	if is_instance_valid(_jugador):
+		_jugador.global_position = _posada_editor_posicion_jugador
+		_jugador.visible = true
+		_jugador.set_physics_process(_posada_editor_fisica_original)
+		_jugador.set_process_input(_posada_editor_input_original)
+		_jugador.set_process_unhandled_input(_posada_editor_unhandled_original)
+	if is_instance_valid(_posada_editor_camera):
+		_posada_editor_camera.zoom = _posada_editor_zoom_original
+		_posada_editor_camera.reset_smoothing()
+	_posada_editor_camera = null
+	if is_instance_valid(_posada_editor_boton):
+		_posada_editor_boton.text = "Editar habitación"
+	Events.notification_pushed.emit("Distribución de la habitación guardada.")
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if not _posada_editor_activo:
+		return
+	if event is InputEventKey and event.pressed and event.keycode == KEY_ESCAPE:
+		_salir_modo_edicion_posada()
+		get_viewport().set_input_as_handled()
+		return
+	if event is InputEventMouseButton and event.pressed:
+		var raton := event as InputEventMouseButton
+		if raton.button_index == MOUSE_BUTTON_RIGHT:
+			_cancelar_seleccion_mueble_posada()
+			get_viewport().set_input_as_handled()
+			return
+		if raton.button_index == MOUSE_BUTTON_LEFT:
+			if not is_instance_valid(_posada_editor_mueble):
+				var encontrado := _buscar_mueble_posada_bajo_cursor()
+				if is_instance_valid(encontrado):
+					_seleccionar_mueble_posada_editor(encontrado)
+			else:
+				if _validar_posicion_mueble_posada(_posada_editor_mueble):
+					_guardar_posiciones_muebles_posada()
+					_cancelar_seleccion_mueble_posada(false)
+				else:
+					Events.notification_pushed.emit("Ese lugar está ocupado o fuera de tu habitación.")
+			get_viewport().set_input_as_handled()
+
+
+func _actualizar_vista_editor_posada() -> void:
+	if not is_instance_valid(_posada_editor_mueble):
+		return
+	_posada_editor_mueble.global_position = get_global_mouse_position()
+	var valido := _validar_posicion_mueble_posada(_posada_editor_mueble)
+	var material := _posada_editor_mueble.material as ShaderMaterial
+	if is_instance_valid(material):
+		material.set_shader_parameter("outline_color", Color(1.0, 0.82, 0.12, 1.0) if valido else Color(1.0, 0.12, 0.08, 1.0))
+
+
+func _buscar_mueble_posada_bajo_cursor() -> Sprite2D:
+	var cuarto := _capa_interior.get_node_or_null("Habitacion_posada") as Node2D
+	if not is_instance_valid(cuarto):
+		return null
+	var raton := get_global_mouse_position()
+	var muebles := _obtener_muebles_editables_posada(cuarto)
+	for i in range(muebles.size() - 1, -1, -1):
+		var sprite := muebles[i]
+		if sprite.get_rect().has_point(sprite.to_local(raton)):
+			return sprite
+	return null
+
+
+func _obtener_muebles_editables_posada(cuarto: Node2D) -> Array[Sprite2D]:
+	var resultado: Array[Sprite2D] = []
+	for nombre in ["CamaHabitacionPropia", "ArmarioHabitacionPropia", "CofreHabitacionPropia", "EscritorioHabitacionPropia", "SillaHabitacionPropia"]:
+		var sprite := cuarto.get_node_or_null(nombre) as Sprite2D
+		if is_instance_valid(sprite):
+			resultado.append(sprite)
+	return resultado
+
+
+func _seleccionar_mueble_posada_editor(sprite: Sprite2D) -> void:
+	if not is_instance_valid(sprite):
+		return
+	_posada_editor_mueble = sprite
+	_posada_editor_posicion_original = sprite.position
+	var shader := Shader.new()
+	shader.code = """
+shader_type canvas_item;
+uniform vec4 outline_color : source_color = vec4(1.0, 0.82, 0.12, 1.0);
+void fragment() {
+	vec4 tint = COLOR;
+	vec4 base = texture(TEXTURE, UV) * tint;
+	vec2 px = TEXTURE_PIXEL_SIZE;
+	float borde = 0.0;
+	borde = max(borde, texture(TEXTURE, UV + vec2(px.x, 0.0)).a);
+	borde = max(borde, texture(TEXTURE, UV - vec2(px.x, 0.0)).a);
+	borde = max(borde, texture(TEXTURE, UV + vec2(0.0, px.y)).a);
+	borde = max(borde, texture(TEXTURE, UV - vec2(0.0, px.y)).a);
+	if (base.a < 0.1 && borde > 0.1) {
+		COLOR = outline_color * tint.a;
+	} else {
+		COLOR = base;
+	}
+}
+"""
+	var material := ShaderMaterial.new()
+	material.shader = shader
+	material.set_shader_parameter("outline_color", Color(1.0, 0.82, 0.12, 1.0))
+	sprite.material = material
+	sprite.modulate.a = 0.72
+
+
+func _cancelar_seleccion_mueble_posada(restaurar: bool = true) -> void:
+	if not is_instance_valid(_posada_editor_mueble):
+		_posada_editor_mueble = null
+		return
+	if restaurar:
+		_posada_editor_mueble.position = _posada_editor_posicion_original
+	_posada_editor_mueble.material = null
+	_posada_editor_mueble.modulate = Color.WHITE
+	_posada_editor_mueble = null
+
+
+func _validar_posicion_mueble_posada(sprite: Sprite2D) -> bool:
+	if not is_instance_valid(sprite):
+		return false
+	var tamano := sprite.get_rect().size * sprite.global_scale.abs() * 0.62
+	var mitad := tamano * 0.5
+	var cuarto := _capa_interior.get_node_or_null("Habitacion_posada") as Node2D
+	if not is_instance_valid(cuarto):
+		return false
+	var local := cuarto.to_local(sprite.global_position)
+	var limites := Rect2(Vector2(120.0, -390.0), Vector2(280.0, 320.0))
+	if local.x - mitad.x < limites.position.x + 8.0 or local.x + mitad.x > limites.end.x - 8.0:
+		return false
+	if local.y - mitad.y < limites.position.y + 8.0 or local.y + mitad.y > limites.end.y - 8.0:
+		return false
+	var candidato := Rect2(local - mitad, tamano)
+	for otro in _obtener_muebles_editables_posada(cuarto):
+		if otro == sprite:
+			continue
+		var otro_tamano := otro.get_rect().size * otro.global_scale.abs() * 0.62
+		var otro_rect := Rect2(cuarto.to_local(otro.global_position) - otro_tamano * 0.5, otro_tamano)
+		if candidato.intersects(otro_rect):
+			return false
+	return true
+
+
+func _aplicar_posiciones_muebles_posada(cuarto: Node2D) -> void:
+	var guardadas_variant: Variant = GameState.world_state.flags.get("posada_muebles_posiciones", {})
+	if not guardadas_variant is Dictionary:
+		return
+	var guardadas := guardadas_variant as Dictionary
+	for nombre in guardadas.keys():
+		var sprite := cuarto.get_node_or_null(NodePath(str(nombre))) as Sprite2D
+		var posicion_variant: Variant = guardadas[nombre]
+		if not is_instance_valid(sprite) or not posicion_variant is Dictionary:
+			continue
+		var posicion := posicion_variant as Dictionary
+		sprite.position = Vector2(float(posicion.get("x", sprite.position.x)), float(posicion.get("y", sprite.position.y)))
+	_sincronizar_interacciones_muebles_posada(cuarto)
+
+
+func _sincronizar_interacciones_muebles_posada(cuarto: Node2D) -> void:
+	var vinculos := {
+		"CamaHabitacionPropia": ["InteraccionCamaJugador", "Interaccion_CamaHabitacionPropia"],
+		"CofreHabitacionPropia": ["InteraccionCofreJugador", "Interaccion_CofreHabitacionPropia"],
+		"EscritorioHabitacionPropia": ["InteraccionEscritorioJugador"]
+	}
+	for nombre_mueble in vinculos.keys():
+		var sprite := cuarto.get_node_or_null(nombre_mueble) as Sprite2D
+		if not is_instance_valid(sprite):
+			continue
+		for indice in range(vinculos[nombre_mueble].size()):
+			var objetivo := cuarto.get_node_or_null(str(vinculos[nombre_mueble][indice])) as Node2D
+			if not is_instance_valid(objetivo):
+				continue
+			var desplazamiento := Vector2.ZERO
+			if nombre_mueble == "CamaHabitacionPropia" and indice == 0:
+				desplazamiento = Vector2(0.0, 30.0)
+			objetivo.position = sprite.position + desplazamiento
+
+
+func _guardar_posiciones_muebles_posada() -> void:
+	var cuarto := _capa_interior.get_node_or_null("Habitacion_posada") as Node2D
+	if not is_instance_valid(cuarto):
+		return
+	var posiciones: Dictionary = {}
+	for sprite in _obtener_muebles_editables_posada(cuarto):
+		posiciones[sprite.name] = {"x": sprite.position.x, "y": sprite.position.y}
+	GameState.world_state.flags["posada_muebles_posiciones"] = posiciones
+	_sincronizar_interacciones_muebles_posada(cuarto)
+	if not GameState.active_save_id.is_empty():
+		GameState.call_deferred("guardar_partida")
+
+
 
 func _agregar_interaccion_mueble_posada(
 	padre: Node,
