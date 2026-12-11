@@ -73,7 +73,7 @@ func _ready() -> void:
 						break
 				_expect(tarjeta != null, "Relaciones debe crear tarjeta para " + nombre + ".")
 				if tarjeta != null:
-					_expect(tarjeta.get_node_or_null("TextureRect") != null, "La tarjeta de " + nombre + " debe mostrar su sprite, no iniciales.")
+					_expect(tarjeta.get_node_or_null("CharacterPortraitTexture") != null, "La tarjeta de " + nombre + " debe mostrar su sprite, no iniciales.")
 
 	admin.queue_free()
 	relaciones.queue_free()
