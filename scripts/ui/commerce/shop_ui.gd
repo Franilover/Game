@@ -409,7 +409,6 @@ func _comprar_mueble_cocina() -> void:
 	muebles[id] = maxi(0, int(muebles.get(id, 0))) + 1
 	estado["muebles_disponibles"] = muebles
 	flags[POSADA_FURNITURE_CATALOG.POSADA_ESTADO_FLAG] = estado
-	GameState.world_state.flags = flags
 	GameState.call_deferred("_ejecutar_guardado_rapido")
 
 	_actualizar_catalogo()
