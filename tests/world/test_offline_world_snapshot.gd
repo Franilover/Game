@@ -63,9 +63,11 @@ func _run() -> void:
 				if not habitat_variant is Dictionary:
 					continue
 				habitats += 1
-				var criaturas_variant: Variant = (habitat_variant as Dictionary).get("criaturas", [])
-				if criaturas_variant is Array:
-					criaturas += (criaturas_variant as Array).size()
+				var lista_criaturas: Variant = (
+					(habitat_variant as Dictionary).get("criaturas", [])
+				)
+				if lista_criaturas is Array:
+					criaturas += (lista_criaturas as Array).size()
 	for ecosistema_variant in bundled.mundo.get("ecosistemas_sin_bioma", []):
 		if not ecosistema_variant is Dictionary:
 			continue
@@ -74,9 +76,11 @@ func _run() -> void:
 			if not habitat_variant is Dictionary:
 				continue
 			habitats += 1
-			var criaturas_variant: Variant = (habitat_variant as Dictionary).get("criaturas", [])
-			if criaturas_variant is Array:
-				criaturas += (criaturas_variant as Array).size()
+			var lista_criaturas_huerfanas: Variant = (
+				(habitat_variant as Dictionary).get("criaturas", [])
+			)
+			if lista_criaturas_huerfanas is Array:
+				criaturas += (lista_criaturas_huerfanas as Array).size()
 	if ecosistemas <= 0:
 		_fail("El snapshot local no contiene ecosistemas utilizables.")
 		return
