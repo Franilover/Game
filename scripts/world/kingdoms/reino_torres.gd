@@ -333,6 +333,8 @@ func _process(_delta: float) -> void:
 		_actualizar_vista_editor_posada()
 		return
 	var posicion_local := to_local(_jugador.global_position)
+	if _entrada_interior_id == "posada" and is_instance_valid(_posada_editor_boton):
+		_posada_editor_boton.visible = Rect2(Vector2(110.0, -245.0), Vector2(260.0, 200.0)).has_point(posicion_local)
 	var mitad_ancho := _interior_ancho_actual / 2.0
 	var mitad_alto := _interior_alto_actual / 2.0
 	posicion_local.x = clampf(posicion_local.x, -mitad_ancho + 30.0, mitad_ancho - 30.0)
@@ -2882,6 +2884,9 @@ func _entrar_modo_edicion_posada() -> void:
 		return
 	var cuarto := _capa_interior.get_node_or_null("Habitacion_posada") as Node2D
 	if not is_instance_valid(cuarto) or not is_instance_valid(_jugador):
+		return
+	var posicion_jugador_local := cuarto.to_local(_jugador.global_position)
+	if not Rect2(Vector2(110.0, -245.0), Vector2(260.0, 200.0)).has_point(posicion_jugador_local):
 		return
 	_posada_editor_activo = true
 	_posada_editor_fisica_original = _jugador.is_physics_processing()
