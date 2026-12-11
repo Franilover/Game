@@ -3284,7 +3284,9 @@ func _aplicar_muebles_retirados_posada(cuarto: Node2D) -> void:
 		if not interaccion.is_empty():
 			var objetivo := cuarto.get_node_or_null(NodePath(interaccion))
 			if is_instance_valid(objetivo):
+				cuarto.remove_child(objetivo)
 				objetivo.queue_free()
+		cuarto.remove_child(sprite)
 		sprite.queue_free()
 
 
@@ -3307,14 +3309,28 @@ func _colocar_mueble_desde_panel(mueble_id: String) -> void:
 			encontrado = true
 			break
 	if not encontrado:
+		var nombre_objetivo := str(sprite.get_meta("posada_interaccion_node", ""))
+		if not nombre_objetivo.is_empty():
+			var objetivo := cuarto.get_node_or_null(NodePath(nombre_objetivo))
+			if is_instance_valid(objetivo):
+				cuarto.remove_child(objetivo)
+				objetivo.queue_free()
+		cuarto.remove_child(sprite)
 		sprite.queue_free()
 		Events.notification_pushed.emit("No hay espacio libre para colocar ese mueble.")
 		return
 	var estado := _obtener_estado_posada()
-	var disponibles_variant: Variant = estado.get("muebles_disponibles", {})
-	var disponibles: Dictionary = disponibles_variant.duplicate(true) if disponibles_variant is Dictionary else {}
-	disponibles[mueble_id] = maxi(0, int(disponibles.get(mueble_id, 0)) - 1)
-	estado["muebles_disponibles"] = disponibles
+	var restante := 1
+	for clave in ["muebles_disponibles", "muebles_comprados"]:
+		var variante: Variant = estado.get(clave, {})
+		var existencias: Dictionary = variante.duplicate(true) if variante is Dictionary else {}
+		var disponible := maxi(0, int(existencias.get(mueble_id, 0)))
+		var retirar := mini(restante, disponible)
+		existencias[mueble_id] = disponible - retirar
+		estado[clave] = existencias
+		restante -= retirar
+		if restante <= 0:
+			break
 	_guardar_estado_posada(estado)
 	_guardar_posiciones_muebles_posada()
 	_actualizar_panel_muebles_posada()
@@ -3343,7 +3359,11 @@ func _retirar_mueble_posada(sprite: Sprite2D) -> void:
 		var cuarto := _capa_interior.get_node_or_null("Habitacion_posada") as Node2D
 		var objetivo := cuarto.get_node_or_null(NodePath(nombre_interaccion)) if is_instance_valid(cuarto) else null
 		if is_instance_valid(objetivo):
+			objetivo.get_parent().remove_child(objetivo)
 			objetivo.queue_free()
+	var padre_sprite := sprite.get_parent()
+	if is_instance_valid(padre_sprite):
+		padre_sprite.remove_child(sprite)
 	sprite.queue_free()
 	_guardar_estado_posada(estado)
 	_guardar_posiciones_muebles_posada()
