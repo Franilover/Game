@@ -25,6 +25,7 @@ var user_id: String = ""
 var user_email: String = ""
 
 var perfil: Dictionary = {}
+var simular_offline: bool = false
 
 
 var _request: HTTPRequest = null
@@ -49,7 +50,24 @@ func _ready() -> void:
 	)
 
 
+func establecer_modo_offline_prueba(activar: bool) -> bool:
+	if not OS.has_feature("editor"):
+		return false
+	simular_offline = activar
+	if activar:
+		if _restore_retry_timer != null:
+			_restore_retry_timer.stop()
+		if _request_busy and _request != null:
+			_request.cancel_request()
+	else:
+		if not esta_autenticado() and not refresh_token.is_empty():
+			call_deferred("_restaurar_sesion")
+	return true
+
+
 func _al_timeout_reintento_restauracion() -> void:
+	if simular_offline:
+		return
 	_restaurar_sesion()
 
 
@@ -303,6 +321,10 @@ func iniciar_sesion(
 
 
 func _restaurar_sesion() -> void:
+	if simular_offline:
+		_restauracion_reintentable = true
+		session_restore_finished.emit()
+		return
 	if _restaurando_sesion:
 		return
 
@@ -720,6 +742,12 @@ func _hacer_peticion(
 	headers: PackedStringArray,
 	cuerpo: String = ""
 ) -> Variant:
+	if simular_offline:
+		return {
+			"result_code": HTTPRequest.RESULT_REQUEST_FAILED,
+			"response_code": 0,
+			"body": ""
+		}
 	if _request == null:
 		_crear_request()
 
