@@ -56,11 +56,17 @@ func _run() -> void:
 	manager.set("tipo_actual", "")
 	await get_tree().process_frame
 
-	# No SupabaseClient is injected here on purpose: Torres must still be
-	# reachable from the RealmMenu while the remote realm catalog loads.
-	manager.entrar_reino("torres")
-	await get_tree().process_frame
-	await get_tree().process_frame
+	# Simulate a fresh local save with no remote client or catalog. The first
+	# boot must enter the bundled Torres scene using only local resources.
+	var flags_anteriores := GameState.world_state.flags.duplicate(true)
+	GameState.world_state.flags["zona_actual_tipo"] = ""
+	GameState.world_state.flags["reino_inicial"] = "torres"
+	if is_instance_valid(manager.get("_supabase_client")):
+		_fail("El contrato offline debe ejecutarse sin SupabaseClient.")
+		return
+	await manager.iniciar()
+	for _frame in range(5):
+		await get_tree().process_frame
 
 	if manager.obtener_tipo_actual() != "reino_torres":
 		_fail("Entrar en Torres no cambió el tipo de zona.")
@@ -75,8 +81,9 @@ func _run() -> void:
 	if zona.get_node_or_null("Casas") == null or zona.get_node_or_null("Edificios") == null:
 		_fail("Torres entró, pero faltan sus contenedores principales de construcción.")
 		return
+	GameState.world_state.flags = flags_anteriores
 
-	print("PASS: Torres travel works without waiting for the remote realm catalog.")
+	print("PASS: a fresh local game starts in Torres without SupabaseClient.")
 	get_tree().quit()
 
 
