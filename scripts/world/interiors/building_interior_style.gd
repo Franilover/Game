@@ -27,8 +27,15 @@ var _room_size := Vector2(512.0, 320.0)
 
 
 func configurar(tipo: String, dimensiones: Vector2, _entrada_id: String = "") -> void:
+	# Este acabado también puede reconstruirse cuando se amplía una habitación.
+	# Retirar las superficies anteriores evita dejar un suelo o perímetro viejo
+	# debajo de la geometría nueva.
+	for hijo in get_children():
+		remove_child(hijo)
+		hijo.free()
 	_room_size = Vector2(maxf(16.0, dimensiones.x), maxf(16.0, dimensiones.y))
-	add_to_group("building_camera_bounds")
+	if not is_in_group("building_camera_bounds"):
+		add_to_group("building_camera_bounds")
 	var perfil := _obtener_perfil(tipo)
 	_construir_suelo(str(perfil["floor"]))
 	_construir_paredes(str(perfil["wall"]))
