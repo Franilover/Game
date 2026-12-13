@@ -10,7 +10,6 @@ const BUNDLED_SNAPSHOT_PATH := "res://data/offline_profession_social_snapshot.js
 const USER_CACHE_PATH := "user://cache/social_catalog.json"
 
 var _client: GarliaSupabaseClient = null
-var _cache_local_cargado := false
 
 
 func configurar(client: GarliaSupabaseClient) -> void:
@@ -31,41 +30,45 @@ func configurar(client: GarliaSupabaseClient) -> void:
 
 
 func cargar_reglas() -> void:
-	_cargar_cache_local_si_necesario()
-	if not is_instance_valid(_client):
-		error_repositorio.emit("SocialRepository: SupabaseClient no configurado.")
+	if is_instance_valid(_client):
+		# El catálogo del cliente central tiene prioridad: ya combina la copia
+		# incluida y su caché remota versionada. La caché legacy sólo sirve como
+		# último recurso para instalaciones antiguas sin datos en ese cliente.
+		var actuales := _client.obtener_personaje_social()
+		if not actuales.is_empty():
+			_al_reglas_cargadas(actuales)
+		else:
+			_cargar_cache_local_si_necesario("reglas_sociales")
+		_client.cargar_personaje_social()
 		return
-	# Reutiliza el catálogo ya hidratado (snapshot o caché remota) antes de
-	# solicitar una actualización. SupabaseClient es el único dueño del HTTP.
-	var actuales := _client.obtener_personaje_social()
-	if not actuales.is_empty():
-		_al_reglas_cargadas(actuales)
-	_client.cargar_personaje_social()
+	_cargar_cache_local_si_necesario("reglas_sociales")
+	error_repositorio.emit("SocialRepository: SupabaseClient no configurado; se usa la copia local disponible.")
 
 
 func cargar_regalos() -> void:
-	_cargar_cache_local_si_necesario()
-	if not is_instance_valid(_client):
-		error_repositorio.emit("SocialRepository: SupabaseClient no configurado.")
+	if is_instance_valid(_client):
+		var actuales := _client.obtener_personaje_regalos()
+		if not actuales.is_empty():
+			_al_regalos_cargados(actuales)
+		else:
+			_cargar_cache_local_si_necesario("regalos")
+		_client.cargar_personaje_regalos()
 		return
-	var actuales := _client.obtener_personaje_regalos()
-	if not actuales.is_empty():
-		_al_regalos_cargados(actuales)
-	_client.cargar_personaje_regalos()
+	_cargar_cache_local_si_necesario("regalos")
+	error_repositorio.emit("SocialRepository: SupabaseClient no configurado; se usa la copia local disponible.")
 
 
-func _cargar_cache_local_si_necesario() -> void:
-	if _cache_local_cargado:
-		return
-	_cache_local_cargado = true
+func _cargar_cache_local_si_necesario(clave: String) -> void:
 	var cache := _leer_snapshot_local(USER_CACHE_PATH)
 	var incluido := _leer_snapshot_local(BUNDLED_SNAPSHOT_PATH)
-	var reglas_variant: Variant = cache.get("reglas_sociales", incluido.get("reglas_sociales", null))
-	var regalos_variant: Variant = cache.get("regalos", incluido.get("regalos", null))
-	if reglas_variant is Array:
-		reglas_cargadas.emit(_copiar_registros(reglas_variant as Array))
-	if regalos_variant is Array:
-		regalos_cargados.emit(_copiar_registros(regalos_variant as Array))
+	var registros_variant: Variant = cache.get(clave, incluido.get(clave, null))
+	if not registros_variant is Array:
+		return
+	var registros := _copiar_registros(registros_variant as Array)
+	if clave == "reglas_sociales":
+		reglas_cargadas.emit(registros)
+	elif clave == "regalos":
+		regalos_cargados.emit(registros)
 
 
 func _leer_snapshot_local(ruta: String) -> Dictionary:
