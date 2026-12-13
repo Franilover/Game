@@ -1988,8 +1988,16 @@ func _limitar_camara_a_interior() -> void:
 		"bottom": _camara_interior.limit_bottom,
 		"enabled": _camara_interior.limit_enabled,
 	}
-	# El centro puede desplazarse al ampliar la habitación hacia arriba.
-	# El borde inferior y la puerta de acceso permanecen en su sitio.
+	_aplicar_limites_camara_interior()
+	print("ReinoTorres: cámara limitada al interior.")
+
+
+func _aplicar_limites_camara_interior() -> void:
+	if not is_instance_valid(_camara_interior):
+		return
+	# Actualizar los límites no debe reemplazar el respaldo exterior que se
+	# capturó al entrar. Así una ampliación no convierte los límites viejos del
+	# cuarto en el nuevo "exterior" al salir.
 	var centro_interior := Vector2(0.0, _interior_centro_y_actual)
 	var esquina_superior_izquierda := to_global(centro_interior + Vector2(-_interior_ancho_actual / 2.0, -_interior_alto_actual / 2.0))
 	var esquina_inferior_derecha := to_global(centro_interior + Vector2(_interior_ancho_actual / 2.0, _interior_alto_actual / 2.0))
@@ -1999,7 +2007,6 @@ func _limitar_camara_a_interior() -> void:
 	_camara_interior.limit_bottom = ceili(esquina_inferior_derecha.y)
 	_camara_interior.limit_enabled = true
 	_camara_interior.reset_smoothing()
-	print("ReinoTorres: cámara limitada al interior.")
 
 
 func _restaurar_limites_camara() -> void:
@@ -2522,7 +2529,7 @@ func _actualizar_geometria_exterior_posada(cuarto: Node2D) -> void:
 		Vector2(16.0, dimensiones.y + 16.0)
 	)
 	if is_instance_valid(_camara_interior) and _camara_interior.is_current():
-		_limitar_camara_a_interior()
+		_aplicar_limites_camara_interior()
 
 
 func _actualizar_colision_perimetro_posada(
