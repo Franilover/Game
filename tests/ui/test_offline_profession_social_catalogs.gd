@@ -101,6 +101,32 @@ func _run() -> void:
 		errores.append("La copia offline debe incluir las preferencias de regalos.")
 	repositorio.free()
 
+	# RelationshipSystem debe reutilizar los catálogos que ya posee
+	# SupabaseClient, sin abrir una segunda petición REST a las mismas tablas.
+	var cliente_compartido = SupabaseClientScript.new() as GarliaSupabaseClient
+	cliente_compartido._personaje_social = [{"personaje_game_id": "social-client-cache"}]
+	cliente_compartido._personaje_regalos = [{"personaje_game_id": "gift-client-cache"}]
+	var repositorio_compartido = SocialRepositoryScript.new()
+	var reglas_compartidas: Array = []
+	var regalos_compartidos: Array = []
+	repositorio_compartido.reglas_cargadas.connect(
+		func(reglas: Array) -> void:
+			reglas_compartidas.append(reglas.duplicate(true))
+	)
+	repositorio_compartido.regalos_cargados.connect(
+		func(regalos: Array) -> void:
+			regalos_compartidos.append(regalos.duplicate(true))
+	)
+	repositorio_compartido.configurar(cliente_compartido)
+	repositorio_compartido.cargar_reglas()
+	repositorio_compartido.cargar_regalos()
+	if reglas_compartidas.is_empty() or str((reglas_compartidas.back() as Array)[0].get("personaje_game_id", "")) != "social-client-cache":
+		errores.append("SocialRepository no reutilizó el catálogo de reglas hidratado en SupabaseClient.")
+	if regalos_compartidos.is_empty() or str((regalos_compartidos.back() as Array)[0].get("personaje_game_id", "")) != "gift-client-cache":
+		errores.append("SocialRepository no reutilizó el catálogo de regalos hidratado en SupabaseClient.")
+	repositorio_compartido.free()
+	cliente_compartido.free()
+
 	var sistema = RelationshipSystemScript.new()
 	var estado_prueba = MockGameState.new()
 	sistema._game_state = estado_prueba
