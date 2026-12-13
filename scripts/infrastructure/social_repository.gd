@@ -10,6 +10,8 @@ const BUNDLED_SNAPSHOT_PATH := "res://data/offline_profession_social_snapshot.js
 const USER_CACHE_PATH := "user://cache/social_catalog.json"
 
 var _client: GarliaSupabaseClient = null
+var _fallback_reglas: Array = []
+var _fallback_regalos: Array = []
 
 
 func configurar(client: GarliaSupabaseClient) -> void:
@@ -66,8 +68,10 @@ func _cargar_cache_local_si_necesario(clave: String) -> void:
 		return
 	var registros := _copiar_registros(registros_variant as Array)
 	if clave == "reglas_sociales":
+		_fallback_reglas = registros.duplicate(true)
 		reglas_cargadas.emit(registros)
 	elif clave == "regalos":
+		_fallback_regalos = registros.duplicate(true)
 		regalos_cargados.emit(registros)
 
 
@@ -112,13 +116,23 @@ func _guardar_cache_local(clave: String, registros: Array) -> void:
 
 func _al_reglas_cargadas(reglas: Array) -> void:
 	var resultado := _copiar_registros(reglas)
+	if resultado.is_empty() and not _fallback_reglas.is_empty():
+		# Una respuesta remota vacía o una interrupción no debe borrar los
+		# perfiles que permitieron iniciar la sesión sin conexión.
+		reglas_cargadas.emit(_fallback_reglas.duplicate(true))
+		return
 	if not resultado.is_empty():
+		_fallback_reglas = resultado.duplicate(true)
 		_guardar_cache_local("reglas_sociales", resultado)
 	reglas_cargadas.emit(resultado)
 
 
 func _al_regalos_cargados(regalos: Array) -> void:
 	var resultado := _copiar_registros(regalos)
+	if resultado.is_empty() and not _fallback_regalos.is_empty():
+		regalos_cargados.emit(_fallback_regalos.duplicate(true))
+		return
 	if not resultado.is_empty():
+		_fallback_regalos = resultado.duplicate(true)
 		_guardar_cache_local("regalos", resultado)
 	regalos_cargados.emit(resultado)
