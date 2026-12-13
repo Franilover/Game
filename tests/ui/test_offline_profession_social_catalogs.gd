@@ -100,6 +100,14 @@ func _run() -> void:
 		errores.append("La copia offline debe incluir los perfiles sociales.")
 	if regalos_recibidos.is_empty() or (regalos_recibidos[0] as Array).is_empty():
 		errores.append("La copia offline debe incluir las preferencias de regalos.")
+	# Una respuesta remota vacía posterior no puede borrar los catálogos que
+	# mantuvieron operativas las relaciones mientras no había conexión.
+	repositorio._al_reglas_cargadas([])
+	repositorio._al_regalos_cargados([])
+	if reglas_recibidas.is_empty() or (reglas_recibidas.back() as Array).size() < 10:
+		errores.append("Una respuesta remota vacía borró los perfiles sociales offline.")
+	if regalos_recibidos.is_empty() or (regalos_recibidos.back() as Array).is_empty():
+		errores.append("Una respuesta remota vacía borró las preferencias de regalos offline.")
 	repositorio.free()
 
 	# Una caché legacy obsoleta nunca debe sobreescribir los catálogos que
