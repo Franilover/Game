@@ -12,6 +12,8 @@ func _ready() -> void:
 func _ejecutar() -> void:
 	_comprobar_huella_alpha_y_transformacion()
 	_comprobar_restricciones_de_colocacion()
+	_comprobar_expansion_habitacion()
+	_comprobar_rechazo_de_arrastre()
 	await _comprobar_apertura_de_puerta()
 	if _errores.is_empty():
 		print("PosadaLayoutContract: PASS")
@@ -55,6 +57,36 @@ func _comprobar_restricciones_de_colocacion() -> void:
 	_comprobar(not ReinoTorresScript.validar_rectangulo_mueble_posada(libre, limites, obstaculos, pasillo), "Debe rechazar solapamientos con la huella de otros muebles.")
 	var obstaculos_cercanos: Array[Rect2] = [Rect2(Vector2(139.0, -200.0), Vector2(30.0, 30.0))]
 	_comprobar(not ReinoTorresScript.validar_rectangulo_mueble_posada(libre, limites, obstaculos_cercanos, pasillo), "Debe conservar una separación mínima entre muebles aunque sus imágenes no se toquen.")
+
+
+func _comprobar_expansion_habitacion() -> void:
+	var base := Vector2(1024.0, 576.0)
+	var borde_inferior_base := 288.0
+	for nivel in range(3):
+		var geometria := ReinoTorresScript.calcular_geometria_expansion_posada(base, nivel)
+		var dimensiones: Vector2 = geometria.get("dimensiones", Vector2.ZERO)
+		var desplazamiento: Vector2 = geometria.get("desplazamiento", Vector2.ZERO)
+		var limites: Rect2 = geometria.get("limites", Rect2())
+		var extra := float(nivel) * 80.0
+		var parte_superior_habitacion := -245.0 - extra
+		_comprobar(is_equal_approx(dimensiones.x, base.x), "La ampliación no debe cambiar el ancho del edificio.")
+		_comprobar(is_equal_approx(dimensiones.y, base.y + extra), "Cada nivel debe añadir 80 px de altura útil.")
+		_comprobar(is_equal_approx(limites.end.y, borde_inferior_base), "La ampliación debe conservar el borde inferior y el acceso.")
+		_comprobar(limites.position.y <= parte_superior_habitacion, "El suelo/perímetro ampliado debe cubrir toda la habitación del jugador.")
+		_comprobar(is_equal_approx(desplazamiento.y, -extra * 0.5), "El centro del interior debe desplazarse hacia arriba para preservar la entrada.")
+
+
+func _comprobar_rechazo_de_arrastre() -> void:
+	var original := Vector2(100.0, 120.0)
+	var propuesta := Vector2(210.0, -180.0)
+	_comprobar(
+		ReinoTorresScript.resolver_posicion_arrastre_mueble_posada(original, propuesta, false) == original,
+		"Rechazar una ubicación inválida debe devolver el mueble a su posición original."
+	)
+	_comprobar(
+		ReinoTorresScript.resolver_posicion_arrastre_mueble_posada(original, propuesta, true) == propuesta,
+		"Una ubicación válida debe conservar el destino propuesto."
+	)
 
 
 func _comprobar_apertura_de_puerta() -> void:
