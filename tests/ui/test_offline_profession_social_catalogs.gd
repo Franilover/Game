@@ -94,12 +94,27 @@ func _run() -> void:
 		func(regalos: Array) -> void:
 			regalos_recibidos.append(regalos.duplicate(true))
 	)
-	repositorio._cargar_cache_local_si_necesario()
+	repositorio.cargar_reglas()
+	repositorio.cargar_regalos()
 	if reglas_recibidas.is_empty() or (reglas_recibidas[0] as Array).size() < 10:
 		errores.append("La copia offline debe incluir los perfiles sociales.")
 	if regalos_recibidos.is_empty() or (regalos_recibidos[0] as Array).is_empty():
 		errores.append("La copia offline debe incluir las preferencias de regalos.")
 	repositorio.free()
+
+	# Una caché legacy obsoleta nunca debe sobreescribir los catálogos que
+	# SupabaseClient ya hidrató desde su snapshot/caché central.
+	var ruta_cache_social := "user://cache/social_catalog.json"
+	var existia_cache_social := FileAccess.file_exists(ruta_cache_social)
+	var cache_social_anterior := FileAccess.get_file_as_string(ruta_cache_social) if existia_cache_social else ""
+	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path("user://cache"))
+	var archivo_cache_social := FileAccess.open(ruta_cache_social, FileAccess.WRITE)
+	if archivo_cache_social != null:
+		archivo_cache_social.store_string(JSON.stringify({
+			"reglas_sociales": [{"personaje_game_id": "legacy-stale-rules"}],
+			"regalos": [{"personaje_game_id": "legacy-stale-gifts"}]
+		}))
+		archivo_cache_social.close()
 
 	# RelationshipSystem debe reutilizar los catálogos que ya posee
 	# SupabaseClient, sin abrir una segunda petición REST a las mismas tablas.
@@ -120,12 +135,19 @@ func _run() -> void:
 	repositorio_compartido.configurar(cliente_compartido)
 	repositorio_compartido.cargar_reglas()
 	repositorio_compartido.cargar_regalos()
-	if reglas_compartidas.is_empty() or str((reglas_compartidas.back() as Array)[0].get("personaje_game_id", "")) != "social-client-cache":
-		errores.append("SocialRepository no reutilizó el catálogo de reglas hidratado en SupabaseClient.")
-	if regalos_compartidos.is_empty() or str((regalos_compartidos.back() as Array)[0].get("personaje_game_id", "")) != "gift-client-cache":
-		errores.append("SocialRepository no reutilizó el catálogo de regalos hidratado en SupabaseClient.")
+	if reglas_compartidas.size() != 1 or str((reglas_compartidas[0] as Array)[0].get("personaje_game_id", "")) != "social-client-cache":
+		errores.append("SocialRepository no priorizó el catálogo actual de reglas sobre la caché legacy.")
+	if regalos_compartidos.size() != 1 or str((regalos_compartidos[0] as Array)[0].get("personaje_game_id", "")) != "gift-client-cache":
+		errores.append("SocialRepository no priorizó el catálogo actual de regalos sobre la caché legacy.")
 	repositorio_compartido.free()
 	cliente_compartido.free()
+	if existia_cache_social:
+		var restaurar_cache_social := FileAccess.open(ruta_cache_social, FileAccess.WRITE)
+		if restaurar_cache_social != null:
+			restaurar_cache_social.store_string(cache_social_anterior)
+			restaurar_cache_social.close()
+	else:
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(ruta_cache_social))
 
 	var sistema = RelationshipSystemScript.new()
 	var estado_prueba = MockGameState.new()
