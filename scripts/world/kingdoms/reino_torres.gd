@@ -2475,7 +2475,7 @@ static func calcular_geometria_expansion_posada(dimensiones_base: Vector2, nivel
 	}
 
 
-func resolver_posicion_arrastre_mueble_posada(
+static func resolver_posicion_arrastre_mueble_posada(
 	posicion_original: Vector2,
 	posicion_propuesta: Vector2,
 	posicion_valida: bool
