@@ -159,7 +159,7 @@ func _run() -> void:
 	if client.obtener_reinos_game().size() != 3:
 		_fail("SupabaseClient no hidrata los reinos de juego.")
 		return
-	if (client.obtener_personaje_social().size() != 25:
+	if client.obtener_personaje_social().size() != 25:
 		_fail("SupabaseClient debe hidratar los 25 perfiles sociales del snapshot incluido.")
 		return
 	if (client.get("_personaje_regalos") as Array).size() != 16:
