@@ -61,6 +61,7 @@ const INTERIOR_ANCHO := 512.0
 const INTERIOR_ALTO := 320.0
 var _interior_ancho_actual: float = INTERIOR_ANCHO
 var _interior_alto_actual: float = INTERIOR_ALTO
+var _interior_centro_y_actual: float = 0.0
 
 @onready var _expedition_entrance: Area2D = get_node_or_null("Infraestructura/ExpeditionEntrance") as Area2D
 
@@ -1987,9 +1988,11 @@ func _limitar_camara_a_interior() -> void:
 		"bottom": _camara_interior.limit_bottom,
 		"enabled": _camara_interior.limit_enabled,
 	}
-	# Coincide con los bordes exteriores de la habitación (incluyendo los muros).
-	var esquina_superior_izquierda := to_global(Vector2(-_interior_ancho_actual / 2.0, -_interior_alto_actual / 2.0))
-	var esquina_inferior_derecha := to_global(Vector2(_interior_ancho_actual / 2.0, _interior_alto_actual / 2.0))
+	# El centro puede desplazarse al ampliar la habitación hacia arriba.
+	# El borde inferior y la puerta de acceso permanecen en su sitio.
+	var centro_interior := Vector2(0.0, _interior_centro_y_actual)
+	var esquina_superior_izquierda := to_global(centro_interior + Vector2(-_interior_ancho_actual / 2.0, -_interior_alto_actual / 2.0))
+	var esquina_inferior_derecha := to_global(centro_interior + Vector2(_interior_ancho_actual / 2.0, _interior_alto_actual / 2.0))
 	_camara_interior.limit_left = floori(esquina_superior_izquierda.x)
 	_camara_interior.limit_top = floori(esquina_superior_izquierda.y)
 	_camara_interior.limit_right = ceili(esquina_inferior_derecha.x)
@@ -2092,6 +2095,7 @@ func _construir_habitacion(entrada: Dictionary) -> void:
 	var dimensiones := _obtener_dimensiones_interior(tipo)
 	_interior_ancho_actual = dimensiones.x
 	_interior_alto_actual = dimensiones.y
+	_interior_centro_y_actual = 0.0
 
 	# Cada habitación recibe un acabado propio: suelo, zócalos, paredes y
 	# molduras se dibujan con una paleta coherente con el uso del edificio.
@@ -2459,10 +2463,84 @@ func _obtener_nivel_ampliacion_posada() -> int:
 	return clampi(int(estado.get("nivel_ampliacion", 0)), 0, POSADA_MAX_NIVEL_AMPLIACION)
 
 
+static func calcular_geometria_expansion_posada(dimensiones_base: Vector2, nivel: int) -> Dictionary:
+	var nivel_validado := clampi(nivel, 0, POSADA_MAX_NIVEL_AMPLIACION)
+	var extra := float(nivel_validado) * POSADA_ALTO_EXTRA_POR_NIVEL
+	var dimensiones := Vector2(maxf(16.0, dimensiones_base.x), maxf(16.0, dimensiones_base.y) + extra)
+	var desplazamiento := Vector2(0.0, -extra * 0.5)
+	return {
+		"dimensiones": dimensiones,
+		"desplazamiento": desplazamiento,
+		"limites": Rect2(desplazamiento - dimensiones * 0.5, dimensiones)
+	}
+
+
+func resolver_posicion_arrastre_mueble_posada(
+	posicion_original: Vector2,
+	posicion_propuesta: Vector2,
+	posicion_valida: bool
+) -> Vector2:
+	return posicion_propuesta if posicion_valida else posicion_original
+
+
 func _obtener_limites_habitacion_posada() -> Rect2:
 	var nivel := _obtener_nivel_ampliacion_posada()
 	var extra := float(nivel) * POSADA_ALTO_EXTRA_POR_NIVEL
 	return Rect2(Vector2(75.0, -245.0 - extra), Vector2(260.0, 200.0 + extra))
+
+
+func _actualizar_geometria_exterior_posada(cuarto: Node2D) -> void:
+	var geometria := calcular_geometria_expansion_posada(
+		_obtener_dimensiones_interior("posada"),
+		_obtener_nivel_ampliacion_posada()
+	)
+	var dimensiones: Vector2 = geometria["dimensiones"]
+	var desplazamiento: Vector2 = geometria["desplazamiento"]
+	_interior_ancho_actual = dimensiones.x
+	_interior_alto_actual = dimensiones.y
+	_interior_centro_y_actual = desplazamiento.y
+
+	var acabado := cuarto.get_node_or_null("AcabadoInterior")
+	if is_instance_valid(acabado):
+		acabado.call("configurar", "posada", dimensiones, "posada")
+		acabado.position = desplazamiento
+
+	var mitad := dimensiones * 0.5
+	_actualizar_colision_perimetro_posada(
+		cuarto, "ColisionNorte",
+		Vector2(0.0, desplazamiento.y - mitad.y - 4.0),
+		Vector2(dimensiones.x + 16.0, 16.0)
+	)
+	_actualizar_colision_perimetro_posada(
+		cuarto, "ColisionOeste",
+		Vector2(-mitad.x - 4.0, desplazamiento.y),
+		Vector2(16.0, dimensiones.y + 16.0)
+	)
+	_actualizar_colision_perimetro_posada(
+		cuarto, "ColisionEste",
+		Vector2(mitad.x + 4.0, desplazamiento.y),
+		Vector2(16.0, dimensiones.y + 16.0)
+	)
+	if is_instance_valid(_camara_interior) and _camara_interior.is_current():
+		_limitar_camara_a_interior()
+
+
+func _actualizar_colision_perimetro_posada(
+	cuarto: Node2D,
+	nombre: String,
+	posicion: Vector2,
+	dimensiones: Vector2
+) -> void:
+	var cuerpo := cuarto.get_node_or_null(NodePath(nombre)) as StaticBody2D
+	if not is_instance_valid(cuerpo):
+		return
+	var forma := cuerpo.get_node_or_null("CollisionShape2D") as CollisionShape2D
+	if not is_instance_valid(forma):
+		return
+	var rectangulo := RectangleShape2D.new()
+	rectangulo.size = dimensiones
+	cuerpo.position = posicion
+	forma.shape = rectangulo
 
 
 func _comprar_ampliacion_posada() -> void:
@@ -2479,6 +2557,7 @@ func _comprar_ampliacion_posada() -> void:
 	var cuarto := _capa_interior.get_node_or_null("Habitacion_posada") as Node2D
 	if is_instance_valid(cuarto):
 		_reconstruir_muros_habitacion_posada(cuarto)
+		_actualizar_geometria_exterior_posada(cuarto)
 	Events.notification_pushed.emit("Tu habitación ahora tiene más espacio.")
 	_mostrar_menu_posada("ampliar")
 
@@ -3188,6 +3267,14 @@ func _input(event: InputEvent) -> void:
 				_guardar_posiciones_muebles_posada()
 				_cancelar_seleccion_mueble_posada(false)
 			else:
+				# Rechazar la posición deja el mueble exactamente donde estaba y
+				# libera la selección para poder volver a arrastrarlo enseguida.
+				_posada_editor_mueble.position = resolver_posicion_arrastre_mueble_posada(
+					_posada_editor_posicion_original,
+					_posada_editor_mueble.position,
+					false
+				)
+				_cancelar_seleccion_mueble_posada(false)
 				Events.notification_pushed.emit("Ese lugar está ocupado o fuera de tu habitación.")
 	get_viewport().set_input_as_handled()
 
