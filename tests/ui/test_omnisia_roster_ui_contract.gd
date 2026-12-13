@@ -88,7 +88,7 @@ func _ready() -> void:
 					_expect(retrato_ahiba != null, "La tarjeta de " + nombre + " debe mostrar su Head, no iniciales.")
 					if retrato_ahiba != null:
 						_expect(retrato_ahiba.modulate == Color.BLACK, "El Head de " + nombre + " debe verse como silueta antes de conocerlo.")
-					var etiqueta_nombre := tarjeta_ahiba.get_node_or_null("NameButtonSurface/MarginContainer/Label") as Label
+					var etiqueta_nombre := tarjeta_ahiba.get_node_or_null("NameButtonSurface/NameMargin/CharacterNameLabel") as Label
 					_expect(etiqueta_nombre == null or etiqueta_nombre.text == "?", "El nombre de " + nombre + " debe permanecer oculto antes de hablar.")
 
 			var elisa_id := "8e1cb48c-71c6-4c2e-a5cf-e8dbe575de04"
@@ -103,7 +103,7 @@ func _ready() -> void:
 					break
 			var retrato_elisa := tarjeta_elisa.get_node_or_null("CharacterPortraitTexture") as TextureRect
 			_expect(retrato_elisa != null and retrato_elisa.modulate == Color.WHITE, "Al conocer a Elisa se debe revelar su Head original.")
-			var nombre_elisa := tarjeta_elisa.get_node_or_null("NameButtonSurface/MarginContainer/Label") as Label
+			var nombre_elisa := tarjeta_elisa.get_node_or_null("NameButtonSurface/NameMargin/CharacterNameLabel") as Label
 			_expect(nombre_elisa != null and nombre_elisa.text == "Elisa", "Al conocer a Elisa se debe revelar su nombre.")
 
 	var seccion_relaciones := relaciones.find_child("Kingdom_omnisia", true, false) as Control
