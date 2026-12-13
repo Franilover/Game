@@ -116,9 +116,11 @@ func configurar_dependencias(supabase_client: GarliaSupabaseClient) -> void:
 
 
 func iniciar() -> void:
-	if _supabase_client == null:
-		push_error("ZoneManager: falta SupabaseClient.")
-		return
+	# Los destinos locales, especialmente Torres, deben poder abrirse sin que
+	# Supabase esté conectado o incluso inyectado. Los catálogos remotos se
+	# consultan sólo para los destinos que realmente los necesitan.
+	if not is_instance_valid(_supabase_client):
+		push_warning("ZoneManager: SupabaseClient no disponible; se continuará con escenas y snapshots locales.")
 
 	# Reanudar la última zona guardada. La regla de primera visita solo
 	# se usa en partidas antiguas que todavía no tienen zona persistida.
