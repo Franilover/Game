@@ -56,9 +56,32 @@ func _ready() -> void:
 
 
 func _al_personajes_conocidos_actualizados() -> void:
-	# El descubrimiento cambia presentación, no el catálogo remoto.
-	_firma_catalogo_personajes = ""
-	_actualizar()
+	# Revelar a alguien sólo cambia su presentación; no reconstruir el roster
+	# evita saltos de scroll y carreras con una actualización remota simultánea.
+	for boton in _botones:
+		if not is_instance_valid(boton):
+			continue
+		var personaje_id := str(boton.get_meta("personaje_id", "")).strip_edges()
+		if personaje_id.is_empty():
+			continue
+		var nombre := str(boton.get_meta("personaje_nombre", personaje_id))
+		var conocido := GameState.personaje_conocido(personaje_id)
+		var retrato := boton.get_node_or_null("CharacterPortraitTexture") as TextureRect
+		if is_instance_valid(retrato):
+			retrato.modulate = Color.WHITE if conocido else Color.BLACK
+		var iniciales := boton.get_node_or_null("CharacterInitials") as Label
+		if is_instance_valid(iniciales):
+			iniciales.text = nombre.substr(0, 2).to_upper() if conocido else "?"
+		var etiqueta_nombre := boton.get_node_or_null("NameButtonSurface/MarginContainer/Label") as Label
+		if is_instance_valid(etiqueta_nombre):
+			etiqueta_nombre.text = nombre if conocido else "?"
+
+	if (
+		not _personaje_seleccionado_id.is_empty()
+		and _personajes_por_id.has(_personaje_seleccionado_id)
+	):
+		var datos := _personajes_por_id[_personaje_seleccionado_id] as Dictionary
+		_seleccionar(_personaje_seleccionado_id, str(datos.get("nombre", _personaje_seleccionado_id)))
 
 
 func _al_catalogo_personajes_actualizado() -> void:
@@ -481,6 +504,7 @@ func _crear_tarjeta_personaje(personaje: Dictionary, rejilla: GridContainer) -> 
 		boton.add_child(retrato)
 	else:
 		var iniciales := Label.new()
+		iniciales.name = "CharacterInitials"
 		iniciales.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 		iniciales.offset_bottom = -16.0
 		iniciales.text = nombre.substr(0, 2).to_upper() if conocido else "?"
