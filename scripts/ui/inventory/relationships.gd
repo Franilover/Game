@@ -72,7 +72,7 @@ func _al_personajes_conocidos_actualizados() -> void:
 		var iniciales := boton.get_node_or_null("CharacterInitials") as Label
 		if is_instance_valid(iniciales):
 			iniciales.text = nombre.substr(0, 2).to_upper() if conocido else "?"
-		var etiqueta_nombre := boton.get_node_or_null("NameButtonSurface/MarginContainer/Label") as Label
+		var etiqueta_nombre := boton.get_node_or_null("NameButtonSurface/NameMargin/CharacterNameLabel") as Label
 		if is_instance_valid(etiqueta_nombre):
 			etiqueta_nombre.text = nombre if conocido else "?"
 
@@ -524,11 +524,13 @@ func _crear_tarjeta_personaje(personaje: Dictionary, rejilla: GridContainer) -> 
 	fondo_nombre.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	fondo_nombre.add_theme_stylebox_override("panel", PIXEL_UI_THEME.button_surface_style())
 	var nombre_margen := MarginContainer.new()
+	nombre_margen.name = "NameMargin"
 	nombre_margen.add_theme_constant_override("margin_left", 2)
 	nombre_margen.add_theme_constant_override("margin_right", 2)
 	nombre_margen.add_theme_constant_override("margin_top", 0)
 	nombre_margen.add_theme_constant_override("margin_bottom", 0)
 	var etiqueta := Label.new()
+	etiqueta.name = "CharacterNameLabel"
 	etiqueta.text = nombre if conocido else "?"
 	etiqueta.clip_text = true
 	etiqueta.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
