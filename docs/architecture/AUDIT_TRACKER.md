@@ -771,8 +771,7 @@ Esta continuación no cambia Supabase ni el formato/versionado de los saves. Las
 - tests/world/test_posada_layout_contract.tscn cubre geometría de expansión y retorno de mueble; test_posada_kitchen_contract.tscn sigue incluido en la misma regresión.
 
 ### Estado de verificación
-- Godot 4.7 importa el proyecto y supera la etapa de compilación de scripts en los commits revisados.
-- En la regresión de la rama se observaron PASS en: inicio offline por lógica de estado, carga de catálogos sociales, entrada de nueva partida a Torres sin SupabaseClient y contratos de Posada (layout y cocina).
-- El export Linux pudo arrancar con las conexiones salientes bloqueadas en CI (run 49162950156).
-- La integración completa continúa con la revisión del contrato OfflineWorldSnapshot (que tenía un conteo de perfiles sociales obsoleto, actualizado a 25) y el contrato de nombres descubiertos de Ahiba/Omnisia. No marcar esta sección como cerrada hasta que la regresión CI del commit más reciente termine en success.
+- Godot 4.7 importa el proyecto y supera la compilación de scripts; Garlia Fast Checks terminó **success** en [run 49163453512](https://github.com/Franilover/Game/actions/runs/49163453512), commit `c84ef8f1b9b8a7a986f9665090e935ac480b67c4`. GDScript Quality terminó **success** en [run 49163453517](https://github.com/Franilover/Game/actions/runs/49163453517).
+- Contratos confirmados: `OfflineStartFlow: PASS` (reintento, reanudación pendiente y selector), entrada de nueva partida a Torres sin SupabaseClient, `PosadaLayoutContract: PASS`, `PosadaKitchenContract: PASS`, `OfflineProfessionSocialCatalogs: PASS`, `OmnisiaRosterUIContract: PASS` y `OfflineWorldSnapshot: PASS` (incluye los 25 perfiles sociales actuales).
+- El export Linux compiló y arrancó con conexiones salientes bloqueadas en [run 49162950156](https://github.com/Franilover/Game/actions/runs/49162950156).
 - No se realizaron escrituras en tablas, funciones, políticas ni datos canónicos de Supabase.
