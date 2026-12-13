@@ -106,6 +106,8 @@ var _config_personaje_multijugador: Dictionary = {}
 
 var _mundo_preparado: bool = false
 var _cargando_mundo: bool = false
+var _aventura_pendiente: bool = false
+var _aventura_pendiente_config: Dictionary = {}
 var _inicio_ready_usec: int = 0
 # Creación de personaje antes de entrar a cualquier partida.
 @onready var _character_creation: Control = $CharacterCreation
@@ -486,6 +488,14 @@ func _actualizar_estado_mundo() -> void:
 	)
 
 
+static func resolver_accion_inicio(mundo_listo: bool, aventura_pendiente: bool) -> String:
+	if not mundo_listo:
+		return "reintentar_mundo"
+	if aventura_pendiente:
+		return "reanudar_aventura"
+	return "abrir_selector"
+
+
 func _al_mundo_listo() -> void:
 	_mundo_preparado = true
 	_cargando_mundo = false
@@ -493,14 +503,12 @@ func _al_mundo_listo() -> void:
 	start_button.disabled = false
 	start_button.text = "Aventura"
 
-	print(
-		"StartMenu: mundo listo para Aventura."
-	)
+	print("StartMenu: mundo listo para Aventura.")
+	if _aventura_pendiente:
+		call_deferred("_reanudar_aventura_pendiente")
 
 
-func _al_error_mundo(
-	mensaje: String
-) -> void:
+func _al_error_mundo(mensaje: String) -> void:
 	_cargando_mundo = false
 
 	# Si WorldDataService alcanzó a cargarse desde cache,
@@ -510,21 +518,35 @@ func _al_error_mundo(
 		return
 
 	_mundo_preparado = false
-
 	start_button.disabled = false
 	start_button.text = "Reintentar"
 
 	print(
-		"StartMenu: no se pudo preparar "
-		+ "el mundo → ",
+		"StartMenu: no se pudo preparar el mundo → ",
 		mensaje
 	)
 
 
+func _solicitar_carga_mundo() -> void:
+	if _cargando_mundo or WorldData.esta_cargado():
+		return
+	_cargando_mundo = true
+	_mundo_preparado = false
+	start_button.disabled = true
+	start_button.text = "Preparando mundo..."
+	SupabaseClient.cargar_mundo_inicial()
+
+
 func _iniciar_partida() -> void:
-	# Aventura es el acceso general al juego; Historia y sus destinos
-	# administrativos se filtran dentro del panel Admin.
-	_abrir_selector_partidas()
+	# El botón mantiene una única función: reintentar la carga si el mundo no
+	# está preparado; continuar una creación pendiente; o abrir el selector.
+	match resolver_accion_inicio(WorldData.esta_cargado(), _aventura_pendiente):
+		"reintentar_mundo":
+			_solicitar_carga_mundo()
+		"reanudar_aventura":
+			_reanudar_aventura_pendiente()
+		_:
+			_abrir_selector_partidas()
 
 func _abrir_selector_partidas() -> void:
 	if get_node_or_null("LocalSaveSelector") != null:
@@ -545,17 +567,28 @@ func _abrir_selector_partidas() -> void:
 	selector.call_deferred("_configurar_diseno_responsive")
 	print("StartMenu: selector de partidas abierto.")
 
+func _reanudar_aventura_pendiente() -> void:
+	if not _aventura_pendiente or not WorldData.esta_cargado():
+		return
+	var configuracion := _aventura_pendiente_config.duplicate(true)
+	_aventura_pendiente = false
+	_aventura_pendiente_config.clear()
+	_iniciar_aventura_con_personaje(configuracion)
+
+
 func _iniciar_aventura_con_personaje(config: Dictionary = {}) -> void:
+	if not WorldData.esta_cargado():
+		# No perder nombre, semilla ni apariencia elegidos mientras se recupera
+		# el catálogo. El usuario puede reintentar tras una caída de red.
+		_aventura_pendiente_config = config.duplicate(true)
+		_aventura_pendiente = true
+		_solicitar_carga_mundo()
+		return
 	if _cargando_mundo:
 		return
 
-	if not WorldData.esta_cargado():
-		_cargando_mundo = true
-		start_button.disabled = true
-		start_button.text = "Preparando mundo..."
-		SupabaseClient.cargar_mundo_inicial()
-		return
-
+	_aventura_pendiente = false
+	_aventura_pendiente_config.clear()
 	print("StartMenu: creando partida desde personaje.")
 
 	var nombre_partida := str(config.get("nombre_partida", "Partida")).strip_edges()
