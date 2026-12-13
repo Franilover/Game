@@ -10,38 +10,48 @@ const BUNDLED_SNAPSHOT_PATH := "res://data/offline_profession_social_snapshot.js
 const USER_CACHE_PATH := "user://cache/social_catalog.json"
 
 var _client: GarliaSupabaseClient = null
-var _requests: Dictionary = {}
 var _cache_local_cargado := false
 
 
 func configurar(client: GarliaSupabaseClient) -> void:
+	if _client == client:
+		return
+	if is_instance_valid(_client):
+		if _client.personaje_social_cargado.is_connected(_al_reglas_cargadas):
+			_client.personaje_social_cargado.disconnect(_al_reglas_cargadas)
+		if _client.personaje_regalos_cargados.is_connected(_al_regalos_cargados):
+			_client.personaje_regalos_cargados.disconnect(_al_regalos_cargados)
 	_client = client
-	if _client != null and not _client.request_completed.is_connected(_al_request_completed):
-		_client.request_completed.connect(_al_request_completed)
+	if not is_instance_valid(_client):
+		return
+	if not _client.personaje_social_cargado.is_connected(_al_reglas_cargadas):
+		_client.personaje_social_cargado.connect(_al_reglas_cargadas)
+	if not _client.personaje_regalos_cargados.is_connected(_al_regalos_cargados):
+		_client.personaje_regalos_cargados.connect(_al_regalos_cargados)
 
 
 func cargar_reglas() -> void:
 	_cargar_cache_local_si_necesario()
-	_request("reglas", func(datos: Variant) -> void:
-		if not datos is Array:
-			error_repositorio.emit("SocialRepository: catálogo de reglas con formato inválido.")
-			return
-		var resultado := _copiar_registros(datos as Array)
-		_guardar_cache_local("reglas_sociales", resultado)
-		reglas_cargadas.emit(resultado)
-	)
+	if not is_instance_valid(_client):
+		error_repositorio.emit("SocialRepository: SupabaseClient no configurado.")
+		return
+	# Reutiliza el catálogo ya hidratado (snapshot o caché remota) antes de
+	# solicitar una actualización. SupabaseClient es el único dueño del HTTP.
+	var actuales := _client.obtener_personaje_social()
+	if not actuales.is_empty():
+		_al_reglas_cargadas(actuales)
+	_client.cargar_personaje_social()
 
 
 func cargar_regalos() -> void:
 	_cargar_cache_local_si_necesario()
-	_request("regalos", func(datos: Variant) -> void:
-		if not datos is Array:
-			error_repositorio.emit("SocialRepository: catálogo de regalos con formato inválido.")
-			return
-		var resultado := _copiar_registros(datos as Array)
-		_guardar_cache_local("regalos", resultado)
-		regalos_cargados.emit(resultado)
-	)
+	if not is_instance_valid(_client):
+		error_repositorio.emit("SocialRepository: SupabaseClient no configurado.")
+		return
+	var actuales := _client.obtener_personaje_regalos()
+	if not actuales.is_empty():
+		_al_regalos_cargados(actuales)
+	_client.cargar_personaje_regalos()
 
 
 func _cargar_cache_local_si_necesario() -> void:
@@ -97,62 +107,15 @@ func _guardar_cache_local(clave: String, registros: Array) -> void:
 	archivo.close()
 
 
-func _request(tipo: String, callback: Callable) -> void:
-	if _client == null:
-		error_repositorio.emit("SocialRepository: SupabaseClient no configurado.")
-		return
-
-	var request_id := -1
-	match tipo:
-		"reglas":
-			request_id = _client.get_rest(
-				"personaje_social_v1",
-				"select=*"
-			)
-		"regalos":
-			request_id = _client.get_rest(
-				"personaje_regalos_v1",
-				"select=*"
-			)
-
-	if request_id < 0:
-		error_repositorio.emit("SocialRepository: no se pudo crear la petición.")
-		return
-
-	_requests[request_id] = {
-		"tipo": tipo,
-		"callback": callback
-	}
+func _al_reglas_cargadas(reglas: Array) -> void:
+	var resultado := _copiar_registros(reglas)
+	if not resultado.is_empty():
+		_guardar_cache_local("reglas_sociales", resultado)
+	reglas_cargadas.emit(resultado)
 
 
-func _al_request_completed(
-	request_id: int,
-	resultado: int,
-	codigo_http: int,
-	_cabeceras: PackedStringArray,
-	cuerpo: PackedByteArray
-) -> void:
-	if not _requests.has(request_id):
-		return
-
-	var pendiente: Dictionary = _requests[request_id]
-	_requests.erase(request_id)
-
-	if resultado != HTTPRequest.RESULT_SUCCESS or codigo_http < 200 or codigo_http >= 300:
-		error_repositorio.emit(
-			"SocialRepository: HTTP "
-			+ str(codigo_http)
-			+ " para "
-			+ str(pendiente.get("tipo", "petición"))
-		)
-		return
-
-	var texto := cuerpo.get_string_from_utf8()
-	var datos: Variant = JSON.parse_string(texto)
-	if datos == null:
-		error_repositorio.emit("SocialRepository: respuesta JSON inválida.")
-		return
-
-	var callback_variant: Variant = pendiente.get("callback")
-	if callback_variant is Callable:
-		(callback_variant as Callable).call(datos)
+func _al_regalos_cargados(regalos: Array) -> void:
+	var resultado := _copiar_registros(regalos)
+	if not resultado.is_empty():
+		_guardar_cache_local("regalos", resultado)
+	regalos_cargados.emit(resultado)
