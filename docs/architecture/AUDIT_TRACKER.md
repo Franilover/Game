@@ -747,3 +747,32 @@ Esta continuación no cambia Supabase ni el formato/versionado de los saves. Las
 - [~] El spawner sigue teniendo una sección indivisible: `_spawn_chunk_interno()` puede ejecutar hasta 32 intentos de criaturas, crear instancias, luego recorrer Garumis y personajes en la misma llamada. El procesamiento DATA también realiza hasta 32 intentos por slot de criatura/Garumi en una sola llamada; la cola limita chunks por frame, pero no el coste interno de cada chunk.
 - [~] Siguiente trabajo: dividir la preparación/materialización de entidades en tareas reanudables con presupuesto por frame, conservando RNG/semillas, runtime keys, restauración de estado y cancelación al descargar chunks. Añadir contratos de determinismo, no duplicación y cancelación antes de cambiar el flujo.
 - [ ] No hay todavía benchmark FPS/frametime antes-después ni medición en hardware objetivo. Los cambios anteriores reducen asignaciones y consultas repetidas; no se declara una mejora porcentual de FPS.
+
+## Continuación de auditoría — Inicio offline, Relaciones y Posada (2026-12-13)
+
+### Inicio offline
+- StartMenu separa tres estados de acción: reintentar la carga del catálogo, reanudar la creación de personaje pendiente o abrir el selector de partidas.
+- Si la creación de personaje se confirma antes de tener el catálogo, se conserva la configuración completa (nombre, semilla y apariencia) mientras se vuelve a solicitar el mundo. Una carga fallida deja el botón utilizable como Reintentar; al recibir el catálogo, la creación pendiente se continúa una sola vez.
+- ZoneManager.iniciar() ya no aborta la entrada cuando no se inyecta SupabaseClient. Las escenas locales fijas (en particular Torres) pueden arrancar con sus recursos incluidos.
+- Contratos añadidos/actualizados: tests/ui/test_offline_start_flow.tscn y tests/world/test_zone_manager_torres_fallback.tscn; el segundo usa un estado limpio de nueva partida y no configura cliente remoto.
+
+### Relaciones
+- SocialRepository ya no repite peticiones REST para reglas y regalos: consume las señales y catálogos centralizados de SupabaseClient. El catálogo actual del cliente tiene prioridad frente a una caché legacy potencialmente antigua.
+- Los perfiles y regalos locales se conservan como fallback si el servidor responde con una lista vacía; no se reemplaza una copia utilizable por una respuesta vacía. Snapshot incluido actual: 25 perfiles sociales y 16 preferencias de regalo.
+- Relationships reconoce reino_clave = ahiba aunque Ahiba no esté activo ni figure en el catálogo de reinos cargado. Al descubrir a una persona, actualiza retrato/silueta/nombre de las tarjetas existentes sin reconstruir toda la lista ni reiniciar el scroll.
+- La UI usa nombres de nodo explícitos para el panel de nombre (NameMargin/CharacterNameLabel), facilitando la actualización fiable y las pruebas de descubrimiento.
+- El contrato offline social amplía cobertura: prioridad de catálogo actual sobre caché legacy, conservación de fallback tras respuesta remota vacía, amistad ya guardada sin conexión y roster de Omnisia/Ahiba.
+
+### Posada
+- La ampliación ahora actualiza el área visual del interior, el acabado de suelo/pared, el perímetro físico (norte y laterales) y los límites de cámara. Cada nivel suma 80 px de altura hacia el fondo; el borde inferior y la entrada se conservan.
+- Al cargar una partida con ampliación guardada, el perímetro/acabado se reconstruyen con el nivel persistido. BuildingInteriorStyle elimina las superficies generadas anteriormente antes de rehacer el acabado, evitando capas viejas de suelo o pared.
+- Al rechazar una colocación inválida en el editor, el mueble vuelve a su posición previa y se libera la selección para poder moverlo de nuevo.
+- El refresco de límites de cámara tras ampliar no reemplaza el respaldo de límites exteriores capturado al entrar en el interior.
+- tests/world/test_posada_layout_contract.tscn cubre geometría de expansión y retorno de mueble; test_posada_kitchen_contract.tscn sigue incluido en la misma regresión.
+
+### Estado de verificación
+- Godot 4.7 importa el proyecto y supera la etapa de compilación de scripts en los commits revisados.
+- En la regresión de la rama se observaron PASS en: inicio offline por lógica de estado, carga de catálogos sociales, entrada de nueva partida a Torres sin SupabaseClient y contratos de Posada (layout y cocina).
+- El export Linux pudo arrancar con las conexiones salientes bloqueadas en CI (run 49162950156).
+- La integración completa continúa con la revisión del contrato OfflineWorldSnapshot (que tenía un conteo de perfiles sociales obsoleto, actualizado a 25) y el contrato de nombres descubiertos de Ahiba/Omnisia. No marcar esta sección como cerrada hasta que la regresión CI del commit más reciente termine en success.
+- No se realizaron escrituras en tablas, funciones, políticas ni datos canónicos de Supabase.
