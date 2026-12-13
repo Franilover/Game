@@ -3088,6 +3088,10 @@ func _construir_pasillo_posada(cuarto: Node2D) -> void:
 	_aplicar_muebles_retirados_posada(cuarto)
 	_reconstruir_muebles_adicionales_posada(cuarto)
 	_aplicar_posiciones_muebles_posada(cuarto)
+	# Al volver a cargar una partida ampliada, el suelo, el perímetro
+	# exterior y sus colisiones deben recuperar el mismo volumen que el cuarto.
+	if _obtener_nivel_ampliacion_posada() > 0:
+		_actualizar_geometria_exterior_posada(cuarto)
 
 
 func _crear_control_editor_posada() -> void:
