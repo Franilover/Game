@@ -137,6 +137,8 @@ func _run() -> void:
 	var ui = RelationshipsUIScript.new()
 	add_child(ui)
 	ui.configurar(sistema)
+	# La UI reserva amistad y recuerdos para personajes que el jugador ya conoce.
+	GameState.registrar_personaje_conocido("npc-offline")
 	ui._personajes_por_id["npc-offline"] = {
 		"nombre": "Elian",
 		"asset_key": "Elian",
