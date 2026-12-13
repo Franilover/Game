@@ -59,8 +59,10 @@ func _run() -> void:
 	# Simulate a fresh local save with no remote client or catalog. The first
 	# boot must enter the bundled Torres scene using only local resources.
 	var flags_anteriores := GameState.world_state.flags.duplicate(true)
-	GameState.world_state.flags["zona_actual_tipo"] = ""
-	GameState.world_state.flags["reino_inicial"] = "torres"
+	GameState.world_state.flags = {
+		"zona_actual_tipo": "",
+		"reino_inicial": "torres"
+	}
 	if is_instance_valid(manager.get("_supabase_client")):
 		_fail("El contrato offline debe ejecutarse sin SupabaseClient.")
 		return
