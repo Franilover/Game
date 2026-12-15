@@ -25,10 +25,6 @@ var _jugador: Player
 var _estado_run: Dictionary = {}
 var _resolviendo := false
 var _mensaje_temporal := ""
-var _panel: PanelContainer
-var _detalle: Label
-var _acciones: VBoxContainer
-var _mapa_label: Label
 var _guardian: Node2D
 var _guardian_dano_tiempo := 0.0
 var _enemigos: Array[Creature] = []
@@ -621,7 +617,7 @@ func _generar_ofertas_reliquia() -> Array[String]:
 	var ofertas: Array[String] = []
 	while not disponibles.is_empty() and ofertas.size() < 3:
 		var indice := _rng.randi_range(0, disponibles.size() - 1)
-		ofertas.append(disponibles.pop_at(indice))
+		ofertas.append(str(disponibles.pop_at(indice)))
 	return ofertas
 
 
