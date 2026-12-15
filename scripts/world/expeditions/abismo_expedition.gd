@@ -539,9 +539,10 @@ func _configurar_desafio_sala(sala: Dictionary) -> void:
 	if tipo == "mecanismo":
 		sala["palancas"] = [false, false]
 		sala["progreso"] = 0
-	elif tipo in ["combate", "emboscada", "nido"]:
+	elif tipo in ["combate", "emboscada", "nido", "sello", "jefe"]:
 		sala["encuentro"] = tipo
 		sala["limpio"] = false
+		sala["aparicion"] = _configurar_aparicion_criaturas(sala)
 		if tipo == "nido":
 			sala["oleada"] = 0
 	elif tipo == "trampa":
@@ -911,16 +912,8 @@ func _entrar_sala(id: String) -> void:
 	match str(sala.get("tipo", "")):
 		"entrada":
 			_completar_sala(0)
-		"combate":
-			_iniciar_encuentro(2, 18, ["Flaxis", "Waarin"])
-		"emboscada":
-			_iniciar_encuentro(3, 13, ["Zlish", "Flaxis", "Waarin"])
-		"nido":
-			_iniciar_encuentro(2, 11, ["Lesfleeng", "Lesfleeng"])
-		"jefe":
-			_iniciar_encuentro(1, 72, ["Dramarias"], true)
-		"sello":
-			_iniciar_encuentro(2, 20, ["Waarin", "Zlish"])
+		"combate", "emboscada", "nido", "sello", "jefe":
+			_iniciar_encuentro_sala(sala)
 		"trampa":
 			_iniciar_trampa()
 		"anomalia":
@@ -929,9 +922,77 @@ func _entrar_sala(id: String) -> void:
 			pass
 
 
-func _iniciar_encuentro(cantidad: int, vida_base: int, nombres: Array, es_jefe: bool = false) -> void:
+func _configurar_aparicion_criaturas(sala: Dictionary) -> Dictionary:
+	var tipo := str(sala.get("tipo", ""))
+	var modulo := str(sala.get("modulo", ""))
+	var cantidad := 2
+	var vida_base := 18
+	var nombres: Array[String] = ["Flaxis", "Waarin"]
+	var jefe := tipo == "jefe"
+	match tipo:
+		"combate":
+			cantidad = _rng.randi_range(2, 3)
+			vida_base = _rng.randi_range(16, 20)
+			nombres = ["Flaxis", "Waarin", "Zlish"]
+		"emboscada":
+			cantidad = _rng.randi_range(3, 4)
+			vida_base = _rng.randi_range(12, 15)
+			nombres = ["Zlish", "Flaxis", "Waarin"]
+		"nido":
+			cantidad = _rng.randi_range(2, 3)
+			vida_base = _rng.randi_range(10, 13)
+			nombres = ["Lesfleeng", "Lesfleeng", "Flaxis"]
+		"sello":
+			cantidad = _rng.randi_range(2, 3)
+			vida_base = _rng.randi_range(18, 22)
+			nombres = ["Waarin", "Zlish"]
+		"jefe":
+			cantidad = 1
+			vida_base = 72
+			nombres = ["Dramarias"]
+
+	var formaciones := ["anillo", "flancos", "linea", "dispersa"]
+	if modulo in ["paso_estrecho", "carril_doble"]:
+		formaciones = ["linea", "flancos"]
+	elif modulo in ["nido_doble", "nido_periferico"]:
+		formaciones = ["flancos", "dispersa", "anillo"]
+	elif modulo in ["arena_jefe_fragmentada", "restos_centrales"]:
+		formaciones = ["flancos", "dispersa"]
+	elif jefe:
+		formaciones = ["anillo", "dispersa"]
+	var formacion := str(formaciones[_rng.randi_range(0, formaciones.size() - 1)])
+	return {
+		"cantidad": cantidad,
+		"vida_base": vida_base,
+		"nombres": nombres,
+		"jefe": jefe,
+		"formacion": formacion,
+		"rotacion": _rng.randf_range(0.0, TAU),
+		"variacion_posicion": _rng.randf_range(0.85, 1.15)
+	}
+
+
+func _iniciar_encuentro_sala(sala: Dictionary) -> void:
+	var aparicion: Dictionary = sala.get("aparicion", _configurar_aparicion_criaturas(sala))
+	var nombres: Array = aparicion.get("nombres", ["Flaxis", "Waarin"])
+	_iniciar_encuentro(
+		int(aparicion.get("cantidad", 2)),
+		int(aparicion.get("vida_base", 18)),
+		nombres,
+		bool(aparicion.get("jefe", false)),
+		str(aparicion.get("formacion", "anillo")),
+		float(aparicion.get("rotacion", 0.0)),
+		float(aparicion.get("variacion_posicion", 1.0))
+	)
+
+
+func _iniciar_encuentro(cantidad: int, vida_base: int, nombres: Array, es_jefe: bool = false, formacion: String = "anillo", rotacion: float = 0.0, variacion_posicion: float = 1.0) -> void:
 	_limpiar_enemigos()
-	var centro: Vector2 = _obtener_sala(_sala_actual_id).get("posicion", Vector2.ZERO)
+	var sala := _obtener_sala(_sala_actual_id)
+	var centro: Vector2 = sala.get("posicion", Vector2.ZERO)
+	var semiextension: Vector2 = sala.get("semiextension", ROOM_HALF_SIZE)
+	var radio_x := minf(semiextension.x - 76.0, 142.0) * variacion_posicion
+	var radio_y := minf(semiextension.y - 64.0, 112.0) * variacion_posicion
 	for i in range(cantidad):
 		var criatura := CREATURE_SCENE.instantiate() as Creature
 		if not is_instance_valid(criatura):
@@ -940,7 +1001,21 @@ func _iniciar_encuentro(cantidad: int, vida_base: int, nombres: Array, es_jefe: 
 		criatura.move_speed = 42.0 if es_jefe else 28.0 + float(i % 2) * 8.0
 		criatura.mostrar_nombre_debug = false
 		add_child(criatura)
-		criatura.global_position = centro + Vector2(cos(TAU * float(i) / float(maxi(cantidad, 1))), sin(TAU * float(i) / float(maxi(cantidad, 1)))) * (118.0 if not es_jefe else 150.0)
+		var angulo := rotacion + TAU * float(i) / float(maxi(cantidad, 1))
+		var offset := Vector2.ZERO
+		match formacion:
+			"linea":
+				offset = Vector2(lerpf(-radio_x, radio_x, float(i) / float(maxi(cantidad - 1, 1))), 0.0)
+			"flancos":
+				offset = Vector2(-radio_x if i % 2 == 0 else radio_x, sin(angulo) * radio_y * 0.72)
+			"dispersa":
+				var factor := 0.68 + 0.32 * float((i * 3) % maxi(cantidad, 1)) / float(maxi(cantidad - 1, 1))
+				offset = Vector2(cos(angulo) * radio_x, sin(angulo) * radio_y) * factor
+			_:
+				offset = Vector2(cos(angulo) * radio_x, sin(angulo) * radio_y)
+		if es_jefe:
+			offset *= 1.12
+		criatura.global_position = centro + offset
 		criatura.configurar({
 			"id": "abismo_%s_%d" % [_sala_actual_id, i],
 			"nombre": nombre,
@@ -967,7 +1042,9 @@ func _actualizar_encuentro() -> void:
 	if str(sala.get("tipo", "")) == "nido" and int(sala.get("oleada", 0)) == 0:
 		sala["oleada"] = 1
 		_salas[int(_indice_sala[_sala_actual_id])] = sala
-		_iniciar_encuentro(3, 14, ["Lesfleeng", "Flaxis", "Flaxis"])
+		var aparicion: Dictionary = sala.get("aparicion", {})
+		var rotacion := float(aparicion.get("rotacion", 0.0)) + PI * 0.5
+		_iniciar_encuentro(3, 14, ["Lesfleeng", "Flaxis", "Flaxis"], false, "flancos", rotacion, 0.9)
 		return
 	_completar_sala(8 if str(sala.get("tipo", "")) == "jefe" else 4)
 
