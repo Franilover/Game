@@ -112,10 +112,11 @@ func _construir_ruta() -> void:
 func _configurar_desafio_sala(sala: Dictionary) -> void:
 	var tipo := str(sala.get("tipo", ""))
 	if tipo == "mecanismo":
-		var nodos := ["T", "A", "S", "I"]
+		# Desafío de observación: repetir un patrón visual de cuatro glifos.
+		var glifos := ["circulo", "triangulo", "cuadrado", "rombo"]
 		var secuencia: Array[String] = []
 		for _i in range(3):
-			secuencia.append(nodos[_rng.randi_range(0, nodos.size() - 1)])
+			secuencia.append(glifos[_rng.randi_range(0, glifos.size() - 1)])
 		sala["secuencia"] = secuencia
 		sala["progreso"] = 0
 	elif tipo == "sello":
@@ -204,24 +205,26 @@ func _mostrar_mecanismo() -> void:
 	var sala := _obtener_sala(_sala_actual_id)
 	var progreso := int(sala.get("progreso", 0))
 	var secuencia: Array = sala.get("secuencia", [])
-	var pista := "%s → ? → %s" % [str(secuencia[0]), str(secuencia[2])] if secuencia.size() >= 3 else "pista incompleta"
-	var detalle := "Alinea los nodos TASI.\nPista: %s\nProgreso: %d/3. Cada error provoca un retroceso." % [pista, progreso]
+	var pista := "%s → ? → %s" % [_glifo_visual(str(secuencia[0])), _glifo_visual(str(secuencia[2]))] if secuencia.size() >= 3 else "Pista incompleta"
+	var detalle := "La puerta está bloqueada.\nRepite la secuencia de símbolos para abrirla.\nPista: %s\nAciertos: %d/3" % [pista, progreso]
 	_detalle.text = _combinar_detalle(detalle)
-	for simbolo in ["T", "A", "S", "I"]:
-		var elegido := str(simbolo)
-		_agregar_boton(_nombre_tasi(elegido), func(): _registrar_nodo_tasi(elegido))
-func _registrar_nodo_tasi(simbolo: String) -> void:
+	for glifo in ["circulo", "triangulo", "cuadrado", "rombo"]:
+		var elegido := str(glifo)
+		_agregar_boton("%s  %s" % [_glifo_visual(elegido), _nombre_glifo(elegido)], func(): _registrar_glifo(elegido))
+
+
+func _registrar_glifo(glifo: String) -> void:
 	var sala := _obtener_sala(_sala_actual_id)
 	var secuencia: Array = sala.get("secuencia", [])
 	var progreso := int(sala.get("progreso", 0))
 	if progreso >= secuencia.size():
 		return
-	if simbolo != str(secuencia[progreso]):
+	if glifo != str(secuencia[progreso]):
 		sala["progreso"] = 0
 		_salas[int(_indice_sala[_sala_actual_id])] = sala
 		if is_instance_valid(_jugador):
-			_jugador.take_damage(4, "retroceso del mecanismo TASI")
-		_mensaje_temporal = "El mecanismo rechazó la secuencia. Vuelve a intentarlo."
+			_jugador.take_damage(4, "retroceso del mecanismo")
+		_mensaje_temporal = "La secuencia falló. Los símbolos se apagaron; inténtalo otra vez."
 		_guardar_progreso_run()
 		_actualizar_interfaz()
 		return
@@ -231,9 +234,27 @@ func _registrar_nodo_tasi(simbolo: String) -> void:
 	if progreso >= secuencia.size():
 		_completar_sala(4)
 	else:
-		_mensaje_temporal = "Nodo alineado. Continúa con el siguiente."
+		_mensaje_temporal = "Símbolo correcto. La puerta sigue respondiendo."
 		_guardar_progreso_run()
 		_actualizar_interfaz()
+
+
+func _glifo_visual(glifo: String) -> String:
+	match glifo:
+		"circulo": return "●"
+		"triangulo": return "▲"
+		"cuadrado": return "■"
+		"rombo": return "◆"
+		_: return "?"
+
+
+func _nombre_glifo(glifo: String) -> String:
+	match glifo:
+		"circulo": return "Círculo"
+		"triangulo": return "Triángulo"
+		"cuadrado": return "Cuadrado"
+		"rombo": return "Rombo"
+		_: return "Símbolo"
 
 
 func _mostrar_sello() -> void:
@@ -717,7 +738,7 @@ func _nombre_tipo(tipo: String) -> String:
 		"descanso": return "Refugio"
 		"comerciante": return "Intercambio"
 		"jefe": return "Convergencia"
-		"mecanismo": return "Mecanismo TASI"
+		"mecanismo": return "Puerta de símbolos"
 		"sello": return "Sello de polaridad"
 		"altar": return "Altar de Eterium"
 		"anomalia": return "Anomalía fracturada"
