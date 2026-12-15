@@ -100,7 +100,7 @@ func _construir_terreno_mazmorra() -> void:
 			for x in range(centro_celda.x - mitad_x, centro_celda.x + mitad_x + 1):
 				celdas[Vector2i(x, y)] = true
 
-	# Pasillos ortogonales de cinco tiles de ancho, conectados a cada sala.
+	# Pasillos ortogonales de tres tiles de ancho, conectados a cada sala.
 	for sala in _salas:
 		var origen_id := str(sala.get("id", ""))
 		var indice_origen := int(_indice_sala.get(origen_id, -1))
