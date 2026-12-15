@@ -174,8 +174,6 @@ func _dibujar_elemento_sala(sala: Dictionary) -> void:
 			_dibujar_caja(centro, Color(0.56, 0.39, 0.18))
 		"descanso":
 			_dibujar_mueble(centro, Vector2(104, 52), Color(0.26, 0.30, 0.38), Color(0.72, 0.72, 0.76))
-		"altar":
-			_dibujar_mueble(centro + Vector2(0, 68), Vector2(128, 54), Color(0.23, 0.27, 0.34), Color(0.55, 0.70, 0.88))
 		"comerciante":
 			_dibujar_mueble(centro + Vector2(0, 42), Vector2(138, 54), Color(0.34, 0.25, 0.17), Color(0.68, 0.51, 0.30))
 		"extraccion":
