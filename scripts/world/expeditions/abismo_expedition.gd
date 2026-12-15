@@ -103,12 +103,20 @@ func _construir_terreno_mazmorra() -> void:
 	# Pasillos ortogonales de cinco tiles de ancho, conectados a cada sala.
 	for sala in _salas:
 		var origen_id := str(sala.get("id", ""))
+		var indice_origen := int(_indice_sala.get(origen_id, -1))
 		for destino_variant in sala.get("salidas", []):
-			var destino_sala := _obtener_sala(str(destino_variant))
+			var destino_id := str(destino_variant)
+			var indice_destino := int(_indice_sala.get(destino_id, -1))
+			# Cada conexión física se construye una sola vez. Dibujar también
+			# el recorrido inverso creaba un segundo pasillo en diagonal que
+			# podía atravesar otras salas.
+			if indice_origen < 0 or indice_destino < 0 or indice_origen >= indice_destino:
+				continue
+			var destino_sala := _obtener_sala(destino_id)
 			if destino_sala.is_empty():
 				continue
-			var puerta_origen := _obtener_posicion_puerta(origen_id, str(destino_variant))
-			var puerta_destino := _obtener_posicion_puerta(str(destino_variant), origen_id)
+			var puerta_origen := _obtener_posicion_puerta(origen_id, destino_id)
+			var puerta_destino := _obtener_posicion_puerta(destino_id, origen_id)
 			var a := Vector2i(roundi(puerta_origen.x / 32.0), roundi(puerta_origen.y / 32.0))
 			var b := Vector2i(roundi(puerta_destino.x / 32.0), roundi(puerta_destino.y / 32.0))
 			var esquina := Vector2i(b.x, a.y)
