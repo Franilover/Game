@@ -3,7 +3,6 @@ class_name AbismoExpedition
 
 const PIXEL_UI_THEME = preload("res://scripts/ui/pixel_ui_theme.gd")
 const ROOM_HALF_SIZE := Vector2(250.0, 180.0)
-const PLAYER_GATE_RADIUS := 18.0
 const ANOMALY_RADIUS := 180.0
 const CREATURE_SCENE: PackedScene = preload("res://scenes/creatures/creature.tscn")
 const MESA_TEXTURE: Texture2D = preload("res://assets/art/kingdom/Torres/Edificios/Muebles/mesa.png")
@@ -45,6 +44,7 @@ var _enemigos: Array[Creature] = []
 var _trampa_tiempo := 0.0
 var _trampa_activa := false
 var _fragmentos_sala: Array[Area2D] = []
+var _ultima_posicion_jugador := Vector2.ZERO
 
 
 func _enter_tree() -> void:
@@ -62,6 +62,8 @@ func _ready() -> void:
 	var semilla := generador.map_seed if is_instance_valid(generador) else 1
 	_rng.seed = semilla if semilla != 0 else 1
 	_jugador = get_tree().get_first_node_in_group("player") as Player
+	if is_instance_valid(_jugador):
+		_ultima_posicion_jugador = _jugador.global_position
 	_estado_run = (GameState.world_state.flags.get("expedicion_abismo_estado", {}) as Dictionary).duplicate(true)
 	_construir_ruta()
 	_dibujar_ruta()
@@ -236,20 +238,35 @@ func _process(delta: float) -> void:
 		return
 	if not is_instance_valid(_jugador):
 		_jugador = get_tree().get_first_node_in_group("player") as Player
-	if not is_instance_valid(_jugador):
+		if is_instance_valid(_jugador):
+			_ultima_posicion_jugador = _jugador.global_position
 		return
+	var posicion_actual := _jugador.global_position
 	var sala := _obtener_sala(_sala_actual_id)
 	if sala.is_empty() or not bool(sala.get("resuelta", false)):
+		_ultima_posicion_jugador = posicion_actual
 		return
-	var salidas: Array = sala.get("salidas", [])
-	for destino_variant in salidas:
-		var destino := str(destino_variant)
-		var posicion_puerta := _obtener_posicion_puerta(_sala_actual_id, destino)
-		if _jugador.global_position.distance_to(posicion_puerta) <= PLAYER_GATE_RADIUS:
-			# La transición sólo cambia el estado de la sala. El jugador
-			# conserva su posición y continúa caminando por el pasillo.
+	# Detectar el cruce del plano de la puerta evita activaciones por
+	# proximidad y permite volver caminando a una sala ya visitada.
+	for destino in _obtener_conexiones_sala(_sala_actual_id):
+		var puerta := _obtener_puerta_geometria(_sala_actual_id, destino)
+		if puerta.is_empty():
+			continue
+		var celda: Vector2i = puerta["celda"]
+		var normal_celda: Vector2i = puerta["normal"]
+		var normal := Vector2(normal_celda)
+		var centro_puerta := Vector2(celda) * 32.0
+		var plano_puerta := centro_puerta + normal * 16.0
+		var distancia_anterior := (_ultima_posicion_jugador - plano_puerta).dot(normal)
+		var distancia_actual := (posicion_actual - plano_puerta).dot(normal)
+		var tangente := Vector2(-normal.y, normal.x)
+		var desplazamiento_lateral := absf((posicion_actual - centro_puerta).dot(tangente))
+		if distancia_anterior <= 0.0 and distancia_actual > 0.0 and desplazamiento_lateral <= 48.0:
+			_ultima_posicion_jugador = posicion_actual
+			# Sólo cambia la sala lógica; nunca mueve al jugador.
 			_entrar_sala(destino)
 			return
+	_ultima_posicion_jugador = posicion_actual
 
 
 func obtener_spawn_inicial() -> Vector2:
@@ -964,6 +981,23 @@ func _obtener_posicion_puerta(origen_id: String, destino_id: String) -> Vector2:
 		return Vector2.ZERO
 	var celda: Vector2i = puerta["celda"]
 	return Vector2(celda) * 32.0
+
+
+func _obtener_conexiones_sala(id: String) -> Array[String]:
+	var conexiones: Array[String] = []
+	var sala := _obtener_sala(id)
+	if sala.is_empty():
+		return conexiones
+	for destino_variant in sala.get("salidas", []):
+		var destino := str(destino_variant)
+		if not conexiones.has(destino):
+			conexiones.append(destino)
+	for posible_origen in _salas:
+		var salidas: Array = posible_origen.get("salidas", [])
+		var origen_id := str(posible_origen.get("id", ""))
+		if salidas.has(id) and not conexiones.has(origen_id):
+			conexiones.append(origen_id)
+	return conexiones
 
 
 func _obtener_profundidad(id: String) -> int:
