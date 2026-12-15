@@ -130,11 +130,6 @@ func _configurar_desafio_sala(sala: Dictionary) -> void:
 		sala["limpio"] = false
 	elif tipo == "trampa":
 		sala["trampa_superada"] = false
-	elif tipo == "sello":
-		var inicio := "eterium" if _rng.randi_range(0, 1) == 0 else "garin"
-		var opuesto := "garin" if inicio == "eterium" else "eterium"
-		sala["secuencia"] = [inicio, opuesto, inicio]
-		sala["progreso"] = 0
 	elif tipo == "anomalia":
 		sala["patron"] = "fractura" if _rng.randi_range(0, 1) == 0 else "pulso"
 		sala["progreso"] = 0
@@ -304,32 +299,27 @@ func _interactuar_objeto_cercano() -> void:
 
 
 func _invocar_guardian(posicion: Vector2) -> void:
-	_guardian = Node2D.new()
-	_guardian.name = "CriaturaCentinela"
-	_guardian.position = posicion
-	_guardian.z_index = 3
-	add_child(_guardian)
-	var cuerpo := Polygon2D.new()
-	cuerpo.polygon = PackedVector2Array([Vector2(-24, -18), Vector2(-12, -34), Vector2(14, -32), Vector2(28, -8), Vector2(20, 22), Vector2(-18, 26), Vector2(-30, 2)])
-	cuerpo.color = Color(0.24, 0.31, 0.42)
-	_guardian.add_child(cuerpo)
-	for x in [-9.0, 10.0]:
-		var ojo := Polygon2D.new()
-		ojo.position = Vector2(x, -9)
-		ojo.polygon = PackedVector2Array([Vector2(-5, -4), Vector2(5, -4), Vector2(5, 4), Vector2(-5, 4)])
-		ojo.color = Color(0.86, 0.38, 0.32)
-		_guardian.add_child(ojo)
-
-
-func _actualizar_guardian(delta: float) -> void:
-	if not is_instance_valid(_guardian) or not is_instance_valid(_jugador):
+	var criatura := CREATURE_SCENE.instantiate() as Creature
+	if not is_instance_valid(criatura):
 		return
-	var direccion := _guardian.global_position.direction_to(_jugador.global_position)
-	_guardian.global_position += direccion * 72.0 * delta
-	_guardian_dano_tiempo = maxf(0.0, _guardian_dano_tiempo - delta)
-	if _guardian.global_position.distance_to(_jugador.global_position) < 42.0 and _guardian_dano_tiempo <= 0.0:
-		_jugador.take_damage(5, "criatura centinela")
-		_guardian_dano_tiempo = 1.2
+	criatura.name = "CriaturaCentinela"
+	criatura.move_speed = 34.0
+	criatura.mostrar_nombre_debug = false
+	criatura.configurar({
+		"id": "abismo_guardian_%s" % _sala_actual_id,
+		"nombre": "Flaxis",
+		"stats_dnd": {"hp_max": 26, "defensa": 0}
+	})
+	add_child(criatura)
+	criatura.global_position = posicion
+	criatura.activar_como_proxy()
+	criatura.iniciar_seguimiento_jugador(_jugador)
+	_guardian = criatura
+
+
+func _actualizar_guardian(_delta: float) -> void:
+	if not is_instance_valid(_guardian):
+		_guardian = null
 
 
 func _dibujar_linea_elemento(inicio: Vector2, fin: Vector2, color: Color, grosor: float) -> void:
@@ -492,7 +482,7 @@ func _entrar_sala(id: String, mover_jugador: bool) -> void:
 			_iniciar_trampa()
 		"anomalia":
 			_iniciar_anomalia_ambiental()
-		"evento", "tesoro", "descanso", "comerciante", "extraccion", "mecanismo", "sello", "altar":
+		"evento", "tesoro", "descanso", "comerciante", "extraccion", "mecanismo", "altar":
 			pass
 
 
