@@ -4123,10 +4123,15 @@ func _abrir_menu_servicio_edificio(tipo: String) -> void:
 
 func _iniciar_expedicion_abismo() -> void:
 	var gestor := get_tree().get_first_node_in_group("zone_manager")
-	if is_instance_valid(gestor) and gestor.has_method("iniciar_expedicion_abismo"):
-		gestor.call("iniciar_expedicion_abismo")
-	else:
-		Events.notification_pushed.emit("No se pudo iniciar la expedición al Abismo.")
+	if not is_instance_valid(gestor) or not gestor.has_method("iniciar_expedicion_abismo"):
+		push_error("Torres: no se encontró ZoneManager o no tiene iniciar_expedicion_abismo().")
+		Events.notification_pushed.emit("No se encontró el gestor de zonas.")
+		return
+
+	var iniciada: bool = await gestor.call("iniciar_expedicion_abismo")
+	if not iniciada:
+		push_warning("Torres: ZoneManager rechazó el inicio de la expedición al Abismo.")
+		Events.notification_pushed.emit("No se pudo entrar al Abismo. Revisa la consola para ver el motivo.")
 
 
 func _iniciar_exploracion_3d() -> void:
