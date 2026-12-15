@@ -3,7 +3,6 @@ class_name AbismoExpedition
 
 const PIXEL_UI_THEME = preload("res://scripts/ui/pixel_ui_theme.gd")
 const ROOM_HALF_SIZE := Vector2(250.0, 180.0)
-const GATE_DISTANCE := 280.0
 const PLAYER_GATE_RADIUS := 18.0
 const ANOMALY_RADIUS := 180.0
 const CREATURE_SCENE: PackedScene = preload("res://scenes/creatures/creature.tscn")
@@ -115,13 +114,22 @@ func _construir_terreno_mazmorra() -> void:
 			var destino_sala := _obtener_sala(destino_id)
 			if destino_sala.is_empty():
 				continue
-			var puerta_origen := _obtener_posicion_puerta(origen_id, destino_id)
-			var puerta_destino := _obtener_posicion_puerta(destino_id, origen_id)
-			var a := Vector2i(roundi(puerta_origen.x / 32.0), roundi(puerta_origen.y / 32.0))
-			var b := Vector2i(roundi(puerta_destino.x / 32.0), roundi(puerta_destino.y / 32.0))
-			var esquina := Vector2i(b.x, a.y)
-			_agregar_pasillo_celdas(celdas, a, esquina, 1)
-			_agregar_pasillo_celdas(celdas, esquina, b, 1)
+			var puerta_origen := _obtener_puerta_geometria(origen_id, destino_id)
+			var puerta_destino := _obtener_puerta_geometria(destino_id, origen_id)
+			if puerta_origen.is_empty() or puerta_destino.is_empty():
+				continue
+			var celda_origen: Vector2i = puerta_origen["celda"]
+			var celda_destino: Vector2i = puerta_destino["celda"]
+			var salida_origen: Vector2i = celda_origen + puerta_origen["normal"]
+			var salida_destino: Vector2i = celda_destino + puerta_destino["normal"]
+			# Primero prolongar cada puerta hacia fuera de su sala. Después
+			# unir esos extremos: así el pasillo nunca llega a una puerta
+			# desde un lateral distinto al de su abertura.
+			_agregar_pasillo_celdas(celdas, celda_origen, salida_origen, 1)
+			_agregar_pasillo_celdas(celdas, celda_destino, salida_destino, 1)
+			var esquina := Vector2i(salida_destino.x, salida_origen.y)
+			_agregar_pasillo_celdas(celdas, salida_origen, esquina, 1)
+			_agregar_pasillo_celdas(celdas, esquina, salida_destino, 1)
 
 	for celda_variant in celdas.keys():
 		var celda: Vector2i = celda_variant
@@ -921,14 +929,41 @@ func _obtener_sala_previa(id: String) -> Vector2:
 	return obtener_spawn_inicial()
 
 
-func _obtener_posicion_puerta(origen_id: String, destino_id: String) -> Vector2:
+func _obtener_puerta_geometria(origen_id: String, destino_id: String) -> Dictionary:
 	var origen := _obtener_sala(origen_id)
 	var destino := _obtener_sala(destino_id)
 	if origen.is_empty() or destino.is_empty():
-		return Vector2.ZERO
+		return {}
 	var origen_pos: Vector2 = origen.get("posicion", Vector2.ZERO)
 	var destino_pos: Vector2 = destino.get("posicion", Vector2.ZERO)
-	return origen_pos + (destino_pos - origen_pos).normalized() * GATE_DISTANCE
+	var direccion := destino_pos - origen_pos
+	if direccion.is_zero_approx():
+		return {}
+	direccion = direccion.normalized()
+	var mitad_x := ceili(ROOM_HALF_SIZE.x / 32.0)
+	var mitad_y := ceili(ROOM_HALF_SIZE.y / 32.0)
+	var distancia_x := INF if is_zero_approx(direccion.x) else float(mitad_x * 32) / absf(direccion.x)
+	var distancia_y := INF if is_zero_approx(direccion.y) else float(mitad_y * 32) / absf(direccion.y)
+	var centro := Vector2i(roundi(origen_pos.x / 32.0), roundi(origen_pos.y / 32.0))
+	var celda: Vector2i
+	var normal: Vector2i
+	if distancia_x <= distancia_y:
+		normal = Vector2i(signi(roundi(direccion.x)), 0)
+		var desplazamiento_y := clampi(roundi(direccion.y * distancia_x / 32.0), -mitad_y, mitad_y)
+		celda = Vector2i(centro.x + normal.x * mitad_x, centro.y + desplazamiento_y)
+	else:
+		normal = Vector2i(0, signi(roundi(direccion.y)))
+		var desplazamiento_x := clampi(roundi(direccion.x * distancia_y / 32.0), -mitad_x, mitad_x)
+		celda = Vector2i(centro.x + desplazamiento_x, centro.y + normal.y * mitad_y)
+	return {"celda": celda, "normal": normal}
+
+
+func _obtener_posicion_puerta(origen_id: String, destino_id: String) -> Vector2:
+	var puerta := _obtener_puerta_geometria(origen_id, destino_id)
+	if puerta.is_empty():
+		return Vector2.ZERO
+	var celda: Vector2i = puerta["celda"]
+	return Vector2(celda) * 32.0
 
 
 func _obtener_profundidad(id: String) -> int:
