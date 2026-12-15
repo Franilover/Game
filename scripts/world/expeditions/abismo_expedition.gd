@@ -279,8 +279,9 @@ func _actualizar_bloqueos_puertas() -> void:
 				# avanzar 48 px hacia el interior antes de cerrar el umbral.
 				var distancia_interior := (_jugador.global_position - plano).dot(-normal)
 				bloquear = distancia_interior >= 48.0
-		if colision.disabled == bloquear:
-			colision.set_deferred("disabled", not bloquear)
+		var debe_estar_deshabilitada := not bloquear
+		if colision.disabled != debe_estar_deshabilitada:
+			colision.set_deferred("disabled", debe_estar_deshabilitada)
 
 
 func _registrar_borde_pared(tramos: Dictionary, clave: String, posicion: int) -> void:
