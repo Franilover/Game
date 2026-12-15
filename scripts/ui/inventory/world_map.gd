@@ -32,6 +32,8 @@ var _posicion_mouse_hover := Vector2.ZERO
 var _ficha_hover: Button = null
 var _ficha_hover_contenido: VBoxContainer = null
 var _tiempo_refresco_ficha := 0.0
+var _tiempo_actualizacion_abismo := 0.0
+var _cantidad_celdas_abismo := -1
 
 
 func _ready() -> void:
@@ -86,6 +88,8 @@ func configurar_zona(jugador: Node2D, contexto: WorldContext, tipo_zona: String,
 		_actualizar_limites_mapa_abismo()
 	_centro_mapa_fijo = _limites_mapa_fijo.get_center()
 	_zoom_mapa_fijo = 1.0
+	_tiempo_actualizacion_abismo = 0.0
+	_cantidad_celdas_abismo = -1
 	_ultima_actualizacion = Vector2i(2147483647, 2147483647)
 	_refrescar()
 
@@ -135,8 +139,19 @@ func _process(delta: float) -> void:
 			_tiempo_refresco_ficha = 0.0
 	if _es_mapa_zona_fija():
 		if _tipo_zona == "expedicion:abismo":
-			_actualizar_limites_mapa_abismo()
-			queue_redraw()
+			_tiempo_actualizacion_abismo += delta
+			if _tiempo_actualizacion_abismo >= 0.25:
+				_tiempo_actualizacion_abismo = 0.0
+				var cambio_limites := _actualizar_limites_mapa_abismo()
+				var cantidad_celdas := 0
+				if is_instance_valid(_zona_fija) and _zona_fija.has_method("obtener_datos_mapa"):
+					var datos_mapa: Dictionary = _zona_fija.call("obtener_datos_mapa")
+					var celdas_mapa: Variant = datos_mapa.get("celdas", [])
+					if celdas_mapa is Array:
+						cantidad_celdas = celdas_mapa.size()
+				if cambio_limites or cantidad_celdas != _cantidad_celdas_abismo:
+					_cantidad_celdas_abismo = cantidad_celdas
+					queue_redraw()
 		var velocidad_pan := 520.0 / _zoom_mapa_fijo
 		var direccion := Vector2.ZERO
 		if Input.is_key_pressed(KEY_A) or Input.is_key_pressed(KEY_LEFT):
