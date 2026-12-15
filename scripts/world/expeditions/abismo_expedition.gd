@@ -452,21 +452,8 @@ func _dibujar_rombo_elemento(centro: Vector2, radio: float, color: Color) -> voi
 
 
 func _dibujar_ruta() -> void:
-	for sala in _salas:
-		var origen := str(sala.get("id", ""))
-		for destino_variant in sala.get("salidas", []):
-			var destino := str(destino_variant)
-			var linea := Line2D.new()
-			linea.name = "Ruta_%s_%s" % [origen, destino]
-			linea.width = 12.0
-			linea.default_color = Color(0.34, 0.43, 0.55, 0.48)
-			linea.z_index = -20
-			linea.points = PackedVector2Array([
-				sala.get("posicion", Vector2.ZERO),
-				_obtener_sala(destino).get("posicion", Vector2.ZERO)
-			])
-			add_child(linea)
-
+	# Las conexiones se representan con suelo real de Montaña,
+	# generado como pasillos entre salas. No dibujar líneas decorativas.
 	for sala in _salas:
 		_dibujar_sala(sala)
 
