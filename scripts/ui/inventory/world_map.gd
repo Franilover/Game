@@ -108,7 +108,7 @@ func _actualizar_limites_mapa_abismo() -> bool:
 	var limites_variant: Variant = datos.get("limites", Rect2())
 	if not limites_variant is Rect2:
 		return false
-	var limites := limites_variant as Rect2
+	var limites: Rect2 = limites_variant
 	if limites.size.x <= 0.0 or limites.size.y <= 0.0:
 		return false
 	var cambio := _limites_mapa_fijo != limites
@@ -487,7 +487,7 @@ func _dibujar_mapa_abismo(mapa_rect: Rect2, limites: Rect2) -> void:
 	for celda_variant in celdas_variant:
 		if not celda_variant is Vector2i:
 			continue
-		var celda := celda_variant as Vector2i
+		var celda: Vector2i = celda_variant
 		var centro_mundo := Vector2(celda) * 32.0
 		var centro_mapa := _punto_a_mapa(centro_mundo, mapa_rect, limites)
 		var rect := Rect2(centro_mapa - tamano_celda * 0.5, tamano_celda).grow(0.15)
@@ -502,13 +502,13 @@ func _dibujar_mapa_abismo(mapa_rect: Rect2, limites: Rect2) -> void:
 		for sala_rect_variant in salas_variant:
 			if sala_rect_variant is not Rect2:
 				continue
-			var sala_rect := sala_rect_variant as Rect2
+			var sala_rect: Rect2 = sala_rect_variant
 			var superior_izquierda := _punto_a_mapa(sala_rect.position, mapa_rect, limites)
 			var inferior_derecha := _punto_a_mapa(sala_rect.end, mapa_rect, limites)
 			draw_rect(Rect2(superior_izquierda, inferior_derecha - superior_izquierda), Color("#a58a5d", 0.55), false, 1.0)
 	var sala_actual_variant: Variant = datos.get("sala_actual", Rect2())
 	if sala_actual_variant is Rect2:
-		var sala_actual := sala_actual_variant as Rect2
+		var sala_actual: Rect2 = sala_actual_variant
 		var inicio := _punto_a_mapa(sala_actual.position, mapa_rect, limites)
 		var fin := _punto_a_mapa(sala_actual.end, mapa_rect, limites)
 		draw_rect(Rect2(inicio, fin - inicio), Color("#e4c27c"), false, 2.0)
