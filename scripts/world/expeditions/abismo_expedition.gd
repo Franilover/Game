@@ -98,12 +98,10 @@ func _construir_terreno_mazmorra() -> void:
 	# Pasillos ortogonales de cinco tiles de ancho, conectados a cada sala.
 	for sala in _salas:
 		var origen_id := str(sala.get("id", ""))
-		var origen: Vector2 = sala.get("posicion", Vector2.ZERO)
 		for destino_variant in sala.get("salidas", []):
 			var destino_sala := _obtener_sala(str(destino_variant))
 			if destino_sala.is_empty():
 				continue
-			var destino: Vector2 = destino_sala.get("posicion", Vector2.ZERO)
 			var puerta_origen := _obtener_posicion_puerta(origen_id, str(destino_variant))
 			var puerta_destino := _obtener_posicion_puerta(str(destino_variant), origen_id)
 			var a := Vector2i(roundi(puerta_origen.x / 32.0), roundi(puerta_origen.y / 32.0))
