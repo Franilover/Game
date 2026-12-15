@@ -111,8 +111,9 @@ func _construir_terreno_mazmorra() -> void:
 	for sala in _salas:
 		var centro: Vector2 = sala.get("posicion", Vector2.ZERO)
 		var centro_celda := Vector2i(roundi(centro.x / 32.0), roundi(centro.y / 32.0))
-		var mitad_x := ceili(ROOM_HALF_SIZE.x / 32.0)
-		var mitad_y := ceili(ROOM_HALF_SIZE.y / 32.0)
+		var semiextension: Vector2 = sala.get("semiextension", ROOM_HALF_SIZE)
+		var mitad_x := ceili(semiextension.x / 32.0)
+		var mitad_y := ceili(semiextension.y / 32.0)
 		for y in range(centro_celda.y - mitad_y, centro_celda.y + mitad_y + 1):
 			for x in range(centro_celda.x - mitad_x, centro_celda.x + mitad_x + 1):
 				celdas[Vector2i(x, y)] = true
@@ -422,10 +423,13 @@ func _construir_ruta() -> void:
 
 
 func _crear_sala_procedural(id: String, tipo: String, posicion: Vector2) -> Dictionary:
+	var tamanos := [Vector2(224.0, 160.0), Vector2(256.0, 192.0), Vector2(288.0, 224.0)]
+	var semiextension: Vector2 = tamanos[_rng.randi_range(0, tamanos.size() - 1)]
 	return {
 		"id": id,
 		"tipo": tipo,
 		"posicion": posicion,
+		"semiextension": semiextension,
 		"salidas": [],
 		"resuelta": tipo == "entrada"
 	}
@@ -750,15 +754,26 @@ func _dibujar_sala(sala: Dictionary) -> void:
 
 func _dibujar_decoracion_sala(sala: Dictionary) -> void:
 	var centro: Vector2 = sala.get("posicion", Vector2.ZERO)
-	var decoraciones: Array[Dictionary] = [
-		{"offset": Vector2(-194, -126), "texture": HONGO_LUMINOSO_ALTO},
-		{"offset": Vector2(194, 122), "texture": HONGO_LUMINOSO_MEDIANO},
-		{"offset": Vector2(-188, 126), "texture": HONGO_LUMINOSO_PEQUENO}
+	var posiciones := [
+		Vector2(-194, -126), Vector2(194, 122),
+		Vector2(-188, 126), Vector2(188, -126),
+		Vector2(-210, 0), Vector2(210, 0)
 	]
-	for decoracion in decoraciones:
+	var texturas: Array[Texture2D] = [
+		HONGO_LUMINOSO_ALTO,
+		HONGO_LUMINOSO_MEDIANO,
+		HONGO_LUMINOSO_PEQUENO
+	]
+	var cantidad := _rng.randi_range(2, 4)
+	for i in range(cantidad):
+		if posiciones.is_empty():
+			break
+		var indice_posicion := _rng.randi_range(0, posiciones.size() - 1)
+		var offset: Vector2 = posiciones.pop_at(indice_posicion)
+		var textura: Texture2D = texturas[_rng.randi_range(0, texturas.size() - 1)]
 		var sprite := Sprite2D.new()
-		sprite.texture = decoracion["texture"]
-		sprite.position = centro + decoracion["offset"]
+		sprite.texture = textura
+		sprite.position = centro + offset
 		sprite.z_index = -5
 		add_child(sprite)
 
@@ -880,7 +895,8 @@ func _actualizar_trampas(delta: float) -> void:
 		sala["ultimo_aviso_trampa"] = ciclo
 		_salas[int(_indice_sala[_sala_actual_id])] = sala
 	if fase > 1.15 and fase < 2.15 and is_instance_valid(_jugador):
-		var dentro_x := absf(_jugador.global_position.x - centro.x) <= ROOM_HALF_SIZE.x
+		var semiextension: Vector2 = sala.get("semiextension", ROOM_HALF_SIZE)
+		var dentro_x := absf(_jugador.global_position.x - centro.x) <= semiextension.x
 		if dentro_x and absf(_jugador.global_position.y - linea_y) <= 28.0:
 			if int(sala.get("ultimo_golpe_trampa", -1)) != ciclo:
 				_jugador.take_damage(7, "trampa del Abismo")
@@ -1000,8 +1016,9 @@ func _ejecutar_anomalia(ondas: int, dano: int, recompensa: int, patron: String =
 		await get_tree().create_timer(1.25).timeout
 		if is_instance_valid(_jugador):
 			var recibe_dano := false
+			var semiextension: Vector2 = _obtener_sala(_sala_actual_id).get("semiextension", ROOM_HALF_SIZE)
 			if patron == "fractura":
-				recibe_dano = absf(_jugador.global_position.y - linea_y) <= 42.0 and absf(_jugador.global_position.x - centro.x) <= ROOM_HALF_SIZE.x
+				recibe_dano = absf(_jugador.global_position.y - linea_y) <= 42.0 and absf(_jugador.global_position.x - centro.x) <= semiextension.x
 			else:
 				recibe_dano = _jugador.global_position.distance_to(centro) <= ANOMALY_RADIUS
 			if recibe_dano:
@@ -1016,7 +1033,8 @@ func _crear_onda_visual(centro: Vector2, patron: String = "pulso", linea_y: floa
 	onda.width = 7.0
 	onda.default_color = Color(0.62, 0.78, 0.98, 0.9)
 	if patron == "fractura":
-		onda.points = PackedVector2Array([Vector2(centro.x - ROOM_HALF_SIZE.x, linea_y), Vector2(centro.x - 80.0, linea_y - 12.0), Vector2(centro.x + 40.0, linea_y + 10.0), Vector2(centro.x + ROOM_HALF_SIZE.x, linea_y)])
+		var semiextension: Vector2 = _obtener_sala(_sala_actual_id).get("semiextension", ROOM_HALF_SIZE)
+		onda.points = PackedVector2Array([Vector2(centro.x - semiextension.x, linea_y), Vector2(centro.x - 80.0, linea_y - 12.0), Vector2(centro.x + 40.0, linea_y + 10.0), Vector2(centro.x + semiextension.x, linea_y)])
 	else:
 		onda.position = centro
 		var puntos := PackedVector2Array()
@@ -1159,8 +1177,9 @@ func _obtener_puerta_geometria(origen_id: String, destino_id: String) -> Diction
 	if direccion.is_zero_approx():
 		return {}
 	direccion = direccion.normalized()
-	var mitad_x := ceili(ROOM_HALF_SIZE.x / 32.0)
-	var mitad_y := ceili(ROOM_HALF_SIZE.y / 32.0)
+	var semiextension: Vector2 = origen.get("semiextension", ROOM_HALF_SIZE)
+	var mitad_x := ceili(semiextension.x / 32.0)
+	var mitad_y := ceili(semiextension.y / 32.0)
 	var distancia_x := INF if is_zero_approx(direccion.x) else float(mitad_x * 32) / absf(direccion.x)
 	var distancia_y := INF if is_zero_approx(direccion.y) else float(mitad_y * 32) / absf(direccion.y)
 	var centro := Vector2i(roundi(origen_pos.x / 32.0), roundi(origen_pos.y / 32.0))
@@ -1230,7 +1249,10 @@ func _serializar_ruta() -> Array[Dictionary]:
 			"resuelta": bool(sala.get("resuelta", false)),
 			"progreso": int(sala.get("progreso", 0)),
 			"patron": str(sala.get("patron", "")),
-			"ofertas_reliquia": sala.get("ofertas_reliquia", []).duplicate(true)
+			"ofertas_reliquia": sala.get("ofertas_reliquia", []).duplicate(true),
+			"posicion": sala.get("posicion", Vector2.ZERO),
+			"semiextension": sala.get("semiextension", ROOM_HALF_SIZE),
+			"salidas": sala.get("salidas", []).duplicate(true)
 		})
 	return resultado
 
