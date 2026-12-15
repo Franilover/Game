@@ -10,6 +10,7 @@ signal zona_cambiada(tipo: String, zona: Node)
 const MUNDO_ABIERTO_PATH := "res://scenes/world/mundo_abierto.tscn"
 const EXPEDICION_BOSQUE_PATH := "res://scenes/world/expeditions/expedicion_bosque.tscn"
 const EXPEDICION_SALTUS_PATH := "res://scenes/world/expeditions/expedicion_saltus.tscn"
+const EXPEDICION_ABISMO_PATH := "res://scenes/world/expeditions/expedicion_abismo.tscn"
 const EXPEDICION_MAR_PATH := "res://scenes/world/expeditions/expedicion_mar.tscn"
 const RESERVA_CARMESI_PATH := "res://scenes/world/reserva_carmesi.tscn"
 const OMNISIA_PATH := "res://scenes/world/omnisia.tscn"
@@ -22,6 +23,7 @@ const TIPO_REINO_TORRES := "reino_torres"
 const TIPO_MUNDO_ABIERTO := "mundo_abierto"
 const TIPO_EXPEDICION_BOSQUE := "expedicion:bosque"
 const TIPO_EXPEDICION_SALTUS := "expedicion:saltus"
+const TIPO_EXPEDICION_ABISMO := "expedicion:abismo"
 const TIPO_EXPEDICION_MAR := "expedicion:mar"
 const TIPO_RESERVA_CARMESI := "historia:reserva_carmesi"
 const TIPO_OMNISIA := "historia:omnisia"
@@ -347,6 +349,74 @@ func salir_expedicion_saltus() -> bool:
 	return true
 
 
+func iniciar_expedicion_abismo() -> bool:
+	if _transicionando or tipo_actual not in [TIPO_REINO_TORRES, "reino:froslia"]:
+		return false
+	if not ResourceLoader.exists(EXPEDICION_ABISMO_PATH):
+		push_error("ZoneManager: no existe la escena de la expedición al Abismo.")
+		return false
+	var jugador := _obtener_jugador_principal()
+	if not is_instance_valid(jugador):
+		return false
+	var estado_previo: Variant = GameState.world_state.flags.get("expedicion_abismo_estado", {})
+	if estado_previo is Dictionary and bool((estado_previo as Dictionary).get("activa", false)):
+		return false
+	var origen_tipo := tipo_actual
+	var origen_posicion := jugador.global_position
+	_jugador_principal_saltus = jugador
+	_saltus_player_visible_previo = jugador.visible
+	_saltus_player_fisica_previa = jugador.is_physics_processing()
+	_saltus_player_input_previo = jugador.is_processing_input()
+	_saltus_player_unhandled_previo = jugador.is_processing_unhandled_input()
+	GameState.world_state.flags["expedicion_abismo_estado"] = {
+		"activa": true,
+		"origen_tipo": origen_tipo,
+		"origen_posicion": {"x": origen_posicion.x, "y": origen_posicion.y},
+		"semilla": int(Time.get_unix_time_from_system()) ^ randi()
+	}
+	jugador.set_physics_process(false)
+	jugador.set_process_input(false)
+	jugador.set_process_unhandled_input(false)
+	jugador.visible = false
+	await _cambiar_zona(EXPEDICION_ABISMO_PATH, TIPO_EXPEDICION_ABISMO)
+	if tipo_actual != TIPO_EXPEDICION_ABISMO:
+		_restaurar_jugador_principal_saltus(origen_posicion)
+		GameState.world_state.flags.erase("expedicion_abismo_estado")
+		return false
+	_guardar_partida_si_disponible()
+	return true
+
+
+func salir_expedicion_abismo() -> bool:
+	if _transicionando or tipo_actual != TIPO_EXPEDICION_ABISMO:
+		return false
+	var estado_variant: Variant = GameState.world_state.flags.get("expedicion_abismo_estado", {})
+	if not estado_variant is Dictionary:
+		return false
+	var estado := (estado_variant as Dictionary).duplicate(true)
+	if not bool(estado.get("activa", false)):
+		return false
+	var origen_tipo := str(estado.get("origen_tipo", ""))
+	var escena_origen := REINO_TORRES_ESCENA_PATH if origen_tipo == TIPO_REINO_TORRES else REINO_FROSLIA_ESCENA_PATH if origen_tipo == "reino:froslia" else ""
+	if escena_origen.is_empty() or not ResourceLoader.exists(escena_origen):
+		return false
+	var origen_variant: Variant = estado.get("origen_posicion", {})
+	if not origen_variant is Dictionary:
+		return false
+	var origen := origen_variant as Dictionary
+	var posicion := Vector2(float(origen.get("x", 0.0)), float(origen.get("y", 0.0)))
+	estado["activa"] = false
+	GameState.world_state.flags["expedicion_abismo_estado"] = estado
+	await _cambiar_zona(escena_origen, origen_tipo)
+	if tipo_actual != origen_tipo:
+		estado["activa"] = true
+		GameState.world_state.flags["expedicion_abismo_estado"] = estado
+		return false
+	_restaurar_jugador_principal_saltus(posicion)
+	_guardar_partida_si_disponible()
+	return true
+
+
 func _restaurar_jugador_principal_saltus(posicion: Vector2) -> void:
 	if not is_instance_valid(_jugador_principal_saltus):
 		_jugador_principal_saltus = _obtener_jugador_principal()
@@ -627,6 +697,9 @@ func obtener_resumen_expedicion() -> Dictionary:
 
 
 func esta_en_expedicion() -> bool:
+	if tipo_actual == TIPO_EXPEDICION_ABISMO:
+		var estado_abismo: Variant = GameState.world_state.flags.get("expedicion_abismo_estado", {})
+		return estado_abismo is Dictionary and bool((estado_abismo as Dictionary).get("activa", false))
 	if tipo_actual == TIPO_EXPEDICION_MAR:
 		var estado_mar: Variant = GameState.world_state.flags.get("expedicion_mar_estado", {})
 		return estado_mar is Dictionary and bool((estado_mar as Dictionary).get("activa", false))
@@ -941,6 +1014,8 @@ func _resolver_ruta_escena_tipo_zona(tipo: String) -> String:
 			return EXPEDICION_BOSQUE_PATH
 		TIPO_EXPEDICION_SALTUS:
 			return EXPEDICION_SALTUS_PATH
+		TIPO_EXPEDICION_ABISMO:
+			return EXPEDICION_ABISMO_PATH
 		TIPO_EXPEDICION_MAR:
 			return EXPEDICION_MAR_PATH
 		TIPO_RESERVA_CARMESI:
@@ -1424,7 +1499,7 @@ func _cambiar_zona(path: String, tipo: String) -> void:
 		# Las partidas locales conservan los cambios de criaturas y props por
 		# zona antes de destruir el WorldEntityManager. Los servidores dedicados
 		# usan GlobalWorldStore y los clientes reciben el estado del servidor.
-		if (tipo_actual == TIPO_MUNDO_ABIERTO or tipo_actual == TIPO_EXPEDICION_BOSQUE) and not GarliaMultiplayer.es_servidor_dedicado() and not GarliaWorldNetwork.es_cliente_en_mundo_global():
+		if (tipo_actual == TIPO_MUNDO_ABIERTO or tipo_actual == TIPO_EXPEDICION_BOSQUE or tipo_actual == TIPO_EXPEDICION_ABISMO) and not GarliaMultiplayer.es_servidor_dedicado() and not GarliaWorldNetwork.es_cliente_en_mundo_global():
 			var world_generator := obtener_world_generator()
 			if is_instance_valid(world_generator) and is_instance_valid(world_generator.entity_manager):
 				GameState.capturar_estado_entidades_mundo_local(tipo_actual, world_generator.entity_manager)
@@ -1436,7 +1511,7 @@ func _cambiar_zona(path: String, tipo: String) -> void:
 			GameState.world_state.flags["hogar_estado"] = estado_hogar.duplicate(true)
 		# El reloj vive dentro de WorldGenerator. Guardamos el calendario antes
 		# de descargar Mundo Abierto para que Torres no reinicie día/hora.
-		if tipo_actual == TIPO_MUNDO_ABIERTO or tipo_actual == TIPO_EXPEDICION_BOSQUE:
+		if tipo_actual == TIPO_MUNDO_ABIERTO or tipo_actual == TIPO_EXPEDICION_BOSQUE or tipo_actual == TIPO_EXPEDICION_ABISMO:
 			var atmosfera: WorldAtmosphere = zona_actual.get_node_or_null("WorldGenerator/WorldAtmosphere") as WorldAtmosphere
 			if is_instance_valid(atmosfera):
 				GameState.world_state.flags["tiempo_mundo"] = atmosfera.obtener_estado_guardado().duplicate(true)

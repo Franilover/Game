@@ -4113,10 +4113,20 @@ func _abrir_menu_servicio_edificio(tipo: String) -> void:
 		interfaz.connect("solicitar_destino_viaje", Callable(self, "_seleccionar_destino_viaje"))
 	if interfaz.has_signal("solicitar_expedicion_saltus"):
 		interfaz.connect("solicitar_expedicion_saltus", Callable(self, "_iniciar_expedicion_saltus"))
+	if interfaz.has_signal("solicitar_expedicion_abismo"):
+		interfaz.connect("solicitar_expedicion_abismo", Callable(self, "_iniciar_expedicion_abismo"))
 	if interfaz.has_signal("solicitar_exploracion_3d"):
 		interfaz.connect("solicitar_exploracion_3d", Callable(self, "_iniciar_exploracion_3d"))
 	get_tree().root.add_child(interfaz)
 	interfaz.call("configurar", tipo_interfaz, inventario, world_items, _jugador)
+
+
+func _iniciar_expedicion_abismo() -> void:
+	var gestor := get_tree().get_first_node_in_group("zone_manager")
+	if is_instance_valid(gestor) and gestor.has_method("iniciar_expedicion_abismo"):
+		gestor.call("iniciar_expedicion_abismo")
+	else:
+		Events.notification_pushed.emit("No se pudo iniciar la expedición al Abismo.")
 
 
 func _iniciar_exploracion_3d() -> void:

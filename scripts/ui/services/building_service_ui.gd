@@ -93,6 +93,7 @@ var _afiliaciones_instituciones_cargadas := false
 var _afiliaciones_cargos_cargados := false
 signal solicitar_destino_viaje(destino_id: String)
 signal solicitar_expedicion_saltus
+signal solicitar_expedicion_abismo
 signal solicitar_exploracion_3d
 
 
@@ -1968,6 +1969,7 @@ func _construir_centro_expediciones() -> void:
 	_agregar_titulo_detalle(columna_expediciones, "Expediciones")
 	_agregar_boton_detalle(columna_expediciones, "Mundo abierto", _emitir_solicitud_destino_viaje.bind("mundo_abierto"))
 	_agregar_boton_detalle(columna_expediciones, "Saltus", _emitir_solicitud_expedicion_saltus)
+	_agregar_boton_detalle(columna_expediciones, "Expedición al Abismo", _emitir_solicitud_expedicion_abismo)
 	_agregar_boton_detalle(columna_expediciones, "Desconocido (3D)", _emitir_solicitud_exploracion_3d)
 	_construir_misiones_expedicion(columna_expediciones)
 
@@ -2380,6 +2382,11 @@ func _aplicar_tratamiento_clinica(completo: bool) -> void:
 func _emitir_solicitud_expedicion_saltus() -> void:
 	cerrar_interfaz()
 	solicitar_expedicion_saltus.emit()
+
+
+func _emitir_solicitud_expedicion_abismo() -> void:
+	cerrar_interfaz()
+	solicitar_expedicion_abismo.emit()
 
 
 func _emitir_solicitud_exploracion_3d() -> void:

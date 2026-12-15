@@ -673,7 +673,7 @@ func _al_cambio_de_zona(tipo: String, _zona: Node) -> void:
 	if es_modo_historia and _carga_historia_activa:
 		_conectar_carga_visual_historia(_zona)
 
-	if tipo == "mundo_abierto" or tipo == "expedicion:bosque":
+	if tipo == "mundo_abierto" or tipo == "expedicion:bosque" or tipo == "expedicion:abismo":
 		if _world_generator == null:
 			push_error("Main: la zona procedural no contiene WorldGenerator.")
 			return
