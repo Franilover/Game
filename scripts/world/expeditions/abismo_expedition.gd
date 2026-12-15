@@ -122,16 +122,26 @@ func _construir_terreno_mazmorra() -> void:
 				continue
 			var celda_origen: Vector2i = puerta_origen["celda"]
 			var celda_destino: Vector2i = puerta_destino["celda"]
-			var salida_origen: Vector2i = celda_origen + puerta_origen["normal"]
-			var salida_destino: Vector2i = celda_destino + puerta_destino["normal"]
-			# Primero prolongar cada puerta hacia fuera de su sala. Después
-			# unir esos extremos: así el pasillo nunca llega a una puerta
-			# desde un lateral distinto al de su abertura.
+			var normal_origen: Vector2i = puerta_origen["normal"]
+			var normal_destino: Vector2i = puerta_destino["normal"]
+			var salida_origen := celda_origen + normal_origen
+			var salida_destino := celda_destino + normal_destino
+			# Primero prolongar cada puerta hacia fuera de su sala.
 			_agregar_pasillo_celdas(celdas, celda_origen, salida_origen, 1)
 			_agregar_pasillo_celdas(celdas, celda_destino, salida_destino, 1)
-			var esquina := Vector2i(salida_destino.x, salida_origen.y)
-			_agregar_pasillo_celdas(celdas, salida_origen, esquina, 1)
-			_agregar_pasillo_celdas(celdas, esquina, salida_destino, 1)
+			if normal_origen.x == 0 and normal_destino.x == 0:
+				# Las conexiones entre ramas opuestas pasan por el espacio
+				# central, sin rozar ni abrir accidentalmente las otras salas.
+				var carril_y := roundi((salida_origen.y + salida_destino.y) * 0.5)
+				var punto_origen := Vector2i(salida_origen.x, carril_y)
+				var punto_destino := Vector2i(salida_destino.x, carril_y)
+				_agregar_pasillo_celdas(celdas, salida_origen, punto_origen, 1)
+				_agregar_pasillo_celdas(celdas, punto_origen, punto_destino, 1)
+				_agregar_pasillo_celdas(celdas, punto_destino, salida_destino, 1)
+			else:
+				var esquina := Vector2i(salida_destino.x, salida_origen.y)
+				_agregar_pasillo_celdas(celdas, salida_origen, esquina, 1)
+				_agregar_pasillo_celdas(celdas, esquina, salida_destino, 1)
 
 	for celda_variant in celdas.keys():
 		var celda: Vector2i = celda_variant
