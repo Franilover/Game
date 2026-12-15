@@ -1152,6 +1152,10 @@ func _inicializar_runtime_de_zona() -> void:
 	# El spawn final de reinos/interiores y los retornos de expedición se
 	# aplican después de configurar HUD, cámara y dependencias.
 	sincronizar_camara_con_jugador()
+	if tipo_zona_actual == "expedicion:abismo":
+		# ZoneManager bloquea al jugador mientras cambia de escena. Reactivarlo
+		# aquí evita que el mundo se muestre sin personaje ni controles.
+		_zone_manager.call("activar_jugador_principal_abismo")
 
 
 ## Los habitantes de Froslia se materializan desde personajes_game y desde
