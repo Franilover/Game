@@ -104,8 +104,10 @@ func _construir_terreno_mazmorra() -> void:
 			if destino_sala.is_empty():
 				continue
 			var destino: Vector2 = destino_sala.get("posicion", Vector2.ZERO)
-			var a := Vector2i(roundi(origen.x / 32.0), roundi(origen.y / 32.0))
-			var b := Vector2i(roundi(destino.x / 32.0), roundi(destino.y / 32.0))
+			var puerta_origen := _obtener_posicion_puerta(origen_id, str(destino_variant))
+			var puerta_destino := _obtener_posicion_puerta(str(destino_variant), origen_id)
+			var a := Vector2i(roundi(puerta_origen.x / 32.0), roundi(puerta_origen.y / 32.0))
+			var b := Vector2i(roundi(puerta_destino.x / 32.0), roundi(puerta_destino.y / 32.0))
 			var esquina := Vector2i(b.x, a.y)
 			_agregar_pasillo_celdas(celdas, a, esquina, 2)
 			_agregar_pasillo_celdas(celdas, esquina, b, 2)
