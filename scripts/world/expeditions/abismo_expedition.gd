@@ -67,10 +67,13 @@ func _ready() -> void:
 	_guardar_progreso_run()
 	_entrar_sala("entrada", false)
 	if is_instance_valid(generador):
-		if not generador.mundo_inicializado.is_connected(_construir_terreno_mazmorra):
-			generador.mundo_inicializado.connect(_construir_terreno_mazmorra, CONNECT_ONE_SHOT)
-		else:
+		# WorldGenerator puede terminar su inicialización antes de que esta
+		# escena alcance _ready(). En ese caso la señal ya pasó y conectarse
+		# ahora dejaría al Abismo sin suelo para toda la expedición.
+		if generador.is_world_ready():
 			call_deferred("_construir_terreno_mazmorra")
+		elif not generador.mundo_inicializado.is_connected(_construir_terreno_mazmorra):
+			generador.mundo_inicializado.connect(_construir_terreno_mazmorra, CONNECT_ONE_SHOT)
 
 
 func _construir_terreno_mazmorra() -> void:
