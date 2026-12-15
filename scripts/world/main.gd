@@ -847,10 +847,13 @@ func _actualizar_limites_camara_zona(tipo: String) -> void:
 		_camera.limit_bottom = 1024
 		_camera.limit_enabled = true
 	elif tipo == "expedicion:abismo":
-		_camera.limit_left = 0
-		_camera.limit_right = 6400
-		_camera.limit_top = -160
-		_camera.limit_bottom = 1184
+		# El recorrido procedural usa cuatro carriles verticales entre -544 y
+		# 1568 px. Las salas pueden medir hasta 224 px desde su centro, por
+		# lo que los límites deben abarcar también sus muros y pasillos.
+		_camera.limit_left = 160
+		_camera.limit_right = 6192
+		_camera.limit_top = -800
+		_camera.limit_bottom = 1824
 		_camera.limit_enabled = true
 	elif tipo == "expedicion:mar":
 		_camera.limit_left = -2048
