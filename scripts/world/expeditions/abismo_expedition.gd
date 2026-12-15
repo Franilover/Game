@@ -20,6 +20,7 @@ var _sala_actual_id := "entrada"
 var _jugador: Player
 var _estado_run: Dictionary = {}
 var _resolviendo := false
+var _mensaje_temporal := ""
 var _panel: PanelContainer
 var _detalle: Label
 var _acciones: VBoxContainer
@@ -95,7 +96,7 @@ func _construir_ruta() -> void:
 	_indice_sala.clear()
 	for i in range(_salas.size()):
 		_indice_sala[str(_salas[i].get("id", ""))] = i
-	_estado_run["ruta"] = _salas.duplicate(true)
+	_estado_run["ruta"] = _serializar_ruta()
 	_estado_run["salas_visitadas"] = ["entrada"]
 	_estado_run["fragmentos"] = int(_estado_run.get("fragmentos", 0))
 	_estado_run["mejoras"] = _estado_run.get("mejoras", []) if _estado_run.get("mejoras", []) is Array else []
@@ -219,10 +220,11 @@ func _actualizar_interfaz() -> void:
 	var nivel := _obtener_profundidad(_sala_actual_id)
 	var fragmentos := int(_estado_run.get("fragmentos", 0))
 	var mejoras: Array = _estado_run.get("mejoras", [])
-	_detalle.text = "%s · Tramo %d/6\nFragmentos: %d\nMejoras: %s" % [
+	var detalle_sala := "%s · Tramo %d/6\nFragmentos: %d\nMejoras: %s" % [
 		_nombre_tipo(tipo), nivel, fragmentos,
 		", ".join(_nombres_mejoras(mejoras))
 	]
+	_detalle.text = _mensaje_temporal if not _mensaje_temporal.is_empty() else detalle_sala
 	var salidas: Array = sala.get("salidas", [])
 	var nombres_salidas: Array[String] = []
 	for salida in salidas:
@@ -300,7 +302,7 @@ func _ejecutar_anomalia(ondas: int, dano: int, recompensa: int) -> void:
 	for i in range(ondas):
 		if not is_inside_tree():
 			return
-		_detalle.text = "Anomalía: onda %d/%d. Aléjate del núcleo." % [i + 1, ondas]
+		_mensaje_temporal = "Anomalía: onda %d/%d. Aléjate del núcleo." % [i + 1, ondas]
 		_actualizar_interfaz()
 		_crear_onda_visual(_obtener_sala(_sala_actual_id).get("posicion", Vector2.ZERO))
 		await get_tree().create_timer(1.25).timeout
@@ -310,6 +312,7 @@ func _ejecutar_anomalia(ondas: int, dano: int, recompensa: int) -> void:
 				_jugador.take_damage(dano, "anomalía del Abismo")
 		await get_tree().create_timer(0.35).timeout
 	_resolviendo = false
+	_mensaje_temporal = ""
 	_completar_sala(recompensa)
 
 
@@ -410,7 +413,7 @@ func _completar_sala(recompensa: int) -> void:
 	_sumar_fragmentos(recompensa + fortuna)
 	if _tiene_mejora("eco"):
 		_restaurar_reserva(4)
-	_estado_run["ruta"] = _salas.duplicate(true)
+	_estado_run["ruta"] = _serializar_ruta()
 	_guardar_progreso_run()
 	_actualizar_interfaz()
 
@@ -482,6 +485,17 @@ func _nombres_mejoras(mejoras: Array) -> Array[String]:
 			if str(mejora.get("id", "")) == str(id_variant):
 				nombres.append(str(mejora.get("nombre", id_variant)))
 	return nombres
+
+
+func _serializar_ruta() -> Array[Dictionary]:
+	var resultado: Array[Dictionary] = []
+	for sala in _salas:
+		resultado.append({
+			"id": str(sala.get("id", "")),
+			"tipo": str(sala.get("tipo", "")),
+			"resuelta": bool(sala.get("resuelta", false))
+		})
+	return resultado
 
 
 func _guardar_progreso_run() -> void:
