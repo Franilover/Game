@@ -25,6 +25,8 @@ var _panel: PanelContainer
 var _detalle: Label
 var _acciones: VBoxContainer
 var _mapa_label: Label
+var _guardian: Node2D
+var _guardian_dano_tiempo := 0.0
 
 
 func _enter_tree() -> void:
@@ -117,7 +119,7 @@ func _configurar_desafio_sala(sala: Dictionary) -> void:
 		var secuencia: Array[String] = []
 		for _i in range(3):
 			secuencia.append(glifos[_rng.randi_range(0, glifos.size() - 1)])
-		sala["secuencia"] = secuencia
+		sala["palancas"] = [false, false]
 		sala["progreso"] = 0
 	elif tipo == "sello":
 		var inicio := "eterium" if _rng.randi_range(0, 1) == 0 else "garin"
@@ -133,6 +135,10 @@ func _dibujar_elemento_sala(sala: Dictionary) -> void:
 	var centro: Vector2 = sala.get("posicion", Vector2.ZERO)
 	match str(sala.get("tipo", "")):
 		"mecanismo":
+			_dibujar_mueble(centro + Vector2(0, -92), Vector2(92, 42), Color(0.30, 0.23, 0.17), Color(0.62, 0.46, 0.27))
+			_dibujar_caja(centro + Vector2(0, 112), Color(0.43, 0.29, 0.17))
+			_dibujar_palanca(centro + Vector2(-118, 76), false)
+			_dibujar_palanca(centro + Vector2(118, 76), false)
 			for desplazamiento in [Vector2(-112, -62), Vector2(112, -62), Vector2(-112, 62), Vector2(112, 62)]:
 				var pilar := Polygon2D.new()
 				pilar.position = centro + desplazamiento
@@ -163,11 +169,135 @@ func _dibujar_elemento_sala(sala: Dictionary) -> void:
 			columna.z_index = -3
 			add_child(columna)
 			_dibujar_rombo_elemento(centro + Vector2(0, -54), 30.0, Color(0.56, 0.78, 0.98, 0.98))
+		"tesoro":
+			_dibujar_caja(centro, Color(0.56, 0.39, 0.18))
+		"descanso":
+			_dibujar_mueble(centro, Vector2(104, 52), Color(0.26, 0.30, 0.38), Color(0.72, 0.72, 0.76))
+		"altar":
+			_dibujar_mueble(centro + Vector2(0, 68), Vector2(128, 54), Color(0.23, 0.27, 0.34), Color(0.55, 0.70, 0.88))
+		"comerciante":
+			_dibujar_mueble(centro + Vector2(0, 42), Vector2(138, 54), Color(0.34, 0.25, 0.17), Color(0.68, 0.51, 0.30))
+		"extraccion":
+			_dibujar_circulo_elemento(centro, 74.0, Color(0.48, 0.76, 0.92, 0.95), 9.0)
 		"anomalia":
 			_dibujar_circulo_elemento(centro, 58.0, Color(0.44, 0.68, 0.91, 0.9), 7.0)
 			_dibujar_circulo_elemento(centro, 104.0, Color(0.30, 0.48, 0.72, 0.65), 4.0)
 			_dibujar_linea_elemento(centro + Vector2(-126, -92), centro + Vector2(-34, -18), Color(0.48, 0.68, 0.9, 0.85), 6.0)
 			_dibujar_linea_elemento(centro + Vector2(24, 18), centro + Vector2(126, 94), Color(0.48, 0.68, 0.9, 0.85), 6.0)
+
+
+func _dibujar_mueble(centro: Vector2, tamano: Vector2, madera: Color, detalle: Color) -> void:
+	var cuerpo := Polygon2D.new()
+	cuerpo.position = centro
+	cuerpo.polygon = PackedVector2Array([Vector2(-tamano.x * 0.5, -tamano.y * 0.5), Vector2(tamano.x * 0.5, -tamano.y * 0.5), Vector2(tamano.x * 0.5, tamano.y * 0.5), Vector2(-tamano.x * 0.5, tamano.y * 0.5)])
+	cuerpo.color = madera
+	cuerpo.z_index = -2
+	add_child(cuerpo)
+	var tapa := Polygon2D.new()
+	tapa.position = centro + Vector2(0, -tamano.y * 0.18)
+	tapa.polygon = PackedVector2Array([Vector2(-tamano.x * 0.43, -tamano.y * 0.24), Vector2(tamano.x * 0.43, -tamano.y * 0.24), Vector2(tamano.x * 0.5, tamano.y * 0.24), Vector2(-tamano.x * 0.5, tamano.y * 0.24)])
+	tapa.color = detalle
+	tapa.z_index = -1
+	add_child(tapa)
+
+
+func _dibujar_caja(centro: Vector2, color: Color) -> void:
+	_dibujar_mueble(centro, Vector2(64, 48), color, color.lightened(0.25))
+	_dibujar_linea_elemento(centro + Vector2(-28, -4), centro + Vector2(28, -4), Color(0.16, 0.13, 0.11), 5.0)
+	_dibujar_linea_elemento(centro, centro + Vector2(0, 20), Color(0.16, 0.13, 0.11), 4.0)
+
+
+func _dibujar_palanca(centro: Vector2, activa: bool) -> void:
+	_dibujar_mueble(centro + Vector2(0, 18), Vector2(44, 28), Color(0.24, 0.28, 0.34), Color(0.48, 0.53, 0.61))
+	var brazo := Line2D.new()
+	brazo.points = PackedVector2Array([centro + Vector2(0, 8), centro + Vector2(0, -28 if activa else -8)])
+	brazo.width = 9.0
+	brazo.default_color = Color(0.85, 0.72, 0.43) if activa else Color(0.62, 0.66, 0.72)
+	brazo.z_index = -1
+	add_child(brazo)
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if event.is_action_pressed("interact") and not event.is_echo():
+		_interactuar_objeto_cercano()
+		get_viewport().set_input_as_handled()
+
+
+func _interactuar_objeto_cercano() -> void:
+	if not is_instance_valid(_jugador) or _resolviendo:
+		return
+	var sala := _obtener_sala(_sala_actual_id)
+	var tipo := str(sala.get("tipo", ""))
+	var centro: Vector2 = sala.get("posicion", Vector2.ZERO)
+	if bool(sala.get("resuelta", false)):
+		if tipo == "extraccion":
+			_extraer()
+		return
+	if tipo == "mecanismo":
+		var palancas: Array = sala.get("palancas", [false, false])
+		var p0 := centro + Vector2(-118, 76)
+		var p1 := centro + Vector2(118, 76)
+		var d0 := _jugador.global_position.distance_to(p0)
+		var d1 := _jugador.global_position.distance_to(p1)
+		var indice := 0 if d0 <= d1 else 1
+		if minf(d0, d1) > 76.0 or bool(palancas[indice]):
+			return
+		palancas[indice] = true
+		sala["palancas"] = palancas
+		_salas[int(_indice_sala[_sala_actual_id])] = sala
+		_dibujar_palanca(p0 if indice == 0 else p1, true)
+		if not is_instance_valid(_guardian):
+			_invocar_guardian(centro + Vector2(0, -118))
+		if bool(palancas[0]) and bool(palancas[1]):
+			if is_instance_valid(_guardian):
+				_guardian.queue_free()
+				_guardian = null
+			_completar_sala(4)
+		_guardar_progreso_run()
+		return
+	if _jugador.global_position.distance_to(centro) > 96.0:
+		return
+	match tipo:
+		"tesoro": _abrir_reserva()
+		"descanso": _descansar()
+		"altar":
+			_jugador.heal(24)
+			_jugador.eterium.restaurar(8)
+			_completar_sala(2)
+		"comerciante": _comprar_mejora()
+		"extraccion": _extraer()
+		"evento": _resolver_evento_fragmentos()
+		"sello": _completar_sala(4)
+		"anomalia": _ejecutar_anomalia(3, 8, 3, str(sala.get("patron", "pulso")))
+
+
+func _invocar_guardian(posicion: Vector2) -> void:
+	_guardian = Node2D.new()
+	_guardian.name = "CriaturaCentinela"
+	_guardian.position = posicion
+	_guardian.z_index = 3
+	add_child(_guardian)
+	var cuerpo := Polygon2D.new()
+	cuerpo.polygon = PackedVector2Array([Vector2(-24, -18), Vector2(-12, -34), Vector2(14, -32), Vector2(28, -8), Vector2(20, 22), Vector2(-18, 26), Vector2(-30, 2)])
+	cuerpo.color = Color(0.24, 0.31, 0.42)
+	_guardian.add_child(cuerpo)
+	for x in [-9.0, 10.0]:
+		var ojo := Polygon2D.new()
+		ojo.position = Vector2(x, -9)
+		ojo.polygon = PackedVector2Array([Vector2(-5, -4), Vector2(5, -4), Vector2(5, 4), Vector2(-5, 4)])
+		ojo.color = Color(0.86, 0.38, 0.32)
+		_guardian.add_child(ojo)
+
+
+func _actualizar_guardian(delta: float) -> void:
+	if not is_instance_valid(_guardian) or not is_instance_valid(_jugador):
+		return
+	var direccion := _guardian.global_position.direction_to(_jugador.global_position)
+	_guardian.global_position += direccion * 72.0 * delta
+	_guardian_dano_tiempo = maxf(0.0, _guardian_dano_tiempo - delta)
+	if _guardian.global_position.distance_to(_jugador.global_position) < 42.0 and _guardian_dano_tiempo <= 0.0:
+		_jugador.take_damage(5, "criatura centinela")
+		_guardian_dano_tiempo = 1.2
 
 
 func _dibujar_linea_elemento(inicio: Vector2, fin: Vector2, color: Color, grosor: float) -> void:
@@ -202,126 +332,16 @@ func _dibujar_rombo_elemento(centro: Vector2, radio: float, color: Color) -> voi
 
 
 func _mostrar_mecanismo() -> void:
-	var sala := _obtener_sala(_sala_actual_id)
-	var progreso := int(sala.get("progreso", 0))
-	var secuencia: Array = sala.get("secuencia", [])
-	var pista := "%s → ? → %s" % [_glifo_visual(str(secuencia[0])), _glifo_visual(str(secuencia[2]))] if secuencia.size() >= 3 else "Pista incompleta"
-	var detalle := "La puerta está bloqueada.\nRepite la secuencia de símbolos para abrirla.\nPista: %s\nAciertos: %d/3" % [pista, progreso]
-	_detalle.text = _combinar_detalle(detalle)
-	for glifo in ["circulo", "triangulo", "cuadrado", "rombo"]:
-		var elegido := str(glifo)
-		_agregar_boton("%s  %s" % [_glifo_visual(elegido), _nombre_glifo(elegido)], func(): _registrar_glifo(elegido))
-
-
-func _registrar_glifo(glifo: String) -> void:
-	var sala := _obtener_sala(_sala_actual_id)
-	var secuencia: Array = sala.get("secuencia", [])
-	var progreso := int(sala.get("progreso", 0))
-	if progreso >= secuencia.size():
-		return
-	if glifo != str(secuencia[progreso]):
-		sala["progreso"] = 0
-		_salas[int(_indice_sala[_sala_actual_id])] = sala
-		if is_instance_valid(_jugador):
-			_jugador.take_damage(4, "retroceso del mecanismo")
-		_mensaje_temporal = "La secuencia falló. Los símbolos se apagaron; inténtalo otra vez."
-		_guardar_progreso_run()
-		_actualizar_interfaz()
-		return
-	progreso += 1
-	sala["progreso"] = progreso
-	_salas[int(_indice_sala[_sala_actual_id])] = sala
-	if progreso >= secuencia.size():
-		_completar_sala(4)
-	else:
-		_mensaje_temporal = "Símbolo correcto. La puerta sigue respondiendo."
-		_guardar_progreso_run()
-		_actualizar_interfaz()
-
-
-func _glifo_visual(glifo: String) -> String:
-	match glifo:
-		"circulo": return "●"
-		"triangulo": return "▲"
-		"cuadrado": return "■"
-		"rombo": return "◆"
-		_: return "?"
-
-
-func _nombre_glifo(glifo: String) -> String:
-	match glifo:
-		"circulo": return "Círculo"
-		"triangulo": return "Triángulo"
-		"cuadrado": return "Cuadrado"
-		"rombo": return "Rombo"
-		_: return "Símbolo"
-
+	pass
 
 func _mostrar_sello() -> void:
-	var sala := _obtener_sala(_sala_actual_id)
-	var progreso := int(sala.get("progreso", 0))
-	var secuencia: Array = sala.get("secuencia", [])
-	var inicio := str(secuencia[0]) if not secuencia.is_empty() else "eterium"
-	var nombre_inicio := "Eterium" if inicio == "eterium" else "Garin"
-	var detalle := "El sello alterna entre las dos polaridades.\nPulso inicial: %s\nResonancias correctas: %d/3" % [nombre_inicio, progreso]
-	_detalle.text = _combinar_detalle(detalle)
-	_agregar_boton("Eterium · Emisión +→−", func(): _registrar_polaridad("eterium"))
-	_agregar_boton("Garin · Recepción −→+", func(): _registrar_polaridad("garin"))
-
-
-func _registrar_polaridad(polaridad: String) -> void:
-	var sala := _obtener_sala(_sala_actual_id)
-	var secuencia: Array = sala.get("secuencia", [])
-	var progreso := int(sala.get("progreso", 0))
-	if progreso >= secuencia.size():
-		return
-	if polaridad != str(secuencia[progreso]):
-		sala["progreso"] = 0
-		_salas[int(_indice_sala[_sala_actual_id])] = sala
-		if is_instance_valid(_jugador):
-			_jugador.take_damage(6, "descarga del sello de polaridad")
-		_mensaje_temporal = "La polaridad fue rechazada. El sello reinició su ciclo."
-		_guardar_progreso_run()
-		_actualizar_interfaz()
-		return
-	progreso += 1
-	sala["progreso"] = progreso
-	_salas[int(_indice_sala[_sala_actual_id])] = sala
-	if progreso >= secuencia.size():
-		_completar_sala(4)
-	else:
-		_mensaje_temporal = "La resonancia encajó. Mantén la alternancia."
-		_guardar_progreso_run()
-		_actualizar_interfaz()
-
+	pass
 
 func _mostrar_altar() -> void:
-	var detalle := "El altar conserva una reserva de Eterium.\nPuedes ofrecer energía o tomar los fragmentos por la fuerza."
-	_detalle.text = _combinar_detalle(detalle)
-	_agregar_boton("Ofrecer 10 Eterium · Recuperar vida", _ofrendar_altar)
-	_agregar_boton("Saquear · +5 fragmentos, despertar la anomalía", _saquear_altar)
-	_agregar_boton("Dejar el altar intacto", func(): _completar_sala(0))
+	pass
 
-
-func _ofrendar_altar() -> void:
-	if not is_instance_valid(_jugador) or not _jugador.eterium.gastar(10):
-		_mensaje_temporal = "No tienes suficiente Eterium para realizar la ofrenda."
-		_actualizar_interfaz()
-		return
-	_jugador.heal(24)
-	_jugador.eterium.restaurar(4)
-	_completar_sala(3)
-
-
-func _saquear_altar() -> void:
-	_sumar_fragmentos(5)
-	_mensaje_temporal = "El altar se quebró. La anomalía está despertando."
-	_ejecutar_anomalia(2, 6, 0, "fractura")
-
-
-func _combinar_detalle(detalle: String) -> String:
-	return detalle if _mensaje_temporal.is_empty() else _mensaje_temporal + "\n" + detalle
-
+func _combinar_detalle(_detalle_texto: String) -> String:
+	return ""
 
 func _dibujar_ruta() -> void:
 	for sala in _salas:
@@ -391,126 +411,17 @@ func _dibujar_sala(sala: Dictionary) -> void:
 
 
 func _crear_interfaz() -> void:
-	var capa := CanvasLayer.new()
-	capa.name = "AbismoExpeditionUI"
-	capa.layer = 30
-	add_child(capa)
-
-	_panel = PanelContainer.new()
-	_panel.position = Vector2(12.0, 12.0)
-	_panel.custom_minimum_size = Vector2(300.0, 0.0)
-	_panel.set_meta("ui_background_role", "floating")
-	PIXEL_UI_THEME.apply(_panel, false)
-	capa.add_child(_panel)
-
-	var columna := VBoxContainer.new()
-	columna.add_theme_constant_override("separation", 6)
-	_panel.add_child(columna)
-
-	var titulo := Label.new()
-	titulo.text = "EXPEDICIÓN AL ABISMO"
-	titulo.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	titulo.add_theme_font_size_override("font_size", 16)
-	columna.add_child(titulo)
-
-	_detalle = Label.new()
-	_detalle.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	columna.add_child(_detalle)
-
-	_mapa_label = Label.new()
-	_mapa_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_mapa_label.add_theme_color_override("font_color", Color(0.68, 0.76, 0.88))
-	columna.add_child(_mapa_label)
-
-	_acciones = VBoxContainer.new()
-	_acciones.add_theme_constant_override("separation", 4)
-	columna.add_child(_acciones)
-
-	var salir := Button.new()
-	salir.text = "Retirarse"
-	salir.custom_minimum_size = Vector2(0.0, 34.0)
-	salir.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	PIXEL_UI_THEME.apply(salir, false)
-	salir.pressed.connect(_solicitar_retirada)
-	columna.add_child(salir)
-
+	# Sin panel flotante: la sala comunica el progreso mediante objetos y animaciones.
+	pass
 
 func _actualizar_interfaz() -> void:
-	if not is_instance_valid(_detalle):
-		return
-	var sala := _obtener_sala(_sala_actual_id)
-	var tipo := str(sala.get("tipo", ""))
-	var nivel := _obtener_profundidad(_sala_actual_id)
-	var fragmentos := int(_estado_run.get("fragmentos", 0))
-	var mejoras: Array = _estado_run.get("mejoras", [])
-	var detalle_sala := "%s · Tramo %d/6\nFragmentos: %d\nMejoras: %s" % [
-		_nombre_tipo(tipo), nivel, fragmentos,
-		", ".join(_nombres_mejoras(mejoras))
-	]
-	_detalle.text = _mensaje_temporal if not _mensaje_temporal.is_empty() else detalle_sala
-	var salidas: Array = sala.get("salidas", [])
-	var nombres_salidas: Array[String] = []
-	for salida in salidas:
-		nombres_salidas.append(_nombre_tipo(str(_obtener_sala(str(salida)).get("tipo", ""))))
-	_mapa_label.text = _texto_estado_ruta(sala)
+	pass
 
-	for hijo in _acciones.get_children():
-		hijo.queue_free()
+func _texto_estado_ruta(_sala: Dictionary) -> String:
+	return ""
 
-	if _resolviendo:
-		_agregar_boton("La anomalía está activa...", Callable(), true)
-		return
-	if not bool(sala.get("resuelta", false)):
-		match tipo:
-			"evento":
-				_agregar_boton("Estudiar resonancia (-8 Eterium)", _resolver_evento_estudio)
-				_agregar_boton("Recolectar fragmentos (+2)", _resolver_evento_fragmentos)
-			"tesoro":
-				_agregar_boton("Abrir reserva", _abrir_reserva)
-			"descanso":
-				_agregar_boton("Descansar y recuperar", _descansar)
-			"comerciante":
-				_agregar_boton("Intercambiar 3 fragmentos por una mejora", _comprar_mejora)
-			"mecanismo":
-				_mostrar_mecanismo()
-			"sello":
-				_mostrar_sello()
-			"altar":
-				_mostrar_altar()
-			"anomalia":
-				_agregar_boton("La anomalía está inestable...", Callable(), true)
-			"extraccion":
-				_agregar_boton("Extraer y cerrar incursión", _extraer)
-			"combate", "jefe":
-				_agregar_boton("Esquiva las ondas de la anomalía", Callable(), true)
-
-
-func _texto_estado_ruta(sala: Dictionary) -> String:
-	var visitadas: Array = _estado_run.get("salas_visitadas", [])
-	var salidas: Array = sala.get("salidas", [])
-	var nombres: Array[String] = []
-	for salida in salidas:
-		var destino_id := str(salida)
-		var destino := _obtener_sala(destino_id)
-		var nombre := _nombre_tipo(str(destino.get("tipo", "")))
-		if visitadas.has(destino_id):
-			nombre += " · visitada"
-		nombres.append(nombre)
-	var texto_salidas := ", ".join(nombres) if not nombres.is_empty() else "ninguna"
-	return "Exploración: %d/%d salas\nSalidas: %s" % [visitadas.size(), _salas.size(), texto_salidas]
-
-
-func _agregar_boton(texto: String, accion: Callable, deshabilitado: bool = false) -> void:
-	var boton := Button.new()
-	boton.text = texto
-	boton.custom_minimum_size = Vector2(0.0, 34.0)
-	boton.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	boton.disabled = deshabilitado
-	PIXEL_UI_THEME.apply(boton, false)
-	if accion.is_valid():
-		boton.pressed.connect(accion)
-	_acciones.add_child(boton)
-
+func _agregar_boton(_texto: String, _accion: Callable, _deshabilitado: bool = false) -> void:
+	pass
 
 func _entrar_sala(id: String, mover_jugador: bool) -> void:
 	_mensaje_temporal = ""
@@ -540,8 +451,8 @@ func _entrar_sala(id: String, mover_jugador: bool) -> void:
 		"jefe":
 			_ejecutar_anomalia(5, 12, 5, "pulso")
 		"anomalia":
-			_ejecutar_anomalia(3, 8, 3, str(sala.get("patron", "pulso")))
-		"evento", "tesoro", "descanso", "comerciante", "extraccion", "mecanismo", "sello", "altar":
+			pass
+		"evento", "tesoro", "descanso", "comerciante", "extraccion", "mecanismo", "sello", "altar", "anomalia":
 			pass
 
 
