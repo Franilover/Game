@@ -177,16 +177,41 @@ func _construir_terreno_mazmorra() -> void:
 func _construir_paredes_limite(celdas: Dictionary) -> void:
 	# Las paredes siguen el contorno real del suelo. Se agrupan los bordes
 	# contiguos para evitar cientos de cuerpos físicos individuales.
+	# Las aberturas de las puertas se reservan explícitamente: así una
+	# pequeña diferencia de redondeo entre el borde de la sala y el pasillo
+	# nunca puede cerrar el único acceso con una muralla.
+	var aperturas: Dictionary = {}
+	for sala in _salas:
+		var sala_id := str(sala.get("id", ""))
+		for destino in _obtener_conexiones_sala(sala_id):
+			var puerta := _obtener_puerta_geometria(sala_id, destino)
+			if puerta.is_empty():
+				continue
+			var celda_puerta: Vector2i = puerta["celda"]
+			var normal_puerta: Vector2i = puerta["normal"]
+			if normal_puerta.x != 0:
+				var clave_vertical := "V:%d" % (celda_puerta.x * 32 + normal_puerta.x * 16)
+				for desplazamiento in range(-1, 2):
+					aperturas["%s:%d" % [clave_vertical, celda_puerta.y + desplazamiento]] = true
+			else:
+				var clave_horizontal := "H:%d" % (celda_puerta.y * 32 + normal_puerta.y * 16)
+				for desplazamiento in range(-1, 2):
+					aperturas["%s:%d" % [clave_horizontal, celda_puerta.x + desplazamiento]] = true
+
 	var tramos: Dictionary = {}
 	for celda_variant in celdas.keys():
 		var celda: Vector2i = celda_variant
-		if not celdas.has(celda + Vector2i(0, -1)):
+		var borde_superior := "H:%d:%d" % [celda.y * 32 - 16, celda.x]
+		var borde_inferior := "H:%d:%d" % [celda.y * 32 + 16, celda.x]
+		var borde_izquierdo := "V:%d:%d" % [celda.x * 32 - 16, celda.y]
+		var borde_derecho := "V:%d:%d" % [celda.x * 32 + 16, celda.y]
+		if not celdas.has(celda + Vector2i(0, -1)) and not aperturas.has(borde_superior):
 			_registrar_borde_pared(tramos, "H:%d" % (celda.y * 32 - 16), celda.x)
-		if not celdas.has(celda + Vector2i(0, 1)):
+		if not celdas.has(celda + Vector2i(0, 1)) and not aperturas.has(borde_inferior):
 			_registrar_borde_pared(tramos, "H:%d" % (celda.y * 32 + 16), celda.x)
-		if not celdas.has(celda + Vector2i(-1, 0)):
+		if not celdas.has(celda + Vector2i(-1, 0)) and not aperturas.has(borde_izquierdo):
 			_registrar_borde_pared(tramos, "V:%d" % (celda.x * 32 - 16), celda.y)
-		if not celdas.has(celda + Vector2i(1, 0)):
+		if not celdas.has(celda + Vector2i(1, 0)) and not aperturas.has(borde_derecho):
 			_registrar_borde_pared(tramos, "V:%d" % (celda.x * 32 + 16), celda.y)
 
 	var paredes := StaticBody2D.new()
