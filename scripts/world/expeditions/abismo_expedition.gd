@@ -112,7 +112,6 @@ func _construir_terreno_mazmorra() -> void:
 			_agregar_pasillo_celdas(celdas, a, esquina, 2)
 			_agregar_pasillo_celdas(celdas, esquina, b, 2)
 
-	visual.comenzar_lote()
 	for celda_variant in celdas.keys():
 		var celda: Vector2i = celda_variant
 		visual.set_zone(
@@ -122,7 +121,6 @@ func _construir_terreno_mazmorra() -> void:
 			"Montaña",
 			"res://assets/tilesets/Montaña.png"
 		)
-	visual.terminar_lote()
 	visual.flush()
 
 
