@@ -225,13 +225,26 @@ func _dibujar_caja(centro: Vector2, _color: Color) -> void:
 
 
 func _dibujar_palanca(centro: Vector2, activa: bool) -> void:
-	_dibujar_mueble(centro + Vector2(0, 18), Vector2(44, 28), Color(0.24, 0.28, 0.34), Color(0.48, 0.53, 0.61))
+	var nombre := "Palanca_%d_%d" % [roundi(centro.x), roundi(centro.y)]
+	var anterior := get_node_or_null(nombre)
+	if is_instance_valid(anterior):
+		anterior.queue_free()
+	var soporte := Node2D.new()
+	soporte.name = nombre
+	soporte.position = centro
+	soporte.z_index = -2
+	add_child(soporte)
+	var base := Sprite2D.new()
+	base.texture = MESA_TEXTURE
+	base.scale = Vector2.ONE * 0.28
+	base.position = Vector2(0, 18)
+	soporte.add_child(base)
 	var brazo := Line2D.new()
-	brazo.points = PackedVector2Array([centro + Vector2(0, 8), centro + Vector2(0, -28 if activa else -8)])
-	brazo.width = 9.0
+	brazo.points = PackedVector2Array([Vector2(0, 8), Vector2(0, -28 if activa else -8)])
+	brazo.width = 7.0
 	brazo.default_color = Color(0.85, 0.72, 0.43) if activa else Color(0.62, 0.66, 0.72)
-	brazo.z_index = -1
-	add_child(brazo)
+	brazo.z_index = 1
+	soporte.add_child(brazo)
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -618,12 +631,11 @@ func _actualizar_fragmentos() -> void:
 
 func _ejecutar_anomalia(ondas: int, dano: int, recompensa: int, patron: String = "pulso") -> void:
 	_resolviendo = true
+	var centro: Vector2 = _obtener_sala(_sala_actual_id).get("posicion", Vector2.ZERO)
 	for i in range(ondas):
 		if not is_inside_tree():
+			_resolviendo = false
 			return
-		if patron == "fractura":
-			else:
-			var centro: Vector2 = _obtener_sala(_sala_actual_id).get("posicion", Vector2.ZERO)
 		var linea_y := centro.y + (80.0 if i % 2 == 0 else -80.0)
 		_crear_onda_visual(centro, patron, linea_y)
 		await get_tree().create_timer(1.25).timeout
