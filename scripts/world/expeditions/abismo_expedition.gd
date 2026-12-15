@@ -985,14 +985,6 @@ func _obtener_puerta_geometria(origen_id: String, destino_id: String) -> Diction
 	return {"celda": celda, "normal": normal}
 
 
-func _obtener_posicion_puerta(origen_id: String, destino_id: String) -> Vector2:
-	var puerta := _obtener_puerta_geometria(origen_id, destino_id)
-	if puerta.is_empty():
-		return Vector2.ZERO
-	var celda: Vector2i = puerta["celda"]
-	return Vector2(celda) * 32.0
-
-
 func _obtener_conexiones_sala(id: String) -> Array[String]:
 	var conexiones: Array[String] = []
 	var sala := _obtener_sala(id)
