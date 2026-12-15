@@ -851,6 +851,10 @@ func _dibujar_modulo_sala(sala: Dictionary) -> void:
 		var offset := puntos[i]
 		for giro in range(rotacion):
 			offset = Vector2(-offset.y, offset.x)
+		# La rotación nunca debe desplazar una pieza fuera del perímetro útil
+		# ni invadir el umbral de una puerta.
+		offset.x = clampf(offset.x, -margen_x, margen_x)
+		offset.y = clampf(offset.y, -margen_y, margen_y)
 		var sprite := _colocar_sprite(texturas[i], centro + offset, escalas[i], -2)
 		sprite.z_index = -2
 
@@ -1355,6 +1359,8 @@ func _serializar_ruta() -> Array[Dictionary]:
 			"ofertas_reliquia": sala.get("ofertas_reliquia", []).duplicate(true),
 			"posicion": sala.get("posicion", Vector2.ZERO),
 			"semiextension": sala.get("semiextension", ROOM_HALF_SIZE),
+			"modulo": str(sala.get("modulo", "sala_abierta")),
+			"rotacion_modulo": int(sala.get("rotacion_modulo", 0)),
 			"salidas": sala.get("salidas", []).duplicate(true)
 		})
 	return resultado
