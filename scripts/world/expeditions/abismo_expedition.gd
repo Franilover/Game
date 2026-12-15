@@ -1007,13 +1007,30 @@ func _entrar_sala(id: String) -> void:
 		"entrada":
 			_completar_sala(0)
 		"combate", "emboscada", "nido", "sello", "jefe":
+			Events.notification_pushed.emit("Derrota a todas las criaturas para abrir las salidas.")
 			_iniciar_encuentro_sala(sala)
 		"trampa":
+			Events.notification_pushed.emit("Sobrevive a la trampa. Se desactivará automáticamente.")
 			_iniciar_trampa()
 		"anomalia":
+			Events.notification_pushed.emit("Evita las ondas de la anomalía.")
 			_iniciar_anomalia_ambiental()
-		"evento", "tesoro", "descanso", "comerciante", "extraccion", "mecanismo", "altar", "reliquia":
-			pass
+		"mecanismo":
+			Events.notification_pushed.emit("Acércate a una palanca y pulsa V. Derrota al centinela para activar la segunda.")
+		"tesoro":
+			Events.notification_pushed.emit("Acércate al cofre y pulsa V.")
+		"descanso":
+			Events.notification_pushed.emit("Acércate al refugio y pulsa V para descansar.")
+		"altar":
+			Events.notification_pushed.emit("Acércate al altar y pulsa V.")
+		"comerciante":
+			Events.notification_pushed.emit("Acércate al puesto y pulsa V. Cada mejora cuesta 3 fragmentos.")
+		"reliquia":
+			Events.notification_pushed.emit("Acércate a uno de los pedestales y pulsa V para elegir una mejora.")
+		"extraccion":
+			Events.notification_pushed.emit("Acércate al círculo de extracción y pulsa V para regresar.")
+		"evento":
+			Events.notification_pushed.emit("Acércate al centro y pulsa V.")
 
 
 func _configurar_aparicion_criaturas(sala: Dictionary) -> Dictionary:
