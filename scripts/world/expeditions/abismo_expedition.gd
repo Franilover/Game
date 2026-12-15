@@ -203,7 +203,9 @@ func _dibujar_rombo_elemento(centro: Vector2, radio: float, color: Color) -> voi
 func _mostrar_mecanismo() -> void:
 	var sala := _obtener_sala(_sala_actual_id)
 	var progreso := int(sala.get("progreso", 0))
-	_detalle.text = "Alinea los nodos en el orden correcto.\\nSecuencia: %d/3\\nCada error provoca un retroceso." % progreso
+	var secuencia: Array = sala.get("secuencia", [])
+	var pista := "%s → ? → %s" % [str(secuencia[0]), str(secuencia[2])] if secuencia.size() >= 3 else "pista incompleta"
+	_detalle.text = "Alinea los nodos TASI.\nPista: %s\nProgreso: %d/3. Cada error provoca un retroceso." % [pista, progreso]
 	for simbolo in ["T", "A", "S", "I"]:
 		var elegido := str(simbolo)
 		_agregar_boton(_nombre_tasi(elegido), func(): _registrar_nodo_tasi(elegido))
@@ -269,7 +271,10 @@ func _canalizar_mecanismo_ium() -> void:
 func _mostrar_sello() -> void:
 	var sala := _obtener_sala(_sala_actual_id)
 	var progreso := int(sala.get("progreso", 0))
-	_detalle.text = "El sello alterna entre las dos polaridades.\\nResonancias correctas: %d/3" % progreso
+	var secuencia: Array = sala.get("secuencia", [])
+	var inicio := str(secuencia[0]) if not secuencia.is_empty() else "eterium"
+	var nombre_inicio := "Eterium" if inicio == "eterium" else "Garin"
+	_detalle.text = "El sello alterna entre las dos polaridades.\nPulso inicial: %s\nResonancias correctas: %d/3" % [nombre_inicio, progreso]
 	_agregar_boton("Eterium · Emisión +→−", func(): _registrar_polaridad("eterium"))
 	_agregar_boton("Garin · Recepción −→+", func(): _registrar_polaridad("garin"))
 
@@ -508,6 +513,7 @@ func _agregar_boton(texto: String, accion: Callable, deshabilitado: bool = false
 
 
 func _entrar_sala(id: String, mover_jugador: bool) -> void:
+	_mensaje_temporal = ""
 	var sala := _obtener_sala(id)
 	if sala.is_empty():
 		return
@@ -545,7 +551,10 @@ func _ejecutar_anomalia(ondas: int, dano: int, recompensa: int, patron: String =
 	for i in range(ondas):
 		if not is_inside_tree():
 			return
-		_mensaje_temporal = "Anomalía: onda %d/%d. Aléjate del núcleo." % [i + 1, ondas]
+		if patron == "fractura":
+			_mensaje_temporal = "Fractura %d/%d: evita la línea que cruza la sala." % [i + 1, ondas]
+		else:
+			_mensaje_temporal = "Pulso %d/%d: aléjate del núcleo." % [i + 1, ondas]
 		_actualizar_interfaz()
 		var centro: Vector2 = _obtener_sala(_sala_actual_id).get("posicion", Vector2.ZERO)
 		var linea_y := centro.y + (80.0 if i % 2 == 0 else -80.0)
