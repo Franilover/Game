@@ -430,9 +430,33 @@ func _crear_sala_procedural(id: String, tipo: String, posicion: Vector2) -> Dict
 		"tipo": tipo,
 		"posicion": posicion,
 		"semiextension": semiextension,
+		"modulo": _elegir_modulo_sala(tipo),
+		"rotacion_modulo": _rng.randi_range(0, 3),
 		"salidas": [],
 		"resuelta": tipo == "entrada"
 	}
+
+
+func _elegir_modulo_sala(tipo: String) -> String:
+	var variantes: Dictionary = {
+		"entrada": ["umbral_antiguo", "refugio_rocoso"],
+		"combate": ["arena_abierta", "flancos_ocupados", "restos_centrales"],
+		"emboscada": ["paso_estrecho", "flancos_ocupados", "restos_centrales"],
+		"nido": ["nido_periferico", "nido_doble", "nido_abierto"],
+		"trampa": ["carril_doble", "paso_quebrado", "zona_expuesta"],
+		"mecanismo": ["mesa_operativa", "palancas_separadas", "maquinaria_dañada"],
+		"sello": ["sello_central", "sello_desplazado", "sello_amplio"],
+		"altar": ["altar_resguardado", "altar_abierto"],
+		"tesoro": ["tesoro_protegido", "tesoro_expuesto", "deposito"],
+		"reliquia": ["pedestales_triples", "pedestal_resguardado"],
+		"descanso": ["refugio_corto", "refugio_amplio"],
+		"comerciante": ["puesto_rocoso", "puesto_deposito"],
+		"anomalia": ["fractura_diagonal", "pulso_central", "fractura_lateral"],
+		"jefe": ["arena_jefe_abierta", "arena_jefe_fragmentada"],
+		"extraccion": ["salida_antigua", "salida_luminosa"]
+	}
+	var opciones: Array = variantes.get(tipo, ["sala_abierta"])
+	return str(opciones[_rng.randi_range(0, opciones.size() - 1)])
 
 
 func _crear_capa_procedural(indice_capa: int, cantidad: int, tipos: Array, posicion_x: float) -> Array[Dictionary]:
@@ -745,11 +769,90 @@ func _dibujar_ruta() -> void:
 
 
 func _dibujar_sala(sala: Dictionary) -> void:
-	# La superficie y sus transiciones provienen del TileMap de montaña
-	# configurado por WorldGenerator en expedicion_abismo.tscn.
-	# No cubrir el terreno con rectángulos planos ni marcos artificiales.
+	# La superficie y sus transiciones provienen del TileMap de montaña.
+	# El módulo añade una composición distinta sin tapar los accesos.
 	_dibujar_elemento_sala(sala)
+	_dibujar_modulo_sala(sala)
 	_dibujar_decoracion_sala(sala)
+
+
+func _dibujar_modulo_sala(sala: Dictionary) -> void:
+	var centro: Vector2 = sala.get("posicion", Vector2.ZERO)
+	var modulo := str(sala.get("modulo", "sala_abierta"))
+	var semiextension: Vector2 = sala.get("semiextension", ROOM_HALF_SIZE)
+	var margen_x := minf(semiextension.x - 72.0, 184.0)
+	var margen_y := minf(semiextension.y - 64.0, 128.0)
+	var puntos: Array[Vector2] = []
+	var texturas: Array[Texture2D] = []
+	var escalas: Array[float] = []
+
+	match modulo:
+		"umbral_antiguo":
+			puntos = [Vector2(-margen_x, -margen_y), Vector2(margen_x, -margen_y)]
+			texturas = [PEDESTAL_TEXTURE, PEDESTAL_TEXTURE]
+			escalas = [0.85, 0.85]
+		"refugio_rocoso", "refugio_corto":
+			puntos = [Vector2(-margen_x, margen_y), Vector2(margen_x, -margen_y)]
+			texturas = [MESA_TEXTURE, COFRE_TEXTURE]
+			escalas = [0.72, 0.58]
+		"arena_abierta", "arena_jefe_abierta", "nido_abierto", "sala_abierta":
+			puntos = [Vector2(-margen_x, -margen_y), Vector2(margen_x, margen_y)]
+			texturas = [PEDESTAL_TEXTURE, PEDESTAL_TEXTURE]
+			escalas = [0.7, 0.7]
+		"flancos_ocupados", "paso_estrecho", "arena_jefe_fragmentada":
+			puntos = [Vector2(-margen_x, -margen_y), Vector2(-margen_x, margen_y), Vector2(margen_x, -margen_y), Vector2(margen_x, margen_y)]
+			texturas = [MESA_TEXTURE, COFRE_TEXTURE, COFRE_TEXTURE, MESA_TEXTURE]
+			escalas = [0.62, 0.52, 0.52, 0.62]
+		"restos_centrales", "maquinaria_dañada":
+			puntos = [Vector2(-margen_x, -margen_y), Vector2(margen_x, margen_y), Vector2(margen_x, -margen_y)]
+			texturas = [COFRE_TEXTURE, MESA_TEXTURE, COFRE_TEXTURE]
+			escalas = [0.5, 0.58, 0.48]
+		"nido_periferico", "nido_doble":
+			puntos = [Vector2(-margen_x, -margen_y), Vector2(margen_x, -margen_y), Vector2(-margen_x, margen_y), Vector2(margen_x, margen_y)]
+			texturas = [HONGO_LUMINOSO_ALTO, HONGO_LUMINOSO_MEDIANO, HONGO_LUMINOSO_ALTO, HONGO_LUMINOSO_PEQUENO]
+			escalas = [1.0, 1.0, 1.0, 1.0]
+		"carril_doble", "paso_quebrado", "zona_expuesta":
+			puntos = [Vector2(-margen_x, -margen_y), Vector2(margen_x, margen_y)]
+			texturas = [COFRE_TEXTURE, COFRE_TEXTURE]
+			escalas = [0.5, 0.5]
+		"mesa_operativa", "puesto_rocoso", "puesto_deposito":
+			puntos = [Vector2(-margen_x, -margen_y), Vector2(margen_x, margen_y)]
+			texturas = [MESA_DOCUMENTOS_TEXTURE, COFRE_TEXTURE]
+			escalas = [0.72, 0.58]
+		"palancas_separadas":
+			puntos = [Vector2(-margen_x, margen_y), Vector2(margen_x, margen_y)]
+			texturas = [PEDESTAL_TEXTURE, PEDESTAL_TEXTURE]
+			escalas = [0.75, 0.75]
+		"deposito", "tesoro_expuesto", "tesoro_protegido":
+			puntos = [Vector2(-margen_x, -margen_y), Vector2(margen_x, -margen_y), Vector2(-margen_x, margen_y), Vector2(margen_x, margen_y)]
+			texturas = [COFRE_TEXTURE, COFRE_TEXTURE, COFRE_TEXTURE, COFRE_TEXTURE]
+			escalas = [0.52, 0.52, 0.52, 0.52]
+		"pedestales_triples", "pedestal_resguardado":
+			puntos = [Vector2(-margen_x, 0), Vector2(0, -margen_y), Vector2(margen_x, 0)]
+			texturas = [PEDESTAL_TEXTURE, PEDESTAL_TEXTURE, PEDESTAL_TEXTURE]
+			escalas = [0.8, 0.8, 0.8]
+		"refugio_amplio", "altar_resguardado", "altar_abierto":
+			puntos = [Vector2(-margen_x, margen_y), Vector2(margen_x, -margen_y)]
+			texturas = [CAMA_TEXTURE, MESA_TEXTURE]
+			escalas = [0.62, 0.62]
+		"fractura_diagonal", "fractura_lateral", "pulso_central":
+			puntos = [Vector2(-margen_x, -margen_y), Vector2(margen_x, margen_y), Vector2(-margen_x, margen_y)]
+			texturas = [PEDESTAL_TEXTURE, PEDESTAL_TEXTURE, COFRE_TEXTURE]
+			escalas = [0.65, 0.65, 0.45]
+		"salida_antigua", "salida_luminosa":
+			puntos = [Vector2(-margen_x, -margen_y), Vector2(margen_x, -margen_y)]
+			texturas = [PEDESTAL_TEXTURE, PEDESTAL_TEXTURE]
+			escalas = [0.85, 0.85]
+		_:
+			return
+
+	var rotacion := int(sala.get("rotacion_modulo", 0))
+	for i in range(mini(puntos.size(), texturas.size())):
+		var offset := puntos[i]
+		for giro in range(rotacion):
+			offset = Vector2(-offset.y, offset.x)
+		var sprite := _colocar_sprite(texturas[i], centro + offset, escalas[i], -2)
+		sprite.z_index = -2
 
 
 func _dibujar_decoracion_sala(sala: Dictionary) -> void:
