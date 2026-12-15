@@ -64,6 +64,10 @@ func _enter_tree() -> void:
 			generador.usar_semilla_fija = true
 
 
+func _exit_tree() -> void:
+	Events.abismo_objective_changed.emit("")
+
+
 func _ready() -> void:
 	var generador := get_node_or_null("WorldGenerator") as WorldGenerator
 	_estado_run = (GameState.world_state.flags.get("expedicion_abismo_estado", {}) as Dictionary).duplicate(true)
@@ -1578,6 +1582,7 @@ func _guardar_progreso_run() -> void:
 
 
 func _extraer() -> void:
+	Events.abismo_objective_changed.emit("")
 	_estado_run["resultado"] = {
 		"completada": true,
 		"semilla": int(_estado_run.get("semilla", 0)),
