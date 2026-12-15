@@ -781,6 +781,7 @@ func _interactuar_objeto_cercano() -> void:
 		_dibujar_boton_mecanismo(centro + Vector2(-58, -18), 0, bool(palancas[0]))
 		_dibujar_boton_mecanismo(centro + Vector2(58, -18), 1, bool(palancas[1]))
 		if primera_palanca:
+			Events.abismo_objective_changed.emit("Derrota al centinela")
 			_invocar_guardian(centro + Vector2(0, -118))
 		if bool(palancas[0]) and bool(palancas[1]) and not is_instance_valid(_guardian):
 			_completar_sala(4)
@@ -828,6 +829,9 @@ func _actualizar_guardian(_delta: float) -> void:
 	if not _guardian.is_alive:
 		_guardian.queue_free()
 		_guardian = null
+		var sala := _obtener_sala(_sala_actual_id)
+		if str(sala.get("tipo", "")) == "mecanismo":
+			Events.abismo_objective_changed.emit("Activa la otra palanca")
 
 
 func _dibujar_linea_elemento(inicio: Vector2, fin: Vector2, color: Color, grosor: float) -> void:
@@ -1001,36 +1005,47 @@ func _entrar_sala(id: String) -> void:
 		visitadas.append(id)
 	_estado_run["salas_visitadas"] = visitadas
 	_guardar_progreso_run()
+	Events.abismo_objective_changed.emit(_texto_objetivo_sala(sala))
 	if bool(sala.get("resuelta", false)):
 		return
 	match str(sala.get("tipo", "")):
 		"entrada":
 			_completar_sala(0)
 		"combate", "emboscada", "nido", "sello", "jefe":
-			Events.notification_pushed.emit("Derrota a todas las criaturas para abrir las salidas.")
 			_iniciar_encuentro_sala(sala)
 		"trampa":
-			Events.notification_pushed.emit("Sobrevive a la trampa. Se desactivará automáticamente.")
 			_iniciar_trampa()
 		"anomalia":
-			Events.notification_pushed.emit("Evita las ondas de la anomalía.")
 			_iniciar_anomalia_ambiental()
+
+
+func _texto_objetivo_sala(sala: Dictionary) -> String:
+	if bool(sala.get("resuelta", false)):
+		return ""
+	match str(sala.get("tipo", "")):
+		"combate", "emboscada", "nido", "sello", "jefe":
+			return "Derrota a las criaturas"
+		"trampa":
+			return "Sobrevive a la trampa"
+		"anomalia":
+			return "Evita la anomalía"
 		"mecanismo":
-			Events.notification_pushed.emit("Acércate a una palanca y pulsa V. Derrota al centinela para activar la segunda.")
+			return "Activa las palancas"
 		"tesoro":
-			Events.notification_pushed.emit("Acércate al cofre y pulsa V.")
+			return "Abre el cofre"
 		"descanso":
-			Events.notification_pushed.emit("Acércate al refugio y pulsa V para descansar.")
+			return "Descansa"
 		"altar":
-			Events.notification_pushed.emit("Acércate al altar y pulsa V.")
+			return "Activa el altar"
 		"comerciante":
-			Events.notification_pushed.emit("Acércate al puesto y pulsa V. Cada mejora cuesta 3 fragmentos.")
+			return "Visita al comerciante"
 		"reliquia":
-			Events.notification_pushed.emit("Acércate a uno de los pedestales y pulsa V para elegir una mejora.")
+			return "Activa un pedestal"
 		"extraccion":
-			Events.notification_pushed.emit("Acércate al círculo de extracción y pulsa V para regresar.")
+			return "Alcanza la salida"
 		"evento":
-			Events.notification_pushed.emit("Acércate al centro y pulsa V.")
+			return "Recoge los fragmentos"
+	return ""
 
 
 func _configurar_aparicion_criaturas(sala: Dictionary) -> Dictionary:
@@ -1419,6 +1434,7 @@ func _completar_sala(recompensa: int) -> void:
 	var sala := _salas[indice]
 	sala["resuelta"] = true
 	_salas[indice] = sala
+	Events.abismo_objective_changed.emit("")
 	var fortuna := 1 if _tiene_mejora("fortuna") and recompensa > 0 else 0
 	_sumar_fragmentos(recompensa + fortuna)
 	if _tiene_mejora("eco"):
