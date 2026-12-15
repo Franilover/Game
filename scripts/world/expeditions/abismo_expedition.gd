@@ -244,7 +244,7 @@ func _process(delta: float) -> void:
 	_actualizar_encuentro()
 	_actualizar_trampas(delta)
 	_actualizar_fragmentos()
-	if _resolviendo or _salas.is_empty():
+	if _salas.is_empty():
 		return
 	if not is_instance_valid(_jugador):
 		_jugador = get_tree().get_first_node_in_group("player") as Player
@@ -252,6 +252,11 @@ func _process(delta: float) -> void:
 			_ultima_posicion_jugador = _jugador.global_position
 		return
 	var posicion_actual := _jugador.global_position
+	# Mientras se resuelve una sala no se procesan puertas. Sincronizar la
+	# posición evita detectar después un cruce ocurrido durante la animación.
+	if _resolviendo:
+		_ultima_posicion_jugador = posicion_actual
+		return
 	var sala := _obtener_sala(_sala_actual_id)
 	if sala.is_empty() or not bool(sala.get("resuelta", false)):
 		_ultima_posicion_jugador = posicion_actual
@@ -270,12 +275,19 @@ func _process(delta: float) -> void:
 		var distancia_anterior := (_ultima_posicion_jugador - plano_puerta).dot(normal)
 		var distancia_actual := (posicion_actual - plano_puerta).dot(normal)
 		var tangente := Vector2(-normal.y, normal.x)
-		var desplazamiento_lateral := absf((posicion_actual - centro_puerta).dot(tangente))
-		if distancia_anterior <= 0.0 and distancia_actual > 0.0 and desplazamiento_lateral <= 48.0:
-			_ultima_posicion_jugador = posicion_actual
-			# Sólo cambia la sala lógica; nunca mueve al jugador.
-			_entrar_sala(destino)
-			return
+		if distancia_anterior <= 0.0 and distancia_actual > 0.0:
+			# Medir dónde cruza realmente el centro del jugador el umbral.
+			# Así una diagonal rápida no activa puertas desde una esquina.
+			var avance := distancia_actual - distancia_anterior
+			var proporcion := -distancia_anterior / avance
+			var punto_cruce := _ultima_posicion_jugador.lerp(posicion_actual, proporcion)
+			var desplazamiento_lateral := absf((punto_cruce - centro_puerta).dot(tangente))
+			# Dejar margen al collider dentro de la abertura de 96 px.
+			if desplazamiento_lateral <= 40.0:
+				_ultima_posicion_jugador = posicion_actual
+				# Sólo cambia la sala lógica; nunca mueve al jugador.
+				_entrar_sala(destino)
+				return
 	_ultima_posicion_jugador = posicion_actual
 
 
