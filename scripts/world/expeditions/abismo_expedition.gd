@@ -203,6 +203,7 @@ func _dibujar_arena_combate(centro: Vector2, tipo: String) -> void:
 func _dibujar_suelo_trampa(_centro: Vector2) -> void:
 	# El suelo lo aporta el TileMap de montaña del WorldGenerator.
 	# Las líneas de peligro aparecen sólo cuando la trampa se activa.
+	pass
 
 
 func _colocar_sprite(textura: Texture2D, posicion: Vector2, escala: float = 1.0, profundidad: int = -2) -> Sprite2D:
