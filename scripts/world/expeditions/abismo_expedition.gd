@@ -302,16 +302,6 @@ func _combinar_detalle(detalle: String) -> String:
 	return detalle if _mensaje_temporal.is_empty() else _mensaje_temporal + "\n" + detalle
 
 
-func _nombre_tasi(simbolo: String) -> String:
-	match simbolo:
-		"T": return "T · Cinético"
-		"A": return "A · Masa"
-		"S": return "S · Emisión"
-		"I": return "I · Recepción"
-		_: return simbolo
-
-
-
 func _dibujar_ruta() -> void:
 	for sala in _salas:
 		var origen := str(sala.get("id", ""))
