@@ -279,6 +279,40 @@ func _mostrar_sello() -> void:
 	_detalle.text = _combinar_detalle(detalle)
 	_agregar_boton("Eterium · Emisión +→−", func(): _registrar_polaridad("eterium"))
 	_agregar_boton("Garin · Recepción −→+", func(): _registrar_polaridad("garin"))
+	if is_instance_valid(_jugador):
+		var proceso := _jugador.obtener_estado_ium()
+		if not proceso.is_empty():
+			var nombre_proceso := str(proceso.get("nombre", "proceso IUM"))
+			_agregar_boton("Canalizar %s · 6 Eterium" % nombre_proceso, _canalizar_sello_ium)
+
+
+func _canalizar_sello_ium() -> void:
+	if not is_instance_valid(_jugador):
+		return
+	var proceso := _jugador.obtener_estado_ium()
+	if proceso.is_empty():
+		_mensaje_temporal = "Necesitas tener un proceso IUM equipado."
+		_actualizar_interfaz()
+		return
+	var efecto := str(proceso.get("efecto_tipo", "")).to_lower()
+	if efecto not in ["daño", "damage", "curar", "heal", "slow"]:
+		_mensaje_temporal = "Este proceso no puede estabilizar el sello. Usa las polaridades Eterium y Garin."
+		_actualizar_interfaz()
+		return
+	if not _jugador.eterium.gastar(6):
+		_mensaje_temporal = "No tienes suficiente Eterium para canalizar el proceso."
+		_actualizar_interfaz()
+		return
+	match efecto:
+		"daño", "damage":
+			_jugador.take_damage(5, "ruptura del sello de polaridad")
+			_completar_sala(5)
+		"curar", "heal":
+			_jugador.heal(12)
+			_jugador.eterium.restaurar(3)
+			_completar_sala(2)
+		"slow":
+			_completar_sala(4)
 
 
 func _registrar_polaridad(polaridad: String) -> void:
