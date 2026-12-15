@@ -6,6 +6,17 @@ const PIXEL_UI_THEME = preload("res://scripts/ui/pixel_ui_theme.gd")
 var _detalle: Label
 
 
+func _enter_tree() -> void:
+	# ZoneManager prepara la semilla de esta incursión antes de añadir la escena.
+	var estado: Variant = GameState.world_state.flags.get("expedicion_abismo_estado", {})
+	var generador := get_node_or_null("WorldGenerator") as WorldGenerator
+	if estado is Dictionary and is_instance_valid(generador):
+		var semilla := int((estado as Dictionary).get("semilla", 0))
+		if semilla != 0:
+			generador.map_seed = semilla
+			generador.usar_semilla_fija = true
+
+
 func _ready() -> void:
 	var capa := CanvasLayer.new()
 	capa.name = "AbismoExpeditionUI"
