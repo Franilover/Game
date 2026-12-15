@@ -210,11 +210,6 @@ func _mostrar_mecanismo() -> void:
 	for simbolo in ["T", "A", "S", "I"]:
 		var elegido := str(simbolo)
 		_agregar_boton(_nombre_tasi(elegido), func(): _registrar_nodo_tasi(elegido))
-	if is_instance_valid(_jugador):
-		var proceso := _jugador.obtener_estado_ium()
-		_agregar_boton("Canalizar proceso IUM equipado", _canalizar_mecanismo_ium, proceso.is_empty())
-
-
 func _registrar_nodo_tasi(simbolo: String) -> void:
 	var sala := _obtener_sala(_sala_actual_id)
 	var secuencia: Array = sala.get("secuencia", [])
@@ -241,34 +236,6 @@ func _registrar_nodo_tasi(simbolo: String) -> void:
 		_actualizar_interfaz()
 
 
-func _canalizar_mecanismo_ium() -> void:
-	if not is_instance_valid(_jugador):
-		return
-	var proceso := _jugador.obtener_estado_ium()
-	if proceso.is_empty():
-		_mensaje_temporal = "Necesitas tener un proceso IUM equipado."
-		_actualizar_interfaz()
-		return
-	if not _jugador.eterium.gastar(6):
-		_mensaje_temporal = "No tienes suficiente Eterium para canalizar el proceso."
-		_actualizar_interfaz()
-		return
-	var efecto := str(proceso.get("efecto_tipo", "")).to_lower()
-	match efecto:
-		"daño", "damage":
-			_jugador.take_damage(5, "sobrecarga del mecanismo")
-			_completar_sala(5)
-		"curar", "heal":
-			_jugador.heal(12)
-			_completar_sala(2)
-		"slow":
-			_completar_sala(4)
-		_:
-			_jugador.eterium.restaurar(6)
-			_mensaje_temporal = "El proceso no encuentra una resonancia compatible. Prueba la secuencia TASI."
-			_actualizar_interfaz()
-
-
 func _mostrar_sello() -> void:
 	var sala := _obtener_sala(_sala_actual_id)
 	var progreso := int(sala.get("progreso", 0))
@@ -279,40 +246,6 @@ func _mostrar_sello() -> void:
 	_detalle.text = _combinar_detalle(detalle)
 	_agregar_boton("Eterium · Emisión +→−", func(): _registrar_polaridad("eterium"))
 	_agregar_boton("Garin · Recepción −→+", func(): _registrar_polaridad("garin"))
-	if is_instance_valid(_jugador):
-		var proceso := _jugador.obtener_estado_ium()
-		if not proceso.is_empty():
-			var nombre_proceso := str(proceso.get("nombre", "proceso IUM"))
-			_agregar_boton("Canalizar %s · 6 Eterium" % nombre_proceso, _canalizar_sello_ium)
-
-
-func _canalizar_sello_ium() -> void:
-	if not is_instance_valid(_jugador):
-		return
-	var proceso := _jugador.obtener_estado_ium()
-	if proceso.is_empty():
-		_mensaje_temporal = "Necesitas tener un proceso IUM equipado."
-		_actualizar_interfaz()
-		return
-	var efecto := str(proceso.get("efecto_tipo", "")).to_lower()
-	if efecto not in ["daño", "damage", "curar", "heal", "slow"]:
-		_mensaje_temporal = "Este proceso no puede estabilizar el sello. Usa las polaridades Eterium y Garin."
-		_actualizar_interfaz()
-		return
-	if not _jugador.eterium.gastar(6):
-		_mensaje_temporal = "No tienes suficiente Eterium para canalizar el proceso."
-		_actualizar_interfaz()
-		return
-	match efecto:
-		"daño", "damage":
-			_jugador.take_damage(5, "ruptura del sello de polaridad")
-			_completar_sala(5)
-		"curar", "heal":
-			_jugador.heal(12)
-			_jugador.eterium.restaurar(3)
-			_completar_sala(2)
-		"slow":
-			_completar_sala(4)
 
 
 func _registrar_polaridad(polaridad: String) -> void:
@@ -508,7 +441,7 @@ func _actualizar_interfaz() -> void:
 	var nombres_salidas: Array[String] = []
 	for salida in salidas:
 		nombres_salidas.append(_nombre_tipo(str(_obtener_sala(str(salida)).get("tipo", ""))))
-	_mapa_label.text = "Rutas disponibles: %s" % (", ".join(nombres_salidas) if not nombres_salidas.is_empty() else "ninguna")
+	_mapa_label.text = _texto_estado_ruta(sala)
 
 	for hijo in _acciones.get_children():
 		hijo.queue_free()
@@ -539,6 +472,21 @@ func _actualizar_interfaz() -> void:
 				_agregar_boton("Extraer y cerrar incursión", _extraer)
 			"combate", "jefe":
 				_agregar_boton("Esquiva las ondas de la anomalía", Callable(), true)
+
+
+func _texto_estado_ruta(sala: Dictionary) -> String:
+	var visitadas: Array = _estado_run.get("salas_visitadas", [])
+	var salidas: Array = sala.get("salidas", [])
+	var nombres: Array[String] = []
+	for salida in salidas:
+		var destino_id := str(salida)
+		var destino := _obtener_sala(destino_id)
+		var nombre := _nombre_tipo(str(destino.get("tipo", "")))
+		if visitadas.has(destino_id):
+			nombre += " · visitada"
+		nombres.append(nombre)
+	var texto_salidas := ", ".join(nombres) if not nombres.is_empty() else "ninguna"
+	return "Exploración: %d/%d salas\nSalidas: %s" % [visitadas.size(), _salas.size(), texto_salidas]
 
 
 func _agregar_boton(texto: String, accion: Callable, deshabilitado: bool = false) -> void:
@@ -683,7 +631,7 @@ func _actualizar_interfaz_sin_acciones() -> void:
 	var nombres: Array[String] = []
 	for salida in salidas:
 		nombres.append(_nombre_tipo(str(_obtener_sala(str(salida)).get("tipo", ""))))
-	_mapa_label.text = "Rutas disponibles: %s" % (", ".join(nombres) if not nombres.is_empty() else "ninguna")
+	_mapa_label.text = _texto_estado_ruta(sala)
 
 
 func _seleccionar_mejora(id: String) -> void:
