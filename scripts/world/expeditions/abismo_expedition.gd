@@ -11,6 +11,8 @@ const MESA_TEXTURE: Texture2D = preload("res://assets/art/kingdom/Torres/Edifici
 const MESA_DOCUMENTOS_TEXTURE: Texture2D = preload("res://assets/art/kingdom/Torres/Edificios/Muebles/mesa documentos.png")
 const COFRE_TEXTURE: Texture2D = preload("res://assets/art/kingdom/Torres/Edificios/Muebles/cofre.png")
 const CAMA_TEXTURE: Texture2D = preload("res://assets/art/kingdom/Torres/Edificios/Muebles/cama.png")
+const MURO_CUARTEL_TEXTURE: Texture2D = preload("res://assets/art/kingdom/Torres/Paredes y Suelos/Muro de Cuartel.png")
+const MURO_CUARTEL_LATERAL_TEXTURE: Texture2D = preload("res://assets/art/kingdom/Torres/Paredes y Suelos/Muro de Cuartel Lateral.png")
 const PALANCA_TEXTURE: Texture2D = preload("res://assets/art/kingdom/Dungeons/Palanca_derecha.png")
 const PALANCA_PRESIONADA_TEXTURE: Texture2D = preload("res://assets/art/kingdom/Dungeons/Palanca_derecha_presionada.png")
 const BOTON_ARRIBA_TEXTURE: Texture2D = preload("res://assets/art/kingdom/Dungeons/Boton_arriba.png")
@@ -177,15 +179,16 @@ func _construir_paredes_limite(celdas: Dictionary) -> void:
 				colision.rotation = PI * 0.5
 			paredes.add_child(colision)
 
-			var muro_visual := Line2D.new()
-			if horizontal:
-				muro_visual.points = PackedVector2Array([Vector2(desde, coordenada), Vector2(hasta, coordenada)])
-			else:
-				muro_visual.points = PackedVector2Array([Vector2(coordenada, desde), Vector2(coordenada, hasta)])
-			muro_visual.width = 16.0
-			muro_visual.default_color = Color(0.20, 0.22, 0.24, 1.0)
-			muro_visual.z_index = 5
-			add_child(muro_visual)
+			# La muralla visual usa los sprites de Cuartel ya existentes.
+			# Cada pieza mide 32x32, igual que una celda del suelo.
+			var textura_muro := MURO_CUARTEL_TEXTURE if horizontal else MURO_CUARTEL_LATERAL_TEXTURE
+			for posicion_variant in posiciones:
+				var posicion_tile := float(int(posicion_variant) * 32)
+				var muro_visual := Sprite2D.new()
+				muro_visual.texture = textura_muro
+				muro_visual.position = Vector2(posicion_tile, coordenada) if horizontal else Vector2(coordenada, posicion_tile)
+				muro_visual.z_index = 5
+				add_child(muro_visual)
 
 
 func _registrar_borde_pared(tramos: Dictionary, clave: String, posicion: int) -> void:
