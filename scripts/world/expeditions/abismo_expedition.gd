@@ -215,11 +215,6 @@ func _colocar_sprite(textura: Texture2D, posicion: Vector2, escala: float = 1.0,
 	return sprite
 
 
-func _dibujar_mueble(centro: Vector2, tamano: Vector2, _madera: Color, _detalle: Color) -> void:
-	var escala := minf(tamano.x / 96.0, tamano.y / 64.0)
-	_colocar_sprite(MESA_TEXTURE, centro, escala)
-
-
 func _dibujar_caja(centro: Vector2, _color: Color) -> void:
 	_colocar_sprite(COFRE_TEXTURE, centro, 0.85)
 
@@ -375,8 +370,8 @@ func _dibujar_ruta() -> void:
 			var destino := str(destino_variant)
 			var linea := Line2D.new()
 			linea.name = "Ruta_%s_%s" % [origen, destino]
-			linea.width = 150.0
-			linea.default_color = Color(0.12, 0.16, 0.22, 0.88)
+			linea.width = 12.0
+			linea.default_color = Color(0.34, 0.43, 0.55, 0.48)
 			linea.z_index = -20
 			linea.points = PackedVector2Array([
 				sala.get("posicion", Vector2.ZERO),
@@ -714,8 +709,13 @@ func _ofrecer_mejora() -> void:
 
 func _seleccionar_mejora(id: String) -> void:
 	var mejoras: Array = _estado_run.get("mejoras", [])
-	if not mejoras.has(id):
-		mejoras.append(id)
+	if mejoras.has(id):
+		return
+	for mejora in MEJORAS:
+		if str(mejora.get("id", "")) == id:
+			Events.notification_pushed.emit("%s: %s" % [str(mejora.get("nombre", id)), str(mejora.get("descripcion", ""))])
+			break
+	mejoras.append(id)
 	_estado_run["mejoras"] = mejoras
 	_completar_sala(0)
 
