@@ -295,11 +295,11 @@ func _interactuar_objeto_cercano() -> void:
 		"altar":
 			_jugador.heal(24)
 			_jugador.eterium.restaurar(8)
-			_completar_sala(2)
+			_crear_fragmento(centro + Vector2(48, 0), 2)
+			_completar_sala(0)
 		"comerciante": _comprar_mejora()
 		"extraccion": _extraer()
 		"evento": _resolver_evento_fragmentos()
-		"sello": _completar_sala(4)
 		"anomalia": _ejecutar_anomalia(3, 8, 3, str(sala.get("patron", "pulso")))
 
 
@@ -486,6 +486,8 @@ func _entrar_sala(id: String, mover_jugador: bool) -> void:
 			_iniciar_encuentro(4, 11, ["Lesfleeng", "Lesfleeng", "Flaxis", "Flaxis"])
 		"jefe":
 			_iniciar_encuentro(1, 72, ["Dramarias"], true)
+		"sello":
+			_iniciar_encuentro(2, 20, ["Waarin", "Zlish"])
 		"trampa":
 			_iniciar_trampa()
 		"anomalia":
@@ -684,7 +686,11 @@ func _resolver_evento_fragmentos() -> void:
 
 
 func _abrir_reserva() -> void:
-	_ofrecer_mejora()
+	var centro: Vector2 = _obtener_sala(_sala_actual_id).get("posicion", Vector2.ZERO)
+	_crear_fragmento(centro + Vector2(-36, -12), 2)
+	_crear_fragmento(centro + Vector2(0, -34), 2)
+	_crear_fragmento(centro + Vector2(36, -12), 2)
+	_completar_sala(0)
 
 
 func _ofrecer_mejora() -> void:
@@ -723,6 +729,8 @@ func _comprar_mejora() -> void:
 
 func _descansar() -> void:
 	_restaurar_reserva(18)
+	var centro: Vector2 = _obtener_sala(_sala_actual_id).get("posicion", Vector2.ZERO)
+	_crear_fragmento(centro + Vector2(0, -52), 1)
 	_completar_sala(0)
 
 
