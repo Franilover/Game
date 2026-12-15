@@ -556,8 +556,10 @@ func _actualizar_trampas(delta: float) -> void:
 	var fila_activa := posmod(ciclo, 3)
 	var linea_y := centro.y - 80.0 + float(fila_activa) * 80.0
 	var fase := fposmod(_trampa_tiempo, 2.8)
-	if fase < 0.08:
+	if fase < 0.08 and int(sala.get("ultimo_aviso_trampa", -1)) != ciclo:
 		_crear_onda_visual(centro, "fractura", linea_y)
+		sala["ultimo_aviso_trampa"] = ciclo
+		_salas[int(_indice_sala[_sala_actual_id])] = sala
 	if fase > 1.15 and fase < 2.15 and is_instance_valid(_jugador):
 		var dentro_x := absf(_jugador.global_position.x - centro.x) <= ROOM_HALF_SIZE.x
 		if dentro_x and absf(_jugador.global_position.y - linea_y) <= 28.0:
@@ -831,7 +833,6 @@ func _serializar_ruta() -> Array[Dictionary]:
 			"id": str(sala.get("id", "")),
 			"tipo": str(sala.get("tipo", "")),
 			"resuelta": bool(sala.get("resuelta", false)),
-			"secuencia": sala.get("secuencia", []).duplicate(true) if sala.get("secuencia", []) is Array else [],
 			"progreso": int(sala.get("progreso", 0)),
 			"patron": str(sala.get("patron", ""))
 		})
