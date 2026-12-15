@@ -216,7 +216,9 @@ func _construir_paredes_limite(celdas: Dictionary) -> void:
 				var muro_visual := Sprite2D.new()
 				muro_visual.texture = textura_muro
 				muro_visual.position = Vector2(posicion_tile, coordenada) if horizontal else Vector2(coordenada, posicion_tile)
-				muro_visual.z_index = 5
+				# Mantener la profundidad por Y: el muro tapa al jugador desde
+				# el lado exterior y queda detrás cuando camina por su interior.
+				muro_visual.z_index = clampi(1000 + int(muro_visual.position.y), -4096, 4096)
 				add_child(muro_visual)
 
 
