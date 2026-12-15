@@ -443,6 +443,25 @@ func _restaurar_jugador_principal_saltus(posicion: Vector2) -> void:
 	_jugador_principal_saltus = null
 
 
+## Main llama esto cuando el runtime y el spawn del Abismo ya están listos.
+## El jugador vive en Main/Entities, por eso se oculta durante la transición
+## y se reactiva sólo después de que la nueva zona haya terminado de enlazarse.
+func activar_jugador_principal_abismo() -> bool:
+	if tipo_actual != TIPO_EXPEDICION_ABISMO:
+		return false
+	var jugador := _obtener_jugador_principal()
+	if not is_instance_valid(jugador):
+		push_error("ZoneManager: no se pudo reactivar el Player al entrar al Abismo.")
+		return false
+	jugador.visible = _saltus_player_visible_previo
+	jugador.set_physics_process(_saltus_player_fisica_previa)
+	jugador.set_process_input(_saltus_player_input_previo)
+	jugador.set_process_unhandled_input(_saltus_player_unhandled_previo)
+	_jugador_principal_saltus = null
+	print("ZoneManager: Player reactivado en el Abismo → ", jugador.global_position)
+	return true
+
+
 func _sincronizar_camara_jugador_principal() -> void:
 	var principal := get_tree().current_scene
 	if is_instance_valid(principal) and principal.has_method("sincronizar_camara_con_jugador"):
