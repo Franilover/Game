@@ -3,7 +3,7 @@ class_name AbismoExpedition
 
 const PIXEL_UI_THEME = preload("res://scripts/ui/pixel_ui_theme.gd")
 const ROOM_HALF_SIZE := Vector2(250.0, 180.0)
-const GATE_DISTANCE := 260.0
+const GATE_DISTANCE := 280.0
 const PLAYER_GATE_RADIUS := 18.0
 const ANOMALY_RADIUS := 180.0
 const CREATURE_SCENE: PackedScene = preload("res://scenes/creatures/creature.tscn")
@@ -112,8 +112,8 @@ func _construir_terreno_mazmorra() -> void:
 			var a := Vector2i(roundi(puerta_origen.x / 32.0), roundi(puerta_origen.y / 32.0))
 			var b := Vector2i(roundi(puerta_destino.x / 32.0), roundi(puerta_destino.y / 32.0))
 			var esquina := Vector2i(b.x, a.y)
-			_agregar_pasillo_celdas(celdas, a, esquina, 2)
-			_agregar_pasillo_celdas(celdas, esquina, b, 2)
+			_agregar_pasillo_celdas(celdas, a, esquina, 1)
+			_agregar_pasillo_celdas(celdas, esquina, b, 1)
 
 	for celda_variant in celdas.keys():
 		var celda: Vector2i = celda_variant
