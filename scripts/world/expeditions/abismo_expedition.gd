@@ -281,15 +281,16 @@ func _interactuar_objeto_cercano() -> void:
 		var indice := 0 if d0 <= d1 else 1
 		if minf(d0, d1) > 76.0 or bool(palancas[indice]):
 			return
+		if bool(palancas[0]) or bool(palancas[1]):
+			if is_instance_valid(_guardian) and _guardian.is_alive:
+				Events.notification_pushed.emit("Derrota al centinela para activar la otra palanca.")
+				return
 		palancas[indice] = true
 		sala["palancas"] = palancas
 		_salas[int(_indice_sala[_sala_actual_id])] = sala
 		_dibujar_palanca(p0 if indice == 0 else p1, true)
 		if not is_instance_valid(_guardian):
 			_invocar_guardian(centro + Vector2(0, -118))
-		elif _guardian.is_alive:
-			Events.notification_pushed.emit("Derrota al centinela para activar la otra palanca.")
-			return
 		if bool(palancas[0]) and bool(palancas[1]) and not is_instance_valid(_guardian):
 			_completar_sala(4)
 		_guardar_progreso_run()
