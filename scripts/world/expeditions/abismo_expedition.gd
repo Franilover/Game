@@ -11,6 +11,16 @@ const MESA_TEXTURE: Texture2D = preload("res://assets/art/kingdom/Torres/Edifici
 const MESA_DOCUMENTOS_TEXTURE: Texture2D = preload("res://assets/art/kingdom/Torres/Edificios/Muebles/mesa documentos.png")
 const COFRE_TEXTURE: Texture2D = preload("res://assets/art/kingdom/Torres/Edificios/Muebles/cofre.png")
 const CAMA_TEXTURE: Texture2D = preload("res://assets/art/kingdom/Torres/Edificios/Muebles/cama.png")
+const PALANCA_TEXTURE: Texture2D = preload("res://assets/art/kingdom/Dungeons/Palanca derecha .png")
+const PALANCA_PRESIONADA_TEXTURE: Texture2D = preload("res://assets/art/kingdom/Dungeons/Palanca derecha presionada .png")
+const BOTON_ARRIBA_TEXTURE: Texture2D = preload("res://assets/art/kingdom/Dungeons/Boton arriba .png")
+const BOTON_ARRIBA_PRESIONADO_TEXTURE: Texture2D = preload("res://assets/art/kingdom/Dungeons/Boton arriba presionado .png")
+const BOTON_DERECHA_TEXTURE: Texture2D = preload("res://assets/art/kingdom/Dungeons/Boton derecha .png")
+const BOTON_DERECHA_PRESIONADO_TEXTURE: Texture2D = preload("res://assets/art/kingdom/Dungeons/Boton derecha presionado .png")
+const PEDESTAL_TEXTURE: Texture2D = preload("res://assets/art/kingdom/Dungeons/Pedestal.png")
+const HONGO_LUMINOSO_ALTO: Texture2D = preload("res://assets/art/props/Fungi/Hongo_Luminoso_Alto.png")
+const HONGO_LUMINOSO_MEDIANO: Texture2D = preload("res://assets/art/props/Fungi/Hongo_Luminoso_Mediano.png")
+const HONGO_LUMINOSO_PEQUENO: Texture2D = preload("res://assets/art/props/Fungi/Hongo_Luminoso_Pequeño.png")
 
 const MEJORAS: Array[Dictionary] = [
 	{"id": "manto", "nombre": "Manto", "descripcion": "Reduce el daño de las anomalías."},
@@ -152,6 +162,8 @@ func _dibujar_elemento_sala(sala: Dictionary) -> void:
 			_dibujar_caja(centro + Vector2(0, 112), Color(0.43, 0.29, 0.17))
 			_dibujar_palanca(centro + Vector2(-118, 76), false)
 			_dibujar_palanca(centro + Vector2(118, 76), false)
+			_dibujar_boton_mecanismo(centro + Vector2(-58, -18), 0, false)
+			_dibujar_boton_mecanismo(centro + Vector2(58, -18), 1, false)
 			for desplazamiento in [Vector2(-112, -62), Vector2(112, -62), Vector2(-112, 62), Vector2(112, 62)]:
 				var pilar := Polygon2D.new()
 				pilar.position = centro + desplazamiento
@@ -225,22 +237,28 @@ func _dibujar_palanca(centro: Vector2, activa: bool) -> void:
 	var anterior := get_node_or_null(nombre)
 	if is_instance_valid(anterior):
 		anterior.free()
-	var soporte := Node2D.new()
-	soporte.name = nombre
-	soporte.position = centro
-	soporte.z_index = -2
-	add_child(soporte)
-	var base := Sprite2D.new()
-	base.texture = MESA_TEXTURE
-	base.scale = Vector2.ONE * 0.28
-	base.position = Vector2(0, 18)
-	soporte.add_child(base)
-	var brazo := Line2D.new()
-	brazo.points = PackedVector2Array([Vector2(0, 8), Vector2(0, -28 if activa else -8)])
-	brazo.width = 7.0
-	brazo.default_color = Color(0.85, 0.72, 0.43) if activa else Color(0.62, 0.66, 0.72)
-	brazo.z_index = 1
-	soporte.add_child(brazo)
+	var sprite := Sprite2D.new()
+	sprite.name = nombre
+	sprite.texture = PALANCA_PRESIONADA_TEXTURE if activa else PALANCA_TEXTURE
+	sprite.position = centro
+	sprite.z_index = -2
+	add_child(sprite)
+
+
+func _dibujar_boton_mecanismo(centro: Vector2, indice: int, activo: bool) -> void:
+	var nombre := "BotonMecanismo_%d_%d" % [roundi(centro.x), roundi(centro.y)]
+	var anterior := get_node_or_null(nombre)
+	if is_instance_valid(anterior):
+		anterior.free()
+	var sprite := Sprite2D.new()
+	sprite.name = nombre
+	if indice == 0:
+		sprite.texture = BOTON_ARRIBA_PRESIONADO_TEXTURE if activo else BOTON_ARRIBA_TEXTURE
+	else:
+		sprite.texture = BOTON_DERECHA_PRESIONADO_TEXTURE if activo else BOTON_DERECHA_TEXTURE
+	sprite.position = centro
+	sprite.z_index = -3
+	add_child(sprite)
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -279,6 +297,8 @@ func _interactuar_objeto_cercano() -> void:
 		sala["palancas"] = palancas
 		_salas[int(_indice_sala[_sala_actual_id])] = sala
 		_dibujar_palanca(p0 if indice == 0 else p1, true)
+		_dibujar_boton_mecanismo(centro + Vector2(-58, -18), 0, bool(palancas[0]))
+		_dibujar_boton_mecanismo(centro + Vector2(58, -18), 1, bool(palancas[1]))
 		if primera_palanca:
 			_invocar_guardian(centro + Vector2(0, -118))
 		if bool(palancas[0]) and bool(palancas[1]) and not is_instance_valid(_guardian):
@@ -401,6 +421,22 @@ func _dibujar_sala(sala: Dictionary) -> void:
 		add_child(marca)
 
 	_dibujar_elemento_sala(sala)
+	_dibujar_decoracion_sala(sala)
+
+
+func _dibujar_decoracion_sala(sala: Dictionary) -> void:
+	var centro: Vector2 = sala.get("posicion", Vector2.ZERO)
+	var decoraciones: Array[Dictionary] = [
+		{"offset": Vector2(-194, -126), "texture": HONGO_LUMINOSO_ALTO},
+		{"offset": Vector2(194, 122), "texture": HONGO_LUMINOSO_MEDIANO},
+		{"offset": Vector2(-188, 126), "texture": HONGO_LUMINOSO_PEQUENO}
+	]
+	for decoracion in decoraciones:
+		var sprite := Sprite2D.new()
+		sprite.texture = decoracion["texture"]
+		sprite.position = centro + decoracion["offset"]
+		sprite.z_index = -5
+		add_child(sprite)
 
 
 
@@ -575,7 +611,7 @@ func _dibujar_ofertas_reliquia(sala: Dictionary) -> void:
 	var colores := [Color(0.55, 0.76, 0.91), Color(0.79, 0.62, 0.39), Color(0.65, 0.72, 0.56)]
 	for i in range(ofertas.size()):
 		var posicion: Vector2 = centro + posiciones[i]
-		_colocar_sprite(MESA_TEXTURE, posicion + Vector2(0, 22), 0.58)
+		_colocar_sprite(PEDESTAL_TEXTURE, posicion + Vector2(0, 18), 1.0)
 		_dibujar_rombo_elemento(posicion + Vector2(0, -20), 18.0, colores[i])
 
 
