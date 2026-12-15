@@ -330,7 +330,6 @@ func _dibujar_elemento_sala(sala: Dictionary) -> void:
 func _dibujar_arena_combate(centro: Vector2, tipo: String) -> void:
 	if tipo == "nido":
 		_dibujar_circulo_elemento(centro, 52.0, Color(0.48, 0.32, 0.28, 0.9), 8.0)
-	elif tipo == "emboscada":
 	else:
 		_dibujar_circulo_elemento(centro, 34.0, Color(0.47, 0.61, 0.78, 0.8), 5.0)
 
