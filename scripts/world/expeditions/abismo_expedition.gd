@@ -66,6 +66,73 @@ func _ready() -> void:
 	_dibujar_ruta()
 	_guardar_progreso_run()
 	_entrar_sala("entrada", false)
+	if is_instance_valid(generador):
+		if not generador.mundo_inicializado.is_connected(_construir_terreno_mazmorra):
+			generador.mundo_inicializado.connect(_construir_terreno_mazmorra, CONNECT_ONE_SHOT)
+		else:
+			call_deferred("_construir_terreno_mazmorra")
+
+
+func _construir_terreno_mazmorra() -> void:
+	var generador := get_node_or_null("WorldGenerator") as WorldGenerator
+	if not is_instance_valid(generador) or not is_instance_valid(generador.terrain):
+		push_error("Abismo: no se pudo obtener el terreno para construir las salas.")
+		return
+	var visual := generador.terrain.visual
+	if not is_instance_valid(visual):
+		push_error("Abismo: WorldTerrainVisual no está disponible.")
+		return
+
+	# El Abismo utiliza exclusivamente el atlas de Montaña. Las celdas
+	# que no forman parte de salas o pasillos quedan transparentes.
+	var celdas: Dictionary = {}
+	for sala in _salas:
+		var centro: Vector2 = sala.get("posicion", Vector2.ZERO)
+		var centro_celda := Vector2i(roundi(centro.x / 32.0), roundi(centro.y / 32.0))
+		var mitad_x := ceili(ROOM_HALF_SIZE.x / 32.0)
+		var mitad_y := ceili(ROOM_HALF_SIZE.y / 32.0)
+		for y in range(centro_celda.y - mitad_y, centro_celda.y + mitad_y + 1):
+			for x in range(centro_celda.x - mitad_x, centro_celda.x + mitad_x + 1):
+				celdas[Vector2i(x, y)] = true
+
+	# Pasillos ortogonales de cinco tiles de ancho, conectados a cada sala.
+	for sala in _salas:
+		var origen_id := str(sala.get("id", ""))
+		var origen: Vector2 = sala.get("posicion", Vector2.ZERO)
+		for destino_variant in sala.get("salidas", []):
+			var destino_sala := _obtener_sala(str(destino_variant))
+			if destino_sala.is_empty():
+				continue
+			var destino: Vector2 = destino_sala.get("posicion", Vector2.ZERO)
+			var a := Vector2i(roundi(origen.x / 32.0), roundi(origen.y / 32.0))
+			var b := Vector2i(roundi(destino.x / 32.0), roundi(destino.y / 32.0))
+			var esquina := Vector2i(b.x, a.y)
+			_agregar_pasillo_celdas(celdas, a, esquina, 2)
+			_agregar_pasillo_celdas(celdas, esquina, b, 2)
+
+	visual.comenzar_lote()
+	for celda_variant in celdas.keys():
+		var celda: Vector2i = celda_variant
+		visual.set_zone(
+			celda,
+			2,
+			2,
+			"Montaña",
+			"res://assets/tilesets/Montaña.png"
+		)
+	visual.terminar_lote()
+	visual.flush()
+
+
+func _agregar_pasillo_celdas(celdas: Dictionary, inicio: Vector2i, fin: Vector2i, radio: int) -> void:
+	if inicio.x == fin.x:
+		for y in range(mini(inicio.y, fin.y), maxi(inicio.y, fin.y) + 1):
+			for x in range(inicio.x - radio, inicio.x + radio + 1):
+				celdas[Vector2i(x, y)] = true
+	else:
+		for x in range(mini(inicio.x, fin.x), maxi(inicio.x, fin.x) + 1):
+			for y in range(inicio.y - radio, inicio.y + radio + 1):
+				celdas[Vector2i(x, y)] = true
 
 
 func _process(delta: float) -> void:
