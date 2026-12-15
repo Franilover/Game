@@ -51,6 +51,7 @@ var _fragmentos_sala: Array[Area2D] = []
 var _ultima_posicion_jugador := Vector2.ZERO
 var _bloqueos_puerta: Dictionary = {}
 var _puerta_entrada_actual := ""
+var _celdas_mapa: Dictionary = {}
 
 
 func _enter_tree() -> void:
@@ -170,8 +171,51 @@ func _construir_terreno_mazmorra() -> void:
 			"res://assets/tilesets/Montaña.png"
 		)
 	visual.flush()
+	_celdas_mapa = celdas.duplicate()
 	_construir_paredes_limite(celdas)
 	_construir_bloqueos_puertas()
+
+
+func obtener_datos_mapa() -> Dictionary:
+	var min_x := 2147483647
+	var min_y := 2147483647
+	var max_x := -2147483648
+	var max_y := -2147483648
+	for celda_variant in _celdas_mapa.keys():
+		var celda: Vector2i = celda_variant
+		min_x = mini(min_x, celda.x)
+		min_y = mini(min_y, celda.y)
+		max_x = maxi(max_x, celda.x)
+		max_y = maxi(max_y, celda.y)
+	var limites := Rect2()
+	if not _celdas_mapa.is_empty():
+		limites = Rect2(
+			Vector2(min_x * 32.0 - 16.0, min_y * 32.0 - 16.0),
+			Vector2((max_x - min_x + 1) * 32.0, (max_y - min_y + 1) * 32.0)
+		)
+	else:
+		# El mapa puede abrirse durante la carga del terreno; calcular límites
+		# desde la ruta permite que el encuadre ya esté listo.
+		for sala in _salas:
+			var centro: Vector2 = sala.get("posicion", Vector2.ZERO)
+			var extension: Vector2 = sala.get("semiextension", ROOM_HALF_SIZE)
+			var rect_sala := Rect2(centro - extension, extension * 2.0)
+			limites = rect_sala if limites.size == Vector2.ZERO else limites.merge(rect_sala)
+	var salas_mapa: Array[Rect2] = []
+	var sala_actual := Rect2()
+	for sala in _salas:
+		var centro: Vector2 = sala.get("posicion", Vector2.ZERO)
+		var extension: Vector2 = sala.get("semiextension", ROOM_HALF_SIZE)
+		var rect_sala := Rect2(centro - extension, extension * 2.0)
+		salas_mapa.append(rect_sala)
+		if str(sala.get("id", "")) == _sala_actual_id:
+			sala_actual = rect_sala
+	return {
+		"celdas": _celdas_mapa.keys(),
+		"limites": limites,
+		"salas": salas_mapa,
+		"sala_actual": sala_actual
+	}
 
 
 func _construir_paredes_limite(celdas: Dictionary) -> void:
