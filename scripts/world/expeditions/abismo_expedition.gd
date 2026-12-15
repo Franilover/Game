@@ -4,7 +4,7 @@ class_name AbismoExpedition
 const PIXEL_UI_THEME = preload("res://scripts/ui/pixel_ui_theme.gd")
 const ROOM_HALF_SIZE := Vector2(250.0, 180.0)
 const GATE_DISTANCE := 260.0
-const PLAYER_GATE_RADIUS := 64.0
+const PLAYER_GATE_RADIUS := 18.0
 const ANOMALY_RADIUS := 180.0
 const CREATURE_SCENE: PackedScene = preload("res://scenes/creatures/creature.tscn")
 const MESA_TEXTURE: Texture2D = preload("res://assets/art/kingdom/Torres/Edificios/Muebles/mesa.png")
@@ -159,6 +159,7 @@ func _construir_paredes_limite(celdas: Dictionary) -> void:
 		while indice < posiciones.size():
 			var primero := int(posiciones[indice])
 			var ultimo := primero
+			var inicio_segmento := indice
 			indice += 1
 			while indice < posiciones.size() and int(posiciones[indice]) <= ultimo + 1:
 				ultimo = maxi(ultimo, int(posiciones[indice]))
@@ -182,8 +183,8 @@ func _construir_paredes_limite(celdas: Dictionary) -> void:
 			# La muralla visual usa los sprites de Cuartel ya existentes.
 			# Cada pieza mide 32x32, igual que una celda del suelo.
 			var textura_muro := MURO_CUARTEL_TEXTURE if horizontal else MURO_CUARTEL_LATERAL_TEXTURE
-			for posicion_variant in posiciones:
-				var posicion_tile := float(int(posicion_variant) * 32)
+			for indice_visual in range(inicio_segmento, indice):
+				var posicion_tile := float(int(posiciones[indice_visual]) * 32)
 				var muro_visual := Sprite2D.new()
 				muro_visual.texture = textura_muro
 				muro_visual.position = Vector2(posicion_tile, coordenada) if horizontal else Vector2(coordenada, posicion_tile)
