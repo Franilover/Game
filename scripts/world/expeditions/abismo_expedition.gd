@@ -3,6 +3,10 @@ class_name AbismoExpedition
 
 const PIXEL_UI_THEME = preload("res://scripts/ui/pixel_ui_theme.gd")
 const ROOM_HALF_SIZE := Vector2(250.0, 180.0)
+const PROCEDURAL_MIN_BRANCH_ROOMS := 2
+const PROCEDURAL_MAX_BRANCH_ROOMS := 3
+const PROCEDURAL_EXTRA_LINK_CHANCE := 0.35
+const PROCEDURAL_LANES_Y := [-544.0, 160.0, 864.0, 1568.0]
 const ANOMALY_RADIUS := 180.0
 const CREATURE_SCENE: PackedScene = preload("res://scenes/creatures/creature.tscn")
 const MESA_TEXTURE: Texture2D = preload("res://assets/art/kingdom/Torres/Edificios/Muebles/mesa.png")
@@ -377,7 +381,7 @@ func _construir_ruta() -> void:
 	capas.append([entrada])
 
 	var desafios := ["combate", "emboscada", "nido", "trampa", "mecanismo", "sello", "altar", "anomalia", "reliquia"]
-	var retos_iniciales := _crear_capa_procedural(1, _rng.randi_range(2, 3), desafios, 1400.0)
+	var retos_iniciales := _crear_capa_procedural(1, _rng.randi_range(PROCEDURAL_MIN_BRANCH_ROOMS, PROCEDURAL_MAX_BRANCH_ROOMS), desafios, 1400.0)
 	capas.append(retos_iniciales)
 
 	var recompensas := _crear_capa_procedural(2, 2, ["tesoro", "descanso", "altar", "reliquia"], 2288.0)
@@ -386,7 +390,7 @@ func _construir_ruta() -> void:
 	var comerciante := _crear_sala_procedural("comerciante", "comerciante", Vector2(3176.0, 512.0))
 	capas.append([comerciante])
 
-	var retos_finales := _crear_capa_procedural(4, _rng.randi_range(2, 3), desafios, 4064.0)
+	var retos_finales := _crear_capa_procedural(4, _rng.randi_range(PROCEDURAL_MIN_BRANCH_ROOMS, PROCEDURAL_MAX_BRANCH_ROOMS), desafios, 4064.0)
 	capas.append(retos_finales)
 
 	var jefe := _crear_sala_procedural("jefe", "jefe", Vector2(4952.0, 512.0))
@@ -441,7 +445,7 @@ func _crear_capa_procedural(indice_capa: int, cantidad: int, tipos: Array, posic
 		var indice_tipo := _rng.randi_range(0, tipos_disponibles.size() - 1)
 		var tipo := str(tipos_disponibles.pop_at(indice_tipo))
 		var carril := carriles_elegidos[indice_sala]
-		var posicion_y := [-544.0, 160.0, 864.0, 1568.0][carril]
+		var posicion_y: float = PROCEDURAL_LANES_Y[carril]
 		var id := "sala_%d_%d" % [indice_capa, indice_sala]
 		resultado.append(_crear_sala_procedural(id, tipo, Vector2(posicion_x, posicion_y)))
 	return resultado
@@ -484,7 +488,7 @@ func _conectar_capas_procedurales(origenes: Array, destinos: Array) -> void:
 	# Algunas expediciones generan una conexión lateral adicional, creando
 	# rutas alternativas sin convertir cada capa en una red de pasillos.
 	for origen in origenes:
-		if destinos.size() < 2 or _rng.randf() > 0.35:
+		if destinos.size() < 2 or _rng.randf() > PROCEDURAL_EXTRA_LINK_CHANCE:
 			continue
 		var candidatas: Array = []
 		for destino in destinos:
@@ -841,7 +845,7 @@ func _actualizar_encuentro() -> void:
 		_salas[int(_indice_sala[_sala_actual_id])] = sala
 		_iniciar_encuentro(3, 14, ["Lesfleeng", "Flaxis", "Flaxis"])
 		return
-	_completar_sala(8 if _sala_actual_id == "jefe" else 4)
+	_completar_sala(8 if str(sala.get("tipo", "")) == "jefe" else 4)
 
 
 func _limpiar_enemigos() -> void:
@@ -1186,11 +1190,6 @@ func _obtener_conexiones_sala(id: String) -> Array[String]:
 		if salidas.has(id) and not conexiones.has(origen_id):
 			conexiones.append(origen_id)
 	return conexiones
-
-
-func _obtener_profundidad(id: String) -> int:
-	var orden := ["entrada", "rama_a", "rama_b", "tesoro", "reposo", "comerciante", "rama_c", "rama_d", "jefe", "extraccion"]
-	return orden.find(id) + 1
 
 
 func _nombre_tipo(tipo: String) -> String:
