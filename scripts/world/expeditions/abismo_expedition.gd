@@ -61,12 +61,20 @@ func _enter_tree() -> void:
 
 func _ready() -> void:
 	var generador := get_node_or_null("WorldGenerator") as WorldGenerator
-	var semilla := generador.map_seed if is_instance_valid(generador) else 1
-	_rng.seed = semilla if semilla != 0 else 1
+	_estado_run = (GameState.world_state.flags.get("expedicion_abismo_estado", {}) as Dictionary).duplicate(true)
+	var semilla_guardada := int(_estado_run.get("semilla", 0))
+	var semilla_mundo := generador.map_seed if is_instance_valid(generador) else 0
+	var semilla_run := semilla_guardada if semilla_guardada != 0 else semilla_mundo
+	if semilla_run == 0:
+		semilla_run = int(Time.get_unix_time_from_system()) ^ int(get_instance_id())
+	_rng.seed = semilla_run
+	_estado_run["semilla"] = semilla_run
+	if is_instance_valid(generador) and generador.map_seed == 0:
+		generador.map_seed = semilla_run
+		generador.usar_semilla_fija = true
 	_jugador = get_tree().get_first_node_in_group("player") as Player
 	if is_instance_valid(_jugador):
 		_ultima_posicion_jugador = _jugador.global_position
-	_estado_run = (GameState.world_state.flags.get("expedicion_abismo_estado", {}) as Dictionary).duplicate(true)
 	_construir_ruta()
 	_dibujar_ruta()
 	_guardar_progreso_run()
@@ -361,31 +369,42 @@ func obtener_spawn_inicial() -> Vector2:
 
 
 func _construir_ruta() -> void:
-	var desafios_iniciales := ["combate", "emboscada", "nido", "trampa", "mecanismo", "sello", "altar", "anomalia", "reliquia"]
-	var tipo_superior: String = desafios_iniciales[_rng.randi_range(0, desafios_iniciales.size() - 1)]
-	var desafios_inferiores := desafios_iniciales.duplicate()
-	desafios_inferiores.erase(tipo_superior)
-	var tipo_inferior: String = desafios_inferiores[_rng.randi_range(0, desafios_inferiores.size() - 1)]
-	var tipo_tesoro := "tesoro" if _rng.randi_range(0, 1) == 0 else "descanso"
-	var tipo_descanso := "descanso" if tipo_tesoro == "tesoro" else "tesoro"
-	var desafios_finales := ["combate", "emboscada", "nido", "trampa", "mecanismo", "sello", "altar", "anomalia", "reliquia"]
-	var tipo_superior_final: String = desafios_finales[_rng.randi_range(0, desafios_finales.size() - 1)]
-	var desafios_finales_inferiores := desafios_finales.duplicate()
-	desafios_finales_inferiores.erase(tipo_superior_final)
-	var tipo_inferior_final: String = desafios_finales_inferiores[_rng.randi_range(0, desafios_finales_inferiores.size() - 1)]
+	# El recorrido se genera por capas. Cada capa define el ritmo de la
+	# expedición, mientras que cantidad, carriles, desafíos y conexiones
+	# cambian con la semilla de esta partida.
+	var capas: Array = []
+	var entrada := _crear_sala_procedural("entrada", "entrada", Vector2(512.0, 512.0))
+	capas.append([entrada])
 
-	_salas = [
-		{"id": "entrada", "tipo": "entrada", "posicion": Vector2(512, 512), "salidas": ["rama_a", "rama_b"], "resuelta": true},
-		{"id": "rama_a", "tipo": tipo_superior, "posicion": Vector2(1400, 160), "salidas": ["tesoro", "reposo"], "resuelta": false},
-		{"id": "rama_b", "tipo": tipo_inferior, "posicion": Vector2(1400, 864), "salidas": ["tesoro", "reposo"], "resuelta": false},
-		{"id": "tesoro", "tipo": tipo_tesoro, "posicion": Vector2(2288, 160), "salidas": ["comerciante"], "resuelta": false},
-		{"id": "reposo", "tipo": tipo_descanso, "posicion": Vector2(2288, 864), "salidas": ["comerciante"], "resuelta": false},
-		{"id": "comerciante", "tipo": "comerciante", "posicion": Vector2(3176, 512), "salidas": ["rama_c", "rama_d"], "resuelta": false},
-		{"id": "rama_c", "tipo": tipo_superior_final, "posicion": Vector2(4064, 160), "salidas": ["jefe"], "resuelta": false},
-		{"id": "rama_d", "tipo": tipo_inferior_final, "posicion": Vector2(4064, 864), "salidas": ["jefe"], "resuelta": false},
-		{"id": "jefe", "tipo": "jefe", "posicion": Vector2(4952, 512), "salidas": ["extraccion"], "resuelta": false},
-		{"id": "extraccion", "tipo": "extraccion", "posicion": Vector2(5840, 512), "salidas": [], "resuelta": false}
-	]
+	var desafios := ["combate", "emboscada", "nido", "trampa", "mecanismo", "sello", "altar", "anomalia", "reliquia"]
+	var retos_iniciales := _crear_capa_procedural(1, _rng.randi_range(2, 3), desafios, 1400.0)
+	capas.append(retos_iniciales)
+
+	var recompensas := _crear_capa_procedural(2, 2, ["tesoro", "descanso", "altar", "reliquia"], 2288.0)
+	capas.append(recompensas)
+
+	var comerciante := _crear_sala_procedural("comerciante", "comerciante", Vector2(3176.0, 512.0))
+	capas.append([comerciante])
+
+	var retos_finales := _crear_capa_procedural(4, _rng.randi_range(2, 3), desafios, 4064.0)
+	capas.append(retos_finales)
+
+	var jefe := _crear_sala_procedural("jefe", "jefe", Vector2(4952.0, 512.0))
+	capas.append([jefe])
+
+	var extraccion := _crear_sala_procedural("extraccion", "extraccion", Vector2(5840.0, 512.0))
+	capas.append([extraccion])
+
+	# Las conexiones se calculan por proximidad entre carriles. Todas las
+	# salas de una capa quedan alcanzables y el grafo siempre progresa.
+	for indice_capa in range(capas.size() - 1):
+		_conectar_capas_procedurales(capas[indice_capa], capas[indice_capa + 1])
+
+	_salas.clear()
+	for capa in capas:
+		for sala in capa:
+			_salas.append(sala)
+
 	_estado_run["fragmentos"] = int(_estado_run.get("fragmentos", 0))
 	_estado_run["mejoras"] = _estado_run.get("mejoras", []) if _estado_run.get("mejoras", []) is Array else []
 	_indice_sala.clear()
@@ -395,6 +414,91 @@ func _construir_ruta() -> void:
 	_estado_run["ruta"] = _serializar_ruta()
 	_estado_run["salas_visitadas"] = ["entrada"]
 
+
+func _crear_sala_procedural(id: String, tipo: String, posicion: Vector2) -> Dictionary:
+	return {
+		"id": id,
+		"tipo": tipo,
+		"posicion": posicion,
+		"salidas": [],
+		"resuelta": tipo == "entrada"
+	}
+
+
+func _crear_capa_procedural(indice_capa: int, cantidad: int, tipos: Array, posicion_x: float) -> Array[Dictionary]:
+	var carriles_disponibles := [0, 1, 2, 3]
+	var carriles_elegidos: Array[int] = []
+	while carriles_elegidos.size() < cantidad and not carriles_disponibles.is_empty():
+		var indice := _rng.randi_range(0, carriles_disponibles.size() - 1)
+		carriles_elegidos.append(int(carriles_disponibles.pop_at(indice)))
+	carriles_elegidos.sort()
+
+	var tipos_disponibles := tipos.duplicate()
+	var resultado: Array[Dictionary] = []
+	for indice_sala in range(carriles_elegidos.size()):
+		if tipos_disponibles.is_empty():
+			tipos_disponibles = tipos.duplicate()
+		var indice_tipo := _rng.randi_range(0, tipos_disponibles.size() - 1)
+		var tipo := str(tipos_disponibles.pop_at(indice_tipo))
+		var carril := carriles_elegidos[indice_sala]
+		var posicion_y := [-544.0, 160.0, 864.0, 1568.0][carril]
+		var id := "sala_%d_%d" % [indice_capa, indice_sala]
+		resultado.append(_crear_sala_procedural(id, tipo, Vector2(posicion_x, posicion_y)))
+	return resultado
+
+
+func _conectar_capas_procedurales(origenes: Array, destinos: Array) -> void:
+	if origenes.is_empty() or destinos.is_empty():
+		return
+
+	# Cada origen se conecta con su destino más cercano en vertical.
+	for origen in origenes:
+		var destino_cercano: Dictionary = {}
+		var distancia_minima := INF
+		for destino in destinos:
+			var distancia := absf(float(origen["posicion"].y) - float(destino["posicion"].y))
+			if distancia < distancia_minima:
+				distancia_minima = distancia
+				destino_cercano = destino
+		if not destino_cercano.is_empty():
+			var salidas: Array = origen["salidas"]
+			if not salidas.has(str(destino_cercano["id"])):
+				salidas.append(str(destino_cercano["id"]))
+				origen["salidas"] = salidas
+
+	# Garantizar que tampoco quede aislado ningún destino.
+	for destino in destinos:
+		var origen_cercano: Dictionary = {}
+		var distancia_minima := INF
+		for origen in origenes:
+			var distancia := absf(float(destino["posicion"].y) - float(origen["posicion"].y))
+			if distancia < distancia_minima:
+				distancia_minima = distancia
+				origen_cercano = origen
+		if not origen_cercano.is_empty():
+			var salidas: Array = origen_cercano["salidas"]
+			if not salidas.has(str(destino["id"])):
+				salidas.append(str(destino["id"]))
+				origen_cercano["salidas"] = salidas
+
+	# Algunas expediciones generan una conexión lateral adicional, creando
+	# rutas alternativas sin convertir cada capa en una red de pasillos.
+	for origen in origenes:
+		if destinos.size() < 2 or _rng.randf() > 0.35:
+			continue
+		var candidatas: Array = []
+		for destino in destinos:
+			if not (origen["salidas"] as Array).has(str(destino["id"])):
+				candidatas.append(destino)
+		if candidatas.is_empty():
+			continue
+		candidatas.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+			return absf(float(origen["posicion"].y) - float(a["posicion"].y)) < absf(float(origen["posicion"].y) - float(b["posicion"].y))
+		)
+		var adicional: Dictionary = candidatas[0]
+		var salidas: Array = origen["salidas"]
+		salidas.append(str(adicional["id"]))
+		origen["salidas"] = salidas
 
 func _configurar_desafio_sala(sala: Dictionary) -> void:
 	var tipo := str(sala.get("tipo", ""))
