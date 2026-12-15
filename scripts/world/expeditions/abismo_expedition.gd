@@ -1438,6 +1438,7 @@ func _serializar_ruta() -> Array[Dictionary]:
 			"semiextension": sala.get("semiextension", ROOM_HALF_SIZE),
 			"modulo": str(sala.get("modulo", "sala_abierta")),
 			"rotacion_modulo": int(sala.get("rotacion_modulo", 0)),
+			"aparicion": sala.get("aparicion", {}).duplicate(true),
 			"salidas": sala.get("salidas", []).duplicate(true)
 		})
 	return resultado
