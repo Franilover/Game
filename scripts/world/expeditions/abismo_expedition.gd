@@ -307,13 +307,13 @@ func _invocar_guardian(posicion: Vector2) -> void:
 	criatura.name = "CriaturaCentinela"
 	criatura.move_speed = 34.0
 	criatura.mostrar_nombre_debug = false
+	add_child(criatura)
+	criatura.global_position = posicion
 	criatura.configurar({
 		"id": "abismo_guardian_%s" % _sala_actual_id,
 		"nombre": "Flaxis",
 		"stats_dnd": {"hp_max": 26, "defensa": 0}
 	})
-	add_child(criatura)
-	criatura.global_position = posicion
 	criatura.activar_como_proxy()
 	criatura.iniciar_seguimiento_jugador(_jugador)
 	_guardian = criatura
@@ -498,13 +498,13 @@ func _iniciar_encuentro(cantidad: int, vida_base: int, nombres: Array, es_jefe: 
 		var nombre := str(nombres[i % nombres.size()])
 		criatura.move_speed = 42.0 if es_jefe else 28.0 + float(i % 2) * 8.0
 		criatura.mostrar_nombre_debug = false
+		add_child(criatura)
+		criatura.global_position = centro + Vector2(cos(TAU * float(i) / float(maxi(cantidad, 1))), sin(TAU * float(i) / float(maxi(cantidad, 1)))) * (118.0 if not es_jefe else 150.0)
 		criatura.configurar({
 			"id": "abismo_%s_%d" % [_sala_actual_id, i],
 			"nombre": nombre,
 			"stats_dnd": {"hp_max": vida_base + i * 3, "defensa": 0}
 		})
-		add_child(criatura)
-		criatura.global_position = centro + Vector2(cos(TAU * float(i) / float(maxi(cantidad, 1))), sin(TAU * float(i) / float(maxi(cantidad, 1)))) * (118.0 if not es_jefe else 150.0)
 		criatura.activar_como_proxy()
 		criatura.iniciar_seguimiento_jugador(_jugador)
 		_enemigos.append(criatura)
