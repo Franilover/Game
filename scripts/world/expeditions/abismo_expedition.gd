@@ -70,7 +70,9 @@ func _ready() -> void:
 	var semilla_mundo := generador.map_seed if is_instance_valid(generador) else 0
 	var semilla_run := semilla_guardada if semilla_guardada != 0 else semilla_mundo
 	if semilla_run == 0:
-		semilla_run = int(Time.get_unix_time_from_system()) ^ int(get_instance_id())
+		semilla_run = absi(int(Time.get_unix_time_from_system()) ^ int(get_instance_id()))
+	if semilla_run == 0:
+		semilla_run = 1
 	_rng.seed = semilla_run
 	_estado_run["semilla"] = semilla_run
 	if is_instance_valid(generador) and generador.map_seed == 0:
