@@ -950,8 +950,8 @@ func _inicializar_runtime_de_zona() -> void:
 				GameState.player_state.position,
 				_player.global_position
 			)
-			if tipo_zona_actual == "expedicion:abismo":
-				var zona_abismo := _zone_manager.obtener_zona_actual()
+			if str(_zone_manager.obtener_tipo_actual()) == "expedicion:abismo":
+				var zona_abismo: Node = _zone_manager.obtener_zona_actual()
 				if is_instance_valid(zona_abismo) and zona_abismo.has_method("obtener_spawn_inicial"):
 					_player.global_position = zona_abismo.call("obtener_spawn_inicial")
 		_world_generator.registrar_jugador(_player)
