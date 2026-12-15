@@ -6,6 +6,7 @@ const ROOM_HALF_SIZE := Vector2(250.0, 180.0)
 const GATE_DISTANCE := 260.0
 const PLAYER_GATE_RADIUS := 64.0
 const ANOMALY_RADIUS := 180.0
+const CREATURE_SCENE: PackedScene = preload("res://scenes/creatures/creature.tscn")
 
 const MEJORAS: Array[Dictionary] = [
 	{"id": "manto", "nombre": "Manto de Eterium", "descripcion": "Reduce un 25 % el daño de las anomalías."},
@@ -27,6 +28,10 @@ var _acciones: VBoxContainer
 var _mapa_label: Label
 var _guardian: Node2D
 var _guardian_dano_tiempo := 0.0
+var _enemigos: Array[Creature] = []
+var _trampa_tiempo := 0.0
+var _trampa_activa := false
+var _fragmentos_sala: Array[Area2D] = []
 
 
 func _enter_tree() -> void:
@@ -54,6 +59,9 @@ func _ready() -> void:
 
 func _process(delta: float) -> void:
 	_actualizar_guardian(delta)
+	_actualizar_encuentro()
+	_actualizar_trampas(delta)
+	_actualizar_fragmentos()
 	if _resolviendo or _salas.is_empty():
 		return
 	if not is_instance_valid(_jugador):
@@ -77,14 +85,14 @@ func obtener_spawn_inicial() -> Vector2:
 
 
 func _construir_ruta() -> void:
-	var desafios_iniciales := ["mecanismo", "sello", "altar", "anomalia"]
+	var desafios_iniciales := ["combate", "emboscada", "nido", "trampa", "mecanismo", "sello", "altar", "anomalia"]
 	var tipo_superior: String = desafios_iniciales[_rng.randi_range(0, desafios_iniciales.size() - 1)]
 	var desafios_inferiores := desafios_iniciales.duplicate()
 	desafios_inferiores.erase(tipo_superior)
 	var tipo_inferior: String = desafios_inferiores[_rng.randi_range(0, desafios_inferiores.size() - 1)]
 	var tipo_tesoro := "tesoro" if _rng.randi_range(0, 1) == 0 else "descanso"
 	var tipo_descanso := "descanso" if tipo_tesoro == "tesoro" else "tesoro"
-	var desafios_finales := ["mecanismo", "sello", "altar", "anomalia"]
+	var desafios_finales := ["combate", "emboscada", "nido", "trampa", "mecanismo", "sello", "altar", "anomalia"]
 	var tipo_superior_final: String = desafios_finales[_rng.randi_range(0, desafios_finales.size() - 1)]
 	var desafios_finales_inferiores := desafios_finales.duplicate()
 	desafios_finales_inferiores.erase(tipo_superior_final)
@@ -115,13 +123,13 @@ func _construir_ruta() -> void:
 func _configurar_desafio_sala(sala: Dictionary) -> void:
 	var tipo := str(sala.get("tipo", ""))
 	if tipo == "mecanismo":
-		# Desafío de observación: repetir un patrón visual de cuatro glifos.
-		var glifos := ["circulo", "triangulo", "cuadrado", "rombo"]
-		var secuencia: Array[String] = []
-		for _i in range(3):
-			secuencia.append(glifos[_rng.randi_range(0, glifos.size() - 1)])
 		sala["palancas"] = [false, false]
 		sala["progreso"] = 0
+	elif tipo in ["combate", "emboscada", "nido"]:
+		sala["encuentro"] = tipo
+		sala["limpio"] = false
+	elif tipo == "trampa":
+		sala["trampa_superada"] = false
 	elif tipo == "sello":
 		var inicio := "eterium" if _rng.randi_range(0, 1) == 0 else "garin"
 		var opuesto := "garin" if inicio == "eterium" else "eterium"
@@ -135,6 +143,10 @@ func _configurar_desafio_sala(sala: Dictionary) -> void:
 func _dibujar_elemento_sala(sala: Dictionary) -> void:
 	var centro: Vector2 = sala.get("posicion", Vector2.ZERO)
 	match str(sala.get("tipo", "")):
+		"combate", "emboscada", "nido":
+			_dibujar_arena_combate(centro, str(sala.get("tipo", "")))
+		"trampa":
+			_dibujar_suelo_trampa(centro)
 		"mecanismo":
 			_dibujar_mueble(centro + Vector2(0, -92), Vector2(92, 42), Color(0.30, 0.23, 0.17), Color(0.62, 0.46, 0.27))
 			_dibujar_caja(centro + Vector2(0, 112), Color(0.43, 0.29, 0.17))
@@ -183,6 +195,27 @@ func _dibujar_elemento_sala(sala: Dictionary) -> void:
 			_dibujar_circulo_elemento(centro, 104.0, Color(0.30, 0.48, 0.72, 0.65), 4.0)
 			_dibujar_linea_elemento(centro + Vector2(-126, -92), centro + Vector2(-34, -18), Color(0.48, 0.68, 0.9, 0.85), 6.0)
 			_dibujar_linea_elemento(centro + Vector2(24, 18), centro + Vector2(126, 94), Color(0.48, 0.68, 0.9, 0.85), 6.0)
+
+
+func _dibujar_arena_combate(centro: Vector2, tipo: String) -> void:
+	for desplazamiento in [Vector2(-172, -108), Vector2(172, -108), Vector2(-172, 108), Vector2(172, 108)]:
+		_dibujar_mueble(centro + desplazamiento, Vector2(52, 42), Color(0.22, 0.24, 0.29), Color(0.38, 0.43, 0.52))
+	if tipo == "nido":
+		_dibujar_circulo_elemento(centro, 52.0, Color(0.48, 0.32, 0.28, 0.9), 8.0)
+		_dibujar_rombo_elemento(centro, 26.0, Color(0.78, 0.43, 0.31, 0.95))
+	elif tipo == "emboscada":
+		for desplazamiento in [Vector2(-150, 0), Vector2(150, 0), Vector2(0, -112), Vector2(0, 112)]:
+			_dibujar_rombo_elemento(centro + desplazamiento, 16.0, Color(0.76, 0.42, 0.34, 0.9))
+	else:
+		_dibujar_circulo_elemento(centro, 34.0, Color(0.47, 0.61, 0.78, 0.8), 5.0)
+
+
+func _dibujar_suelo_trampa(centro: Vector2) -> void:
+	for fila in range(3):
+		for columna in range(5):
+			var posicion := centro + Vector2(-160.0 + float(columna) * 80.0, -80.0 + float(fila) * 80.0)
+			_dibujar_rombo_elemento(posicion, 18.0, Color(0.58, 0.39, 0.34, 0.8))
+			_dibujar_circulo_elemento(posicion, 25.0, Color(0.54, 0.34, 0.31, 0.55), 3.0)
 
 
 func _dibujar_mueble(centro: Vector2, tamano: Vector2, madera: Color, detalle: Color) -> void:
@@ -446,13 +479,144 @@ func _entrar_sala(id: String, mover_jugador: bool) -> void:
 		"entrada":
 			_completar_sala(0)
 		"combate":
-			_ejecutar_anomalia(3, 8, 2)
+			_iniciar_encuentro(2, 18, ["Flaxis", "Waarin"])
+		"emboscada":
+			_iniciar_encuentro(3, 13, ["Zlish", "Flaxis", "Waarin"])
+		"nido":
+			_iniciar_encuentro(4, 11, ["Lesfleeng", "Lesfleeng", "Flaxis", "Flaxis"])
 		"jefe":
-			_ejecutar_anomalia(5, 12, 5, "pulso")
+			_iniciar_encuentro(1, 72, ["Dramarias"], true)
+		"trampa":
+			_iniciar_trampa()
 		"anomalia":
+			_iniciar_anomalia_ambiental()
+		"evento", "tesoro", "descanso", "comerciante", "extraccion", "mecanismo", "sello", "altar":
 			pass
-		"evento", "tesoro", "descanso", "comerciante", "extraccion", "mecanismo", "sello", "altar", "anomalia":
-			pass
+
+
+func _iniciar_encuentro(cantidad: int, vida_base: int, nombres: Array, es_jefe: bool = false) -> void:
+	_limpiar_enemigos()
+	var centro: Vector2 = _obtener_sala(_sala_actual_id).get("posicion", Vector2.ZERO)
+	for i in range(cantidad):
+		var criatura := CREATURE_SCENE.instantiate() as Creature
+		if not is_instance_valid(criatura):
+			continue
+		var nombre := str(nombres[i % nombres.size()])
+		criatura.move_speed = 42.0 if es_jefe else 28.0 + float(i % 2) * 8.0
+		criatura.mostrar_nombre_debug = false
+		criatura.configurar({
+			"id": "abismo_%s_%d" % [_sala_actual_id, i],
+			"nombre": nombre,
+			"stats_dnd": {"hp_max": vida_base + i * 3, "defensa": 0}
+		})
+		add_child(criatura)
+		criatura.global_position = centro + Vector2(cos(TAU * float(i) / float(maxi(cantidad, 1))), sin(TAU * float(i) / float(maxi(cantidad, 1)))) * (118.0 if not es_jefe else 150.0)
+		criatura.activar_como_proxy()
+		criatura.iniciar_seguimiento_jugador(_jugador)
+		_enemigos.append(criatura)
+	if _enemigos.is_empty():
+		_completar_sala(2 if not es_jefe else 8)
+
+
+func _actualizar_encuentro() -> void:
+	if _enemigos.is_empty() or _resolviendo:
+		return
+	var vivos := 0
+	for criatura in _enemigos:
+		if is_instance_valid(criatura) and criatura.is_alive:
+			vivos += 1
+	if vivos > 0:
+		return
+	_limpiar_enemigos()
+	_completar_sala(8 if _sala_actual_id == "jefe" else 4)
+
+
+func _limpiar_enemigos() -> void:
+	for criatura in _enemigos:
+		if is_instance_valid(criatura):
+			criatura.queue_free()
+	_enemigos.clear()
+
+
+func _iniciar_trampa() -> void:
+	_trampa_tiempo = 0.0
+	_trampa_activa = true
+
+
+func _actualizar_trampas(delta: float) -> void:
+	if not _trampa_activa:
+		return
+	_trampa_tiempo += delta
+	var sala := _obtener_sala(_sala_actual_id)
+	if bool(sala.get("trampa_superada", false)):
+		_trampa_activa = false
+		return
+	var fase := fposmod(_trampa_tiempo, 2.8)
+	if fase > 1.15 and fase < 2.15 and is_instance_valid(_jugador):
+		var centro: Vector2 = sala.get("posicion", Vector2.ZERO)
+		var fila := int(floor((_jugador.global_position.y - (centro.y - 120.0)) / 80.0))
+		var columna := int(floor((_jugador.global_position.x - (centro.x - 200.0)) / 80.0))
+		if fila >= 0 and fila < 3 and columna >= 0 and columna < 5:
+			var golpe := int(floor(_trampa_tiempo / 2.8))
+			if int(sala.get("ultimo_golpe_trampa", -1)) != golpe:
+				_jugador.take_damage(7, "trampa del Abismo")
+				sala["ultimo_golpe_trampa"] = golpe
+				_salas[int(_indice_sala[_sala_actual_id])] = sala
+	if _trampa_tiempo >= 18.0:
+		sala["trampa_superada"] = true
+		_salas[int(_indice_sala[_sala_actual_id])] = sala
+		_trampa_activa = false
+		_completar_sala(4)
+
+
+func _iniciar_anomalia_ambiental() -> void:
+	if _resolviendo:
+		return
+	_resolviendo = true
+	_resolver_anomalia_ambiental()
+
+
+func _resolver_anomalia_ambiental() -> void:
+	var centro: Vector2 = _obtener_sala(_sala_actual_id).get("posicion", Vector2.ZERO)
+	for i in range(4):
+		if not is_inside_tree():
+			return
+		var angulo := TAU * float(i) / 4.0
+		var zona := centro + Vector2(cos(angulo), sin(angulo)) * 112.0
+		_crear_onda_visual(zona, "pulso")
+		await get_tree().create_timer(1.0).timeout
+		if is_instance_valid(_jugador) and _jugador.global_position.distance_to(zona) < 54.0:
+			_jugador.take_damage(6, "anomalía del Abismo")
+		await get_tree().create_timer(0.45).timeout
+	_resolviendo = false
+	_completar_sala(4)
+
+
+func _crear_fragmento(posicion: Vector2, valor: int = 1) -> void:
+	var recogible := Area2D.new()
+	recogible.position = posicion
+	var dibujo := Polygon2D.new()
+	dibujo.polygon = PackedVector2Array([Vector2(0, -10), Vector2(8, 0), Vector2(0, 10), Vector2(-8, 0)])
+	dibujo.color = Color(0.48, 0.83, 0.96)
+	recogible.add_child(dibujo)
+	add_child(recogible)
+	recogible.set_meta("valor", valor)
+	_fragmentos_sala.append(recogible)
+
+
+func _actualizar_fragmentos() -> void:
+	if not is_instance_valid(_jugador):
+		return
+	for fragmento in _fragmentos_sala.duplicate():
+		if not is_instance_valid(fragmento):
+			_fragmentos_sala.erase(fragmento)
+			continue
+		fragmento.rotation += get_process_delta_time() * 1.6
+		if fragmento.global_position.distance_to(_jugador.global_position) <= 26.0:
+			_sumar_fragmentos(int(fragmento.get_meta("valor", 1)))
+			fragmento.queue_free()
+			_fragmentos_sala.erase(fragmento)
+			_guardar_progreso_run()
 
 
 func _ejecutar_anomalia(ondas: int, dano: int, recompensa: int, patron: String = "pulso") -> void:
