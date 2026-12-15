@@ -67,7 +67,7 @@ func _ready() -> void:
 	_construir_ruta()
 	_dibujar_ruta()
 	_guardar_progreso_run()
-	_entrar_sala("entrada", false)
+	_entrar_sala("entrada")
 	if is_instance_valid(generador):
 		# WorldGenerator puede terminar su inicialización antes de que esta
 		# escena alcance _ready(). En ese caso la señal ya pasó y conectarse
@@ -229,7 +229,9 @@ func _process(delta: float) -> void:
 		var destino := str(destino_variant)
 		var posicion_puerta := _obtener_posicion_puerta(_sala_actual_id, destino)
 		if _jugador.global_position.distance_to(posicion_puerta) <= PLAYER_GATE_RADIUS:
-			_entrar_sala(destino, true)
+			# La transición sólo cambia el estado de la sala. El jugador
+			# conserva su posición y continúa caminando por el pasillo.
+			_entrar_sala(destino)
 			return
 
 
@@ -534,17 +536,13 @@ func _dibujar_decoracion_sala(sala: Dictionary) -> void:
 
 
 
-func _entrar_sala(id: String, mover_jugador: bool) -> void:
+func _entrar_sala(id: String) -> void:
 	var sala := _obtener_sala(id)
 	if sala.is_empty():
 		return
+	# No modificar global_position ni velocity: el recorrido entre salas
+	# es continuo y depende únicamente del movimiento del jugador.
 	_sala_actual_id = id
-	if mover_jugador and is_instance_valid(_jugador):
-		var origen := _obtener_sala_previa(id)
-		var destino: Vector2 = sala.get("posicion", Vector2.ZERO)
-		var direccion := (destino - origen).normalized()
-		_jugador.global_position = destino - direccion * (GATE_DISTANCE - 50.0)
-		_jugador.velocity = Vector2.ZERO
 	var visitadas: Array = _estado_run.get("salas_visitadas", [])
 	if not visitadas.has(id):
 		visitadas.append(id)
