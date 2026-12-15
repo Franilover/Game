@@ -24,7 +24,6 @@ var _sala_actual_id := "entrada"
 var _jugador: Player
 var _estado_run: Dictionary = {}
 var _resolviendo := false
-var _mensaje_temporal := ""
 var _guardian: Node2D
 var _guardian_dano_tiempo := 0.0
 var _enemigos: Array[Creature] = []
@@ -51,7 +50,6 @@ func _ready() -> void:
 	_estado_run = (GameState.world_state.flags.get("expedicion_abismo_estado", {}) as Dictionary).duplicate(true)
 	_construir_ruta()
 	_dibujar_ruta()
-	_crear_interfaz()
 	_guardar_progreso_run()
 	_entrar_sala("entrada", false)
 
@@ -366,17 +364,9 @@ func _dibujar_rombo_elemento(centro: Vector2, radio: float, color: Color) -> voi
 	add_child(rombo)
 
 
-func _mostrar_mecanismo() -> void:
-	pass
 
-func _mostrar_sello() -> void:
-	pass
 
-func _mostrar_altar() -> void:
-	pass
 
-func _combinar_detalle(_detalle_texto: String) -> String:
-	return ""
 
 func _dibujar_ruta() -> void:
 	for sala in _salas:
@@ -445,21 +435,11 @@ func _dibujar_sala(sala: Dictionary) -> void:
 	_dibujar_elemento_sala(sala)
 
 
-func _crear_interfaz() -> void:
-	# Sin panel flotante: la sala comunica el progreso mediante objetos y animaciones.
-	pass
 
-func _actualizar_interfaz() -> void:
-	pass
 
-func _texto_estado_ruta(_sala: Dictionary) -> String:
-	return ""
 
-func _agregar_boton(_texto: String, _accion: Callable, _deshabilitado: bool = false) -> void:
-	pass
 
 func _entrar_sala(id: String, mover_jugador: bool) -> void:
-	_mensaje_temporal = ""
 	var sala := _obtener_sala(id)
 	if sala.is_empty():
 		return
@@ -475,7 +455,6 @@ func _entrar_sala(id: String, mover_jugador: bool) -> void:
 		visitadas.append(id)
 	_estado_run["salas_visitadas"] = visitadas
 	_guardar_progreso_run()
-	_actualizar_interfaz()
 	if bool(sala.get("resuelta", false)):
 		return
 	match str(sala.get("tipo", "")):
@@ -694,16 +673,13 @@ func _actualizar_fragmentos() -> void:
 
 func _ejecutar_anomalia(ondas: int, dano: int, recompensa: int, patron: String = "pulso") -> void:
 	_resolviendo = true
-	_actualizar_interfaz()
 	for i in range(ondas):
 		if not is_inside_tree():
 			return
 		if patron == "fractura":
-			_mensaje_temporal = "Fractura %d/%d: evita la línea que cruza la sala." % [i + 1, ondas]
-		else:
+			else:
 			_mensaje_temporal = "Pulso %d/%d: aléjate del núcleo." % [i + 1, ondas]
-		_actualizar_interfaz()
-		var centro: Vector2 = _obtener_sala(_sala_actual_id).get("posicion", Vector2.ZERO)
+			var centro: Vector2 = _obtener_sala(_sala_actual_id).get("posicion", Vector2.ZERO)
 		var linea_y := centro.y + (80.0 if i % 2 == 0 else -80.0)
 		_crear_onda_visual(centro, patron, linea_y)
 		await get_tree().create_timer(1.25).timeout
@@ -717,7 +693,6 @@ func _ejecutar_anomalia(ondas: int, dano: int, recompensa: int, patron: String =
 				_jugador.take_damage(dano, "anomalía del Abismo")
 		await get_tree().create_timer(0.35).timeout
 	_resolviendo = false
-	_mensaje_temporal = ""
 	_completar_sala(recompensa)
 
 
@@ -779,8 +754,6 @@ func _ofrecer_mejora() -> void:
 	_seleccionar_mejora(elegido)
 
 
-func _actualizar_interfaz_sin_acciones() -> void:
-	pass
 
 
 func _seleccionar_mejora(id: String) -> void:
@@ -821,7 +794,6 @@ func _completar_sala(recompensa: int) -> void:
 		_jugador.heal(3)
 	_estado_run["ruta"] = _serializar_ruta()
 	_guardar_progreso_run()
-	_actualizar_interfaz()
 
 
 func _sumar_fragmentos(cantidad: int) -> void:
