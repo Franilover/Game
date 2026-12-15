@@ -1042,13 +1042,13 @@ func _texto_objetivo_sala(sala: Dictionary) -> String:
 		"altar":
 			return "Activa el altar"
 		"comerciante":
-			return "Visita al comerciante"
+			return "Compra una mejora"
 		"reliquia":
 			return "Activa un pedestal"
 		"extraccion":
-			return "Alcanza la salida"
+			return "Activa la salida"
 		"evento":
-			return "Recoge los fragmentos"
+			return "Reclama los fragmentos"
 	return ""
 
 
