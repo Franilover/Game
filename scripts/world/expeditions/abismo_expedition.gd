@@ -253,26 +253,33 @@ func _construir_bloqueos_puertas() -> void:
 			var indice_destino := int(_indice_sala.get(destino_id, -1))
 			if indice_origen < 0 or indice_destino < 0 or indice_origen >= indice_destino:
 				continue
-			var puerta := _obtener_puerta_geometria(origen_id, destino_id)
-			if puerta.is_empty():
-				continue
-			var normal := Vector2(puerta["normal"])
-			var plano := Vector2(puerta["celda"]) * 32.0 + normal * 16.0
-			var cuerpo := StaticBody2D.new()
-			cuerpo.name = "Bloqueo_%s_%s" % [origen_id, destino_id]
-			cuerpo.collision_layer = 1
-			cuerpo.collision_mask = 0
-			cuerpo.position = plano
-			bloqueos.add_child(cuerpo)
-			var forma := RectangleShape2D.new()
-			forma.size = Vector2(18.0, 96.0) if normal.x != 0.0 else Vector2(96.0, 18.0)
-			var colision := CollisionShape2D.new()
-			colision.shape = forma
-			colision.disabled = true
-			cuerpo.add_child(colision)
-			_bloqueos_puerta["%s>%s" % [origen_id, destino_id]] = colision
-			_bloqueos_puerta["%s>%s" % [destino_id, origen_id]] = colision
+			# Cada extremo tiene su propio umbral físico. Las puertas de dos
+			# salas no siempre quedan alineadas cuando sus tamaños varían;
+			# compartir un único collider dejaba bloqueos invisibles en medio
+			# del pasillo o dentro de la sala vecina.
+			_crear_bloqueo_puerta(bloqueos, origen_id, destino_id)
+			_crear_bloqueo_puerta(bloqueos, destino_id, origen_id)
 
+
+func _crear_bloqueo_puerta(padre: Node2D, sala_id: String, destino_id: String) -> void:
+	var puerta := _obtener_puerta_geometria(sala_id, destino_id)
+	if puerta.is_empty():
+		return
+	var normal := Vector2(puerta["normal"])
+	var plano := Vector2(puerta["celda"]) * 32.0 + normal * 16.0
+	var cuerpo := StaticBody2D.new()
+	cuerpo.name = "Bloqueo_%s_%s" % [sala_id, destino_id]
+	cuerpo.collision_layer = 1
+	cuerpo.collision_mask = 0
+	cuerpo.position = plano
+	padre.add_child(cuerpo)
+	var forma := RectangleShape2D.new()
+	forma.size = Vector2(18.0, 96.0) if normal.x != 0.0 else Vector2(96.0, 18.0)
+	var colision := CollisionShape2D.new()
+	colision.shape = forma
+	colision.disabled = true
+	cuerpo.add_child(colision)
+	_bloqueos_puerta["%s>%s" % [sala_id, destino_id]] = colision
 
 func _actualizar_bloqueos_puertas() -> void:
 	if _bloqueos_puerta.is_empty():
