@@ -279,6 +279,21 @@ func _crear_bloqueo_puerta(padre: Node2D, sala_id: String, destino_id: String) -
 	colision.shape = forma
 	colision.disabled = true
 	cuerpo.add_child(colision)
+
+	# Cuando el reto mantiene cerrada una puerta, representar el bloqueo con
+	# las mismas murallas del escenario. Así no quedan colisiones invisibles.
+	var visual := Node2D.new()
+	visual.name = "BarreraVisual"
+	visual.visible = false
+	cuerpo.add_child(visual)
+	var textura := MURO_CUARTEL_LATERAL_TEXTURE if normal.x != 0.0 else MURO_CUARTEL_TEXTURE
+	var tangente := Vector2(-normal.y, normal.x)
+	for desplazamiento in [-32.0, 0.0, 32.0]:
+		var muro := Sprite2D.new()
+		muro.texture = textura
+		muro.position = tangente * desplazamiento
+		muro.z_index = 1000 + int(plano.y)
+		visual.add_child(muro)
 	_bloqueos_puerta["%s>%s" % [sala_id, destino_id]] = colision
 
 func _actualizar_bloqueos_puertas() -> void:
@@ -304,6 +319,9 @@ func _actualizar_bloqueos_puertas() -> void:
 		var debe_estar_deshabilitada := not bloquear
 		if colision.disabled != debe_estar_deshabilitada:
 			colision.set_deferred("disabled", debe_estar_deshabilitada)
+		var barrera_visual := colision.get_parent().get_node_or_null("BarreraVisual") as Node2D
+		if is_instance_valid(barrera_visual) and barrera_visual.visible != bloquear:
+			barrera_visual.visible = bloquear
 
 
 func _registrar_borde_pared(tramos: Dictionary, clave: String, posicion: int) -> void:
