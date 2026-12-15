@@ -3107,7 +3107,9 @@ static func _actividad_usa_puesto_de_trabajo(actividad: String) -> bool:
 static func _buscar_mueble_reservado(npc: Creature, muebles: Array[Sprite2D]) -> Sprite2D:
 	if not is_instance_valid(npc):
 		return null
-	var posicion_reservada: Variant = npc.get_meta("rutina_puesto_interior_mueble_posicion", null)
+	var posicion_reservada: Variant = null
+	if npc.has_meta("rutina_puesto_interior_mueble_posicion"):
+		posicion_reservada = npc.get_meta("rutina_puesto_interior_mueble_posicion")
 	if posicion_reservada is Vector2:
 		for mueble in muebles:
 			if is_instance_valid(mueble) and mueble.position.distance_to(posicion_reservada as Vector2) <= 1.0:
