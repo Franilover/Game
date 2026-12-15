@@ -123,6 +123,77 @@ func _construir_terreno_mazmorra() -> void:
 			"res://assets/tilesets/Montaña.png"
 		)
 	visual.flush()
+	_construir_paredes_limite(celdas)
+
+
+func _construir_paredes_limite(celdas: Dictionary) -> void:
+	# Las paredes siguen el contorno real del suelo. Se agrupan los bordes
+	# contiguos para evitar cientos de cuerpos físicos individuales.
+	var tramos: Dictionary = {}
+	for celda_variant in celdas.keys():
+		var celda: Vector2i = celda_variant
+		if not celdas.has(celda + Vector2i(0, -1)):
+			_registrar_borde_pared(tramos, "H:%d" % (celda.y * 32 - 16), celda.x)
+		if not celdas.has(celda + Vector2i(0, 1)):
+			_registrar_borde_pared(tramos, "H:%d" % (celda.y * 32 + 16), celda.x)
+		if not celdas.has(celda + Vector2i(-1, 0)):
+			_registrar_borde_pared(tramos, "V:%d" % (celda.x * 32 - 16), celda.y)
+		if not celdas.has(celda + Vector2i(1, 0)):
+			_registrar_borde_pared(tramos, "V:%d" % (celda.x * 32 + 16), celda.y)
+
+	var paredes := StaticBody2D.new()
+	paredes.name = "ParedesLimiteAbismo"
+	paredes.collision_layer = 1
+	paredes.collision_mask = 0
+	add_child(paredes)
+
+	for clave_variant in tramos.keys():
+		var partes := str(clave_variant).split(":")
+		var horizontal := partes[0] == "H"
+		var coordenada := float(int(partes[1]))
+		var posiciones: Array = tramos[clave_variant]
+		posiciones.sort()
+		var indice := 0
+		while indice < posiciones.size():
+			var primero := int(posiciones[indice])
+			var ultimo := primero
+			indice += 1
+			while indice < posiciones.size() and int(posiciones[indice]) <= ultimo + 1:
+				ultimo = maxi(ultimo, int(posiciones[indice]))
+				indice += 1
+
+			var desde := float(primero * 32 - 16)
+			var hasta := float(ultimo * 32 + 16)
+			var medio := (desde + hasta) * 0.5
+			var largo := hasta - desde + 4.0
+			var colision := CollisionShape2D.new()
+			var forma := RectangleShape2D.new()
+			forma.size = Vector2(largo, 18.0)
+			colision.shape = forma
+			if horizontal:
+				colision.position = Vector2(medio, coordenada)
+			else:
+				colision.position = Vector2(coordenada, medio)
+				colision.rotation = PI * 0.5
+			paredes.add_child(colision)
+
+			var muro_visual := Line2D.new()
+			if horizontal:
+				muro_visual.points = PackedVector2Array([Vector2(desde, coordenada), Vector2(hasta, coordenada)])
+			else:
+				muro_visual.points = PackedVector2Array([Vector2(coordenada, desde), Vector2(coordenada, hasta)])
+			muro_visual.width = 16.0
+			muro_visual.default_color = Color(0.20, 0.22, 0.24, 1.0)
+			muro_visual.z_index = 5
+			add_child(muro_visual)
+
+
+func _registrar_borde_pared(tramos: Dictionary, clave: String, posicion: int) -> void:
+	if not tramos.has(clave):
+		tramos[clave] = []
+	var posiciones: Array = tramos[clave]
+	if not posiciones.has(posicion):
+		posiciones.append(posicion)
 
 
 func _agregar_pasillo_celdas(celdas: Dictionary, inicio: Vector2i, fin: Vector2i, radio: int) -> void:
@@ -232,25 +303,12 @@ func _dibujar_elemento_sala(sala: Dictionary) -> void:
 			_dibujar_palanca(centro + Vector2(118, 76), false)
 			_dibujar_boton_mecanismo(centro + Vector2(-58, -18), 0, false)
 			_dibujar_boton_mecanismo(centro + Vector2(58, -18), 1, false)
-			for desplazamiento in [Vector2(-112, -62), Vector2(112, -62), Vector2(-112, 62), Vector2(112, 62)]:
-				var pilar := Polygon2D.new()
-				pilar.position = centro + desplazamiento
-				pilar.polygon = PackedVector2Array([Vector2(0, -28), Vector2(24, 0), Vector2(0, 28), Vector2(-24, 0)])
-				pilar.color = Color(0.25, 0.43, 0.55, 0.95)
-				pilar.z_index = -4
-				add_child(pilar)
-			_dibujar_linea_elemento(centro + Vector2(-112, 0), centro + Vector2(112, 0), Color(0.34, 0.68, 0.78, 0.9), 5.0)
-			_dibujar_linea_elemento(centro + Vector2(0, -62), centro + Vector2(0, 62), Color(0.34, 0.68, 0.78, 0.9), 5.0)
-			_dibujar_rombo_elemento(centro, 22.0, Color(0.68, 0.84, 0.9, 0.95))
+
 		"sello":
 			for radio in [48.0, 78.0, 108.0]:
 				_dibujar_circulo_elemento(centro, radio, Color(0.45, 0.56, 0.82, 0.75), 4.0)
-			for i in range(3):
-				var angulo := TAU * float(i) / 3.0 - PI * 0.5
-				_dibujar_rombo_elemento(centro + Vector2(cos(angulo), sin(angulo)) * 88.0, 18.0, Color(0.72, 0.78, 0.98, 0.95))
 		"altar":
 			_colocar_sprite(MESA_TEXTURE, centro + Vector2(0, 24), 1.0)
-			_dibujar_rombo_elemento(centro + Vector2(0, -54), 30.0, Color(0.56, 0.78, 0.98, 0.98))
 		"tesoro":
 			_dibujar_caja(centro, Color(0.56, 0.39, 0.18))
 		"reliquia":
@@ -272,10 +330,7 @@ func _dibujar_elemento_sala(sala: Dictionary) -> void:
 func _dibujar_arena_combate(centro: Vector2, tipo: String) -> void:
 	if tipo == "nido":
 		_dibujar_circulo_elemento(centro, 52.0, Color(0.48, 0.32, 0.28, 0.9), 8.0)
-		_dibujar_rombo_elemento(centro, 26.0, Color(0.78, 0.43, 0.31, 0.95))
 	elif tipo == "emboscada":
-		for desplazamiento in [Vector2(-150, 0), Vector2(150, 0), Vector2(0, -112), Vector2(0, 112)]:
-			_dibujar_rombo_elemento(centro + desplazamiento, 16.0, Color(0.76, 0.42, 0.34, 0.9))
 	else:
 		_dibujar_circulo_elemento(centro, 34.0, Color(0.47, 0.61, 0.78, 0.8), 5.0)
 
@@ -439,15 +494,6 @@ func _dibujar_circulo_elemento(centro: Vector2, radio: float, color: Color, gros
 	add_child(linea)
 
 
-func _dibujar_rombo_elemento(centro: Vector2, radio: float, color: Color) -> void:
-	var rombo := Polygon2D.new()
-	rombo.position = centro
-	rombo.polygon = PackedVector2Array([Vector2(0, -radio), Vector2(radio * 0.7, 0), Vector2(0, radio), Vector2(-radio * 0.7, 0)])
-	rombo.color = color
-	rombo.z_index = -3
-	add_child(rombo)
-
-
 
 
 
@@ -463,18 +509,6 @@ func _dibujar_sala(sala: Dictionary) -> void:
 	# La superficie y sus transiciones provienen del TileMap de montaña
 	# configurado por WorldGenerator en expedicion_abismo.tscn.
 	# No cubrir el terreno con rectángulos planos ni marcos artificiales.
-	for destino_variant in sala.get("salidas", []):
-		var destino := str(destino_variant)
-		var puerta := _obtener_posicion_puerta(str(sala.get("id", "")), destino)
-		var marca := Polygon2D.new()
-		marca.position = puerta
-		marca.polygon = PackedVector2Array([
-			Vector2(0, -22), Vector2(18, 0), Vector2(0, 22), Vector2(-18, 0)
-		])
-		marca.color = Color(0.58, 0.72, 0.9, 0.95)
-		marca.z_index = -7
-		add_child(marca)
-
 	_dibujar_elemento_sala(sala)
 	_dibujar_decoracion_sala(sala)
 
@@ -663,11 +697,9 @@ func _dibujar_ofertas_reliquia(sala: Dictionary) -> void:
 	var centro: Vector2 = sala.get("posicion", Vector2.ZERO)
 	var ofertas: Array = sala.get("ofertas_reliquia", [])
 	var posiciones := [Vector2(-112, 0), Vector2(0, 0), Vector2(112, 0)]
-	var colores := [Color(0.55, 0.76, 0.91), Color(0.79, 0.62, 0.39), Color(0.65, 0.72, 0.56)]
 	for i in range(ofertas.size()):
 		var posicion: Vector2 = centro + posiciones[i]
 		_colocar_sprite(PEDESTAL_TEXTURE, posicion + Vector2(0, 18), 1.0)
-		_dibujar_rombo_elemento(posicion + Vector2(0, -20), 18.0, colores[i])
 
 
 func _elegir_reliquia_cercana(sala: Dictionary, centro: Vector2) -> void:
@@ -692,10 +724,14 @@ func _elegir_reliquia_cercana(sala: Dictionary, centro: Vector2) -> void:
 func _crear_fragmento(posicion: Vector2, valor: int = 1) -> void:
 	var recogible := Area2D.new()
 	recogible.position = posicion
-	var dibujo := Polygon2D.new()
-	dibujo.polygon = PackedVector2Array([Vector2(0, -10), Vector2(8, 0), Vector2(0, 10), Vector2(-8, 0)])
-	dibujo.color = Color(0.48, 0.83, 0.96)
-	recogible.add_child(dibujo)
+	var brillo := Polygon2D.new()
+	var puntos := PackedVector2Array()
+	for i in range(12):
+		var angulo := TAU * float(i) / 12.0
+		puntos.append(Vector2(cos(angulo), sin(angulo)) * 7.0)
+	brillo.polygon = puntos
+	brillo.color = Color(0.48, 0.83, 0.96)
+	recogible.add_child(brillo)
 	add_child(recogible)
 	recogible.set_meta("valor", valor)
 	_fragmentos_sala.append(recogible)
