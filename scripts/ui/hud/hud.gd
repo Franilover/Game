@@ -91,6 +91,7 @@ const R_HOLD_DELAY := 0.24
 var _dialogo_ruptura_vinculo: ConfirmationDialog = null
 var _aviso_evento_comunitario: Button = null
 var _aviso_evento_comunitario_timer: float = 0.0
+var _aviso_objetivo_abismo: Button = null
 var _aviso_licencia: Label = null
 var _aviso_licencia_timer: float = 0.0
 
@@ -230,6 +231,7 @@ func _ready() -> void:
 	_preparar_reloj_calendario()
 	_preparar_boton_monedas()
 	_preparar_aviso_evento_comunitario()
+	_preparar_aviso_objetivo_abismo()
 	_preparar_aviso_licencia()
 	if not get_viewport().size_changed.is_connected(_actualizar_layout_hud_movil):
 		get_viewport().size_changed.connect(_actualizar_layout_hud_movil)
@@ -254,6 +256,10 @@ func _ready() -> void:
 		var callback_aviso := Callable(self, "_al_recibir_aviso_temporal")
 		if not Events.is_connected("notification_pushed", callback_aviso):
 			Events.connect("notification_pushed", callback_aviso)
+	if Events.has_signal("abismo_objective_changed"):
+		var callback_objetivo := Callable(self, "_al_actualizar_objetivo_abismo")
+		if not Events.is_connected("abismo_objective_changed", callback_objetivo):
+			Events.connect("abismo_objective_changed", callback_objetivo)
 
 	aplicar_base_ui()
 	print("HUD: iniciado.")
@@ -515,6 +521,46 @@ func _al_iniciar_evento_comunitario(mensaje: String) -> void:
 	_aviso_evento_comunitario.text = texto
 	_aviso_evento_comunitario.show()
 	_aviso_evento_comunitario_timer = 6.0
+
+
+func _preparar_aviso_objetivo_abismo() -> void:
+	_aviso_objetivo_abismo = Button.new()
+	_aviso_objetivo_abismo.name = "AbismoObjectiveBanner"
+	_aviso_objetivo_abismo.text = ""
+	_aviso_objetivo_abismo.visible = false
+	_aviso_objetivo_abismo.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_aviso_objetivo_abismo.focus_mode = Control.FOCUS_NONE
+	_aviso_objetivo_abismo.custom_minimum_size = Vector2(440.0, 58.0)
+	_aviso_objetivo_abismo.set_anchors_preset(Control.PRESET_TOP_WIDE)
+	_aviso_objetivo_abismo.anchor_left = 0.5
+	_aviso_objetivo_abismo.anchor_right = 0.5
+	_aviso_objetivo_abismo.anchor_top = 0.0
+	_aviso_objetivo_abismo.anchor_bottom = 0.0
+	_aviso_objetivo_abismo.offset_left = -220.0
+	_aviso_objetivo_abismo.offset_top = 18.0
+	_aviso_objetivo_abismo.offset_right = 220.0
+	_aviso_objetivo_abismo.offset_bottom = 76.0
+	_aviso_objetivo_abismo.z_index = 21
+	var estilo_boton: StyleBox = PIXEL_UI_THEME.button_surface_style()
+	if estilo_boton == null:
+		estilo_boton = PIXEL_UI_THEME.button_fallback_style()
+	for estado in ["normal", "hover", "pressed", "disabled"]:
+		_aviso_objetivo_abismo.add_theme_stylebox_override(estado, estilo_boton)
+	_aviso_objetivo_abismo.add_theme_color_override("font_color", Color("#FFF3D6"))
+	_aviso_objetivo_abismo.add_theme_color_override("font_hover_color", Color("#FFFFFF"))
+	_aviso_objetivo_abismo.add_theme_color_override("font_disabled_color", Color("#FFF3D6"))
+	_aviso_objetivo_abismo.add_theme_color_override("font_outline_color", Color("#302014"))
+	_aviso_objetivo_abismo.add_theme_constant_override("outline_size", 3)
+	_aviso_objetivo_abismo.add_theme_font_size_override("font_size", 20)
+	add_child(_aviso_objetivo_abismo)
+
+
+func _al_actualizar_objetivo_abismo(mensaje: String) -> void:
+	if not is_instance_valid(_aviso_objetivo_abismo):
+		return
+	var texto := mensaje.strip_edges()
+	_aviso_objetivo_abismo.text = texto
+	_aviso_objetivo_abismo.visible = not texto.is_empty()
 
 
 func _preparar_aviso_licencia() -> void:
