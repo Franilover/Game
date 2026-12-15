@@ -45,6 +45,8 @@ var _trampa_tiempo := 0.0
 var _trampa_activa := false
 var _fragmentos_sala: Array[Area2D] = []
 var _ultima_posicion_jugador := Vector2.ZERO
+var _bloqueos_puerta: Dictionary = {}
+var _puerta_entrada_actual := ""
 
 
 func _enter_tree() -> void:
@@ -154,6 +156,7 @@ func _construir_terreno_mazmorra() -> void:
 		)
 	visual.flush()
 	_construir_paredes_limite(celdas)
+	_construir_bloqueos_puertas()
 
 
 func _construir_paredes_limite(celdas: Dictionary) -> void:
@@ -222,6 +225,64 @@ func _construir_paredes_limite(celdas: Dictionary) -> void:
 				add_child(muro_visual)
 
 
+func _construir_bloqueos_puertas() -> void:
+	_bloqueos_puerta.clear()
+	var bloqueos := Node2D.new()
+	bloqueos.name = "BloqueosPuertasAbismo"
+	add_child(bloqueos)
+	for sala in _salas:
+		var origen_id := str(sala.get("id", ""))
+		var indice_origen := int(_indice_sala.get(origen_id, -1))
+		for destino_variant in sala.get("salidas", []):
+			var destino_id := str(destino_variant)
+			var indice_destino := int(_indice_sala.get(destino_id, -1))
+			if indice_origen < 0 or indice_destino < 0 or indice_origen >= indice_destino:
+				continue
+			var puerta := _obtener_puerta_geometria(origen_id, destino_id)
+			if puerta.is_empty():
+				continue
+			var normal := Vector2(puerta["normal"])
+			var plano := Vector2(puerta["celda"]) * 32.0 + normal * 16.0
+			var cuerpo := StaticBody2D.new()
+			cuerpo.name = "Bloqueo_%s_%s" % [origen_id, destino_id]
+			cuerpo.collision_layer = 1
+			cuerpo.collision_mask = 0
+			cuerpo.position = plano
+			bloqueos.add_child(cuerpo)
+			var forma := RectangleShape2D.new()
+			forma.size = Vector2(18.0, 96.0) if normal.x != 0.0 else Vector2(96.0, 18.0)
+			var colision := CollisionShape2D.new()
+			colision.shape = forma
+			colision.disabled = true
+			cuerpo.add_child(colision)
+			_bloqueos_puerta["%s>%s" % [origen_id, destino_id]] = colision
+			_bloqueos_puerta["%s>%s" % [destino_id, origen_id]] = colision
+
+
+func _actualizar_bloqueos_puertas() -> void:
+	if _bloqueos_puerta.is_empty():
+		return
+	var sala := _obtener_sala(_sala_actual_id)
+	var bloquear_puertas := not sala.is_empty() and not bool(sala.get("resuelta", false))
+	for destino in _obtener_conexiones_sala(_sala_actual_id):
+		var clave := "%s>%s" % [_sala_actual_id, destino]
+		var colision := _bloqueos_puerta.get(clave) as CollisionShape2D
+		if not is_instance_valid(colision):
+			continue
+		var bloquear := bloquear_puertas
+		if bloquear and clave == _puerta_entrada_actual and is_instance_valid(_jugador):
+			var puerta := _obtener_puerta_geometria(_sala_actual_id, destino)
+			if not puerta.is_empty():
+				var normal := Vector2(puerta["normal"])
+				var plano := Vector2(puerta["celda"]) * 32.0 + normal * 16.0
+				# La normal apunta hacia la sala anterior; el jugador debe
+				# avanzar 48 px hacia el interior antes de cerrar el umbral.
+				var distancia_interior := (_jugador.global_position - plano).dot(-normal)
+				bloquear = distancia_interior >= 48.0
+		if colision.disabled == bloquear:
+			colision.set_deferred("disabled", not bloquear)
+
+
 func _registrar_borde_pared(tramos: Dictionary, clave: String, posicion: int) -> void:
 	if not tramos.has(clave):
 		tramos[clave] = []
@@ -254,6 +315,7 @@ func _process(delta: float) -> void:
 			_ultima_posicion_jugador = _jugador.global_position
 		return
 	var posicion_actual := _jugador.global_position
+	_actualizar_bloqueos_puertas()
 	# Mientras se resuelve una sala no se procesan puertas. Sincronizar la
 	# posición evita detectar después un cruce ocurrido durante la animación.
 	if _resolviendo:
@@ -600,6 +662,11 @@ func _entrar_sala(id: String) -> void:
 		return
 	# No modificar global_position ni velocity: el recorrido entre salas
 	# es continuo y depende únicamente del movimiento del jugador.
+	var sala_anterior_id := _sala_actual_id
+	if sala_anterior_id != id:
+		# La puerta de entrada permanece abierta hasta que el personaje
+		# termina de cruzarla; después se cierra mientras el reto siga activo.
+		_puerta_entrada_actual = "%s>%s" % [id, sala_anterior_id]
 	_sala_actual_id = id
 	var visitadas: Array = _estado_run.get("salas_visitadas", [])
 	if not visitadas.has(id):
