@@ -82,6 +82,8 @@ func configurar_zona(jugador: Node2D, contexto: WorldContext, tipo_zona: String,
 		_limites_mapa_fijo = Rect2(-832.0, -576.0, 1664.0, 1152.0)
 	elif _tipo_zona == "expedicion:bosque":
 		_limites_mapa_fijo = Rect2(0.0, -1024.0, 5120.0, 2048.0)
+	elif _tipo_zona == "expedicion:abismo":
+		_actualizar_limites_mapa_abismo()
 	_centro_mapa_fijo = _limites_mapa_fijo.get_center()
 	_zoom_mapa_fijo = 1.0
 	_ultima_actualizacion = Vector2i(2147483647, 2147483647)
@@ -89,7 +91,28 @@ func configurar_zona(jugador: Node2D, contexto: WorldContext, tipo_zona: String,
 
 
 func _es_mapa_zona_fija() -> bool:
-	return _tipo_zona in ["reino_torres", "reino:froslia", "expedicion:bosque"]
+	return _tipo_zona in ["reino_torres", "reino:froslia", "expedicion:bosque", "expedicion:abismo"]
+
+
+func _actualizar_limites_mapa_abismo() -> bool:
+	if not is_instance_valid(_zona_fija) or not _zona_fija.has_method("obtener_datos_mapa"):
+		return false
+	var datos_variant: Variant = _zona_fija.call("obtener_datos_mapa")
+	if not datos_variant is Dictionary:
+		return false
+	var datos := datos_variant as Dictionary
+	var limites_variant: Variant = datos.get("limites", Rect2())
+	if not limites_variant is Rect2:
+		return false
+	var limites := limites_variant as Rect2
+	if limites.size.x <= 0.0 or limites.size.y <= 0.0:
+		return false
+	var cambio := _limites_mapa_fijo != limites
+	if cambio:
+		_limites_mapa_fijo = limites
+		_centro_mapa_fijo = limites.get_center()
+		_limitar_centro_mapa()
+	return cambio
 
 
 func _process(delta: float) -> void:
@@ -111,6 +134,9 @@ func _process(delta: float) -> void:
 		else:
 			_tiempo_refresco_ficha = 0.0
 	if _es_mapa_zona_fija():
+		if _tipo_zona == "expedicion:abismo":
+			_actualizar_limites_mapa_abismo()
+			queue_redraw()
 		var velocidad_pan := 520.0 / _zoom_mapa_fijo
 		var direccion := Vector2.ZERO
 		if Input.is_key_pressed(KEY_A) or Input.is_key_pressed(KEY_LEFT):
@@ -413,6 +439,10 @@ func _dibujar_mapa_zona_fija(mapa_rect: Rect2) -> void:
 	var limites := _obtener_limites_vista(mapa_rect)
 	if limites.size.x <= 0.0 or limites.size.y <= 0.0:
 		return
+	if _tipo_zona == "expedicion:abismo":
+		_dibujar_mapa_abismo(mapa_rect, limites)
+		_dibujar_marcador_jugador(_punto_a_mapa(_zona_fija.to_local(_player.global_position), mapa_rect, limites) if is_instance_valid(_player) and is_instance_valid(_zona_fija) else _punto_a_mapa(limites.get_center(), mapa_rect, limites))
+		return
 
 	# Torres, Froslia y el bosque de expedición comparten el mismo camino
 	# de render: reutilizar las celdas y atlas de sus TileMap/TileMapDual.
@@ -425,6 +455,48 @@ func _dibujar_mapa_zona_fija(mapa_rect: Rect2) -> void:
 	_dibujar_marcador_jugador(_punto_a_mapa(posicion, mapa_rect, limites))
 	if _tipo_zona in ["reino_torres", "reino:froslia"]:
 		_dibujar_marcadores_aldeanos(mapa_rect, limites)
+
+
+func _dibujar_mapa_abismo(mapa_rect: Rect2, limites: Rect2) -> void:
+	if not is_instance_valid(_zona_fija) or not _zona_fija.has_method("obtener_datos_mapa"):
+		return
+	var datos_variant: Variant = _zona_fija.call("obtener_datos_mapa")
+	if not datos_variant is Dictionary:
+		return
+	var datos := datos_variant as Dictionary
+	var celdas_variant: Variant = datos.get("celdas", [])
+	if not celdas_variant is Array:
+		return
+	var escala := Vector2(mapa_rect.size.x / limites.size.x, mapa_rect.size.y / limites.size.y)
+	var tamano_celda := Vector2(32.0, 32.0) * escala
+	for celda_variant in celdas_variant:
+		if not celda_variant is Vector2i:
+			continue
+		var celda := celda_variant as Vector2i
+		var centro_mundo := Vector2(celda) * 32.0
+		var centro_mapa := _punto_a_mapa(centro_mundo, mapa_rect, limites)
+		var rect := Rect2(centro_mapa - tamano_celda * 0.5, tamano_celda).grow(0.15)
+		draw_rect(rect, Color("#77716a"), true)
+		if tamano_celda.x >= 2.0 and tamano_celda.y >= 2.0:
+			draw_rect(rect, Color("#4b4944", 0.38), false, 0.45)
+
+	# Los contornos de las salas ayudan a distinguir cámaras y corredores
+	# sin añadir iconos ni etiquetas sobre el terreno.
+	var salas_variant: Variant = datos.get("salas", [])
+	if salas_variant is Array:
+		for sala_rect_variant in salas_variant:
+			if sala_rect_variant is not Rect2:
+				continue
+			var sala_rect := sala_rect_variant as Rect2
+			var superior_izquierda := _punto_a_mapa(sala_rect.position, mapa_rect, limites)
+			var inferior_derecha := _punto_a_mapa(sala_rect.end, mapa_rect, limites)
+			draw_rect(Rect2(superior_izquierda, inferior_derecha - superior_izquierda), Color("#a58a5d", 0.55), false, 1.0)
+	var sala_actual_variant: Variant = datos.get("sala_actual", Rect2())
+	if sala_actual_variant is Rect2:
+		var sala_actual := sala_actual_variant as Rect2
+		var inicio := _punto_a_mapa(sala_actual.position, mapa_rect, limites)
+		var fin := _punto_a_mapa(sala_actual.end, mapa_rect, limites)
+		draw_rect(Rect2(inicio, fin - inicio), Color("#e4c27c"), false, 2.0)
 
 
 func _dibujar_terreno_tilemaps(mapa_rect: Rect2, limites: Rect2) -> void:
