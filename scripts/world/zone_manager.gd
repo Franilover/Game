@@ -365,8 +365,13 @@ func iniciar_expedicion_abismo() -> bool:
 		return false
 	var estado_previo: Variant = GameState.world_state.flags.get("expedicion_abismo_estado", {})
 	if estado_previo is Dictionary and bool((estado_previo as Dictionary).get("activa", false)):
-		push_warning("ZoneManager: Abismo rechazado porque expedicion_abismo_estado sigue marcado como activo fuera de la expedición.")
-		return false
+		# El estado sólo puede representar una expedición en curso mientras la
+		# zona activa sea el propio Abismo. Si estamos en un reino, es un residuo
+		# de una salida/interrupción anterior y no debe bloquear nuevas entradas.
+		push_warning("ZoneManager: se recuperó un estado residual del Abismo al iniciar desde '%s'." % tipo_actual)
+		var estado_recuperado: Dictionary = (estado_previo as Dictionary).duplicate(true)
+		estado_recuperado["activa"] = false
+		GameState.world_state.flags["expedicion_abismo_estado"] = estado_recuperado
 	var origen_tipo := tipo_actual
 	var origen_posicion := jugador.global_position
 	_jugador_principal_saltus = jugador
