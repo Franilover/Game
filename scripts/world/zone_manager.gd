@@ -1309,7 +1309,7 @@ func entrar_omnisia() -> bool:
 
 
 func obtener_world_generator() -> WorldGenerator:
-	if tipo_actual != TIPO_MUNDO_ABIERTO and tipo_actual != TIPO_EXPEDICION_BOSQUE:
+	if tipo_actual not in [TIPO_MUNDO_ABIERTO, TIPO_EXPEDICION_BOSQUE, TIPO_EXPEDICION_ABISMO]:
 		return null
 	if zona_actual == null or not is_instance_valid(zona_actual):
 		return null

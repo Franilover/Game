@@ -75,17 +75,17 @@ func obtener_spawn_inicial() -> Vector2:
 
 func _construir_ruta() -> void:
 	var desafios_iniciales := ["mecanismo", "sello", "altar", "anomalia"]
-	var tipo_superior := desafios_iniciales[_rng.randi_range(0, desafios_iniciales.size() - 1)]
+	var tipo_superior: String = desafios_iniciales[_rng.randi_range(0, desafios_iniciales.size() - 1)]
 	var desafios_inferiores := desafios_iniciales.duplicate()
 	desafios_inferiores.erase(tipo_superior)
-	var tipo_inferior := desafios_inferiores[_rng.randi_range(0, desafios_inferiores.size() - 1)]
+	var tipo_inferior: String = desafios_inferiores[_rng.randi_range(0, desafios_inferiores.size() - 1)]
 	var tipo_tesoro := "tesoro" if _rng.randi_range(0, 1) == 0 else "descanso"
 	var tipo_descanso := "descanso" if tipo_tesoro == "tesoro" else "tesoro"
 	var desafios_finales := ["mecanismo", "sello", "altar", "anomalia"]
-	var tipo_superior_final := desafios_finales[_rng.randi_range(0, desafios_finales.size() - 1)]
+	var tipo_superior_final: String = desafios_finales[_rng.randi_range(0, desafios_finales.size() - 1)]
 	var desafios_finales_inferiores := desafios_finales.duplicate()
 	desafios_finales_inferiores.erase(tipo_superior_final)
-	var tipo_inferior_final := desafios_finales_inferiores[_rng.randi_range(0, desafios_finales_inferiores.size() - 1)]
+	var tipo_inferior_final: String = desafios_finales_inferiores[_rng.randi_range(0, desafios_finales_inferiores.size() - 1)]
 
 	_salas = [
 		{"id": "entrada", "tipo": "entrada", "posicion": Vector2(512, 512), "salidas": ["rama_a", "rama_b"], "resuelta": true},
