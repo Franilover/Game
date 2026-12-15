@@ -228,7 +228,7 @@ func _dibujar_palanca(centro: Vector2, activa: bool) -> void:
 	var nombre := "Palanca_%d_%d" % [roundi(centro.x), roundi(centro.y)]
 	var anterior := get_node_or_null(nombre)
 	if is_instance_valid(anterior):
-		anterior.queue_free()
+		anterior.free()
 	var soporte := Node2D.new()
 	soporte.name = nombre
 	soporte.position = centro
