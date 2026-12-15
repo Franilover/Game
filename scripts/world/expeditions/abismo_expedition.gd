@@ -9,9 +9,12 @@ const ANOMALY_RADIUS := 180.0
 const CREATURE_SCENE: PackedScene = preload("res://scenes/creatures/creature.tscn")
 
 const MEJORAS: Array[Dictionary] = [
-	{"id": "manto", "nombre": "Manto de Eterium", "descripcion": "Reduce un 25 % el daño de las anomalías."},
-	{"id": "eco", "nombre": "Eco de recuperación", "descripcion": "Recupera 4 de reserva al superar cada sala."},
-	{"id": "fortuna", "nombre": "Resonancia favorable", "descripcion": "Obtiene 1 fragmento adicional por recompensa."}
+	{"id": "manto", "nombre": "Manto", "descripcion": "Reduce el daño de las anomalías."},
+	{"id": "eco", "nombre": "Eco", "descripcion": "Recupera reserva al superar salas."},
+	{"id": "fortuna", "nombre": "Fortuna", "descripcion": "Aumenta los fragmentos obtenidos."},
+	{"id": "brasa", "nombre": "Brasa", "descripcion": "Recupera vida al superar encuentros."},
+	{"id": "reserva", "nombre": "Reserva", "descripcion": "Encuentra más fragmentos en tesoros."},
+	{"id": "vigor", "nombre": "Vigor", "descripcion": "Mejora la recuperación en refugios."}
 ]
 
 var _rng := RandomNumberGenerator.new()
@@ -85,14 +88,14 @@ func obtener_spawn_inicial() -> Vector2:
 
 
 func _construir_ruta() -> void:
-	var desafios_iniciales := ["combate", "emboscada", "nido", "trampa", "mecanismo", "sello", "altar", "anomalia"]
+	var desafios_iniciales := ["combate", "emboscada", "nido", "trampa", "mecanismo", "sello", "altar", "anomalia", "reliquia"]
 	var tipo_superior: String = desafios_iniciales[_rng.randi_range(0, desafios_iniciales.size() - 1)]
 	var desafios_inferiores := desafios_iniciales.duplicate()
 	desafios_inferiores.erase(tipo_superior)
 	var tipo_inferior: String = desafios_inferiores[_rng.randi_range(0, desafios_inferiores.size() - 1)]
 	var tipo_tesoro := "tesoro" if _rng.randi_range(0, 1) == 0 else "descanso"
 	var tipo_descanso := "descanso" if tipo_tesoro == "tesoro" else "tesoro"
-	var desafios_finales := ["combate", "emboscada", "nido", "trampa", "mecanismo", "sello", "altar", "anomalia"]
+	var desafios_finales := ["combate", "emboscada", "nido", "trampa", "mecanismo", "sello", "altar", "anomalia", "reliquia"]
 	var tipo_superior_final: String = desafios_finales[_rng.randi_range(0, desafios_finales.size() - 1)]
 	var desafios_finales_inferiores := desafios_finales.duplicate()
 	desafios_finales_inferiores.erase(tipo_superior_final)
@@ -110,14 +113,14 @@ func _construir_ruta() -> void:
 		{"id": "jefe", "tipo": "jefe", "posicion": Vector2(4952, 512), "salidas": ["extraccion"], "resuelta": false},
 		{"id": "extraccion", "tipo": "extraccion", "posicion": Vector2(5840, 512), "salidas": [], "resuelta": false}
 	]
+	_estado_run["fragmentos"] = int(_estado_run.get("fragmentos", 0))
+	_estado_run["mejoras"] = _estado_run.get("mejoras", []) if _estado_run.get("mejoras", []) is Array else []
 	_indice_sala.clear()
 	for i in range(_salas.size()):
 		_indice_sala[str(_salas[i].get("id", ""))] = i
 		_configurar_desafio_sala(_salas[i])
 	_estado_run["ruta"] = _serializar_ruta()
 	_estado_run["salas_visitadas"] = ["entrada"]
-	_estado_run["fragmentos"] = int(_estado_run.get("fragmentos", 0))
-	_estado_run["mejoras"] = _estado_run.get("mejoras", []) if _estado_run.get("mejoras", []) is Array else []
 
 
 func _configurar_desafio_sala(sala: Dictionary) -> void:
@@ -135,6 +138,8 @@ func _configurar_desafio_sala(sala: Dictionary) -> void:
 	elif tipo == "anomalia":
 		sala["patron"] = "fractura" if _rng.randi_range(0, 1) == 0 else "pulso"
 		sala["progreso"] = 0
+	elif tipo == "reliquia":
+		sala["ofertas_reliquia"] = _generar_ofertas_reliquia()
 
 
 func _dibujar_elemento_sala(sala: Dictionary) -> void:
@@ -181,6 +186,8 @@ func _dibujar_elemento_sala(sala: Dictionary) -> void:
 			_dibujar_rombo_elemento(centro + Vector2(0, -54), 30.0, Color(0.56, 0.78, 0.98, 0.98))
 		"tesoro":
 			_dibujar_caja(centro, Color(0.56, 0.39, 0.18))
+		"reliquia":
+			_dibujar_ofertas_reliquia(sala)
 		"descanso":
 			_dibujar_mueble(centro, Vector2(104, 52), Color(0.26, 0.30, 0.38), Color(0.72, 0.72, 0.76))
 		"comerciante":
@@ -262,6 +269,9 @@ func _interactuar_objeto_cercano() -> void:
 		if tipo == "extraccion":
 			_extraer()
 		return
+	if tipo == "reliquia":
+		_elegir_reliquia_cercana(sala, centro)
+		return
 	if tipo == "mecanismo":
 		var palancas: Array = sala.get("palancas", [false, false])
 		var p0 := centro + Vector2(-118, 76)
@@ -277,10 +287,10 @@ func _interactuar_objeto_cercano() -> void:
 		_dibujar_palanca(p0 if indice == 0 else p1, true)
 		if not is_instance_valid(_guardian):
 			_invocar_guardian(centro + Vector2(0, -118))
-		if bool(palancas[0]) and bool(palancas[1]):
-			if is_instance_valid(_guardian):
-				_guardian.queue_free()
-				_guardian = null
+		elif _guardian.is_alive:
+			Events.notification_pushed.emit("Derrota al centinela para activar la otra palanca.")
+			return
+		if bool(palancas[0]) and bool(palancas[1]) and not is_instance_valid(_guardian):
 			_completar_sala(4)
 		_guardar_progreso_run()
 		return
@@ -321,6 +331,10 @@ func _invocar_guardian(posicion: Vector2) -> void:
 
 func _actualizar_guardian(_delta: float) -> void:
 	if not is_instance_valid(_guardian):
+		_guardian = null
+		return
+	if not _guardian.is_alive:
+		_guardian.queue_free()
 		_guardian = null
 
 
@@ -484,7 +498,7 @@ func _entrar_sala(id: String, mover_jugador: bool) -> void:
 			_iniciar_trampa()
 		"anomalia":
 			_iniciar_anomalia_ambiental()
-		"evento", "tesoro", "descanso", "comerciante", "extraccion", "mecanismo", "altar":
+		"evento", "tesoro", "descanso", "comerciante", "extraccion", "mecanismo", "altar", "reliquia":
 			pass
 
 
@@ -597,6 +611,63 @@ func _resolver_anomalia_ambiental() -> void:
 	_completar_sala(4)
 
 
+func _generar_ofertas_reliquia() -> Array[String]:
+	var disponibles: Array[String] = []
+	for mejora in MEJORAS:
+		var id := str(mejora.get("id", ""))
+		if not _tiene_mejora(id):
+			disponibles.append(id)
+	var ofertas: Array[String] = []
+	while not disponibles.is_empty() and ofertas.size() < 3:
+		var indice := _rng.randi_range(0, disponibles.size() - 1)
+		ofertas.append(disponibles.pop_at(indice))
+	return ofertas
+
+
+func _dibujar_ofertas_reliquia(sala: Dictionary) -> void:
+	var centro: Vector2 = sala.get("posicion", Vector2.ZERO)
+	var ofertas: Array = sala.get("ofertas_reliquia", [])
+	var posiciones := [Vector2(-112, 0), Vector2(0, 0), Vector2(112, 0)]
+	var colores := [Color(0.55, 0.76, 0.91), Color(0.79, 0.62, 0.39), Color(0.65, 0.72, 0.56)]
+	for i in range(ofertas.size()):
+		var posicion: Vector2 = centro + posiciones[i]
+		_dibujar_mueble(posicion + Vector2(0, 22), Vector2(58, 24), Color(0.25, 0.28, 0.34), Color(0.48, 0.53, 0.61))
+		_dibujar_rombo_elemento(posicion + Vector2(0, -12), 20.0, colores[i])
+		var nombre := ""
+		for mejora in MEJORAS:
+			if str(mejora.get("id", "")) == str(ofertas[i]):
+				nombre = str(mejora.get("nombre", ""))
+				break
+		var etiqueta := Label.new()
+		etiqueta.position = posicion + Vector2(-58, 40)
+		etiqueta.size = Vector2(116, 24)
+		etiqueta.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		etiqueta.text = nombre
+		etiqueta.add_theme_font_size_override("font_size", 13)
+		etiqueta.add_theme_color_override("font_color", Color(0.88, 0.91, 0.96))
+		etiqueta.z_index = -2
+		add_child(etiqueta)
+
+
+func _elegir_reliquia_cercana(sala: Dictionary, centro: Vector2) -> void:
+	var ofertas: Array = sala.get("ofertas_reliquia", [])
+	if ofertas.is_empty():
+		_sumar_fragmentos(3)
+		_completar_sala(0)
+		return
+	var posiciones := [Vector2(-112, 0), Vector2(0, 0), Vector2(112, 0)]
+	var elegido := -1
+	var distancia := 84.0
+	for i in range(ofertas.size()):
+		var actual := _jugador.global_position.distance_to(centro + posiciones[i])
+		if actual < distancia:
+			distancia = actual
+			elegido = i
+	if elegido < 0:
+		return
+	_seleccionar_mejora(str(ofertas[elegido]))
+
+
 func _crear_fragmento(posicion: Vector2, valor: int = 1) -> void:
 	var recogible := Area2D.new()
 	recogible.position = posicion
@@ -690,7 +761,8 @@ func _resolver_evento_fragmentos() -> void:
 
 func _abrir_reserva() -> void:
 	var centro: Vector2 = _obtener_sala(_sala_actual_id).get("posicion", Vector2.ZERO)
-	_crear_fragmento(centro + Vector2(-36, -12), 2)
+	var bonus := 2 if _tiene_mejora("reserva") else 0
+	_crear_fragmento(centro + Vector2(-36, -12), 2 + bonus)
 	_crear_fragmento(centro + Vector2(0, -34), 2)
 	_crear_fragmento(centro + Vector2(36, -12), 2)
 	_completar_sala(0)
@@ -731,7 +803,7 @@ func _comprar_mejora() -> void:
 
 
 func _descansar() -> void:
-	_restaurar_reserva(18)
+	_restaurar_reserva(18 + (10 if _tiene_mejora("vigor") else 0))
 	var centro: Vector2 = _obtener_sala(_sala_actual_id).get("posicion", Vector2.ZERO)
 	_crear_fragmento(centro + Vector2(0, -52), 1)
 	_completar_sala(0)
@@ -748,6 +820,8 @@ func _completar_sala(recompensa: int) -> void:
 	_sumar_fragmentos(recompensa + fortuna)
 	if _tiene_mejora("eco"):
 		_restaurar_reserva(4)
+	if _tiene_mejora("brasa") and str(sala.get("tipo", "")) in ["combate", "emboscada", "nido", "sello", "jefe"] and is_instance_valid(_jugador):
+		_jugador.heal(3)
 	_estado_run["ruta"] = _serializar_ruta()
 	_guardar_progreso_run()
 	_actualizar_interfaz()
@@ -813,6 +887,7 @@ func _nombre_tipo(tipo: String) -> String:
 		"sello": return "Sello de polaridad"
 		"altar": return "Altar de Eterium"
 		"anomalia": return "Anomalía fracturada"
+		"reliquia": return "Cámara de reliquias"
 		"extraccion": return "Salida"
 		_: return "Sala"
 
@@ -834,7 +909,8 @@ func _serializar_ruta() -> Array[Dictionary]:
 			"tipo": str(sala.get("tipo", "")),
 			"resuelta": bool(sala.get("resuelta", false)),
 			"progreso": int(sala.get("progreso", 0)),
-			"patron": str(sala.get("patron", ""))
+			"patron": str(sala.get("patron", "")),
+			"ofertas_reliquia": sala.get("ofertas_reliquia", []).duplicate(true)
 		})
 	return resultado
 
