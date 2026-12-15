@@ -205,7 +205,8 @@ func _mostrar_mecanismo() -> void:
 	var progreso := int(sala.get("progreso", 0))
 	var secuencia: Array = sala.get("secuencia", [])
 	var pista := "%s → ? → %s" % [str(secuencia[0]), str(secuencia[2])] if secuencia.size() >= 3 else "pista incompleta"
-	_detalle.text = "Alinea los nodos TASI.\nPista: %s\nProgreso: %d/3. Cada error provoca un retroceso." % [pista, progreso]
+	var detalle := "Alinea los nodos TASI.\nPista: %s\nProgreso: %d/3. Cada error provoca un retroceso." % [pista, progreso]
+	_detalle.text = _combinar_detalle(detalle)
 	for simbolo in ["T", "A", "S", "I"]:
 		var elegido := str(simbolo)
 		_agregar_boton(_nombre_tasi(elegido), func(): _registrar_nodo_tasi(elegido))
@@ -274,7 +275,8 @@ func _mostrar_sello() -> void:
 	var secuencia: Array = sala.get("secuencia", [])
 	var inicio := str(secuencia[0]) if not secuencia.is_empty() else "eterium"
 	var nombre_inicio := "Eterium" if inicio == "eterium" else "Garin"
-	_detalle.text = "El sello alterna entre las dos polaridades.\nPulso inicial: %s\nResonancias correctas: %d/3" % [nombre_inicio, progreso]
+	var detalle := "El sello alterna entre las dos polaridades.\nPulso inicial: %s\nResonancias correctas: %d/3" % [nombre_inicio, progreso]
+	_detalle.text = _combinar_detalle(detalle)
 	_agregar_boton("Eterium · Emisión +→−", func(): _registrar_polaridad("eterium"))
 	_agregar_boton("Garin · Recepción −→+", func(): _registrar_polaridad("garin"))
 
@@ -306,7 +308,8 @@ func _registrar_polaridad(polaridad: String) -> void:
 
 
 func _mostrar_altar() -> void:
-	_detalle.text = "El altar conserva una reserva de Eterium.\\nPuedes ofrecer energía o tomar los fragmentos por la fuerza."
+	var detalle := "El altar conserva una reserva de Eterium.\nPuedes ofrecer energía o tomar los fragmentos por la fuerza."
+	_detalle.text = _combinar_detalle(detalle)
 	_agregar_boton("Ofrecer 10 Eterium · Recuperar vida", _ofrendar_altar)
 	_agregar_boton("Saquear · +5 fragmentos, despertar la anomalía", _saquear_altar)
 	_agregar_boton("Dejar el altar intacto", func(): _completar_sala(0))
@@ -326,6 +329,10 @@ func _saquear_altar() -> void:
 	_sumar_fragmentos(5)
 	_mensaje_temporal = "El altar se quebró. La anomalía está despertando."
 	_ejecutar_anomalia(2, 6, 0, "fractura")
+
+
+func _combinar_detalle(detalle: String) -> String:
+	return detalle if _mensaje_temporal.is_empty() else _mensaje_temporal + "\n" + detalle
 
 
 func _nombre_tasi(simbolo: String) -> String:
