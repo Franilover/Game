@@ -846,6 +846,12 @@ func _actualizar_limites_camara_zona(tipo: String) -> void:
 		_camera.limit_top = -1024
 		_camera.limit_bottom = 1024
 		_camera.limit_enabled = true
+	elif tipo == "expedicion:abismo":
+		_camera.limit_left = 0
+		_camera.limit_right = 6400
+		_camera.limit_top = -160
+		_camera.limit_bottom = 1184
+		_camera.limit_enabled = true
 	elif tipo == "expedicion:mar":
 		_camera.limit_left = -2048
 		_camera.limit_right = 2048
@@ -944,6 +950,10 @@ func _inicializar_runtime_de_zona() -> void:
 				GameState.player_state.position,
 				_player.global_position
 			)
+			if tipo_zona_actual == "expedicion:abismo":
+				var zona_abismo := _zone_manager.obtener_zona_actual()
+				if is_instance_valid(zona_abismo) and zona_abismo.has_method("obtener_spawn_inicial"):
+					_player.global_position = zona_abismo.call("obtener_spawn_inicial")
 		_world_generator.registrar_jugador(_player)
 
 	# El impulso no debe heredarse al cambiar entre zonas, incluidas las escenas

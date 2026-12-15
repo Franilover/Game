@@ -1144,6 +1144,14 @@ func take_damage(cantidad: int, origen: String = "desconocido") -> int:
 				CombatDefense.obtener_defensa(equipo_variant as Dictionary)
 			)
 
+	# Las mejoras de una incursión sólo modifican las anomalías del Abismo.
+	if origen.begins_with("anomalía"):
+		var estado_abismo: Variant = GameState.world_state.flags.get("expedicion_abismo_estado", {})
+		if estado_abismo is Dictionary and bool((estado_abismo as Dictionary).get("activa", false)):
+			var mejoras_abismo: Variant = (estado_abismo as Dictionary).get("mejoras", [])
+			if mejoras_abismo is Array and (mejoras_abismo as Array).has("manto"):
+				dano_recibido = maxi(1, roundi(float(dano_recibido) * 0.75))
+
 	var danio_real := 0
 	if _eterium_vida_compartida():
 		var dones_escudo := get_node_or_null("/root/DonesSystem")
