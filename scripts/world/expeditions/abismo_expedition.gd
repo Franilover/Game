@@ -52,7 +52,8 @@ func _ready() -> void:
 	_entrar_sala("entrada", false)
 
 
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
+	_actualizar_guardian(delta)
 	if _resolviendo or _salas.is_empty():
 		return
 	if not is_instance_valid(_jugador):
@@ -511,7 +512,7 @@ func _crear_onda_visual(centro: Vector2, patron: String = "pulso", linea_y: floa
 
 func _resolver_evento_estudio() -> void:
 	if not is_instance_valid(_jugador) or not _jugador.eterium.gastar(8):
-		_detalle.text = "No tienes suficiente Eterium para estudiar el patrón."
+		Events.notification_pushed.emit("No tienes suficiente Eterium.")
 		return
 	_ofrecer_mejora()
 
@@ -525,35 +526,21 @@ func _abrir_reserva() -> void:
 
 
 func _ofrecer_mejora() -> void:
-	for hijo in _acciones.get_children():
-		hijo.queue_free()
-	var disponibles: Array[Dictionary] = []
+	var disponibles: Array[String] = []
 	for mejora in MEJORAS:
-		if not _tiene_mejora(str(mejora.get("id", ""))):
-			disponibles.append(mejora)
+		var id := str(mejora.get("id", ""))
+		if not _tiene_mejora(id):
+			disponibles.append(id)
 	if disponibles.is_empty():
 		_sumar_fragmentos(3)
 		_completar_sala(0)
 		return
-	var elegidas: Array[Dictionary] = []
-	while elegidas.size() < mini(3, disponibles.size()):
-		var indice := _rng.randi_range(0, disponibles.size() - 1)
-		elegidas.append(disponibles.pop_at(indice))
-	for mejora in elegidas:
-		var id := str(mejora.get("id", ""))
-		var texto := "%s — %s" % [str(mejora.get("nombre", "")), str(mejora.get("descripcion", ""))]
-		_agregar_boton(texto, func(): _seleccionar_mejora(id))
-	_actualizar_interfaz_sin_acciones()
+	var elegido := disponibles[_rng.randi_range(0, disponibles.size() - 1)]
+	_seleccionar_mejora(elegido)
 
 
 func _actualizar_interfaz_sin_acciones() -> void:
-	var sala := _obtener_sala(_sala_actual_id)
-	_detalle.text = "Elige una mejora temporal para esta incursión.\nFragmentos: %d" % int(_estado_run.get("fragmentos", 0))
-	var salidas: Array = sala.get("salidas", [])
-	var nombres: Array[String] = []
-	for salida in salidas:
-		nombres.append(_nombre_tipo(str(_obtener_sala(str(salida)).get("tipo", ""))))
-	_mapa_label.text = _texto_estado_ruta(sala)
+	pass
 
 
 func _seleccionar_mejora(id: String) -> void:
@@ -566,7 +553,7 @@ func _seleccionar_mejora(id: String) -> void:
 
 func _comprar_mejora() -> void:
 	if int(_estado_run.get("fragmentos", 0)) < 3:
-		_detalle.text = "Necesitas 3 fragmentos para comerciar."
+		Events.notification_pushed.emit("Necesitas 3 fragmentos para comerciar.")
 		return
 	_sumar_fragmentos(-3)
 	_ofrecer_mejora()
