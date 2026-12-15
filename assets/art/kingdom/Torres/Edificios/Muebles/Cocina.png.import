@@ -2,7 +2,8 @@
 
 importer="texture"
 type="CompressedTexture2D"
-path="res://.godot/imported/Cocina.png-72ae9555f9c8f94d152163c0e537b195.ctex"
+uid="uid://1dsneia30ijc"
+path="res://.godot/imported/Cocina.png-e3d77bcec504c72468f62f46a8c26331.ctex"
 metadata={
 "vram_texture": false
 }
@@ -10,7 +11,7 @@ metadata={
 [deps]
 
 source_file="res://assets/art/kingdom/Torres/Edificios/Muebles/Cocina.png"
-dest_files=["res://.godot/imported/Cocina.png-72ae9555f9c8f94d152163c0e537b195.ctex"]
+dest_files=["res://.godot/imported/Cocina.png-e3d77bcec504c72468f62f46a8c26331.ctex"]
 
 [params]
 
