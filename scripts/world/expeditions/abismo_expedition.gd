@@ -74,12 +74,18 @@ func obtener_spawn_inicial() -> Vector2:
 
 
 func _construir_ruta() -> void:
-	var tipo_superior := "combate" if _rng.randi_range(0, 1) == 0 else "evento"
-	var tipo_inferior := "evento" if tipo_superior == "combate" else "combate"
+	var desafios_iniciales := ["mecanismo", "sello", "altar", "anomalia"]
+	var tipo_superior := desafios_iniciales[_rng.randi_range(0, desafios_iniciales.size() - 1)]
+	var desafios_inferiores := desafios_iniciales.duplicate()
+	desafios_inferiores.erase(tipo_superior)
+	var tipo_inferior := desafios_inferiores[_rng.randi_range(0, desafios_inferiores.size() - 1)]
 	var tipo_tesoro := "tesoro" if _rng.randi_range(0, 1) == 0 else "descanso"
 	var tipo_descanso := "descanso" if tipo_tesoro == "tesoro" else "tesoro"
-	var tipo_superior_final := "combate" if _rng.randi_range(0, 1) == 0 else "evento"
-	var tipo_inferior_final := "evento" if tipo_superior_final == "combate" else "combate"
+	var desafios_finales := ["mecanismo", "sello", "altar", "anomalia"]
+	var tipo_superior_final := desafios_finales[_rng.randi_range(0, desafios_finales.size() - 1)]
+	var desafios_finales_inferiores := desafios_finales.duplicate()
+	desafios_finales_inferiores.erase(tipo_superior_final)
+	var tipo_inferior_final := desafios_finales_inferiores[_rng.randi_range(0, desafios_finales_inferiores.size() - 1)]
 
 	_salas = [
 		{"id": "entrada", "tipo": "entrada", "posicion": Vector2(512, 512), "salidas": ["rama_a", "rama_b"], "resuelta": true},
@@ -96,10 +102,235 @@ func _construir_ruta() -> void:
 	_indice_sala.clear()
 	for i in range(_salas.size()):
 		_indice_sala[str(_salas[i].get("id", ""))] = i
+		_configurar_desafio_sala(_salas[i])
 	_estado_run["ruta"] = _serializar_ruta()
 	_estado_run["salas_visitadas"] = ["entrada"]
 	_estado_run["fragmentos"] = int(_estado_run.get("fragmentos", 0))
 	_estado_run["mejoras"] = _estado_run.get("mejoras", []) if _estado_run.get("mejoras", []) is Array else []
+
+
+func _configurar_desafio_sala(sala: Dictionary) -> void:
+	var tipo := str(sala.get("tipo", ""))
+	if tipo == "mecanismo":
+		var nodos := ["T", "A", "S", "I"]
+		var secuencia: Array[String] = []
+		for _i in range(3):
+			secuencia.append(nodos[_rng.randi_range(0, nodos.size() - 1)])
+		sala["secuencia"] = secuencia
+		sala["progreso"] = 0
+	elif tipo == "sello":
+		var inicio := "eterium" if _rng.randi_range(0, 1) == 0 else "garin"
+		var opuesto := "garin" if inicio == "eterium" else "eterium"
+		sala["secuencia"] = [inicio, opuesto, inicio]
+		sala["progreso"] = 0
+	elif tipo == "anomalia":
+		sala["patron"] = "fractura" if _rng.randi_range(0, 1) == 0 else "pulso"
+		sala["progreso"] = 0
+
+
+func _dibujar_elemento_sala(sala: Dictionary) -> void:
+	var centro: Vector2 = sala.get("posicion", Vector2.ZERO)
+	match str(sala.get("tipo", "")):
+		"mecanismo":
+			for desplazamiento in [Vector2(-112, -62), Vector2(112, -62), Vector2(-112, 62), Vector2(112, 62)]:
+				var pilar := Polygon2D.new()
+				pilar.position = centro + desplazamiento
+				pilar.polygon = PackedVector2Array([Vector2(0, -28), Vector2(24, 0), Vector2(0, 28), Vector2(-24, 0)])
+				pilar.color = Color(0.25, 0.43, 0.55, 0.95)
+				pilar.z_index = -4
+				add_child(pilar)
+			_dibujar_linea_elemento(centro + Vector2(-112, 0), centro + Vector2(112, 0), Color(0.34, 0.68, 0.78, 0.9), 5.0)
+			_dibujar_linea_elemento(centro + Vector2(0, -62), centro + Vector2(0, 62), Color(0.34, 0.68, 0.78, 0.9), 5.0)
+			_dibujar_rombo_elemento(centro, 22.0, Color(0.68, 0.84, 0.9, 0.95))
+		"sello":
+			for radio in [48.0, 78.0, 108.0]:
+				_dibujar_circulo_elemento(centro, radio, Color(0.45, 0.56, 0.82, 0.75), 4.0)
+			for i in range(3):
+				var angulo := TAU * float(i) / 3.0 - PI * 0.5
+				_dibujar_rombo_elemento(centro + Vector2(cos(angulo), sin(angulo)) * 88.0, 18.0, Color(0.72, 0.78, 0.98, 0.95))
+		"altar":
+			var base := Polygon2D.new()
+			base.position = centro + Vector2(0, 48)
+			base.polygon = PackedVector2Array([Vector2(-92, 28), Vector2(92, 28), Vector2(66, -18), Vector2(-66, -18)])
+			base.color = Color(0.20, 0.24, 0.31, 0.98)
+			base.z_index = -4
+			add_child(base)
+			var columna := Polygon2D.new()
+			columna.position = centro + Vector2(0, 4)
+			columna.polygon = PackedVector2Array([Vector2(-34, 32), Vector2(34, 32), Vector2(22, -40), Vector2(-22, -40)])
+			columna.color = Color(0.34, 0.39, 0.49, 0.98)
+			columna.z_index = -3
+			add_child(columna)
+			_dibujar_rombo_elemento(centro + Vector2(0, -54), 30.0, Color(0.56, 0.78, 0.98, 0.98))
+		"anomalia":
+			_dibujar_circulo_elemento(centro, 58.0, Color(0.44, 0.68, 0.91, 0.9), 7.0)
+			_dibujar_circulo_elemento(centro, 104.0, Color(0.30, 0.48, 0.72, 0.65), 4.0)
+			_dibujar_linea_elemento(centro + Vector2(-126, -92), centro + Vector2(-34, -18), Color(0.48, 0.68, 0.9, 0.85), 6.0)
+			_dibujar_linea_elemento(centro + Vector2(24, 18), centro + Vector2(126, 94), Color(0.48, 0.68, 0.9, 0.85), 6.0)
+
+
+func _dibujar_linea_elemento(inicio: Vector2, fin: Vector2, color: Color, grosor: float) -> void:
+	var linea := Line2D.new()
+	linea.points = PackedVector2Array([inicio, fin])
+	linea.default_color = color
+	linea.width = grosor
+	linea.z_index = -4
+	add_child(linea)
+
+
+func _dibujar_circulo_elemento(centro: Vector2, radio: float, color: Color, grosor: float) -> void:
+	var linea := Line2D.new()
+	var puntos := PackedVector2Array()
+	for i in range(49):
+		var angulo := TAU * float(i) / 48.0
+		puntos.append(centro + Vector2(cos(angulo), sin(angulo)) * radio)
+	linea.points = puntos
+	linea.width = grosor
+	linea.default_color = color
+	linea.z_index = -4
+	add_child(linea)
+
+
+func _dibujar_rombo_elemento(centro: Vector2, radio: float, color: Color) -> void:
+	var rombo := Polygon2D.new()
+	rombo.position = centro
+	rombo.polygon = PackedVector2Array([Vector2(0, -radio), Vector2(radio * 0.7, 0), Vector2(0, radio), Vector2(-radio * 0.7, 0)])
+	rombo.color = color
+	rombo.z_index = -3
+	add_child(rombo)
+
+
+func _mostrar_mecanismo() -> void:
+	var sala := _obtener_sala(_sala_actual_id)
+	var progreso := int(sala.get("progreso", 0))
+	_detalle.text = "Alinea los nodos en el orden correcto.\\nSecuencia: %d/3\\nCada error provoca un retroceso." % progreso
+	for simbolo in ["T", "A", "S", "I"]:
+		var elegido := str(simbolo)
+		_agregar_boton(_nombre_tasi(elegido), func(): _registrar_nodo_tasi(elegido))
+	if is_instance_valid(_jugador):
+		var proceso := _jugador.obtener_estado_ium()
+		_agregar_boton("Canalizar proceso IUM equipado", _canalizar_mecanismo_ium, proceso.is_empty())
+
+
+func _registrar_nodo_tasi(simbolo: String) -> void:
+	var sala := _obtener_sala(_sala_actual_id)
+	var secuencia: Array = sala.get("secuencia", [])
+	var progreso := int(sala.get("progreso", 0))
+	if progreso >= secuencia.size():
+		return
+	if simbolo != str(secuencia[progreso]):
+		sala["progreso"] = 0
+		_salas[int(_indice_sala[_sala_actual_id])] = sala
+		if is_instance_valid(_jugador):
+			_jugador.take_damage(4, "retroceso del mecanismo TASI")
+		_mensaje_temporal = "El mecanismo rechazó la secuencia. Vuelve a intentarlo."
+		_guardar_progreso_run()
+		_actualizar_interfaz()
+		return
+	progreso += 1
+	sala["progreso"] = progreso
+	_salas[int(_indice_sala[_sala_actual_id])] = sala
+	if progreso >= secuencia.size():
+		_completar_sala(4)
+	else:
+		_mensaje_temporal = "Nodo alineado. Continúa con el siguiente."
+		_guardar_progreso_run()
+		_actualizar_interfaz()
+
+
+func _canalizar_mecanismo_ium() -> void:
+	if not is_instance_valid(_jugador):
+		return
+	var proceso := _jugador.obtener_estado_ium()
+	if proceso.is_empty():
+		_mensaje_temporal = "Necesitas tener un proceso IUM equipado."
+		_actualizar_interfaz()
+		return
+	if not _jugador.eterium.gastar(6):
+		_mensaje_temporal = "No tienes suficiente Eterium para canalizar el proceso."
+		_actualizar_interfaz()
+		return
+	var efecto := str(proceso.get("efecto_tipo", "")).to_lower()
+	match efecto:
+		"daño", "damage":
+			_jugador.take_damage(5, "sobrecarga del mecanismo")
+			_completar_sala(5)
+		"curar", "heal":
+			_jugador.heal(12)
+			_completar_sala(2)
+		"slow":
+			_completar_sala(4)
+		_:
+			_jugador.eterium.restaurar(6)
+			_mensaje_temporal = "El proceso no encuentra una resonancia compatible. Prueba la secuencia TASI."
+			_actualizar_interfaz()
+
+
+func _mostrar_sello() -> void:
+	var sala := _obtener_sala(_sala_actual_id)
+	var progreso := int(sala.get("progreso", 0))
+	_detalle.text = "El sello alterna entre las dos polaridades.\\nResonancias correctas: %d/3" % progreso
+	_agregar_boton("Eterium · Emisión +→−", func(): _registrar_polaridad("eterium"))
+	_agregar_boton("Garin · Recepción −→+", func(): _registrar_polaridad("garin"))
+
+
+func _registrar_polaridad(polaridad: String) -> void:
+	var sala := _obtener_sala(_sala_actual_id)
+	var secuencia: Array = sala.get("secuencia", [])
+	var progreso := int(sala.get("progreso", 0))
+	if progreso >= secuencia.size():
+		return
+	if polaridad != str(secuencia[progreso]):
+		sala["progreso"] = 0
+		_salas[int(_indice_sala[_sala_actual_id])] = sala
+		if is_instance_valid(_jugador):
+			_jugador.take_damage(6, "descarga del sello de polaridad")
+		_mensaje_temporal = "La polaridad fue rechazada. El sello reinició su ciclo."
+		_guardar_progreso_run()
+		_actualizar_interfaz()
+		return
+	progreso += 1
+	sala["progreso"] = progreso
+	_salas[int(_indice_sala[_sala_actual_id])] = sala
+	if progreso >= secuencia.size():
+		_completar_sala(4)
+	else:
+		_mensaje_temporal = "La resonancia encajó. Mantén la alternancia."
+		_guardar_progreso_run()
+		_actualizar_interfaz()
+
+
+func _mostrar_altar() -> void:
+	_detalle.text = "El altar conserva una reserva de Eterium.\\nPuedes ofrecer energía o tomar los fragmentos por la fuerza."
+	_agregar_boton("Ofrecer 10 Eterium · Recuperar vida", _ofrendar_altar)
+	_agregar_boton("Saquear · +5 fragmentos, despertar la anomalía", _saquear_altar)
+	_agregar_boton("Dejar el altar intacto", func(): _completar_sala(0))
+
+
+func _ofrendar_altar() -> void:
+	if not is_instance_valid(_jugador) or not _jugador.eterium.gastar(10):
+		_mensaje_temporal = "No tienes suficiente Eterium para realizar la ofrenda."
+		_actualizar_interfaz()
+		return
+	_jugador.heal(24)
+	_jugador.eterium.restaurar(4)
+	_completar_sala(3)
+
+
+func _saquear_altar() -> void:
+	_sumar_fragmentos(5)
+	_mensaje_temporal = "El altar se quebró. La anomalía está despertando."
+	_ejecutar_anomalia(2, 6, 0, "fractura")
+
+
+func _nombre_tasi(simbolo: String) -> String:
+	match simbolo:
+		"T": return "T · Cinético"
+		"A": return "A · Masa"
+		"S": return "S · Emisión"
+		"I": return "I · Recepción"
+		_: return simbolo
+
 
 
 func _dibujar_ruta() -> void:
@@ -165,6 +396,8 @@ func _dibujar_sala(sala: Dictionary) -> void:
 		marca.color = Color(0.58, 0.72, 0.9, 0.95)
 		marca.z_index = -7
 		add_child(marca)
+
+	_dibujar_elemento_sala(sala)
 
 
 func _crear_interfaz() -> void:
@@ -248,6 +481,14 @@ func _actualizar_interfaz() -> void:
 				_agregar_boton("Descansar y recuperar", _descansar)
 			"comerciante":
 				_agregar_boton("Intercambiar 3 fragmentos por una mejora", _comprar_mejora)
+			"mecanismo":
+				_mostrar_mecanismo()
+			"sello":
+				_mostrar_sello()
+			"altar":
+				_mostrar_altar()
+			"anomalia":
+				_agregar_boton("La anomalía está inestable...", Callable(), true)
 			"extraccion":
 				_agregar_boton("Extraer y cerrar incursión", _extraer)
 			"combate", "jefe":
@@ -291,12 +532,14 @@ func _entrar_sala(id: String, mover_jugador: bool) -> void:
 		"combate":
 			_ejecutar_anomalia(3, 8, 2)
 		"jefe":
-			_ejecutar_anomalia(5, 12, 5)
-		"evento", "tesoro", "descanso", "comerciante", "extraccion":
+			_ejecutar_anomalia(5, 12, 5, "pulso")
+		"anomalia":
+			_ejecutar_anomalia(3, 8, 3, str(sala.get("patron", "pulso")))
+		"evento", "tesoro", "descanso", "comerciante", "extraccion", "mecanismo", "sello", "altar":
 			pass
 
 
-func _ejecutar_anomalia(ondas: int, dano: int, recompensa: int) -> void:
+func _ejecutar_anomalia(ondas: int, dano: int, recompensa: int, patron: String = "pulso") -> void:
 	_resolviendo = true
 	_actualizar_interfaz()
 	for i in range(ondas):
@@ -304,11 +547,17 @@ func _ejecutar_anomalia(ondas: int, dano: int, recompensa: int) -> void:
 			return
 		_mensaje_temporal = "Anomalía: onda %d/%d. Aléjate del núcleo." % [i + 1, ondas]
 		_actualizar_interfaz()
-		_crear_onda_visual(_obtener_sala(_sala_actual_id).get("posicion", Vector2.ZERO))
+		var centro: Vector2 = _obtener_sala(_sala_actual_id).get("posicion", Vector2.ZERO)
+		var linea_y := centro.y + (80.0 if i % 2 == 0 else -80.0)
+		_crear_onda_visual(centro, patron, linea_y)
 		await get_tree().create_timer(1.25).timeout
 		if is_instance_valid(_jugador):
-			var centro: Vector2 = _obtener_sala(_sala_actual_id).get("posicion", Vector2.ZERO)
-			if _jugador.global_position.distance_to(centro) <= ANOMALY_RADIUS:
+			var recibe_dano := false
+			if patron == "fractura":
+				recibe_dano = absf(_jugador.global_position.y - linea_y) <= 42.0 and absf(_jugador.global_position.x - centro.x) <= ROOM_HALF_SIZE.x
+			else:
+				recibe_dano = _jugador.global_position.distance_to(centro) <= ANOMALY_RADIUS
+			if recibe_dano:
 				_jugador.take_damage(dano, "anomalía del Abismo")
 		await get_tree().create_timer(0.35).timeout
 	_resolviendo = false
@@ -316,20 +565,26 @@ func _ejecutar_anomalia(ondas: int, dano: int, recompensa: int) -> void:
 	_completar_sala(recompensa)
 
 
-func _crear_onda_visual(centro: Vector2) -> void:
+func _crear_onda_visual(centro: Vector2, patron: String = "pulso", linea_y: float = 0.0) -> void:
 	var onda := Line2D.new()
-	onda.position = centro
-	onda.width = 5.0
+	onda.width = 7.0
 	onda.default_color = Color(0.62, 0.78, 0.98, 0.9)
-	var puntos := PackedVector2Array()
-	for i in range(49):
-		var angulo := TAU * float(i) / 48.0
-		puntos.append(Vector2(cos(angulo), sin(angulo)) * ANOMALY_RADIUS)
-	onda.points = puntos
+	if patron == "fractura":
+		onda.points = PackedVector2Array([Vector2(centro.x - ROOM_HALF_SIZE.x, linea_y), Vector2(centro.x - 80.0, linea_y - 12.0), Vector2(centro.x + 40.0, linea_y + 10.0), Vector2(centro.x + ROOM_HALF_SIZE.x, linea_y)])
+	else:
+		onda.position = centro
+		var puntos := PackedVector2Array()
+		for i in range(49):
+			var angulo := TAU * float(i) / 48.0
+			puntos.append(Vector2(cos(angulo), sin(angulo)) * ANOMALY_RADIUS)
+		onda.points = puntos
 	add_child(onda)
 	var tween := create_tween()
-	onda.scale = Vector2(0.15, 0.15)
-	tween.tween_property(onda, "scale", Vector2.ONE * 1.2, 1.1)
+	if patron == "fractura":
+		tween.tween_property(onda, "width", 18.0, 0.55)
+	else:
+		onda.scale = Vector2(0.15, 0.15)
+		tween.tween_property(onda, "scale", Vector2.ONE * 1.2, 1.1)
 	tween.parallel().tween_property(onda, "modulate:a", 0.0, 1.1)
 	tween.finished.connect(onda.queue_free)
 
@@ -474,6 +729,10 @@ func _nombre_tipo(tipo: String) -> String:
 		"descanso": return "Refugio"
 		"comerciante": return "Intercambio"
 		"jefe": return "Convergencia"
+		"mecanismo": return "Mecanismo TASI"
+		"sello": return "Sello de polaridad"
+		"altar": return "Altar de Eterium"
+		"anomalia": return "Anomalía fracturada"
 		"extraccion": return "Salida"
 		_: return "Sala"
 
@@ -493,7 +752,10 @@ func _serializar_ruta() -> Array[Dictionary]:
 		resultado.append({
 			"id": str(sala.get("id", "")),
 			"tipo": str(sala.get("tipo", "")),
-			"resuelta": bool(sala.get("resuelta", false))
+			"resuelta": bool(sala.get("resuelta", false)),
+			"secuencia": sala.get("secuencia", []).duplicate(true) if sala.get("secuencia", []) is Array else [],
+			"progreso": int(sala.get("progreso", 0)),
+			"patron": str(sala.get("patron", ""))
 		})
 	return resultado
 
