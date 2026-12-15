@@ -350,16 +350,22 @@ func salir_expedicion_saltus() -> bool:
 
 
 func iniciar_expedicion_abismo() -> bool:
-	if _transicionando or tipo_actual not in [TIPO_REINO_TORRES, "reino:froslia"]:
+	if _transicionando:
+		push_warning("ZoneManager: Abismo rechazado porque ya hay una transición en curso. tipo_actual='%s'." % tipo_actual)
+		return false
+	if tipo_actual not in [TIPO_REINO_TORRES, "reino:froslia"]:
+		push_warning("ZoneManager: Abismo sólo puede iniciarse desde Torres o Froslia. tipo_actual='%s'." % tipo_actual)
 		return false
 	if not ResourceLoader.exists(EXPEDICION_ABISMO_PATH):
-		push_error("ZoneManager: no existe la escena de la expedición al Abismo.")
+		push_error("ZoneManager: no existe la escena de la expedición al Abismo: %s." % EXPEDICION_ABISMO_PATH)
 		return false
 	var jugador := _obtener_jugador_principal()
 	if not is_instance_valid(jugador):
+		push_error("ZoneManager: no se encontró un Player válido para iniciar el Abismo.")
 		return false
 	var estado_previo: Variant = GameState.world_state.flags.get("expedicion_abismo_estado", {})
 	if estado_previo is Dictionary and bool((estado_previo as Dictionary).get("activa", false)):
+		push_warning("ZoneManager: Abismo rechazado porque expedicion_abismo_estado sigue marcado como activo fuera de la expedición.")
 		return false
 	var origen_tipo := tipo_actual
 	var origen_posicion := jugador.global_position
