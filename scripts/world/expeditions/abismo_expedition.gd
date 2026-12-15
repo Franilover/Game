@@ -128,6 +128,8 @@ func _configurar_desafio_sala(sala: Dictionary) -> void:
 	elif tipo in ["combate", "emboscada", "nido"]:
 		sala["encuentro"] = tipo
 		sala["limpio"] = false
+		if tipo == "nido":
+			sala["oleada"] = 0
 	elif tipo == "trampa":
 		sala["trampa_superada"] = false
 	elif tipo == "anomalia":
@@ -473,7 +475,7 @@ func _entrar_sala(id: String, mover_jugador: bool) -> void:
 		"emboscada":
 			_iniciar_encuentro(3, 13, ["Zlish", "Flaxis", "Waarin"])
 		"nido":
-			_iniciar_encuentro(4, 11, ["Lesfleeng", "Lesfleeng", "Flaxis", "Flaxis"])
+			_iniciar_encuentro(2, 11, ["Lesfleeng", "Lesfleeng"])
 		"jefe":
 			_iniciar_encuentro(1, 72, ["Dramarias"], true)
 		"sello":
@@ -520,6 +522,12 @@ func _actualizar_encuentro() -> void:
 	if vivos > 0:
 		return
 	_limpiar_enemigos()
+	var sala := _obtener_sala(_sala_actual_id)
+	if str(sala.get("tipo", "")) == "nido" and int(sala.get("oleada", 0)) == 0:
+		sala["oleada"] = 1
+		_salas[int(_indice_sala[_sala_actual_id])] = sala
+		_iniciar_encuentro(3, 14, ["Lesfleeng", "Flaxis", "Flaxis"])
+		return
 	_completar_sala(8 if _sala_actual_id == "jefe" else 4)
 
 
@@ -543,16 +551,19 @@ func _actualizar_trampas(delta: float) -> void:
 	if bool(sala.get("trampa_superada", false)):
 		_trampa_activa = false
 		return
+	var centro: Vector2 = sala.get("posicion", Vector2.ZERO)
+	var ciclo := int(floor(_trampa_tiempo / 2.8))
+	var fila_activa := posmod(ciclo, 3)
+	var linea_y := centro.y - 80.0 + float(fila_activa) * 80.0
 	var fase := fposmod(_trampa_tiempo, 2.8)
+	if fase < 0.08:
+		_crear_onda_visual(centro, "fractura", linea_y)
 	if fase > 1.15 and fase < 2.15 and is_instance_valid(_jugador):
-		var centro: Vector2 = sala.get("posicion", Vector2.ZERO)
-		var fila := int(floor((_jugador.global_position.y - (centro.y - 120.0)) / 80.0))
-		var columna := int(floor((_jugador.global_position.x - (centro.x - 200.0)) / 80.0))
-		if fila >= 0 and fila < 3 and columna >= 0 and columna < 5:
-			var golpe := int(floor(_trampa_tiempo / 2.8))
-			if int(sala.get("ultimo_golpe_trampa", -1)) != golpe:
+		var dentro_x := absf(_jugador.global_position.x - centro.x) <= ROOM_HALF_SIZE.x
+		if dentro_x and absf(_jugador.global_position.y - linea_y) <= 28.0:
+			if int(sala.get("ultimo_golpe_trampa", -1)) != ciclo:
 				_jugador.take_damage(7, "trampa del Abismo")
-				sala["ultimo_golpe_trampa"] = golpe
+				sala["ultimo_golpe_trampa"] = ciclo
 				_salas[int(_indice_sala[_sala_actual_id])] = sala
 	if _trampa_tiempo >= 18.0:
 		sala["trampa_superada"] = true
