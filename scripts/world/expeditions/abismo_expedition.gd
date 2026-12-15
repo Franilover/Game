@@ -7,6 +7,10 @@ const GATE_DISTANCE := 260.0
 const PLAYER_GATE_RADIUS := 64.0
 const ANOMALY_RADIUS := 180.0
 const CREATURE_SCENE: PackedScene = preload("res://scenes/creatures/creature.tscn")
+const MESA_TEXTURE: Texture2D = preload("res://assets/art/kingdom/Torres/Edificios/Muebles/mesa.png")
+const MESA_DOCUMENTOS_TEXTURE: Texture2D = preload("res://assets/art/kingdom/Torres/Edificios/Muebles/mesa documentos.png")
+const COFRE_TEXTURE: Texture2D = preload("res://assets/art/kingdom/Torres/Edificios/Muebles/cofre.png")
+const CAMA_TEXTURE: Texture2D = preload("res://assets/art/kingdom/Torres/Edificios/Muebles/cama.png")
 
 const MEJORAS: Array[Dictionary] = [
 	{"id": "manto", "nombre": "Manto", "descripcion": "Reduce el daño de las anomalías."},
@@ -144,7 +148,7 @@ func _dibujar_elemento_sala(sala: Dictionary) -> void:
 		"trampa":
 			_dibujar_suelo_trampa(centro)
 		"mecanismo":
-			_dibujar_mueble(centro + Vector2(0, -92), Vector2(92, 42), Color(0.30, 0.23, 0.17), Color(0.62, 0.46, 0.27))
+			_colocar_sprite(MESA_DOCUMENTOS_TEXTURE, centro + Vector2(0, -92), 0.9)
 			_dibujar_caja(centro + Vector2(0, 112), Color(0.43, 0.29, 0.17))
 			_dibujar_palanca(centro + Vector2(-118, 76), false)
 			_dibujar_palanca(centro + Vector2(118, 76), false)
@@ -165,27 +169,17 @@ func _dibujar_elemento_sala(sala: Dictionary) -> void:
 				var angulo := TAU * float(i) / 3.0 - PI * 0.5
 				_dibujar_rombo_elemento(centro + Vector2(cos(angulo), sin(angulo)) * 88.0, 18.0, Color(0.72, 0.78, 0.98, 0.95))
 		"altar":
-			var base := Polygon2D.new()
-			base.position = centro + Vector2(0, 48)
-			base.polygon = PackedVector2Array([Vector2(-92, 28), Vector2(92, 28), Vector2(66, -18), Vector2(-66, -18)])
-			base.color = Color(0.20, 0.24, 0.31, 0.98)
-			base.z_index = -4
-			add_child(base)
-			var columna := Polygon2D.new()
-			columna.position = centro + Vector2(0, 4)
-			columna.polygon = PackedVector2Array([Vector2(-34, 32), Vector2(34, 32), Vector2(22, -40), Vector2(-22, -40)])
-			columna.color = Color(0.34, 0.39, 0.49, 0.98)
-			columna.z_index = -3
-			add_child(columna)
+			_colocar_sprite(MESA_TEXTURE, centro + Vector2(0, 24), 1.0)
 			_dibujar_rombo_elemento(centro + Vector2(0, -54), 30.0, Color(0.56, 0.78, 0.98, 0.98))
 		"tesoro":
 			_dibujar_caja(centro, Color(0.56, 0.39, 0.18))
 		"reliquia":
 			_dibujar_ofertas_reliquia(sala)
 		"descanso":
-			_dibujar_mueble(centro, Vector2(104, 52), Color(0.26, 0.30, 0.38), Color(0.72, 0.72, 0.76))
+			_colocar_sprite(CAMA_TEXTURE, centro, 1.0)
 		"comerciante":
-			_dibujar_mueble(centro + Vector2(0, 42), Vector2(138, 54), Color(0.34, 0.25, 0.17), Color(0.68, 0.51, 0.30))
+			_colocar_sprite(MESA_TEXTURE, centro + Vector2(0, 42), 1.15)
+			_colocar_sprite(COFRE_TEXTURE, centro + Vector2(0, -24), 0.65)
 		"extraccion":
 			_dibujar_circulo_elemento(centro, 74.0, Color(0.48, 0.76, 0.92, 0.95), 9.0)
 		"anomalia":
@@ -196,8 +190,6 @@ func _dibujar_elemento_sala(sala: Dictionary) -> void:
 
 
 func _dibujar_arena_combate(centro: Vector2, tipo: String) -> void:
-	for desplazamiento in [Vector2(-172, -108), Vector2(172, -108), Vector2(-172, 108), Vector2(172, 108)]:
-		_dibujar_mueble(centro + desplazamiento, Vector2(52, 42), Color(0.22, 0.24, 0.29), Color(0.38, 0.43, 0.52))
 	if tipo == "nido":
 		_dibujar_circulo_elemento(centro, 52.0, Color(0.48, 0.32, 0.28, 0.9), 8.0)
 		_dibujar_rombo_elemento(centro, 26.0, Color(0.78, 0.43, 0.31, 0.95))
@@ -208,33 +200,28 @@ func _dibujar_arena_combate(centro: Vector2, tipo: String) -> void:
 		_dibujar_circulo_elemento(centro, 34.0, Color(0.47, 0.61, 0.78, 0.8), 5.0)
 
 
-func _dibujar_suelo_trampa(centro: Vector2) -> void:
-	for fila in range(3):
-		for columna in range(5):
-			var posicion := centro + Vector2(-160.0 + float(columna) * 80.0, -80.0 + float(fila) * 80.0)
-			_dibujar_rombo_elemento(posicion, 18.0, Color(0.58, 0.39, 0.34, 0.8))
-			_dibujar_circulo_elemento(posicion, 25.0, Color(0.54, 0.34, 0.31, 0.55), 3.0)
+func _dibujar_suelo_trampa(_centro: Vector2) -> void:
+	# El suelo lo aporta el TileMap de montaña del WorldGenerator.
+	# Las líneas de peligro aparecen sólo cuando la trampa se activa.
 
 
-func _dibujar_mueble(centro: Vector2, tamano: Vector2, madera: Color, detalle: Color) -> void:
-	var cuerpo := Polygon2D.new()
-	cuerpo.position = centro
-	cuerpo.polygon = PackedVector2Array([Vector2(-tamano.x * 0.5, -tamano.y * 0.5), Vector2(tamano.x * 0.5, -tamano.y * 0.5), Vector2(tamano.x * 0.5, tamano.y * 0.5), Vector2(-tamano.x * 0.5, tamano.y * 0.5)])
-	cuerpo.color = madera
-	cuerpo.z_index = -2
-	add_child(cuerpo)
-	var tapa := Polygon2D.new()
-	tapa.position = centro + Vector2(0, -tamano.y * 0.18)
-	tapa.polygon = PackedVector2Array([Vector2(-tamano.x * 0.43, -tamano.y * 0.24), Vector2(tamano.x * 0.43, -tamano.y * 0.24), Vector2(tamano.x * 0.5, tamano.y * 0.24), Vector2(-tamano.x * 0.5, tamano.y * 0.24)])
-	tapa.color = detalle
-	tapa.z_index = -1
-	add_child(tapa)
+func _colocar_sprite(textura: Texture2D, posicion: Vector2, escala: float = 1.0, profundidad: int = -2) -> Sprite2D:
+	var sprite := Sprite2D.new()
+	sprite.texture = textura
+	sprite.position = posicion
+	sprite.scale = Vector2.ONE * escala
+	sprite.z_index = profundidad
+	add_child(sprite)
+	return sprite
 
 
-func _dibujar_caja(centro: Vector2, color: Color) -> void:
-	_dibujar_mueble(centro, Vector2(64, 48), color, color.lightened(0.25))
-	_dibujar_linea_elemento(centro + Vector2(-28, -4), centro + Vector2(28, -4), Color(0.16, 0.13, 0.11), 5.0)
-	_dibujar_linea_elemento(centro, centro + Vector2(0, 20), Color(0.16, 0.13, 0.11), 4.0)
+func _dibujar_mueble(centro: Vector2, tamano: Vector2, _madera: Color, _detalle: Color) -> void:
+	var escala := minf(tamano.x / 96.0, tamano.y / 64.0)
+	_colocar_sprite(MESA_TEXTURE, centro, escala)
+
+
+func _dibujar_caja(centro: Vector2, _color: Color) -> void:
+	_colocar_sprite(COFRE_TEXTURE, centro, 0.85)
 
 
 func _dibujar_palanca(centro: Vector2, activa: bool) -> void:
@@ -389,37 +376,9 @@ func _dibujar_ruta() -> void:
 
 
 func _dibujar_sala(sala: Dictionary) -> void:
-	var centro: Vector2 = sala.get("posicion", Vector2.ZERO)
-	var fondo := Polygon2D.new()
-	fondo.name = "Sala_%s" % str(sala.get("id", ""))
-	fondo.position = centro
-	fondo.polygon = PackedVector2Array([
-		Vector2(-ROOM_HALF_SIZE.x, -ROOM_HALF_SIZE.y),
-		Vector2(ROOM_HALF_SIZE.x, -ROOM_HALF_SIZE.y),
-		Vector2(ROOM_HALF_SIZE.x, ROOM_HALF_SIZE.y),
-		Vector2(-ROOM_HALF_SIZE.x, ROOM_HALF_SIZE.y)
-	])
-	fondo.color = Color(0.045, 0.055, 0.075, 0.78)
-	fondo.z_index = -10
-	add_child(fondo)
-
-	var borde := Line2D.new()
-	borde.position = centro
-	borde.width = 8.0
-	borde.default_color = Color(0.38, 0.48, 0.62, 0.9)
-	borde.closed = true
-	borde.points = fondo.polygon
-	borde.z_index = -9
-	add_child(borde)
-
-	var nombre := Label.new()
-	nombre.position = centro + Vector2(-ROOM_HALF_SIZE.x + 22.0, -ROOM_HALF_SIZE.y + 16.0)
-	nombre.text = _nombre_tipo(str(sala.get("tipo", ""))).to_upper()
-	nombre.add_theme_font_size_override("font_size", 18)
-	nombre.add_theme_color_override("font_color", Color(0.82, 0.88, 0.96))
-	nombre.z_index = -8
-	add_child(nombre)
-
+	# La superficie y sus transiciones provienen del TileMap de montaña
+	# configurado por WorldGenerator en expedicion_abismo.tscn.
+	# No cubrir el terreno con rectángulos planos ni marcos artificiales.
 	for destino_variant in sala.get("salidas", []):
 		var destino := str(destino_variant)
 		var puerta := _obtener_posicion_puerta(str(sala.get("id", "")), destino)
@@ -607,22 +566,8 @@ func _dibujar_ofertas_reliquia(sala: Dictionary) -> void:
 	var colores := [Color(0.55, 0.76, 0.91), Color(0.79, 0.62, 0.39), Color(0.65, 0.72, 0.56)]
 	for i in range(ofertas.size()):
 		var posicion: Vector2 = centro + posiciones[i]
-		_dibujar_mueble(posicion + Vector2(0, 22), Vector2(58, 24), Color(0.25, 0.28, 0.34), Color(0.48, 0.53, 0.61))
-		_dibujar_rombo_elemento(posicion + Vector2(0, -12), 20.0, colores[i])
-		var nombre := ""
-		for mejora in MEJORAS:
-			if str(mejora.get("id", "")) == str(ofertas[i]):
-				nombre = str(mejora.get("nombre", ""))
-				break
-		var etiqueta := Label.new()
-		etiqueta.position = posicion + Vector2(-58, 40)
-		etiqueta.size = Vector2(116, 24)
-		etiqueta.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		etiqueta.text = nombre
-		etiqueta.add_theme_font_size_override("font_size", 13)
-		etiqueta.add_theme_color_override("font_color", Color(0.88, 0.91, 0.96))
-		etiqueta.z_index = -2
-		add_child(etiqueta)
+		_colocar_sprite(MESA_TEXTURE, posicion + Vector2(0, 22), 0.58)
+		_dibujar_rombo_elemento(posicion + Vector2(0, -20), 18.0, colores[i])
 
 
 func _elegir_reliquia_cercana(sala: Dictionary, centro: Vector2) -> void:
