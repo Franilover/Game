@@ -678,7 +678,6 @@ func _ejecutar_anomalia(ondas: int, dano: int, recompensa: int, patron: String =
 			return
 		if patron == "fractura":
 			else:
-			_mensaje_temporal = "Pulso %d/%d: aléjate del núcleo." % [i + 1, ondas]
 			var centro: Vector2 = _obtener_sala(_sala_actual_id).get("posicion", Vector2.ZERO)
 		var linea_y := centro.y + (80.0 if i % 2 == 0 else -80.0)
 		_crear_onda_visual(centro, patron, linea_y)
