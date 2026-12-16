@@ -2604,7 +2604,6 @@ func _inicializar_ium() -> void:
 
 func _obtener_escena_criatura() -> PackedScene:
 	if _creature_scene == null:
-		var inicio_ms := Time.get_ticks_msec()
 		_creature_scene = load("res://scenes/creatures/creature.tscn") as PackedScene
 	return _creature_scene
 
