@@ -151,7 +151,13 @@ func _crear_estilo_fondo(
 	textura: Texture2D,
 	margen_textura: float = 0.0,
 	margen_contenido: float = 10.0
-) -> StyleBoxTexture:
+) -> StyleBox:
+	if textura == null:
+		var respaldo := StyleBoxFlat.new()
+		respaldo.bg_color = Color("#3A2B20")
+		respaldo.border_color = Color("#6D5238")
+		respaldo.set_border_width_all(1)
+		return respaldo
 	var estilo := StyleBoxTexture.new()
 	estilo.texture = textura
 	estilo.texture_margin_left = margen_textura
@@ -165,12 +171,25 @@ func _crear_estilo_fondo(
 	return estilo
 
 
-func _crear_estilo_fondo_flotante() -> StyleBoxTexture:
+func _crear_estilo_fondo_flotante() -> StyleBox:
 	return _crear_estilo_fondo(PIXEL_UI_THEME.theme_texture("background_flotante.png"), 8.0, 10.0)
 
 
 func _crear_estilo_fondo_button() -> StyleBox:
-	return PIXEL_UI_THEME.button_surface_style().duplicate()
+	var textura_estilo := PIXEL_UI_THEME.button_surface_style()
+	if textura_estilo != null and textura_estilo.texture != null:
+		var superficie := textura_estilo.duplicate() as StyleBoxTexture
+		superficie.draw_center = true
+		return superficie
+
+	# El panel del diálogo siempre necesita una superficie opaca, incluso si
+	# una textura del tema falta o todavía no terminó de importarse.
+	var respaldo := StyleBoxFlat.new()
+	respaldo.bg_color = Color("#302014")
+	respaldo.border_color = Color("#9B7950")
+	respaldo.set_border_width_all(2)
+	respaldo.set_corner_radius_all(2)
+	return respaldo
 
 
 func configurar(
@@ -325,6 +344,7 @@ func _procesar_toque_dialogo(posicion: Vector2) -> bool:
 	var controles_interactivos: Array[Control] = [
 		_tienda_mercado,
 		_selector_items,
+		_respuestas_container,
 		action_button,
 		cancel_button,
 		_boton_regalo,
@@ -1240,6 +1260,30 @@ func _obtener_contexto_condiciones_dialogo() -> Dictionary:
 	return {}
 
 
+func _mostrar_opcion_cerrar() -> void:
+	if _respuestas_container == null or not is_instance_valid(_respuestas_container):
+		return
+	_respuestas_container.columns = 1
+	if _respuestas_container.get_child_count() == 0:
+		var boton := Button.new()
+		boton.name = "DialogueCloseOption"
+		boton.text = "Cerrar"
+		boton.custom_minimum_size = Vector2(0.0, 42.0 if _dialogue_compacto else 36.0)
+		boton.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		boton.add_theme_font_size_override("font_size", 11)
+		boton.pressed.connect(_cerrar_conversacion_breve)
+		_respuestas_container.add_child(boton)
+	_respuestas_container.visible = true
+	PIXEL_UI_THEME.apply(_respuestas_container)
+
+
+func _cerrar_conversacion_breve() -> void:
+	if not _cierre_breve_pendiente:
+		return
+	_cierre_breve_pendiente = false
+	_mostrar_cierre_dialogo()
+
+
 func _actualizar_boton_accion() -> void:
 	var boton_accion_valido := action_button != null and is_instance_valid(action_button)
 	if _respuestas_container != null and not is_instance_valid(_respuestas_container):
@@ -1272,14 +1316,15 @@ func _actualizar_boton_accion() -> void:
 	if _respuestas_container != null:
 		_respuestas_container.visible = false
 
-	if not boton_accion_valido:
+	if _cierre_breve_pendiente and es_ultima_linea and texto_terminado:
+		if boton_accion_valido:
+			action_button.visible = false
 		if cancel_button != null and is_instance_valid(cancel_button):
 			cancel_button.visible = false
+		_mostrar_opcion_cerrar()
 		return
 
-	if _cierre_breve_pendiente and es_ultima_linea and texto_terminado:
-		action_button.text = "Cerrar"
-		action_button.visible = true
+	if not boton_accion_valido:
 		if cancel_button != null and is_instance_valid(cancel_button):
 			cancel_button.visible = false
 		return
@@ -2438,13 +2483,13 @@ func _crear_interfaz() -> void:
 	margen_texto.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	panel_texto.add_child(margen_texto)
 
-	# Una única zona desplazable contiene texto, respuestas y acciones.
-	# Así el panel conserva el mismo ancho y alto durante toda la conversación.
+	# El scroll pertenece exclusivamente al nombre y al parlamento del NPC.
+	# Las decisiones quedan debajo, fijas y siempre accesibles.
 	var scroll_texto := ScrollContainer.new()
 	scroll_texto.name = "DialogueContentScroll"
 	scroll_texto.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	scroll_texto.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	scroll_texto.custom_minimum_size = Vector2(0, 96)
+	scroll_texto.custom_minimum_size = Vector2(0, 80)
 	scroll_texto.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	scroll_texto.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
 	scroll_texto.clip_contents = true
@@ -2470,7 +2515,7 @@ func _crear_interfaz() -> void:
 	text_label.name = "Text"
 	text_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	text_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	text_label.custom_minimum_size = Vector2(0, 76)
+	text_label.custom_minimum_size = Vector2(0, 56)
 	text_label.vertical_alignment = VERTICAL_ALIGNMENT_TOP
 	text_label.add_theme_color_override(
 		"font_color",
@@ -2487,7 +2532,7 @@ func _crear_interfaz() -> void:
 	_botones_accion.alignment = BoxContainer.ALIGNMENT_CENTER
 	_botones_accion.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_botones_accion.add_theme_constant_override("separation", 10)
-	contenido_texto.add_child(_botones_accion)
+	_dialogue_text_column.add_child(_botones_accion)
 
 	action_button = Button.new()
 	action_button.name = "DialogueAction"
@@ -2513,7 +2558,7 @@ func _crear_interfaz() -> void:
 	_respuestas_container.visible = false
 	_respuestas_container.add_theme_constant_override("h_separation", 8)
 	_respuestas_container.add_theme_constant_override("v_separation", 6)
-	contenido_texto.add_child(_respuestas_container)
+	_dialogue_text_column.add_child(_respuestas_container)
 
 	var columna_social := VBoxContainer.new()
 	_dialogue_social_column = columna_social
@@ -2625,8 +2670,10 @@ func _adaptar_panel_dialogo(tamano_viewport: Vector2 = Vector2.ZERO) -> void:
 	if viewport_size.x <= 0.0 or viewport_size.y <= 0.0:
 		return
 
+	var compacto := viewport_size.x < 520.0
 	var ancho := maxf(240.0, minf(720.0, viewport_size.x - 24.0))
-	var alto := maxf(180.0, minf(260.0, viewport_size.y - 24.0))
+	var alto_objetivo := 320.0 if compacto else 260.0
+	var alto := maxf(180.0, minf(alto_objetivo, viewport_size.y - 24.0))
 	dialogue_panel.offset_left = -ancho * 0.5
 	dialogue_panel.offset_top = -alto - 12.0
 	dialogue_panel.offset_right = ancho * 0.5
@@ -2634,7 +2681,6 @@ func _adaptar_panel_dialogo(tamano_viewport: Vector2 = Vector2.ZERO) -> void:
 	dialogue_panel.custom_minimum_size = Vector2(ancho, alto)
 	dialogue_panel.size = Vector2(ancho, alto)
 
-	var compacto := viewport_size.x < 520.0
 	_dialogue_compacto = compacto
 	var movil := viewport_size.x < 720.0
 	if _dialogue_margin != null:
@@ -2679,7 +2725,7 @@ func _adaptar_panel_dialogo(tamano_viewport: Vector2 = Vector2.ZERO) -> void:
 		_selector_items.offset_bottom = selector_alto * 0.5
 		_selector_items.custom_minimum_size = Vector2(selector_ancho, selector_alto)
 	if _respuestas_container != null:
-		_respuestas_container.columns = 1 if compacto else 2
+		_respuestas_container.columns = 1 if compacto or _cierre_breve_pendiente else 2
 		_respuestas_container.add_theme_constant_override("h_separation", 6 if movil else 8)
 		_respuestas_container.add_theme_constant_override("v_separation", 8 if movil else 6)
 		for hijo in _respuestas_container.get_children():
