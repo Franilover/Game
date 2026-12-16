@@ -3238,68 +3238,19 @@ func _aplicar_variacion_tiempo_libre(
 	dia_semana: int,
 	minutos: int
 ) -> Dictionary:
-	var es_intervalo_libre := false
-	var minutos_hasta_compromiso := 0
-	if rutina_base.is_empty():
-		var rutinas_variant: Variant = npc.datos.get("rutinas", [])
-		if not rutinas_variant is Array or (rutinas_variant as Array).is_empty():
-			return rutina_base
-		minutos_hasta_compromiso = _obtener_minutos_hasta_siguiente_rutina(
-			rutinas_variant, dia_semana, minutos
-		)
-		# Sólo se ocupa un hueco real con margen suficiente. Una rutina activa
-		# (trabajo, guardia, cita o traslado) nunca llega a esta rama.
-		if minutos_hasta_compromiso < 60:
-			return rutina_base
-		es_intervalo_libre = true
-	else:
-		var clave_base := str(rutina_base.get("clave", ""))
-		var ubicacion_base := str(rutina_base.get("ubicacion_clave", ""))
-		if not clave_base.begins_with("dia_libre") or ubicacion_base != "plaza":
-			return rutina_base
-
-	var nombre := npc.get_nombre_visual().strip_edges().to_lower()
-	var actividades_por_personaje: Dictionary = _obtener_opciones_ocio_npc(nombre)
-	if actividades_por_personaje.is_empty():
+	var contexto_ocio := _calcular_contexto_decision_ocio(
+		npc, rutina_base, dia_semana, minutos
+	)
+	if contexto_ocio.is_empty():
 		return rutina_base
-
-	var tramo := 0
-	if es_intervalo_libre:
-		# La clave representa el próximo compromiso del calendario. Se
-		# mantiene estable durante todo el intervalo, aunque avance el reloj,
-		# y distingue dos huecos separados del mismo día.
-		tramo = NPC_SCHEDULE_RULES.obtener_tramo_intervalo_libre(
-			dia_semana, minutos, minutos_hasta_compromiso
-		)
-		if tramo < 0:
-			return rutina_base
-	elif minutos >= 840 and minutos < 1020:
-		tramo = 1
-	elif minutos >= 1020:
-		tramo = 2
-
-	var tiempo := _obtener_tiempo_actual() if is_instance_valid(_world_atmosphere) else {}
-	var clave_dia := "%s:%s:%s" % [
-		str(tiempo.get("anio", 0)),
-		str(tiempo.get("mes", 0)),
-		str(tiempo.get("dia", dia_semana))
-	]
-	var dias_por_anio_habito := (
-		maxi(1, int(_world_atmosphere.dias_por_anio))
-		if is_instance_valid(_world_atmosphere)
-		else 365
-	)
-	var dia_habito_absoluto := (
-		int(tiempo.get("anio", 0)) * dias_por_anio_habito
-		+ maxi(int(tiempo.get("dia", dia_semana + 1)) - 1, 0)
-	)
-	var clave_decision := clave_dia + "|" + str(tramo)
-	if es_intervalo_libre:
-		clave_decision = NPC_SCHEDULE_RULES.obtener_clave_intervalo_libre(
-			dia_habito_absoluto, minutos, minutos_hasta_compromiso, tramo
-		)
-		if clave_decision.is_empty():
-			return rutina_base
+	var es_intervalo_libre := bool(contexto_ocio.get("es_intervalo_libre", false))
+	var minutos_hasta_compromiso := int(contexto_ocio.get("minutos_hasta_compromiso", 0))
+	var nombre := str(contexto_ocio.get("nombre", ""))
+	var actividades_por_personaje: Dictionary = contexto_ocio.get("actividades_por_personaje", {})
+	var tramo := int(contexto_ocio.get("tramo", 0))
+	var clave_dia := str(contexto_ocio.get("clave_dia", ""))
+	var dia_habito_absoluto := int(contexto_ocio.get("dia_habito_absoluto", 0))
+	var clave_decision := str(contexto_ocio.get("clave_decision", ""))
 	# La metadata del nodo NPC se reconstruye al cargar una partida. Recuperar
 	# la decisión persistida evita una segunda elección y conserva su progreso.
 	if str(npc.get_meta("npc_mind_decision_key", "")) != clave_decision:
@@ -4660,6 +4611,88 @@ func _aplicar_turno_comercio_rotativo(
 		"ubicacion_clave": "casa_comercio",
 		"actividad_clave": "atender_puesto_comercio",
 		"activo": true
+	}
+
+
+
+func _calcular_contexto_decision_ocio(
+	npc: Creature,
+	rutina_base: Dictionary,
+	dia_semana: int,
+	minutos: int
+) -> Dictionary:
+var es_intervalo_libre := false
+var minutos_hasta_compromiso := 0
+if rutina_base.is_empty():
+	var rutinas_variant: Variant = npc.datos.get("rutinas", [])
+	if not rutinas_variant is Array or (rutinas_variant as Array).is_empty():
+			return {}
+	minutos_hasta_compromiso = _obtener_minutos_hasta_siguiente_rutina(
+		rutinas_variant, dia_semana, minutos
+	)
+	# Sólo se ocupa un hueco real con margen suficiente. Una rutina activa
+	# (trabajo, guardia, cita o traslado) nunca llega a esta rama.
+	if minutos_hasta_compromiso < 60:
+			return {}
+	es_intervalo_libre = true
+else:
+	var clave_base := str(rutina_base.get("clave", ""))
+	var ubicacion_base := str(rutina_base.get("ubicacion_clave", ""))
+	if not clave_base.begins_with("dia_libre") or ubicacion_base != "plaza":
+			return {}
+
+var nombre := npc.get_nombre_visual().strip_edges().to_lower()
+var actividades_por_personaje: Dictionary = _obtener_opciones_ocio_npc(nombre)
+if actividades_por_personaje.is_empty():
+		return {}
+
+var tramo := 0
+if es_intervalo_libre:
+	# La clave representa el próximo compromiso del calendario. Se
+	# mantiene estable durante todo el intervalo, aunque avance el reloj,
+	# y distingue dos huecos separados del mismo día.
+	tramo = NPC_SCHEDULE_RULES.obtener_tramo_intervalo_libre(
+		dia_semana, minutos, minutos_hasta_compromiso
+	)
+	if tramo < 0:
+			return {}
+elif minutos >= 840 and minutos < 1020:
+	tramo = 1
+elif minutos >= 1020:
+	tramo = 2
+
+var tiempo := _obtener_tiempo_actual() if is_instance_valid(_world_atmosphere) else {}
+var clave_dia := "%s:%s:%s" % [
+	str(tiempo.get("anio", 0)),
+	str(tiempo.get("mes", 0)),
+	str(tiempo.get("dia", dia_semana))
+]
+var dias_por_anio_habito := (
+	maxi(1, int(_world_atmosphere.dias_por_anio))
+	if is_instance_valid(_world_atmosphere)
+	else 365
+)
+var dia_habito_absoluto := (
+	int(tiempo.get("anio", 0)) * dias_por_anio_habito
+	+ maxi(int(tiempo.get("dia", dia_semana + 1)) - 1, 0)
+)
+var clave_decision := clave_dia + "|" + str(tramo)
+if es_intervalo_libre:
+	clave_decision = NPC_SCHEDULE_RULES.obtener_clave_intervalo_libre(
+		dia_habito_absoluto, minutos, minutos_hasta_compromiso, tramo
+	)
+	if clave_decision.is_empty():
+			return {}
+
+	return {
+		"es_intervalo_libre": es_intervalo_libre,
+		"minutos_hasta_compromiso": minutos_hasta_compromiso,
+		"nombre": nombre,
+		"actividades_por_personaje": actividades_por_personaje,
+		"tramo": tramo,
+		"clave_dia": clave_dia,
+		"dia_habito_absoluto": dia_habito_absoluto,
+		"clave_decision": clave_decision
 	}
 
 
