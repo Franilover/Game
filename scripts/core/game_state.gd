@@ -321,11 +321,13 @@ func guardar_progreso_historia() -> bool:
 		return _rechazar_guardado("el snapshot anterior aún no se ha restaurado")
 	if _partida_aplicada_en_escena and not _estado_vital_restaurado_en_escena:
 		return _rechazar_guardado("el estado vital del jugador aún se está restaurando")
+
 	var jugador: Player = _player
 	if jugador == null or not is_instance_valid(jugador):
 		return _rechazar_guardado("el jugador todavía no está conectado a GameState")
 	if jugador.get("is_alive") == false:
 		return _rechazar_guardado("el jugador está en estado de muerte")
+
 	var escena := get_tree().current_scene
 	if not is_instance_valid(escena):
 		return _rechazar_guardado("no hay una escena activa")
@@ -348,14 +350,17 @@ func guardar_progreso_historia() -> bool:
 	}
 	var resultado := story_save_repository.escribir_partida(STORY_SAVE_ID, datos)
 	_guardado_en_curso = false
+
 	if resultado:
 		_active_save_header = datos.duplicate(false)
 		_active_save_header.erase("estado")
 		_ultimo_motivo_fallo_guardado = ""
 		_primer_guardado_pendiente = false
-			else:
+	else:
 		_rechazar_guardado("el repositorio no pudo escribir historia/reserva_carmesi.json")
+
 	return resultado
+
 
 
 # ============================================================
