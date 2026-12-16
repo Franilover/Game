@@ -2202,6 +2202,7 @@ func _abrir_submenu_social(categoria: String) -> void:
 		boton.text = str(opcion.get("texto", "Conversar"))
 		boton.custom_minimum_size = Vector2(0, 42)
 		boton.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		boton.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		boton.add_theme_font_size_override("font_size", 11)
 		boton.pressed.connect(_seleccionar_tema_conversacion.bind(opcion))
 		_selector_conversacion_grid.add_child(boton)
@@ -3776,10 +3777,22 @@ func _crear_interfaz() -> void:
 	margen_texto.add_theme_constant_override("margin_bottom", 10)
 	panel_texto.add_child(margen_texto)
 
+	# Una única zona desplazable contiene texto, respuestas y acciones.
+	# Así el panel conserva el mismo ancho y alto durante toda la conversación.
+	var scroll_texto := ScrollContainer.new()
+	scroll_texto.name = "DialogueContentScroll"
+	scroll_texto.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	scroll_texto.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	scroll_texto.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	scroll_texto.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
+	scroll_texto.clip_contents = true
+	margen_texto.add_child(scroll_texto)
+
 	var contenido_texto := VBoxContainer.new()
 	contenido_texto.name = "SpeakerTextContent"
+	contenido_texto.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	contenido_texto.add_theme_constant_override("separation", 6)
-	margen_texto.add_child(contenido_texto)
+	scroll_texto.add_child(contenido_texto)
 
 	speaker_label = Label.new()
 	speaker_label.name = "Speaker"
@@ -3790,17 +3803,6 @@ func _crear_interfaz() -> void:
 	)
 	speaker_label.add_theme_font_size_override("font_size", 14)
 	contenido_texto.add_child(speaker_label)
-
-	# El texto largo queda dentro de un área de altura limitada. El ancho
-	# lo determina el panel; el contenido crece verticalmente y se desplaza.
-	var scroll_texto := ScrollContainer.new()
-	scroll_texto.name = "DialogueTextScroll"
-	scroll_texto.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	scroll_texto.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
-	scroll_texto.custom_minimum_size = Vector2(0, 76)
-	scroll_texto.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	scroll_texto.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
-	contenido_texto.add_child(scroll_texto)
 
 	text_label = Label.new()
 	text_label.name = "Text"
@@ -3813,7 +3815,7 @@ func _crear_interfaz() -> void:
 		Color(0.82, 0.75, 0.63, 1.0)
 	)
 	text_label.add_theme_font_size_override("font_size", 13)
-	scroll_texto.add_child(text_label)
+	contenido_texto.add_child(text_label)
 
 	# La continuación se realiza con los controles habituales; no se muestra
 	# texto auxiliar que compita visualmente con el diálogo.
