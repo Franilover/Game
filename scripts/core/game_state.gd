@@ -11,7 +11,7 @@ const STORY_SAVE_ID := "reserva_carmesi"
 const STORY_SAVE_VERSION: int = 2
 const SAVE_VERSION: int = 4
 const AUTOSAVE_INTERVAL: float = 10.0
-const GUARDADO_RAPIDO_ESPERA_S: float = 1.0
+const GUARDADO_RAPIDO_ESPERA_S: float = 2.0
 # Supabase puede no responder (modo offline/error de red). No permitir que una
 # configuración remota pendiente bloquee indefinidamente la restauración vital
 # ni, por consecuencia, todos los guardados locales.
@@ -57,6 +57,7 @@ var _save_thread: Thread = null
 var _save_thread_datos: Dictionary = {}
 var _guardado_rapido_conectado: bool = false
 var _guardado_rapido_pendiente: bool = false
+var _ultimo_cambio_guardable_usec: int = 0
 var _esperando_configuracion_eterium_jugador: bool = false
 var _estado_vital_restaurado_en_escena: bool = false
 var _espera_restauracion_vital_elapsed: float = 0.0
@@ -1459,6 +1460,7 @@ func _conectar_guardado_rapido() -> void:
 func _al_cambio_guardable(_a = null, _b = null, _c = null, _d = null) -> void:
 	if active_save_id.is_empty() and not _historia_reserva_activa:
 		return
+	_ultimo_cambio_guardable_usec = Time.get_ticks_usec()
 	if _guardado_rapido_pendiente:
 		return
 	_guardado_rapido_pendiente = true
@@ -1466,10 +1468,19 @@ func _al_cambio_guardable(_a = null, _b = null, _c = null, _d = null) -> void:
 
 
 func _ejecutar_guardado_rapido() -> void:
-	# Agrupa cambios consecutivos y evita solapar dos escrituras del mismo save.
-	await get_tree().create_timer(GUARDADO_RAPIDO_ESPERA_S).timeout
-	while _guardado_en_curso:
-		await get_tree().process_frame
+	while true:
+		var silencio_s := float(Time.get_ticks_usec() - _ultimo_cambio_guardable_usec) / 1_000_000.0
+		var espera_s := GUARDADO_RAPIDO_ESPERA_S - silencio_s
+		if espera_s > 0.0:
+			await get_tree().create_timer(espera_s).timeout
+
+		while _guardado_en_curso or _save_thread != null:
+			await get_tree().process_frame
+
+		silencio_s = float(Time.get_ticks_usec() - _ultimo_cambio_guardable_usec) / 1_000_000.0
+		if silencio_s >= GUARDADO_RAPIDO_ESPERA_S:
+			break
+
 	_guardado_rapido_pendiente = false
 	if _historia_reserva_activa:
 		guardar_progreso_historia()
