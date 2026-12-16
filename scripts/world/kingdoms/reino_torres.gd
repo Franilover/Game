@@ -35,7 +35,6 @@ const RESEARCH_LAB_UI_SCENE: PackedScene = preload("res://scenes/ui/research_lab
 const ROYAL_ARCHIVE_UI_SCRIPT: Script = preload("res://scripts/ui/services/royal_archive.gd")
 const BUILDING_SERVICE_UI_SCRIPT: Script = preload("res://scripts/ui/services/building_service_ui.gd")
 const TAMANO_PIXEL_MUNDO := 8.0
-const TORRES_TILEMAP_LAYOUT = preload("res://scripts/world/kingdoms/torres_tilemap_layout.gd")
 const BUILDING_INTERIOR_STYLE_SCRIPT: Script = preload("res://scripts/world/interiors/building_interior_style.gd")
 const TORRES_VIVERO_BUILDER: Script = preload("res://scripts/world/kingdoms/torres_vivero_builder.gd")
 const POSICIONES_NPC_CASTILLO_INTERIOR: Array[Vector2] = [
