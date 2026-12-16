@@ -6093,7 +6093,12 @@
         "estacion": "panaderia",
         "edificio_id": "panaderia",
         "tipo_proceso": "horneado",
-        "actividad_clave": "hornear_pan"
+        "actividad_clave": "hornear_pan",
+        "etapas": [
+          "amasar",
+          "formar",
+          "hornear"
+        ]
       },
       "ingredientes": [
         {
