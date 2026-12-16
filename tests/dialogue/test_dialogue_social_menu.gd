@@ -898,6 +898,21 @@ func _run() -> void:
 			errores.append("No debe aparecer el antiguo cumplido genérico como opción fija.")
 	generador_breve.free()
 
+	# La apertura del diálogo no debe ejecutar el resolver social: se prepara
+	# después de que el saludo haya terminado de mostrarse.
+	var apertura_diferida := DialogueSystemScript.new()
+	apertura_diferida._modo_conversacion_breve = true
+	apertura_diferida._opciones_breves_pendientes = true
+	apertura_diferida._texto_completo = "Saludo"
+	apertura_diferida._indice_caracter = 0
+	apertura_diferida._indice_linea = 0
+	apertura_diferida._lineas = [{"texto": "Saludo"}]
+	apertura_diferida._respuestas = []
+	apertura_diferida._actualizar_boton_accion()
+	if not apertura_diferida._opciones_breves_pendientes:
+		errores.append("Las opciones sociales no deben prepararse antes de terminar el saludo.")
+	apertura_diferida.free()
+
 	# La respuesta final exige un avance explícito y no se cierra por temporizador.
 	var cierre_breve_prueba := DialogueSystemScript.new()
 	cierre_breve_prueba._cierre_breve_pendiente = true
