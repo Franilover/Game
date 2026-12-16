@@ -389,6 +389,8 @@ static func _vigilar_interaccion(control: Control) -> void:
 	if not control is BaseButton:
 		return
 	var boton := control as BaseButton
+	if boton.has_meta("ui_disable_hover_animation"):
+		return
 	if boton.has_meta("pixel_ui_hover_watched"):
 		return
 	boton.set_meta("pixel_ui_hover_watched", true)
