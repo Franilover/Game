@@ -319,11 +319,11 @@ static func requiere_formado(receta: Dictionary) -> bool:
 		return false
 	var propiedades := propiedades_variant as Dictionary
 	var etapas_variant: Variant = propiedades.get("etapas", [])
-	if etapas_variant is Array:
+	if etapas_variant is Array and not (etapas_variant as Array).is_empty():
 		for etapa_variant in etapas_variant as Array:
 			if str(etapa_variant).strip_edges().to_lower() == "formar":
 				return true
-			return false
+		return false
 	return str(propiedades.get("tipo_proceso", "")).strip_edges().to_lower() == "horneado"
 
 
