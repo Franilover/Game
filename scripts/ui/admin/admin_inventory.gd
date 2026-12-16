@@ -83,6 +83,16 @@ func _ready() -> void:
 	_crear_ui()
 	PIXEL_UI_THEME.apply(self, false)
 	visible = false
+
+
+func _process(_delta: float) -> void:
+	if not visible or not _es_admin() or not is_instance_valid(_zona_accesos_superiores):
+		return
+	var dentro := _zona_accesos_superiores.get_global_rect().grow(3.0).has_point(get_global_mouse_position())
+	if dentro:
+		_mostrar_accesos_superiores()
+	else:
+		_ocultar_accesos_superiores()
 	if not WorldData.mundo_listo.is_connected(_al_catalogo_personajes_actualizado):
 		WorldData.mundo_listo.connect(_al_catalogo_personajes_actualizado)
 	if not WorldData.mundo_actualizado.is_connected(_al_catalogo_personajes_actualizado):
@@ -182,20 +192,15 @@ func _crear_ui() -> void:
 
 	# Accesos flotantes: la zona permanece invisible visualmente y revela
 	# ambos botones únicamente cuando el cursor entra en la esquina superior derecha.
-	_zona_accesos_superiores = HBoxContainer.new()
+	_zona_accesos_superiores = Control.new()
 	_zona_accesos_superiores.name = "AdminFloatingCornerHotspot"
 	_zona_accesos_superiores.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
 	_zona_accesos_superiores.offset_left = -72.0
 	_zona_accesos_superiores.offset_top = 0.0
 	_zona_accesos_superiores.offset_right = 0.0
 	_zona_accesos_superiores.offset_bottom = 38.0
-	# El área conserva siempre su rectángulo aunque los botones estén ocultos.
 	_zona_accesos_superiores.custom_minimum_size = Vector2(72.0, 38.0)
-	_zona_accesos_superiores.size = Vector2(72.0, 38.0)
-	_zona_accesos_superiores.add_theme_constant_override("separation", 4)
-	_zona_accesos_superiores.mouse_filter = Control.MOUSE_FILTER_PASS
-	_zona_accesos_superiores.mouse_entered.connect(_mostrar_accesos_superiores)
-	_zona_accesos_superiores.mouse_exited.connect(_ocultar_accesos_superiores)
+	_zona_accesos_superiores.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_zona_accesos_superiores)
 
 	_boton_cerrar_admin = TextureButton.new()
@@ -208,6 +213,8 @@ func _crear_ui() -> void:
 	_boton_cerrar_admin.texture_pressed = _boton_cerrar_admin.texture_normal
 	_boton_cerrar_admin.focus_mode = Control.FOCUS_NONE
 	_boton_cerrar_admin.visible = false
+	_boton_cerrar_admin.position = Vector2(0, 4)
+	_boton_cerrar_admin.size = Vector2(30, 30)
 	_boton_cerrar_admin.pressed.connect(_cerrar_panel_admin)
 	_zona_accesos_superiores.add_child(_boton_cerrar_admin)
 
@@ -219,6 +226,8 @@ func _crear_ui() -> void:
 	_boton_selector_secciones.texture_normal = preload("res://assets/art/UI/Menus/Default/Boton de Dropdown.png")
 	_boton_selector_secciones.focus_mode = Control.FOCUS_NONE
 	_boton_selector_secciones.visible = false
+	_boton_selector_secciones.position = Vector2(38, 4)
+	_boton_selector_secciones.size = Vector2(30, 30)
 	_boton_selector_secciones.pressed.connect(_abrir_menu_desde_boton_admin)
 	_zona_accesos_superiores.add_child(_boton_selector_secciones)
 
