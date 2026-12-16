@@ -1615,6 +1615,7 @@ func _aplicar_rutina(npc: Creature, dia_semana: int, minutos: int) -> void:
 
 
 
+## Ajusta actividades exteriores y refugios según el clima actual.
 func _ajustar_rutina_por_clima(
 	npc: Creature,
 	clave_rutina: String,
@@ -1652,12 +1653,12 @@ func _ajustar_rutina_por_clima(
 			actividad = "resguardarse_de_la_lluvia"
 			clave_rutina = "refugio_lluvia"
 			esta_en_horario = true
-		return {
-			"clave_rutina": clave_rutina,
-			"ubicacion": ubicacion,
-			"actividad": actividad,
-			"esta_en_horario": esta_en_horario
-		}
+	return {
+		"clave_rutina": clave_rutina,
+		"ubicacion": ubicacion,
+		"actividad": actividad,
+		"esta_en_horario": esta_en_horario
+	}
 
 
 func _actualizar_ruta_existente(
