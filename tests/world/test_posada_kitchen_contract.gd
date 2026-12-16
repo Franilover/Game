@@ -44,6 +44,10 @@ func _comprobar_recetas_y_calidad() -> void:
 	_comprobar(KitchenScript.calcular_calidad(TAU * 1.25, 1) == "defectuosa", "Un único acierto de calor debe producir calidad defectuosa.")
 	_comprobar(KitchenScript.calcular_calidad(TAU * 1.25, 2) == "buena", "Dos aciertos deben producir buena calidad.")
 	_comprobar(KitchenScript.calcular_calidad(TAU * 1.25, 3) == "excelente", "Tres aciertos deben producir calidad excelente.")
+	_comprobar(KitchenScript.calcular_calidad(TAU * 1.25, 3, 300.0) == "fallida", "Una masa mal formada debe arruinar la preparación aunque el horneado sea perfecto.")
+	_comprobar(KitchenScript.calcular_calidad(TAU * 1.25, 3, 430.0) == "defectuosa", "Un formado incompleto debe reducir la calidad.")
+	_comprobar(KitchenScript.calcular_calidad(TAU * 1.25, 3, 520.0) == "buena", "Un formado suficiente pero impreciso debe limitar la calidad.")
+	_comprobar(KitchenScript.calcular_calidad(TAU * 1.25, 3, 620.0) == "excelente", "Un formado completo y un horneado perfecto deben producir calidad excelente.")
 	_comprobar(PosadaFurnitureCatalog.COCINA_PRECIO == 120, "El precio de la cocina debe mantenerse centralizado en el catálogo compartido.")
 	var flags: Dictionary = {"dia_actual": 3, "posada_estado": {"muebles_disponibles": {"mesa": 2}}}
 	PosadaFurnitureCatalog.agregar_unidad_cocina(flags)
