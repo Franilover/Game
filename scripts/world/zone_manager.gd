@@ -187,7 +187,6 @@ func entrar_reino(clave_reino: String, regla: Dictionary = {}) -> void:
 	if clave == "froslia":
 		if tipo_actual == "reino:froslia" and is_instance_valid(zona_actual):
 			return
-		print("ZoneManager: entrada a Froslia → escena local fija.")
 		_cambiar_zona(REINO_FROSLIA_ESCENA_PATH, "reino:froslia")
 		return
 
@@ -200,11 +199,9 @@ func entrar_reino(clave_reino: String, regla: Dictionary = {}) -> void:
 			return
 		if tipo_actual == TIPO_REINO_TORRES and is_instance_valid(zona_actual):
 			return
-		print("ZoneManager: viaje a Torres → escena local fija.")
 		_cambiar_zona(REINO_TORRES_ESCENA_PATH, TIPO_REINO_TORRES)
 		return
 
-	print("ZoneManager: solicitud de viaje → ", clave)
 	var regla_canonica := regla
 	if regla_canonica.is_empty() and is_instance_valid(_supabase_client):
 		regla_canonica = _supabase_client.obtener_reino_game(clave)
@@ -458,7 +455,6 @@ func activar_jugador_principal_abismo() -> bool:
 	jugador.set_process_input(_saltus_player_input_previo)
 	jugador.set_process_unhandled_input(_saltus_player_unhandled_previo)
 	_jugador_principal_saltus = null
-	print("ZoneManager: Player reactivado en el Abismo → ", jugador.global_position)
 	return true
 
 
@@ -907,7 +903,6 @@ func salir_de_reino_actual() -> void:
 	if _es_zona_torres():
 		# La salida física de Torres siempre conduce a la expedición, nunca al
 		# Mundo Abierto genérico. El await permite registrar cualquier fallo.
-		print("ZoneManager: salida física de Torres detectada; iniciando expedición. tipo_actual=", tipo_actual)
 		var iniciada: bool = await iniciar_expedicion()
 		if not iniciada:
 			push_error("ZoneManager: no se pudo iniciar la primera expedición desde la salida de Torres.")
@@ -1095,7 +1090,6 @@ func preparar_retorno_aventura_admin() -> bool:
 	_retorno_aventura_admin_tipo = tipo_actual
 	_retorno_aventura_admin_posicion = jugador.global_position
 	_retorno_aventura_admin_activo = true
-	print("ZoneManager: retorno admin preparado → ", tipo_actual, " | ", ruta_origen, " | ", _retorno_aventura_admin_posicion)
 	return true
 
 func cancelar_retorno_aventura_admin() -> void:
@@ -1495,7 +1489,6 @@ func _cambiar_zona(path: String, tipo: String) -> void:
 	# Preparar el destino antes de retirar la zona actual para que un recurso
 	# inválido nunca deje al jugador dentro de un contenedor vacío.
 	var packed := load(ruta_destino) as PackedScene
-	print("ZoneManager: carga de recurso de zona → ", path, " | ", Time.get_ticks_msec() - inicio_carga_zona_ms, " ms")
 	if packed == null:
 		push_error("ZoneManager: no se pudo cargar la zona '%s'." % path)
 		_transicionando = false
@@ -1505,7 +1498,6 @@ func _cambiar_zona(path: String, tipo: String) -> void:
 	# falla al construir no debe dejar al jugador dentro de un contenedor vacío.
 	var inicio_instancia_zona_ms := Time.get_ticks_msec()
 	var zona_preparada := packed.instantiate()
-	print("ZoneManager: instancia de zona → ", path, " | ", Time.get_ticks_msec() - inicio_instancia_zona_ms, " ms")
 	if zona_preparada == null:
 		push_error("ZoneManager: no se pudo instanciar la zona '%s'." % path)
 		_transicionando = false
@@ -1561,7 +1553,6 @@ func _cambiar_zona(path: String, tipo: String) -> void:
 			zona_actual.call("cargar_estado_guardado", (estado_hogar_variant as Dictionary).duplicate(true))
 	var inicio_ready_zona_ms := Time.get_ticks_msec()
 	add_child(zona_actual)
-	print("ZoneManager: _ready de zona completado → ", path, " | ", Time.get_ticks_msec() - inicio_ready_zona_ms, " ms")
 
 	# Hogar conserva su propia última posición porque su snapshot también se
 	# utiliza al volver desde otras zonas. Consumirla aquí evita reabrir la
@@ -1582,5 +1573,4 @@ func _cambiar_zona(path: String, tipo: String) -> void:
 	tipo_actual = tipo
 	_transicionando = false
 
-	print("ZoneManager: zona activa → ", tipo_actual)
 	zona_cambiada.emit(tipo_actual, zona_actual)
