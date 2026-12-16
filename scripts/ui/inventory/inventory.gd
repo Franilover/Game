@@ -912,10 +912,31 @@ func _unhandled_input(event: InputEvent) -> void:
 			toggle()
 			get_viewport().set_input_as_handled()
 
+		elif key_event.keycode == KEY_P:
+			if GarliaAuth.es_admin():
+				_abrir_panel_admin()
+				get_viewport().set_input_as_handled()
+
 		elif key_event.keycode == KEY_ESCAPE:
 			if visible:
 				cerrar()
 				get_viewport().set_input_as_handled()
+
+
+func _abrir_panel_admin() -> void:
+	if not GarliaAuth.es_admin():
+		return
+	if not _abierto:
+		abrir()
+	var tabs := $Window/Margin/Column/Tabs as TabContainer
+	var admin_tab := $Window/Margin/Column/Tabs/Admin as AdminInventory
+	if not is_instance_valid(tabs) or not is_instance_valid(admin_tab):
+		return
+	cerrar_crafteo()
+	_actualizar_admin_tab()
+	admin_tab.abrir(_player)
+	tabs.current_tab = tabs.get_tab_idx_from_control(admin_tab)
+	_actualizar_visibilidad_accesos_flotantes()
 
 
 func establecer_modo_historia(activo: bool) -> void:
