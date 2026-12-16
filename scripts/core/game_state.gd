@@ -210,37 +210,35 @@ func guardar_progreso_actual(
 	motivo: String = "guardado manual",
 	confirmar_sincrono: bool = false
 ) -> bool:
-	# El menú principal no es una sesión jugable. La sesión ya se confirma
-	# antes de abandonar Main; no intentes capturar un Player que ya fue liberado.
 	if not _hay_runtime_partida_activo():
 		if _historia_reserva_activa or not active_save_id.is_empty():
+			var escena := get_tree().current_scene
 			return _rechazar_guardado(
 				"hay una partida activa, pero no se reconoce el runtime. Escena: "
-				+ str(get_tree().current_scene.scene_file_path if is_instance_valid(get_tree().current_scene) else "<sin escena>")
+				+ str(escena.scene_file_path if is_instance_valid(escena) else "<sin escena>")
 			)
 		return true
-		var resultado := true
+
+	var resultado := true
 	if _historia_reserva_activa:
 		resultado = guardar_progreso_historia()
 	elif not active_save_id.is_empty():
 		if confirmar_sincrono:
-			# El guardado final captura el estado actual completo; una solicitud
-			# en cola queda absorbida por esta confirmación síncrona.
 			_guardado_pendiente_despues_worker = false
 			_guardado_pendiente_motivo = ""
 			_actualizar_guardado_en_segundo_plano(true)
 			resultado = guardar_partida()
 		elif _guardado_en_curso or _save_thread != null:
-			# Agrupar solicitudes simultáneas: al terminar el worker se captura
-			# el estado más reciente, sin rechazar ni bloquear el hilo principal.
 			_guardado_pendiente_despues_worker = true
 			_guardado_pendiente_motivo = motivo
 			return true
 		else:
 			resultado = guardar_partida_en_segundo_plano()
+
 	if not resultado and (_historia_reserva_activa or not active_save_id.is_empty()):
 		push_error("GameState: guardado fallido (" + motivo + "). " + _ultimo_motivo_fallo_guardado)
 	return resultado
+
 
 
 func _hay_runtime_partida_activo() -> bool:
@@ -395,7 +393,6 @@ func precalentar_indice_metadata_partidas() -> void:
 
 
 func obtener_partidas() -> Array[Dictionary]:
-	var inicio_ms := Time.get_ticks_msec()
 	if _partidas_metadata_cache_valida:
 		return _partidas_metadata_cache.duplicate(true)
 
@@ -883,10 +880,9 @@ func guardar_partida_en_segundo_plano() -> bool:
 func _actualizar_guardado_en_segundo_plano(esperar: bool = false) -> void:
 	if _save_thread == null:
 		return
-	if _save_thread.is_alive():
-		if not esperar:
-			return
-		# Sólo se usa al cerrar/suspender: terminar la transacción antes de salir.
+	if _save_thread.is_alive() and not esperar:
+		return
+
 	var resultado_variant: Variant = _save_thread.wait_to_finish()
 	_save_thread = null
 	var resultado := bool(resultado_variant)
@@ -897,12 +893,11 @@ func _actualizar_guardado_en_segundo_plano(esperar: bool = false) -> void:
 		_active_save_header.erase("estado")
 		_ultimo_motivo_fallo_guardado = ""
 		_primer_guardado_pendiente = false
-			else:
+	else:
 		_rechazar_guardado("el worker no pudo escribir partidas/" + active_save_id + ".json")
+
 	_save_thread_datos.clear()
 
-	# Una solicitud recibida mientras el worker escribía no se pierde: ahora
-	# se captura el estado actualizado en un nuevo worker, nunca en el hilo UI.
 	if _guardado_pendiente_despues_worker:
 		_guardado_pendiente_despues_worker = false
 		var motivo_pendiente := _guardado_pendiente_motivo
@@ -912,6 +907,7 @@ func _actualizar_guardado_en_segundo_plano(esperar: bool = false) -> void:
 				"GameState: no se pudo iniciar el guardado en cola (%s). %s"
 				% [motivo_pendiente, _ultimo_motivo_fallo_guardado]
 			)
+
 
 
 ## Calcula una fabricación sobre existencias aisladas. No modifica el estado recibido.
