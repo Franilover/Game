@@ -234,9 +234,19 @@ func _actualizar_posicion_controles_cierre() -> void:
 	var ventana := get_node_or_null("Window") as Control
 	if not is_instance_valid(ventana):
 		return
-	# Window y el hotspot comparten la raíz Inventory como padre, así que
-	# sus coordenadas locales coinciden incluso al cambiar resolución.
-	_zona_cierre_inventario.position = ventana.position + Vector2(ventana.size.x - 72.0, 0.0)
+	# La ventana usa escala 1.5 y pivot central en escritorio. Su position y
+	# size describen el rectángulo SIN transformar, así que no sirven para
+	# colocar un hermano en la esquina que realmente ve el usuario.
+	# Convertimos la esquina superior derecha transformada de Window al
+	# espacio local de Inventory. Esto también sigue el tween de apertura,
+	# los ajustes de escala por resolución y los cambios de viewport.
+	var transform_raiz := get_global_transform_with_canvas()
+	var transform_ventana := ventana.get_global_transform_with_canvas()
+	if is_zero_approx(transform_raiz.determinant()):
+		return
+	var esquina_superior_derecha := transform_ventana * Vector2(ventana.size.x, 0.0)
+	var esquina_local := transform_raiz.affine_inverse() * esquina_superior_derecha
+	_zona_cierre_inventario.position = esquina_local - Vector2(72.0, 0.0)
 	_zona_cierre_inventario.size = Vector2(72.0, 38.0)
 
 func _es_submenu_inventario_activo() -> bool:
