@@ -180,20 +180,19 @@ func _actualizar_vista_personaje() -> void:
 func _crear_controles_cierre_inventario() -> void:
 	_zona_cierre_inventario = Control.new()
 	_zona_cierre_inventario.name = "InventoryCloseHotspot"
-	# El hotspot vive dentro de Window para compartir exactamente su
-	# escala, desplazamiento y marco. Así no depende de transformaciones
-	# globales de la raíz del inventario.
 	var ventana := get_node_or_null("Window") as Control
 	if not is_instance_valid(ventana):
 		return
-	_zona_cierre_inventario.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
-	_zona_cierre_inventario.offset_left = -72.0
-	_zona_cierre_inventario.offset_top = 0.0
-	_zona_cierre_inventario.offset_right = 0.0
-	_zona_cierre_inventario.offset_bottom = 38.0
-	_zona_cierre_inventario.mouse_filter = Control.MOUSE_FILTER_PASS
+	# Inventory es un Control normal; Window es un PanelContainer que
+	# administra la posición de sus hijos. El hotspot debe ser hermano de
+	# Window para conservar su posición calculada sin que un Container lo mueva.
+	_zona_cierre_inventario.set_anchors_and_offsets_preset(Control.PRESET_TOP_LEFT)
+	_zona_cierre_inventario.position = Vector2.ZERO
+	_zona_cierre_inventario.size = Vector2(72.0, 38.0)
+	_zona_cierre_inventario.custom_minimum_size = Vector2(72.0, 38.0)
+	_zona_cierre_inventario.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_zona_cierre_inventario.z_index = 100
-	ventana.add_child(_zona_cierre_inventario)
+	add_child(_zona_cierre_inventario)
 
 	_boton_volver_inventario = TextureButton.new()
 	_boton_volver_inventario.name = "InventorySubmenuBackButton"
@@ -232,12 +231,13 @@ func _crear_controles_cierre_inventario() -> void:
 func _actualizar_posicion_controles_cierre() -> void:
 	if not is_instance_valid(_zona_cierre_inventario):
 		return
-	# El hotspot es hijo directo de Window y está anclado a su esquina.
-	# Solo reafirmamos sus offsets para adaptarlo a cambios de tamaño.
-	_zona_cierre_inventario.offset_left = -72.0
-	_zona_cierre_inventario.offset_top = 0.0
-	_zona_cierre_inventario.offset_right = 0.0
-	_zona_cierre_inventario.offset_bottom = 38.0
+	var ventana := get_node_or_null("Window") as Control
+	if not is_instance_valid(ventana):
+		return
+	# Window y el hotspot comparten la raíz Inventory como padre, así que
+	# sus coordenadas locales coinciden incluso al cambiar resolución.
+	_zona_cierre_inventario.position = ventana.position + Vector2(ventana.size.x - 72.0, 0.0)
+	_zona_cierre_inventario.size = Vector2(72.0, 38.0)
 
 func _es_submenu_inventario_activo() -> bool:
 	var tabs := get_node_or_null("Window/Margin/Column/Tabs") as TabContainer
