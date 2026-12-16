@@ -528,8 +528,6 @@ func abrir(datos: Dictionary, fuente: Creature = null, iniciativa_directa: bool 
 					)
 	_anexar_acciones_afiliacion(datos_seleccionados)
 	_dialogo_en_transito = _es_dialogo_en_transito(datos_seleccionados)
-	var acciones_final_variant: Variant = datos_seleccionados.get("acciones", [])
-	var tiene_accion_exclusiva := _dialogo_tiene_accion_final_exclusiva(acciones_final_variant)
 	# Las conversaciones cotidianas ya no abren el menú fijo Preguntar/Hablar/Cumplido.
 	# Las respuestas declaradas por una escena o evento se conservan intactas.
 	_usa_menu_social = false
