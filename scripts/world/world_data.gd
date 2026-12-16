@@ -83,10 +83,6 @@ func _cargar_fuente_local() -> void:
 	)
 
 	if cache.is_empty() and incluido.is_empty():
-		print(
-			"WorldData: no existe snapshot local. "
-			+ "Esperando Supabase."
-		)
 		return
 
 	var elegido: Dictionary = incluido
@@ -202,10 +198,6 @@ func _al_mundo_remoto(
 
 		_mundo_pendiente = mundo_remoto.duplicate(true)
 
-		print(
-			"WorldData: actualización remota guardada "
-			+ "para la próxima sesión."
-		)
 
 		return
 
@@ -250,7 +242,6 @@ func _actualizar_habilidades_dominios_en_vivo(datos_remotos: Dictionary) -> void
 	_habilidades_dominios_game = nuevas
 	mundo["habilidades_dominios_game"] = nuevas.duplicate(true)
 	habilidades_dominios_game_actualizadas.emit()
-	print("WorldData: catálogo de habilidades sincronizado en vivo → ", nuevas.size(), " nodos.")
 
 
 func _actualizar_configuracion_ia_en_vivo(mundo_remoto: Dictionary) -> void:
@@ -293,7 +284,6 @@ func _actualizar_configuracion_ia_en_vivo(mundo_remoto: Dictionary) -> void:
 		if ai != null:
 			ai.configurar_criatura()
 
-	print("WorldData: configuraciones de IA canónicas sincronizadas en vivo → ", configuraciones.size(), " especies.")
 
 
 ## Se solicita al abrir Relaciones para actualizar habitantes sin bajar el mundo completo.
@@ -361,13 +351,6 @@ func _actualizar_rutinas_personajes_game_en_vivo(mundo_remoto: Dictionary) -> vo
 
 	_personajes_game = personajes_actualizados
 	mundo["personajes_game"] = _personajes_game.duplicate(true)
-	print(
-		"WorldData: catálogo de personajes reconciliado → ",
-		_personajes_game.size(),
-		" habitantes; Omnisia = ",
-		cantidad_omnisia,
-		"."
-	)
 	mundo_actualizado.emit()
 
 func _recopilar_configuraciones_ia(valor: Variant, salida: Dictionary) -> void:
@@ -420,18 +403,6 @@ func _aplicar_mundo(
 	var era_cargado := cargado
 	cargado = true
 
-	print(
-		"WorldData: mundo cargado desde ",
-		origen,
-		". Biomas = ",
-		_biomas_por_id.size(),
-		" | Ecosistemas = ",
-		_ecosistemas_por_id.size(),
-		" | Habitats = ",
-		_habitats_por_id.size(),
-		" | Criaturas = ",
-		_criaturas_por_id.size()
-	)
 
 	if not era_cargado:
 		mundo_listo.emit()
@@ -456,7 +427,7 @@ func _guardar_cache(
 	)
 
 	if archivo == null:
-		print(
+		push_warning(
 			"WorldData: no se pudo guardar el cache local."
 		)
 		return
@@ -474,9 +445,6 @@ func _guardar_cache(
 
 	archivo.close()
 
-	print(
-		"WorldData: cache local actualizado."
-	)
 
 
 func _mundo_completo_para_offline(datos: Dictionary) -> bool:
@@ -520,10 +488,6 @@ func _calcular_firma(
 func bloquear_actualizaciones() -> void:
 	_mundo_bloqueado = true
 
-	print(
-		"WorldData: actualizaciones remotas bloqueadas "
-		+ "para la sesión actual."
-	)
 
 
 func desbloquear_actualizaciones() -> void:
