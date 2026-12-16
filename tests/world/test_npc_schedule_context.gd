@@ -48,6 +48,7 @@ func _ready() -> void:
 func _run() -> void:
 	var errores: Array[String] = []
 	_comprobar_interaccion_panaderia(errores)
+	_comprobar_presentador_animacion(errores)
 	_comprobar_ficha_ocupacion_edificios(errores)
 	_comprobar_reintento_social_tras_reconstruccion(errores)
 	if NPCScheduleScript.resolver_actividad_paseo_interior("trabajar", "dormir") != "trabajar":
@@ -1301,6 +1302,45 @@ func _comprobar_retorno_a_rutina_con_contexto(
 	zona.queue_free()
 	await get_tree().process_frame
 
+
+
+
+func _comprobar_presentador_animacion(errores: Array[String]) -> void:
+	var agenda := NPCScheduleScript.new() as NPCScheduleSystem
+	var npc := CreatureScene.instantiate() as Creature
+	add_child(agenda)
+	add_child(npc)
+	var sprite := npc.get_node_or_null("Sprite2D") as Sprite2D
+	if not is_instance_valid(sprite):
+		errores.append("El NPC de prueba necesita Sprite2D para validar el presentador.")
+		agenda.queue_free()
+		npc.queue_free()
+		return
+
+	var posicion_inicial := sprite.position
+	var rotacion_inicial := sprite.rotation
+	agenda._actualizar_animacion_ocio_exterior(npc)
+	if npc.get_meta("animacion_ocio_exterior_activa", false) != true:
+		errores.append("El presentador no inició la animación exterior.")
+	if not npc.get_meta("animacion_ocio_exterior_tween", null) is Tween:
+		errores.append("La animación exterior debe pertenecer a un Tween del NPC.")
+	agenda._detener_animacion_ocio_exterior(npc)
+	if npc.has_meta("animacion_ocio_exterior_activa"):
+		errores.append("Detener la animación exterior debe limpiar su estado.")
+	if sprite.position != posicion_inicial or not is_equal_approx(sprite.rotation, rotacion_inicial):
+		errores.append("La animación exterior debe restaurar el transform visual original.")
+
+	npc.set_meta("actividad_actual", "leer")
+	agenda._actualizar_animacion_actividad_interior(npc)
+	if npc.get_meta("animacion_actividad_interior_activa", false) != true:
+		errores.append("El presentador no inició la animación de actividad interior.")
+	agenda._detener_animacion_actividad_interior(npc)
+	if npc.has_meta("animacion_actividad_interior_activa"):
+		errores.append("Detener la animación interior debe limpiar su estado.")
+	if sprite.position != posicion_inicial or not is_equal_approx(sprite.rotation, rotacion_inicial):
+		errores.append("La animación interior debe restaurar el transform visual original.")
+	agenda.queue_free()
+	npc.queue_free()
 
 
 func _comprobar_ficha_ocupacion_edificios(errores: Array[String]) -> void:
