@@ -1081,8 +1081,6 @@ func _inicializar_runtime_de_zona() -> void:
 				if posicion_pasaje is Vector2:
 					_player.global_position = posicion_pasaje
 		_player.velocity = Vector2.ZERO
-	else:
-
 	if tipo_zona_actual == "reino_torres":
 		call_deferred("_materializar_npcs_reino_torres")
 	elif tipo_zona_actual == "reino:froslia":
@@ -1537,9 +1535,6 @@ func _materializar_npcs_reino_torres() -> void:
 		creados += 1
 
 	_materializar_habitantes_sin_oficio(zona)
-	if creados > 0:
-
-
 ## Habitantes civiles de Torres. No tienen empleos ni registros canónicos
 ## en Supabase: sus hogares, preferencias y recorridos son datos locales.
 func _materializar_habitantes_sin_oficio(zona: Node2D) -> void:
@@ -1758,8 +1753,6 @@ func _restaurar_garumis_vinculados() -> void:
 		if is_instance_valid(_hud) and _hud.has_method("registrar_garumi_restaurado"):
 			_hud.call("registrar_garumi_restaurado", garumi)
 		restaurados += 1
-	if restaurados > 0:
-
 
 func _configurar_camara() -> void:
 	if is_instance_valid(_zone_manager) and _zone_manager.obtener_tipo_actual() == "expedicion:saltus":
