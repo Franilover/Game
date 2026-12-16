@@ -3825,7 +3825,7 @@ func _crear_interfaz() -> void:
 	_botones_accion.name = "DialogueActions"
 	_botones_accion.alignment = BoxContainer.ALIGNMENT_CENTER
 	_botones_accion.add_theme_constant_override("separation", 10)
-	column.add_child(_botones_accion)
+	contenido_texto.add_child(_botones_accion)
 
 	action_button = Button.new()
 	action_button.name = "DialogueAction"
@@ -3851,7 +3851,7 @@ func _crear_interfaz() -> void:
 	_respuestas_container.visible = false
 	_respuestas_container.add_theme_constant_override("h_separation", 8)
 	_respuestas_container.add_theme_constant_override("v_separation", 6)
-	column.add_child(_respuestas_container)
+	contenido_texto.add_child(_respuestas_container)
 
 	var columna_social := VBoxContainer.new()
 	_dialogue_social_column = columna_social
