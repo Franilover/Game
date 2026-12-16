@@ -200,7 +200,6 @@ func _al_recibir_catalogo(
 			"Falló la conexión con Supabase. Resultado: "
 			+ str(resultado)
 		)
-		print("GarliaWorldItems: ", mensaje)
 		_cargar_catalogo_reintentando(mensaje)
 		return
 
@@ -211,7 +210,6 @@ func _al_recibir_catalogo(
 			"Supabase respondió HTTP "
 			+ str(response_code)
 		)
-		print("GarliaWorldItems: ", mensaje, " → ", texto)
 		_cargar_catalogo_reintentando(mensaje)
 		return
 
@@ -219,7 +217,6 @@ func _al_recibir_catalogo(
 
 	if not datos is Array:
 		var mensaje := "Supabase devolvió una respuesta de catálogo inválida."
-		print("GarliaWorldItems: ", mensaje, " → ", texto)
 		_cargar_catalogo_reintentando(mensaje)
 		return
 
@@ -234,7 +231,7 @@ func _cargar_catalogo_local() -> void:
 		datos = _leer_catalogo_incluido("items_game")
 		origen = "snapshot incluido"
 	if datos.is_empty():
-		print("GarliaWorldItems: no existe catálogo local válido de objetos.")
+		push_warning("GarliaWorldItems: no existe catálogo local válido de objetos.")
 		return
 	_procesar_catalogo(datos, origen, false)
 
@@ -275,7 +272,7 @@ func _procesar_catalogo(datos: Array, origen: String, guardar_cache: bool) -> vo
 		catalogo_nuevo.append(item)
 
 	if catalogo_nuevo.is_empty() and not datos.is_empty():
-		print("GarliaWorldItems: ", origen, " no contiene objetos interpretables; se conserva el catálogo anterior.")
+		push_warning("GarliaWorldItems: " + origen + " no contiene objetos interpretables; se conserva el catálogo anterior.")
 		return
 
 	catalogo = catalogo_nuevo
@@ -402,7 +399,7 @@ func _procesar_recetas(datos: Array, origen: String, guardar_cache: bool) -> voi
 		if fila is Dictionary:
 			nuevas.append((fila as Dictionary).duplicate(true))
 	if nuevas.is_empty() and not datos.is_empty():
-		print("GarliaWorldItems: la respuesta de ", origen, " no contiene recetas interpretables.")
+		push_warning("GarliaWorldItems: la respuesta de " + origen + " no contiene recetas interpretables.")
 		return
 	recetas = nuevas
 	recetas_disponibles = true
@@ -414,8 +411,8 @@ func _procesar_recetas(datos: Array, origen: String, guardar_cache: bool) -> voi
 
 
 func _reintentar_recetas(mensaje: String) -> void:
-	print("GarliaWorldItems: ", mensaje)
 	if _intentos_recetas >= MAX_RECIPES_RETRIES:
+		push_warning("GarliaWorldItems: no se pudieron cargar las recetas tras " + str(MAX_RECIPES_RETRIES) + " intentos. " + mensaje)
 		await get_tree().create_timer(INTERVALO_REINTENTO_OFFLINE).timeout
 		if is_inside_tree() and not _cargando_recetas:
 			_intentos_recetas = 0
@@ -745,7 +742,7 @@ func _procesar_catalogo_drops(datos: Array, origen: String, guardar_cache: bool)
 			"probabilidad": clampf(float(fila.get("probabilidad", 100.0)), 0.0, 100.0)
 		})
 	if reglas_nuevas.is_empty() and not datos.is_empty():
-		print("GarliaWorldItems: respuesta de drops no interpretable; se conserva la caché.")
+		push_warning("GarliaWorldItems: respuesta de drops no interpretable; se conserva la caché.")
 		return
 	_reglas_drops_por_criatura = reglas_nuevas
 	drops_disponibles = true
@@ -756,8 +753,8 @@ func _procesar_catalogo_drops(datos: Array, origen: String, guardar_cache: bool)
 
 
 func _reintentar_catalogo_drops(mensaje: String) -> void:
-	print("GarliaWorldItems: ", mensaje)
 	if _intentos_catalogo_drops >= MAX_CATALOG_RETRIES:
+		push_warning("GarliaWorldItems: no se pudieron cargar las reglas de drops tras " + str(MAX_CATALOG_RETRIES) + " intentos. " + mensaje)
 		await get_tree().create_timer(INTERVALO_REINTENTO_OFFLINE).timeout
 		if is_inside_tree() and not _cargando_drops:
 			_intentos_catalogo_drops = 0
@@ -845,7 +842,7 @@ func colocar_objeto(datos: Dictionary, posicion: Vector2) -> bool:
 	var prop := obtener_prop_por_id(prop_id)
 
 	if prop.is_empty():
-		print("GarliaWorldItems: no existe el prop canónico → ", prop_id)
+		push_warning("GarliaWorldItems: no existe el prop canónico → " + prop_id)
 		return false
 
 	var entities := _entities_root
@@ -902,16 +899,16 @@ func _generar_world_item(
 	dispersar: bool = true
 ) -> bool:
 	if not ItemIconResolver.tiene_icono(datos):
-		print("GarliaWorldItems: objeto no implementado todavía; falta su sprite → ", str(datos.get("nombre", "Objeto")))
+		
 		return false
 
 	var entities := _entities_root
 	if entities == null or not is_instance_valid(entities):
-		print("GarliaWorldItems: no se configuró el root de entidades.")
+		push_error("GarliaWorldItems: no se configuró el root de entidades.")
 		return false
 
 	if _entity_manager == null or not is_instance_valid(_entity_manager):
-		print("GarliaWorldItems: no se configuró WorldEntityManager.")
+		push_error("GarliaWorldItems: no se configuró WorldEntityManager.")
 		return false
 
 	var objeto := WORLD_ITEM_SCENE.instantiate() as WorldItem
@@ -921,7 +918,7 @@ func _generar_world_item(
 	objeto.configurar_dependencias(_player, _inventory, _mission_manager)
 	if not _entity_manager.registrar_global(objeto):
 		objeto.free()
-		print("GarliaWorldItems: WorldEntityManager rechazó el WorldItem.")
+		push_warning("GarliaWorldItems: WorldEntityManager rechazó el WorldItem.")
 		return false
 	_world_items.append(objeto)
 
