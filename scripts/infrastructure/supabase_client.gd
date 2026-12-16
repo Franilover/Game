@@ -888,7 +888,6 @@ func cargar_especies_jugables() -> void:
 	if resultado != OK:
 		print("SupabaseClient: no se pudo solicitar especies jugables → ", resultado)
 		_reintentar_carga_especies_jugables("inicio de solicitud " + str(resultado))
-	else:
 
 
 func _al_completar_especies_jugables(
