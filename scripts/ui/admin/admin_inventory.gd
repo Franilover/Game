@@ -19,6 +19,8 @@ var _boton_accion: Button
 var _botones: Dictionary = {}
 var _menu_secciones_admin: PopupMenu = null
 var _boton_selector_secciones: TextureButton = null
+var _boton_cerrar_admin: Button = null
+var _zona_accesos_superiores: HBoxContainer = null
 var _panel_economia_admin: VBoxContainer = null
 var _contenido_catalogo: HBoxContainer
 var _panel_tiempo: ScrollContainer
@@ -178,16 +180,31 @@ func _crear_ui() -> void:
 	titulo_columna.add_theme_constant_override("separation", 4)
 	add_child(titulo_columna)
 
-	var encabezado := HBoxContainer.new()
-	encabezado.add_theme_constant_override("separation", 3)
-	titulo_columna.add_child(encabezado)
+	# Accesos flotantes: la zona permanece invisible visualmente y revela
+	# ambos botones únicamente cuando el cursor entra en la esquina superior derecha.
+	_zona_accesos_superiores = HBoxContainer.new()
+	_zona_accesos_superiores.name = "AdminFloatingCornerHotspot"
+	_zona_accesos_superiores.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
+	_zona_accesos_superiores.offset_left = -72.0
+	_zona_accesos_superiores.offset_top = 0.0
+	_zona_accesos_superiores.offset_right = 0.0
+	_zona_accesos_superiores.offset_bottom = 38.0
+	_zona_accesos_superiores.add_theme_constant_override("separation", 4)
+	_zona_accesos_superiores.mouse_filter = Control.MOUSE_FILTER_STOP
+	_zona_accesos_superiores.mouse_entered.connect(_mostrar_accesos_superiores)
+	_zona_accesos_superiores.mouse_exited.connect(_ocultar_accesos_superiores)
+	add_child(_zona_accesos_superiores)
 
-	# Selector compacto de secciones dentro del propio panel administrativo.
-	encabezado.visible = true
-	encabezado.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	var separador_encabezado := Control.new()
-	separador_encabezado.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	encabezado.add_child(separador_encabezado)
+	_boton_cerrar_admin = Button.new()
+	_boton_cerrar_admin.name = "AdminCloseButton"
+	_boton_cerrar_admin.text = "×"
+	_boton_cerrar_admin.custom_minimum_size = Vector2(30, 30)
+	_boton_cerrar_admin.focus_mode = Control.FOCUS_NONE
+	_boton_cerrar_admin.visible = false
+	_boton_cerrar_admin.pressed.connect(_cerrar_panel_admin)
+	PIXEL_UI_THEME.apply(_boton_cerrar_admin, false)
+	_zona_accesos_superiores.add_child(_boton_cerrar_admin)
+
 	_boton_selector_secciones = TextureButton.new()
 	_boton_selector_secciones.name = "AdminSectionsDropdownButton"
 	_boton_selector_secciones.custom_minimum_size = Vector2(30, 30)
@@ -195,8 +212,9 @@ func _crear_ui() -> void:
 	_boton_selector_secciones.stretch_mode = TextureButton.STRETCH_KEEP_ASPECT_CENTERED
 	_boton_selector_secciones.texture_normal = preload("res://assets/art/UI/Menus/Default/Boton de Dropdown.png")
 	_boton_selector_secciones.focus_mode = Control.FOCUS_NONE
+	_boton_selector_secciones.visible = false
 	_boton_selector_secciones.pressed.connect(_abrir_menu_desde_boton_admin)
-	encabezado.add_child(_boton_selector_secciones)
+	_zona_accesos_superiores.add_child(_boton_selector_secciones)
 
 	_menu_secciones_admin = PopupMenu.new()
 	_menu_secciones_admin.name = "AdminSectionsPopup"
@@ -331,6 +349,29 @@ func _crear_ui() -> void:
 	_crear_panel_economia_admin()
 
 	_cambiar_modo("criaturas")
+
+
+func _mostrar_accesos_superiores() -> void:
+	if not _es_admin():
+		return
+	if is_instance_valid(_boton_cerrar_admin):
+		_boton_cerrar_admin.visible = true
+	if is_instance_valid(_boton_selector_secciones):
+		_boton_selector_secciones.visible = true
+
+
+func _ocultar_accesos_superiores() -> void:
+	if is_instance_valid(_boton_cerrar_admin):
+		_boton_cerrar_admin.visible = false
+	if is_instance_valid(_boton_selector_secciones):
+		_boton_selector_secciones.visible = false
+
+
+func _cerrar_panel_admin() -> void:
+	if is_instance_valid(_menu_secciones_admin):
+		_menu_secciones_admin.hide()
+	if is_instance_valid(_inventario):
+		_inventario.cerrar()
 
 
 func _al_seleccionar_seccion_menu(id: int) -> void:
