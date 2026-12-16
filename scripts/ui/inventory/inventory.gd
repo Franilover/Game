@@ -7,6 +7,8 @@ const MENU_MOTION = preload("res://scripts/ui/menu_motion.gd")
 const CRAFTING_SCENE: PackedScene = preload("res://scenes/ui/crafting/crafting_panel.tscn")
 const CRAFTING_BUTTON_IMAGE_PATH := "res://assets/art/UI/Menus/Default/Craft Button.png"
 const PROFESSION_BUTTON_IMAGE_PATH := "res://assets/art/UI/Menus/Default/Boton de profesiones.png"
+const MAP_BUTTON_IMAGE_PATH := "res://assets/art/UI/Menus/Default/Boton de Mapa.png"
+const RELATIONSHIPS_BUTTON_IMAGE_PATH := "res://assets/art/UI/Menus/Default/Boton de Relacions.png"
 const FLOATING_ACCESS_SIZE := Vector2(60.0, 60.0)
 const FLOATING_ACCESS_GAP := 8.0
 
@@ -83,6 +85,8 @@ var _siguiente_popup_don_id: int = 1
 var _crafting_panel: Control
 var _crafting_button: Button
 var _profession_button: Button
+var _map_button: Button
+var _relationships_button: Button
 var _crafteo_disponible: bool = true
 var _profesiones_disponibles: bool = true
 
@@ -187,12 +191,9 @@ func _inicializar_navegacion_tabs() -> void:
 	boton_inventario.pressed.connect(func() -> void:
 		tabs.current_tab = tabs.get_tab_idx_from_control($Window/Margin/Column/Tabs/Inventario)
 	)
-	boton_mapa.pressed.connect(func() -> void:
-		tabs.current_tab = tabs.get_tab_idx_from_control($Window/Margin/Column/Tabs/Mapa)
-	)
-	boton_relaciones.pressed.connect(func() -> void:
-		tabs.current_tab = tabs.get_tab_idx_from_control($Window/Margin/Column/Tabs/Relaciones)
-	)
+	# Mapa y Relaciones se abren desde accesos flotantes junto a Crafteo y Profesiones.
+	boton_mapa.visible = false
+	boton_relaciones.visible = false
 	boton_admin.pressed.connect(func() -> void:
 		tabs.current_tab = tabs.get_tab_idx_from_control($Window/Margin/Column/Tabs/Admin)
 		var admin_tab := $Window/Margin/Column/Tabs/Admin as AdminInventory
@@ -313,6 +314,10 @@ func _crear_acceso_crafteo() -> void:
 
 	_profession_button = _crear_boton_acceso_flotante("ProfessionFloatingButton", PROFESSION_BUTTON_IMAGE_PATH, _abrir_profesiones)
 	add_child(_profession_button)
+	_map_button = _crear_boton_acceso_flotante("MapFloatingButton", MAP_BUTTON_IMAGE_PATH, _abrir_mapa_desde_inventario)
+	add_child(_map_button)
+	_relationships_button = _crear_boton_acceso_flotante("RelationshipsFloatingButton", RELATIONSHIPS_BUTTON_IMAGE_PATH, _abrir_relaciones_desde_inventario)
+	add_child(_relationships_button)
 
 	_crafting_panel = CRAFTING_SCENE.instantiate() as Control
 	_crafting_panel.name = "Crafteo"
@@ -370,6 +375,14 @@ func _actualizar_posicion_boton_crafteo() -> void:
 		_profession_button.set_anchors_and_offsets_preset(Control.PRESET_TOP_LEFT)
 		_profession_button.position = esquina_local - Vector2(FLOATING_ACCESS_SIZE.x * 2.0 + FLOATING_ACCESS_GAP * 2.0, FLOATING_ACCESS_SIZE.y + FLOATING_ACCESS_GAP)
 		_profession_button.size = FLOATING_ACCESS_SIZE
+	if is_instance_valid(_map_button):
+		_map_button.set_anchors_and_offsets_preset(Control.PRESET_TOP_LEFT)
+		_map_button.position = esquina_local - Vector2(FLOATING_ACCESS_SIZE.x * 3.0 + FLOATING_ACCESS_GAP * 3.0, FLOATING_ACCESS_SIZE.y + FLOATING_ACCESS_GAP)
+		_map_button.size = FLOATING_ACCESS_SIZE
+	if is_instance_valid(_relationships_button):
+		_relationships_button.set_anchors_and_offsets_preset(Control.PRESET_TOP_LEFT)
+		_relationships_button.position = esquina_local - Vector2(FLOATING_ACCESS_SIZE.x * 4.0 + FLOATING_ACCESS_GAP * 4.0, FLOATING_ACCESS_SIZE.y + FLOATING_ACCESS_GAP)
+		_relationships_button.size = FLOATING_ACCESS_SIZE
 
 
 func _cargar_textura_boton(ruta_imagen: String) -> Texture2D:
@@ -399,6 +412,33 @@ func _abrir_profesiones() -> void:
 	_actualizar_visibilidad_accesos_flotantes()
 
 
+	_actualizar_visibilidad_accesos_flotantes()
+
+
+func _abrir_mapa_desde_inventario() -> void:
+	var tabs := get_node_or_null("Window/Margin/Column/Tabs") as TabContainer
+	var panel := get_node_or_null("Window/Margin/Column/Tabs/Mapa")
+	if not is_instance_valid(tabs) or not is_instance_valid(panel):
+		return
+	cerrar_crafteo()
+	tabs.current_tab = tabs.get_tab_idx_from_control(panel)
+	if panel.has_method("actualizar"):
+		panel.call("actualizar")
+	_actualizar_visibilidad_accesos_flotantes()
+
+
+func _abrir_relaciones_desde_inventario() -> void:
+	var tabs := get_node_or_null("Window/Margin/Column/Tabs") as TabContainer
+	var panel := get_node_or_null("Window/Margin/Column/Tabs/Relaciones")
+	if not is_instance_valid(tabs) or not is_instance_valid(panel):
+		return
+	cerrar_crafteo()
+	tabs.current_tab = tabs.get_tab_idx_from_control(panel)
+	if panel.has_method("actualizar"):
+		panel.call("actualizar")
+	_actualizar_visibilidad_accesos_flotantes()
+
+
 func _al_cambiar_tab_inventario(_indice: int) -> void:
 	_actualizar_visibilidad_accesos_flotantes()
 
@@ -413,6 +453,10 @@ func _actualizar_visibilidad_accesos_flotantes() -> void:
 		_crafting_button.visible = mostrar and _crafteo_disponible
 	if is_instance_valid(_profession_button):
 		_profession_button.visible = mostrar and _profesiones_disponibles
+	if is_instance_valid(_map_button):
+		_map_button.visible = mostrar and not _modo_historia
+	if is_instance_valid(_relationships_button):
+		_relationships_button.visible = mostrar and not _modo_historia
 
 
 # API pública para que el flujo de historia o gameplay limite los accesos
