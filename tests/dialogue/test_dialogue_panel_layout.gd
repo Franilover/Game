@@ -108,7 +108,7 @@ func _ready() -> void:
 		errores.append("Cerrar no se mostró como una opción fija.")
 	else:
 		var boton_cerrar := dialogo._respuestas_container.get_child(0) as Button
-		if boton_cerrar.name != "DialogueCloseOption" or boton_cerrar.text != "Cerrar":
+		if boton_cerrar.name != "DialogueEndOption" or boton_cerrar.text != "Cerrar":
 			errores.append("Cerrar no comparte el formato de las opciones.")
 		if boton_cerrar.size.x <= 0.0 or boton_cerrar.size.y <= 0.0:
 			errores.append("La opción Cerrar no recibió dimensiones visibles.")
