@@ -12,7 +12,6 @@ func go_to(path: String) -> void:
 		push_warning("SceneManager: se ignoró un cambio duplicado → " + path)
 		return
 	_cambio_en_curso = true
-	var tiempo_inicio_ms := Time.get_ticks_msec()
 	var estado := ResourceLoader.load_threaded_get_status(path)
 	if estado == ResourceLoader.THREAD_LOAD_INVALID_RESOURCE:
 		var solicitud := ResourceLoader.load_threaded_request(path, "PackedScene", true)
@@ -20,8 +19,6 @@ func go_to(path: String) -> void:
 			push_error("SceneManager: no se pudo iniciar la carga de '%s' (error %d)." % [path, solicitud])
 			_cambio_en_curso = false
 			return
-	elif estado == ResourceLoader.THREAD_LOAD_IN_PROGRESS:
-	else:
 
 	var progreso: Array = []
 	while true:
@@ -48,9 +45,7 @@ func go_to(path: String) -> void:
 		escena_anterior.queue_free()
 		await escena_anterior.tree_exited
 
-	var tiempo_instancia_ms := Time.get_ticks_msec()
 	_current = packed.instantiate()
-	var inicio_ready_ms := Time.get_ticks_msec()
 	get_tree().root.add_child(_current)
 	get_tree().current_scene = _current
 	_cambio_en_curso = false
