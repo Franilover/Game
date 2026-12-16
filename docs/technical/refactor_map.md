@@ -212,7 +212,7 @@ El recuento se realizó sobre la rama `work/design-and-architecture`. Las línea
 | `world/npc/npc_conversation_system.gd` | 3.531 / 98 | Iniciativas, acercamientos, observación, reuniones, conversaciones narrativas, reacciones y eventos | Separar selección de iniciativas y construcción de contenido narrativo después de declarar qué sistema posee cada estado. |
 | `core/game_state.gd` | 3.121 / 166 | Estado de partida, persistencia, economía doméstica, progreso, mundo y distintas fachadas | Seguir con fachadas/adaptadores pequeños; no reescribir guardado ni cambiar payloads hasta tener contratos de ida y vuelta cubiertos. |
 | `ui/services/building_service_ui.gd` | 3.259 / 136 | Construcción de interfaces para distintos servicios, catálogos, recetas, riesgos y expediciones | Extraer presentadores reutilizables por patrón de UI; las reglas de servicio y catálogos siguen fuera de presentación. |
-| `ui/admin/admin_inventory.gd` | 2.943 / 129 | Herramientas de administración de criaturas, objetos, aldeanos, diálogos, economía, eventos, dones, edificios y tiempo | Separar paneles por dominio solo si reutilizan un controlador común; no crear un sistema alternativo de administración. |
+| `ui/admin/admin_inventory.gd` | 2.929 / 127 | Herramientas de administración de criaturas, objetos, aldeanos, diálogos, economía, eventos, dones, edificios y tiempo | Separar paneles por dominio solo si reutilizan un controlador común; no crear un sistema alternativo de administración. |
 | `world/main.gd` | 2.780 / 90 | Arranque, zonas, materialización de habitantes, cámara y composición de sistemas | Mantenerlo como composition root; mover configuración repetida a constructores ya existentes, no reglas del mundo. |
 | `gameplay/dialogue/dialogue_system.gd` | 2.737 / 105 | Estado de conversación, entrada, presentación, recuerdos, selección de respuestas y acciones | Mantener una fachada pública; revisar selección/preparación contextual y entrada/presentación como límites distintos. |
 | `creatures/creature_ai.gd` | 3.450 / 145 | Percepción, selección de objetivos, decisión y comportamiento ecológico | Consolidar con `CreaturePerception`, `CreatureTargetSelector`, `CreatureStateDecision` y `CreatureUtilityAI`; no crear una segunda IA. |
@@ -237,6 +237,10 @@ Se creó `scripts/world/kingdoms/torres_room_furniture_builder.gd` (`TorresRoomF
 La creación real de sprites, colisiones e interacciones sigue en `ReinoTorres`; el builder llama esos métodos existentes mediante el nodo propietario. Así conserva la lógica especial de la posada, el puesto contextual de Saira y las camas decorativas de la clínica, sin duplicar reglas de interacción. El vivero sigue reutilizando `TorresViveroBuilder`.
 
 La extracción redujo `reino_torres.gd` de 4.437 a 4.242 líneas (195 líneas menos en el controlador). Se añadió `test_torres_room_furniture_builder.tscn` y se incorporó a Fast Checks para verificar distribuciones, texturas, posiciones, escalas, estaciones y decoración.
+
+### Limpieza de helpers de AdminInventory
+
+Se retiraron `_obtener_grupo_objeto()` y `_seleccionar_registro_dialogo()` tras confirmar que solo existían como definiciones en la rama y que el flujo actual no contiene referencias directas. Se conservaron `configurar*`, callbacks del motor y funciones de acción conectadas desde botones. El archivo quedó en 2.929 líneas / 127 funciones.
 
 ### Catálogo de artículos en BuildingServiceUI
 
