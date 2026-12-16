@@ -230,7 +230,7 @@ func _actualizar_posicion_controles_cierre() -> void:
 		return
 	var esquina_superior_derecha := transform_ventana * Vector2(ventana.size.x, 0.0)
 	var esquina_local := transform_raiz.affine_inverse() * esquina_superior_derecha
-		_zona_cierre_inventario.position = esquina_local - Vector2(48.0, 0.0)
+	_zona_cierre_inventario.position = esquina_local - Vector2(48.0, 0.0)
 	_zona_cierre_inventario.size = Vector2(48.0, 48.0)
 
 func _es_submenu_inventario_activo() -> bool:
