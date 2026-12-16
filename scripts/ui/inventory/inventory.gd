@@ -11,6 +11,7 @@ const MAP_BUTTON_IMAGE_PATH := "res://assets/art/UI/Menus/Default/Boton de Mapa.
 const RELATIONSHIPS_BUTTON_IMAGE_PATH := "res://assets/art/UI/Menus/Default/Boton de Relacions.png"
 const FLOATING_ACCESS_SIZE := Vector2(60.0, 60.0)
 const FLOATING_ACCESS_GAP := 8.0
+const FLOATING_ACCESS_BOTTOM_MARGIN := 8.0
 
 const SLOT_SCENE: PackedScene = preload(
 	"res://scenes/ui/inventory/inventory_slot.tscn"
@@ -174,12 +175,10 @@ func _actualizar_vista_personaje() -> void:
 	skin_preview_root.add_child(vista)
 
 func _inicializar_navegacion_tabs() -> void:
-	var columna_principal := $Window/Margin/Column as VBoxContainer
-	if columna_principal != null:
-		# Mantener 8 px bajo la barra de pestañas, igual que el margen inferior
-		# visual reservado para el panel de detalles del objeto.
-		columna_principal.add_theme_constant_override("separation", 8)
 	var tabs: TabContainer = $Window/Margin/Column/Tabs
+	# Las pestañas internas no deben dibujar su propia barra: la navegación
+	# visible se realiza con los botones superiores y los accesos flotantes.
+	tabs.tabs_visible = false
 
 	var boton_inventario: Button = $Window/Margin/Column/TabButtons/Inventario
 	var boton_mapa: Button = $Window/Margin/Column/TabButtons/Mapa
@@ -370,19 +369,19 @@ func _actualizar_posicion_boton_crafteo() -> void:
 	var esquina_local := transformacion_raiz.affine_inverse() * esquina_canvas
 	if is_instance_valid(_crafting_button):
 		_crafting_button.set_anchors_and_offsets_preset(Control.PRESET_TOP_LEFT)
-		_crafting_button.position = esquina_local - Vector2(FLOATING_ACCESS_SIZE.x + FLOATING_ACCESS_GAP, FLOATING_ACCESS_SIZE.y + FLOATING_ACCESS_GAP)
+		_crafting_button.position = esquina_local - Vector2(FLOATING_ACCESS_SIZE.x + FLOATING_ACCESS_GAP, FLOATING_ACCESS_SIZE.y + FLOATING_ACCESS_BOTTOM_MARGIN)
 		_crafting_button.size = FLOATING_ACCESS_SIZE
 	if is_instance_valid(_profession_button):
 		_profession_button.set_anchors_and_offsets_preset(Control.PRESET_TOP_LEFT)
-		_profession_button.position = esquina_local - Vector2(FLOATING_ACCESS_SIZE.x * 2.0 + FLOATING_ACCESS_GAP * 2.0, FLOATING_ACCESS_SIZE.y + FLOATING_ACCESS_GAP)
+		_profession_button.position = esquina_local - Vector2(FLOATING_ACCESS_SIZE.x * 2.0 + FLOATING_ACCESS_GAP * 2.0, FLOATING_ACCESS_SIZE.y + FLOATING_ACCESS_BOTTOM_MARGIN)
 		_profession_button.size = FLOATING_ACCESS_SIZE
 	if is_instance_valid(_map_button):
 		_map_button.set_anchors_and_offsets_preset(Control.PRESET_TOP_LEFT)
-		_map_button.position = esquina_local - Vector2(FLOATING_ACCESS_SIZE.x * 3.0 + FLOATING_ACCESS_GAP * 3.0, FLOATING_ACCESS_SIZE.y + FLOATING_ACCESS_GAP)
+		_map_button.position = esquina_local - Vector2(FLOATING_ACCESS_SIZE.x * 3.0 + FLOATING_ACCESS_GAP * 3.0, FLOATING_ACCESS_SIZE.y + FLOATING_ACCESS_BOTTOM_MARGIN)
 		_map_button.size = FLOATING_ACCESS_SIZE
 	if is_instance_valid(_relationships_button):
 		_relationships_button.set_anchors_and_offsets_preset(Control.PRESET_TOP_LEFT)
-		_relationships_button.position = esquina_local - Vector2(FLOATING_ACCESS_SIZE.x * 4.0 + FLOATING_ACCESS_GAP * 4.0, FLOATING_ACCESS_SIZE.y + FLOATING_ACCESS_GAP)
+		_relationships_button.position = esquina_local - Vector2(FLOATING_ACCESS_SIZE.x * 4.0 + FLOATING_ACCESS_GAP * 4.0, FLOATING_ACCESS_SIZE.y + FLOATING_ACCESS_BOTTOM_MARGIN)
 		_relationships_button.size = FLOATING_ACCESS_SIZE
 
 
