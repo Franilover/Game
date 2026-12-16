@@ -19,7 +19,7 @@ var _boton_accion: Button
 var _botones: Dictionary = {}
 var _menu_secciones_admin: PopupMenu = null
 var _boton_selector_secciones: TextureButton = null
-var _boton_cerrar_admin: Button = null
+var _boton_cerrar_admin: TextureButton = null
 var _zona_accesos_superiores: HBoxContainer = null
 var _panel_economia_admin: VBoxContainer = null
 var _contenido_catalogo: HBoxContainer
