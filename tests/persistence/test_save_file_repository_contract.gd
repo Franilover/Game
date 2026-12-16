@@ -1,6 +1,7 @@
 extends Node
 
 const RepositoryScript = preload("res://scripts/infrastructure/save_file_repository.gd")
+const DiscoveryStateScript = preload("res://scripts/state/discovery_state.gd")
 
 
 func _ready() -> void:
@@ -9,6 +10,7 @@ func _ready() -> void:
 
 func _run() -> void:
 	var errores: Array[String] = []
+	_comprobar_mapa_explorado_compacto(errores)
 	var directorio := "user://save_repository_contract"
 	var repository := RepositoryScript.new() as SaveFileRepository
 	repository.configurar(directorio)
@@ -118,6 +120,50 @@ func _run() -> void:
 	_eliminar_directorio(directorio)
 	_finalizar(errores)
 
+
+
+func _comprobar_mapa_explorado_compacto(errores: Array[String]) -> void:
+	var mapa_original: Dictionary = {
+		"12,34": true,
+		"-20,9": true,
+		"45000,-32000": true
+	}
+	var estado = DiscoveryStateScript.new()
+	estado.set("explored_tiles", mapa_original.duplicate(true))
+
+	var snapshot_variant: Variant = estado.call("to_dictionary")
+	if not snapshot_variant is Dictionary:
+		errores.append("DiscoveryState no produjo un snapshot de diccionario.")
+		return
+	var snapshot := snapshot_variant as Dictionary
+	var mapa_compacto_variant: Variant = snapshot.get("mapa_terreno_explorado", null)
+	if not mapa_compacto_variant is PackedInt32Array:
+		errores.append("El mapa explorado no se serializó como PackedInt32Array.")
+		return
+
+	var texto := JSON.stringify(snapshot)
+	var parser := JSON.new()
+	if parser.parse(texto) != OK or not parser.data is Dictionary:
+		errores.append("El mapa compacto no sobrevivió al ciclo JSON.")
+		return
+
+	var restaurado = DiscoveryStateScript.new()
+	restaurado.call("from_dictionary", parser.data as Dictionary)
+	var mapa_restaurado_variant: Variant = restaurado.get("explored_tiles")
+	if not mapa_restaurado_variant is Dictionary:
+		errores.append("El mapa compacto no se reconstruyó como diccionario runtime.")
+		return
+	var mapa_restaurado := mapa_restaurado_variant as Dictionary
+	for clave in mapa_original:
+		if not mapa_restaurado.has(clave):
+			errores.append("El mapa compacto perdió la coordenada " + str(clave) + ".")
+			return
+
+	var estado_antiguo = DiscoveryStateScript.new()
+	estado_antiguo.call("from_dictionary", {"mapa_terreno_explorado": mapa_original})
+	var mapa_antiguo_variant: Variant = estado_antiguo.get("explored_tiles")
+	if not mapa_antiguo_variant is Dictionary or (mapa_antiguo_variant as Dictionary) != mapa_original:
+		errores.append("No se conservaron las partidas antiguas con mapa en diccionario.")
 
 
 func _estado_coincide(actual: Dictionary, esperado: Dictionary) -> bool:
