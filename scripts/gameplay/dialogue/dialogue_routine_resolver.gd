@@ -202,7 +202,7 @@ func _relacion_amable_actual() -> bool:
 	var personaje_id := _fuente.get_personaje_game_id().strip_edges()
 	if personaje_id.is_empty():
 		return false
-	var relacion_actual := relationship_system.obtener_relacion(personaje_id)
+	var relacion_actual: Dictionary = relationship_system.obtener_relacion(personaje_id)
 	# La confianza y el respeto no equivalen por sí solos a cercanía afectiva.
 	# Un NPC puede confiar en el jugador o respetarlo y mantener un trato formal.
 	return (
