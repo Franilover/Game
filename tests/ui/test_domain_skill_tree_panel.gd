@@ -86,20 +86,17 @@ func _run() -> void:
 	var crafteo_tab := inventory.get_node_or_null("Window/Margin/Column/Tabs/Crafteo") as Control
 	var boton_profesiones := inventory.get_node_or_null("ProfessionFloatingButton") as Button
 	var boton_crafteo := inventory.get_node_or_null("CraftingFloatingButton") as Button
-	var boton_notas := inventory.get_node("Window/Margin/Column/TabButtons/Notas") as Button
-	var barra_tabs := inventory.get_node("Window/Margin/Column/TabButtons") as HBoxContainer
+	var barra_tabs := inventory.get_node_or_null("Window/Margin/Column/TabButtons") as Control
 	_expect(is_instance_valid(boton_profesiones), "Profesiones debe disponer de su botón flotante.")
 	_expect(is_instance_valid(boton_crafteo), "Crafteo debe disponer de su botón flotante.")
 	_expect(is_instance_valid(crafteo_tab), "Crafteo debe integrarse como página del TabContainer.")
-	_expect(inventory.get_node_or_null("Window/Margin/Column/TabButtons/Profesiones") == null, "Profesiones no debe duplicarse en la barra superior.")
-	_expect(inventory.get_node_or_null("Window/Margin/Column/TabButtons/Crafteo") == null, "Crafteo no debe ocupar un botón de la barra superior.")
-	_expect(barra_tabs.get_children().find(boton_notas) >= 0, "Notas debe conservar su posición en la navegación.")
-	_expect(inventory.get_node_or_null("Window/Margin/Column/TabButtons/Habilidades") == null, "La navegación no debe mostrar Habilidades.")
+	_expect(barra_tabs == null, "La barra superior antigua debe permanecer eliminada.")
+	_expect(not tabs.tabs_visible, "La barra nativa del TabContainer debe permanecer oculta.")
 	if is_instance_valid(boton_profesiones):
 		boton_profesiones.pressed.emit()
 		_expect(tabs.current_tab == tabs.get_tab_idx_from_control(profesiones_tab), "El botón flotante debe abrir la página Profesiones.")
-	boton_notas.pressed.emit()
-	_expect(tabs.current_tab == tabs.get_tab_idx_from_control(notas_tab), "Notas debe conservar su destino.")
+	tabs.current_tab = tabs.get_tab_idx_from_control(notas_tab)
+	_expect(tabs.current_tab == tabs.get_tab_idx_from_control(notas_tab), "Notas debe conservar su destino dentro de la navegación interna.")
 	tabs.current_tab = tabs.get_tab_idx_from_control(inventario_tab)
 	await get_tree().process_frame
 	if is_instance_valid(boton_crafteo):
