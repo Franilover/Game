@@ -189,20 +189,26 @@ func _crear_ui() -> void:
 	_zona_accesos_superiores.offset_top = 0.0
 	_zona_accesos_superiores.offset_right = 0.0
 	_zona_accesos_superiores.offset_bottom = 38.0
+	# El área conserva siempre su rectángulo aunque los botones estén ocultos.
+	_zona_accesos_superiores.custom_minimum_size = Vector2(72.0, 38.0)
+	_zona_accesos_superiores.size = Vector2(72.0, 38.0)
 	_zona_accesos_superiores.add_theme_constant_override("separation", 4)
-	_zona_accesos_superiores.mouse_filter = Control.MOUSE_FILTER_STOP
+	_zona_accesos_superiores.mouse_filter = Control.MOUSE_FILTER_PASS
 	_zona_accesos_superiores.mouse_entered.connect(_mostrar_accesos_superiores)
 	_zona_accesos_superiores.mouse_exited.connect(_ocultar_accesos_superiores)
 	add_child(_zona_accesos_superiores)
 
-	_boton_cerrar_admin = Button.new()
+	_boton_cerrar_admin = TextureButton.new()
 	_boton_cerrar_admin.name = "AdminCloseButton"
-	_boton_cerrar_admin.text = "×"
 	_boton_cerrar_admin.custom_minimum_size = Vector2(30, 30)
+	_boton_cerrar_admin.ignore_texture_size = true
+	_boton_cerrar_admin.stretch_mode = TextureButton.STRETCH_KEEP_ASPECT_CENTERED
+	_boton_cerrar_admin.texture_normal = preload("res://assets/art/UI/Menus/Default/X Button.png")
+	_boton_cerrar_admin.texture_hover = _boton_cerrar_admin.texture_normal
+	_boton_cerrar_admin.texture_pressed = _boton_cerrar_admin.texture_normal
 	_boton_cerrar_admin.focus_mode = Control.FOCUS_NONE
 	_boton_cerrar_admin.visible = false
 	_boton_cerrar_admin.pressed.connect(_cerrar_panel_admin)
-	PIXEL_UI_THEME.apply(_boton_cerrar_admin, false)
 	_zona_accesos_superiores.add_child(_boton_cerrar_admin)
 
 	_boton_selector_secciones = TextureButton.new()
