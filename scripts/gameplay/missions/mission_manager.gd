@@ -80,11 +80,6 @@ func _cargar_desde_world_data() -> void:
 
 	misiones_cargadas.emit()
 
-	print(
-		"MissionManager: ",
-		_misiones.size(),
-		" misiones cargadas."
-	)
 
 
 func obtener_misiones() -> Array[Dictionary]:
@@ -290,10 +285,6 @@ func aceptar_mision(identificador: String, personaje_origen_id: String = "") -> 
 		datos_emision["npc_origen_personaje_game_id"] = personaje_origen_id.strip_edges()
 	mision_aceptada.emit(datos_emision)
 
-	print(
-		"MissionManager: misión aceptada → ",
-		str(mision.get("nombre", mision_id))
-	)
 
 	return true
 
@@ -522,17 +513,6 @@ func _registrar_evento(
 				requerido
 			)
 
-			print(
-				"MissionManager: ",
-				str(mision.get("nombre", mision_id)),
-				" → ",
-				str(objetivo.get("descripcion", tipo)),
-				" [",
-				nuevo,
-				"/",
-				requerido,
-				"]"
-			)
 
 			if _mision_esta_completa(mision):
 				_completar_mision(mision)
@@ -634,10 +614,6 @@ func _completar_mision(mision: Dictionary) -> void:
 		+ str(mision.get("nombre", "Misión"))
 	)
 
-	print(
-		"MissionManager: MISIÓN COMPLETADA → ",
-		str(mision.get("nombre", mision_id))
-	)
 
 
 func serializar_estado_partida() -> Dictionary:
