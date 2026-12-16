@@ -18,14 +18,14 @@ static func construir(
 			_mueble(reino, cuarto, texturas, "MesaAudiencias", "mesa", Vector2(0, 28), Vector2(2.0, 1), 1)
 			for i in range(4):
 				var x := -150.0 + float(i) * 100.0
-				_agregar_sprite_mueble(cuarto, "AsientoAudiencia%d" % i, MUEBLE_ASIENTO, Vector2(x, 88), Vector2.ONE, 1)
+				_mueble(reino, cuarto, texturas, "AsientoAudiencia%d" % i, "asiento", Vector2(x, 88), Vector2.ONE, 1)
 			_mueble(reino, cuarto, texturas, "ArmarioCastilloOeste", "armario", Vector2(-205, -125), Vector2(0.9, 0.9), 1)
 			_mueble(reino, cuarto, texturas, "ArmarioCastilloEste", "armario", Vector2(205, -125), Vector2(0.9, 0.9), 1)
 		"panaderia":
 			# Zona de producción a la izquierda y exhibición continua al fondo.
 			_mueble(reino, cuarto, texturas, "Horno", "horno", Vector2(-190, -78), Vector2(1.8, 1.8), 1)
 			for i in range(4):
-				_agregar_sprite_mueble(cuarto, "EstanteriaPan%d" % i, MUEBLE_ESTANTERIA_PAN, Vector2(-35 + i * 66, -122), Vector2(1.35, 1.35), 1)
+				_mueble(reino, cuarto, texturas, "EstanteriaPan%d" % i, "estanteria_pan", Vector2(-35 + i * 66, -122), Vector2(1.35, 1.35), 1)
 			_mueble(reino, cuarto, texturas, "Mostrador", "mesa_platos", Vector2(65, -12), Vector2(1.25, 1.05), 1)
 			_mueble(reino, cuarto, texturas, "MesaAmasado", "mesa", Vector2(-35, 78), Vector2(1.2, 1), 1)
 			_mueble(reino, cuarto, texturas, "SillaPanadero", "silla_derecha", Vector2(55, 105), Vector2.ONE, 1, true)
@@ -74,9 +74,9 @@ static func construir(
 			for i in range(5):
 				var x := -250.0 + float(i) * 125.0
 				var y := 12.0 if i % 2 == 0 else 82.0
-				_agregar_sprite_mueble(cuarto, "MesaTaberna%d" % i, MUEBLE_MESA_PLATOS, Vector2(x, y), Vector2(0.95, 0.9), 1)
-				_agregar_sprite_mueble(cuarto, "SillaTaberna%dA" % i, MUEBLE_SILLA_FRENTE, Vector2(x - 24, y + 34), Vector2.ONE, 1)
-				_agregar_sprite_mueble(cuarto, "SillaTaberna%dB" % i, MUEBLE_SILLA_FRENTE, Vector2(x + 24, y - 34), Vector2.ONE, 1)
+				_mueble(reino, cuarto, texturas, "MesaTaberna%d" % i, "mesa_platos", Vector2(x, y), Vector2(0.95, 0.9), 1)
+				_mueble(reino, cuarto, texturas, "SillaTaberna%dA" % i, "silla_frente", Vector2(x - 24, y + 34), Vector2.ONE, 1)
+				_mueble(reino, cuarto, texturas, "SillaTaberna%dB" % i, "silla_frente", Vector2(x + 24, y - 34), Vector2.ONE, 1)
 			# Menú de sala común desactivado temporalmente.
 		"escuela":
 			# Aula ampliada: cuatro columnas de pupitres y un corredor central.
@@ -86,8 +86,8 @@ static func construir(
 				for columna in range(4):
 					var x := -225.0 + float(columna) * 150.0
 					var y := -12.0 + float(fila) * 100.0
-					_agregar_sprite_mueble(cuarto, "PupitreEscuela_%d_%d" % [fila, columna], MUEBLE_MESA_DOCUMENTOS, Vector2(x, y), Vector2(0.8, 0.7), 1)
-					_agregar_sprite_mueble(cuarto, "AsientoEscuela_%d_%d" % [fila, columna], MUEBLE_SILLA_FRENTE, Vector2(x, y + 28), Vector2(0.8, 0.8), 1)
+					_mueble(reino, cuarto, texturas, "PupitreEscuela_%d_%d" % [fila, columna], "mesa_documentos", Vector2(x, y), Vector2(0.8, 0.7), 1)
+					_mueble(reino, cuarto, texturas, "AsientoEscuela_%d_%d" % [fila, columna], "silla_frente", Vector2(x, y + 28), Vector2(0.8, 0.8), 1)
 			_mueble(reino, cuarto, texturas, "EstanteEscuelaOeste", "armario", Vector2(-275, 112), Vector2(0.85, 0.85), 1)
 			_mueble(reino, cuarto, texturas, "EstanteEscuelaEste", "armario", Vector2(275, 112), Vector2(0.85, 0.85), 1)
 			# Consulta de lecciones desactivada temporalmente.
@@ -121,7 +121,7 @@ static func construir(
 			# Estanterías perimetrales, consulta central y dos puestos laterales
 			# que aprovechan el ancho extra sin cerrar el corredor de entrada.
 			for x in [-280.0, -140.0, 0.0, 140.0, 280.0]:
-				_agregar_sprite_mueble(cuarto, "EstanteriaBiblioteca_%d" % int(x), MUEBLE_ARMARIO, Vector2(x, -122), Vector2(0.95, 0.95), 1)
+				_mueble(reino, cuarto, texturas, "EstanteriaBiblioteca_%d" % int(x), "armario", Vector2(x, -122), Vector2(0.95, 0.95), 1)
 			_mueble(reino, cuarto, texturas, "MesaConsultaBiblioteca", "mesa_documentos", Vector2(0, -28), Vector2(1.45, 1.0), 1)
 			_mueble(reino, cuarto, texturas, "MostradorBiblioteca", "mesa", Vector2(0, 105), Vector2(1.5, 1.0), 1)
 			_mueble(reino, cuarto, texturas, "MesaLecturaOeste", "mesa_documentos", Vector2(-230, 30), Vector2(0.9, 0.85), 1)
@@ -160,7 +160,7 @@ static func construir(
 			for i in range(8):
 				var x := -240.0 + float(i % 4) * 160.0
 				var y := -105.0 if i < 4 else 92.0
-				_agregar_sprite_mueble(cuarto, "SillaConsejo%d" % i, MUEBLE_SILLA_DERECHA, Vector2(x, y), Vector2.ONE, 1, x > 0.0)
+				_mueble(reino, cuarto, texturas, "SillaConsejo%d" % i, "silla_derecha", Vector2(x, y), Vector2.ONE, 1, x > 0.0)
 			_mueble(reino, cuarto, texturas, "ArmarioConsejo", "armario", Vector2(275, -125), Vector2(0.85, 0.85), 1)
 		"oris":
 			_mueble(reino, cuarto, texturas, "ArmarioOrisOeste", "armario", Vector2(-195, -105), Vector2(0.9, 0.9), 1)
