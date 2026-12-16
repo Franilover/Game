@@ -327,7 +327,6 @@ static func _apply_control(control: Control, use_pixel_titles: bool = true, forc
 			button.icon = CLOSE_BUTTON_TEXTURE
 			button.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
 			button.expand_icon = true
-			button.icon_max_width = 26
 			button.flat = true
 			if button.custom_minimum_size.x < 30.0 or button.custom_minimum_size.y < 30.0:
 				button.custom_minimum_size = Vector2(maxf(30.0, button.custom_minimum_size.x), maxf(30.0, button.custom_minimum_size.y))
