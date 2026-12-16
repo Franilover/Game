@@ -211,7 +211,7 @@ El recuento se realizó sobre la rama `work/design-and-architecture`. Las línea
 | `world/kingdoms/reino_torres.gd` | 4.242 / 189 | Construcción del reino, interiores, posada, editor de muebles, iluminación, clima y servicios | Extraer el ciclo de interiores/posada por contrato; conservar la escena como dueña de nodos y señales del reino. |
 | `world/npc/npc_conversation_system.gd` | 3.531 / 98 | Iniciativas, acercamientos, observación, reuniones, conversaciones narrativas, reacciones y eventos | Separar selección de iniciativas y construcción de contenido narrativo después de declarar qué sistema posee cada estado. |
 | `core/game_state.gd` | 3.121 / 166 | Estado de partida, persistencia, economía doméstica, progreso, mundo y distintas fachadas | Seguir con fachadas/adaptadores pequeños; no reescribir guardado ni cambiar payloads hasta tener contratos de ida y vuelta cubiertos. |
-| `ui/services/building_service_ui.gd` | 3.233 / 134 | Construcción de interfaces para distintos servicios, catálogos, recetas, riesgos y expediciones | Extraer presentadores reutilizables por patrón de UI; las reglas de servicio y catálogos siguen fuera de presentación. |
+| `ui/services/building_service_ui.gd` | 3.259 / 136 | Construcción de interfaces para distintos servicios, catálogos, recetas, riesgos y expediciones | Extraer presentadores reutilizables por patrón de UI; las reglas de servicio y catálogos siguen fuera de presentación. |
 | `ui/admin/admin_inventory.gd` | 2.943 / 129 | Herramientas de administración de criaturas, objetos, aldeanos, diálogos, economía, eventos, dones, edificios y tiempo | Separar paneles por dominio solo si reutilizan un controlador común; no crear un sistema alternativo de administración. |
 | `world/main.gd` | 2.780 / 90 | Arranque, zonas, materialización de habitantes, cámara y composición de sistemas | Mantenerlo como composition root; mover configuración repetida a constructores ya existentes, no reglas del mundo. |
 | `gameplay/dialogue/dialogue_system.gd` | 2.737 / 105 | Estado de conversación, entrada, presentación, recuerdos, selección de respuestas y acciones | Mantener una fachada pública; revisar selección/preparación contextual y entrada/presentación como límites distintos. |
@@ -237,6 +237,14 @@ Se creó `scripts/world/kingdoms/torres_room_furniture_builder.gd` (`TorresRoomF
 La creación real de sprites, colisiones e interacciones sigue en `ReinoTorres`; el builder llama esos métodos existentes mediante el nodo propietario. Así conserva la lógica especial de la posada, el puesto contextual de Saira y las camas decorativas de la clínica, sin duplicar reglas de interacción. El vivero sigue reutilizando `TorresViveroBuilder`.
 
 La extracción redujo `reino_torres.gd` de 4.437 a 4.242 líneas (195 líneas menos en el controlador). Se añadió `test_torres_room_furniture_builder.tscn` y se incorporó a Fast Checks para verificar distribuciones, texturas, posiciones, escalas, estaciones y decoración.
+
+### Catálogo de artículos en BuildingServiceUI
+
+`building_service_ui.gd` tenía cuatro UUID de materiales/armas escritos en el controlador (`Madera`, `Piedra Mediana`, `Espada de Madera`, `Espada de Piedra`). Se eliminaron y se sustituyeron por búsquedas por nombre mediante `GarliaWorldItems.buscar_item_por_nombre()`. La reparación, la carpintería y el selector de armas del cuartel consultan ahora los índices del catálogo cargado; si el artículo falta, las acciones correspondientes quedan deshabilitadas o el artículo se omite.
+
+Se añadió `tests/ui/test_building_service_catalog_resolution.tscn`, que reconstruye el catálogo con IDs diferentes, prueba materiales y armas, y comprueba la ausencia de artículos. Así verifica que no existe una segunda copia local de la identidad de esos artículos.
+
+Los importes del cuartel (espadas 30/60, licencia y reparaciones), clínica y encargo de carpintería siguen siendo tarifas del servicio. El snapshot actual de `items_game` no aporta esos precios como propiedades canónicas. `GarliaCommerceService` también conserva una tabla de precios de referencia para el comercio general; no se fusionaron ambos contextos en esta pasada porque no son la misma regla de venta. La siguiente revisión debe decidir dónde configurar las tarifas de servicio, manteniendo la autoridad de Supabase cuando esos valores se trasladen al catálogo.
 
 ### Extracción aplicada: presentación de animaciones NPC
 
