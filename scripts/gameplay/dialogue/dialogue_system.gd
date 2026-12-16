@@ -3781,9 +3781,21 @@ func _crear_interfaz() -> void:
 	speaker_label.add_theme_font_size_override("font_size", 14)
 	contenido_texto.add_child(speaker_label)
 
+	# El texto largo queda dentro de un área de altura limitada. El ancho
+	# lo determina el panel; el contenido crece verticalmente y se desplaza.
+	var scroll_texto := ScrollContainer.new()
+	scroll_texto.name = "DialogueTextScroll"
+	scroll_texto.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	scroll_texto.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	scroll_texto.custom_minimum_size = Vector2(0, 76)
+	scroll_texto.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	scroll_texto.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
+	contenido_texto.add_child(scroll_texto)
+
 	text_label = Label.new()
 	text_label.name = "Text"
 	text_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	text_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	text_label.custom_minimum_size = Vector2(0, 76)
 	text_label.vertical_alignment = VERTICAL_ALIGNMENT_TOP
 	text_label.add_theme_color_override(
@@ -3791,7 +3803,7 @@ func _crear_interfaz() -> void:
 		Color(0.82, 0.75, 0.63, 1.0)
 	)
 	text_label.add_theme_font_size_override("font_size", 13)
-	contenido_texto.add_child(text_label)
+	scroll_texto.add_child(text_label)
 
 	# La continuación se realiza con los controles habituales; no se muestra
 	# texto auxiliar que compita visualmente con el diálogo.
