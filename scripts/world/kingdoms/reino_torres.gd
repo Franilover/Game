@@ -771,10 +771,6 @@ func _crear_cesped_tilemap_dual() -> void:
 		push_error("ReinoTorres: las capas editables no contienen celdas.")
 		return
 
-	print(
-		"ReinoTorres: datos de terreno válidos: %d celdas distribuidas en %d posiciones únicas."
-		% [celdas_totales, posiciones_unicas.size()]
-	)
 
 	# Esperar a que el _ready diferido de cada TileMapDual cree su Display
 	# y lea los atlas. En Godot 4.4+ _changed() no rellena la caché inicial
@@ -840,10 +836,6 @@ func _crear_cesped_tilemap_dual() -> void:
 		return
 
 	_terreno_dual_listo = true
-	print(
-		"ReinoTorres: terreno TileMapDual de escena reconstruido y visible (%d celdas en %d posiciones)."
-		% [celdas_totales, posiciones_unicas.size()]
-	)
 
 
 func _crear_muralla_montana() -> void:
@@ -882,7 +874,6 @@ func _crear_muralla_montana() -> void:
 		terreno.set_zone(celda, 2, 2, "Montaña")
 
 	terreno.flush()
-	print("ReinoTorres: muralla procedural de montaña creada con TileMapDual.")
 
 
 func _texturizar_mapa_pixelart() -> void:
@@ -1269,7 +1260,6 @@ func _crear_luces_faroles() -> void:
 		_capa_brillos_faroles.add_child(brillo)
 		_brillos_faroles.append(brillo)
 
-	print("ReinoTorres: %d postes con iluminación tenue preparados." % _luces_faroles.size())
 	_actualizar_luces_faroles()
 
 
@@ -1529,7 +1519,6 @@ func _entrar_al_interior(entrada: Dictionary) -> void:
 	_limitar_camara_a_interior()
 	_interterior_colisiones(true)
 	_interior_activo = true
-	print("ReinoTorres: entrando a ", entrada["id"])
 
 
 ## Registra NPCs creados después de entrar a un edificio. La entidad sigue
@@ -1910,7 +1899,6 @@ func _salir_del_interior() -> void:
 	_interterior_colisiones(false)
 	_interior_activo = false
 	_entrada_interior_id = ""
-	print("ReinoTorres: regreso al exterior.")
 
 
 func obtener_estado_guardado() -> Dictionary:
@@ -1984,7 +1972,6 @@ func restaurar_estado_guardado(estado: Dictionary) -> void:
 		# volver a la puerta del edificio en vez de quedar en el interior.
 		_posicion_exterior = _obtener_posicion_entrada_global(entrada_guardada)
 	_jugador.global_position = posicion_interior
-	print("ReinoTorres: interior restaurado → ", entrada_id)
 
 
 func _limitar_camara_a_interior() -> void:
@@ -2001,7 +1988,6 @@ func _limitar_camara_a_interior() -> void:
 		"enabled": _camara_interior.limit_enabled,
 	}
 	_aplicar_limites_camara_interior()
-	print("ReinoTorres: cámara limitada al interior.")
 
 
 func _aplicar_limites_camara_interior() -> void:
@@ -2035,7 +2021,6 @@ func _restaurar_limites_camara() -> void:
 	_camara_interior.reset_smoothing()
 	_camara_interior = null
 	_limites_camara_anteriores.clear()
-	print("ReinoTorres: límites de cámara exteriores restaurados.")
 
 
 func _guardar_y_desactivar_colisiones(nodo: Node) -> void:
