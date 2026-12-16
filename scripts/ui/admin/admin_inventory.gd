@@ -20,7 +20,7 @@ var _botones: Dictionary = {}
 var _menu_secciones_admin: PopupMenu = null
 var _boton_selector_secciones: TextureButton = null
 var _boton_cerrar_admin: TextureButton = null
-var _zona_accesos_superiores: HBoxContainer = null
+var _zona_accesos_superiores: Control = null
 var _panel_economia_admin: VBoxContainer = null
 var _contenido_catalogo: HBoxContainer
 var _panel_tiempo: ScrollContainer
@@ -83,6 +83,10 @@ func _ready() -> void:
 	_crear_ui()
 	PIXEL_UI_THEME.apply(self, false)
 	visible = false
+	if not WorldData.mundo_listo.is_connected(_al_catalogo_personajes_actualizado):
+		WorldData.mundo_listo.connect(_al_catalogo_personajes_actualizado)
+	if not WorldData.mundo_actualizado.is_connected(_al_catalogo_personajes_actualizado):
+		WorldData.mundo_actualizado.connect(_al_catalogo_personajes_actualizado)
 
 
 func _process(_delta: float) -> void:
@@ -93,10 +97,6 @@ func _process(_delta: float) -> void:
 		_mostrar_accesos_superiores()
 	else:
 		_ocultar_accesos_superiores()
-	if not WorldData.mundo_listo.is_connected(_al_catalogo_personajes_actualizado):
-		WorldData.mundo_listo.connect(_al_catalogo_personajes_actualizado)
-	if not WorldData.mundo_actualizado.is_connected(_al_catalogo_personajes_actualizado):
-		WorldData.mundo_actualizado.connect(_al_catalogo_personajes_actualizado)
 
 
 func configurar(jugador: Player, spawner: WorldEntitySpawner, inventario: GarliaInventory, world_items: GarliaWorldItems = null) -> void:
@@ -212,6 +212,7 @@ func _crear_ui() -> void:
 	_boton_cerrar_admin.texture_hover = _boton_cerrar_admin.texture_normal
 	_boton_cerrar_admin.texture_pressed = _boton_cerrar_admin.texture_normal
 	_boton_cerrar_admin.focus_mode = Control.FOCUS_NONE
+	_boton_cerrar_admin.set_meta("ui_disable_hover_animation", true)
 	_boton_cerrar_admin.visible = false
 	_boton_cerrar_admin.position = Vector2(0, 4)
 	_boton_cerrar_admin.size = Vector2(30, 30)
@@ -225,6 +226,7 @@ func _crear_ui() -> void:
 	_boton_selector_secciones.stretch_mode = TextureButton.STRETCH_KEEP_ASPECT_CENTERED
 	_boton_selector_secciones.texture_normal = preload("res://assets/art/UI/Menus/Default/Boton de Dropdown.png")
 	_boton_selector_secciones.focus_mode = Control.FOCUS_NONE
+	_boton_selector_secciones.set_meta("ui_disable_hover_animation", true)
 	_boton_selector_secciones.visible = false
 	_boton_selector_secciones.position = Vector2(38, 4)
 	_boton_selector_secciones.size = Vector2(30, 30)
