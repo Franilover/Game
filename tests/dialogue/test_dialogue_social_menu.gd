@@ -340,25 +340,19 @@ func _run() -> void:
 	)
 	if respuesta_social_mara != "Si quieres, nos quedamos aquí. No tenemos apuro.":
 		errores.append("Las respuestas elegidas desde el menú social no aplican el perfil de voz de Mara.")
-	var cumplido_mara := str(dialogo._crear_opcion_cumplido_social().get("respuesta", ""))
-	npc.nombre_individual = "Ivo"
-	var cumplido_ivo := str(dialogo._crear_opcion_cumplido_social().get("respuesta", ""))
-	npc.nombre_individual = "Nima"
-	var cumplido_nima := str(dialogo._crear_opcion_cumplido_social().get("respuesta", ""))
-	if cumplido_mara == cumplido_ivo or cumplido_ivo == cumplido_nima or cumplido_mara == cumplido_nima:
-		errores.append("Los cumplidos de Mara, Ivo y Nima siguen compartiendo una respuesta genérica.")
 	npc.nombre_individual = "Mara"
 	dialogo._lineas = [{"texto": "Una última frase para leer."}]
 	dialogo._indice_linea = 0
 	dialogo._respuestas.clear()
 	dialogo._acciones.clear()
-	dialogo._menu_social_actual = ""
+	dialogo._respuestas = []
+	dialogo._acciones.clear()
 	if not dialogo._puede_cerrar_automaticamente():
 		errores.append("Un diálogo final sin decisiones no quedó habilitado para cierre automático.")
-	dialogo._menu_social_actual = "hablar"
+	dialogo._respuestas = [{"texto": "Una pregunta", "jugador": "¿Qué tal?", "respuesta": "Bien."}]
 	if dialogo._puede_cerrar_automaticamente():
-		errores.append("El temporizador podría cerrar un selector social que sigue abierto.")
-	dialogo._menu_social_actual = ""
+		errores.append("El temporizador no debe cerrar el diálogo mientras espera una respuesta.")
+	dialogo._respuestas.clear()
 	if dialogo._obtener_tiempo_lectura_cierre() < DialogueSystemScript.TIEMPO_LECTURA_CIERRE_MINIMO:
 		errores.append("La última línea no conserva un tiempo mínimo de lectura.")
 	dialogo._abierto = true
@@ -366,14 +360,11 @@ func _run() -> void:
 	dialogo._indice_caracter = dialogo._texto_completo.length()
 	dialogo._indice_linea = 0
 	dialogo._lineas = [{"texto": dialogo._texto_completo}]
-	dialogo._selector_conversacion = PanelContainer.new()
-	dialogo.add_child(dialogo._selector_conversacion)
-	dialogo._selector_conversacion.visible = true
+	dialogo._cierre_breve_pendiente = true
 	dialogo._avanzar()
 	if dialogo._indice_linea != 0 or not dialogo._abierto:
-		errores.append("La acción de teclado avanzó o cerró el diálogo detrás del selector de temas.")
-	dialogo._selector_conversacion.queue_free()
-	dialogo._selector_conversacion = null
+		errores.append("El avance general no debe cerrar una charla que espera el botón Cerrar.")
+	dialogo._cierre_breve_pendiente = false
 	dialogo._abierto = false
 	if DialoguePortraitResolverScript.buscar_npc_hablante(get_tree(), npc, "") != npc:
 		errores.append("El resolver de retratos no conserva la fuente para un hablante vacío.")
@@ -445,18 +436,6 @@ func _run() -> void:
 		errores.append("Una interacción nueva sustituyó una conversación que seguía abierta.")
 	dialogo._abierto = false
 	dialogo._fuente = npc
-	# Una iniciativa explícita de Elian debe conservar el menú aunque su saludo
-	# reutilice una etiqueta lineal en los datos narrativos.
-	var saludo_elian := {
-		"clave": "iniciativa_amigo_elian_test",
-		"tipo_contenido": "lineal",
-		"lineas": [{"hablante": "Elian", "texto": "Buenos días, qué bueno que hayas llegado."}],
-		"_continuar_menu_social": true
-	}
-	if not dialogo._debe_usar_menu_social(saludo_elian, true, false):
-		errores.append("El saludo iniciado por Elian no ofrece el menú social al terminar.")
-	if dialogo._debe_usar_menu_social({"_sin_menu_social": true, "_continuar_menu_social": true}, true, false):
-		errores.append("La excepción explícita sin menú social dejó de respetarse.")
 	# Una intervención terminal siempre muestra una salida explícita.
 	var dialogo_prueba_cierre := DialogueSystemScript.new() as DialogueSystem
 	add_child(dialogo_prueba_cierre)
@@ -498,15 +477,6 @@ func _run() -> void:
 	dialogo_prueba_cierre._avanzar()
 	if not dialogo_prueba_cierre._acciones.is_empty() or dialogo_prueba_cierre.esta_abierto() or boton_cierre_prueba.visible:
 		errores.append("Avanzar con teclado no cerró el diálogo tras resolver la acción final.")
-	# Si el NPC desaparece mientras el menú está abierto, una opción no puede
-	# fallar silenciosamente y dejar el diálogo sin salida.
-	dialogo_prueba_cierre._fuente = null
-	dialogo_prueba_cierre._abierto = true
-	dialogo_prueba_cierre._seleccionar_tema_conversacion({
-		"texto": "Trabajo", "jugador": "¿Cómo va el trabajo?", "respuesta": "Todo bien."
-	})
-	if dialogo_prueba_cierre.esta_abierto() or boton_cierre_prueba.visible:
-		errores.append("Un tema seleccionado después de desaparecer el NPC no cerró el diálogo.")
 	dialogo_prueba_cierre._respuestas = [{"texto": "Preguntar", "jugador": "¿Qué tal?", "respuesta": "Bien."}]
 	dialogo_prueba_cierre._abierto = true
 	dialogo_prueba_cierre._seleccionar_respuesta(0)
@@ -552,10 +522,8 @@ func _run() -> void:
 			{"anio": 1, "dia": 1, "hora_del_dia": 12.0}
 		)
 		var opciones_iniciativa: Array = iniciativa_amigo.get("respuestas", [])
-		if not bool(iniciativa_amigo.get("_continuar_menu_social", false)):
-			errores.append("%s no declara continuidad del menú social en su iniciativa." % nombre_iniciativa)
-		if not dialogo._debe_usar_menu_social(iniciativa_amigo, true, false):
-			errores.append("%s no conserva el menú común después de iniciar el diálogo." % nombre_iniciativa)
+		if iniciativa_amigo.has("_continuar_menu_social"):
+			errores.append("%s conserva una marca del antiguo menú social." % nombre_iniciativa)
 		if opciones_iniciativa.size() < 3:
 			errores.append("%s no recibió las opciones iniciales de su iniciativa." % nombre_iniciativa)
 		else:
@@ -567,54 +535,23 @@ func _run() -> void:
 			if not bool(respuesta_mision.get("despedida", false)):
 				errores.append("El seguimiento de misión de %s debe conservar su cierre explícito." % nombre_iniciativa)
 
-	# Una rutina en tránsito ya no fuerza el cierre automático ni suprime las opciones.
-	dialogo._dialogo_en_transito = dialogo._es_dialogo_en_transito({"clave": "rutina_en_transito"})
-	if dialogo._dialogo_en_transito or not dialogo._debe_usar_menu_social({"clave": "rutina_en_transito"}, false, false):
-		errores.append("Un NPC que camina sigue perdiendo el menú social y sus opciones.")
-	dialogo._dialogo_en_transito = dialogo._es_dialogo_en_transito({"_dialogo_breve_sin_opciones": true})
-	if not dialogo._dialogo_en_transito or dialogo._debe_usar_menu_social({"_dialogo_breve_sin_opciones": true}, false, false):
-		errores.append("El modo breve explícito no conserva su comportamiento especial.")
 	dialogo._dialogo_en_transito = false
-	if dialogo._debe_usar_menu_social({"tipo_contenido": "historia"}, false, false):
-		errores.append("Una escena de historia terminó mostrando el menú social casual.")
-	if not dialogo._debe_usar_menu_social({"clave": "principal"}, false, false):
-		errores.append("Un diálogo cotidiano perdió el menú social compartido.")
+	if not dialogo._debe_generar_conversacion_social_breve({"clave": "principal"}):
+		errores.append("Un diálogo cotidiano debe ofrecer temas contextuales.")
+	if dialogo._debe_generar_conversacion_social_breve({"tipo_contenido": "historia"}):
+		errores.append("Una escena de historia no debe generar temas contextuales.")
+	if dialogo._debe_generar_conversacion_social_breve({"_sin_menu_social": true}):
+		errores.append("La marca explícita sin opciones contextuales debe respetarse.")
+	if dialogo._debe_generar_conversacion_social_breve({"respuestas": [{"texto": "Elección"}]}):
+		errores.append("Las respuestas escritas para una escena deben prevalecer sobre los temas generados.")
+	if dialogo._debe_generar_conversacion_social_breve({"acciones": [{"tipo": "evento_social"}]}):
+		errores.append("Las acciones propias de una escena no deben mezclarse con temas cotidianos.")
 	# Una opción incompleta no puede dejar una conversación esperando una
 	# respuesta que no tiene texto para mostrar.
 	if dialogo._respuesta_es_utilizable({"texto": "Opción sin respuesta", "jugador": "¿Qué tal?"}):
 		errores.append("Una respuesta sin reacción del NPC se considera seleccionable.")
-	if not dialogo._respuesta_es_utilizable({"texto": "Preguntar", "tipo_menu": "preguntar"}):
-		errores.append("Una entrada válida del menú social fue descartada.")
-	# Si falta el selector secundario, Preguntar/Hablar debe recuperar el menú
-	# principal en lugar de dejar el diálogo sin controles.
-	dialogo._abierto = true
-	dialogo._usa_menu_social = true
-	dialogo._fuente = npc
-	dialogo._respuestas_container = GridContainer.new()
-	dialogo.add_child(dialogo._respuestas_container)
-	dialogo.action_button = Button.new()
-	dialogo.add_child(dialogo.action_button)
-	dialogo.cancel_button = Button.new()
-	dialogo.add_child(dialogo.cancel_button)
-	dialogo._respuestas.clear()
-	dialogo._selector_conversacion = null
-	dialogo._selector_conversacion_grid = null
-	dialogo._abrir_submenu_social("preguntar")
-	if dialogo._respuestas.size() != 4:
-		errores.append("La ausencia del selector secundario dejó el diálogo sin menú social de respaldo.")
-	# Una respuesta mal formada se descarta y no bloquea el resto del menú.
-	dialogo._respuestas = [{"texto": "Respuesta incompleta", "jugador": "¿Qué tal?"}]
-	dialogo._seleccionar_respuesta(0)
-	if dialogo._respuestas.size() != 4:
-		errores.append("Una respuesta incompleta dejó al jugador sin opciones ni salida.")
-	dialogo._abierto = false
-	dialogo._usa_menu_social = false
-	dialogo._respuestas.clear()
-	if not dialogo._debe_usar_menu_social({"clave": "iniciativa_npc_sin_respuestas", "_iniciativa_npc": true}, false, false):
-		errores.append("Una iniciativa cotidiana sin opciones propias no recibió el menú social de respaldo.")
-	if dialogo._debe_usar_menu_social({"tipo_contenido": "lineal", "_sin_menu_social": true}, false, false):
-		errores.append("Un diálogo marcado explícitamente sin menú social mostró opciones casuales.")
-
+	if not dialogo._respuesta_es_utilizable({"texto": "Tema", "jugador": "¿Qué tal?", "respuesta": "Todo bien."}):
+		errores.append("Una opción contextual completa debe poder seleccionarse.")
 	npc.nombre_individual = "Ivo"
 	var recuerdo_ivo := dialogo._crear_dialogo_recuerdo_social({
 		"tipo": "tema_conversacion",
@@ -662,34 +599,21 @@ func _run() -> void:
 	var texto_rutina_nima := str(dialogo_rutina_nima.get("lineas", [{}])[0].get("texto", ""))
 	if not texto_rutina_nima.contains("Estoy ordenando algunas notas en casa"):
 		errores.append("Nima no genera el diálogo contextual de sus notas en casa.")
-	if not dialogo._debe_usar_menu_social(dialogo_rutina_nima, false, false):
-		errores.append("El diálogo de notas de Nima no ofrece opciones sociales al terminar.")
 
-	# Las opciones sociales actuales deben conservar respuestas propias de cada
-	# habitante, incluso cuando sus temas narrativos no llegan desde Supabase.
+	# La opción cotidiana de respaldo conserva la voz y el ritmo de cada habitante.
 	npc.nombre_individual = "Mara"
 	var dia_mara := str(dialogo._crear_opcion_dia_social().get("respuesta", ""))
-	var preocupacion_mara := str(dialogo._crear_opcion_preocupacion_social().get("respuesta", ""))
 	if not dia_mara.contains("No suelo quedarme mucho rato fuera"):
 		errores.append("Mara recibió una respuesta sobre su día que no refleja su preferencia por la tranquilidad.")
-	if not preocupacion_mara.contains("Prefiero no hablar mucho de eso"):
-		errores.append("Mara recibió una respuesta sobre sus preocupaciones que no respeta su ritmo para confiar.")
 	npc.nombre_individual = "Ivo"
 	var dia_ivo := str(dialogo._crear_opcion_dia_social().get("respuesta", ""))
-	var preocupacion_ivo := str(dialogo._crear_opcion_preocupacion_social().get("respuesta", ""))
 	if not dia_ivo.contains("parar un par de veces para descansar"):
 		errores.append("La respuesta de Ivo sobre su día no considera que necesita hacer pausas.")
-	if not preocupacion_ivo.contains("el cuerpo no me sigue el ritmo"):
-		errores.append("La respuesta de Ivo sobre sus preocupaciones no considera su propio ritmo.")
 	npc.nombre_individual = "Nima"
 	var dia_nima := str(dialogo._crear_opcion_dia_social().get("respuesta", ""))
-	var preocupacion_nima := str(dialogo._crear_opcion_preocupacion_social().get("respuesta", ""))
 	if not dia_nima.contains("fenómenos Oris"):
 		errores.append("La respuesta de Nima sobre su día no refleja su investigación Oris.")
-	if not preocupacion_nima.contains("dejando de lado a mis amigos"):
-		errores.append("La respuesta de Nima sobre sus preocupaciones no refleja su esfuerzo por equilibrar investigación y amistades.")
 	npc.nombre_individual = "Bruna"
-
 
 	if dialogo._es_dialogo_en_transito({"clave": "rutina_contextual"}):
 		errores.append("Una conversación cotidiana se clasificó como diálogo de tránsito por la marca de movimiento.")
@@ -698,36 +622,9 @@ func _run() -> void:
 	if not dialogo._es_dialogo_en_transito({"_dialogo_breve_sin_opciones": true}):
 		errores.append("Un diálogo breve explícito dejó de reconocerse.")
 
-	# Las frases de rutina distinguen desplazarse de estar trabajando.
+	# El contexto de rutina distingue movimiento, trabajo y presencia en interiores.
 	npc.nombre_individual = "Bruna"
-	dialogo._contexto_rutina_conversacion = {
-		"actividad": "caminar",
-		"destino": "la plaza",
-		"en_transito": false
-	}
-	var despedida_caminando := dialogo._obtener_reaccion_despedida_rutina()
-	if not despedida_caminando.contains("Voy a seguir hacia la plaza"):
-		errores.append("La despedida de un NPC que camina no reconoce que sólo está desplazándose.")
-	# Aislar el fixture local del catálogo canónico durante esta prueba.
-	var world_data_dialogo_original := npc._world_data_dependency
 	npc._world_data_dependency = null
-	# La despedida dirigida al jugador procede de dialogo_game.respuestas_rutina.
-	npc.datos["dialogo"] = {
-		"respuestas_rutina": {
-			"despedida_jugador": {
-				"desplazamiento": "Puedes seguir con tu camino; no quiero detenerte.",
-				"dentro_edificio": "Puedes seguir por aquí; no quiero interrumpir tu recorrido."
-			}
-		}
-	}
-	var datos_dialogo_fixture := npc.get_dialogue_data()
-	var respuestas_despedida := dialogo._crear_respuestas_rutina()
-	var frase_despedida_jugador := ""
-	for respuesta_variant in respuestas_despedida:
-		if respuesta_variant is Dictionary and bool((respuesta_variant as Dictionary).get("despedida", false)):
-			frase_despedida_jugador = str((respuesta_variant as Dictionary).get("jugador", ""))
-	if not frase_despedida_jugador.contains("seguir con tu camino"):
-		errores.append("La despedida del jugador no utiliza la variante de desplazamiento definida en los datos del diálogo.")
 	if not dialogo._actividad_es_desplazamiento("caminar") or not dialogo._actividad_es_desplazamiento("caminando") or not dialogo._actividad_es_desplazamiento("paseando") or not dialogo._actividad_es_desplazamiento("recorriendo") or dialogo._actividad_impide_una_conversacion_larga("caminar"):
 		errores.append("Caminar se clasificó como una actividad que impide conversar.")
 	var saludo_en_transito := dialogo._obtener_texto_rutina_personaje("bruna", "rutina", "caminar", "la plaza", true, false, false)
@@ -736,7 +633,7 @@ func _run() -> void:
 	var saludo_en_edificio := dialogo._obtener_texto_rutina_personaje("bruna", "rutina", "caminar", "la plaza", true, true, false)
 	if saludo_en_edificio.contains("plaza") or saludo_en_edificio.contains("Voy hacia") or saludo_en_edificio.contains("Tengo que llegar"):
 		errores.append("Un NPC que camina dentro de un edificio anunció un destino exterior.")
-
+	dialogo._contexto_rutina_conversacion = {"actividad": "caminar"}
 	if not dialogo._dialogo_requiere_lectura_lenta():
 		errores.append("Un NPC que camina no activa el ritmo de lectura pausado.")
 	if DialogueSystemScript.INTERVALO_CARACTER_CAMINANDO >= 0.01 or DialogueSystemScript.INTERVALO_CARACTER_NORMAL >= 0.005:
@@ -744,80 +641,12 @@ func _run() -> void:
 	dialogo._contexto_rutina_conversacion["actividad"] = "trabajar"
 	if dialogo._dialogo_requiere_lectura_lenta():
 		errores.append("Un NPC que trabaja recibió el ajuste de lectura reservado al desplazamiento.")
-	dialogo._contexto_rutina_conversacion["actividad"] = "caminar"
+	if not dialogo._obtener_descripcion_actividad_dialogo("pasear").is_empty():
+		errores.append("Pasear debe quedar fuera de las descripciones de trabajo.")
+	var descripcion_descanso := dialogo._obtener_descripcion_actividad_dialogo("descansar")
+	if not descripcion_descanso.contains("descanso"):
+		errores.append("El contexto de diálogo debe poder describir que el NPC está descansando.")
 
-	dialogo._contexto_rutina_conversacion = {
-		"actividad": "",
-		"destino": "la plaza",
-		"en_transito": false
-	}
-	npc.nombre_individual = "Bruna"
-	var despedida_bruna_libre := dialogo._obtener_reaccion_despedida_rutina()
-	if despedida_bruna_libre.contains("terminar esto") or despedida_bruna_libre.contains("tengo que"):
-		errores.append("Bruna afirma que debe terminar un trabajo aunque no tiene una actividad laboral activa.")
-	npc.nombre_individual = "Elian"
-	var despedida_elian_libre := dialogo._obtener_reaccion_despedida_rutina()
-	if despedida_elian_libre.contains("No interrumpes") or despedida_elian_libre.contains("vuelva a tener un momento"):
-		errores.append("Elian responde como si estuviera ocupado aunque no tiene una tarea activa.")
-
-	dialogo._contexto_rutina_conversacion = {
-		"actividad": "forjar",
-		"destino": "la forja",
-		"en_transito": false
-	}
-	npc.nombre_individual = "Bruna"
-	var despedida_trabajando := dialogo._obtener_reaccion_despedida_rutina()
-	if not despedida_trabajando.contains("terminar esta pieza") or despedida_trabajando.contains("No interrumpes"):
-		errores.append("La despedida contradice el contexto de Bruna mientras trabaja en una pieza.")
-
-	dialogo._contexto_rutina_conversacion = {
-		"actividad": "caminar",
-		"destino": "la plaza",
-		"en_transito": true
-	}
-	var despedida_en_transito := dialogo._obtener_reaccion_despedida_rutina()
-	if not despedida_en_transito.contains("Voy a seguir hacia la plaza"):
-		errores.append("La despedida de un NPC que camina en tránsito no debe cambiar a un encargo laboral.")
-	dialogo._contexto_rutina_conversacion["dentro_edificio"] = true
-	var despedida_en_edificio := dialogo._obtener_reaccion_despedida_rutina()
-	if despedida_en_edificio.contains("plaza") or despedida_en_edificio.contains("Voy a seguir hacia"):
-		errores.append("La despedida de un NPC que camina dentro del edificio anunció un destino exterior.")
-	var respuestas_despedida_edificio := dialogo._crear_respuestas_rutina()
-	var frase_despedida_edificio := ""
-	for respuesta_variant in respuestas_despedida_edificio:
-		if respuesta_variant is Dictionary and bool((respuesta_variant as Dictionary).get("despedida", false)):
-			frase_despedida_edificio = str((respuesta_variant as Dictionary).get("jugador", ""))
-	if not frase_despedida_edificio.contains("por aquí"):
-		errores.append("La despedida del jugador no utiliza la variante interior definida en los datos del diálogo.")
-	npc._world_data_dependency = world_data_dialogo_original
-
-	# Las opciones sociales no deben presentar caminar o pasear como trabajo.
-	npc.nombre_individual = "Bruna"
-	npc.datos["actividad_actual"] = "caminar"
-	dialogo._fuente = npc
-	var trabajo_caminando := dialogo._crear_opcion_trabajo_social()
-	if str(trabajo_caminando.get("respuesta", "")).contains("caminar") or str(trabajo_caminando.get("respuesta", "")).contains("pasear"):
-		errores.append("La pregunta por el trabajo presenta un desplazamiento como una obligación.")
-	var ayuda_caminando := dialogo._obtener_respuesta_ayuda_npc()
-	if ayuda_caminando.contains("estoy con caminar") or ayuda_caminando.contains("estoy con pasear"):
-		errores.append("La respuesta sobre ayuda presenta caminar como una tarea laboral.")
-	npc.nombre_individual = "Nima"
-	npc.datos["actividad_actual"] = "caminar"
-	var trabajo_nima_caminando := dialogo._crear_opcion_trabajo_social()
-	if str(trabajo_nima_caminando.get("respuesta", "")).contains("observando algunos fenómenos Oris"):
-		errores.append("Nima afirma estar observando fenómenos Oris aunque sólo está caminando.")
-	npc.datos["actividad_actual"] = "investigar_oris"
-	var trabajo_nima_investigando := dialogo._crear_opcion_trabajo_social()
-	if not str(trabajo_nima_investigando.get("respuesta", "")).contains("investigando fenómenos Oris"):
-		errores.append("Nima no refleja su investigación actual al hablar de sus estudios.")
-	npc.nombre_individual = "Bruna"
-	npc.datos["actividad_actual"] = "forjar"
-	var trabajo_forjando := dialogo._crear_opcion_trabajo_social()
-	if not str(trabajo_forjando.get("respuesta", "")).contains("trabajando en la forja"):
-		errores.append("La pregunta por el trabajo no traduce la actividad de forjar a una frase natural.")
-	var ayuda_forjando := dialogo._obtener_respuesta_ayuda_npc()
-	if not ayuda_forjando.contains("trabajando en la forja"):
-		errores.append("La respuesta sobre ayuda no conserva la actividad laboral real.")
 	# Preguntar por el día debe reflejar la actividad actual y el momento.
 	npc.nombre_individual = "Bruna"
 	npc.datos["actividad_actual"] = "forjar"
@@ -834,50 +663,7 @@ func _run() -> void:
 	var descripcion_descanso := dialogo._obtener_descripcion_actividad_dialogo("descansar")
 	if not descripcion_descanso.contains("descanso"):
 		errores.append("El contexto de diálogo debe poder describir que el NPC está descansando.")
-	npc.datos["actividad_actual"] = "descansar"
-	var trabajo_descansando := dialogo._crear_opcion_trabajo_social()
-	if str(trabajo_descansando.get("respuesta", "")).contains("tomándome un descanso"):
-		errores.append("La pregunta por el trabajo no debe presentar el descanso como una tarea laboral.")
 
-
-	# El menú fijo y su selector anidado ya no forman parte de la conversación.
-	dialogo._abierto = true
-	dialogo._usa_menu_social = true
-	dialogo._respuestas.clear()
-	dialogo._selector_conversacion = null
-	dialogo._selector_conversacion_grid = null
-	dialogo._dialogue_content_row = HBoxContainer.new()
-	dialogo.add_child(dialogo._dialogue_content_row)
-	dialogo._respuestas_container = GridContainer.new()
-	dialogo.add_child(dialogo._respuestas_container)
-	dialogo.action_button = Button.new()
-	dialogo.add_child(dialogo.action_button)
-	dialogo.cancel_button = Button.new()
-	dialogo.add_child(dialogo.cancel_button)
-	dialogo._cerrar_selector_conversacion()
-	if not dialogo._respuestas.is_empty() or dialogo._usa_menu_social:
-		errores.append("Cerrar un selector antiguo volvió a crear el menú social fijo.")
-	if not dialogo._dialogue_content_row.visible:
-		errores.append("El diálogo no recuperó su panel principal al cerrar un selector antiguo.")
-
-	# Una charla cotidiana ya no reconstruye Preguntar/Hablar/Cumplido al terminar.
-	dialogo.speaker_label = Label.new()
-	dialogo.add_child(dialogo.speaker_label)
-	dialogo.text_label = Label.new()
-	dialogo.add_child(dialogo.text_label)
-	dialogo.hint_label = Label.new()
-	dialogo.add_child(dialogo.hint_label)
-	dialogo._usa_menu_social = false
-	dialogo._seleccionar_tema_conversacion({
-		"clave": "trabajo",
-		"texto": "Trabajo",
-		"jugador": "¿Cómo va el trabajo?",
-		"respuesta": "Todo marcha bien."
-	})
-	dialogo._indice_caracter = dialogo._texto_completo.length()
-	dialogo._actualizar_boton_accion()
-	if not dialogo._respuestas.is_empty():
-		errores.append("Una charla cotidiana reconstruyó opciones sociales fijas.")
 
 	# El generador selecciona hasta cuatro frases sin añadir despedida ni cumplido fijo.
 	var generador_breve := DialogueSystemScript.new()
@@ -999,7 +785,7 @@ func _run() -> void:
 		_fail(errores)
 		return
 
-	print("DialogueSocialMenu: PASS")
+	print("DialogueSocialFlow: PASS")
 	get_tree().quit(0)
 
 
