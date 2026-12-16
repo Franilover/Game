@@ -35,7 +35,21 @@ const ROYAL_ARCHIVE_UI_SCRIPT: Script = preload("res://scripts/ui/services/royal
 const BUILDING_SERVICE_UI_SCRIPT: Script = preload("res://scripts/ui/services/building_service_ui.gd")
 const TAMANO_PIXEL_MUNDO := 8.0
 const BUILDING_INTERIOR_STYLE_SCRIPT: Script = preload("res://scripts/world/interiors/building_interior_style.gd")
-const TORRES_VIVERO_BUILDER: Script = preload("res://scripts/world/kingdoms/torres_vivero_builder.gd")
+const TORRES_ROOM_FURNITURE_BUILDER: Script = preload("res://scripts/world/kingdoms/torres_room_furniture_builder.gd")
+const ROOM_FURNITURE_TEXTURES: Dictionary = {
+	"mesa_documentos": MUEBLE_MESA_DOCUMENTOS,
+	"mesa": MUEBLE_MESA,
+	"asiento": MUEBLE_ASIENTO,
+	"armario": MUEBLE_ARMARIO,
+	"horno": MUEBLE_HORNO,
+	"estanteria_pan": MUEBLE_ESTANTERIA_PAN,
+	"mesa_platos": MUEBLE_MESA_PLATOS,
+	"silla_derecha": MUEBLE_SILLA_DERECHA,
+	"silla_frente": MUEBLE_SILLA_FRENTE,
+	"cofre": MUEBLE_COFRE,
+	"cama": MUEBLE_CAMA,
+	"yunque": MUEBLE_YUNQUE
+}
 const POSICIONES_NPC_CASTILLO_INTERIOR: Array[Vector2] = [
 	Vector2(-210.0, -140.0), Vector2(-150.0, -140.0),
 	Vector2(-90.0, -140.0), Vector2(90.0, -140.0),
@@ -2133,216 +2147,7 @@ func _construir_habitacion(entrada: Dictionary) -> void:
 	_agregar_colision_muro(cuarto, "ColisionSurIzq", Vector2((-mitad_ancho - 4.0 - 12.0) / 2.0, mitad_alto + 4.0), Vector2(mitad_ancho - 12.0, 16))
 	_agregar_colision_muro(cuarto, "ColisionSurDer", Vector2((132.0 + mitad_ancho + 4.0) / 2.0, mitad_alto + 4.0), Vector2(mitad_ancho - 128.0, 16))
 
-	match tipo:
-		"castillo":
-			_agregar_sprite_mueble(cuarto, "MesaDelTrono", MUEBLE_MESA_DOCUMENTOS, Vector2(0, -78), Vector2(1.5, 1.0), 1)
-			_agregar_sprite_mueble(cuarto, "MesaAudiencias", MUEBLE_MESA, Vector2(0, 28), Vector2(2.0, 1), 1)
-			for i in range(4):
-				var x := -150.0 + float(i) * 100.0
-				_agregar_sprite_mueble(cuarto, "AsientoAudiencia%d" % i, MUEBLE_ASIENTO, Vector2(x, 88), Vector2.ONE, 1)
-			_agregar_sprite_mueble(cuarto, "ArmarioCastilloOeste", MUEBLE_ARMARIO, Vector2(-205, -125), Vector2(0.9, 0.9), 1)
-			_agregar_sprite_mueble(cuarto, "ArmarioCastilloEste", MUEBLE_ARMARIO, Vector2(205, -125), Vector2(0.9, 0.9), 1)
-		"panaderia":
-			# Zona de producción a la izquierda y exhibición continua al fondo.
-			_agregar_sprite_mueble(cuarto, "Horno", MUEBLE_HORNO, Vector2(-190, -78), Vector2(1.8, 1.8), 1)
-			for i in range(4):
-				_agregar_sprite_mueble(cuarto, "EstanteriaPan%d" % i, MUEBLE_ESTANTERIA_PAN, Vector2(-35 + i * 66, -122), Vector2(1.35, 1.35), 1)
-			_agregar_sprite_mueble(cuarto, "Mostrador", MUEBLE_MESA_PLATOS, Vector2(65, -12), Vector2(1.25, 1.05), 1)
-			_agregar_sprite_mueble(cuarto, "MesaAmasado", MUEBLE_MESA, Vector2(-35, 78), Vector2(1.2, 1), 1)
-			_agregar_sprite_mueble(cuarto, "SillaPanadero", MUEBLE_SILLA_DERECHA, Vector2(55, 105), Vector2.ONE, 1, true)
-			_agregar_sprite_mueble(cuarto, "AlmacenHarina", MUEBLE_ARMARIO, Vector2(-205, 65), Vector2(0.9, 0.9), 1)
-		"posada":
-			# Vestíbulo compacto a la izquierda, sin invadir el corredor.
-			_agregar_sprite_mueble(cuarto, "MostradorRecepcion", MUEBLE_MESA, Vector2(-150, -112), Vector2(1.5, 0.9), 1)
-			_agregar_sprite_mueble(cuarto, "ArmarioPosada", MUEBLE_ARMARIO, Vector2(-230, -108), Vector2(0.85, 0.85), 1)
-			_agregar_estacion_posada(cuarto, Vector2(-150, -78))
-			_agregar_sprite_mueble(cuarto, "Mesa0", MUEBLE_MESA_PLATOS, Vector2(-224, 18), Vector2(0.85, 0.82), 1)
-			_agregar_sprite_mueble(cuarto, "SillaMesa0", MUEBLE_SILLA_FRENTE, Vector2(-224, 52), Vector2(0.9, 0.9), 1)
-			_agregar_sprite_mueble(cuarto, "SillaExtra0", MUEBLE_SILLA_FRENTE, Vector2(-224, 84), Vector2(0.9, 0.9), 1)
-			_agregar_sprite_mueble(cuarto, "Mesa1", MUEBLE_MESA_PLATOS, Vector2(-122, 18), Vector2(0.85, 0.82), 1)
-			_agregar_sprite_mueble(cuarto, "SillaMesa1", MUEBLE_SILLA_FRENTE, Vector2(-122, 52), Vector2(0.9, 0.9), 1)
-			_agregar_sprite_mueble(cuarto, "SillaExtra1", MUEBLE_SILLA_FRENTE, Vector2(-122, 84), Vector2(0.9, 0.9), 1)
-			_construir_pasillo_posada(cuarto)
-		"vivero":
-			var tilemap_tierra: TileMapDual = TORRES_VIVERO_BUILDER.crear_tilemap_tierra(cuarto)
-			var capa_humedad: TileMapLayer = TORRES_VIVERO_BUILDER.crear_capa_tierra_mojada(cuarto)
-			TORRES_VIVERO_BUILDER.agregar_parcela(cuarto, tilemap_tierra, capa_humedad, "BancalOeste", Vector2(-155, -5), Vector2i(3, 2))
-			TORRES_VIVERO_BUILDER.agregar_parcela(cuarto, tilemap_tierra, capa_humedad, "BancalCentro", Vector2(0, -5), Vector2i(3, 2))
-			TORRES_VIVERO_BUILDER.agregar_parcela(cuarto, tilemap_tierra, capa_humedad, "BancalEste", Vector2(155, -5), Vector2i(3, 2))
-			TORRES_VIVERO_BUILDER.agregar_parcela(cuarto, tilemap_tierra, capa_humedad, "BancalSurOeste", Vector2(-155, 92), Vector2i(3, 1))
-			TORRES_VIVERO_BUILDER.agregar_parcela(cuarto, tilemap_tierra, capa_humedad, "BancalSurCentro", Vector2(0, 92), Vector2i(3, 1))
-			if is_instance_valid(tilemap_tierra):
-				tilemap_tierra.call_deferred("reconstruir_renderer_dual")
-			_agregar_sprite_mueble(cuarto, "MesaPreparacionCultivo", MUEBLE_MESA, Vector2(115, -125), Vector2(1.1, 0.95), 1)
-			_agregar_estacion_edificio(cuarto, "vivero", "Revisar vivero", Vector2(115, -98))
-			_agregar_sprite_mueble(cuarto, "CofreSemillasVivero", MUEBLE_COFRE, Vector2(210, 105), Vector2(0.9, 0.9), 1)
-			_agregar_sprite_mueble(cuarto, "ArmarioHerramientasVivero", MUEBLE_ARMARIO, Vector2(-220, 105), Vector2(0.85, 0.85), 1)
-		"herbolario":
-			_agregar_sprite_mueble(cuarto, "MesaElaboracionHerbolario", MUEBLE_MESA_DOCUMENTOS, Vector2(-105, -78), Vector2(1.35, 1.05), 1)
-			_agregar_estacion_edificio(cuarto, "herbolario_elaboracion", "Elaborar infusiones y remedios", Vector2(-105, -48))
-			_agregar_sprite_mueble(cuarto, "MesaSecadoTrituracionHerbolario", MUEBLE_MESA_PLATOS, Vector2(90, -78), Vector2(1.25, 1.05), 1)
-			_agregar_estacion_edificio(cuarto, "herbolario_procesamiento", "Secar y triturar materiales", Vector2(90, -48))
-			_agregar_sprite_mueble(cuarto, "ArmarioMuestrasHerbolario", MUEBLE_ARMARIO, Vector2(-205, 82), Vector2(0.9, 0.9), 1)
-			_agregar_sprite_mueble(cuarto, "EstanteHerbolario", MUEBLE_ARMARIO, Vector2(205, 82), Vector2(0.9, 0.9), 1)
-			_agregar_sprite_mueble(cuarto, "CofreMuestrasHerbolario", MUEBLE_COFRE, Vector2(0, 115), Vector2(0.9, 0.9), 1)
-			_agregar_sprite_mueble(cuarto, "SillaInvestigacionHerbolario", MUEBLE_SILLA_FRENTE, Vector2(-105, -25), Vector2.ONE, 1)
-		"taberna":
-			# Barra al fondo y cinco mesas en dos zonas para que los grupos
-			# puedan reunirse sin bloquear el acceso ni la circulación central.
-			_agregar_sprite_mueble(cuarto, "BarraTaberna", MUEBLE_MESA_PLATOS, Vector2(0, -135), Vector2(2.0, 1.1), 1)
-			_agregar_sprite_mueble(cuarto, "EstanteTaberna", MUEBLE_ARMARIO, Vector2(-255, -125), Vector2(0.9, 0.9), 1)
-			_agregar_sprite_mueble(cuarto, "HogarTaberna", MUEBLE_HORNO, Vector2(255, -125), Vector2(1.25, 1.25), 1)
-			for i in range(5):
-				var x := -250.0 + float(i) * 125.0
-				var y := 12.0 if i % 2 == 0 else 82.0
-				_agregar_sprite_mueble(cuarto, "MesaTaberna%d" % i, MUEBLE_MESA_PLATOS, Vector2(x, y), Vector2(0.95, 0.9), 1)
-				_agregar_sprite_mueble(cuarto, "SillaTaberna%dA" % i, MUEBLE_SILLA_FRENTE, Vector2(x - 24, y + 34), Vector2.ONE, 1)
-				_agregar_sprite_mueble(cuarto, "SillaTaberna%dB" % i, MUEBLE_SILLA_FRENTE, Vector2(x + 24, y - 34), Vector2.ONE, 1)
-			# Menú de sala común desactivado temporalmente.
-		"escuela":
-			# Aula ampliada: cuatro columnas de pupitres y un corredor central.
-			_agregar_sprite_mueble(cuarto, "PizarraEscuela", MUEBLE_MESA_DOCUMENTOS, Vector2(0, -145), Vector2(1.8, 0.8), 1)
-			_agregar_sprite_mueble(cuarto, "MesaDocenteEscuela", MUEBLE_MESA, Vector2(0, -98), Vector2(1.4, 0.9), 1)
-			for fila in range(2):
-				for columna in range(4):
-					var x := -225.0 + float(columna) * 150.0
-					var y := -12.0 + float(fila) * 100.0
-					_agregar_sprite_mueble(cuarto, "PupitreEscuela_%d_%d" % [fila, columna], MUEBLE_MESA_DOCUMENTOS, Vector2(x, y), Vector2(0.8, 0.7), 1)
-					_agregar_sprite_mueble(cuarto, "AsientoEscuela_%d_%d" % [fila, columna], MUEBLE_SILLA_FRENTE, Vector2(x, y + 28), Vector2(0.8, 0.8), 1)
-			_agregar_sprite_mueble(cuarto, "EstanteEscuelaOeste", MUEBLE_ARMARIO, Vector2(-275, 112), Vector2(0.85, 0.85), 1)
-			_agregar_sprite_mueble(cuarto, "EstanteEscuelaEste", MUEBLE_ARMARIO, Vector2(275, 112), Vector2(0.85, 0.85), 1)
-			# Consulta de lecciones desactivada temporalmente.
-		"habitacion_posada":
-			_agregar_sprite_mueble(cuarto, "CamaHabitacion", MUEBLE_CAMA, Vector2(-130, -75), Vector2(1.1, 1.1), 1)
-			_agregar_sprite_mueble(cuarto, "CofreHabitacion", MUEBLE_COFRE, Vector2(155, 78), Vector2(0.9, 0.9), 1)
-			_agregar_sprite_mueble(cuarto, "MesaHabitacion", MUEBLE_MESA, Vector2(125, -85), Vector2(1.0, 0.9), 1)
-			_agregar_sprite_mueble(cuarto, "SillaHabitacion", MUEBLE_SILLA_FRENTE, Vector2(125, -38), Vector2.ONE, 1)
-		"forja":
-			_agregar_sprite_mueble(cuarto, "Hogar", MUEBLE_HORNO, Vector2(-175, -82), Vector2(1.8, 1.8), 1)
-			_agregar_estacion_edificio(cuarto, "horno", "Fundir minerales", Vector2(-175, -25))
-			_agregar_sprite_mueble(cuarto, "Yunque", MUEBLE_YUNQUE, Vector2(65, -20), Vector2(1.3, 1.3), 1)
-			_agregar_sprite_mueble(cuarto, "BancoHerramientas", MUEBLE_MESA_DOCUMENTOS, Vector2(105, 92), Vector2(1.2, 1), 1)
-			_agregar_sprite_mueble(cuarto, "MesaInspeccionEquipo", MUEBLE_MESA_DOCUMENTOS, Vector2(180, -75), Vector2(1.25, 1.0), 1)
-			_agregar_sprite_mueble(cuarto, "AsientoInspeccionEquipo", MUEBLE_SILLA_FRENTE, Vector2(180, -20), Vector2.ONE, 1)
-			_agregar_sprite_mueble(cuarto, "AlmacenForja", MUEBLE_ARMARIO, Vector2(-190, 95), Vector2(0.9, 0.9), 1)
-			_agregar_sprite_mueble(cuarto, "MaterialesForja", MUEBLE_COFRE, Vector2(195, 95), Vector2(0.85, 0.85), 1)
-			_agregar_estacion_edificio(cuarto, "forja", "Reparar herramientas", Vector2(65, 20))
-			# Mesa de análisis desactivada temporalmente; se conserva el mobiliario.
-		"archivo":
-			_agregar_sprite_mueble(cuarto, "EstanteArchivoOeste", MUEBLE_ARMARIO, Vector2(-195, -105), Vector2(1.0, 1.0), 1)
-			_agregar_sprite_mueble(cuarto, "EstanteArchivoCentro", MUEBLE_ARMARIO, Vector2(-95, -105), Vector2(1.0, 1.0), 1)
-			_agregar_sprite_mueble(cuarto, "EstanteArchivoEste", MUEBLE_ARMARIO, Vector2(195, -105), Vector2(1.0, 1.0), 1)
-			_agregar_sprite_mueble(cuarto, "MesaDocumentosPersonajes", MUEBLE_MESA_DOCUMENTOS, Vector2(-105, 38), Vector2(1.35, 1.0), 1)
-			_agregar_sprite_mueble(cuarto, "AsientoPersonajes", MUEBLE_SILLA_FRENTE, Vector2(-105, 88), Vector2.ONE, 1)
-			# Consulta de documentos de personajes desactivada temporalmente.
-			_agregar_sprite_mueble(cuarto, "MesaHistoriaTorres", MUEBLE_MESA_DOCUMENTOS, Vector2(105, 38), Vector2(1.35, 1.0), 1)
-			_agregar_sprite_mueble(cuarto, "AsientoHistoria", MUEBLE_SILLA_FRENTE, Vector2(105, 88), Vector2.ONE, 1)
-			# Consulta de historia de Torres desactivada temporalmente.
-		"biblioteca":
-			# Estanterías perimetrales, consulta central y dos puestos laterales
-			# que aprovechan el ancho extra sin cerrar el corredor de entrada.
-			for x in [-280.0, -140.0, 0.0, 140.0, 280.0]:
-				_agregar_sprite_mueble(cuarto, "EstanteriaBiblioteca_%d" % int(x), MUEBLE_ARMARIO, Vector2(x, -122), Vector2(0.95, 0.95), 1)
-			_agregar_sprite_mueble(cuarto, "MesaConsultaBiblioteca", MUEBLE_MESA_DOCUMENTOS, Vector2(0, -28), Vector2(1.45, 1.0), 1)
-			_agregar_sprite_mueble(cuarto, "MostradorBiblioteca", MUEBLE_MESA, Vector2(0, 105), Vector2(1.5, 1.0), 1)
-			_agregar_sprite_mueble(cuarto, "MesaLecturaOeste", MUEBLE_MESA_DOCUMENTOS, Vector2(-230, 30), Vector2(0.9, 0.85), 1)
-			_agregar_sprite_mueble(cuarto, "MesaLecturaEste", MUEBLE_MESA_DOCUMENTOS, Vector2(230, 30), Vector2(0.9, 0.85), 1)
-			_agregar_sprite_mueble(cuarto, "SillaBibliotecaOeste", MUEBLE_SILLA_FRENTE, Vector2(-105, 55), Vector2.ONE, 1)
-			_agregar_sprite_mueble(cuarto, "SillaBibliotecaEste", MUEBLE_SILLA_FRENTE, Vector2(105, 55), Vector2.ONE, 1)
-		"centro_expediciones":
-			# La mesa central organiza las rutas; las mesas laterales sirven para
-			# revisar mapas y preparar el equipo antes de salir.
-			_agregar_sprite_mueble(cuarto, "MesaPlanificacionGremio", MUEBLE_MESA_DOCUMENTOS, Vector2(0, -28), Vector2(1.8, 1.25), 1)
-			_agregar_sprite_mueble(cuarto, "MesaRegistroGarumis", MUEBLE_MESA_DOCUMENTOS, Vector2(0, -145), Vector2(1.25, 1.0), 1)
-			_agregar_sprite_mueble(cuarto, "AsientoRegistroGarumis", MUEBLE_SILLA_FRENTE, Vector2(0, -102), Vector2.ONE, 1)
-			_agregar_sprite_mueble(cuarto, "ArmarioEquipoExpedicionesOeste", MUEBLE_ARMARIO, Vector2(-270, -112), Vector2(0.95, 0.95), 1)
-			_agregar_sprite_mueble(cuarto, "ArmarioEquipoExpedicionesEste", MUEBLE_ARMARIO, Vector2(270, -112), Vector2(0.95, 0.95), 1)
-			_agregar_sprite_mueble(cuarto, "MesaMapasOeste", MUEBLE_MESA_DOCUMENTOS, Vector2(-225, 8), Vector2(0.9, 0.85), 1)
-			_agregar_sprite_mueble(cuarto, "MesaMapasEste", MUEBLE_MESA_DOCUMENTOS, Vector2(225, 8), Vector2(0.9, 0.85), 1)
-			_agregar_sprite_mueble(cuarto, "CajaProvisionesExpedicionesOeste", MUEBLE_COFRE, Vector2(-185, 112), Vector2(0.9, 0.9), 1)
-			_agregar_sprite_mueble(cuarto, "CajaProvisionesExpedicionesEste", MUEBLE_COFRE, Vector2(185, 112), Vector2(0.9, 0.9), 1)
-			_agregar_estacion_edificio(cuarto, "centro_expediciones", "Mesa de expediciones", Vector2(0, 12))
-			_agregar_estacion_edificio(cuarto, "viaje_reinos", "Viajar entre reinos", Vector2(0, 145))
-		"clinica":
-			# La recepción queda al fondo; las camas se mantienen como decoración
-			# clínica y no heredan la acción de dormir de las camas domésticas.
-			_agregar_sprite_mueble(cuarto, "MostradorClinica", MUEBLE_MESA_DOCUMENTOS, Vector2(0, -118), Vector2(1.45, 1.0), 1)
-			_agregar_sprite_mueble(cuarto, "ArmarioMedicinasClinicaOeste", MUEBLE_ARMARIO, Vector2(-205, -112), Vector2(0.9, 0.9), 1)
-			_agregar_sprite_mueble(cuarto, "ArmarioMedicinasClinicaEste", MUEBLE_ARMARIO, Vector2(205, -112), Vector2(0.9, 0.9), 1)
-			_agregar_sprite_decorativo(cuarto, "CamaAtencionClinicaOeste", MUEBLE_CAMA, Vector2(-125, 8), Vector2(1.05, 1.05), 1)
-			_agregar_sprite_decorativo(cuarto, "CamaAtencionClinicaEste", MUEBLE_CAMA, Vector2(125, 8), Vector2(1.05, 1.05), 1)
-			_agregar_sprite_mueble(cuarto, "AsientoClinicaOeste", MUEBLE_SILLA_FRENTE, Vector2(-125, 72), Vector2.ONE, 1)
-			_agregar_sprite_mueble(cuarto, "AsientoClinicaEste", MUEBLE_SILLA_FRENTE, Vector2(125, 72), Vector2.ONE, 1)
-		"consejo":
-			_agregar_sprite_mueble(cuarto, "MesaConsejo", MUEBLE_MESA_DOCUMENTOS, Vector2(0, -5), Vector2(2.0, 1.25), 1)
-			# Punto de consulta delante de la mesa: el mobiliario por sí solo
-			# no recibe interacciones contextuales.
-			_agregar_estacion_edificio(cuarto, "consejo", "Consultar registro del Consejo", Vector2(0, 48))
-			for i in range(8):
-				var x := -240.0 + float(i % 4) * 160.0
-				var y := -105.0 if i < 4 else 92.0
-				_agregar_sprite_mueble(cuarto, "SillaConsejo%d" % i, MUEBLE_SILLA_DERECHA, Vector2(x, y), Vector2.ONE, 1, x > 0.0)
-			_agregar_sprite_mueble(cuarto, "ArmarioConsejo", MUEBLE_ARMARIO, Vector2(275, -125), Vector2(0.85, 0.85), 1)
-		"oris":
-			_agregar_sprite_mueble(cuarto, "ArmarioOrisOeste", MUEBLE_ARMARIO, Vector2(-195, -105), Vector2(0.9, 0.9), 1)
-			_agregar_sprite_mueble(cuarto, "ArmarioOrisEste", MUEBLE_ARMARIO, Vector2(195, -105), Vector2(0.9, 0.9), 1)
-			_agregar_sprite_mueble(cuarto, "MesaMuestras", MUEBLE_MESA_PLATOS, Vector2(-105, 5), Vector2(1.0, 1.0), 1)
-			_agregar_sprite_mueble(cuarto, "MesaEstudio", MUEBLE_MESA_DOCUMENTOS, Vector2(65, 28), Vector2(1.5, 1.1), 1)
-			_agregar_sprite_mueble(cuarto, "SillaEstudio", MUEBLE_SILLA_FRENTE, Vector2(65, 82), Vector2.ONE, 1)
-		"laboratorio":
-			# Una única mesa de análisis: el resto de procedimientos se integrará
-			# aquí cuando existan mecánicas reales que los justifiquen.
-			_agregar_sprite_mueble(cuarto, "MesaAnalisis", MUEBLE_MESA_DOCUMENTOS, Vector2(0, -42), Vector2(1.45, 1.15), 1)
-			_agregar_sprite_mueble(cuarto, "AsientoAnalisis", MUEBLE_SILLA_DERECHA, Vector2(-55, 18), Vector2.ONE, 1)
-		"comercio":
-			# Casa de Comercio: almacén y sala de venta de Saira. El pasillo
-			# central queda despejado desde la entrada hasta el mostrador.
-			_agregar_sprite_mueble(cuarto, "EstanteriaMercanciaOeste", MUEBLE_ARMARIO, Vector2(-238, -112), Vector2(1.05, 1.0), 1)
-			_agregar_sprite_mueble(cuarto, "EstanteriaMercanciaEste", MUEBLE_ARMARIO, Vector2(238, -112), Vector2(1.05, 1.0), 1)
-			_agregar_sprite_mueble(cuarto, "MesaRecepcionImportaciones", MUEBLE_MESA_DOCUMENTOS, Vector2(-190, 58), Vector2(1.2, 1.0), 1)
-			_agregar_sprite_mueble(cuarto, "MesaClasificacionMercancia", MUEBLE_MESA, Vector2(190, 58), Vector2(1.15, 1.0), 1)
-			_agregar_puesto_comercio(cuarto, "Saira", Vector2(0, 34))
-		"registro", "almacen":
-			_agregar_sprite_mueble(cuarto, "Mostrador", MUEBLE_MESA, Vector2(0, -95), Vector2(1.9, 1), 1)
-			_agregar_sprite_mueble(cuarto, "EstanteComercioOeste", MUEBLE_ARMARIO, Vector2(-190, -95), Vector2(0.9, 0.9), 1)
-			_agregar_sprite_mueble(cuarto, "EstanteComercioEste", MUEBLE_ARMARIO, Vector2(190, -95), Vector2(0.9, 0.9), 1)
-			_agregar_sprite_mueble(cuarto, "MesaInventario", MUEBLE_MESA_DOCUMENTOS, Vector2(0, 55), Vector2(1.35, 1), 2)
-			_agregar_sprite_mueble(cuarto, "SillaInventario", MUEBLE_SILLA_FRENTE, Vector2(0, 103), Vector2.ONE, 1)
-		"cuartel":
-			_agregar_sprite_mueble(cuarto, "ArmarioCuartelOeste", MUEBLE_ARMARIO, Vector2(-205, -118), Vector2(0.85, 0.85), 1)
-			_agregar_sprite_mueble(cuarto, "ArmarioCuartelEste", MUEBLE_ARMARIO, Vector2(205, -118), Vector2(0.85, 0.85), 1)
-			_agregar_sprite_mueble(cuarto, "MesaLicencias", MUEBLE_MESA_DOCUMENTOS, Vector2(-105, 65), Vector2(1.2, 1), 1)
-			_agregar_estacion_edificio(cuarto, "cuartel", "Licencias y entrenamiento", Vector2(-105, 65))
-			_agregar_sprite_mueble(cuarto, "MesaArsenal", MUEBLE_MESA, Vector2(105, 65), Vector2(1.2, 1), 1)
-			_agregar_sprite_mueble(cuarto, "MesaEntrenamiento", MUEBLE_MESA, Vector2(0, -5), Vector2(1.45, 1.15), 1)
-		"taller", "carpinteria":
-			_agregar_sprite_mueble(cuarto, "BancoTrabajo", MUEBLE_MESA_DOCUMENTOS, Vector2(-25, 5), Vector2(1.6, 1.1), 1)
-			_agregar_sprite_mueble(cuarto, "Materiales", MUEBLE_COFRE, Vector2(180, 72), Vector2(0.9, 0.9), 1)
-			_agregar_sprite_mueble(cuarto, "ArmarioHerramientas", MUEBLE_ARMARIO, Vector2(-190, -105), Vector2(0.9, 0.9), 1)
-			_agregar_sprite_mueble(cuarto, "ArmarioMateriales", MUEBLE_ARMARIO, Vector2(190, -105), Vector2(0.9, 0.9), 1)
-			_agregar_sprite_mueble(cuarto, "AsientoTrabajo", MUEBLE_ASIENTO, Vector2(-25, 65), Vector2.ONE, 1)
-			if tipo == "carpinteria":
-				_agregar_estacion_edificio(cuarto, "carpinteria", "Encargar muebles", Vector2(-25, 5))
-		"granero", "molino", "semillas":
-			_agregar_sprite_mueble(cuarto, "AlmacenOeste", MUEBLE_ARMARIO, Vector2(-190, -100), Vector2(0.95, 0.95), 1)
-			_agregar_sprite_mueble(cuarto, "AlmacenEste", MUEBLE_ARMARIO, Vector2(190, -100), Vector2(0.95, 0.95), 1)
-			_agregar_sprite_mueble(cuarto, "MesaPesaje", MUEBLE_MESA, Vector2(0, 45), Vector2(1.5, 1), 1)
-			_agregar_sprite_mueble(cuarto, "SacoAlmacen", MUEBLE_COFRE, Vector2(-145, 88), Vector2(0.85, 0.85), 1)
-		"corrales":
-			_agregar_sprite_mueble(cuarto, "AlmacenForraje", MUEBLE_COFRE, Vector2(-175, -90), Vector2(0.9, 0.9), 1)
-			_agregar_sprite_mueble(cuarto, "MesaPreparacion", MUEBLE_MESA, Vector2(100, 65), Vector2(1.2, 1), 1)
-			_agregar_sprite_mueble(cuarto, "ArmarioCorrales", MUEBLE_ARMARIO, Vector2(195, -105), Vector2(0.85, 0.85), 1)
-		"alfareria":
-			_agregar_sprite_mueble(cuarto, "HornoCeramica", MUEBLE_HORNO, Vector2(-130, -65), Vector2(1.8, 1.8), 1)
-			_agregar_sprite_mueble(cuarto, "MesaCeramica", MUEBLE_MESA, Vector2(65, 50), Vector2(1.3, 1), 1)
-			_agregar_sprite_mueble(cuarto, "AlmacenCeramica", MUEBLE_ARMARIO, Vector2(190, -100), Vector2(0.9, 0.9), 1)
-		"vivienda":
-			_agregar_sprite_mueble(cuarto, "Cama", MUEBLE_CAMA, Vector2(-145, -55), Vector2.ONE, 1)
-			_agregar_sprite_mueble(cuarto, "Armario", MUEBLE_ARMARIO, Vector2(-205, -112), Vector2(0.85, 0.85), 1)
-			_agregar_sprite_mueble(cuarto, "Mesa", MUEBLE_MESA_PLATOS, Vector2(65, 20), Vector2.ONE, 1)
-			_agregar_sprite_mueble(cuarto, "Silla", MUEBLE_SILLA_FRENTE, Vector2(65, 65), Vector2.ONE, 1)
-			_agregar_sprite_mueble(cuarto, "Fogon", MUEBLE_HORNO, Vector2(165, -75), Vector2(0.9, 0.9), 1)
-			_agregar_sprite_mueble(cuarto, "Arcon", MUEBLE_COFRE, Vector2(-55, 78), Vector2(0.9, 0.9), 1)
+	TORRES_ROOM_FURNITURE_BUILDER.construir(cuarto, tipo, self, ROOM_FURNITURE_TEXTURES)
 
 
 func _agregar_sprite_mueble(padre: Node, nombre: String, textura: Texture2D, posicion: Vector2, escala: Vector2 = Vector2.ONE, z: int = 1, flip_h: bool = false) -> void:
