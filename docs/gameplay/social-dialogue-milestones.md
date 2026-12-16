@@ -100,7 +100,7 @@ Si se omite `requiere_hitos`, se exigen los hitos 1, 2 y 3.
 
 - Se retiró el menú fijo `Preguntar` / `Hablar` / `Dar cumplido` y sus submenús del flujo cotidiano.
 - Los hitos y sus condiciones se conservan en el sistema social; no se borran preguntas ni recuerdos existentes.
-- Las preguntas personales quedan disponibles para una futura presentación contextual, sin un botón permanente.
+- Las preguntas personales y los temas de conversación se integran en una selección contextual común de hasta cuatro frases, sin botones de categorías ni submenús.
 - `Regalar` y `Preguntar por un objeto` siguen siendo interacciones independientes y conservan sus selectores.
 - Los temas personales antiguos sin `hito` quedan ocultos; no se asigna un hito por suposición.
 - Los hitos 1, 2 y 3 se pueden conseguir en cualquier orden.
@@ -110,6 +110,8 @@ Si se omite `requiere_hitos`, se exigen los hitos 1, 2 y 3.
 ## Estado de implementación
 
 - Implementado en Godot: evaluación y persistencia de los cuatro hitos, descubrimientos globales, coincidencia de regalo/devolución y ocultación de preguntas sin clasificar.
-- Pendiente de contenido: clasificar exactamente cuatro preguntas por NPC en Supabase, con sus textos y sus claves reales de descubrimiento/objeto.
+- Pendiente de contenido: completar la clasificación de las cuatro preguntas personales de cada NPC en Supabase, con sus textos y sus claves reales de descubrimiento/objeto.
+- Integrado en Godot: los temas `hablar` y `preguntas`, los conocimientos compartidos, los acontecimientos comunitarios y las consecuencias sociales compiten por cuatro espacios contextuales.
+- La conversación cotidiana es el respaldo cuando no hay temas válidos. La respuesta final permanece hasta que el jugador avanza para cerrar.
 - Pendiente de integración: conectar los eventos concretos del mundo y las devoluciones de objetos a las dos funciones de registro descritas arriba.
 - No se han modificado tablas ni filas de Supabase.
