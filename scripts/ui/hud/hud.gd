@@ -262,7 +262,6 @@ func _ready() -> void:
 			Events.connect("abismo_objective_changed", callback_objetivo)
 
 	aplicar_base_ui()
-	print("HUD: iniciado.")
 
 func _desconectar_senal_game_state() -> void:
 	if not is_instance_valid(game_state):
