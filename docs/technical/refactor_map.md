@@ -208,7 +208,7 @@ El recuento se realizó sobre la rama `work/design-and-architecture`. Las línea
 | Archivo | Líneas / funciones | Responsabilidades que concentra | Próximo límite recomendado |
 |---|---:|---|---|
 | `world/npc/npc_schedule_system.gd` | 4.683 / 149 | Calendario, navegación, interiores, animación, mente, objetivos sociales, encuentros y eventos | Ya se extrajo economía. Seguir separando decisión de rutina y presentación, sin mover reservas ni estado runtime a dos propietarios. |
-| `world/kingdoms/reino_torres.gd` | 4.437 / 189 | Construcción del reino, interiores, posada, editor de muebles, iluminación, clima y servicios | Extraer el ciclo de interiores/posada por contrato; conservar la escena como dueña de nodos y señales del reino. |
+| `world/kingdoms/reino_torres.gd` | 4.242 / 189 | Construcción del reino, interiores, posada, editor de muebles, iluminación, clima y servicios | Extraer el ciclo de interiores/posada por contrato; conservar la escena como dueña de nodos y señales del reino. |
 | `world/npc/npc_conversation_system.gd` | 3.531 / 98 | Iniciativas, acercamientos, observación, reuniones, conversaciones narrativas, reacciones y eventos | Separar selección de iniciativas y construcción de contenido narrativo después de declarar qué sistema posee cada estado. |
 | `core/game_state.gd` | 3.121 / 166 | Estado de partida, persistencia, economía doméstica, progreso, mundo y distintas fachadas | Seguir con fachadas/adaptadores pequeños; no reescribir guardado ni cambiar payloads hasta tener contratos de ida y vuelta cubiertos. |
 | `ui/services/building_service_ui.gd` | 3.233 / 134 | Construcción de interfaces para distintos servicios, catálogos, recetas, riesgos y expediciones | Extraer presentadores reutilizables por patrón de UI; las reglas de servicio y catálogos siguen fuera de presentación. |
@@ -229,6 +229,14 @@ Se creó `scripts/world/npc/npc_schedule_economy_service.gd` (`NPCScheduleEconom
 El servicio recibe por inyección el catálogo de objetos, la atmósfera, la fecha del mundo y la regla para reconocer hogares. Conserva el estado de importación diaria. `NPCScheduleSystem` mantiene el calendario, los movimientos y el momento en que se llama a estas operaciones; no mantiene una segunda implementación económica.
 
 La extracción redujo `npc_schedule_system.gd` de 5.282 a 4.940 líneas (342 líneas menos en el coordinador). El nuevo servicio contiene la lógica transferida; la mejora principal es que la simulación de horarios ya no posee directamente las transacciones y el flujo de existencias.
+
+### Extracción aplicada: mobiliario de interiores de Torres
+
+Se creó `scripts/world/kingdoms/torres_room_furniture_builder.gd` (`TorresRoomFurnitureBuilder`, 254 líneas / 3 funciones). El constructor recibe la habitación, su tipo, el nodo del reino y un mapa compartido de texturas. Sus disposiciones cubren castillo, panadería, posada, vivero, herbolario, taberna, escuela, forja, archivo, biblioteca, clínica, comercio, cuartel, carpintería, almacenes, corrales, alfarería y viviendas.
+
+La creación real de sprites, colisiones e interacciones sigue en `ReinoTorres`; el builder llama esos métodos existentes mediante el nodo propietario. Así conserva la lógica especial de la posada, el puesto contextual de Saira y las camas decorativas de la clínica, sin duplicar reglas de interacción. El vivero sigue reutilizando `TorresViveroBuilder`.
+
+La extracción redujo `reino_torres.gd` de 4.437 a 4.242 líneas (195 líneas menos en el controlador). Se añadió `test_torres_room_furniture_builder.tscn` y se incorporó a Fast Checks para verificar distribuciones, texturas, posiciones, escalas, estaciones y decoración.
 
 ### Extracción aplicada: presentación de animaciones NPC
 
