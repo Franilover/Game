@@ -1723,7 +1723,7 @@ func _vigilar_progreso_ruta_npc(
 	ubicacion: String
 ) -> void:
 	npc.set_meta("rutina_en_transito", true)
-	var movimiento_bloqueado := (
+	var movimiento_bloqueado: bool = (
 		npc.get_meta("conversacion_npc_bloqueada", false) == true
 		or npc.get_meta("dialogo_rutina_pausada", false) == true
 		or npc.get_meta("_conversacion_ambiental_activa", false) == true
@@ -1734,7 +1734,7 @@ func _vigilar_progreso_ruta_npc(
 		_actualizar_marca_progreso_ruta(npc, ahora_ms)
 		return
 
-	var cediendo_paso := npc.get_meta("rutina_cediendo_paso", false) == true
+	var cediendo_paso: bool = npc.get_meta("rutina_cediendo_paso", false) == true
 	var inicio_cesion_ms := int(npc.get_meta("rutina_cediendo_paso_desde_ms", ahora_ms))
 	if cediendo_paso and ahora_ms - inicio_cesion_ms < 4500:
 		_actualizar_marca_progreso_ruta(npc, ahora_ms)
@@ -1787,8 +1787,8 @@ func _reintentar_ruta_existente(
 	edificio: Dictionary,
 	edificio_id: String
 ) -> void:
-	var ruta_fallida := npc.get_meta("rutina_ruta_fallida", false) == true
-	var reintentos_agotados := npc.get_meta("rutina_ruta_reintentos_agotados", false) == true
+	var ruta_fallida: bool = npc.get_meta("rutina_ruta_fallida", false) == true
+	var reintentos_agotados: bool = npc.get_meta("rutina_ruta_reintentos_agotados", false) == true
 	var reintento_en := int(npc.get_meta("rutina_ruta_reintento_ms", 0))
 	if ruta_fallida and reintentos_agotados:
 		_reconsiderar_destino_ocio_fallido(npc)
