@@ -36,7 +36,6 @@ var _portrait_frame: PanelContainer = null
 var _dialogue_background: TextureRect = null
 var _dialogue_compacto: bool = false
 var text_label: Label = null
-var hint_label: Label = null
 var action_button: Button = null
 var cancel_button: Button = null
 var _botones_accion: HBoxContainer = null
@@ -53,11 +52,6 @@ var _dialogue_content_row: HBoxContainer = null
 var _dialogue_margin: MarginContainer = null
 var _dialogue_text_column: VBoxContainer = null
 var _dialogue_social_column: VBoxContainer = null
-var _selector_conversacion: PanelContainer = null
-var _selector_conversacion_grid: GridContainer = null
-var _selector_conversacion_titulo: Label = null
-var _menu_social_actual: String = ""
-var _usa_menu_social: bool = false
 var _modo_conversacion_breve: bool = false
 var _opciones_breves_pendientes: bool = false
 var _cierre_breve_pendiente: bool = false
@@ -177,11 +171,6 @@ func _crear_estilo_fondo_button() -> StyleBox:
 	return PIXEL_UI_THEME.button_surface_style().duplicate()
 
 
-func _crear_estilo_fondo_button_selector() -> StyleBox:
-	return PIXEL_UI_THEME.button_surface_style().duplicate()
-
-
-
 func configurar(
 	nuevo_player: Player,
 	nuevo_ui_root: HUD,
@@ -272,8 +261,6 @@ func _input(event: InputEvent) -> void:
 				return
 			if _selector_items != null and _selector_items.visible and _selector_items.get_global_rect().has_point(posicion_mouse):
 				return
-			if _selector_conversacion != null and _selector_conversacion.visible and _selector_conversacion.get_global_rect().has_point(posicion_mouse):
-				return
 			# Las respuestas también son controles interactivos: el clic no debe
 			# convertirse en un avance del diálogo antes de llegar al Button.
 			if _respuestas_container != null and _respuestas_container.visible and _respuestas_container.get_global_rect().has_point(posicion_mouse):
@@ -313,9 +300,6 @@ func _input(event: InputEvent) -> void:
 				_cerrar_tienda_mercado()
 			elif _selector_items != null and _selector_items.visible:
 				_cerrar_selector_items()
-			elif _selector_conversacion != null and _selector_conversacion.visible:
-				_cerrar_selector_conversacion()
-			else:
 				# Cierre de emergencia: nunca dejar al jugador atrapado en un
 				# diálogo si una opción o interfaz secundaria quedó bloqueada.
 				cerrar()
@@ -339,7 +323,6 @@ func _procesar_toque_dialogo(posicion: Vector2) -> bool:
 	var controles_interactivos: Array[Control] = [
 		_tienda_mercado,
 		_selector_items,
-		_selector_conversacion,
 		action_button,
 		cancel_button,
 		_boton_regalo,
@@ -411,7 +394,6 @@ func _limpiar_apertura_fallida() -> void:
 	_acciones.clear()
 	_respuestas.clear()
 	_dialogo_en_transito = false
-	_usa_menu_social = false
 	_modo_conversacion_breve = false
 	_opciones_breves_pendientes = false
 	_cierre_breve_pendiente = false
@@ -449,7 +431,6 @@ func abrir(datos: Dictionary, fuente: Creature = null, iniciativa_directa: bool 
 	if _abierto or (_sesion_actual != null and _sesion_actual.esta_abierta()):
 		return false
 	_recuerdo_pendiente_mostrar.clear()
-	_usa_menu_social = false
 	_personaje_recuerdo_pendiente = ""
 	_indice_recuerdo_pendiente_linea = 0
 	_variante_pendiente_mostrar.clear()
@@ -551,8 +532,6 @@ func abrir(datos: Dictionary, fuente: Creature = null, iniciativa_directa: bool 
 		_opciones_breves_pendientes = true
 	# Las conversaciones cotidianas usan una sola elección y una respuesta final.
 	# Las respuestas declaradas por una escena o evento se conservan intactas.
-	_usa_menu_social = false
-	_menu_social_actual = ""
 	_limpiar_botones_respuesta()
 
 	if is_instance_valid(_fuente):
@@ -567,8 +546,6 @@ func abrir(datos: Dictionary, fuente: Creature = null, iniciativa_directa: bool 
 		for accion_variant in acciones_variant as Array:
 			if accion_variant is Dictionary:
 				_acciones.append((accion_variant as Dictionary).duplicate(true))
-	if _usa_menu_social:
-		_acciones.clear()
 
 	_indice_linea = 0
 	_cerrar_inventarios_activos()
@@ -585,8 +562,6 @@ func abrir(datos: Dictionary, fuente: Creature = null, iniciativa_directa: bool 
 	):
 		_limpiar_apertura_fallida()
 		return false
-	if _usa_menu_social:
-		_sesion_actual.establecer_etapa(DIALOGUE_SESSION_SCRIPT.Etapa.MENU_PRINCIPAL)
 	_abierto = true
 
 	if is_instance_valid(_fuente):
@@ -626,37 +601,9 @@ func abrir(datos: Dictionary, fuente: Creature = null, iniciativa_directa: bool 
 func abrir_iniciativa_npc(datos: Dictionary, fuente: Creature) -> bool:
 	if not is_instance_valid(fuente) or _abierto:
 		return false
-	# Toda iniciativa dirigida al jugador entra al mismo flujo social. Las
-	# opciones individuales deciden si la conversación continúa o se despide.
-	var datos_unificados := datos.duplicate(true)
-	if not datos_unificados.has("_continuar_menu_social"):
-		datos_unificados["_continuar_menu_social"] = true
-	return abrir(datos_unificados, fuente, true)
+	return abrir(datos, fuente, true)
 
 
-func _debe_usar_menu_social(
-	datos_dialogo: Dictionary,
-	_iniciativa_directa: bool,
-	tiene_accion_exclusiva: bool
-) -> bool:
-	if not is_instance_valid(_fuente) or _dialogo_en_transito or tiene_accion_exclusiva:
-		return false
-	if bool(datos_dialogo.get("_sin_menu_social", false)):
-		return false
-	# Una iniciativa explícita debe conservar sus opciones aunque el contenido
-	# reutilice una etiqueta lineal para describir el saludo inicial.
-	if bool(datos_dialogo.get("_continuar_menu_social", false)):
-		return true
-	var tipo_contenido := str(datos_dialogo.get("tipo_contenido", "")).strip_edges().to_lower()
-	if tipo_contenido in ["historia", "story", "cinematica", "lineal"]:
-		return false
-	# Todo diálogo cotidiano puede terminar con opciones sociales. Las escenas
-	# lineales, las cinemáticas y los casos sin menú ya quedaron filtrados arriba.
-	return true
-
-
-## Estas acciones requieren una resolución propia y no deben mezclarse con
-## las opciones habituales de conversación.
 func _anexar_acciones_afiliacion(datos_dialogo: Dictionary) -> void:
 	if not is_instance_valid(_fuente) or GameState.player_state == null:
 		return
@@ -688,18 +635,6 @@ func _anexar_acciones_afiliacion(datos_dialogo: Dictionary) -> void:
 	]
 
 
-func _dialogo_tiene_accion_final_exclusiva(acciones_variant: Variant) -> bool:
-	if not acciones_variant is Array:
-		return false
-	for accion_variant in acciones_variant as Array:
-		if not accion_variant is Dictionary:
-			continue
-		var tipo := str((accion_variant as Dictionary).get("tipo", "")).strip_edges().to_lower()
-		if tipo in ["aceptar_mision", "rechazar_mision", "seguir_jugador", "evento_social", "resolver_postulacion"]:
-			return true
-	return false
-
-
 func cerrar() -> void:
 	if not _abierto and (_sesion_actual == null or not _sesion_actual.esta_abierta()):
 		return
@@ -709,11 +644,9 @@ func cerrar() -> void:
 	_abierto = false
 	_lineas.clear()
 	_respuestas.clear()
-	_usa_menu_social = false
 	_modo_conversacion_breve = false
 	_opciones_breves_pendientes = false
 	_cierre_breve_pendiente = false
-	_menu_social_actual = ""
 	_limpiar_botones_respuesta()
 	_indice_linea = 0
 	_texto_completo = ""
@@ -747,7 +680,6 @@ func cerrar() -> void:
 		cancel_button.visible = false
 	_cerrar_tienda_mercado()
 	_cerrar_selector_items()
-	_cerrar_selector_conversacion()
 	if dialogue_panel != null:
 		dialogue_panel.visible = false
 	if is_instance_valid(_dialogue_background):
@@ -762,7 +694,7 @@ func _avanzar() -> void:
 		return
 	# El avance del teclado nunca debe saltarse un selector, inventario de
 	# interacción o tienda que esté abierto sobre la conversación.
-	for panel_secundario in [_selector_conversacion, _selector_items, _tienda_mercado]:
+	for panel_secundario in [_selector_items, _tienda_mercado]:
 		if panel_secundario != null and is_instance_valid(panel_secundario) and panel_secundario.visible:
 			return
 	if _indice_caracter < _texto_completo.length():
@@ -1015,7 +947,6 @@ func _actualizar_retrato(hablante: String) -> void:
 	portrait_rect.visible = mostrar_retrato
 	if is_instance_valid(_portrait_frame):
 		_portrait_frame.visible = mostrar_retrato
-
 
 
 ## Los encuentros durante un desplazamiento son breves: el NPC no se detiene a conversar.
@@ -1701,25 +1632,6 @@ func _obtener_contexto_condiciones_dialogo() -> Dictionary:
 	return {}
 
 
-func _evaluar_condicion_dialogo(condicion: Dictionary) -> bool:
-	return _obtener_evaluador_condiciones().evaluar_condicion(condicion)
-
-func _comparar_condicion_dialogo(actual: float, operador: String, esperado: float) -> bool:
-	match operador:
-		">=":
-			return actual >= esperado
-		"<=":
-			return actual <= esperado
-		"==":
-			return is_equal_approx(actual, esperado)
-		"!=":
-			return not is_equal_approx(actual, esperado)
-		_:
-			return false
-
-func _cumple_requisito_social_contextual(requisito: Dictionary, relacion: Dictionary) -> bool:
-	return _obtener_evaluador_condiciones().cumple_requisito_social(requisito, relacion)
-
 func _actualizar_boton_accion() -> void:
 	var boton_accion_valido := action_button != null and is_instance_valid(action_button)
 	if _respuestas_container != null and not is_instance_valid(_respuestas_container):
@@ -1815,9 +1727,9 @@ func _puede_cerrar_automaticamente() -> bool:
 		return false
 	if _cierre_breve_pendiente:
 		return false
-	if not _respuestas.is_empty() or not _acciones.is_empty() or not _menu_social_actual.is_empty():
+	if not _respuestas.is_empty() or not _acciones.is_empty():
 		return false
-	for control in [_selector_conversacion, _selector_items, _tienda_mercado]:
+	for control in [_selector_items, _tienda_mercado]:
 		if control != null and is_instance_valid(control) and control.visible:
 			return false
 	return true
@@ -1867,60 +1779,6 @@ func _reemplazar_variables_dialogo(plantilla: String) -> String:
 	for clave in variables:
 		resultado = resultado.replace("{" + clave + "}", str(variables[clave]))
 	return resultado
-
-
-func _crear_respuestas_rutina() -> Array[Dictionary]:
-	var respuestas: Array[Dictionary] = []
-	var datos_dialogo: Dictionary = _fuente.get_dialogue_data() if is_instance_valid(_fuente) else {}
-	var contenido_variant: Variant = datos_dialogo.get("respuestas_rutina", {})
-	if not contenido_variant is Dictionary:
-		return respuestas
-	var contenido := contenido_variant as Dictionary
-
-	var definiciones: Array[Dictionary] = [
-		{"clave": "preguntar", "evento": "interesarse"},
-		{"clave": "apoyar", "evento": "apoyar"},
-		{"clave": "compartir_conocimiento", "evento": "compartir_conocimiento"}
-	]
-	for definicion in definiciones:
-		var entrada_variant: Variant = contenido.get(str(definicion["clave"]), {})
-		if not entrada_variant is Dictionary:
-			continue
-		var entrada := entrada_variant as Dictionary
-		var texto := str(entrada.get("texto", "")).strip_edges()
-		var jugador := str(entrada.get("jugador", "")).strip_edges()
-		var respuesta := str(entrada.get("respuesta", "")).strip_edges()
-		if texto.is_empty() or jugador.is_empty() or respuesta.is_empty():
-			continue
-		respuestas.append({
-			"texto": texto,
-			"jugador": jugador,
-			"respuesta": respuesta,
-			"evento": str(entrada.get("evento", definicion["evento"]))
-		})
-
-	var despedida_variant: Variant = contenido.get("despedida_jugador", {})
-	if despedida_variant is Dictionary:
-		var despedida := despedida_variant as Dictionary
-		var clave_despedida := "normal"
-		var actividad := str(_contexto_rutina_conversacion.get("actividad", "")).strip_edges()
-		if bool(_contexto_rutina_conversacion.get("dentro_edificio", false)) and _actividad_es_desplazamiento(actividad):
-			clave_despedida = "dentro_edificio"
-		elif _actividad_es_desplazamiento(actividad):
-			clave_despedida = "desplazamiento"
-		elif _actividad_impide_una_conversacion_larga(actividad):
-			clave_despedida = "ocupado"
-		var frase := str(despedida.get(clave_despedida, despedida.get("normal", ""))).strip_edges()
-		if not frase.is_empty():
-			respuestas.append({
-				"texto": "Despedirme con amabilidad",
-				"jugador": _reemplazar_variables_dialogo(frase),
-				"respuesta": _obtener_reaccion_despedida_rutina(),
-				"evento": "despedirse",
-				"despedida": true
-			})
-	return respuestas
-
 
 
 func _obtener_contexto_actividad_dialogo() -> Dictionary:
@@ -2080,181 +1938,7 @@ func _actividad_impide_una_conversacion_larga(actividad: String) -> bool:
 	return false
 
 
-func _obtener_reaccion_despedida_rutina() -> String:
-	var nombre := _fuente.get_nombre_visual().strip_edges().to_lower() if is_instance_valid(_fuente) else ""
-	var contexto := _contexto_rutina_conversacion
-	var actividad_contextual := str(contexto.get("actividad", "")).strip_edges().to_lower()
-	var destino_contextual := str(contexto.get("destino", "el pueblo"))
-	if bool(contexto.get("dentro_edificio", false)) and _actividad_es_desplazamiento(actividad_contextual):
-		return "Voy a seguir dando una vuelta por aquí. Nos vemos luego."
-	if _actividad_es_desplazamiento(actividad_contextual):
-		if destino_contextual == "su próximo destino":
-			return "Voy a seguir con mi recorrido. Nos vemos luego."
-		return "Voy a seguir hacia %s. Nos vemos luego." % destino_contextual
-	if bool(contexto.get("en_transito", false)):
-		match nombre:
-			"elian":
-				return "Tengo que llegar a %s. Nos vemos allí." % destino_contextual
-			"bruna":
-				return "Tengo que terminar mi encargo. Hablamos luego."
-			"darven":
-				return "Tengo que seguir con la ronda. Nos vemos luego."
-			"saira":
-				return "Tengo que atender ese asunto. Ya nos pondremos al día."
-			"narel":
-				return "Voy a ordenar mis notas antes de que se me olvide lo que estaba revisando. Hablamos después."
-			_:
-				return "Tengo que seguir con lo que iba a hacer. Hablamos después."
-	if _actividad_impide_una_conversacion_larga(actividad_contextual):
-		match nombre:
-			"elian":
-				return "Tengo que seguir con la panadería. Nos vemos luego."
-			"bruna":
-				return "Tengo que terminar esta pieza. Hablamos luego."
-			"darven":
-				return "Tengo que seguir atento a la guardia. Nos vemos luego."
-			"saira":
-				return "Tengo que seguir atendiendo el comercio. Nos vemos luego."
-			"narel":
-				return "Voy a terminar estas notas. Hablamos cuando pueda apartar la vista de ellas."
-			_:
-				return "Tengo que seguir con lo que estaba haciendo. Hablamos luego."
-	var relacion: Dictionary = {}
-	if relationship_system != null and is_instance_valid(_fuente):
-		relacion = relationship_system.obtener_relacion(_fuente.get_personaje_game_id())
-	var amistad := float(relacion.get("amistad", 0.0))
-	var confianza := float(relacion.get("confianza", 0.0))
-	var afecto := float(relacion.get("afecto", 0.0))
-	var cercania := amistad >= 20.0 or confianza >= 20.0 or afecto >= 15.0
-	var mucha_cercania := amistad >= 45.0 or confianza >= 45.0 or afecto >= 35.0
-	var actividad := str(_fuente.datos.get("actividad_actual", "")).strip_edges().to_lower() if is_instance_valid(_fuente) else ""
-	var esta_ocupado := false
-	for palabra in ["trabaj", "estudi", "investig", "repar", "vigilar", "atend", "forj", "horne", "comerci", "ordenar", "consult", "leer", "registrar", "inspeccion"]:
-		if actividad.contains(palabra):
-			esta_ocupado = true
-			break
-
-	match nombre:
-		"mara":
-			if mucha_cercania:
-				return "Me alegra que hayas venido. Gracias por hacerme compañía; la próxima vez podremos hablar con más calma."
-			if cercania:
-				return "Gracias por la charla. Me alegra que podamos conversar así. Nos vemos por Torres."
-			return "Está bien. Cuídate y procura no llamar demasiado la atención. Yo volveré a lo mío."
-		"nima":
-			if mucha_cercania:
-				return "Me gustó mucho esta conversación. Cuando nos encontremos otra vez te contaré si descubrí algo nuevo."
-			if esta_ocupado:
-				return "Voy a volver a mis notas antes de perder el hilo, pero me gustó que pasaras. ¡Hablamos luego!"
-			return "Voy a seguir con mis cosas un rato. Luego quizá salga a conversar con los demás. ¡Nos vemos!"
-		"ivo":
-			if mucha_cercania:
-				return "Me alegró verte. Voy a tomarme un descanso, pero espero que volvamos a encontrarnos pronto."
-			if esta_ocupado:
-				return "Voy a sentarme un rato antes de seguir recorriendo Torres. ¡Gracias por pasar!"
-			return "Ha sido bueno conversar. Me quedaré un rato por aquí; seguro que nos vemos de nuevo."
-		"elian":
-			return "Me alegra que hayas pasado. Cuando volvamos a encontrarnos, seguimos hablando."
-		"bruna":
-			return "Me gustó conversar contigo. Nos vemos luego."
-		"darven":
-			return "De acuerdo. Mantente a salvo y avísame si ocurre algo que deba saber."
-		"saira":
-			return "Hasta luego. Si vuelves a pasar, quizá tenga alguna novedad que contarte."
-		"narel":
-			return "Gracias por entenderlo. No olvides lo que querías contarme; me interesa escucharlo después."
-		"abel":
-			return "Hasta pronto. Agradezco que te hayas tomado el tiempo de conversar conmigo."
-		"liam":
-			return "¡Nos vemos! Espero que volvamos a encontrarnos pronto."
-	return "Hasta luego. Me ha gustado conversar contigo."
-
-
-
-func _abrir_selector_conversacion() -> void:
-	_abrir_submenu_social("hablar")
-
-
-func _abrir_submenu_social(categoria: String) -> void:
-	if not _abierto or (_sesion_actual != null and _sesion_actual.esta_pausada()) or not is_instance_valid(_fuente):
-		return
-	if (
-		_selector_conversacion == null
-		or not is_instance_valid(_selector_conversacion)
-		or _selector_conversacion_grid == null
-		or not is_instance_valid(_selector_conversacion_grid)
-	):
-		_recuperar_menu_social_o_cerrar()
-		return
-	_menu_social_actual = categoria
-	if _sesion_actual != null and _sesion_actual.esta_activa():
-		var etapa_submenu := DIALOGUE_SESSION_SCRIPT.Etapa.SUBMENU_PREGUNTAR if categoria == "preguntar" else DIALOGUE_SESSION_SCRIPT.Etapa.SUBMENU_HABLAR
-		_sesion_actual.establecer_etapa(etapa_submenu)
-	for hijo in _selector_conversacion_grid.get_children():
-		_selector_conversacion_grid.remove_child(hijo)
-		hijo.queue_free()
-	var opciones := _crear_opciones_submenu_social(categoria)
-	if opciones.is_empty():
-		_recuperar_menu_social_o_cerrar()
-		return
-	for opcion in opciones:
-		var boton := Button.new()
-		boton.text = str(opcion.get("texto", "Conversar"))
-		boton.custom_minimum_size = Vector2(0, 42)
-		boton.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		boton.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		boton.add_theme_font_size_override("font_size", 11)
-		boton.pressed.connect(_seleccionar_tema_conversacion.bind(opcion))
-		_selector_conversacion_grid.add_child(boton)
-	_respuestas.clear()
-	_limpiar_botones_respuesta()
-	if _dialogue_content_row != null:
-		_dialogue_content_row.visible = false
-	if _selector_conversacion_titulo != null:
-		_selector_conversacion_titulo.text = "¿Qué quieres preguntar?" if categoria == "preguntar" else "¿De qué quieres hablar?"
-	_selector_conversacion.visible = true
-	PIXEL_UI_THEME.apply(_selector_conversacion)
-
-
-func _cerrar_selector_conversacion() -> void:
-	# Compatibilidad con sesiones antiguas: cerrar un selector nunca reconstruye
-	# el menú social fijo. Las respuestas de escenas siguen gestionándose aparte.
-	_menu_social_actual = ""
-	if _selector_conversacion != null and is_instance_valid(_selector_conversacion):
-		_selector_conversacion.visible = false
-	if _dialogue_content_row != null and is_instance_valid(_dialogue_content_row):
-		_dialogue_content_row.visible = true
-	_usa_menu_social = false
-	_actualizar_boton_accion()
-
-
-func _crear_menu_principal_social() -> Array[Dictionary]:
-	var opciones: Array[Dictionary] = []
-	# Preguntar permanece visible desde el primer encuentro, pero sólo se
-	# habilita cuando el sistema social confirma al menos un hito personal.
-	var preguntar_desbloqueado := not _crear_opciones_submenu_social("preguntar").is_empty()
-	opciones.append({
-		"clave": "menu_preguntar",
-		"texto": "Preguntar" if preguntar_desbloqueado else "Preguntar · Bloqueado",
-		"tipo_menu": "preguntar",
-		"bloqueado": not preguntar_desbloqueado
-	})
-	# Hablar siempre está disponible; su contenido procede de Supabase.
-	opciones.append({"clave":"menu_hablar","texto":"Hablar","tipo_menu":"hablar"})
-	opciones.append({"clave":"menu_cumplido","texto":"Dar cumplido","tipo_menu":"cumplido"})
-	opciones.append({"clave":"menu_despedirse","texto":"Despedirse","tipo_menu":"despedirse"})
-	return opciones
-
-
-func _establecer_menu_principal_social(_mostrar: bool) -> void:
-	# Se conserva como punto de compatibilidad para los flujos sociales antiguos.
-	# El menú fijo se retiró; las decisiones explícitas de narrativa no pasan aquí.
-	_usa_menu_social = false
-	_menu_social_actual = ""
-	_respuestas.clear()
-
-
-func _crear_opciones_submenu_social(categoria: String) -> Array[Dictionary]:
+func _crear_opciones_tematicas_npc(categoria: String) -> Array[Dictionary]:
 	if not is_instance_valid(_fuente):
 		return []
 	if _social_topic_resolver == null:
@@ -2331,387 +2015,6 @@ func _crear_opcion_dia_social() -> Dictionary:
 	return _crear_opcion_social("preguntar_dia", "Preguntar por su día", frase, respuesta)
 
 
-func _crear_opcion_gustos_social() -> Dictionary:
-	var nombre := _nombre_social_actual()
-	var respuesta := "Me gusta tener un rato libre para descansar, pasear y hacer algo que me interese."
-	match nombre:
-		"elian":
-			respuesta = "Me gusta caminar por el reino, probar recetas nuevas y compartir algo rico con los demás. También disfruto los ratos tranquilos."
-		"bruna":
-			respuesta = "Me gusta reparar cosas por gusto y trabajar en proyectos propios. Aunque intento que mis días libres no se conviertan en otra jornada de trabajo."
-		"darven":
-			respuesta = "Disfruto los paseos tranquilos. Cuando tengo tiempo libre suelo recorrer los alrededores, aunque me cuesta dejar de estar atento."
-		"saira":
-			respuesta = "Me gusta recorrer los puestos, descubrir mercancías curiosas y escuchar historias de quienes vienen de otros lugares."
-		"narel":
-			respuesta = "Me gusta leer y observar cosas que normalmente pasan desapercibidas. A veces empiezo por curiosidad y termino investigando durante horas."
-	match nombre:
-		"mara":
-			respuesta = "Me gustan los paseos tranquilos, cocinar algo sencillo y escuchar a la gente cuando no hay demasiada prisa. También agradezco tener tiempo para mí."
-		"ivo":
-			respuesta = "Me gusta conversar, enterarme de las novedades y sentarme a escuchar historias. Si hay comida de por medio, mejor todavía."
-		"nima":
-			respuesta = "Me gusta investigar, pero también salir con amigos, probar comidas nuevas y recorrer lugares. Si sólo estudiara, me perdería demasiadas cosas."
-	return _crear_opcion_social("gustos", "Preguntar qué le gusta hacer", "¿Qué te gusta hacer cuando tienes tiempo libre?", respuesta)
-
-
-func _crear_opcion_consejo_social() -> Dictionary:
-	var respuesta := "Mi consejo sería que observes bien la situación, preguntes cuando tengas dudas y no te apresures a decidir."
-	match _nombre_social_actual():
-		"elian":
-			respuesta = "No intentes terminarlo todo de una vez. Haz las cosas con calma y deja un poco de tiempo para descansar; hasta una buena receta necesita su tiempo."
-		"bruna":
-			respuesta = "Asegúrate de entender el problema antes de empezar a arreglarlo. Trabajar dos veces por falta de atención es perder el tiempo."
-		"darven":
-			respuesta = "No tomes una decisión con información incompleta. Comprueba lo importante y piensa quién podría verse afectado."
-		"saira":
-			respuesta = "Pregunta, compara y escucha más de una versión. La primera historia rara vez cuenta todo."
-		"narel":
-			respuesta = "Separa los hechos de tus interpretaciones. Después podrás decidir qué pregunta merece investigarse."
-	match _nombre_social_actual():
-		"mara":
-			respuesta = "No tienes que contarle todo a todo el mundo. Está bien tomarte tu tiempo y decidir con quién te sientes a salvo."
-		"ivo":
-			respuesta = "No gastes todas tus fuerzas intentando seguirle el ritmo a los demás. A veces descansar un rato te permite disfrutar mucho más del día."
-		"nima":
-			respuesta = "Ten curiosidad por muchas cosas. Investigar algo en serio está bien, pero también conviene salir, conocer gente y escuchar otras experiencias."
-	return _crear_opcion_social("consejo_personal", "Pedirle un consejo", "¿Qué consejo me darías?", respuesta, "compartir_conocimiento")
-
-
-func _crear_opcion_ayuda_social() -> Dictionary:
-	var respuesta := _obtener_respuesta_ayuda_npc()
-	var opcion := _crear_opcion_social(
-		"preguntar_ayuda",
-		"Preguntar si necesita ayuda",
-		"¿Necesitas ayuda con algo?",
-		respuesta,
-		"interesarse",
-		1.5
-	)
-	var mision_disponible := _obtener_mision_disponible_para_npc()
-	if not mision_disponible.is_empty():
-		opcion["respuesta"] = "Sí, todavía tengo ese encargo pendiente. Si sigues dispuesto a ayudarme, puedo explicártelo otra vez. " + str(mision_disponible.get("descripcion", ""))
-		opcion["acciones"] = [
-			{
-				"tipo": "aceptar_mision",
-				"mision_clave": str(mision_disponible.get("clave", "")),
-				"texto": "Aceptar el encargo"
-			},
-			{
-				"tipo": "rechazar_mision",
-				"mision_clave": str(mision_disponible.get("clave", "")),
-				"texto": "No aceptar"
-			}
-		]
-	else:
-		var mision_rechazada := _obtener_mision_rechazada_para_npc()
-		if not mision_rechazada.is_empty():
-			opcion["respuesta"] = "Sobre «%s», recuerdo que preferiste no aceptarlo. Está bien; no voy a insistirte." % str(mision_rechazada.get("nombre", "aquel encargo"))
-	return opcion
-
-
-func _obtener_mision_rechazada_para_npc() -> Dictionary:
-	if mission_manager == null or not is_instance_valid(_fuente):
-		return {}
-	var personaje_id := _fuente.get_personaje_game_id().strip_edges()
-	if personaje_id.is_empty():
-		return {}
-	for mision_variant in mission_manager.obtener_misiones():
-		if not mision_variant is Dictionary:
-			continue
-		var mision := mision_variant as Dictionary
-		var mision_id := str(mision.get("id", "")).strip_edges()
-		if mision_id.is_empty():
-			continue
-		var estado := mission_manager.obtener_estado_mision(mision_id)
-		if str(estado.get("estado", "")) != "rechazada":
-			continue
-		var origen := str(estado.get(
-			"npc_origen_personaje_game_id",
-			mision.get("npc_origen_personaje_game_id", mision.get("personaje_origen_id", ""))
-		)).strip_edges()
-		if origen == personaje_id:
-			return mision.duplicate(true)
-	return {}
-
-
-func _obtener_mision_disponible_para_npc() -> Dictionary:
-	if mission_manager == null or not is_instance_valid(_fuente):
-		return {}
-	var personaje_id := _fuente.get_personaje_game_id().strip_edges()
-	if personaje_id.is_empty():
-		return {}
-	for mision_variant in mission_manager.obtener_misiones():
-		if not mision_variant is Dictionary:
-			continue
-		var mision := mision_variant as Dictionary
-		var mision_id := str(mision.get("id", "")).strip_edges()
-		if mision_id.is_empty():
-			continue
-		var estado := mission_manager.obtener_estado_mision(mision_id)
-		if str(estado.get("estado", "disponible")) != "disponible":
-			continue
-		var origen := str(estado.get(
-			"npc_origen_personaje_game_id",
-			mision.get("npc_origen_personaje_game_id", mision.get("personaje_origen_id", ""))
-		)).strip_edges()
-		if origen != personaje_id:
-			continue
-		return mision.duplicate(true)
-	return {}
-
-
-func _actividad_es_descanso_o_comida(actividad: String) -> bool:
-	var clave := actividad.strip_edges().to_lower()
-	return (
-		clave.contains("descans")
-		or clave.contains("reposar")
-		or clave.contains("dorm")
-		or clave == "comer"
-		or clave.contains("comiendo")
-	)
-
-
-func _crear_opcion_trabajo_social() -> Dictionary:
-	var nombre := _nombre_social_actual()
-	if nombre == "saira" and GameState.has_method("obtener_conversaciones_npc"):
-		var progreso_historias: Variant = GameState.call("obtener_conversaciones_npc")
-		if progreso_historias is Dictionary:
-			var investigacion_variant: Variant = (progreso_historias as Dictionary).get("nima_ivo_investigacion", {})
-			if investigacion_variant is Dictionary and int((investigacion_variant as Dictionary).get("etapa", 0)) >= 1:
-				return _crear_opcion_social(
-					"hablar_trabajo",
-					"Hablar sobre su trabajo",
-					"¿Cómo van tus responsabilidades últimamente?",
-					"Estoy intentando localizar a un vendedor itinerante que trae preparados medicinales. Si averiguo cuándo vuelve, quizá pueda ayudar a Ivo."
-				)
-	var actividad := str(_fuente.datos.get("actividad_actual", "")).strip_edges().to_lower() if is_instance_valid(_fuente) else ""
-	var respuesta := "Tengo algunas tareas pendientes, como cualquiera. Intento organizarme para que no se me acumulen."
-	match nombre:
-		"elian":
-			respuesta = "La panadería siempre tiene algo que hacer: preparar la masa, vigilar el horno y atender a quienes vienen. Me gusta que el trabajo termine siendo algo que podemos compartir."
-		"bruna":
-			respuesta = "Casi siempre estoy reparando o fabricando algo. Lo importante es entender para qué servirá cada pieza antes de ponerse a trabajar."
-		"darven":
-			respuesta = "Mi trabajo consiste en mantener los caminos seguros y estar atento a cualquier problema. A veces parece rutinario, pero conviene no confiarse."
-		"saira":
-			respuesta = "El comercio nunca se queda quieto. Hay que revisar cuentas, atender a la gente y estar pendiente de lo que llega desde fuera."
-		"narel":
-			respuesta = "Paso bastante tiempo revisando documentos y comparando observaciones. Una investigación rara vez avanza en línea recta."
-	var descripcion_actividad := _obtener_descripcion_actividad_dialogo(actividad)
-	if not descripcion_actividad.is_empty() and not _actividad_es_descanso_o_comida(actividad):
-		respuesta += " Ahora mismo estoy " + descripcion_actividad + "."
-	match nombre:
-		"mara":
-			respuesta = "No tengo un trabajo aquí. Me ocupo de mis cosas y procuro pasar desapercibida. Por ahora eso me basta."
-		"ivo":
-			respuesta = "No trabajo. Entre mis descansos y las vueltas que doy por el pueblo ya tengo el día bastante ocupado."
-		"nima":
-			var actividad_nima := _obtener_descripcion_actividad_dialogo(actividad)
-			if not actividad_nima.is_empty():
-				respuesta = "Estudio por mi cuenta. Ahora mismo estoy " + actividad_nima + "."
-			else:
-				respuesta = "Estudio por mi cuenta. También leo sobre otras materias cuando encuentro algo interesante."
-	return _crear_opcion_social("hablar_trabajo", "Hablar sobre su trabajo", "¿Cómo van tus responsabilidades últimamente?", respuesta)
-
-
-func _crear_opcion_reino_social() -> Dictionary:
-	var respuesta := "Creo que el reino se construye con el trabajo cotidiano de quienes viven aquí. Siempre hay algo que se puede mejorar."
-	match _nombre_social_actual():
-		"elian":
-			respuesta = "Me gusta que la gente se reúna en la plaza y pase por la panadería. Esas pequeñas costumbres hacen que el reino se sienta como un hogar."
-		"bruna":
-			respuesta = "El reino necesita que cuidemos sus caminos, herramientas y edificios. Si cada cual mantiene su parte, todos vivimos mejor."
-		"darven":
-			respuesta = "Un reino tranquilo depende de que sus habitantes puedan trabajar y descansar sin miedo. Eso es lo que intento proteger."
-		"saira":
-			respuesta = "Por aquí pasan mercancías y noticias de muchos lugares. A veces basta escuchar a los viajeros para saber qué ocurre más allá."
-		"narel":
-			respuesta = "El reino reúne oficios, conocimientos y vidas distintas. Creo que entender cómo se relacionan es tan importante como estudiar cada parte."
-	match _nombre_social_actual():
-		"mara":
-			respuesta = "Me gusta que aquí cada quien pueda hacer su vida. Mientras pueda vivir tranquila y nadie se meta demasiado en mis asuntos, estoy bien."
-		"ivo":
-			respuesta = "Me gusta este lugar. Siempre encuentro a alguien con quien hablar, y si me canso sé que puedo sentarme un rato en la posada o en la plaza."
-		"nima":
-			respuesta = "Hay muchas cosas que todavía no entiendo del reino. Me gusta estudiar sus fenómenos, pero también conocer a quienes viven aquí; cada persona sabe algo distinto."
-	return _crear_opcion_social("hablar_reino", "Hablar sobre el reino", "¿Qué piensas del lugar en el que vivimos?", respuesta)
-
-
-func _crear_opcion_novedades_social() -> Dictionary:
-	var respuesta := "Últimamente no ha ocurrido nada extraordinario, aunque siempre aparece alguna pequeña novedad."
-	match _nombre_social_actual():
-		"elian":
-			respuesta = "He estado probando una receta nueva. Todavía estoy ajustando algunos detalles, pero creo que pronto podré compartirla."
-		"bruna":
-			respuesta = "Estoy pensando en mejorar algunas herramientas del taller. Si encuentro una forma sencilla de hacerlo, quizá pueda ahorrar bastante trabajo."
-		"darven":
-			respuesta = "He estado revisando algunos tramos de los caminos. Por ahora todo parece en orden, pero prefiero comprobarlo personalmente."
-		"saira":
-			respuesta = "Han llegado algunos productos y rumores de fuera. Todavía no sé cuáles merecen atención, pero seguro que algo interesante sale de ahí."
-		"narel":
-			respuesta = "He encontrado una referencia curiosa en unos documentos. Aún no puedo asegurar qué significa, pero merece la pena seguir revisándola."
-	match _nombre_social_actual():
-		"mara":
-			respuesta = "Nada importante. Aunque creo que ya estoy empezando a reconocer algunas caras de la plaza. Supongo que eso es bueno."
-		"ivo":
-			respuesta = "Me encontré con varias personas hoy. Todos parecen empeñados en que no me quede encerrado en casa. Es difícil aburrirse así."
-		"nima":
-			respuesta = "Estoy comparando unas observaciones sobre fenómenos Oris. También quedé con unos amigos para comer; no todo puede ser apuntar y medir."
-	return _crear_opcion_social("hablar_novedades", "Compartir novedades", "¿Ha ocurrido algo interesante últimamente?", respuesta)
-
-
-func _crear_opcion_preocupacion_social() -> Dictionary:
-	var respuesta := "Hay algunas cosas que me preocupan, pero intento ocuparme de ellas con calma."
-	match _nombre_social_actual():
-		"elian":
-			respuesta = "A veces me preocupa no llegar a todos los pedidos sin descuidar la calidad. Prefiero hacer menos y hacerlo bien."
-		"bruna":
-			respuesta = "Me preocupa que una pieza falle cuando alguien dependa de ella. Por eso reviso cada detalle antes de darla por terminada."
-		"darven":
-			respuesta = "Me preocupa pasar por alto una señal importante. La tranquilidad del pueblo depende de prestar atención."
-		"saira":
-			respuesta = "Me preocupa que un mal cálculo afecte al comercio y a quienes dependen de él."
-		"narel":
-			respuesta = "Me preocupa confundir una hipótesis convincente con una conclusión verdadera. Hay que saber cuándo todavía faltan pruebas."
-	match _nombre_social_actual():
-		"mara":
-			var confianza_mara := int(_fuente.get_meta("confianza_local", 0))
-			if confianza_mara >= 5:
-				respuesta = "Tuve que dejar mi hogar por motivos políticos. No puedo contarte todos los detalles todavía, pero aquí intento empezar de nuevo sin que me encuentren. Gracias por no presionarme."
-			elif confianza_mara >= 3:
-				respuesta = "Hay cosas de mi pasado que prefiero no contar todavía. Tu compañía me ha ayudado a sentirme un poco más tranquila, pero necesito ir despacio."
-			else:
-				respuesta = "A veces me cuesta acostumbrarme a vivir en un lugar nuevo. Prefiero no hablar mucho de eso, pero agradezco poder estar tranquila."
-		"ivo":
-			respuesta = "A veces me frustra cansarme tan rápido. Quiero acompañar a mis amigos a todas partes, pero hay días en que el cuerpo no me sigue el ritmo."
-		"nima":
-			respuesta = "Me preocupa dedicar tanto tiempo a investigar que termine dejando de lado a mis amigos. Estoy intentando organizarme mejor."
-	return _crear_opcion_social("hablar_preocupacion", "Hablar de lo que le preocupa", "¿Hay algo que te preocupe últimamente?", respuesta, "interesarse", 1.5)
-
-
-func _obtener_respuesta_ayuda_npc() -> String:
-	if not is_instance_valid(_fuente):
-		return "Gracias por ofrecerte. Ahora mismo no tengo nada que pedirte."
-	var nombre_npc := _fuente.get_nombre_visual()
-	var nombre_local := str(_fuente.get_meta("habitante_local_clave", ""))
-	if nombre_local == "mara":
-		if int(_fuente.get_meta("confianza_local", 0)) >= 3:
-			return "Te agradezco que preguntes. Por ahora sólo necesito que respetes mi tranquilidad y no hagas preguntas sobre dónde vivía antes."
-		return "Gracias por ofrecerte. Por ahora estoy bien; prefiero ocuparme de mis cosas con discreción."
-	if nombre_local == "ivo":
-		return "No tengo un encargo concreto. Me gustaría poder acompañar a mis amigos sin tener que parar tanto, pero hoy prefiero descansar un poco."
-	if nombre_local == "nima":
-		return "Por ahora sigo reuniendo observaciones sobre algunos fenómenos Oris. Si encuentro algo que podamos comprobar juntos, te lo diré."
-	var personaje_id := _fuente.get_personaje_game_id().strip_edges()
-	var lineas_activas: Array[String] = []
-	var lineas_disponibles: Array[String] = []
-	if mission_manager != null:
-		for mision_variant in mission_manager.obtener_misiones_activas():
-			if not mision_variant is Dictionary:
-				continue
-			var mision := mision_variant as Dictionary
-			var origen := str(mision.get("npc_origen_personaje_game_id", mision.get("personaje_origen_id", ""))).strip_edges()
-			if origen != personaje_id:
-				continue
-			var nombre_mision := str(mision.get("nombre", "un encargo")).strip_edges()
-			var detalle := ""
-			var objetivos_variant: Variant = mision.get("objetivos", [])
-			if objetivos_variant is Array:
-				for objetivo_variant in objetivos_variant as Array:
-					if not objetivo_variant is Dictionary:
-						continue
-					var objetivo := objetivo_variant as Dictionary
-					if bool(objetivo.get("completado", false)):
-						continue
-					detalle = str(objetivo.get("descripcion", objetivo.get("nombre", ""))).strip_edges()
-					if detalle.is_empty():
-						detalle = "progreso %d/%d" % [int(objetivo.get("progreso", 0)), int(objetivo.get("cantidad_requerida", 1))]
-					else:
-						detalle += " (%d/%d)" % [int(objetivo.get("progreso", 0)), int(objetivo.get("cantidad_requerida", 1))]
-					break
-			lineas_activas.append(nombre_mision + (": " + detalle if not detalle.is_empty() else " sigue en marcha"))
-		for mision_base_variant in mission_manager.obtener_misiones():
-			if not mision_base_variant is Dictionary:
-				continue
-			var mision_base := mision_base_variant as Dictionary
-			var id_mision := str(mision_base.get("id", "")).strip_edges()
-			if id_mision.is_empty():
-				continue
-			var estado := mission_manager.obtener_estado_mision(id_mision)
-			var origen_base := str(estado.get(
-				"npc_origen_personaje_game_id",
-				mision_base.get("npc_origen_personaje_game_id", mision_base.get("personaje_origen_id", ""))
-			)).strip_edges()
-			if origen_base != personaje_id:
-				continue
-			if str(estado.get("estado", "disponible")) != "disponible":
-				continue
-			var nombre_mision_base := str(mision_base.get("nombre", "un encargo")).strip_edges()
-			var descripcion := str(mision_base.get("descripcion", "")).strip_edges()
-			lineas_disponibles.append(nombre_mision_base + (": " + descripcion if not descripcion.is_empty() else ""))
-	if not lineas_activas.is_empty() or not lineas_disponibles.is_empty():
-		var texto := ""
-		if not lineas_activas.is_empty():
-			texto += "Sí, hay algo que seguimos teniendo pendiente. "
-			for detalle_activo in lineas_activas:
-				texto += detalle_activo + ". "
-		if not lineas_disponibles.is_empty():
-			texto += "También podría ofrecerte estos encargos: "
-			for detalle_disponible in lineas_disponibles:
-				texto += detalle_disponible + ". "
-		return texto.strip_edges()
-	var actividad := str(_fuente.datos.get("actividad_actual", "")).strip_edges().to_lower()
-	var descripcion_actividad := _obtener_descripcion_actividad_dialogo(actividad)
-	if not descripcion_actividad.is_empty():
-		return "Gracias por ofrecerte. Ahora mismo estoy " + descripcion_actividad + ", pero puedo arreglármelas por mi cuenta."
-	match _nombre_social_actual():
-		"elian":
-			return "Gracias por ofrecerte. Por ahora tengo la panadería bajo control, pero si surge algún encargo te lo diré."
-		"bruna":
-			return "Se agradece. De momento puedo ocuparme de mis reparaciones, aunque siempre viene bien tener a alguien dispuesto a echar una mano."
-		"darven":
-			return "Gracias. Por ahora no necesito apoyo, pero si surge algún problema en los caminos te avisaré."
-		"saira":
-			return "Qué amable. De momento puedo atender el comercio, pero nunca está de más contar con alguien de confianza."
-		"narel":
-			return "Gracias por ofrecerte. Por ahora puedo continuar con mis investigaciones, aunque quizá necesite ayuda más adelante."
-	return "Gracias por ofrecerte. Si necesito algo, te lo haré saber."
-
-
-func _crear_opcion_cumplido_social() -> Dictionary:
-	var respuesta := "Gracias. Es agradable que alguien se haya fijado en el esfuerzo que pongo."
-	match _nombre_social_actual():
-		"elian":
-			respuesta = "¡Gracias! A veces uno pasa tantas horas entre harina y hornos que olvida que su trabajo también alegra a los demás."
-		"bruna":
-			respuesta = "Lo aprecio. No busco reconocimiento, pero se agradece que notes el cuidado que pongo en cada pieza."
-		"darven":
-			respuesta = "Gracias. Cumplir con mi deber es lo esperado, aunque escuchar eso hace que la guardia pese menos."
-		"saira":
-			respuesta = "¡Qué amable! En el comercio una escucha muchas opiniones; no todas son tan agradables como la tuya."
-		"narel":
-			respuesta = "Gracias. A veces me concentro tanto en investigar que olvido que alguien puede valorar el esfuerzo."
-		"mara":
-			respuesta = "Gracias. No siempre sé qué decir cuando me hacen un cumplido, pero me alegra que lo pienses."
-		"ivo":
-			respuesta = "Gracias. A veces me cuesta seguir el ritmo, así que se agradece que también veas lo que sí puedo hacer."
-		"nima":
-			respuesta = "Gracias. Me gusta que valores el esfuerzo, aunque todavía prefiero esperar a tener resultados antes de dar algo por terminado."
-	return _crear_opcion_social("cumplido", "Dar cumplido", "Quería decirte que valoro lo que haces. Se nota el esfuerzo que pones.", respuesta, "apoyar")
-
-
-func _crear_opcion_despedida_social() -> Dictionary:
-	return {
-		"clave":"despedirse",
-		"texto":"Despedirse",
-		"jugador":"Ha sido bueno hablar contigo. Nos vemos.",
-		"respuesta":_obtener_reaccion_despedida_rutina(),
-		"despedida":true,
-		"importancia":1.0
-	}
-
-
 func _debe_generar_conversacion_social_breve(datos_dialogo: Dictionary) -> bool:
 	if not is_instance_valid(_fuente) or _dialogo_en_transito:
 		return false
@@ -2740,8 +2043,8 @@ func _crear_opciones_conversacion() -> Array[Dictionary]:
 	var opciones: Array[Dictionary] = []
 	# Preguntas y temas comparten el mismo espacio visual; las categorías
 	# permanecen como metadatos narrativos y nunca abren submenús.
-	opciones.append_array(_crear_opciones_submenu_social("preguntar"))
-	opciones.append_array(_crear_opciones_submenu_social("hablar"))
+	opciones.append_array(_crear_opciones_tematicas_npc("preguntar"))
+	opciones.append_array(_crear_opciones_tematicas_npc("hablar"))
 	_agregar_opciones_conocimiento_npc(opciones, personaje_id)
 	_agregar_opcion_acontecimiento_actual(opciones)
 	_agregar_opcion_consecuencia_social(opciones, personaje_id)
@@ -2774,7 +2077,6 @@ func _crear_opciones_conversacion() -> Array[Dictionary]:
 	for opcion in seleccionadas:
 		opcion["_opcion_social_breve"] = true
 	return seleccionadas
-
 
 
 ## Los conocimientos que llegaron por conversaciones entre habitantes pueden
@@ -2961,7 +2263,6 @@ func _completar_opciones_conversacion(opciones: Array[Dictionary], relacion: Dic
 	return elegidas
 
 
-
 ## Los temas bloqueados por confianza, amistad o conversaciones previas
 ## representan avances personales y deben poder reaparecer como recuerdos.
 func _obtener_importancia_tema(tema: Dictionary) -> float:
@@ -2982,16 +2283,6 @@ func _obtener_contador_temas() -> Variant:
 	return _social_policy_resolver
 
 
-func _contar_veces_tema(recuerdos: Array, clave_tema: String) -> int:
-	return _obtener_contador_temas().contar_veces_tema(recuerdos, clave_tema)
-
-
-## Las conversaciones repetidas pueden rotar entre varias respuestas.
-## Se aceptan tanto respuestas_repetidas como una respuesta_repetida única
-## para conservar compatibilidad con los temas ya guardados.
-## Selecciona una respuesta según la relación actual y rota sus respuestas posteriores.
-## Las variantes no alteran el desbloqueo del tema: sólo cambian la actitud con que
-## el personaje responde una vez que el jugador ha llegado a esa conversación.
 func _obtener_respuesta_tema(
 	tema: Dictionary,
 	clave_tema: String,
@@ -3002,101 +2293,6 @@ func _obtener_respuesta_tema(
 		_social_policy_resolver = DIALOGUE_SOCIAL_POLICY_RESOLVER_SCRIPT.new() 
 	return _social_policy_resolver.obtener_respuesta(tema, clave_tema, recuerdos, relacion)
 
-func _recuperar_menu_social_o_cerrar() -> void:
-	_menu_social_actual = ""
-	if _selector_conversacion != null and is_instance_valid(_selector_conversacion):
-		_selector_conversacion.visible = false
-	if _dialogue_content_row != null and is_instance_valid(_dialogue_content_row):
-		_dialogue_content_row.visible = true
-	if _abierto and _usa_menu_social and is_instance_valid(_fuente):
-		_respuestas = _crear_menu_principal_social()
-		_limpiar_botones_respuesta()
-		_actualizar_boton_accion()
-		return
-	_mostrar_cierre_dialogo()
-	_actualizar_boton_accion()
-
-
-func _seleccionar_tema_conversacion(opcion: Dictionary) -> void:
-	if not _abierto or (_sesion_actual != null and _sesion_actual.esta_pausada()):
-		return
-	if not is_instance_valid(_fuente):
-		_mostrar_cierre_dialogo()
-		_actualizar_boton_accion()
-		return
-	var jugador := str(opcion.get("jugador", "")).strip_edges()
-	var respuesta_base := str(opcion.get("respuesta", "")).strip_edges()
-	if jugador.is_empty() or respuesta_base.is_empty():
-		_recuperar_menu_social_o_cerrar()
-		return
-	var respuesta := _resolver_respuesta_npc(opcion, respuesta_base)
-	if _sesion_actual != null and not _sesion_actual.registrar_intercambio(
-		str(opcion.get("tipo", _menu_social_actual)),
-		str(opcion.get("clave", "")),
-		jugador,
-		respuesta,
-		bool(opcion.get("despedida", false))
-	):
-		return
-	var personaje_id := _fuente.get_personaje_game_id().strip_edges()
-	var clave_tema := str(opcion.get("clave", "")).strip_edges()
-	if str(_fuente.get_meta("habitante_local_clave", "")) == "mara" and not bool(opcion.get("despedida", false)) and not clave_tema.is_empty():
-		var temas_variant: Variant = GameState.world_state.flags.get("mara_temas_confianza", {})
-		var temas_confianza: Dictionary = temas_variant.duplicate(true) if temas_variant is Dictionary else {}
-		if not temas_confianza.has(clave_tema):
-			temas_confianza[clave_tema] = true
-			var confianza_mara := int(GameState.world_state.flags.get("confianza_mara", _fuente.get_meta("confianza_local", 0)))
-			confianza_mara = mini(confianza_mara + 1, 5)
-			GameState.world_state.flags["mara_temas_confianza"] = temas_confianza
-			GameState.world_state.flags["confianza_mara"] = confianza_mara
-			_fuente.set_meta("confianza_local", confianza_mara)
-			if GameState.has_method("guardar_partida"):
-				GameState.call_deferred("guardar_partida")
-
-	var evento := str(opcion.get("evento", "interesarse")).strip_edges()
-	var es_despedida := bool(opcion.get("despedida", false))
-	if _social_service == null:
-		_social_service = DIALOGUE_SOCIAL_SERVICE_SCRIPT.new() 
-	_social_service.registrar_interaccion(
-		relationship_system,
-		personaje_id,
-		{
-			"origen": "menu_social",
-			"evento": evento,
-			"clave": clave_tema,
-			"titulo": str(opcion.get("texto", "")),
-			"frase_jugador": jugador,
-			"respuesta_npc": respuesta,
-			"importancia": float(opcion.get("importancia", 1.0)),
-			"despedida": es_despedida,
-			"contexto": {"continuidad_dialogo": _obtener_continuidad_dialogo()}
-		}
-	)
-	_menu_social_actual = ""
-	if _selector_conversacion != null:
-		_selector_conversacion.visible = false
-	if _dialogue_content_row != null:
-		_dialogue_content_row.visible = true
-	_acciones.clear()
-	var acciones_tema_variant: Variant = opcion.get("acciones", [])
-	if acciones_tema_variant is Array:
-		for accion_tema_variant in acciones_tema_variant as Array:
-			if accion_tema_variant is Dictionary:
-				_acciones.append((accion_tema_variant as Dictionary).duplicate(true))
-	_establecer_menu_principal_social(
-		_usa_menu_social and not es_despedida and _acciones.is_empty()
-	)
-	_limpiar_botones_respuesta()
-	_lineas = [{"hablante": _fuente.get_nombre_visual(), "texto": respuesta}]
-	_indice_linea = 0
-	if _sesion_actual != null:
-		_sesion_actual.actualizar_lineas(_lineas)
-	_mostrar_linea_actual()
-	_actualizar_boton_accion()
-
-
-## Contexto compacto y persistente para que un próximo encuentro pueda
-## reconocer de qué hablaron sin almacenar nodos ni referencias de la UI.
 func _obtener_continuidad_dialogo() -> Dictionary:
 	if _sesion_actual == null or not _sesion_actual.esta_abierta():
 		return {}
@@ -3181,7 +2377,7 @@ func _seleccionar_respuesta(indice: int) -> void:
 		_respuestas.remove_at(indice)
 		_limpiar_botones_respuesta()
 		if _respuestas.is_empty():
-			_recuperar_menu_social_o_cerrar()
+			_mostrar_cierre_dialogo()
 		else:
 			_actualizar_boton_accion()
 		return
@@ -3197,16 +2393,6 @@ func _seleccionar_respuesta(indice: int) -> void:
 			if GameState.has_method("guardar_partida"):
 				GameState.call_deferred("guardar_partida")
 			Events.notification_pushed.emit("Aceptaste la invitación de " + str(invitacion.get("nombre", "tu amistad")) + ". Quedaron para mañana en la plaza.")
-	var tipo_menu := str(opcion.get("tipo_menu", "")).strip_edges()
-	if tipo_menu == "preguntar" or tipo_menu == "hablar":
-		_abrir_submenu_social(tipo_menu)
-		return
-	if tipo_menu == "cumplido":
-		_seleccionar_tema_conversacion(_crear_opcion_cumplido_social())
-		return
-	if tipo_menu == "despedirse":
-		_seleccionar_tema_conversacion(_crear_opcion_despedida_social())
-		return
 	var texto_jugador := str(opcion.get("jugador", opcion.get("texto_jugador", opcion.get("texto", "")))).strip_edges()
 	var texto_npc_base := str(opcion.get("respuesta", opcion.get("reaccion", ""))).strip_edges()
 	var texto_npc := _resolver_respuesta_npc(opcion, texto_npc_base)
@@ -3214,7 +2400,7 @@ func _seleccionar_respuesta(indice: int) -> void:
 		_respuestas.remove_at(indice)
 		_limpiar_botones_respuesta()
 		if _respuestas.is_empty():
-			_recuperar_menu_social_o_cerrar()
+			_mostrar_cierre_dialogo()
 		else:
 			_actualizar_boton_accion()
 		return
@@ -3252,10 +2438,8 @@ func _seleccionar_respuesta(indice: int) -> void:
 		}
 	)
 
-	var es_despedida := bool(opcion.get("despedida", false))
 	_cierre_breve_pendiente = _modo_conversacion_breve and bool(opcion.get("_opcion_social_breve", false))
 	_respuestas.clear()
-	_establecer_menu_principal_social(_usa_menu_social and not es_despedida and is_instance_valid(_fuente))
 	_limpiar_botones_respuesta()
 	# La elección del jugador ya queda registrada en el sistema social.
 	# Sólo mostramos la reacción del NPC para evitar repetir literalmente
@@ -3365,7 +2549,6 @@ func _normalizar_lineas(datos: Dictionary) -> Array[Dictionary]:
 	return resultado
 
 
-
 func _es_horario_mercado() -> bool:
 	var atmosfera := get_tree().root.find_child("WorldAtmosphere", true, false)
 	if not is_instance_valid(atmosfera) or not atmosfera.has_method("obtener_tiempo"):
@@ -3402,7 +2585,6 @@ func _abrir_tienda_mercado() -> void:
 		Events.notification_pushed.emit("El catálogo de mercancías todavía no está disponible.")
 		return
 	_cerrar_selector_items()
-	_cerrar_selector_conversacion()
 	if is_instance_valid(_tienda_mercado):
 		_tienda_mercado.queue_free()
 	_tienda_mercado = NPC_MARKET_SHOP_SCRIPT.new() as PanelContainer
@@ -3819,8 +3001,7 @@ func _crear_interfaz() -> void:
 
 	# La continuación se realiza con los controles habituales; no se muestra
 	# texto auxiliar que compita visualmente con el diálogo.
-	hint_label = null
-
+	
 	_botones_accion = HBoxContainer.new()
 	_botones_accion.name = "DialogueActions"
 	_botones_accion.alignment = BoxContainer.ALIGNMENT_CENTER
@@ -3890,9 +3071,6 @@ func _crear_interfaz() -> void:
 
 	# Se eliminó el panel de submenús Preguntar/Hablar. Los selectores de
 	# regalos y preguntas sobre objetos permanecen como interacciones propias.
-	_selector_conversacion = null
-	_selector_conversacion_grid = null
-	_selector_conversacion_titulo = null
 
 	_selector_items = PanelContainer.new()
 	_selector_items.name = "DialogueItemSelector"
@@ -3950,7 +3128,7 @@ func _crear_interfaz() -> void:
 	dialogue_panel.add_theme_stylebox_override("panel", _crear_estilo_fondo_button())
 	_portrait_frame.add_theme_stylebox_override("panel", _crear_estilo_fondo_flotante())
 	panel_texto.add_theme_stylebox_override("panel", _crear_estilo_fondo_flotante())
-	_selector_items.add_theme_stylebox_override("panel", _crear_estilo_fondo_button_selector())
+	_selector_items.add_theme_stylebox_override("panel", _crear_estilo_fondo_button())
 	dialogue_panel.visible = false
 	if not get_viewport().size_changed.is_connected(_adaptar_panel_dialogo):
 		get_viewport().size_changed.connect(_adaptar_panel_dialogo)
@@ -4028,5 +3206,3 @@ func _adaptar_panel_dialogo(tamano_viewport: Vector2 = Vector2.ZERO) -> void:
 				(hijo as Button).custom_minimum_size.y = 42 if compacto else 36
 	if _selector_items_grid != null:
 		_selector_items_grid.columns = 1 if compacto else (2 if ancho < 620.0 else 3)
-	if _selector_conversacion_grid != null:
-		_selector_conversacion_grid.columns = 1 if ancho < 520.0 else 2
