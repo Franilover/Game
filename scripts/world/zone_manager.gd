@@ -1485,7 +1485,6 @@ func _cambiar_zona(path: String, tipo: String) -> void:
 		return
 
 	_transicionando = true
-	var inicio_carga_zona_ms := Time.get_ticks_msec()
 	# Preparar el destino antes de retirar la zona actual para que un recurso
 	# inválido nunca deje al jugador dentro de un contenedor vacío.
 	var packed := load(ruta_destino) as PackedScene
@@ -1496,7 +1495,6 @@ func _cambiar_zona(path: String, tipo: String) -> void:
 
 	# Instanciar el destino antes de retirar la zona actual. Una escena que
 	# falla al construir no debe dejar al jugador dentro de un contenedor vacío.
-	var inicio_instancia_zona_ms := Time.get_ticks_msec()
 	var zona_preparada := packed.instantiate()
 	if zona_preparada == null:
 		push_error("ZoneManager: no se pudo instanciar la zona '%s'." % path)
@@ -1551,7 +1549,6 @@ func _cambiar_zona(path: String, tipo: String) -> void:
 				estado_hogar_variant = GameState.world_state.flags.get("estado_zona_actual", {})
 		if estado_hogar_variant is Dictionary:
 			zona_actual.call("cargar_estado_guardado", (estado_hogar_variant as Dictionary).duplicate(true))
-	var inicio_ready_zona_ms := Time.get_ticks_msec()
 	add_child(zona_actual)
 
 	# Hogar conserva su propia última posición porque su snapshot también se
