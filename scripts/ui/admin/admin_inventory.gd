@@ -18,7 +18,7 @@ var _cantidad: SpinBox
 var _boton_accion: Button
 var _botones: Dictionary = {}
 var _menu_secciones_admin: PopupMenu = null
-var _boton_admin_navegacion: Button = null
+var _boton_selector_secciones: TextureButton = null
 var _panel_economia_admin: VBoxContainer = null
 var _contenido_catalogo: HBoxContainer
 var _panel_tiempo: ScrollContainer
@@ -92,12 +92,6 @@ func configurar(jugador: Player, spawner: WorldEntitySpawner, inventario: Garlia
 	_world_entity_spawner = spawner
 	_inventario = inventario
 	_world_items = world_items
-	if is_instance_valid(_inventario):
-		_boton_admin_navegacion = _inventario.get_node_or_null("Window/Margin/Column/TabButtons/Admin") as Button
-		if is_instance_valid(_boton_admin_navegacion):
-			var callback := Callable(self, "_abrir_menu_desde_boton_admin")
-			if not _boton_admin_navegacion.pressed.is_connected(callback):
-				_boton_admin_navegacion.pressed.connect(callback)
 	if is_instance_valid(_world_items):
 		if not _world_items.catalogo_cargado.is_connected(_al_catalogo_objetos_disponible):
 			_world_items.catalogo_cargado.connect(_al_catalogo_objetos_disponible)
@@ -156,8 +150,6 @@ func _actualizar_visibilidad() -> void:
 
 	# El contenedor completo y todos sus modos son exclusivos de cuentas admin.
 	visible = admin
-	if is_instance_valid(_boton_admin_navegacion):
-		_boton_admin_navegacion.visible = admin
 	if not admin:
 		return
 
@@ -190,8 +182,22 @@ func _crear_ui() -> void:
 	encabezado.add_theme_constant_override("separation", 3)
 	titulo_columna.add_child(encabezado)
 
-	# Las secciones salen del botón Admin; no ocupan una fila adicional.
-	encabezado.visible = false
+	# Selector compacto de secciones dentro del propio panel administrativo.
+	encabezado.visible = true
+	encabezado.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var separador_encabezado := Control.new()
+	separador_encabezado.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	encabezado.add_child(separador_encabezado)
+	_boton_selector_secciones = TextureButton.new()
+	_boton_selector_secciones.name = "AdminSectionsDropdownButton"
+	_boton_selector_secciones.custom_minimum_size = Vector2(30, 30)
+	_boton_selector_secciones.ignore_texture_size = true
+	_boton_selector_secciones.stretch_mode = TextureButton.STRETCH_KEEP_ASPECT_CENTERED
+	_boton_selector_secciones.texture_normal = preload("res://assets/art/UI/Menus/Default/Boton de Dropdown.png")
+	_boton_selector_secciones.focus_mode = Control.FOCUS_NONE
+	_boton_selector_secciones.pressed.connect(_abrir_menu_desde_boton_admin)
+	encabezado.add_child(_boton_selector_secciones)
+
 	_menu_secciones_admin = PopupMenu.new()
 	_menu_secciones_admin.name = "AdminSectionsPopup"
 	for entrada in [["criaturas", "Criaturas"], ["objetos", "Objetos"], ["aldeanos", "Aldeanos"], ["dialogos", "Diálogos"], ["economia", "Economía"], ["eventos", "Eventos"], ["dones", "Dones"], ["edificios", "Edificios"], ["aventuras", "Aventuras"], ["tiempo", "Tiempo"]]:
@@ -334,9 +340,9 @@ func _al_seleccionar_seccion_menu(id: int) -> void:
 
 
 func _abrir_menu_desde_boton_admin() -> void:
-	if not _es_admin() or not is_instance_valid(_menu_secciones_admin) or not is_instance_valid(_boton_admin_navegacion):
+	if not _es_admin() or not is_instance_valid(_menu_secciones_admin) or not is_instance_valid(_boton_selector_secciones):
 		return
-	var rect := _boton_admin_navegacion.get_global_rect()
+	var rect := _boton_selector_secciones.get_global_rect()
 	var posicion := Vector2i(roundi(rect.position.x), roundi(rect.position.y + rect.size.y))
 	_menu_secciones_admin.position = posicion
 	_menu_secciones_admin.reset_size()
@@ -776,9 +782,6 @@ func _mostrar_error_viaje_admin(mensaje: String) -> void:
 			var indice := tabs.get_tab_idx_from_control(self)
 			if indice >= 0:
 				tabs.current_tab = indice
-			var boton := _inventario.get_node_or_null("Window/Margin/Column/TabButtons/Admin") as Button
-			if is_instance_valid(boton):
-				boton.button_pressed = true
 	if is_instance_valid(_estado_aventuras_admin):
 		_estado_aventuras_admin.text = mensaje
 
