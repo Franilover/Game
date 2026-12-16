@@ -269,16 +269,6 @@ func _cargar_catalogos_bundleados() -> void:
 
 	_cargar_cache_catalogos_remotos()
 
-	print(
-		"SupabaseClient: catálogos offline hidratados → especies=", _especies_jugables.size(),
-		", Eterium=", not _eterium_runtime.is_empty(),
-		", especies Eterium=", _especie_eterium_game.size(),
-		", perfiles económicos=", _perfiles_economicos.size(),
-		", relaciones ecológicas=", _relaciones_ecologicas.size(),
-		", reinos=", _reinos_game.size(),
-		", reglas sociales=", _personaje_social.size(),
-		", regalos=", _personaje_regalos.size()
-	)
 
 
 func establecer_modo_offline_prueba(activar: bool) -> bool:
@@ -322,7 +312,6 @@ func forzar_actualizacion_catalogos_remotos() -> void:
 	cargar_especies_jugables()
 	cargar_perfiles_economicos()
 	cargar_habilidades_dominios_game()
-	print("SupabaseClient: actualización manual de catálogos solicitada tras reconexión.")
 
 
 func _cancelar_request_si_activa(request: HTTPRequest) -> void:
@@ -416,7 +405,6 @@ func _al_completar_habilidades_dominios_game(
 		habilidades.append(registro)
 	if not habilidades.is_empty():
 		_guardar_cache_catalogo_remoto("habilidades_dominios_game", habilidades)
-	print("SupabaseClient: habilidades de dominio recibidas → ", habilidades.size(), " nodos.")
 	habilidades_dominios_game_cargadas.emit(habilidades)
 
 
@@ -465,7 +453,6 @@ func _al_completar_request_perfiles_economicos(
 	_perfiles_economicos_cargados = true
 	_guardar_cache_catalogo_remoto("perfiles_economicos", _perfiles_economicos)
 	_perfiles_economicos_remoto_cargado = true
-	print("SupabaseClient: perfiles económicos cargados → ", _perfiles_economicos.size())
 	perfiles_economicos_cargados.emit(_perfiles_economicos.duplicate(true))
 
 
@@ -746,10 +733,6 @@ func _al_completar_relaciones_ecologicas(
 	_relaciones_ecologicas = relaciones_nuevas
 	_relaciones_ecologicas_remotas_cargadas = true
 	_guardar_cache_catalogo_remoto("relaciones_ecologicas", _relaciones_ecologicas)
-	print(
-		"SupabaseClient: relaciones ecológicas cargadas → ",
-		_relaciones_ecologicas.size()
-	)
 
 	relaciones_ecologicas_cargadas.emit(_relaciones_ecologicas.duplicate(true))
 
@@ -804,7 +787,6 @@ func _al_completar_personajes_game(
 	if personajes.is_empty():
 		return
 	personajes_game_cargados.emit(personajes)
-	print("SupabaseClient: roster de personajes actualizado → ", personajes.size(), " habitantes.")
 
 
 func cargar_reinos_game() -> void:
@@ -859,7 +841,6 @@ func _al_completar_reinos_game(
 	_reinos_game = reinos_nuevos
 	_reinos_game_remotos_cargados = true
 	_guardar_cache_catalogo_remoto("reinos_game", _reinos_game)
-	print("SupabaseClient: reinos_game cargados → ", _reinos_game.size())
 	reinos_game_cargados.emit(_reinos_game.duplicate(true))
 
 
@@ -908,7 +889,6 @@ func cargar_especies_jugables() -> void:
 		print("SupabaseClient: no se pudo solicitar especies jugables → ", resultado)
 		_reintentar_carga_especies_jugables("inicio de solicitud " + str(resultado))
 	else:
-		print("SupabaseClient: solicitando especies jugables → intento %d/%d" % [_intentos_especies_jugables, MAX_INTENTOS_INICIALES])
 
 
 func _al_completar_especies_jugables(
@@ -959,7 +939,6 @@ func _al_completar_especies_jugables(
 	_especies_jugables = especies
 	_especies_jugables_remotas_cargadas = true
 	_guardar_cache_especies_jugables(especies, _ruta_cache_especies_jugables)
-	print("SupabaseClient: especies jugables cargadas → ", especies.size())
 	especies_jugables_cargadas.emit(especies.duplicate(true))
 
 
@@ -1005,7 +984,6 @@ func _cargar_cache_especies_jugables(
 	if especies.is_empty():
 		return false
 	_especies_jugables = especies
-	print("SupabaseClient: especies jugables recuperadas de caché local → ", especies.size())
 	especies_jugables_cargadas.emit(especies.duplicate(true))
 	return true
 
@@ -1045,7 +1023,6 @@ func _reintentar_carga_especies_jugables(motivo: String) -> void:
 		espera = INTERVALO_REINTENTO_ESPECIES
 
 	_reintento_especies_programado = true
-	print("SupabaseClient: reintentando especies jugables en %.1fs (%s)." % [espera, motivo])
 	await get_tree().create_timer(espera).timeout
 	_reintento_especies_programado = false
 	if not is_inside_tree() or _especies_jugables_remotas_cargadas:
@@ -1102,7 +1079,6 @@ func _al_completar_personaje_regalos(
 	_personaje_regalos = regalos_nuevos
 	_personaje_regalos_remoto_cargado = true
 	_guardar_cache_catalogo_remoto("personaje_regalos", _personaje_regalos)
-	print("SupabaseClient: preferencias de regalos cargadas → ", _personaje_regalos.size())
 	personaje_regalos_cargados.emit(_personaje_regalos.duplicate(true))
 
 
@@ -1160,7 +1136,6 @@ func _al_completar_personaje_social(
 	_personaje_social = reglas_nuevas
 	_personaje_social_remoto_cargado = true
 	_guardar_cache_catalogo_remoto("personaje_social", _personaje_social)
-	print("SupabaseClient: reglas sociales cargadas → ", _personaje_social.size())
 	personaje_social_cargado.emit(_personaje_social.duplicate(true))
 
 
@@ -1228,7 +1203,6 @@ func _al_completar_especie_eterium_game(
 	_especie_eterium_game_cargado = not _especie_eterium_game.is_empty()
 	_especie_eterium_game_remoto_cargado = true
 	_guardar_cache_catalogo_remoto("especie_eterium_game", _especie_eterium_game)
-	print("SupabaseClient: reglas Eterium de especies cargadas → ", _especie_eterium_game.size())
 	especie_eterium_game_cargado.emit(_especie_eterium_game.duplicate(true))
 
 
@@ -1323,10 +1297,6 @@ func _al_completar_eterium_runtime(
 	_eterium_runtime_remoto_cargado = true
 	_guardar_cache_catalogo_remoto("eterium_runtime", _eterium_runtime)
 
-	print(
-		"SupabaseClient: Eterium runtime cargado. Organismos = ",
-		(organismos_variant as Array).size()
-	)
 
 	eterium_runtime_cargado.emit(
 		_eterium_runtime.duplicate(true)
@@ -1494,11 +1464,6 @@ func _al_completar_solicitud(
 
 	_sincronizacion_inicial_realizada = true
 
-	print(
-		"SupabaseClient: mundo remoto recibido. "
-		+ "Biomas = "
-		+ str(datos["biomas"].size())
-	)
 
 	mundo_cargado.emit(
 		datos
