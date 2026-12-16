@@ -2685,72 +2685,7 @@ static func _buscar_mueble_reservado(npc: Creature, muebles: Array[Sprite2D]) ->
 func _detener_animacion_actividad_interior(npc: Creature) -> void:
 	_presentador_animacion().call("detener_animacion_actividad_interior", npc)
 func _actualizar_animacion_ocio_exterior(npc: Creature) -> void:
-	if not is_instance_valid(npc) or npc.get_meta("dialogo_rutina_pausada", false) or (npc.get_meta("animacion_ocio_exterior_activa", false) == true):
-		return
-	var sprite := npc.get_node_or_null("Sprite2D") as Sprite2D
-	if not is_instance_valid(sprite):
-		return
-	npc.set_meta("animacion_ocio_exterior_activa", true)
-	npc.set_meta("animacion_ocio_exterior_posicion", sprite.position)
-	npc.set_meta("animacion_ocio_exterior_rotacion", sprite.rotation)
-	var nombre := npc.get_nombre_visual().strip_edges().to_lower()
-	var posicion_base := sprite.position
-	var rotacion_base := sprite.rotation
-	var tween := create_tween()
-	tween.set_loops()
-	tween.set_trans(Tween.TRANS_SINE)
-	tween.set_ease(Tween.EASE_IN_OUT)
-	match nombre:
-		"mara":
-			# Mira brevemente alrededor y vuelve a una postura reservada.
-			tween.tween_property(sprite, "rotation", rotacion_base + 0.025, 1.1)
-			tween.tween_interval(1.0)
-			tween.tween_property(sprite, "rotation", rotacion_base, 0.55)
-			tween.tween_interval(1.4)
-		"nima", "narel":
-			# Pequeñas inclinaciones, como si observaran algo con curiosidad.
-			tween.tween_property(sprite, "rotation", rotacion_base - 0.025, 0.75)
-			tween.tween_property(sprite, "rotation", rotacion_base, 0.5)
-			tween.tween_interval(1.1)
-		"bruna":
-			# Cambia el peso de un lado a otro, sin abandonar su sitio.
-			tween.tween_property(sprite, "position:x", posicion_base.x + 0.45, 0.8)
-			tween.tween_property(sprite, "rotation", rotacion_base - 0.018, 0.45)
-			tween.tween_property(sprite, "position:x", posicion_base.x, 0.8)
-			tween.tween_property(sprite, "rotation", rotacion_base, 0.45)
-			tween.tween_interval(0.9)
-		"darven":
-			# Una mirada breve a ambos lados, propia de alguien atento al entorno.
-			tween.tween_property(sprite, "rotation", rotacion_base + 0.018, 0.65)
-			tween.tween_interval(0.45)
-			tween.tween_property(sprite, "rotation", rotacion_base - 0.018, 0.65)
-			tween.tween_property(sprite, "rotation", rotacion_base, 0.45)
-			tween.tween_interval(1.0)
-		"saira":
-			# Se acomoda suavemente antes de continuar observando la plaza.
-			tween.tween_property(sprite, "position:x", posicion_base.x - 0.45, 0.9)
-			tween.tween_property(sprite, "position:x", posicion_base.x, 0.9)
-			tween.tween_interval(1.0)
-		"ivo":
-			# Movimiento más lento y pausado para sus descansos.
-			tween.tween_property(sprite, "position:y", posicion_base.y - 0.35, 1.6)
-			tween.tween_property(sprite, "position:y", posicion_base.y, 1.6)
-			tween.tween_interval(1.4)
-		"elian":
-			# Una animación tranquila mientras descansa fuera de la panadería.
-			tween.tween_property(sprite, "position:y", posicion_base.y - 0.5, 1.1)
-			tween.tween_property(sprite, "position:y", posicion_base.y, 1.1)
-			tween.tween_interval(1.0)
-		_:
-			tween.tween_property(sprite, "position:y", posicion_base.y - 0.45, 1.0)
-			tween.tween_property(sprite, "position:y", posicion_base.y, 1.0)
-			tween.tween_interval(0.8)
-	npc.set_meta("animacion_ocio_exterior_tween", tween)
-
-
-
-## Una mirada breve hacia alguien que pasa cerca. No inicia diálogo ni modifica
-## la agenda; usa la orientación visual existente y respeta movimiento/conversación.
+	_presentador_animacion().call("actualizar_animacion_ocio_exterior", npc)
 func _actualizar_mirada_ocio_exterior(npc: Creature) -> void:
 	if not is_instance_valid(npc) or not npc.visible or npc.velocity.length() > 4.0:
 		return
@@ -2826,24 +2761,7 @@ func _limpiar_mirada_ocio_exterior(npc: Creature, restaurar_direccion: bool) -> 
 		npc.remove_meta(clave)
 
 func _detener_animacion_ocio_exterior(npc: Creature) -> void:
-	if not is_instance_valid(npc) or not (npc.get_meta("animacion_ocio_exterior_activa", false) == true):
-		return
-	var tween_variant: Variant = npc.get_meta("animacion_ocio_exterior_tween", null)
-	if tween_variant is Tween and is_instance_valid(tween_variant):
-		(tween_variant as Tween).kill()
-	var sprite := npc.get_node_or_null("Sprite2D") as Sprite2D
-	if is_instance_valid(sprite):
-		var posicion: Variant = npc.get_meta("animacion_ocio_exterior_posicion", sprite.position)
-		sprite.position = posicion if posicion is Vector2 else sprite.position
-		sprite.rotation = float(npc.get_meta("animacion_ocio_exterior_rotacion", sprite.rotation))
-	for clave in ["animacion_ocio_exterior_activa", "animacion_ocio_exterior_posicion", "animacion_ocio_exterior_rotacion", "animacion_ocio_exterior_tween"]:
-		npc.remove_meta(clave)
-
-
-## Compatibilidad con llamadas antiguas. El planificador no corrige posiciones
-## escribiendo global_position: eso producía pequeños saltos visibles en NPC quietos.
-## La separación se resuelve al caminar mediante CreatureMovement y su dirección
-## de cesión de paso, sin mover entidades desde el tick de agenda.
+	_presentador_animacion().call("detener_animacion_ocio_exterior", npc)
 func _separar_npcs_superpuestos() -> void:
 	return
 
