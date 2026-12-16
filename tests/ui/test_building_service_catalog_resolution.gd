@@ -28,6 +28,8 @@ func _run() -> void:
 	_cargar_catalogo_prueba(world_items, "wood-v3", "", "", "")
 	if str(ui.call("_material_reparacion", {"nombre": "Herramienta de piedra"})) != "":
 		errores.append("Una piedra ausente del catálogo no debe conservar su ID anterior.")
+	if str(ui.call("_obtener_item_id_catalogo", "Madera")) != "":
+		errores.append("La carpintería debe bloquear sus encargos cuando Madera no está cargada.")
 	if not (ui.call("_obtener_catalogo_armas_cuartel") as Array).is_empty():
 		errores.append("El selector de armas no debe mostrar artículos que faltan del catálogo.")
 
