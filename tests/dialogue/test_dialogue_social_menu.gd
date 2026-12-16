@@ -879,6 +879,45 @@ func _run() -> void:
 	if not dialogo._respuestas.is_empty():
 		errores.append("Una charla cotidiana reconstruyó opciones sociales fijas.")
 
+	# El generador selecciona hasta cuatro frases sin añadir despedida ni cumplido fijo.
+	var generador_breve := DialogueSystemScript.new()
+	var candidatas_breves: Array[Dictionary] = [
+		{"clave": "evento", "texto": "Un acontecimiento", "jugador": "¿Qué ocurrió?", "respuesta": "Te lo cuento.", "importancia": 5.0},
+		{"clave": "personal", "texto": "Un asunto personal", "jugador": "¿Cómo te has sentido?", "respuesta": "He estado bien.", "importancia": 3.0},
+		{"clave": "mundo", "texto": "Sobre Torres", "jugador": "¿Qué opinas de Torres?", "respuesta": "Es un buen lugar.", "importancia": 2.0},
+		{"clave": "oficio", "texto": "Sobre su oficio", "jugador": "¿Cómo va tu trabajo?", "respuesta": "Todo marcha bien.", "importancia": 1.5},
+		{"clave": "extra", "texto": "Otra pregunta", "jugador": "¿Qué haces en tu tiempo libre?", "respuesta": "Me gusta descansar.", "importancia": 1.0}
+	]
+	var opciones_breves := generador_breve._completar_opciones_conversacion(candidatas_breves, {})
+	if opciones_breves.size() != 4:
+		errores.append("El generador debe seleccionar hasta cuatro opciones.")
+	for opcion_breve in opciones_breves:
+		if str(opcion_breve.get("clave", "")) == "despedirse" or bool(opcion_breve.get("despedida", false)):
+			errores.append("La despedida debe realizarse al cerrar, no como una opción.")
+		if str(opcion_breve.get("clave", "")) in ["cumplido", "cumplido_personal"]:
+			errores.append("No debe aparecer el antiguo cumplido genérico como opción fija.")
+	generador_breve.free()
+
+	# La respuesta final exige un avance explícito y no se cierra por temporizador.
+	var cierre_breve_prueba := DialogueSystemScript.new()
+	cierre_breve_prueba._cierre_breve_pendiente = true
+	cierre_breve_prueba._lineas = [{"texto": "Respuesta del NPC"}]
+	cierre_breve_prueba._indice_linea = 0
+	cierre_breve_prueba._texto_completo = "Respuesta del NPC"
+	cierre_breve_prueba._indice_caracter = cierre_breve_prueba._texto_completo.length()
+	cierre_breve_prueba.action_button = Button.new()
+	cierre_breve_prueba.cancel_button = Button.new()
+	cierre_breve_prueba._respuestas_container = GridContainer.new()
+	cierre_breve_prueba.add_child(cierre_breve_prueba.action_button)
+	cierre_breve_prueba.add_child(cierre_breve_prueba.cancel_button)
+	cierre_breve_prueba.add_child(cierre_breve_prueba._respuestas_container)
+	cierre_breve_prueba._actualizar_boton_accion()
+	if not cierre_breve_prueba.action_button.visible or cierre_breve_prueba.action_button.text != "Cerrar":
+		errores.append("La respuesta final debe mostrar un botón Cerrar.")
+	if cierre_breve_prueba._puede_cerrar_automaticamente():
+		errores.append("La respuesta final no debe desaparecer automáticamente.")
+	cierre_breve_prueba.free()
+
 	# Una escena debe devolver la cámara, el estado de locomoción y el bloqueo modal.
 	var jugador_prueba := PlayerScene.instantiate() as Player
 	var camara_prueba := Camera2D.new()
