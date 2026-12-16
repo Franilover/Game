@@ -237,7 +237,6 @@ func _cargar_catalogo_local() -> void:
 		datos = _leer_catalogo_incluido("items_game")
 		origen = "snapshot incluido"
 	if datos.is_empty():
-		push_warning("GarliaWorldItems: no existe catálogo local válido de objetos.")
 		return
 	_procesar_catalogo(datos, origen, false)
 
