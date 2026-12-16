@@ -321,7 +321,7 @@ static func _apply_control(control: Control, use_pixel_titles: bool = true, forc
 	if control is Button:
 		var button := control as Button
 		var close_name := control.name.to_lower()
-		var is_close_button := button.text.strip_edges() in ["×", "✕"] or close_name.contains("closebutton") or close_name.contains("botoncerrar")
+		var is_close_button := button.text.strip_edges().to_lower() in ["×", "✕", "x"] or close_name.contains("close") or close_name.contains("cerrar")
 		if is_close_button:
 			button.text = ""
 			button.icon = CLOSE_BUTTON_TEXTURE
