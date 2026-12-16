@@ -34,10 +34,6 @@ const RIESGO_SPRITES: Dictionary = {
 	"Waarin": "res://assets/art/creatures/Waarin.png",
 	"Zlish": "res://assets/art/creatures/Zlish.png"
 }
-const ITEM_MADERA := "768a51e5-e34b-4f11-92e7-a6e7dd3bf55c"
-const ITEM_PIEDRA_MEDIANA := "0117d138-51ff-4b1b-a317-f8318bf161fa"
-const ITEM_ESPADA_MADERA := "2eac0eb8-c33a-47ed-a7b6-dd0342d55ee8"
-const ITEM_ESPADA_PIEDRA := "2655370c-2cf7-410e-8a3f-945feb3214d2"
 
 const PRECIO_REPARACION_BRUNA := 15
 const PRECIO_LICENCIA_ESPADA := 50
@@ -72,7 +68,7 @@ var _jugador_fisica_previa := true
 var _jugador_input_previo := true
 var _jugador_unhandled_previo := true
 var _herramienta_seleccionada := -1
-var _arma_seleccionada := ITEM_ESPADA_MADERA
+var _arma_seleccionada := ""
 var _mueble_seleccionado := "silla"
 var _receta_seleccionada := ""
 var _bancal_seleccionado := "BancalOeste"
@@ -896,14 +892,38 @@ func _es_herramienta_reparable(objeto: Dictionary) -> bool:
 
 
 func _material_reparacion(objeto: Dictionary) -> String:
-	var nombre := str(objeto.get("nombre", "")).to_lower()
+	var nombre := str(objeto.get("nombre", "")).strip_edges().to_lower()
 	if nombre.contains("madera"):
-		return ITEM_MADERA
+		return _obtener_item_id_catalogo("Madera")
 	if nombre.contains("piedra"):
-		return ITEM_PIEDRA_MEDIANA
+		return _obtener_item_id_catalogo("Piedra Mediana")
 	return ""
 
 
+func _obtener_item_id_catalogo(nombre: String) -> String:
+	if not is_instance_valid(_world_items):
+		return ""
+	var item := _world_items.buscar_item_por_nombre(nombre)
+	return str(item.get("item_id", item.get("id", ""))).strip_edges()
+
+
+func _obtener_catalogo_armas_cuartel() -> Array[Dictionary]:
+	var catalogo: Array[Dictionary] = []
+	var definiciones: Array[Dictionary] = [
+		{"nombre": "Espada de Madera", "precio": PRECIO_ESPADA_MADERA},
+		{"nombre": "Espada de Piedra", "precio": PRECIO_ESPADA_PIEDRA}
+	]
+	for definicion in definiciones:
+		var nombre := str(definicion.get("nombre", "")).strip_edges()
+		var item_id := _obtener_item_id_catalogo(nombre)
+		if item_id.is_empty():
+			continue
+		catalogo.append({
+			"id": item_id,
+			"nombre": nombre,
+			"precio": int(definicion.get("precio", 0))
+		})
+	return catalogo
 func _reparar_con_material(indice: int, material_id: String) -> void:
 	if not is_instance_valid(_inventario) or material_id.is_empty() or not _puede_reparar(indice):
 		_mostrar_estado("La herramienta ya no necesita reparación o no es válida.")
@@ -2477,26 +2497,30 @@ func _construir_cuartel_armas() -> void:
 	var detalle := layout["detail_content"] as VBoxContainer
 	lista.columns = 2
 	var grupo := ButtonGroup.new()
-	var armas: Array[Dictionary] = [
-		{"id": ITEM_ESPADA_MADERA, "nombre": "Espada de Madera", "precio": PRECIO_ESPADA_MADERA},
-		{"id": ITEM_ESPADA_PIEDRA, "nombre": "Espada de Piedra", "precio": PRECIO_ESPADA_PIEDRA}
-	]
+	var armas := _obtener_catalogo_armas_cuartel()
+	if armas.is_empty():
+		var aviso := Label.new()
+		aviso.text = "El catálogo de armas no está disponible."
+		aviso.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		detalle.add_child(aviso)
+		return
+
 	var seleccion_valida := false
 	for arma in armas:
 		var item_id := str(arma.get("id", ""))
 		var seleccionado := item_id == _arma_seleccionada
 		seleccion_valida = seleccion_valida or seleccionado
-		var objeto_icono: Dictionary = _world_items.buscar_item_por_id(item_id) if is_instance_valid(_world_items) else {"nombre": str(arma.get("nombre", ""))}
+		var objeto_icono := _world_items.buscar_item_por_id(item_id) if is_instance_valid(_world_items) else {"nombre": str(arma.get("nombre", ""))}
 		var boton := MENU_LAYOUT.crear_boton_sprite(ITEM_ICON_RESOLVER.obtener_icono(objeto_icono), seleccionado, Vector2(64, 64))
 		boton.button_group = grupo
 		boton.pressed.connect(_seleccionar_arma.bind(item_id))
 		lista.add_child(boton)
 		PIXEL_UI_THEME.apply(boton, false)
-	if not seleccion_valida and not armas.is_empty():
-		_arma_seleccionada = str(armas[0].get("id", ITEM_ESPADA_MADERA))
+	if not seleccion_valida:
+		_arma_seleccionada = str(armas[0].get("id", ""))
+		if lista.get_child_count() > 0:
+			(lista.get_child(0) as Button).button_pressed = true
 	_mostrar_detalle_arma(detalle, armas)
-
-
 func _seleccionar_arma(item_id: String) -> void:
 	_arma_seleccionada = item_id
 	_actualizar()
