@@ -22,9 +22,6 @@ var cantidad_lineas: int = 0
 ## Etapas de interacción; la vista concreta sigue perteneciendo a DialogueSystem.
 enum Etapa {
 	DIALOGO,
-	MENU_PRINCIPAL,
-	SUBMENU_PREGUNTAR,
-	SUBMENU_HABLAR,
 	REACCION_NPC,
 	ACCION_PENDIENTE
 }
