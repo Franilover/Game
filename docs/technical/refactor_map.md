@@ -208,7 +208,7 @@ El recuento se realizó sobre la rama `work/design-and-architecture`. Las línea
 | Archivo | Líneas / funciones | Responsabilidades que concentra | Próximo límite recomendado |
 |---|---:|---|---|
 | `world/npc/npc_schedule_system.gd` | 4.940 / 150 | Calendario, navegación, interiores, animación, mente, objetivos sociales, encuentros y eventos | Ya se extrajo economía. Seguir separando decisión de rutina y presentación, sin mover reservas ni estado runtime a dos propietarios. |
-| `world/kingdoms/reino_torres.gd` | 4.438 / 189 | Construcción del reino, interiores, posada, editor de muebles, iluminación, clima y servicios | Extraer el ciclo de interiores/posada por contrato; conservar la escena como dueña de nodos y señales del reino. |
+| `world/kingdoms/reino_torres.gd` | 4.437 / 189 | Construcción del reino, interiores, posada, editor de muebles, iluminación, clima y servicios | Extraer el ciclo de interiores/posada por contrato; conservar la escena como dueña de nodos y señales del reino. |
 | `world/npc/npc_conversation_system.gd` | 3.531 / 98 | Iniciativas, acercamientos, observación, reuniones, conversaciones narrativas, reacciones y eventos | Separar selección de iniciativas y construcción de contenido narrativo después de declarar qué sistema posee cada estado. |
 | `core/game_state.gd` | 3.121 / 166 | Estado de partida, persistencia, economía doméstica, progreso, mundo y distintas fachadas | Seguir con fachadas/adaptadores pequeños; no reescribir guardado ni cambiar payloads hasta tener contratos de ida y vuelta cubiertos. |
 | `ui/services/building_service_ui.gd` | 3.233 / 134 | Construcción de interfaces para distintos servicios, catálogos, recetas, riesgos y expediciones | Extraer presentadores reutilizables por patrón de UI; las reglas de servicio y catálogos siguen fuera de presentación. |
@@ -235,10 +235,14 @@ La extracción redujo `npc_schedule_system.gd` de 5.282 a 4.940 líneas (342 lí
 En esta pasada se retiraron únicamente declaraciones cuya referencia en el archivo era la propia declaración:
 
 - El preload de `TORRES_TILEMAP_LAYOUT` en `reino_torres.gd`. La clase `torres_tilemap_layout.gd` se conserva: sigue siendo utilizada por herramientas editoriales.
+- Los preloads `TORRES_TILEMAP_LAYOUT` y `TORRES_ART_ROOT` de `reino_torres.gd`; el script de layout se conserva porque lo usan las herramientas editoriales.
 - El preload `FONT_PIXEL` de `npc_conversation_system.gd`, después de separar la presentación de burbujas.
 - Los campos `_titulo` y `_botones` de `admin_inventory.gd`; los controles de velocidad usan su propia variable `_botones_velocidad_tiempo`.
+- El preload `PIXEL_UI_THEME` y el campo `_guardian_dano_tiempo` de `abismo_expedition.gd`.
 
 También se eliminaron tres fachadas privadas del planificador que quedaron sin llamadas después de mover la economía: `_obtener_perfil_economico_npc`, `_abastecer_ingredientes_desde_saira` y `es_actividad_horneado_pan`. La función de horneado permanece en el servicio económico que ahora la utiliza.
+
+Los tres campos exportados de especie que el análisis estático no encontró usados dentro de `creature_ai.gd` se conservaron. Antes de quitarlos hay que confirmar que ningún perfil externo, escena, dato o herramienta de administración los configure.
 
 ### Orden de trabajo recomendado
 
