@@ -840,22 +840,14 @@ func _run() -> void:
 		errores.append("La pregunta por el trabajo no debe presentar el descanso como una tarea laboral.")
 
 
-	# Al cerrar el selector Hablar/Preguntar debe reaparecer el menú social
-	# principal, incluso después de una conversación cotidiana.
+	# El menú fijo y su selector anidado ya no forman parte de la conversación.
 	dialogo._abierto = true
 	dialogo._usa_menu_social = true
-	dialogo._lineas = [{"hablante": "Ivo", "texto": "Hola."}]
-	dialogo._indice_linea = 0
-	dialogo._texto_completo = "Hola."
-	dialogo._indice_caracter = dialogo._texto_completo.length()
-	dialogo._selector_conversacion = PanelContainer.new()
-	dialogo.add_child(dialogo._selector_conversacion)
-	dialogo._selector_conversacion.visible = true
-	dialogo._selector_conversacion_grid = GridContainer.new()
-	dialogo.add_child(dialogo._selector_conversacion_grid)
+	dialogo._respuestas.clear()
+	dialogo._selector_conversacion = null
+	dialogo._selector_conversacion_grid = null
 	dialogo._dialogue_content_row = HBoxContainer.new()
 	dialogo.add_child(dialogo._dialogue_content_row)
-	dialogo._dialogue_content_row.visible = false
 	dialogo._respuestas_container = GridContainer.new()
 	dialogo.add_child(dialogo._respuestas_container)
 	dialogo.action_button = Button.new()
@@ -863,25 +855,19 @@ func _run() -> void:
 	dialogo.cancel_button = Button.new()
 	dialogo.add_child(dialogo.cancel_button)
 	dialogo._cerrar_selector_conversacion()
+	if not dialogo._respuestas.is_empty() or dialogo._usa_menu_social:
+		errores.append("Cerrar un selector antiguo volvió a crear el menú social fijo.")
+	if not dialogo._dialogue_content_row.visible:
+		errores.append("El diálogo no recuperó su panel principal al cerrar un selector antiguo.")
 
-	var claves_menu: Array[String] = []
-	for opcion in dialogo._respuestas:
-		claves_menu.append(str(opcion.get("clave", "")))
-	if claves_menu != ["menu_preguntar", "menu_hablar", "menu_cumplido", "menu_despedirse"]:
-		errores.append("No reaparecieron Preguntar, Hablar, Dar cumplido y Despedirse.")
-	if dialogo._selector_conversacion.visible or not dialogo._dialogue_content_row.visible:
-		errores.append("El selector no devolvió el diálogo a su panel principal.")
-	if not dialogo._respuestas_container.visible or dialogo._respuestas_container.get_child_count() != 4:
-		errores.append("Los cuatro botones del menú social no se reconstruyeron.")
-
-	# Tras elegir un tema casual, el menú principal debe volver al terminar
-	# la respuesta del NPC, no desaparecer después de una sola interacción.
+	# Una charla cotidiana ya no reconstruye Preguntar/Hablar/Cumplido al terminar.
 	dialogo.speaker_label = Label.new()
 	dialogo.add_child(dialogo.speaker_label)
 	dialogo.text_label = Label.new()
 	dialogo.add_child(dialogo.text_label)
 	dialogo.hint_label = Label.new()
 	dialogo.add_child(dialogo.hint_label)
+	dialogo._usa_menu_social = false
 	dialogo._seleccionar_tema_conversacion({
 		"clave": "trabajo",
 		"texto": "Trabajo",
@@ -890,8 +876,8 @@ func _run() -> void:
 	})
 	dialogo._indice_caracter = dialogo._texto_completo.length()
 	dialogo._actualizar_boton_accion()
-	if dialogo._respuestas.size() != 4 or dialogo._respuestas_container.get_child_count() != 4:
-		errores.append("El menú social no volvió tras responder a un tema cotidiano.")
+	if not dialogo._respuestas.is_empty():
+		errores.append("Una charla cotidiana reconstruyó opciones sociales fijas.")
 
 	# Una escena debe devolver la cámara, el estado de locomoción y el bloqueo modal.
 	var jugador_prueba := PlayerScene.instantiate() as Player
