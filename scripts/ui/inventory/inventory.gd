@@ -186,8 +186,6 @@ func _inicializar_navegacion_tabs() -> void:
 		barra_tabs.size = Vector2.ZERO
 
 	var boton_inventario: Button = $Window/Margin/Column/TabButtons/Inventario
-	var boton_mapa: Button = $Window/Margin/Column/TabButtons/Mapa
-	var boton_relaciones: Button = $Window/Margin/Column/TabButtons/Relaciones
 	var boton_admin: Button = $Window/Margin/Column/TabButtons/Admin
 	var boton_cerrar: Button = $Window/Margin/Column/TabButtons/CloseButton
 	var boton_notas: Button = $Window/Margin/Column/TabButtons/Notas
@@ -1021,7 +1019,6 @@ func toggle_mapa() -> void:
 		_notificar_estado_barra_dones(true)
 		_actualizar_admin_tab()
 	tabs.current_tab = 2
-	$Window/Margin/Column/TabButtons/Mapa.button_pressed = true
 	actualizar()
 
 
@@ -2316,8 +2313,6 @@ func _configurar_layout_inventario() -> void:
 	var barra := $Window/Margin/Column/TabButtons as HBoxContainer
 	var botones := [
 		$Window/Margin/Column/TabButtons/Inventario,
-		$Window/Margin/Column/TabButtons/Mapa,
-		$Window/Margin/Column/TabButtons/Relaciones,
 		$Window/Margin/Column/TabButtons/Admin,
 		$Window/Margin/Column/TabButtons/Notas,
 		$Window/Margin/Column/TabButtons/CloseButton
