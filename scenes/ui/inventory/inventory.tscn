@@ -94,6 +94,7 @@ button_group = SubResource("ButtonGroup_tabs")
 text = "Notas"
 
 [node name="Mapa" type="Button" parent="Window/Margin/Column/TabButtons" unique_id=3001000203]
+visible = false
 custom_minimum_size = Vector2(0, 26)
 layout_mode = 2
 size_flags_horizontal = 3
@@ -107,6 +108,7 @@ button_group = SubResource("ButtonGroup_tabs")
 text = "Mapa"
 
 [node name="Relaciones" type="Button" parent="Window/Margin/Column/TabButtons" unique_id=3001000204]
+visible = false
 custom_minimum_size = Vector2(0, 26)
 layout_mode = 2
 size_flags_horizontal = 3
