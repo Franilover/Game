@@ -4621,67 +4621,62 @@ func _calcular_contexto_decision_ocio(
 	dia_semana: int,
 	minutos: int
 ) -> Dictionary:
-var es_intervalo_libre := false
-var minutos_hasta_compromiso := 0
-if rutina_base.is_empty():
-	var rutinas_variant: Variant = npc.datos.get("rutinas", [])
-	if not rutinas_variant is Array or (rutinas_variant as Array).is_empty():
+	var es_intervalo_libre := false
+	var minutos_hasta_compromiso := 0
+	if rutina_base.is_empty():
+		var rutinas_variant: Variant = npc.datos.get("rutinas", [])
+		if not rutinas_variant is Array or (rutinas_variant as Array).is_empty():
 			return {}
-	minutos_hasta_compromiso = _obtener_minutos_hasta_siguiente_rutina(
-		rutinas_variant, dia_semana, minutos
-	)
-	# Sólo se ocupa un hueco real con margen suficiente. Una rutina activa
-	# (trabajo, guardia, cita o traslado) nunca llega a esta rama.
-	if minutos_hasta_compromiso < 60:
+		minutos_hasta_compromiso = _obtener_minutos_hasta_siguiente_rutina(
+			rutinas_variant, dia_semana, minutos
+		)
+		if minutos_hasta_compromiso < 60:
 			return {}
-	es_intervalo_libre = true
-else:
-	var clave_base := str(rutina_base.get("clave", ""))
-	var ubicacion_base := str(rutina_base.get("ubicacion_clave", ""))
-	if not clave_base.begins_with("dia_libre") or ubicacion_base != "plaza":
+		es_intervalo_libre = true
+	else:
+		var clave_base := str(rutina_base.get("clave", ""))
+		var ubicacion_base := str(rutina_base.get("ubicacion_clave", ""))
+		if not clave_base.begins_with("dia_libre") or ubicacion_base != "plaza":
 			return {}
 
-var nombre := npc.get_nombre_visual().strip_edges().to_lower()
-var actividades_por_personaje: Dictionary = _obtener_opciones_ocio_npc(nombre)
-if actividades_por_personaje.is_empty():
+	var nombre := npc.get_nombre_visual().strip_edges().to_lower()
+	var actividades_por_personaje: Dictionary = _obtener_opciones_ocio_npc(nombre)
+	if actividades_por_personaje.is_empty():
 		return {}
 
-var tramo := 0
-if es_intervalo_libre:
-	# La clave representa el próximo compromiso del calendario. Se
-	# mantiene estable durante todo el intervalo, aunque avance el reloj,
-	# y distingue dos huecos separados del mismo día.
-	tramo = NPC_SCHEDULE_RULES.obtener_tramo_intervalo_libre(
-		dia_semana, minutos, minutos_hasta_compromiso
-	)
-	if tramo < 0:
+	var tramo := 0
+	if es_intervalo_libre:
+		tramo = NPC_SCHEDULE_RULES.obtener_tramo_intervalo_libre(
+			dia_semana, minutos, minutos_hasta_compromiso
+		)
+		if tramo < 0:
 			return {}
-elif minutos >= 840 and minutos < 1020:
-	tramo = 1
-elif minutos >= 1020:
-	tramo = 2
+	elif minutos >= 840 and minutos < 1020:
+		tramo = 1
+	elif minutos >= 1020:
+		tramo = 2
 
-var tiempo := _obtener_tiempo_actual() if is_instance_valid(_world_atmosphere) else {}
-var clave_dia := "%s:%s:%s" % [
-	str(tiempo.get("anio", 0)),
-	str(tiempo.get("mes", 0)),
-	str(tiempo.get("dia", dia_semana))
-]
-var dias_por_anio_habito := (
-	maxi(1, int(_world_atmosphere.dias_por_anio))
-	if is_instance_valid(_world_atmosphere)
-	else 365
-)
-var dia_habito_absoluto := (
-	int(tiempo.get("anio", 0)) * dias_por_anio_habito
-	+ maxi(int(tiempo.get("dia", dia_semana + 1)) - 1, 0)
-)
-var clave_decision := clave_dia + "|" + str(tramo)
-if es_intervalo_libre:
-	clave_decision = NPC_SCHEDULE_RULES.obtener_clave_intervalo_libre(
-		dia_habito_absoluto, minutos, minutos_hasta_compromiso, tramo
+	var tiempo := _obtener_tiempo_actual() if is_instance_valid(_world_atmosphere) else {}
+	var clave_dia := "%s:%s:%s" % [
+		str(tiempo.get("anio", 0)),
+		str(tiempo.get("mes", 0)),
+		str(tiempo.get("dia", dia_semana))
+	]
+	var dias_por_anio_habito := (
+		maxi(1, int(_world_atmosphere.dias_por_anio))
+		if is_instance_valid(_world_atmosphere)
+		else 365
 	)
-	if clave_decision.is_empty():
+	var dia_habito_absoluto := (
+		int(tiempo.get("anio", 0)) * dias_por_anio_habito
+		+ maxi(int(tiempo.get("dia", dia_semana + 1)) - 1, 0)
+	)
+	var clave_decision := clave_dia + "|" + str(tramo)
+	if es_intervalo_libre:
+		clave_decision = NPC_SCHEDULE_RULES.obtener_clave_intervalo_libre(
+			dia_habito_absoluto, minutos, minutos_hasta_compromiso, tramo
+		)
+		if clave_decision.is_empty():
 			return {}
 
 	return {
