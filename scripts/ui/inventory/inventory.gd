@@ -508,10 +508,7 @@ func _abrir_relaciones_desde_inventario() -> void:
 
 func _al_cambiar_tab_inventario(_indice: int) -> void:
 	_actualizar_visibilidad_accesos_flotantes()
-	if is_instance_valid(_boton_volver_inventario):
-		_boton_volver_inventario.visible = false
-	if is_instance_valid(_zona_cierre_inventario):
-		_zona_cierre_inventario.visible = true
+	_actualizar_estado_controles_cierre()
 
 
 func _actualizar_visibilidad_accesos_flotantes() -> void:
@@ -686,12 +683,16 @@ func configurar_input_router(router: GameplayInputRouter) -> void:
 	inventory_controller.configurar_gate(gate)
 
 
-func _process(_delta: float) -> void:
-	if not _abierto or not visible or not is_instance_valid(_zona_cierre_inventario):
+func _actualizar_estado_controles_cierre() -> void:
+	if not is_instance_valid(_zona_cierre_inventario):
+		return
+	if not _abierto or not visible:
+		_zona_cierre_inventario.hide()
 		return
 	_actualizar_posicion_controles_cierre()
 	var tabs := get_node_or_null("Window/Margin/Column/Tabs") as TabContainer
 	if not is_instance_valid(tabs):
+		_zona_cierre_inventario.hide()
 		return
 	var admin_tab := get_node_or_null("Window/Margin/Column/Tabs/Admin")
 	var en_admin := is_instance_valid(admin_tab) and tabs.current_tab == tabs.get_tab_idx_from_control(admin_tab)
@@ -701,8 +702,12 @@ func _process(_delta: float) -> void:
 		return
 	# Las X permanecen visibles mientras el inventario está abierto.
 	# Así no dependen de acertar una zona de hover diminuta.
-	_boton_cerrar_inventario.visible = true
+	_boton_cerrar_inventario.show()
 	_boton_volver_inventario.visible = _es_submenu_inventario_activo()
+
+
+func _process(_delta: float) -> void:
+	_actualizar_estado_controles_cierre()
 
 
 func _ready() -> void:
@@ -1138,12 +1143,15 @@ func abrir() -> void:
 	# La pestaña Admin solo se abre al pulsar su botón.
 	var tabs: TabContainer = $Window/Margin/Column/Tabs
 	tabs.current_tab = 0
+	_actualizar_estado_controles_cierre()
 
 	actualizar()
 
 
 func cerrar() -> void:
 	_abierto = false
+	if is_instance_valid(_zona_cierre_inventario):
+		_zona_cierre_inventario.hide()
 	_notificar_estado_inventario_a_hogar(false)
 	_notificar_estado_barra_dones(false)
 
