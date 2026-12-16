@@ -1,0 +1,101 @@
+extends Node
+
+const BuildingServiceUIScript = preload("res://scripts/ui/services/building_service_ui.gd")
+const WorldItemsScript = preload("res://scripts/infrastructure/garlia_world_items.gd")
+
+
+func _ready() -> void:
+	call_deferred("_run")
+
+
+func _run() -> void:
+	var errores: Array[String] = []
+	var world_items := WorldItemsScript.new() as GarliaWorldItems
+	var ui := BuildingServiceUIScript.new() as BuildingServiceUI
+	_cargar_catalogo_prueba(world_items, "wood-v1", "stone-v1", "wood-sword-v1", "stone-sword-v1")
+	ui.set("_world_items", world_items)
+
+	_comprobar_materiales_reparacion(ui, "wood-v1", "stone-v1", errores)
+	_comprobar_catalogo_armas(ui, "wood-sword-v1", "stone-sword-v1", errores)
+
+	# Simula la actualización del catálogo canónico: el servicio debe resolver
+	# las nuevas identidades sin conservar UUID anteriores en su código.
+	_cargar_catalogo_prueba(world_items, "wood-v2", "stone-v2", "wood-sword-v2", "stone-sword-v2")
+	_comprobar_materiales_reparacion(ui, "wood-v2", "stone-v2", errores)
+	_comprobar_catalogo_armas(ui, "wood-sword-v2", "stone-sword-v2", errores)
+
+	# Si el artículo deja de estar disponible, nunca se devuelve el ID previo.
+	_cargar_catalogo_prueba(world_items, "wood-v3", "", "", "")
+	if str(ui.call("_material_reparacion", {"nombre": "Herramienta de piedra"})) != "":
+		errores.append("Una piedra ausente del catálogo no debe conservar su ID anterior.")
+	if not (ui.call("_obtener_catalogo_armas_cuartel") as Array).is_empty():
+		errores.append("El selector de armas no debe mostrar artículos que faltan del catálogo.")
+
+	ui.free()
+	world_items.free()
+	if errores.is_empty():
+		print("BuildingServiceCatalogResolution: PASS")
+		get_tree().quit(0)
+		return
+	for error in errores:
+		push_error("BuildingServiceCatalogResolution: FAIL: " + error)
+	get_tree().quit(1)
+
+
+func _cargar_catalogo_prueba(
+	world_items: GarliaWorldItems,
+	id_madera: String,
+	id_piedra: String,
+	id_espada_madera: String,
+	id_espada_piedra: String
+) -> void:
+	var filas: Array[Dictionary] = []
+	_agregar_item(filas, id_madera, "Madera", "recurso")
+	_agregar_item(filas, id_piedra, "Piedra Mediana", "recurso")
+	_agregar_item(filas, id_espada_madera, "Espada de Madera", "arma")
+	_agregar_item(filas, id_espada_piedra, "Espada de Piedra", "arma")
+	world_items._procesar_catalogo(filas, "test_catalog", false)
+
+
+func _agregar_item(filas: Array[Dictionary], item_id: String, nombre: String, tipo: String) -> void:
+	if item_id.strip_edges().is_empty():
+		return
+	filas.append({
+		"item_id": item_id,
+		"tipo": tipo,
+		"max_stack": 1,
+		"propiedades": {},
+		"item": {"id": item_id, "nombre": nombre}
+	})
+
+
+func _comprobar_materiales_reparacion(
+	ui: BuildingServiceUI,
+	id_madera: String,
+	id_piedra: String,
+	errores: Array[String]
+) -> void:
+	if str(ui.call("_material_reparacion", {"nombre": "Hacha de madera"})) != id_madera:
+		errores.append("El material de reparación de madera debe resolverse desde el catálogo.")
+	if str(ui.call("_material_reparacion", {"nombre": "Pico de piedra"})) != id_piedra:
+		errores.append("El material de reparación de piedra debe resolverse desde el catálogo.")
+
+
+func _comprobar_catalogo_armas(
+	ui: BuildingServiceUI,
+	id_espada_madera: String,
+	id_espada_piedra: String,
+	errores: Array[String]
+) -> void:
+	var armas: Array = ui.call("_obtener_catalogo_armas_cuartel")
+	if armas.size() != 2:
+		errores.append("El cuartel debe mostrar las dos espadas disponibles en el catálogo.")
+		return
+	var madera: Dictionary = armas[0]
+	var piedra: Dictionary = armas[1]
+	if str(madera.get("id", "")) != id_espada_madera or str(madera.get("nombre", "")) != "Espada de Madera":
+		errores.append("La espada de madera debe conservar su identidad canónica.")
+	if str(piedra.get("id", "")) != id_espada_piedra or str(piedra.get("nombre", "")) != "Espada de Piedra":
+		errores.append("La espada de piedra debe conservar su identidad canónica.")
+	if int(madera.get("precio", 0)) != 30 or int(piedra.get("precio", 0)) != 60:
+		errores.append("La migración de IDs no debe alterar los precios propios del cuartel.")
