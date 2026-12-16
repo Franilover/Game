@@ -146,7 +146,6 @@ func cargar_catalogo() -> void:
 		+ ")"
 		+ ")"
 	)
-	print("GarliaWorldItems: cargando catálogo público mediante SupabaseClient...")
 	_request_id_catalogo = SupabaseClient.get_rest("items_game", consulta)
 	if _request_id_catalogo < 0:
 		_cargando = false
@@ -156,14 +155,12 @@ func cargar_catalogo() -> void:
 func _cargar_catalogo_reintentando(mensaje: String) -> void:
 	if _intentos_catalogo >= MAX_CATALOG_RETRIES:
 		carga_fallida.emit(mensaje)
-		print("GarliaWorldItems: sincronización de objetos pausada; nuevo intento en ", INTERVALO_REINTENTO_OFFLINE, "s.")
 		await get_tree().create_timer(INTERVALO_REINTENTO_OFFLINE).timeout
 		if is_inside_tree() and not _cargando:
 			_intentos_catalogo = 0
 			cargar_catalogo()
 		return
 
-	print("GarliaWorldItems: reintentando catálogo → intento ", str(_intentos_catalogo + 1), "/", str(MAX_CATALOG_RETRIES), " en ", str(CATALOG_RETRY_DELAY), "s")
 	await get_tree().create_timer(CATALOG_RETRY_DELAY).timeout
 	if is_inside_tree() and not _cargando:
 		cargar_catalogo()
@@ -303,7 +300,6 @@ func _procesar_catalogo(datos: Array, origen: String, guardar_cache: bool) -> vo
 	if guardar_cache:
 		_guardar_cache_catalogo(CATALOG_CACHE_PATH, datos, "objetos")
 
-	print("GarliaWorldItems: catálogo cargado desde ", origen, " → ", catalogo.size(), " items.")
 	catalogo_cargado.emit(catalogo.duplicate(true))
 
 
@@ -323,7 +319,6 @@ func _guardar_cache_catalogo(ruta: String, datos: Array, etiqueta: String) -> vo
 		"datos": datos
 	}))
 	archivo.close()
-	print("GarliaWorldItems: caché de %s actualizada." % etiqueta)
 
 
 func _leer_catalogo_incluido(clave: String) -> Array:
@@ -381,7 +376,6 @@ func _cargar_recetas_local() -> void:
 		datos = _leer_catalogo_incluido("recetas_game")
 		origen = "snapshot incluido"
 	if datos.is_empty():
-		print("GarliaWorldItems: no existe catálogo local de recetas.")
 		return
 	_procesar_recetas(datos, origen, false)
 
@@ -416,14 +410,12 @@ func _procesar_recetas(datos: Array, origen: String, guardar_cache: bool) -> voi
 	if guardar_cache:
 		_guardar_cache_catalogo(RECIPES_CACHE_PATH, datos, "recetas")
 	_intentos_recetas = 0
-	print("GarliaWorldItems: recetas cargadas desde ", origen, " → ", recetas.size())
 	recetas_cargadas.emit(obtener_recetas())
 
 
 func _reintentar_recetas(mensaje: String) -> void:
 	print("GarliaWorldItems: ", mensaje)
 	if _intentos_recetas >= MAX_RECIPES_RETRIES:
-		print("GarliaWorldItems: se conserva la caché de recetas; nuevo intento en ", INTERVALO_REINTENTO_OFFLINE, "s.")
 		await get_tree().create_timer(INTERVALO_REINTENTO_OFFLINE).timeout
 		if is_inside_tree() and not _cargando_recetas:
 			_intentos_recetas = 0
@@ -643,12 +635,6 @@ func generar_drops_criatura(
 		"posicion": posicion
 	})
 
-	print(
-		"GarliaWorldItems: drop en cola → ",
-		criatura_id,
-		" | cola=",
-		_cola_drops.size()
-	)
 
 	_procesar_siguiente_drop()
 
@@ -701,7 +687,6 @@ func _procesar_ejemplares(datos: Array, origen: String, guardar_cache: bool) -> 
 	ejemplares_disponibles = true
 	if guardar_cache:
 		_guardar_cache_catalogo(EXEMPLARES_CACHE_PATH, datos, "ejemplares")
-	print("GarliaWorldItems: ejemplares cargados desde ", origen, " → ", ejemplares.size())
 	ejemplares_cargados.emit(obtener_ejemplares())
 
 
@@ -723,7 +708,6 @@ func _cargar_drops_local() -> void:
 		datos = _leer_catalogo_incluido("criatura_drops")
 		origen = "snapshot incluido"
 	if datos.is_empty():
-		print("GarliaWorldItems: no existe catálogo local de drops.")
 		return
 	_procesar_catalogo_drops(datos, origen, false)
 
@@ -768,14 +752,12 @@ func _procesar_catalogo_drops(datos: Array, origen: String, guardar_cache: bool)
 	_intentos_catalogo_drops = 0
 	if guardar_cache:
 		_guardar_cache_catalogo(DROPS_CACHE_PATH, datos, "drops")
-	print("GarliaWorldItems: reglas de drops cargadas desde ", origen, " → ", datos.size(), " reglas.")
 	_procesar_siguiente_drop()
 
 
 func _reintentar_catalogo_drops(mensaje: String) -> void:
 	print("GarliaWorldItems: ", mensaje)
 	if _intentos_catalogo_drops >= MAX_CATALOG_RETRIES:
-		print("GarliaWorldItems: se conserva la caché de drops; nuevo intento en ", INTERVALO_REINTENTO_OFFLINE, "s.")
 		await get_tree().create_timer(INTERVALO_REINTENTO_OFFLINE).timeout
 		if is_inside_tree() and not _cargando_drops:
 			_intentos_catalogo_drops = 0
@@ -824,7 +806,6 @@ func _procesar_siguiente_drop() -> void:
 
 	for item in resultado_drops:
 		_generar_world_item(item, _posicion_drops_pendiente)
-	print("GarliaWorldItems: drops generados para ", criatura_id, " → ", resultado_drops.size())
 	drops_generados.emit(resultado_drops.duplicate(true))
 	_procesando_drop_actual = false
 	_procesar_siguiente_drop()
@@ -892,12 +873,6 @@ func colocar_objeto(datos: Dictionary, posicion: Vector2) -> bool:
 		return false
 	prop_node.global_position = posicion
 
-	print(
-		"GarliaWorldItems: prop colocado → ",
-		str(prop.get("nombre", "Prop")),
-		" | posición=",
-		posicion
-	)
 
 	return true
 
@@ -959,12 +934,6 @@ func _generar_world_item(
 
 	objeto.configurar(datos.duplicate(true))
 
-	print(
-		"GarliaWorldItems: WorldItem creado → ",
-		str(datos.get("nombre", "Objeto")),
-		" en ",
-		objeto.global_position
-	)
 	return true
 
 
