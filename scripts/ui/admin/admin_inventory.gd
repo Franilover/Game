@@ -1506,13 +1506,6 @@ func _cargar_sprite_personaje_reino(reino: String, clave: String) -> Texture2D:
 	return null
 
 
-func _obtener_grupo_objeto(item: Dictionary) -> String:
-	var categoria_variant: Variant = item.get("categoria", {})
-	if categoria_variant is Dictionary:
-		return str((categoria_variant as Dictionary).get("nombre", "Sin categoría"))
-	return "Sin categoría"
-
-
 func _crear_fila(nombre: String, datos: Dictionary) -> void:
 	var boton := Button.new()
 	boton.text = nombre
@@ -1928,13 +1921,6 @@ func _renderizar_valor_dialogo(padre: Control, valor: Variant, profundidad: int,
 			_renderizar_valor_dialogo(grupo, elementos[indice], profundidad + 1, "Opción %d" % (indice + 1))
 	else:
 		_agregar_texto_dialogo(padre, etiqueta, str(valor))
-
-
-func _seleccionar_registro_dialogo(indice: int) -> void:
-	if indice < 0 or indice >= _dialogos_admin.size():
-		return
-	_dialogo_seleccionado_admin = indice
-	_mostrar_detalle()
 
 
 func _obtener_saldo_personaje(personaje_id: String) -> int:
