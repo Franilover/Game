@@ -207,7 +207,7 @@ El recuento se realizó sobre la rama `work/design-and-architecture`. Las línea
 
 | Archivo | Líneas / funciones | Responsabilidades que concentra | Próximo límite recomendado |
 |---|---:|---|---|
-| `world/npc/npc_schedule_system.gd` | 4.940 / 150 | Calendario, navegación, interiores, animación, mente, objetivos sociales, encuentros y eventos | Ya se extrajo economía. Seguir separando decisión de rutina y presentación, sin mover reservas ni estado runtime a dos propietarios. |
+| `world/npc/npc_schedule_system.gd` | 4.683 / 149 | Calendario, navegación, interiores, animación, mente, objetivos sociales, encuentros y eventos | Ya se extrajo economía. Seguir separando decisión de rutina y presentación, sin mover reservas ni estado runtime a dos propietarios. |
 | `world/kingdoms/reino_torres.gd` | 4.437 / 189 | Construcción del reino, interiores, posada, editor de muebles, iluminación, clima y servicios | Extraer el ciclo de interiores/posada por contrato; conservar la escena como dueña de nodos y señales del reino. |
 | `world/npc/npc_conversation_system.gd` | 3.531 / 98 | Iniciativas, acercamientos, observación, reuniones, conversaciones narrativas, reacciones y eventos | Separar selección de iniciativas y construcción de contenido narrativo después de declarar qué sistema posee cada estado. |
 | `core/game_state.gd` | 3.121 / 166 | Estado de partida, persistencia, economía doméstica, progreso, mundo y distintas fachadas | Seguir con fachadas/adaptadores pequeños; no reescribir guardado ni cambiar payloads hasta tener contratos de ida y vuelta cubiertos. |
@@ -229,6 +229,16 @@ Se creó `scripts/world/npc/npc_schedule_economy_service.gd` (`NPCScheduleEconom
 El servicio recibe por inyección el catálogo de objetos, la atmósfera, la fecha del mundo y la regla para reconocer hogares. Conserva el estado de importación diaria. `NPCScheduleSystem` mantiene el calendario, los movimientos y el momento en que se llama a estas operaciones; no mantiene una segunda implementación económica.
 
 La extracción redujo `npc_schedule_system.gd` de 5.282 a 4.940 líneas (342 líneas menos en el coordinador). El nuevo servicio contiene la lógica transferida; la mejora principal es que la simulación de horarios ya no posee directamente las transacciones y el flujo de existencias.
+
+### Extracción aplicada: presentación de animaciones NPC
+
+Se creó `scripts/world/npc/npc_schedule_animation_presenter.gd` (`NPCScheduleAnimationPresenter`, 312 líneas / 12 funciones). Ahora posee los ciclos de animación interior de trabajo, descanso y postura, además de los idles exteriores por personalidad. También centraliza el inicio y la cancelación de sus tweens y la restauración de los transforms del sprite.
+
+El presentador recibe por inyección la búsqueda de muebles y la regla que distingue hogares. Reutiliza las preferencias de mobiliario de `NPCScheduleRules`; no busca NPC, no elige rutinas, no decide destinos y no reserva estaciones. El planificador conserva el orden de ejecución y delega la presentación visual.
+
+Los tweens de ocio exterior ahora pertenecen al nodo NPC que animan, de modo que se destruyen junto con la criatura. Se añadió una prueba de ciclo de vida que verifica inicio, cancelación, limpieza de metadata y restauración de posición/rotación en animaciones interiores y exteriores.
+
+Con ambas extracciones, `npc_schedule_system.gd` queda en 4.683 líneas / 149 funciones: 599 líneas menos en el coordinador que al inicio de esta auditoría. Los dos módulos separados suman 735 líneas y contienen responsabilidades que antes estaban mezcladas en el planificador.
 
 ### Limpieza de código comprobado como no utilizado
 
