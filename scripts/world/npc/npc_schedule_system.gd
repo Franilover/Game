@@ -1767,7 +1767,7 @@ func _reintentar_ruta_existente(
 	var reintentos_agotados := npc.get_meta("rutina_ruta_reintentos_agotados", false) == true
 	var reintento_en := int(npc.get_meta("rutina_ruta_reintento_ms", 0))
 	if ruta_fallida and reintentos_agotados:
-		_reconsiderar_destino_ocio_fallido(npc, ubicacion)
+		_reconsiderar_destino_ocio_fallido(npc)
 		return
 	if ruta_fallida and Time.get_ticks_msec() < reintento_en:
 		return
@@ -1804,11 +1804,11 @@ func _reintentar_ruta_existente(
 	npc.set_meta("rutina_error_firma", "")
 
 
-func _reconsiderar_destino_ocio_fallido(npc: Creature, ubicacion: String) -> void:
+func _reconsiderar_destino_ocio_fallido(npc: Creature) -> void:
 	var clave_rutina := str(npc.get_meta("rutina_actual", "")).strip_edges().to_lower()
 	var es_ocio := clave_rutina.begins_with("ocio_") or clave_rutina.begins_with("dia_libre")
 	var actividad := str(npc.get_meta("npc_mind_actividad", "")).strip_edges()
-	var destino := str(npc.get_meta("rutina_ubicacion", ubicacion)).strip_edges().to_lower()
+	var destino := str(npc.get_meta("rutina_ubicacion", "")).strip_edges().to_lower()
 	var decision_key := str(npc.get_meta("npc_mind_decision_key", ""))
 	if not es_ocio or actividad.is_empty() or destino.is_empty() or decision_key.is_empty():
 		return
