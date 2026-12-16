@@ -15,7 +15,6 @@ const GUARDADO_RAPIDO_ESPERA_S: float = 1.0
 # configuración remota pendiente bloquee indefinidamente la restauración vital
 # ni, por consecuencia, todos los guardados locales.
 const RESTAURACION_VITAL_TIMEOUT_S: float = 5.0
-const PERF_FRAME_LOG_INTERVAL_USEC: int = 2_000_000
 const TORRES_ECONOMY_LEDGER = preload("res://scripts/core/torres_economy_ledger.gd")
 const HOUSEHOLD_ECONOMY = preload("res://scripts/core/household_economy_service.gd")
 const HOUSEHOLD_PAYROLL = preload("res://scripts/core/household_payroll_service.gd")
@@ -55,12 +54,6 @@ var _guardado_pendiente_despues_worker: bool = false
 var _guardado_pendiente_motivo: String = ""
 var _save_thread: Thread = null
 var _save_thread_datos: Dictionary = {}
-var _save_thread_started_usec: int = 0
-var _save_thread_captura_ms: float = 0.0
-var _save_thread_lectura_ms: float = 0.0
-var _save_thread_snapshot_ms: float = 0.0
-var _runtime_no_detectado_reportado: bool = false
-var _ultimo_perf_frame_log_usec: int = 0
 var _guardado_rapido_conectado: bool = false
 var _guardado_rapido_pendiente: bool = false
 var _esperando_configuracion_eterium_jugador: bool = false
@@ -170,32 +163,8 @@ func _al_dialogo_abierto(hablante: String, _texto: String) -> void:
 
 func _process(delta: float) -> void:
 	_actualizar_guardado_en_segundo_plano()
-	# Diagnóstico temporal de congelaciones: sólo registra frames anormalmente largos.
-	# No realiza escaneos, asignaciones ni consultas adicionales en cada frame.
-	if delta >= 0.20:
-		var ahora_perf_usec := Time.get_ticks_usec()
-		if ahora_perf_usec - _ultimo_perf_frame_log_usec >= PERF_FRAME_LOG_INTERVAL_USEC:
-			_ultimo_perf_frame_log_usec = ahora_perf_usec
-			push_warning(
-				"PERF_FRAME: pausa/frame largo → %.0f ms | escena=%s | nodos=%d | objetos=%d"
-				% [
-					delta * 1000.0,
-					str(get_tree().current_scene.scene_file_path) if is_instance_valid(get_tree().current_scene) else "<sin escena>",
-					Performance.get_monitor(Performance.OBJECT_NODE_COUNT),
-					Performance.get_monitor(Performance.OBJECT_COUNT)
-				]
-			)
 	if not _hay_runtime_partida_activo():
-		if (_historia_reserva_activa or not active_save_id.is_empty()) and not _runtime_no_detectado_reportado:
-			var escena := get_tree().current_scene
-			push_warning(
-				"GameState: hay una partida activa, pero el runtime no se detectó; "
-				+ "escena=" + str(escena.scene_file_path if is_instance_valid(escena) else "<sin escena>")
-				+ ", jugador_valido=" + str(is_instance_valid(_player))
-			)
-			_runtime_no_detectado_reportado = true
 		return
-	_runtime_no_detectado_reportado = false
 	if not get_tree().paused:
 		world_state.elapsed_time += delta
 	_autosave_timer += delta
@@ -209,13 +178,10 @@ func _process(delta: float) -> void:
 			_guardar_progreso_diferido()
 
 	if _autosave_timer >= AUTOSAVE_INTERVAL:
-		print("GameState: autosave solicitado.")
 		if _historia_reserva_activa:
 			var guardado_historia := guardar_progreso_historia()
 			_autosave_timer = 0.0 if guardado_historia else maxf(AUTOSAVE_INTERVAL - 1.0, 0.0)
 		elif not active_save_id.is_empty():
-			# Pasar por el coordinador conserva la solicitud si otro worker ya
-			# está escribiendo; el snapshot más reciente se captura al terminar.
 			guardar_progreso_actual("autosave periódico")
 			_autosave_timer = 0.0
 
@@ -225,12 +191,6 @@ func _notification(what: int) -> void:
 		var dones_system := get_node_or_null("/root/DonesSystem")
 		if is_instance_valid(dones_system):
 			dones_system.call("cancelar_canalizacion")
-	if what == NOTIFICATION_WM_WINDOW_FOCUS_OUT:
-		print("PERF_FOCUS: ventana perdió el foco")
-		return
-	if what == NOTIFICATION_WM_WINDOW_FOCUS_IN:
-		print("PERF_FOCUS: ventana recuperó el foco")
-		return
 	if what == NOTIFICATION_APPLICATION_PAUSED:
 		_actualizar_guardado_en_segundo_plano(true)
 		guardar_progreso_actual("suspensión de la aplicación", true)
@@ -250,14 +210,6 @@ func guardar_progreso_actual(
 	motivo: String = "guardado manual",
 	confirmar_sincrono: bool = false
 ) -> bool:
-	var escena_log := get_tree().current_scene
-	print(
-		"GameState: solicitud de guardado → ", motivo,
-		" | escena=", escena_log.scene_file_path if is_instance_valid(escena_log) else "<sin escena>",
-		" | runtime=", _hay_runtime_partida_activo(),
-		" | save_id=", active_save_id,
-		" | jugador_valido=", is_instance_valid(_player)
-	)
 	# El menú principal no es una sesión jugable. La sesión ya se confirma
 	# antes de abandonar Main; no intentes capturar un Player que ya fue liberado.
 	if not _hay_runtime_partida_activo():
@@ -267,8 +219,7 @@ func guardar_progreso_actual(
 				+ str(get_tree().current_scene.scene_file_path if is_instance_valid(get_tree().current_scene) else "<sin escena>")
 			)
 		return true
-	print("GameState: solicitando guardado → ", motivo)
-	var resultado := true
+		var resultado := true
 	if _historia_reserva_activa:
 		resultado = guardar_progreso_historia()
 	elif not active_save_id.is_empty():
@@ -312,8 +263,7 @@ func _rechazar_guardado(motivo: String) -> bool:
 	if _ultimo_motivo_fallo_guardado != motivo:
 		push_warning("GameState: guardado rechazado: " + motivo)
 	else:
-		print("GameState: guardado sigue rechazado → ", motivo)
-	_ultimo_motivo_fallo_guardado = motivo
+			_ultimo_motivo_fallo_guardado = motivo
 	return false
 
 
@@ -405,8 +355,7 @@ func guardar_progreso_historia() -> bool:
 		_active_save_header.erase("estado")
 		_ultimo_motivo_fallo_guardado = ""
 		_primer_guardado_pendiente = false
-		print("GameState: progreso de Historia guardado → La Reserva Carmesí")
-	else:
+			else:
 		_rechazar_guardado("el repositorio no pudo escribir historia/reserva_carmesi.json")
 	return resultado
 
@@ -893,11 +842,7 @@ func guardar_partida() -> bool:
 		_active_save_header.erase("estado")
 		_ultimo_motivo_fallo_guardado = ""
 		_primer_guardado_pendiente = false
-		print(
-			"GameState: partida guardada → ",
-			active_save_name
-		)
-	else:
+			else:
 		_rechazar_guardado("el repositorio no pudo escribir partidas/" + active_save_id + ".json")
 
 	return resultado
@@ -939,9 +884,7 @@ func guardar_partida_en_segundo_plano() -> bool:
 		return _rechazar_guardado("no hay una escena activa")
 
 	_guardado_en_curso = true
-	var diagnostico_inicio_usec := Time.get_ticks_usec()
 	capturar_estado_desde_juego(jugador)
-	_save_thread_captura_ms = float(Time.get_ticks_usec() - diagnostico_inicio_usec) / 1000.0
 	_sincronizar_garumis_vinculados_desde_escena()
 
 	if not _asegurar_cabecera_guardado():
@@ -956,10 +899,7 @@ func guardar_partida_en_segundo_plano() -> bool:
 		"semilla": world_state.world_seed,
 		"generador_version": 1
 	}
-	_save_thread_lectura_ms = float(Time.get_ticks_usec() - diagnostico_inicio_usec) / 1000.0 - _save_thread_captura_ms
-	var snapshot_inicio_usec := Time.get_ticks_usec()
 	_save_thread_datos["estado"] = _serializar_estado()
-	_save_thread_snapshot_ms = float(Time.get_ticks_usec() - snapshot_inicio_usec) / 1000.0
 
 	_save_thread = Thread.new()
 	var inicio_worker := _save_thread.start(
@@ -971,7 +911,6 @@ func guardar_partida_en_segundo_plano() -> bool:
 		_guardado_en_curso = false
 		return _rechazar_guardado("no se pudo iniciar el hilo de escritura: " + str(inicio_worker))
 
-	_save_thread_started_usec = diagnostico_inicio_usec
 	return true
 
 
@@ -985,28 +924,16 @@ func _actualizar_guardado_en_segundo_plano(esperar: bool = false) -> void:
 	var resultado_variant: Variant = _save_thread.wait_to_finish()
 	_save_thread = null
 	var resultado := bool(resultado_variant)
-	var worker_ms := float(Time.get_ticks_usec() - _save_thread_started_usec) / 1000.0
-	var total_ms := worker_ms
 	_guardado_en_curso = false
 
-	if total_ms >= 80.0:
-		push_warning(
-			"PERF_SAVE_ASYNC: total=%.1f ms | captura=%.1f ms | lectura=%.1f ms | snapshot=%.1f ms | worker=%.1f ms | resultado=%s"
-			% [total_ms, _save_thread_captura_ms, _save_thread_lectura_ms, _save_thread_snapshot_ms, worker_ms, str(resultado)]
-		)
 	if resultado:
 		_active_save_header = _save_thread_datos.duplicate(false)
 		_active_save_header.erase("estado")
 		_ultimo_motivo_fallo_guardado = ""
 		_primer_guardado_pendiente = false
-		print("GameState: partida guardada en segundo plano → ", active_save_name)
-	else:
+			else:
 		_rechazar_guardado("el worker no pudo escribir partidas/" + active_save_id + ".json")
 	_save_thread_datos.clear()
-	_save_thread_started_usec = 0
-	_save_thread_captura_ms = 0.0
-	_save_thread_lectura_ms = 0.0
-	_save_thread_snapshot_ms = 0.0
 
 	# Una solicitud recibida mientras el worker escribía no se pierde: ahora
 	# se captura el estado actualizado en un nuevo worker, nunca en el hilo UI.
@@ -1614,45 +1541,23 @@ func _guardar_progreso_diferido() -> void:
 
 
 func _serializar_estado() -> Dictionary:
-	var inicio_total_usec := Time.get_ticks_usec()
-	var inicio_descubrimientos_usec := inicio_total_usec
 	_sincronizar_descubrimientos()
-	var descubrimientos_ms := float(Time.get_ticks_usec() - inicio_descubrimientos_usec) / 1000.0
 
-	var inicio_jugador_usec := Time.get_ticks_usec()
-	var jugador_snapshot := player_state.to_dictionary()
-	var jugador_ms := float(Time.get_ticks_usec() - inicio_jugador_usec) / 1000.0
-
-	# Copiar cada entrada por separado conserva el snapshot profundo e inmutable
-	# que necesita el worker, y permite localizar qué bloque de progreso cuesta
-	# más copiar sin trasladar objetos vivos al hilo secundario.
-	var inicio_flags_usec := Time.get_ticks_usec()
+	# El snapshot es una copia aislada: el worker nunca recibe diccionarios vivos
+	# que puedan cambiar mientras serializa y escribe el archivo.
 	var flags_snapshot: Dictionary = {}
-	var flag_mas_costosa := ""
-	var flag_mas_costosa_ms := 0.0
 	for clave_variant in world_state.flags:
 		var clave := str(clave_variant)
-		var inicio_flag_usec := Time.get_ticks_usec()
 		var valor: Variant = world_state.flags[clave_variant]
-		var copia: Variant = valor
 		if valor is Dictionary:
-			copia = (valor as Dictionary).duplicate(true)
+			flags_snapshot[clave] = (valor as Dictionary).duplicate(true)
 		elif valor is Array:
-			copia = (valor as Array).duplicate(true)
-		flags_snapshot[clave] = copia
-		var flag_ms := float(Time.get_ticks_usec() - inicio_flag_usec) / 1000.0
-		if flag_ms > flag_mas_costosa_ms:
-			flag_mas_costosa_ms = flag_ms
-			flag_mas_costosa = clave
-	var flags_ms := float(Time.get_ticks_usec() - inicio_flags_usec) / 1000.0
-	var total_ms := float(Time.get_ticks_usec() - inicio_total_usec) / 1000.0
-	if total_ms >= 20.0:
-		push_warning(
-			"PERF_SAVE_SNAPSHOT: total=%.1f ms | descubrimientos=%.1f ms | jugador=%.1f ms | flags=%.1f ms | flag_mas_costosa=%s (%.1f ms) | cantidad_flags=%d"
-			% [total_ms, descubrimientos_ms, jugador_ms, flags_ms, flag_mas_costosa, flag_mas_costosa_ms, flags_snapshot.size()]
-		)
+			flags_snapshot[clave] = (valor as Array).duplicate(true)
+		else:
+			flags_snapshot[clave] = valor
+
 	return {
-		"player": jugador_snapshot,
+		"player": player_state.to_dictionary(),
 		"elapsed_time": world_state.elapsed_time,
 		"flags": flags_snapshot,
 		"scene": world_state.current_scene
