@@ -218,7 +218,6 @@ func _construir_malla(zona: Node2D, revision: int) -> void:
 	_firma_colisiones = _obtener_firma_colisiones(zona)
 	_tiempo_cambio_colisiones = -1.0
 	malla_reconstruida.emit(celdas_modificadas)
-	print("NPCNavigationSystem: navegación de Torres lista (", TAMANO_MALLA.x * TAMANO_MALLA.y, " celdas).")
 
 
 ## Aplica un coste menor a las celdas del atlas Tierra (zona 1).
