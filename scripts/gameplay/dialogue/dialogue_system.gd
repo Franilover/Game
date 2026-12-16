@@ -2725,6 +2725,20 @@ func _crear_opciones_conversacion() -> Array[Dictionary]:
 	_agregar_opcion_acontecimiento_actual(opciones)
 	_agregar_opcion_consecuencia_social(opciones, personaje_id)
 
+	# Los temas que requieren una segunda decisión (por ejemplo, aceptar una
+	# misión) siguen reservados para sus escenas explícitas. Esta charla tiene
+	# exactamente una elección y una respuesta.
+	var opciones_simples: Array[Dictionary] = []
+	for opcion in opciones:
+		var acciones_variant: Variant = opcion.get("acciones", [])
+		if acciones_variant is Array and not (acciones_variant as Array).is_empty():
+			continue
+		if not str(opcion.get("tipo_menu", "")).strip_edges().is_empty():
+			continue
+		if _respuesta_es_utilizable(opcion):
+			opciones_simples.append(opcion)
+	opciones = opciones_simples
+
 	# La conversación cotidiana aparece únicamente cuando no hay temas válidos.
 	if opciones.is_empty():
 		var cotidiana := _crear_opcion_dia_social()
