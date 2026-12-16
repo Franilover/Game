@@ -7,6 +7,8 @@ const MENU_MOTION = preload("res://scripts/ui/menu_motion.gd")
 const CRAFTING_SCENE: PackedScene = preload("res://scenes/ui/crafting/crafting_panel.tscn")
 const CRAFTING_BUTTON_IMAGE_PATH := "res://assets/art/UI/Menus/Default/Craft Button.png"
 const PROFESSION_BUTTON_IMAGE_PATH := "res://assets/art/UI/Menus/Default/Boton de profesiones.png"
+const FLOATING_ACCESS_SIZE := Vector2(60.0, 60.0)
+const FLOATING_ACCESS_GAP := 8.0
 
 const SLOT_SCENE: PackedScene = preload(
 	"res://scenes/ui/inventory/inventory_slot.tscn"
@@ -285,13 +287,13 @@ func _crear_acceso_crafteo() -> void:
 	_crafting_button.text = ""
 	_crafting_button.flat = true
 	_crafting_button.focus_mode = Control.FOCUS_NONE
-	_crafting_button.custom_minimum_size = Vector2(48, 48)
+	_crafting_button.custom_minimum_size = FLOATING_ACCESS_SIZE
 	_crafting_button.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
-	_crafting_button.offset_left = -56.0
-	_crafting_button.offset_top = -56.0
-	_crafting_button.offset_right = -8.0
-	_crafting_button.offset_bottom = -8.0
-	_crafting_button.size = Vector2(48, 48)
+	_crafting_button.offset_left = -(FLOATING_ACCESS_SIZE.x + FLOATING_ACCESS_GAP)
+	_crafting_button.offset_top = -(FLOATING_ACCESS_SIZE.y + FLOATING_ACCESS_GAP)
+	_crafting_button.offset_right = -FLOATING_ACCESS_GAP
+	_crafting_button.offset_bottom = -FLOATING_ACCESS_GAP
+	_crafting_button.size = FLOATING_ACCESS_SIZE
 	_crafting_button.z_index = 10
 	_crafting_button.tooltip_text = ""
 	var icono_crafteo := TextureRect.new()
@@ -330,8 +332,8 @@ func _crear_boton_acceso_flotante(nombre: String, ruta_imagen: String, accion: C
 	boton.text = ""
 	boton.flat = true
 	boton.focus_mode = Control.FOCUS_NONE
-	boton.custom_minimum_size = Vector2(48, 48)
-	boton.size = Vector2(48, 48)
+	boton.custom_minimum_size = FLOATING_ACCESS_SIZE
+	boton.size = FLOATING_ACCESS_SIZE
 	boton.z_index = 10
 	boton.tooltip_text = ""
 	var icono := TextureRect.new()
@@ -362,12 +364,12 @@ func _actualizar_posicion_boton_crafteo() -> void:
 	var esquina_local := transformacion_raiz.affine_inverse() * esquina_canvas
 	if is_instance_valid(_crafting_button):
 		_crafting_button.set_anchors_and_offsets_preset(Control.PRESET_TOP_LEFT)
-		_crafting_button.position = esquina_local - Vector2(56.0, 56.0)
-		_crafting_button.size = Vector2(48.0, 48.0)
+		_crafting_button.position = esquina_local - Vector2(FLOATING_ACCESS_SIZE.x + FLOATING_ACCESS_GAP, FLOATING_ACCESS_SIZE.y + FLOATING_ACCESS_GAP)
+		_crafting_button.size = FLOATING_ACCESS_SIZE
 	if is_instance_valid(_profession_button):
 		_profession_button.set_anchors_and_offsets_preset(Control.PRESET_TOP_LEFT)
-		_profession_button.position = esquina_local - Vector2(108.0, 56.0)
-		_profession_button.size = Vector2(48.0, 48.0)
+		_profession_button.position = esquina_local - Vector2(FLOATING_ACCESS_SIZE.x * 2.0 + FLOATING_ACCESS_GAP * 2.0, FLOATING_ACCESS_SIZE.y + FLOATING_ACCESS_GAP)
+		_profession_button.size = FLOATING_ACCESS_SIZE
 
 
 func _cargar_textura_boton(ruta_imagen: String) -> Texture2D:
