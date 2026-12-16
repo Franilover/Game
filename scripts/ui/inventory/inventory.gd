@@ -329,6 +329,7 @@ func _crear_acceso_crafteo() -> void:
 		return
 	tabs.add_child(_crafting_panel)
 	_crafting_panel.set_meta("ui_background_role", "floating")
+	_actualizar_visibilidad_accesos_flotantes()
 
 
 func _crear_boton_acceso_flotante(nombre: String, ruta_imagen: String, accion: Callable) -> Button:
@@ -409,9 +410,6 @@ func _abrir_profesiones() -> void:
 	tabs.current_tab = tabs.get_tab_idx_from_control(panel)
 	if panel.has_method("actualizar"):
 		panel.call("actualizar")
-	_actualizar_visibilidad_accesos_flotantes()
-
-
 	_actualizar_visibilidad_accesos_flotantes()
 
 
