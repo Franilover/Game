@@ -1575,146 +1575,10 @@ func _aplicar_rutina(npc: Creature, dia_semana: int, minutos: int) -> void:
 		return
 
 	if firma_anterior == firma_nueva:
-		var movimiento_actual := npc.get_node_or_null("CreatureMovement") as CreatureMovement
-		if (
-			not esta_dentro
-			and npc.get_meta("rutina_destino_alcanzado", false) == true
-		):
-			return
-		if not esta_dentro and movimiento_actual != null:
-			if movimiento_actual.rutina_terminada():
-				var destino_alcanzado: Variant = npc.get_meta("rutina_destino_global", null)
-				if ha_llegado_a_destino(npc.global_position, destino_alcanzado):
-					npc.set_meta("rutina_en_transito", false)
-					_limpiar_reintentos_ruta(npc)
-					if not edificio_id.is_empty():
-						_marcar_npc_dentro_edificio(npc, edificio_id)
-				else:
-					# En destinos exteriores como la plaza, llegar dentro del
-					# umbral es suficiente. No volver a lanzar AStar cada pocos
-					# segundos intentando alcanzar el mismo punto exacto.
-					movimiento_actual.detener_por_rutina()
-					npc.set_meta("rutina_en_transito", false)
-					npc.set_meta("rutina_destino_alcanzado", true)
-					_limpiar_reintentos_ruta(npc)
-					for clave_llegada in [
-						"rutina_ultima_posicion_vigilada",
-						"rutina_ultimo_progreso_ms",
-						"rutina_ruta_fallida",
-						"rutina_ruta_reintento_ms",
-						"rutina_ruta_intentos",
-						"rutina_reintento_firma",
-						"rutina_ruta_reintentos_agotados"
-					]:
-						npc.remove_meta(clave_llegada)
-			elif movimiento_actual.rutina_en_ejecucion():
-				npc.set_meta("rutina_en_transito", true)
-				# No contar el tiempo detenido por diálogos o cinemáticas como
-				# atasco de navegación: esas pausas son intencionales.
-				var movimiento_bloqueado: bool = (
-					(npc.get_meta("conversacion_npc_bloqueada", false) == true)
-					or (npc.get_meta("dialogo_rutina_pausada", false) == true)
-					or (npc.get_meta("_conversacion_ambiental_activa", false) == true)
-					or (npc.get_meta("cinematica_npc_activa", false) == true)
-				)
-				if movimiento_bloqueado:
-					npc.set_meta("rutina_ultima_posicion_vigilada", npc.global_position)
-					npc.set_meta("rutina_ultimo_progreso_ms", Time.get_ticks_msec())
-					return
-				var ahora_ms := Time.get_ticks_msec()
-				var cediendo_paso: bool = npc.get_meta("rutina_cediendo_paso", false) == true
-				var inicio_cesion_ms: int = int(npc.get_meta("rutina_cediendo_paso_desde_ms", ahora_ms))
-				if cediendo_paso and ahora_ms - inicio_cesion_ms < 4500:
-					# La espera en una puerta compartida es intencional, no un atasco.
-					# La ventana es limitada para que una puerta bloqueada se recupere.
-					npc.set_meta("rutina_ultima_posicion_vigilada", npc.global_position)
-					npc.set_meta("rutina_ultimo_progreso_ms", ahora_ms)
-					return
-				if cediendo_paso:
-					npc.remove_meta("rutina_cediendo_paso")
-					npc.remove_meta("rutina_cediendo_paso_desde_ms")
-				var ultima_posicion_variant: Variant = npc.get_meta("rutina_ultima_posicion_vigilada", npc.global_position)
-				var ultima_posicion: Vector2 = ultima_posicion_variant if ultima_posicion_variant is Vector2 else npc.global_position
-				var ultimo_progreso_ms := int(npc.get_meta("rutina_ultimo_progreso_ms", ahora_ms))
-				if ruta_sin_progreso(npc.global_position, ultima_posicion, ahora_ms, ultimo_progreso_ms):
-					# El destino se conserva; el siguiente ciclo lo recalcula
-					# desde la posición actual tras una pausa breve.
-					movimiento_actual.detener_por_rutina()
-					npc.set_meta("rutina_en_transito", false)
-					_programar_reintento_ruta(npc, ahora_ms, firma_nueva)
-					npc.set_meta("rutina_ultimo_progreso_ms", ahora_ms)
-					npc.set_meta("rutina_ultima_posicion_vigilada", npc.global_position)
-					if str(npc.get_meta("rutina_atasco_firma", "")) != firma_nueva:
-						push_warning("NPCScheduleSystem: ruta bloqueada para " + npc.get_nombre_visual() + " hacia " + ubicacion + "; se recalculará.")
-						npc.set_meta("rutina_atasco_firma", firma_nueva)
-				elif npc.global_position.distance_to(ultima_posicion) >= 8.0:
-					_limpiar_reintentos_ruta(npc)
-					npc.set_meta("rutina_ultima_posicion_vigilada", npc.global_position)
-					npc.set_meta("rutina_ultimo_progreso_ms", ahora_ms)
-				# Mantener activo el cuerpo que procesa el movimiento incluso si
-				# otra rutina o transición pausó temporalmente al NPC.
-				npc.set_process(true)
-				npc.set_physics_process(true)
-			else:
-				# Las rutas fallidas se reintentan con pausa para no recalcular AStar cada tick.
-				var ruta_fallida: bool = npc.get_meta("rutina_ruta_fallida", false) == true
-				var reintentos_agotados: bool = npc.get_meta("rutina_ruta_reintentos_agotados", false) == true
-				var reintento_en := int(npc.get_meta("rutina_ruta_reintento_ms", 0))
-				if ruta_fallida and reintentos_agotados:
-					# Un destino de ocio imposible no debe dejar al NPC bloqueado
-					# durante todo el intervalo. Excluir sólo ese lugar para esta
-					# decisión y permitir que el selector elija otra opción viable.
-					var clave_rutina_fallida := str(npc.get_meta("rutina_actual", "")).strip_edges().to_lower()
-					var es_ocio_fallido := clave_rutina_fallida.begins_with("ocio_") or clave_rutina_fallida.begins_with("dia_libre")
-					var actividad_ocio_fallida := str(npc.get_meta("npc_mind_actividad", "")).strip_edges()
-					var ubicacion_ocio_fallida := str(npc.get_meta("rutina_ubicacion", "")).strip_edges().to_lower()
-					var clave_ocio_fallida := str(npc.get_meta("npc_mind_decision_key", ""))
-					if (
-						es_ocio_fallido
-						and not actividad_ocio_fallida.is_empty()
-						and not ubicacion_ocio_fallida.is_empty()
-						and not clave_ocio_fallida.is_empty()
-					):
-						var fallo_ya_registrado := (
-							str(npc.get_meta("npc_mind_ocio_destino_fallido", "")) == ubicacion_ocio_fallida
-							and str(npc.get_meta("npc_mind_ocio_destino_fallido_key", "")) == clave_ocio_fallida
-						)
-						if not fallo_ya_registrado:
-							npc.set_meta("npc_mind_ocio_destino_fallido", ubicacion_ocio_fallida)
-							npc.set_meta("npc_mind_ocio_destino_fallido_key", clave_ocio_fallida)
-							npc.set_meta("npc_mind_reconsideracion_pendiente", true)
-						return
-					return
-				if ruta_fallida and Time.get_ticks_msec() < reintento_en:
-					return
-				var destino_guardado: Variant = npc.get_meta("rutina_destino_global", null)
-				var destino_reintento: Vector2 = edificio.get("pos", POSICIONES[ubicacion]) + Vector2(0.0, 28.0)
-				var destino_respaldo_global := _zona.to_global(destino_reintento)
-				var destino_reintento_global := resolver_destino_reintento(
-					destino_guardado, destino_respaldo_global
-				)
-				if npc.global_position.distance_to(destino_reintento_global) <= DISTANCIA_LLEGADA:
-					npc.set_meta("rutina_en_transito", false)
-					_limpiar_reintentos_ruta(npc)
-					if not edificio_id.is_empty():
-						_marcar_npc_dentro_edificio(npc, edificio_id)
-				else:
-					var ruta_reintento := _crear_ruta(npc.global_position, destino_reintento_global)
-					if not ruta_reintento.is_empty():
-						movimiento_actual.establecer_ruta(ruta_reintento)
-						npc.set_meta("rutina_en_transito", true)
-						npc.set_meta("rutina_ruta_fallida", false)
-						npc.remove_meta("rutina_ruta_reintento_ms")
-						npc.set_meta("rutina_ultima_posicion_vigilada", npc.global_position)
-						npc.set_meta("rutina_ultimo_progreso_ms", Time.get_ticks_msec())
-						npc.set_meta("rutina_error_firma", "")
-					else:
-						_programar_reintento_ruta(npc, Time.get_ticks_msec(), firma_nueva)
-						if str(npc.get_meta("rutina_error_firma", "")) != firma_nueva:
-							push_warning("NPCScheduleSystem: no se pudo reanudar la ruta de " + npc.get_nombre_visual() + " hacia " + ubicacion + "; se reintentará.")
-							npc.set_meta("rutina_error_firma", firma_nueva)
+		_actualizar_ruta_existente(
+			npc, firma_nueva, ubicacion, edificio, edificio_id, esta_dentro
+		)
 		return
-
 	var destino_local := _resolver_destino_rutina_local_actual(
 		npc, rutina, ubicacion, esta_en_horario, edificio, variacion_posicion
 	)
@@ -1770,6 +1634,156 @@ func _aplicar_rutina(npc: Creature, dia_semana: int, minutos: int) -> void:
 		and str(rutina.get("clave", "")) == str(evento_comunitario.get("clave", ""))
 	):
 		_registrar_observacion_evento_comunitario(npc, evento_comunitario)
+
+
+
+func _actualizar_ruta_existente(
+	npc: Creature,
+	firma_nueva: String,
+	ubicacion: String,
+	edificio: Dictionary,
+	edificio_id: String,
+	esta_dentro: bool
+) -> void:
+	var movimiento_actual := npc.get_node_or_null("CreatureMovement") as CreatureMovement
+	if (
+		not esta_dentro
+		and npc.get_meta("rutina_destino_alcanzado", false) == true
+	):
+		return
+	if not esta_dentro and movimiento_actual != null:
+		if movimiento_actual.rutina_terminada():
+			var destino_alcanzado: Variant = npc.get_meta("rutina_destino_global", null)
+			if ha_llegado_a_destino(npc.global_position, destino_alcanzado):
+				npc.set_meta("rutina_en_transito", false)
+				_limpiar_reintentos_ruta(npc)
+				if not edificio_id.is_empty():
+					_marcar_npc_dentro_edificio(npc, edificio_id)
+			else:
+				# En destinos exteriores como la plaza, llegar dentro del
+				# umbral es suficiente. No volver a lanzar AStar cada pocos
+				# segundos intentando alcanzar el mismo punto exacto.
+				movimiento_actual.detener_por_rutina()
+				npc.set_meta("rutina_en_transito", false)
+				npc.set_meta("rutina_destino_alcanzado", true)
+				_limpiar_reintentos_ruta(npc)
+				for clave_llegada in [
+					"rutina_ultima_posicion_vigilada",
+					"rutina_ultimo_progreso_ms",
+					"rutina_ruta_fallida",
+					"rutina_ruta_reintento_ms",
+					"rutina_ruta_intentos",
+					"rutina_reintento_firma",
+					"rutina_ruta_reintentos_agotados"
+				]:
+					npc.remove_meta(clave_llegada)
+		elif movimiento_actual.rutina_en_ejecucion():
+			npc.set_meta("rutina_en_transito", true)
+			# No contar el tiempo detenido por diálogos o cinemáticas como
+			# atasco de navegación: esas pausas son intencionales.
+			var movimiento_bloqueado: bool = (
+				(npc.get_meta("conversacion_npc_bloqueada", false) == true)
+				or (npc.get_meta("dialogo_rutina_pausada", false) == true)
+				or (npc.get_meta("_conversacion_ambiental_activa", false) == true)
+				or (npc.get_meta("cinematica_npc_activa", false) == true)
+			)
+			if movimiento_bloqueado:
+				npc.set_meta("rutina_ultima_posicion_vigilada", npc.global_position)
+				npc.set_meta("rutina_ultimo_progreso_ms", Time.get_ticks_msec())
+				return
+			var ahora_ms := Time.get_ticks_msec()
+			var cediendo_paso: bool = npc.get_meta("rutina_cediendo_paso", false) == true
+			var inicio_cesion_ms: int = int(npc.get_meta("rutina_cediendo_paso_desde_ms", ahora_ms))
+			if cediendo_paso and ahora_ms - inicio_cesion_ms < 4500:
+				# La espera en una puerta compartida es intencional, no un atasco.
+				# La ventana es limitada para que una puerta bloqueada se recupere.
+				npc.set_meta("rutina_ultima_posicion_vigilada", npc.global_position)
+				npc.set_meta("rutina_ultimo_progreso_ms", ahora_ms)
+				return
+			if cediendo_paso:
+				npc.remove_meta("rutina_cediendo_paso")
+				npc.remove_meta("rutina_cediendo_paso_desde_ms")
+			var ultima_posicion_variant: Variant = npc.get_meta("rutina_ultima_posicion_vigilada", npc.global_position)
+			var ultima_posicion: Vector2 = ultima_posicion_variant if ultima_posicion_variant is Vector2 else npc.global_position
+			var ultimo_progreso_ms := int(npc.get_meta("rutina_ultimo_progreso_ms", ahora_ms))
+			if ruta_sin_progreso(npc.global_position, ultima_posicion, ahora_ms, ultimo_progreso_ms):
+				# El destino se conserva; el siguiente ciclo lo recalcula
+				# desde la posición actual tras una pausa breve.
+				movimiento_actual.detener_por_rutina()
+				npc.set_meta("rutina_en_transito", false)
+				_programar_reintento_ruta(npc, ahora_ms, firma_nueva)
+				npc.set_meta("rutina_ultimo_progreso_ms", ahora_ms)
+				npc.set_meta("rutina_ultima_posicion_vigilada", npc.global_position)
+				if str(npc.get_meta("rutina_atasco_firma", "")) != firma_nueva:
+					push_warning("NPCScheduleSystem: ruta bloqueada para " + npc.get_nombre_visual() + " hacia " + ubicacion + "; se recalculará.")
+					npc.set_meta("rutina_atasco_firma", firma_nueva)
+			elif npc.global_position.distance_to(ultima_posicion) >= 8.0:
+				_limpiar_reintentos_ruta(npc)
+				npc.set_meta("rutina_ultima_posicion_vigilada", npc.global_position)
+				npc.set_meta("rutina_ultimo_progreso_ms", ahora_ms)
+			# Mantener activo el cuerpo que procesa el movimiento incluso si
+			# otra rutina o transición pausó temporalmente al NPC.
+			npc.set_process(true)
+			npc.set_physics_process(true)
+		else:
+			# Las rutas fallidas se reintentan con pausa para no recalcular AStar cada tick.
+			var ruta_fallida: bool = npc.get_meta("rutina_ruta_fallida", false) == true
+			var reintentos_agotados: bool = npc.get_meta("rutina_ruta_reintentos_agotados", false) == true
+			var reintento_en := int(npc.get_meta("rutina_ruta_reintento_ms", 0))
+			if ruta_fallida and reintentos_agotados:
+				# Un destino de ocio imposible no debe dejar al NPC bloqueado
+				# durante todo el intervalo. Excluir sólo ese lugar para esta
+				# decisión y permitir que el selector elija otra opción viable.
+				var clave_rutina_fallida := str(npc.get_meta("rutina_actual", "")).strip_edges().to_lower()
+				var es_ocio_fallido := clave_rutina_fallida.begins_with("ocio_") or clave_rutina_fallida.begins_with("dia_libre")
+				var actividad_ocio_fallida := str(npc.get_meta("npc_mind_actividad", "")).strip_edges()
+				var ubicacion_ocio_fallida := str(npc.get_meta("rutina_ubicacion", "")).strip_edges().to_lower()
+				var clave_ocio_fallida := str(npc.get_meta("npc_mind_decision_key", ""))
+				if (
+					es_ocio_fallido
+					and not actividad_ocio_fallida.is_empty()
+					and not ubicacion_ocio_fallida.is_empty()
+					and not clave_ocio_fallida.is_empty()
+				):
+					var fallo_ya_registrado := (
+						str(npc.get_meta("npc_mind_ocio_destino_fallido", "")) == ubicacion_ocio_fallida
+						and str(npc.get_meta("npc_mind_ocio_destino_fallido_key", "")) == clave_ocio_fallida
+					)
+					if not fallo_ya_registrado:
+						npc.set_meta("npc_mind_ocio_destino_fallido", ubicacion_ocio_fallida)
+						npc.set_meta("npc_mind_ocio_destino_fallido_key", clave_ocio_fallida)
+						npc.set_meta("npc_mind_reconsideracion_pendiente", true)
+					return
+				return
+			if ruta_fallida and Time.get_ticks_msec() < reintento_en:
+				return
+			var destino_guardado: Variant = npc.get_meta("rutina_destino_global", null)
+			var destino_reintento: Vector2 = edificio.get("pos", POSICIONES[ubicacion]) + Vector2(0.0, 28.0)
+			var destino_respaldo_global := _zona.to_global(destino_reintento)
+			var destino_reintento_global := resolver_destino_reintento(
+				destino_guardado, destino_respaldo_global
+			)
+			if npc.global_position.distance_to(destino_reintento_global) <= DISTANCIA_LLEGADA:
+				npc.set_meta("rutina_en_transito", false)
+				_limpiar_reintentos_ruta(npc)
+				if not edificio_id.is_empty():
+					_marcar_npc_dentro_edificio(npc, edificio_id)
+			else:
+				var ruta_reintento := _crear_ruta(npc.global_position, destino_reintento_global)
+				if not ruta_reintento.is_empty():
+					movimiento_actual.establecer_ruta(ruta_reintento)
+					npc.set_meta("rutina_en_transito", true)
+					npc.set_meta("rutina_ruta_fallida", false)
+					npc.remove_meta("rutina_ruta_reintento_ms")
+					npc.set_meta("rutina_ultima_posicion_vigilada", npc.global_position)
+					npc.set_meta("rutina_ultimo_progreso_ms", Time.get_ticks_msec())
+					npc.set_meta("rutina_error_firma", "")
+				else:
+					_programar_reintento_ruta(npc, Time.get_ticks_msec(), firma_nueva)
+					if str(npc.get_meta("rutina_error_firma", "")) != firma_nueva:
+						push_warning("NPCScheduleSystem: no se pudo reanudar la ruta de " + npc.get_nombre_visual() + " hacia " + ubicacion + "; se reintentará.")
+						npc.set_meta("rutina_error_firma", firma_nueva)
+	return
 
 
 ## Resuelve el punto local de llegada sin modificar la rutina ni al NPC.
