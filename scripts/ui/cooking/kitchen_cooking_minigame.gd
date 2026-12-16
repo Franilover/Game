@@ -575,7 +575,7 @@ func _input(event: InputEvent) -> void:
 		cerrar()
 		get_viewport().set_input_as_handled()
 		return
-	if not is_instance_valid(_escenario) or _fase not in ["amasar", "hornear"]:
+	if not is_instance_valid(_escenario) or _fase not in ["amasar", "formar", "hornear"]:
 		return
 	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
 		var raton := event as InputEventMouseButton
@@ -695,6 +695,7 @@ func _dentro_de_mesa_formado(posicion: Vector2) -> bool:
 func _comenzar_horneado() -> void:
 	_fase = "hornear"
 	_arrastrando_amasado = false
+	_arrastrando_formado = false
 	_tiene_angulo_anterior = false
 	_tiempo_calor = 0.0
 	_aguja_calor = 0.5
