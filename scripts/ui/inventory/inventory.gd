@@ -2402,3 +2402,4 @@ func _configurar_layout_inventario() -> void:
 		ventana.scale = Vector2(1.5, 1.5)
 	MENU_LAYOUT.vigilar_panel_centrado(ventana, 10.0)
 	_actualizar_posicion_boton_crafteo()
+	_actualizar_posicion_controles_cierre()
