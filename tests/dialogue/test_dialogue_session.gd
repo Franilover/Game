@@ -30,10 +30,10 @@ func _ready() -> void:
 		errores.append("No se debe permitir una segunda apertura sobre una sesión activa.")
 	if not session.actualizar_progreso(1):
 		errores.append("La sesión activa debe permitir avanzar de línea.")
-	if not session.establecer_etapa(SessionScript.Etapa.SUBMENU_HABLAR):
-		errores.append("La sesión activa debe registrar la etapa del menú.")
-	if session.etapa != SessionScript.Etapa.SUBMENU_HABLAR:
-		errores.append("La etapa del menú debe conservarse en la sesión.")
+	if not session.establecer_etapa(SessionScript.Etapa.ACCION_PENDIENTE):
+		errores.append("La sesión activa debe registrar una acción pendiente.")
+	if session.etapa != SessionScript.Etapa.ACCION_PENDIENTE:
+		errores.append("La etapa de acción pendiente debe conservarse en la sesión.")
 	if not session.registrar_intercambio("hablar", "bruna_trabajo", "¿Cómo va el trabajo?", "Bien, estoy terminando una herramienta."):
 		errores.append("La sesión debe registrar un intercambio válido.")
 	if session.historial_interacciones.size() != 1 or session.etapa != SessionScript.Etapa.REACCION_NPC:
