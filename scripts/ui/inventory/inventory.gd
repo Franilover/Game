@@ -176,9 +176,14 @@ func _actualizar_vista_personaje() -> void:
 
 func _inicializar_navegacion_tabs() -> void:
 	var tabs: TabContainer = $Window/Margin/Column/Tabs
-	# Las pestañas internas no deben dibujar su propia barra: la navegación
-	# visible se realiza con los botones superiores y los accesos flotantes.
+	# Ocultar la barra nativa y su control interno. La navegación se hace
+	# únicamente con los accesos flotantes y los botones que sí corresponden.
 	tabs.tabs_visible = false
+	var barra_tabs := tabs.get_tab_bar()
+	if is_instance_valid(barra_tabs):
+		barra_tabs.hide()
+		barra_tabs.custom_minimum_size = Vector2.ZERO
+		barra_tabs.size = Vector2.ZERO
 
 	var boton_inventario: Button = $Window/Margin/Column/TabButtons/Inventario
 	var boton_mapa: Button = $Window/Margin/Column/TabButtons/Mapa
@@ -191,8 +196,10 @@ func _inicializar_navegacion_tabs() -> void:
 		tabs.current_tab = tabs.get_tab_idx_from_control($Window/Margin/Column/Tabs/Inventario)
 	)
 	# Mapa y Relaciones se abren desde accesos flotantes junto a Crafteo y Profesiones.
-	boton_mapa.visible = false
-	boton_relaciones.visible = false
+	boton_mapa.hide()
+	boton_relaciones.hide()
+	boton_mapa.custom_minimum_size = Vector2.ZERO
+	boton_relaciones.custom_minimum_size = Vector2.ZERO
 	boton_admin.pressed.connect(func() -> void:
 		tabs.current_tab = tabs.get_tab_idx_from_control($Window/Margin/Column/Tabs/Admin)
 		var admin_tab := $Window/Margin/Column/Tabs/Admin as AdminInventory
