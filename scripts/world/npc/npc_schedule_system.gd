@@ -1497,36 +1497,13 @@ func _aplicar_rutina(npc: Creature, dia_semana: int, minutos: int) -> void:
 	if ubicacion.is_empty() or ubicacion == "null" or not POSICIONES.has(ubicacion):
 		ubicacion = hogar
 
-	# La lluvia modifica temporalmente las actividades al aire libre.
-	# Los NPC que ya están dentro o cuyo trabajo ocurre en un edificio continúan allí.
-	var clima_lluvioso := _esta_lloviendo_en_posicion(npc.global_position)
-	var esta_en_edificio: bool = npc.get_meta("rutina_en_edificio", false) == true
-	if not clima_lluvioso:
-		npc.remove_meta("refugio_lluvia_clave")
-		npc.remove_meta("reaccion_climatica")
-	elif esta_en_edificio and clave_rutina != "reunion_nocturna_castillo":
-		# Si ya encontró techo, permanece allí mientras siga lloviendo,
-		# aunque su horario habitual indique una actividad exterior.
-		var edificio_actual_meta := str(npc.get_meta("rutina_edificio_id", ""))
-		for clave_refugio_variant in ENTRADAS_INTERIORES:
-			var entrada_refugio: Dictionary = ENTRADAS_INTERIORES[clave_refugio_variant]
-			if str(entrada_refugio.get("id", "")) == edificio_actual_meta:
-				ubicacion = str(clave_refugio_variant)
-				actividad = "resguardarse_de_la_lluvia"
-				clave_rutina = "refugio_lluvia"
-				esta_en_horario = true
-				npc.set_meta("reaccion_climatica", "resguardarse_de_la_lluvia")
-				break
-	elif clave_rutina != "reunion_nocturna_castillo" and not ENTRADAS_INTERIORES.has(ubicacion):
-		var refugio_guardado := str(npc.get_meta("refugio_lluvia_clave", "")).strip_edges()
-		var refugio := refugio_guardado if ENTRADAS_INTERIORES.has(refugio_guardado) else _seleccionar_refugio_lluvia(npc, hogar)
-		if not refugio.is_empty():
-			npc.set_meta("refugio_lluvia_clave", refugio)
-			npc.set_meta("reaccion_climatica", "resguardarse_de_la_lluvia")
-			ubicacion = refugio
-			actividad = "resguardarse_de_la_lluvia"
-			clave_rutina = "refugio_lluvia"
-			esta_en_horario = true
+	var contexto_clima := _ajustar_rutina_por_clima(
+		npc, clave_rutina, ubicacion, actividad, hogar, esta_en_horario
+	)
+	clave_rutina = str(contexto_clima.get("clave_rutina", clave_rutina))
+	ubicacion = str(contexto_clima.get("ubicacion", ubicacion))
+	actividad = str(contexto_clima.get("actividad", actividad))
+	esta_en_horario = bool(contexto_clima.get("esta_en_horario", esta_en_horario))
 
 	var firma_anterior := str(npc.get_meta("rutina_firma", ""))
 	var firma_diagnostico := str(npc.get_meta("rutina_diagnostico", ""))
@@ -1635,6 +1612,52 @@ func _aplicar_rutina(npc: Creature, dia_semana: int, minutos: int) -> void:
 	):
 		_registrar_observacion_evento_comunitario(npc, evento_comunitario)
 
+
+
+
+func _ajustar_rutina_por_clima(
+	npc: Creature,
+	clave_rutina: String,
+	ubicacion: String,
+	actividad: String,
+	hogar: String,
+	esta_en_horario: bool
+) -> Dictionary:
+# Los NPC que ya están dentro o cuyo trabajo ocurre en un edificio continúan allí.
+var clima_lluvioso := _esta_lloviendo_en_posicion(npc.global_position)
+var esta_en_edificio: bool = npc.get_meta("rutina_en_edificio", false) == true
+if not clima_lluvioso:
+	npc.remove_meta("refugio_lluvia_clave")
+	npc.remove_meta("reaccion_climatica")
+elif esta_en_edificio and clave_rutina != "reunion_nocturna_castillo":
+	# Si ya encontró techo, permanece allí mientras siga lloviendo,
+	# aunque su horario habitual indique una actividad exterior.
+	var edificio_actual_meta := str(npc.get_meta("rutina_edificio_id", ""))
+	for clave_refugio_variant in ENTRADAS_INTERIORES:
+		var entrada_refugio: Dictionary = ENTRADAS_INTERIORES[clave_refugio_variant]
+		if str(entrada_refugio.get("id", "")) == edificio_actual_meta:
+			ubicacion = str(clave_refugio_variant)
+			actividad = "resguardarse_de_la_lluvia"
+			clave_rutina = "refugio_lluvia"
+			esta_en_horario = true
+			npc.set_meta("reaccion_climatica", "resguardarse_de_la_lluvia")
+			break
+elif clave_rutina != "reunion_nocturna_castillo" and not ENTRADAS_INTERIORES.has(ubicacion):
+	var refugio_guardado := str(npc.get_meta("refugio_lluvia_clave", "")).strip_edges()
+	var refugio := refugio_guardado if ENTRADAS_INTERIORES.has(refugio_guardado) else _seleccionar_refugio_lluvia(npc, hogar)
+	if not refugio.is_empty():
+		npc.set_meta("refugio_lluvia_clave", refugio)
+		npc.set_meta("reaccion_climatica", "resguardarse_de_la_lluvia")
+		ubicacion = refugio
+		actividad = "resguardarse_de_la_lluvia"
+		clave_rutina = "refugio_lluvia"
+		esta_en_horario = true
+	return {
+		"clave_rutina": clave_rutina,
+		"ubicacion": ubicacion,
+		"actividad": actividad,
+		"esta_en_horario": esta_en_horario
+	}
 
 
 func _actualizar_ruta_existente(
