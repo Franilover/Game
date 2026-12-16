@@ -2381,6 +2381,7 @@ func _crear_interfaz() -> void:
 	var content_row := HBoxContainer.new()
 	_dialogue_content_row = content_row
 	content_row.name = "DialogueContent"
+	content_row.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	content_row.add_theme_constant_override("separation", 14)
 	content_row.alignment = BoxContainer.ALIGNMENT_CENTER
 	margin.add_child(content_row)
@@ -2415,6 +2416,7 @@ func _crear_interfaz() -> void:
 	_dialogue_text_column = column
 	column.name = "DialogueText"
 	column.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	column.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	column.add_theme_constant_override("separation", 8)
 	content_row.add_child(column)
 
@@ -2423,7 +2425,7 @@ func _crear_interfaz() -> void:
 	var panel_texto := PanelContainer.new()
 	panel_texto.name = "SpeakerTextButtonSurface"
 	panel_texto.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	panel_texto.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	panel_texto.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	panel_texto.add_theme_stylebox_override("panel", _crear_estilo_fondo_flotante())
 	column.add_child(panel_texto)
 
@@ -2432,6 +2434,8 @@ func _crear_interfaz() -> void:
 	margen_texto.add_theme_constant_override("margin_top", 10)
 	margen_texto.add_theme_constant_override("margin_right", 12)
 	margen_texto.add_theme_constant_override("margin_bottom", 10)
+	margen_texto.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	margen_texto.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	panel_texto.add_child(margen_texto)
 
 	# Una única zona desplazable contiene texto, respuestas y acciones.
@@ -2440,6 +2444,7 @@ func _crear_interfaz() -> void:
 	scroll_texto.name = "DialogueContentScroll"
 	scroll_texto.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	scroll_texto.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	scroll_texto.custom_minimum_size = Vector2(0, 96)
 	scroll_texto.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	scroll_texto.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
 	scroll_texto.clip_contents = true
@@ -2480,6 +2485,7 @@ func _crear_interfaz() -> void:
 	_botones_accion = HBoxContainer.new()
 	_botones_accion.name = "DialogueActions"
 	_botones_accion.alignment = BoxContainer.ALIGNMENT_CENTER
+	_botones_accion.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_botones_accion.add_theme_constant_override("separation", 10)
 	contenido_texto.add_child(_botones_accion)
 
