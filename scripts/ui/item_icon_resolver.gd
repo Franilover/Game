@@ -17,6 +17,7 @@ const EXTENSIONES_IMAGEN: Array[String] = [
 # Referencias explícitas para que Godot incluya estos recursos en el PCK/APK.
 # Los archivos que solo se descubren con DirAccess pueden quedar fuera de una exportación.
 const TEXTURAS_INCLUIDAS: Array[Texture2D] = [
+	preload("res://assets/art/items/Caña de Pescar.png"),
 	preload("res://assets/art/items/Arco Aoris.png"),
 	preload("res://assets/art/items/Arco Hierro.png"),
 	preload("res://assets/art/items/Azada Hierro.png"),
