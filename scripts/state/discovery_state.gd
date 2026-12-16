@@ -134,7 +134,8 @@ func _copy_explored_tiles(value: Variant) -> Dictionary:
 
 	var coordenadas: Array = []
 	if value is PackedInt32Array:
-		coordenadas = Array(value)
+		for coordenada in value as PackedInt32Array:
+			coordenadas.append(coordenada)
 	elif value is Array:
 		coordenadas = value as Array
 	else:
