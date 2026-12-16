@@ -69,8 +69,9 @@ func _ready() -> void:
 		errores.append("El contenedor de opciones no se hizo visible.")
 	if dialogo._respuestas_container.get_child_count() != 3:
 		errores.append("No se crearon los tres botones de respuesta esperados.")
-	for boton in dialogo._respuestas_container.get_children():
-		if boton.size.x <= 0.0 or boton.size.y <= 0.0:
+	for hijo in dialogo._respuestas_container.get_children():
+		var boton := hijo as Button
+		if not is_instance_valid(boton) or boton.size.x <= 0.0 or boton.size.y <= 0.0:
 			errores.append("Una opción no recibió dimensiones visibles.")
 
 	dialogo.free()
