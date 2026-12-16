@@ -4,6 +4,15 @@ const HUD_SCENE: PackedScene = preload("res://scenes/ui/hud/hud.tscn")
 const DIALOGUE_SCRIPT = preload("res://scripts/gameplay/dialogue/dialogue_system.gd")
 
 
+func _tiene_fondo_visible(estilo: StyleBox) -> bool:
+	if estilo is StyleBoxTexture:
+		var textura_estilo := estilo as StyleBoxTexture
+		return textura_estilo.texture != null and textura_estilo.draw_center
+	if estilo is StyleBoxFlat:
+		return (estilo as StyleBoxFlat).bg_color.a > 0.0
+	return false
+
+
 func _ready() -> void:
 	var errores: Array[String] = []
 	var hud := HUD_SCENE.instantiate() as HUD
@@ -57,22 +66,54 @@ func _ready() -> void:
 		errores.append("El panel principal no recibió dimensiones visibles.")
 	if dialogo.dialogue_panel.get_theme_stylebox("panel") == null:
 		errores.append("El fondo principal del diálogo no tiene una superficie.")
-	if panel_texto.get_theme_stylebox("panel") == null:
-		errores.append("La superficie del texto no tiene fondo.")
+	var fondo_principal := dialogo.dialogue_panel.get_theme_stylebox("panel")
+	if not _tiene_fondo_visible(fondo_principal):
+		errores.append("El panel completo no tiene un fondo opaco y dibujable.")
+	var fondo_texto := panel_texto.get_theme_stylebox("panel")
+	if not _tiene_fondo_visible(fondo_texto):
+		errores.append("La superficie del texto no tiene un fondo dibujable.")
 	if panel_texto.size.x <= 0.0 or panel_texto.size.y <= 0.0:
 		errores.append("La superficie del texto quedó sin espacio.")
-	if scroll.size.x <= 0.0 or scroll.size.y < 80.0:
-		errores.append("El scroll compartido no recibió una ventana visible.")
+	if scroll.size.x <= 0.0 or scroll.size.y < 70.0:
+		errores.append("El scroll del texto no recibió una ventana visible.")
 	if dialogo.text_label.size.x <= 0.0 or dialogo.text_label.size.y <= 0.0:
 		errores.append("El texto del NPC quedó sin espacio.")
+	if scroll.get_child_count() != 1 or scroll.get_child(0).get_child_count() != 2:
+		errores.append("El scroll contiene elementos ajenos al nombre y al texto.")
+	if dialogo._respuestas_container.get_parent() != dialogo._dialogue_text_column:
+		errores.append("Las opciones siguen dentro del área desplazable.")
+	if scroll.is_ancestor_of(dialogo._respuestas_container):
+		errores.append("Las opciones se desplazan junto con el texto.")
+	if dialogo._botones_accion.get_parent() != dialogo._dialogue_text_column:
+		errores.append("Las acciones siguen dentro del scroll del texto.")
 	if not dialogo._respuestas_container.visible:
-		errores.append("El contenedor de opciones no se hizo visible.")
+		errores.append("El contenedor fijo de opciones no se hizo visible.")
 	if dialogo._respuestas_container.get_child_count() != 3:
 		errores.append("No se crearon los tres botones de respuesta esperados.")
 	for hijo in dialogo._respuestas_container.get_children():
 		var boton := hijo as Button
 		if not is_instance_valid(boton) or boton.size.x <= 0.0 or boton.size.y <= 0.0:
-			errores.append("Una opción no recibió dimensiones visibles.")
+			errores.append("Una opción fija no recibió dimensiones visibles.")
+		elif boton.get_global_rect().position.y < panel_texto.get_global_rect().end.y - 1.0:
+			errores.append("Las opciones no quedaron debajo del texto.")
+
+	# Cerrar debe usar el mismo contenedor y aspecto de las opciones, no la
+	# antigua fila independiente de acciones.
+	dialogo._respuestas.clear()
+	dialogo._limpiar_botones_respuesta()
+	dialogo._cierre_breve_pendiente = true
+	dialogo._actualizar_boton_accion()
+	await get_tree().process_frame
+	if not dialogo._respuestas_container.visible or dialogo._respuestas_container.get_child_count() != 1:
+		errores.append("Cerrar no se mostró como una opción fija.")
+	else:
+		var boton_cerrar := dialogo._respuestas_container.get_child(0) as Button
+		if boton_cerrar.name != "DialogueCloseOption" or boton_cerrar.text != "Cerrar":
+			errores.append("Cerrar no comparte el formato de las opciones.")
+		if boton_cerrar.size.x <= 0.0 or boton_cerrar.size.y <= 0.0:
+			errores.append("La opción Cerrar no recibió dimensiones visibles.")
+	if dialogo.action_button.visible:
+		errores.append("El botón antiguo de cerrar sigue apareciendo separado.")
 
 	dialogo.free()
 	hud.free()
