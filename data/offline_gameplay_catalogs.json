@@ -5706,6 +5706,66 @@
           "permitido": true
         }
       }
+    },
+    {
+      "item": {
+        "id": "a1200000-0000-4000-8000-000000000010",
+        "nombre": "Caña de Pescar",
+        "origen": "Artificial",
+        "creador_id": null,
+        "descripcion": "Herramienta ligera para pescar en aguas donde habitan peces. Se utiliza equipada en la mano secundaria.",
+        "material_id": null,
+        "tipo_objeto": null,
+        "estado_fisico": "sin_materiales",
+        "geometria_fisica": {},
+        "propiedades_fisicas": {
+          "estado": "sin_materiales",
+          "modelo": "objeto_canonico_v222",
+          "volumen": null,
+          "fuente_fisica": "ninguna",
+          "volumen_estado": "no_disponible",
+          "factor_geometrico": null,
+          "volumen_calculado": null,
+          "volumen_declarado": null,
+          "volumen_comparacion": {
+            "estado": "sin_volumen",
+            "tolerancia": null,
+            "diferencia_si": null,
+            "diferencia_relativa": null
+          },
+          "volumen_trazabilidad": null,
+          "volumen_declarado_unidad": null
+        },
+        "descripcion_detallada": null
+      },
+      "tipo": "herramienta",
+      "item_id": "a1200000-0000-4000-8000-000000000010",
+      "categoria": {
+        "clave": "herramientas",
+        "orden": 4,
+        "nombre": "Herramientas",
+        "descripcion": "Instrumentos utilizados para trabajar, recolectar y modificar el entorno."
+      },
+      "max_stack": 1,
+      "propiedades": {
+        "durabilidad": 80,
+        "herramienta_recoleccion": {
+          "tipo": "pesca",
+          "nivel": 1
+        },
+        "uso": {
+          "tipo": "pesca",
+          "requiere_agua": true,
+          "requiere_mano_secundaria": true,
+          "consume_durabilidad": 1,
+          "acciones": [
+            "lanzar_anzuelo",
+            "esperar_mordida",
+            "clavar_anzuelo",
+            "recoger_linea"
+          ]
+        }
+      }
     }
   ],
   "recetas_game": [
@@ -6464,6 +6524,34 @@
         }
       ],
       "desbloqueada_por_defecto": true
+    },
+    {
+      "id": "a3000000-0000-4000-8000-000000000007",
+      "nombre": "Caña de Pescar",
+      "descripcion": "Une una vara de madera y tablas para fabricar una caña sencilla.",
+      "categoria": "herramienta",
+      "ingredientes": [
+        {
+          "item_id": "768a51e5-e34b-4f11-92e7-a6e7dd3bf55c",
+          "cantidad": 3
+        },
+        {
+          "item_id": "987bf577-1318-4c16-95e5-ac59f998b136",
+          "cantidad": 2
+        }
+      ],
+      "resultado": {
+        "item_id": "a1200000-0000-4000-8000-000000000010",
+        "cantidad": 1
+      },
+      "propiedades": {
+        "estacion": "mano",
+        "tipo_proceso": "fabricacion",
+        "actividad_clave": "fabricar_cana_pescar"
+      },
+      "desbloqueada_por_defecto": true,
+      "created_at": "2026-12-16T04:13:26.940Z",
+      "updated_at": "2026-12-16T04:13:26.943Z"
     }
   ],
   "criatura_drops": [
@@ -7438,7 +7526,7 @@
   ],
   "snapshot_version": 1,
   "snapshot_source": "Supabase read-only export",
-  "snapshot_generated_at": "2026-12-10",
+  "snapshot_generated_at": "2026-12-16T04:13:26.943Z",
   "iums": [
     {
       "id": "dispersio",
