@@ -855,13 +855,6 @@ func absorber_eterium_de_criatura(criatura: Node) -> int:
 		return 0
 
 	# La señal del runtime ya actualizó las propiedades públicas y la HUD.
-	print(
-		"Player: Eterium absorbido de ",
-		str(criatura.get("criatura_nombre")),
-		" → ",
-		absorbido,
-		" unidades runtime."
-	)
 	return absorbido
 
 # ============================================================
@@ -1163,7 +1156,6 @@ func take_damage(cantidad: int, origen: String = "desconocido") -> int:
 				maxi(eterium_antes - dano_recibido, 0)
 			)
 			danio_real = mini(dano_recibido, eterium_antes)
-		print(name, " recibió ", danio_real, " de daño. Reserva compartida: ", mana, "/", max_mana)
 		if health <= 0:
 			_die()
 	else:
@@ -1483,14 +1475,6 @@ func _aplicar_configuracion_personaje() -> void:
 		personaje_apariencia = (apariencia_variant as Dictionary).duplicate(true)
 
 	visual_controller.aplicar_apariencia(personaje_apariencia, personaje_skin)
-	print(
-		"Player: personaje aplicado → ",
-		personaje_nombre,
-		" | especie=",
-		str(personaje_especie.get("nombre", "—")),
-		" | capas=",
-		str(personaje_apariencia.size())
-	)
 
 
 func admin_obtener_configuracion() -> Dictionary:
