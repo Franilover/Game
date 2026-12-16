@@ -25,7 +25,7 @@ func _run() -> void:
 	_comprobar_catalogo_armas(ui, "wood-sword-v2", "stone-sword-v2", errores)
 
 	# Si el artículo deja de estar disponible, nunca se devuelve el ID previo.
-	_cargar_catalogo_prueba(world_items, "wood-v3", "", "", "")
+	_cargar_catalogo_prueba(world_items, "", "", "", "")
 	if str(ui.call("_material_reparacion", {"nombre": "Herramienta de piedra"})) != "":
 		errores.append("Una piedra ausente del catálogo no debe conservar su ID anterior.")
 	if str(ui.call("_obtener_item_id_catalogo", "Madera")) != "":
