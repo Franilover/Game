@@ -420,13 +420,3 @@ static func es_actividad_horneado_pan(edificio_id: String, actividad: String, re
 	var actividad_receta := str(propiedades.get("actividad_clave", "")).strip_edges().to_lower()
 	return actividad_produccion in ["hornear", "hornear_pan"] or actividad_receta == "hornear_pan"
 
-
-
-static func es_actividad_horneado_pan(edificio_id: String, actividad: String, receta: Dictionary) -> bool:
-	if edificio_id.strip_edges().to_lower() != "panaderia":
-		return false
-	var actividad_produccion := actividad.strip_edges().to_lower()
-	var propiedades_variant: Variant = receta.get("propiedades", {})
-	var propiedades: Dictionary = propiedades_variant if propiedades_variant is Dictionary else {}
-	var actividad_receta := str(propiedades.get("actividad_clave", "")).strip_edges().to_lower()
-	return actividad_produccion in ["hornear", "hornear_pan"] or actividad_receta == "hornear_pan"
