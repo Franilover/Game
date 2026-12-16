@@ -3,6 +3,7 @@ class_name NPCScheduleSystem
 
 const NPC_SCHEDULE_RULES = preload("res://scripts/world/npc/npc_schedule_rules.gd")
 const NPC_SCHEDULE_ECONOMY_SERVICE = preload("res://scripts/world/npc/npc_schedule_economy_service.gd")
+const NPC_SCHEDULE_ANIMATION_PRESENTER = preload("res://scripts/world/npc/npc_schedule_animation_presenter.gd")
 const NPC_NAVIGATION_SCRIPT = preload("res://scripts/world/npc/npc_navigation_system.gd")
 
 const INTERVALO_ACTUALIZACION := 0.5
@@ -151,6 +152,7 @@ var _relationship_system: RelationshipSystemService = null
 var _npc_navigation_system: NPCNavigationSystem = null
 var _world_items: GarliaWorldItems = null
 var _economy_service: RefCounted = null
+var _animation_presenter: RefCounted = null
 var _zona: Node2D = null
 var _tiempo_actualizacion := 0.0
 var _ultimo_aviso_evento_comunitario := ""
@@ -565,6 +567,17 @@ func reanudar_npc_por_dialogo(npc: Creature) -> void:
 
 static func minutos_entre_instantes_dia(minuto_inicio: int, minuto_fin: int) -> int:
 	return posmod(minuto_fin - minuto_inicio, 1440)
+
+
+func _presentador_animacion() -> RefCounted:
+	if _animation_presenter == null:
+		_animation_presenter = NPC_SCHEDULE_ANIMATION_PRESENTER.new()
+		_animation_presenter.call(
+			"configurar",
+			Callable(self, "_obtener_muebles_por_tokens"),
+			Callable(self, "es_ubicacion_hogar")
+		)
+	return _animation_presenter
 
 
 func _configurar_servicio_economico() -> void:
@@ -2639,13 +2652,9 @@ static func resolver_actividad_animacion_interior(
 	actividad_reservada: String,
 	puesto_en_uso: bool
 ) -> String:
-	if puesto_en_uso and not actividad_reservada.strip_edges().is_empty():
-		return actividad_reservada.strip_edges().to_lower()
-	return actividad_actual.strip_edges().to_lower()
-
-
-## Recupera la actividad reservada antes de completar su producción.
-## Si la metadata se perdió durante una restauración, usa la actividad vigente.
+	return NPC_SCHEDULE_ANIMATION_PRESENTER.resolver_actividad_animacion_interior(
+		actividad_actual, actividad_reservada, puesto_en_uso
+	)
 static func resolver_actividad_paseo_interior(actividad_guardada: String, actividad_programada: String) -> String:
 	var guardada := actividad_guardada.strip_edges().to_lower()
 	if not guardada.is_empty():
@@ -2668,197 +2677,13 @@ func _registrar_importacion_diaria_harina_saira(npcs: Array) -> void:
 	if is_instance_valid(_economy_service):
 		_economy_service.registrar_importacion_diaria_harina_saira(npcs)
 func _actualizar_animacion_actividad_interior(npc: Creature) -> void:
-	if not is_instance_valid(npc):
-		return
-	if (npc.get_meta("rutina_en_transito", false) == true) or (npc.get_meta("animacion_panaderia_activa", false) == true) or (npc.get_meta("cinematica_npc_activa", false) == true) or (npc.get_meta("_conversacion_ambiental_activa", false) == true) or (npc.get_meta("dialogo_rutina_pausada", false) == true):
-		_detener_animacion_actividad_interior(npc)
-		return
-	var actividad := str(npc.get_meta("actividad_actual", npc.datos.get("actividad_actual", ""))).to_lower()
-	actividad = resolver_actividad_animacion_interior(
-		actividad,
-		str(npc.get_meta("rutina_paseo_interior_actividad", "")),
-		bool(npc.get_meta("rutina_puesto_interior_en_uso", false))
-	)
-	var postura_actual := str(npc.get_meta("postura_npc", ""))
-	var clave_animacion := actividad + "|" + postura_actual
-	if (npc.get_meta("animacion_actividad_interior_activa", false) == true):
-		if str(npc.get_meta("animacion_actividad_interior_clave", "")) == clave_animacion:
-			return
-		_detener_animacion_actividad_interior(npc)
-	var sprite := npc.get_node_or_null("Sprite2D") as Sprite2D
-	if not is_instance_valid(sprite):
-		return
-	npc.set_meta("animacion_actividad_interior_activa", true)
-	npc.set_meta("animacion_actividad_interior_clave", clave_animacion)
-	npc.set_meta("animacion_actividad_interior_posicion", sprite.position)
-	npc.set_meta("animacion_actividad_interior_rotacion", sprite.rotation)
-	npc.set_meta("animacion_actividad_interior_escala", sprite.scale)
-	var tween := npc.create_tween()
-	tween.set_trans(Tween.TRANS_SINE)
-	tween.set_ease(Tween.EASE_IN_OUT)
-	var postura := str(npc.get_meta("postura_npc", ""))
-	if postura == "dormir" or postura == "sentado":
-		var padre := npc.get_parent()
-		var tokens := ["cama", "litera"] if postura == "dormir" else ["silla", "asiento"]
-		var muebles_objetivo := _obtener_muebles_por_tokens(padre, tokens)
-		var mueble_objetivo: Sprite2D = null
-		var posicion_mueble_reservado: Variant = npc.get_meta("rutina_puesto_interior_mueble_posicion", null)
-		for mueble_candidato in muebles_objetivo:
-			if not is_instance_valid(mueble_candidato):
-				continue
-			if posicion_mueble_reservado is Vector2 and mueble_candidato.position.distance_to(posicion_mueble_reservado as Vector2) <= 1.0:
-				mueble_objetivo = mueble_candidato
-				break
-		if not is_instance_valid(mueble_objetivo) and not muebles_objetivo.is_empty():
-			mueble_objetivo = muebles_objetivo[0]
-		var destino_sprite := sprite.position
-		if is_instance_valid(mueble_objetivo):
-			destino_sprite = mueble_objetivo.position - npc.position
-			destino_sprite.y -= 5.0 if postura == "sentado" else 0.0
-		var origen_sprite := sprite.position
-		tween.tween_property(sprite, "position", origen_sprite + Vector2(0.0, -10.0), 0.16)
-		tween.tween_property(sprite, "position", destino_sprite, 0.18)
-		tween.tween_callback(Callable(self, "_iniciar_idle_postura_npc").bind(npc, sprite, postura, destino_sprite))
-	elif _actividad_usa_puesto_de_trabajo(actividad):
-		var edificio_actual := str(npc.get_meta("rutina_edificio_id", ""))
-		var preferencias_trabajo: Array[String] = (
-			NPC_SCHEDULE_RULES.obtener_preferencias_mueble_hogar(actividad)
-			if es_ubicacion_hogar(edificio_actual)
-			else NPC_SCHEDULE_RULES.obtener_preferencias_mueble_actividad(actividad)
-		)
-		var muebles_trabajo := _obtener_muebles_por_tokens(npc.get_parent(), preferencias_trabajo)
-		var mueble_trabajo: Sprite2D = _buscar_mueble_reservado(npc, muebles_trabajo)
-		var destino_trabajo := sprite.position
-		if is_instance_valid(mueble_trabajo):
-			destino_trabajo = mueble_trabajo.position - npc.position + Vector2(0.0, -5.0)
-		var origen_trabajo := sprite.position
-		tween.tween_property(sprite, "position", origen_trabajo + Vector2(0.0, -8.0), 0.16)
-		tween.tween_property(sprite, "position", destino_trabajo, 0.18)
-		tween.tween_callback(Callable(self, "_iniciar_idle_actividad_puesto").bind(npc, sprite, actividad, destino_trabajo))
-	elif actividad.contains("vigilar") or actividad.contains("observar") or actividad.contains("recorrer"):
-		tween.tween_property(sprite, "rotation", -0.025, 0.8)
-		tween.tween_interval(0.55)
-		tween.tween_property(sprite, "rotation", 0.025, 0.8)
-		tween.tween_property(sprite, "rotation", 0.0, 0.45)
-		tween.tween_interval(0.7)
-	elif actividad.contains("forj") or actividad.contains("herramient") or actividad.contains("hornear") or actividad.contains("atender") or actividad.contains("trabaj") or actividad.contains("limpiar") or actividad.contains("ordenar") or actividad.contains("revisar") or actividad.contains("preparar") or actividad.contains("organizar") or actividad.contains("cuidar") or actividad.contains("reparar") or actividad.contains("comerci") or actividad.contains("comprar"):
-		tween.tween_property(sprite, "position:y", sprite.position.y - 1.0, 0.28)
-		tween.tween_property(sprite, "position:y", sprite.position.y, 0.32)
-		tween.tween_interval(0.4)
-	else:
-		tween.tween_property(sprite, "position:y", sprite.position.y - 0.7, 0.8)
-		tween.tween_property(sprite, "position:y", sprite.position.y, 0.8)
-		tween.tween_interval(0.7)
-	npc.set_meta("animacion_actividad_interior_tween", tween)
-
-
-
-
+	_presentador_animacion().call("actualizar_animacion_actividad_interior", npc)
 static func _actividad_usa_puesto_de_trabajo(actividad: String) -> bool:
-	var texto := actividad.strip_edges().to_lower()
-	for token in ["leer", "nota", "estudi", "investig", "hornear", "cocinar", "preparar", "forj", "herramient", "trabaj", "limpiar", "ordenar", "revisar", "organizar", "cuidar", "reparar", "comerci", "comprar", "atender"]:
-		if texto.contains(token):
-			return true
-	return false
-
-
+	return NPC_SCHEDULE_ANIMATION_PRESENTER.actividad_usa_puesto_de_trabajo(actividad)
 static func _buscar_mueble_reservado(npc: Creature, muebles: Array[Sprite2D]) -> Sprite2D:
-	if not is_instance_valid(npc):
-		return null
-	var posicion_reservada: Variant = null
-	if npc.has_meta("rutina_puesto_interior_mueble_posicion"):
-		posicion_reservada = npc.get_meta("rutina_puesto_interior_mueble_posicion")
-	if posicion_reservada is Vector2:
-		for mueble in muebles:
-			if is_instance_valid(mueble) and mueble.position.distance_to(posicion_reservada as Vector2) <= 1.0:
-				return mueble
-	return muebles[0] if not muebles.is_empty() else null
-
-
-func _iniciar_idle_actividad_puesto(
-	npc: Creature,
-	sprite: Sprite2D,
-	actividad: String,
-	destino: Vector2
-) -> void:
-	if not is_instance_valid(npc) or not is_instance_valid(sprite):
-		return
-	var tween := npc.create_tween()
-	tween.set_loops()
-	tween.set_trans(Tween.TRANS_SINE)
-	tween.set_ease(Tween.EASE_IN_OUT)
-	var clave := actividad.strip_edges().to_lower()
-	if clave.contains("leer") or clave.contains("nota") or clave.contains("estudi") or clave.contains("investig") or clave.contains("registro"):
-		# Lectura y estudio: pequeñas inclinaciones, con pausas largas.
-		tween.tween_property(sprite, "rotation", 0.018, 0.85)
-		tween.tween_interval(0.9)
-		tween.tween_property(sprite, "rotation", -0.012, 0.7)
-		tween.tween_property(sprite, "rotation", 0.0, 0.35)
-		tween.tween_interval(1.1)
-	elif clave.contains("herramient") or clave.contains("equipo") or clave.contains("forj") or clave.contains("repar"):
-		# Revisar o manipular herramientas: dos movimientos breves y una pausa.
-		tween.tween_property(sprite, "position:y", destino.y - 1.2, 0.22)
-		tween.tween_property(sprite, "rotation", -0.012, 0.18)
-		tween.tween_property(sprite, "position:y", destino.y, 0.24)
-		tween.tween_property(sprite, "rotation", 0.0, 0.18)
-		tween.tween_interval(0.85)
-	elif clave.contains("ordenar") or clave.contains("limpiar") or clave.contains("organizar"):
-		# Tareas domésticas: un alcance corto, vuelve al centro y continúa después.
-		var lado := -1.0 if absi(hash(npc.get_nombre_visual() + clave)) % 2 == 0 else 1.0
-		tween.tween_property(sprite, "position:x", destino.x + lado * 1.5, 0.3)
-		tween.tween_property(sprite, "position:y", destino.y - 0.8, 0.22)
-		tween.tween_property(sprite, "position", destino, 0.3)
-		tween.tween_interval(0.75)
-	elif clave.contains("preparar") or clave.contains("cocinar") or clave.contains("hornear") or clave.contains("comer"):
-		# Cocina y comida: actividad suave, sin movimientos constantes.
-		tween.tween_property(sprite, "position:y", destino.y - 1.0, 0.28)
-		tween.tween_property(sprite, "position:y", destino.y, 0.32)
-		tween.tween_interval(0.9)
-	else:
-		tween.tween_property(sprite, "position:y", destino.y - 0.7, 0.42)
-		tween.tween_property(sprite, "position:y", destino.y, 0.48)
-		tween.tween_interval(1.0)
-	npc.set_meta("animacion_actividad_interior_tween", tween)
-
-
-func _iniciar_idle_postura_npc(npc: Creature, sprite: Sprite2D, postura: String, destino: Vector2) -> void:
-	if not is_instance_valid(npc) or not is_instance_valid(sprite):
-		return
-	var tween := npc.create_tween()
-	tween.set_loops()
-	tween.set_trans(Tween.TRANS_SINE)
-	tween.set_ease(Tween.EASE_IN_OUT)
-	if postura == "dormir":
-		tween.tween_property(sprite, "scale:y", sprite.scale.y * 1.025, 1.1)
-		tween.tween_property(sprite, "scale:y", sprite.scale.y / 1.025, 1.1)
-	else:
-		tween.tween_property(sprite, "position:y", destino.y - 0.8, 0.65)
-		tween.tween_property(sprite, "position:y", destino.y, 0.65)
-	npc.set_meta("animacion_actividad_interior_tween", tween)
-
-
+	return NPC_SCHEDULE_ANIMATION_PRESENTER.buscar_mueble_reservado(npc, muebles)
 func _detener_animacion_actividad_interior(npc: Creature) -> void:
-	if not is_instance_valid(npc) or not (npc.get_meta("animacion_actividad_interior_activa", false) == true):
-		return
-	var tween_variant: Variant = npc.get_meta("animacion_actividad_interior_tween", null)
-	if tween_variant is Tween and is_instance_valid(tween_variant):
-		(tween_variant as Tween).kill()
-	var sprite := npc.get_node_or_null("Sprite2D") as Sprite2D
-	if is_instance_valid(sprite):
-		var posicion: Variant = npc.get_meta("animacion_actividad_interior_posicion", sprite.position)
-		var escala: Variant = npc.get_meta("animacion_actividad_interior_escala", sprite.scale)
-		sprite.position = posicion if posicion is Vector2 else sprite.position
-		sprite.scale = escala if escala is Vector2 else sprite.scale
-		sprite.rotation = float(npc.get_meta("animacion_actividad_interior_rotacion", sprite.rotation))
-	npc.remove_meta("postura_npc")
-	if npc.has_method("_actualizar_sprite_direccional_npc"):
-		npc.call("_actualizar_sprite_direccional_npc")
-	for clave in ["animacion_actividad_interior_activa", "animacion_actividad_interior_clave", "animacion_actividad_interior_posicion", "animacion_actividad_interior_rotacion", "animacion_actividad_interior_escala", "animacion_actividad_interior_tween"]:
-		npc.remove_meta(clave)
-
-
-## Idle exterior con variaciones pequeñas por personaje. Se detiene durante
-## conversaciones, desplazamientos y cinemáticas para no competir con sus gestos.
+	_presentador_animacion().call("detener_animacion_actividad_interior", npc)
 func _actualizar_animacion_ocio_exterior(npc: Creature) -> void:
 	if not is_instance_valid(npc) or npc.get_meta("dialogo_rutina_pausada", false) or (npc.get_meta("animacion_ocio_exterior_activa", false) == true):
 		return
