@@ -530,13 +530,10 @@ func abrir(datos: Dictionary, fuente: Creature = null, iniciativa_directa: bool 
 	_dialogo_en_transito = _es_dialogo_en_transito(datos_seleccionados)
 	var acciones_final_variant: Variant = datos_seleccionados.get("acciones", [])
 	var tiene_accion_exclusiva := _dialogo_tiene_accion_final_exclusiva(acciones_final_variant)
-	_usa_menu_social = _debe_usar_menu_social(datos_seleccionados, iniciativa_directa, tiene_accion_exclusiva)
-	if _usa_menu_social:
-		# Las opciones propias del diálogo se conservan. El menú general sólo
-		# se usa como alternativa cuando el contenido no declara decisiones.
-		if _respuestas.is_empty():
-			_respuestas = _crear_menu_principal_social()
-		_acciones.clear()
+	# Las conversaciones cotidianas ya no abren el menú fijo Preguntar/Hablar/Cumplido.
+	# Las respuestas declaradas por una escena o evento se conservan intactas.
+	_usa_menu_social = false
+	_menu_social_actual = ""
 	_limpiar_botones_respuesta()
 
 	if is_instance_valid(_fuente):
@@ -2177,17 +2174,15 @@ func _abrir_submenu_social(categoria: String) -> void:
 
 
 func _cerrar_selector_conversacion() -> void:
+	# Compatibilidad con sesiones antiguas: cerrar un selector nunca reconstruye
+	# el menú social fijo. Las respuestas de escenas siguen gestionándose aparte.
 	_menu_social_actual = ""
 	if _selector_conversacion != null and is_instance_valid(_selector_conversacion):
 		_selector_conversacion.visible = false
 	if _dialogue_content_row != null and is_instance_valid(_dialogue_content_row):
 		_dialogue_content_row.visible = true
-	if _abierto and is_instance_valid(_fuente) and _usa_menu_social:
-		if _sesion_actual != null and _sesion_actual.esta_activa():
-			_sesion_actual.establecer_etapa(DIALOGUE_SESSION_SCRIPT.Etapa.MENU_PRINCIPAL)
-		_respuestas = _crear_menu_principal_social()
-		_limpiar_botones_respuesta()
-		_actualizar_boton_accion()
+	_usa_menu_social = false
+	_actualizar_boton_accion()
 
 
 func _crear_menu_principal_social() -> Array[Dictionary]:
@@ -2208,14 +2203,12 @@ func _crear_menu_principal_social() -> Array[Dictionary]:
 	return opciones
 
 
-func _establecer_menu_principal_social(mostrar: bool) -> void:
+func _establecer_menu_principal_social(_mostrar: bool) -> void:
+	# Se conserva como punto de compatibilidad para los flujos sociales antiguos.
+	# El menú fijo se retiró; las decisiones explícitas de narrativa no pasan aquí.
+	_usa_menu_social = false
+	_menu_social_actual = ""
 	_respuestas.clear()
-	if not mostrar:
-		return
-	if _sesion_actual != null and _sesion_actual.esta_activa():
-		_sesion_actual.establecer_etapa(DIALOGUE_SESSION_SCRIPT.Etapa.MENU_PRINCIPAL)
-	for opcion in _crear_menu_principal_social():
-		_respuestas.append(opcion)
 
 
 func _crear_opciones_submenu_social(categoria: String) -> Array[Dictionary]:
@@ -3994,46 +3987,11 @@ func _crear_interfaz() -> void:
 	_boton_tienda_mercado.pressed.connect(_abrir_tienda_mercado)
 	columna_social.add_child(_boton_tienda_mercado)
 
-	_selector_conversacion = PanelContainer.new()
-	_selector_conversacion.name = "DialogueTopicSelector"
-	_selector_conversacion.visible = false
-	_selector_conversacion.mouse_filter = Control.MOUSE_FILTER_STOP
-	_selector_conversacion.z_index = 30
-	_selector_conversacion.set_anchors_preset(Control.PRESET_FULL_RECT)
-	_selector_conversacion.offset_left = 12.0
-	_selector_conversacion.offset_top = 12.0
-	_selector_conversacion.offset_right = -12.0
-	_selector_conversacion.offset_bottom = -12.0
-	dialogue_panel.add_child(_selector_conversacion)
-	var topic_margin := MarginContainer.new()
-	topic_margin.add_theme_constant_override("margin_left", 18)
-	topic_margin.add_theme_constant_override("margin_top", 14)
-	topic_margin.add_theme_constant_override("margin_right", 18)
-	topic_margin.add_theme_constant_override("margin_bottom", 14)
-	_selector_conversacion.add_child(topic_margin)
-	var topic_column := VBoxContainer.new()
-	topic_column.add_theme_constant_override("separation", 10)
-	topic_margin.add_child(topic_column)
-	var topic_header := HBoxContainer.new()
-	topic_column.add_child(topic_header)
-	var topic_title := Label.new()
-	_selector_conversacion_titulo = topic_title
-	topic_title.text = "¿De qué te gustaría hablar?"
-	topic_title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	topic_title.add_theme_font_size_override("font_size", 14)
-	topic_header.add_child(topic_title)
-	var topic_back := Button.new()
-	topic_back.text = "Volver"
-	topic_back.custom_minimum_size = Vector2(72, 30)
-	topic_back.pressed.connect(_cerrar_selector_conversacion)
-	topic_header.add_child(topic_back)
-	_selector_conversacion_grid = GridContainer.new()
-	_selector_conversacion_grid.columns = 2
-	_selector_conversacion_grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_selector_conversacion_grid.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	_selector_conversacion_grid.add_theme_constant_override("h_separation", 8)
-	_selector_conversacion_grid.add_theme_constant_override("v_separation", 8)
-	topic_column.add_child(_selector_conversacion_grid)
+	# Se eliminó el panel de submenús Preguntar/Hablar. Los selectores de
+	# regalos y preguntas sobre objetos permanecen como interacciones propias.
+	_selector_conversacion = null
+	_selector_conversacion_grid = null
+	_selector_conversacion_titulo = null
 
 	_selector_items = PanelContainer.new()
 	_selector_items.name = "DialogueItemSelector"
