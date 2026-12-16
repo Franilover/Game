@@ -712,7 +712,7 @@ func _run() -> void:
 		errores.append("La respuesta final debe mostrar Cerrar dentro de las opciones.")
 	else:
 		var opcion_cerrar := cierre_breve_prueba._respuestas_container.get_child(0) as Button
-		if opcion_cerrar.name != "DialogueCloseOption" or opcion_cerrar.text != "Cerrar":
+		if opcion_cerrar.name != "DialogueEndOption" or opcion_cerrar.text != "Cerrar":
 			errores.append("Cerrar debe compartir el aspecto y contenedor de las opciones.")
 	if cierre_breve_prueba.action_button.visible:
 		errores.append("El botón independiente no debe usarse para cerrar la charla social.")
