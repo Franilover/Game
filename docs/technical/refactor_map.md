@@ -1,6 +1,6 @@
 # Garlia — Mapa de refactorización y dependencias
 
-Fecha: 2026-10-04
+Fecha: 2026-12-16
 
 ## Objetivo
 
@@ -201,27 +201,55 @@ Se creó `scripts/gameplay/dialogue/dialogue_portrait_resolver.gd` como servicio
 
 `DialogueSystem` conserva sus métodos de entrada y sigue siendo dueño de los nodos visuales: asigna la textura y decide la visibilidad según el layout. Así se mantiene la compatibilidad de sus llamadas mientras se elimina la búsqueda de recursos del controlador principal. Se añadieron comprobaciones de prioridad de fuente y búsqueda por nombre al test social de diálogo.
 
-## Siguiente refactor: límites de responsabilidad
+## Auditoría de tamaño y responsabilidades — 2026-12-16
 
-La inspección estática de esta rama encontró varios controladores grandes. El tamaño por sí solo no justifica dividirlos: antes hay que conservar el orden de ejecución, las señales, las dependencias y los contratos con las escenas.
+El recuento se realizó sobre la rama `work/design-and-architecture`. Las líneas incluyen comentarios y espacios; las funciones cuentan tanto `func` como `static func`. Son señales para inspeccionar, no una medida automática de calidad.
 
-| Archivo | Tamaño observado | Diagnóstico inicial | Dirección de refactor |
+| Archivo | Líneas / funciones | Responsabilidades que concentra | Próximo límite recomendado |
 |---|---:|---|---|
-| `gameplay/dialogue/dialogue_system.gd` | 4.569 líneas / 126 funciones | Mezcla ciclo de diálogo, entrada táctil, selección contextual, recuerdos, retratos y construcción visual | Separar primero presentación/entrada de la selección y preparación de diálogos; mantener un único coordinador público |
-| `world/npc/npc_conversation_system.gd` | 3.159 líneas / 79 funciones | Agrupa iniciativas, acercamientos, conversaciones de reuniones, reacciones y eventos comunitarios | Extraer módulos de iniciativas/reuniones y reacciones solo después de mapear sus estados compartidos |
-| `world/npc/npc_schedule_system.gd` | 3.190 líneas / 91 funciones | Combina selección de rutinas, movimiento, actividad interior, animaciones y agrupación social | Separar presentación/animación de la decisión de rutina y navegación; no duplicar el estado de cada NPC |
-| `world/main.gd` | 2.397 líneas / 78 funciones | Coordina arranque, zonas, materialización de NPC, cámara y configuración de sistemas | Mantenerlo como composition root; extraer configuración por subsistema sin trasladar reglas de dominio |
-| `creatures/creature_ai.gd` | 3.343 líneas / 141 funciones | Contiene ciclo de decisión, percepción, estados y respuestas ecológicas; ya existen componentes auxiliares de percepción, selección y decisión | Consolidar responsabilidades con los componentes existentes antes de crear otros; evitar una segunda IA paralela |
+| `world/npc/npc_schedule_system.gd` | 4.940 / 150 | Calendario, navegación, interiores, animación, mente, objetivos sociales, encuentros y eventos | Ya se extrajo economía. Seguir separando decisión de rutina y presentación, sin mover reservas ni estado runtime a dos propietarios. |
+| `world/kingdoms/reino_torres.gd` | 4.438 / 189 | Construcción del reino, interiores, posada, editor de muebles, iluminación, clima y servicios | Extraer el ciclo de interiores/posada por contrato; conservar la escena como dueña de nodos y señales del reino. |
+| `world/npc/npc_conversation_system.gd` | 3.531 / 98 | Iniciativas, acercamientos, observación, reuniones, conversaciones narrativas, reacciones y eventos | Separar selección de iniciativas y construcción de contenido narrativo después de declarar qué sistema posee cada estado. |
+| `core/game_state.gd` | 3.121 / 166 | Estado de partida, persistencia, economía doméstica, progreso, mundo y distintas fachadas | Seguir con fachadas/adaptadores pequeños; no reescribir guardado ni cambiar payloads hasta tener contratos de ida y vuelta cubiertos. |
+| `ui/services/building_service_ui.gd` | 3.233 / 134 | Construcción de interfaces para distintos servicios, catálogos, recetas, riesgos y expediciones | Extraer presentadores reutilizables por patrón de UI; las reglas de servicio y catálogos siguen fuera de presentación. |
+| `ui/admin/admin_inventory.gd` | 2.943 / 129 | Herramientas de administración de criaturas, objetos, aldeanos, diálogos, economía, eventos, dones, edificios y tiempo | Separar paneles por dominio solo si reutilizan un controlador común; no crear un sistema alternativo de administración. |
+| `world/main.gd` | 2.780 / 90 | Arranque, zonas, materialización de habitantes, cámara y composición de sistemas | Mantenerlo como composition root; mover configuración repetida a constructores ya existentes, no reglas del mundo. |
+| `gameplay/dialogue/dialogue_system.gd` | 2.737 / 105 | Estado de conversación, entrada, presentación, recuerdos, selección de respuestas y acciones | Mantener una fachada pública; revisar selección/preparación contextual y entrada/presentación como límites distintos. |
+| `creatures/creature_ai.gd` | 3.450 / 145 | Percepción, selección de objetivos, decisión y comportamiento ecológico | Consolidar con `CreaturePerception`, `CreatureTargetSelector`, `CreatureStateDecision` y `CreatureUtilityAI`; no crear una segunda IA. |
 
-### Orden y límites
+### Extracción aplicada: economía de rutinas NPC
 
-1. **P1 — Diálogo:** mapear quién es dueño de la selección de datos, el estado de conversación y la vista. No mover datos canónicos ni duplicar lógica contextual.
-2. **P1 — NPC:** separar decisión de rutina, navegación y presentación; conservar el calendario y las reservas de actividad como una sola fuente runtime.
-3. **P1 — CreatureAI:** revisar qué responsabilidades ya están delegadas a `CreaturePerception`, `CreatureTargetSelector`, `CreatureStateDecision` y `CreatureUtilityAI`; evitar una migración cosmética.
-4. **P2 — Main:** reducir coordinación solo cuando los puntos de entrada estén identificados y los nodos de escena mantengan sus contratos.
-5. Cada extracción debe ser un commit pequeño, conservar UID cuando corresponda y comprobar referencias de scripts, escenas, recursos, autoloads y cargas dinámicas. La validación estática no sustituye una importación y ejecución en Godot.
+Se creó `scripts/world/npc/npc_schedule_economy_service.gd` (`NPCScheduleEconomyService`, 423 líneas / 12 funciones). Se trasladaron desde `NPCScheduleSystem` las operaciones de:
 
-**No se dividieron estos archivos en esta pasada.** La revisión confirma oportunidades, pero no demuestra todavía límites seguros de extracción; hacer cortes a ciegas podría alterar rutinas NPC, diálogos, IA o rendimiento.
+- Compras de habitantes y consumo doméstico de pan.
+- Salarios, bonos y acceso patrimonial.
+- Producción por receta, diagnóstico, contabilidad y traslado mayorista.
+- Importación diaria de harina y sincronización de existencias de Saira.
+
+El servicio recibe por inyección el catálogo de objetos, la atmósfera, la fecha del mundo y la regla para reconocer hogares. Conserva el estado de importación diaria. `NPCScheduleSystem` mantiene el calendario, los movimientos y el momento en que se llama a estas operaciones; no mantiene una segunda implementación económica.
+
+La extracción redujo `npc_schedule_system.gd` de 5.282 a 4.940 líneas (342 líneas menos en el coordinador). El nuevo servicio contiene la lógica transferida; la mejora principal es que la simulación de horarios ya no posee directamente las transacciones y el flujo de existencias.
+
+### Limpieza de código comprobado como no utilizado
+
+En esta pasada se retiraron únicamente declaraciones cuya referencia en el archivo era la propia declaración:
+
+- El preload de `TORRES_TILEMAP_LAYOUT` en `reino_torres.gd`. La clase `torres_tilemap_layout.gd` se conserva: sigue siendo utilizada por herramientas editoriales.
+- El preload `FONT_PIXEL` de `npc_conversation_system.gd`, después de separar la presentación de burbujas.
+- Los campos `_titulo` y `_botones` de `admin_inventory.gd`; los controles de velocidad usan su propia variable `_botones_velocidad_tiempo`.
+
+También se eliminaron tres fachadas privadas del planificador que quedaron sin llamadas después de mover la economía: `_obtener_perfil_economico_npc`, `_abastecer_ingredientes_desde_saira` y `es_actividad_horneado_pan`. La función de horneado permanece en el servicio económico que ahora la utiliza.
+
+### Orden de trabajo recomendado
+
+1. **P1 — NPCScheduleSystem:** dividir primero `_aplicar_rutina` (379 líneas), `_aplicar_variacion_tiempo_libre` (332) y `_actualizar_rutina_interior` (256) por fases puras de selección y fases de aplicación. Antes de extraer, documentar quién posee las reservas de puesto, las rutas y la metadata de cada NPC.
+2. **P1 — ReinoTorres:** separar la coordinación de interiores/posada de la construcción y ambiente exterior. La escena debe conservar una sola autoridad para cada nodo y sus colisiones.
+3. **P1 — NPCConversationSystem:** delimitar iniciativa autónoma, reunión narrativa y reacción ambiental; reutilizar el presentador de burbujas que ya existe.
+4. **P2 — GameState:** mapear métodos por área y migrar hacia repositorios/fachadas específicas sin alterar los payloads de guardado ni la fuente canónica Supabase.
+5. **P2 — BuildingServiceUI y AdminInventory:** detectar patrones visuales realmente repetidos antes de crear presentadores comunes.
+6. Cada extracción debe traer prueba de contrato o de runtime para la ruta afectada, conservar UID cuando corresponda y revisar referencias en scripts, escenas, recursos, autoloads y llamadas dinámicas.
+
+No se deben borrar funciones solo porque tengan pocas llamadas o moverlas solo para reducir el número de líneas. Una función se elimina cuando no tiene referencias reales, carga dinámica, conexiones por nombre, contrato de escena ni uso desde tests/editor. Una extracción se acepta cuando el servicio tiene entradas/salidas claras y un único dueño del estado.
 
 ## Criterio
 
