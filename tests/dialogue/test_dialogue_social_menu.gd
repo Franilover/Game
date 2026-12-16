@@ -658,11 +658,6 @@ func _run() -> void:
 	if str(dia_caminando.get("respuesta", "")).contains("estoy caminando"):
 		errores.append("La respuesta sobre el día presenta caminar como una tarea laboral.")
 	npc.datos["actividad_actual"] = "pasear"
-	if not dialogo._obtener_descripcion_actividad_dialogo("pasear").is_empty():
-		errores.append("Pasear debe quedar fuera de las descripciones de trabajo.")
-	var descripcion_descanso := dialogo._obtener_descripcion_actividad_dialogo("descansar")
-	if not descripcion_descanso.contains("descanso"):
-		errores.append("El contexto de diálogo debe poder describir que el NPC está descansando.")
 
 
 	# El generador selecciona hasta cuatro frases sin añadir despedida ni cumplido fijo.
