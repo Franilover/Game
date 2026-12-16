@@ -88,6 +88,9 @@ var _crafting_button: Button
 var _profession_button: Button
 var _map_button: Button
 var _relationships_button: Button
+var _zona_cierre_inventario: Control
+var _boton_cerrar_inventario: TextureButton
+var _boton_volver_inventario: TextureButton
 var _crafteo_disponible: bool = true
 var _profesiones_disponibles: bool = true
 
@@ -173,6 +176,78 @@ func _actualizar_vista_personaje() -> void:
 	# evita recortar cabeza, mochila o equipo en el borde del recuadro.
 	vista.position = tamano_viewport * 0.5 - sprite.position * escala_preview
 	skin_preview_root.add_child(vista)
+
+func _crear_controles_cierre_inventario() -> void:
+	_zona_cierre_inventario = Control.new()
+	_zona_cierre_inventario.name = "InventoryCloseHotspot"
+	_zona_cierre_inventario.set_anchors_and_offsets_preset(Control.PRESET_TOP_LEFT)
+	_zona_cierre_inventario.size = Vector2(72.0, 38.0)
+	_zona_cierre_inventario.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(_zona_cierre_inventario)
+
+	_boton_volver_inventario = TextureButton.new()
+	_boton_volver_inventario.name = "InventorySubmenuBackButton"
+	_boton_volver_inventario.custom_minimum_size = Vector2(30, 30)
+	_boton_volver_inventario.size = Vector2(30, 30)
+	_boton_volver_inventario.position = Vector2(0, 4)
+	_boton_volver_inventario.ignore_texture_size = true
+	_boton_volver_inventario.stretch_mode = TextureButton.STRETCH_KEEP_ASPECT_CENTERED
+	_boton_volver_inventario.texture_normal = preload("res://assets/art/UI/Menus/Default/X Button.png")
+	_boton_volver_inventario.texture_hover = _boton_volver_inventario.texture_normal
+	_boton_volver_inventario.texture_pressed = _boton_volver_inventario.texture_normal
+	_boton_volver_inventario.focus_mode = Control.FOCUS_NONE
+	_boton_volver_inventario.visible = false
+	_boton_volver_inventario.pressed.connect(_volver_a_inventario_principal)
+	_zona_cierre_inventario.add_child(_boton_volver_inventario)
+
+	_boton_cerrar_inventario = TextureButton.new()
+	_boton_cerrar_inventario.name = "InventoryCloseButton"
+	_boton_cerrar_inventario.custom_minimum_size = Vector2(30, 30)
+	_boton_cerrar_inventario.size = Vector2(30, 30)
+	_boton_cerrar_inventario.position = Vector2(38, 4)
+	_boton_cerrar_inventario.ignore_texture_size = true
+	_boton_cerrar_inventario.stretch_mode = TextureButton.STRETCH_KEEP_ASPECT_CENTERED
+	_boton_cerrar_inventario.texture_normal = preload("res://assets/art/UI/Menus/Default/X Button.png")
+	_boton_cerrar_inventario.texture_hover = _boton_cerrar_inventario.texture_normal
+	_boton_cerrar_inventario.texture_pressed = _boton_cerrar_inventario.texture_normal
+	_boton_cerrar_inventario.focus_mode = Control.FOCUS_NONE
+	_boton_cerrar_inventario.visible = false
+	_boton_cerrar_inventario.pressed.connect(cerrar)
+	_zona_cierre_inventario.add_child(_boton_cerrar_inventario)
+	_actualizar_posicion_controles_cierre()
+
+
+func _actualizar_posicion_controles_cierre() -> void:
+	if not is_instance_valid(_zona_cierre_inventario):
+		return
+	var ventana := get_node_or_null("Window") as Control
+	if not is_instance_valid(ventana):
+		return
+	var transformacion_raiz := get_global_transform_with_canvas()
+	var transformacion_ventana := ventana.get_global_transform_with_canvas()
+	var esquina_canvas := transformacion_ventana * ventana.size
+	var esquina_local := transformacion_raiz.affine_inverse() * esquina_canvas
+	_zona_cierre_inventario.position = esquina_local - Vector2(72.0, 38.0)
+	_zona_cierre_inventario.size = Vector2(72.0, 38.0)
+
+
+func _es_submenu_inventario_activo() -> bool:
+	var tabs := get_node_or_null("Window/Margin/Column/Tabs") as TabContainer
+	if not is_instance_valid(tabs):
+		return false
+	var inventario_tab := get_node_or_null("Window/Margin/Column/Tabs/Inventario")
+	return not is_instance_valid(inventario_tab) or tabs.current_tab != tabs.get_tab_idx_from_control(inventario_tab)
+
+
+func _volver_a_inventario_principal() -> void:
+	var tabs := get_node_or_null("Window/Margin/Column/Tabs") as TabContainer
+	var inventario_tab := get_node_or_null("Window/Margin/Column/Tabs/Inventario")
+	if not is_instance_valid(tabs) or not is_instance_valid(inventario_tab):
+		return
+	tabs.current_tab = tabs.get_tab_idx_from_control(inventario_tab)
+	_actualizar_visibilidad_accesos_flotantes()
+	get_viewport().gui_release_focus()
+
 
 func _inicializar_navegacion_tabs() -> void:
 	var tabs: TabContainer = $Window/Margin/Column/Tabs
@@ -415,6 +490,8 @@ func _abrir_relaciones_desde_inventario() -> void:
 
 func _al_cambiar_tab_inventario(_indice: int) -> void:
 	_actualizar_visibilidad_accesos_flotantes()
+	if is_instance_valid(_boton_volver_inventario):
+		_boton_volver_inventario.visible = false
 
 
 func _actualizar_visibilidad_accesos_flotantes() -> void:
@@ -589,6 +666,24 @@ func configurar_input_router(router: GameplayInputRouter) -> void:
 	inventory_controller.configurar_gate(gate)
 
 
+func _process(_delta: float) -> void:
+	if not _abierto or not visible or not is_instance_valid(_zona_cierre_inventario):
+		return
+	var tabs := get_node_or_null("Window/Margin/Column/Tabs") as TabContainer
+	if not is_instance_valid(tabs):
+		return
+	var admin_tab := get_node_or_null("Window/Margin/Column/Tabs/Admin")
+	var en_admin := is_instance_valid(admin_tab) and tabs.current_tab == tabs.get_tab_idx_from_control(admin_tab)
+	if en_admin:
+		_zona_cierre_inventario.visible = false
+		return
+	_zona_cierre_inventario.visible = true
+	var dentro := _zona_cierre_inventario.get_global_rect().grow(3.0).has_point(get_global_mouse_position())
+	_boton_cerrar_inventario.visible = dentro
+	var es_submenu := _es_submenu_inventario_activo()
+	_boton_volver_inventario.visible = dentro and es_submenu
+
+
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	add_to_group("inventory")
@@ -608,6 +703,7 @@ func _ready() -> void:
 	equip_button.pressed.connect(_al_equipar_seleccionado)
 	place_button.pressed.connect(_al_colocar_seleccionado)
 	_inicializar_navegacion_tabs()
+	_crear_controles_cierre_inventario()
 	_crear_acceso_crafteo()
 	_conectar_estado_auth_admin()
 	_actualizar_admin_tab()
@@ -1011,6 +1107,7 @@ func abrir() -> void:
 	visible = true
 	cerrar_crafteo()
 	MENU_MOTION.mostrar($Window, $Dim)
+	_actualizar_posicion_controles_cierre()
 	_programar_actualizacion_vista_personaje()
 	_notificar_estado_inventario_a_hogar(true)
 	_notificar_estado_barra_dones(true)
