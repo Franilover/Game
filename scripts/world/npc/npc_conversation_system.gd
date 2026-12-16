@@ -2646,7 +2646,6 @@ func _iniciar_conversacion(conversacion: Dictionary) -> void:
 				etapa + 1,
 				duracion_historia
 			)
-	print("NPCConversationSystem: conversación ambiental iniciada: ", conversacion.get("clave", ""))
 
 
 ## Inicia una conversación breve generada por un encuentro social ya resuelto
