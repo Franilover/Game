@@ -15,7 +15,6 @@ var _detalle: VBoxContainer
 var _estado: Label
 var _cantidad: SpinBox
 var _boton_accion: Button
-var _botones: Dictionary = {}
 var _menu_secciones_admin: PopupMenu = null
 var _boton_selector_secciones: TextureButton = null
 var _boton_cerrar_admin: TextureButton = null
