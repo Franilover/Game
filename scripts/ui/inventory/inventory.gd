@@ -192,6 +192,7 @@ func _crear_controles_cierre_inventario() -> void:
 	_zona_cierre_inventario.offset_right = 0.0
 	_zona_cierre_inventario.offset_bottom = 38.0
 	_zona_cierre_inventario.mouse_filter = Control.MOUSE_FILTER_PASS
+	_zona_cierre_inventario.z_index = 100
 	ventana.add_child(_zona_cierre_inventario)
 
 	_boton_volver_inventario = TextureButton.new()
@@ -684,14 +685,14 @@ func _process(_delta: float) -> void:
 		return
 	var admin_tab := get_node_or_null("Window/Margin/Column/Tabs/Admin")
 	var en_admin := is_instance_valid(admin_tab) and tabs.current_tab == tabs.get_tab_idx_from_control(admin_tab)
+	# Admin tiene su propio conjunto de controles flotantes.
+	_zona_cierre_inventario.visible = not en_admin
 	if en_admin:
-		_zona_cierre_inventario.visible = false
 		return
-	_zona_cierre_inventario.visible = true
-	var dentro := _zona_cierre_inventario.get_global_rect().grow(3.0).has_point(get_global_mouse_position())
-	_boton_cerrar_inventario.visible = dentro
-	var es_submenu := _es_submenu_inventario_activo()
-	_boton_volver_inventario.visible = dentro and es_submenu
+	# Las X permanecen visibles mientras el inventario está abierto.
+	# Así no dependen de acertar una zona de hover diminuta.
+	_boton_cerrar_inventario.visible = true
+	_boton_volver_inventario.visible = _es_submenu_inventario_activo()
 
 
 func _ready() -> void:
