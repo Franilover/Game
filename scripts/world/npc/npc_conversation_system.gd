@@ -27,7 +27,6 @@ const AFECTO_INICIATIVA_MINIMO := 5.0
 const DURACION_LINEA_MINIMA := 2.4
 const DURACION_LINEA_MAXIMA := 6.0
 const SEGUNDOS_POR_CARACTER := 0.045
-const FONT_PIXEL: Font = preload("res://assets/fonts/Pixelgrafia.ttf")
 
 ## Las cadenas con efectos y etapas forman parte del hilo narrativo; los
 ## encuentros sin progresión son contenido ambiental opcional.
