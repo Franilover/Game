@@ -371,7 +371,6 @@ func precalentar_indice_metadata_partidas() -> void:
 		await partidas_metadata_precalentadas
 		return
 	_partidas_metadata_precalentando = true
-	var inicio_ms := Time.get_ticks_msec()
 	var ids := save_repository.listar_ids_partidas()
 	var indice := _leer_indice_metadata_partidas()
 	if _indice_metadata_coincide_con_ids(indice, ids):
@@ -392,14 +391,12 @@ func precalentar_indice_metadata_partidas() -> void:
 		_guardar_indice_metadata_partidas(resultado)
 	_partidas_metadata_cache_valida = true
 	_partidas_metadata_precalentando = false
-	print("GameState: precalentamiento de partidas → ", _partidas_metadata_cache.size(), " | ", Time.get_ticks_msec() - inicio_ms, " ms")
 	partidas_metadata_precalentadas.emit()
 
 
 func obtener_partidas() -> Array[Dictionary]:
 	var inicio_ms := Time.get_ticks_msec()
 	if _partidas_metadata_cache_valida:
-		print("GameState: metadatos de partidas desde RAM → ", _partidas_metadata_cache.size(), " | ", Time.get_ticks_msec() - inicio_ms, " ms")
 		return _partidas_metadata_cache.duplicate(true)
 
 	var ids := save_repository.listar_ids_partidas()
@@ -407,7 +404,6 @@ func obtener_partidas() -> Array[Dictionary]:
 	if _indice_metadata_coincide_con_ids(indice, ids):
 		_partidas_metadata_cache = indice
 		_partidas_metadata_cache_valida = true
-		print("GameState: metadatos de partidas desde índice → ", indice.size(), " | ", Time.get_ticks_msec() - inicio_ms, " ms")
 		return _partidas_metadata_cache.duplicate(true)
 
 	# Primera ejecución tras incorporar el índice, o si cambió el conjunto de
@@ -423,7 +419,6 @@ func obtener_partidas() -> Array[Dictionary]:
 	_partidas_metadata_cache = resultado.duplicate(true)
 	_partidas_metadata_cache_valida = true
 	_guardar_indice_metadata_partidas(resultado)
-	print("GameState: índice de metadatos reconstruido → ", resultado.size(), " partidas | ", Time.get_ticks_msec() - inicio_ms, " ms")
 	return resultado
 
 
@@ -538,10 +533,7 @@ func crear_partida(
 		semilla = _generar_semilla_mundo()
 	else:
 		if not _texto_es_semilla_valida(semilla_texto):
-			print(
-				"GameState: semilla inválida → ",
-				semilla_texto
-			)
+			push_warning("GameState: semilla inválida → " + semilla_texto)
 			return ""
 		semilla = int(semilla_texto.strip_edges())
 
@@ -563,13 +555,6 @@ func crear_partida(
 	if not _escribir_archivo_partida(id, datos):
 		return ""
 
-	print(
-		"GameState: partida creada → ",
-		nombre_limpio,
-		" [",
-		id,
-		"]"
-	)
 
 	return id
 
@@ -1655,12 +1640,6 @@ func registrar_criatura_derrotada(criatura: Node) -> bool:
 
 	enciclopedia_actualizada.emit(criatura_id)
 
-	print(
-		"GameState: criatura descubierta → ",
-		criatura_id,
-		" | derrotas = ",
-		derrotas
-	)
 
 	return true
 
@@ -1678,7 +1657,6 @@ func registrar_garumi_descubierto(garumi_id: String) -> bool:
 	registros[id] = true
 	world_state.flags["enciclopedia_garumis"] = registros
 	enciclopedia_actualizada.emit(id)
-	print("GameState: Garumi descubierto → ", id)
 	return true
 
 
@@ -1896,7 +1874,6 @@ func desbloquear_reino(clave_reino: String) -> bool:
 		return false
 	desbloqueados[clave] = true
 	world_state.flags["reinos_desbloqueados"] = desbloqueados
-	print("GameState: reino descubierto → ", clave)
 	if not active_save_id.is_empty():
 		call_deferred("guardar_partida")
 	return true
@@ -2556,12 +2533,7 @@ func _aplicar_estado_al_juego() -> void:
 
 	if _historia_reserva_activa:
 		_historia_requiere_aplicar = false
-		print("GameState: progreso narrativo restaurado → La Reserva Carmesí")
 	else:
-		print(
-			"GameState: partida cargada → ",
-			active_save_name
-		)
 
 
 func _cargar_inventario_al_juego(
@@ -2596,7 +2568,6 @@ func _cargar_inventario_al_juego(
 func _abrir_escena_principal() -> void:
 	# La partida entra al runtime canónico. Reino Torres es una zona
 	# inicial del mismo runtime, no una escena paralela.
-	print("GameState: entrando al runtime canónico.")
 	SceneManager.go_to(MAIN_SCENE_PATH)
 
 
