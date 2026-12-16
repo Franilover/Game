@@ -59,6 +59,7 @@ var _selector_conversacion_titulo: Label = null
 var _menu_social_actual: String = ""
 var _usa_menu_social: bool = false
 var _modo_conversacion_breve: bool = false
+var _opciones_breves_pendientes: bool = false
 var _cierre_breve_pendiente: bool = false
 var _selector_items: PanelContainer = null
 var _selector_items_grid: GridContainer = null
@@ -402,6 +403,7 @@ func _limpiar_apertura_fallida() -> void:
 	_dialogo_en_transito = false
 	_usa_menu_social = false
 	_modo_conversacion_breve = false
+	_opciones_breves_pendientes = false
 	_cierre_breve_pendiente = false
 	_recuerdo_pendiente_mostrar.clear()
 	_personaje_recuerdo_pendiente = ""
@@ -536,7 +538,7 @@ func abrir(datos: Dictionary, fuente: Creature = null, iniciativa_directa: bool 
 	_dialogo_en_transito = _es_dialogo_en_transito(datos_seleccionados)
 	if _debe_generar_conversacion_social_breve(datos_seleccionados):
 		_modo_conversacion_breve = true
-		_respuestas = _crear_opciones_conversacion()
+		_opciones_breves_pendientes = true
 	# Las conversaciones cotidianas usan una sola elección y una respuesta final.
 	# Las respuestas declaradas por una escena o evento se conservan intactas.
 	_usa_menu_social = false
@@ -699,6 +701,7 @@ func cerrar() -> void:
 	_respuestas.clear()
 	_usa_menu_social = false
 	_modo_conversacion_breve = false
+	_opciones_breves_pendientes = false
 	_cierre_breve_pendiente = false
 	_menu_social_actual = ""
 	_limpiar_botones_respuesta()
@@ -1714,6 +1717,13 @@ func _actualizar_boton_accion() -> void:
 
 	var texto_terminado := _indice_caracter >= _texto_completo.length()
 	var es_ultima_linea := _indice_linea >= _lineas.size() - 1
+	# El saludo ya está visible cuando se consulta el catálogo social. Evita
+	# bloquear la apertura del retrato/interfaz por preparar preguntas del NPC.
+	if _modo_conversacion_breve and _opciones_breves_pendientes and es_ultima_linea and texto_terminado:
+		_opciones_breves_pendientes = false
+		_respuestas = _crear_opciones_conversacion()
+		if OS.is_debug_build():
+			print("[Dialogue] Opciones breves preparadas para %s: %d" % [_obtener_personaje_id_actual(), _respuestas.size()])
 	var mostrar_respuestas := not _respuestas.is_empty() and es_ultima_linea and texto_terminado
 	if _respuestas_container != null:
 		_respuestas_container.visible = mostrar_respuestas
@@ -2713,9 +2723,9 @@ func _crear_opciones_conversacion() -> Array[Dictionary]:
 		return []
 	var personaje_id := _fuente.get_personaje_game_id().strip_edges()
 	if personaje_id.is_empty():
-		return []
+		return [_crear_opcion_dia_social()]
 
-	var relacion: Dictionary = relationship_system.obtener_relacion(personaje_id) if relationship_system != null else {}
+	var relacion: Dictionary = relationship_system.obtener_relacion(personaje_id) if relationship_system != null and is_instance_valid(relationship_system) else {}
 	var opciones: Array[Dictionary] = []
 	# Preguntas y temas comparten el mismo espacio visual; las categorías
 	# permanecen como metadatos narrativos y nunca abren submenús.
@@ -2746,6 +2756,10 @@ func _crear_opciones_conversacion() -> Array[Dictionary]:
 			opciones.append(cotidiana)
 
 	var seleccionadas := _completar_opciones_conversacion(opciones, relacion)
+	if seleccionadas.is_empty():
+		var alternativa_diaria := _crear_opcion_dia_social()
+		if not alternativa_diaria.is_empty():
+			seleccionadas.append(alternativa_diaria)
 	for opcion in seleccionadas:
 		opcion["_opcion_social_breve"] = true
 	return seleccionadas
