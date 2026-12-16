@@ -678,7 +678,7 @@ func _finalizar_coccion() -> void:
 	if calidad == "fallida":
 		transaccion_ok = _inventario.has_method("consumir_ingredientes_desde_ui") and bool(_inventario.call("consumir_ingredientes_desde_ui", ingredientes))
 	else:
-		transaccion_ok = _inventario.has_method("fabricar") and bool(_inventario.call("fabricar", ingredientes, objeto))
+		transaccion_ok = _inventario.has_method("fabricar_desde_ui") and bool(_inventario.call("fabricar_desde_ui", ingredientes, objeto))
 	if not transaccion_ok:
 		calidad = "fallida"
 		_estado.text = "No se pudo completar la receta. Revisa los ingredientes y el espacio del inventario."
