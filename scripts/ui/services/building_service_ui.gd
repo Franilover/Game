@@ -1188,7 +1188,8 @@ func _mostrar_detalle_mueble(
 	for hijo in materiales.get_children():
 		materiales.remove_child(hijo)
 		hijo.queue_free()
-	var madera := _world_items.buscar_item_por_id(ITEM_MADERA) if is_instance_valid(_world_items) else {"nombre": "Madera"}
+	var item_madera_id := _obtener_item_id_catalogo("Madera")
+	var madera := _world_items.buscar_item_por_id(item_madera_id) if not item_madera_id.is_empty() else {"nombre": "Madera"}
 	var boton_material := Button.new()
 	boton_material.custom_minimum_size = Vector2(48, 48)
 	boton_material.text = ""
@@ -1223,7 +1224,7 @@ func _mostrar_detalle_mueble(
 		materiales.add_child(hueco)
 		PIXEL_UI_THEME.apply(hueco, false)
 
-	encargar.disabled = not is_instance_valid(_inventario) or _contar_item(ITEM_MADERA) < cantidad_madera or GameState.obtener_dinero() < costo
+	encargar.disabled = not is_instance_valid(_inventario) or item_madera_id.is_empty() or _contar_item(item_madera_id) < cantidad_madera or GameState.obtener_dinero() < costo
 	for conexion in encargar.pressed.get_connections():
 		encargar.pressed.disconnect(conexion.callable)
 	encargar.pressed.connect(_encargar_mueble.bind(_mueble_seleccionado))
@@ -1239,7 +1240,8 @@ func _encargar_mueble(mueble_id: String) -> void:
 		return
 	var madera := int(definicion.get("madera", 0))
 	var precio := int(definicion.get("precio", 0))
-	if madera <= 0 or precio < 0 or _contar_item(ITEM_MADERA) < madera or GameState.obtener_dinero() < precio:
+	var item_madera_id := _obtener_item_id_catalogo("Madera")
+	if madera <= 0 or precio < 0 or item_madera_id.is_empty() or _contar_item(item_madera_id) < madera or GameState.obtener_dinero() < precio:
 		_mostrar_estado("Te faltan madera o monedas.")
 		return
 
@@ -1249,7 +1251,7 @@ func _encargar_mueble(mueble_id: String) -> void:
 	if not GameState.modificar_dinero(-precio):
 		_mostrar_estado("No se pudo cobrar el encargo.")
 		return
-	if not _consumir_item_total(ITEM_MADERA, madera):
+	if not _consumir_item_total(item_madera_id, madera):
 		GameState.modificar_dinero(precio)
 		_mostrar_estado("No se pudo consumir la madera; se revirtió el pago.")
 		return
