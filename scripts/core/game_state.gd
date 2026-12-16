@@ -797,17 +797,13 @@ func guardar_partida() -> bool:
 		return _rechazar_guardado("no hay una escena activa")
 
 	_guardado_en_curso = true
-	var diagnostico_inicio_usec := Time.get_ticks_usec()
-
 	capturar_estado_desde_juego(jugador)
-	var captura_ms := float(Time.get_ticks_usec() - diagnostico_inicio_usec) / 1000.0
 	_sincronizar_garumis_vinculados_desde_escena()
 
-	# La cabecera se carga y valida al iniciar_partida(). Releer el JSON
-	# completo aquí hacía una lectura + parseo + copia profunda en cada autosave.
 	if not _asegurar_cabecera_guardado():
 		_guardado_en_curso = false
 		return _rechazar_guardado("no hay cabecera validada para la partida activa: " + active_save_id)
+
 	var datos := _active_save_header.duplicate(false)
 	datos["version"] = SAVE_VERSION
 	datos["id"] = active_save_id
@@ -817,24 +813,9 @@ func guardar_partida() -> bool:
 		"semilla": world_state.world_seed,
 		"generador_version": 1
 	}
-	var lectura_ms := float(Time.get_ticks_usec() - diagnostico_inicio_usec) / 1000.0 - captura_ms
-	var serializacion_inicio_usec := Time.get_ticks_usec()
 	datos["estado"] = _serializar_estado()
-	var serializacion_ms := float(Time.get_ticks_usec() - serializacion_inicio_usec) / 1000.0
 
-	var escritura_inicio_usec := Time.get_ticks_usec()
-	var resultado := _escribir_archivo_partida(
-		active_save_id,
-		datos
-	)
-	var escritura_ms := float(Time.get_ticks_usec() - escritura_inicio_usec) / 1000.0
-	var total_ms := float(Time.get_ticks_usec() - diagnostico_inicio_usec) / 1000.0
-	if total_ms >= 80.0:
-		push_warning(
-			"PERF_SAVE: total=%.1f ms | captura=%.1f ms | lectura=%.1f ms | serializacion=%.1f ms | escritura_validacion=%.1f ms | resultado=%s"
-			% [total_ms, captura_ms, lectura_ms, serializacion_ms, escritura_ms, str(resultado)]
-		)
-
+	var resultado := _escribir_archivo_partida(active_save_id, datos)
 	_guardado_en_curso = false
 
 	if resultado:
@@ -842,7 +823,7 @@ func guardar_partida() -> bool:
 		_active_save_header.erase("estado")
 		_ultimo_motivo_fallo_guardado = ""
 		_primer_guardado_pendiente = false
-			else:
+	else:
 		_rechazar_guardado("el repositorio no pudo escribir partidas/" + active_save_id + ".json")
 
 	return resultado
