@@ -58,6 +58,8 @@ var _selector_conversacion_grid: GridContainer = null
 var _selector_conversacion_titulo: Label = null
 var _menu_social_actual: String = ""
 var _usa_menu_social: bool = false
+var _modo_conversacion_breve: bool = false
+var _cierre_breve_pendiente: bool = false
 var _selector_items: PanelContainer = null
 var _selector_items_grid: GridContainer = null
 var _selector_items_titulo: Label = null
@@ -399,6 +401,8 @@ func _limpiar_apertura_fallida() -> void:
 	_respuestas.clear()
 	_dialogo_en_transito = false
 	_usa_menu_social = false
+	_modo_conversacion_breve = false
+	_cierre_breve_pendiente = false
 	_recuerdo_pendiente_mostrar.clear()
 	_personaje_recuerdo_pendiente = ""
 	_indice_recuerdo_pendiente_linea = 0
@@ -440,6 +444,8 @@ func abrir(datos: Dictionary, fuente: Creature = null, iniciativa_directa: bool 
 	_personaje_variante_pendiente = ""
 	_ciclo_variante_pendiente = ""
 	_fuente = fuente
+	_modo_conversacion_breve = false
+	_cierre_breve_pendiente = false
 	_contexto_rutina_conversacion = _capturar_contexto_rutina_actual()
 
 	var datos_seleccionados := datos.duplicate(true) if iniciativa_directa else _seleccionar_dialogo(datos)
@@ -528,7 +534,10 @@ func abrir(datos: Dictionary, fuente: Creature = null, iniciativa_directa: bool 
 					)
 	_anexar_acciones_afiliacion(datos_seleccionados)
 	_dialogo_en_transito = _es_dialogo_en_transito(datos_seleccionados)
-	# Las conversaciones cotidianas ya no abren el menú fijo Preguntar/Hablar/Cumplido.
+	if _debe_generar_conversacion_social_breve(datos_seleccionados):
+		_modo_conversacion_breve = true
+		_respuestas = _crear_opciones_conversacion()
+	# Las conversaciones cotidianas usan una sola elección y una respuesta final.
 	# Las respuestas declaradas por una escena o evento se conservan intactas.
 	_usa_menu_social = false
 	_menu_social_actual = ""
@@ -689,6 +698,8 @@ func cerrar() -> void:
 	_lineas.clear()
 	_respuestas.clear()
 	_usa_menu_social = false
+	_modo_conversacion_breve = false
+	_cierre_breve_pendiente = false
 	_menu_social_actual = ""
 	_limpiar_botones_respuesta()
 	_indice_linea = 0
@@ -768,6 +779,10 @@ func _avanzar() -> void:
 	# La acción final debe poder ejecutarse también con la tecla de avanzar.
 	# De lo contrario, el botón funciona con ratón pero el teclado cierra la
 	# conversación y omite la misión, evento o seguimiento pendiente.
+	if _cierre_breve_pendiente and _indice_linea >= _lineas.size() - 1:
+		cerrar()
+		return
+
 	if _indice_linea >= _lineas.size() - 1 and not _acciones.is_empty():
 		_ejecutar_accion_dialogo()
 		return
@@ -1722,6 +1737,13 @@ func _actualizar_boton_accion() -> void:
 			cancel_button.visible = false
 		return
 
+	if _cierre_breve_pendiente and es_ultima_linea and texto_terminado:
+		action_button.text = "Cerrar"
+		action_button.visible = true
+		if cancel_button != null and is_instance_valid(cancel_button):
+			cancel_button.visible = false
+		return
+
 	if _acciones.is_empty():
 		if not es_ultima_linea or not texto_terminado:
 			action_button.visible = false
@@ -1770,6 +1792,8 @@ func _mostrar_cierre_dialogo() -> void:
 ## para leerse. Los menús y selectores activos nunca se cierran por temporizador.
 func _puede_cerrar_automaticamente() -> bool:
 	if _lineas.is_empty() or _indice_linea < _lineas.size() - 1:
+		return false
+	if _cierre_breve_pendiente:
 		return false
 	if not _respuestas.is_empty() or not _acciones.is_empty() or not _menu_social_actual.is_empty():
 		return false
@@ -2667,164 +2691,51 @@ func _crear_opcion_despedida_social() -> Dictionary:
 	}
 
 
+func _debe_generar_conversacion_social_breve(datos_dialogo: Dictionary) -> bool:
+	if not is_instance_valid(_fuente) or _dialogo_en_transito:
+		return false
+	if bool(datos_dialogo.get("_sin_menu_social", false)):
+		return false
+	var tipo_contenido := str(datos_dialogo.get("tipo_contenido", "")).strip_edges().to_lower()
+	if tipo_contenido in ["historia", "story", "cinematica", "lineal"]:
+		return false
+	var respuestas_variant: Variant = datos_dialogo.get("respuestas", datos_dialogo.get("choices", []))
+	if respuestas_variant is Array and not (respuestas_variant as Array).is_empty():
+		return false
+	var acciones_variant: Variant = datos_dialogo.get("acciones", [])
+	if acciones_variant is Array and not (acciones_variant as Array).is_empty():
+		return false
+	return true
+
+
 func _crear_opciones_conversacion() -> Array[Dictionary]:
-	# Los temas narrativos proceden de dialogos_game. El fallback mantiene
-	# compatibilidad con NPC que todavía no tienen temas propios en Supabase.
-	if is_instance_valid(_fuente):
-		var personaje_id := _fuente.get_personaje_game_id().strip_edges()
-		var datos_dialogo := _fuente.get_dialogue_data()
-		var temas_variant: Variant = datos_dialogo.get("temas_conversacion", [])
-		if temas_variant is Array and not (temas_variant as Array).is_empty():
-			var opciones_datos: Array[Dictionary] = []
-			var relacion: Dictionary = relationship_system.obtener_relacion(personaje_id) if relationship_system != null else {}
-			var recuerdos: Array = relationship_system.obtener_recuerdos(personaje_id) if relationship_system != null else []
-			for tema_variant in temas_variant as Array:
-				if not tema_variant is Dictionary:
-					continue
-				var tema := tema_variant as Dictionary
-				if not _cumple_requisitos_tema_conversacion(tema, relacion, recuerdos):
-					continue
-				var clave_tema := str(tema.get("clave", "")).strip_edges()
-				var respuesta := _obtener_respuesta_tema(tema, clave_tema, recuerdos, relacion)
-				var texto_jugador := str(tema.get("jugador", "")).strip_edges()
-				var titulo := str(tema.get("texto", "")).strip_edges()
-				if clave_tema.is_empty() or texto_jugador.is_empty() or respuesta.is_empty() or titulo.is_empty():
-					continue
-				opciones_datos.append({
-					"clave": clave_tema,
-					"texto": titulo,
-					"jugador": texto_jugador,
-					"respuesta": respuesta,
-					"respuesta_variantes_personalidad": tema.get("respuesta_variantes_personalidad", tema.get("variantes_personalidad", {})),
-					"respuesta_variantes_relacion": tema.get("respuesta_variantes_relacion", tema.get("variantes_relacion", {})),
-					"evento": str(tema.get("evento", "interesarse")),
-					"importancia": _obtener_importancia_tema(tema)
-				})
-			_agregar_opciones_conocimiento_npc(opciones_datos, personaje_id)
-			_agregar_opcion_acontecimiento_actual(opciones_datos)
-			_agregar_opcion_consecuencia_social(opciones_datos, personaje_id)
-			return _completar_opciones_conversacion(opciones_datos, relacion)
+	if not is_instance_valid(_fuente):
+		return []
+	var personaje_id := _fuente.get_personaje_game_id().strip_edges()
+	if personaje_id.is_empty():
+		return []
 
-	var nombre := _fuente.get_nombre_visual().strip_edges().to_lower()
-	var actividad := str(_fuente.datos.get("actividad_actual", "")).replace("_", " ").strip_edges()
-	var planes := "Hoy quiero cumplir con mis responsabilidades y reservar algo de tiempo para descansar."
-	var cumplido := "Gracias. Es agradable que alguien se fije en el esfuerzo que pongo."
-	var aficiones := "Cuando tengo tiempo libre, intento descansar y hacer algo distinto a mis obligaciones."
-	var preocupacion := "Hay asuntos que prefiero ordenar con calma. Gracias por interesarte."
-	var consejo := "Mi consejo es que no intentes resolverlo todo de una vez. Da un paso y observa qué cambia."
-	var opinion_torres := "Torres es un lugar con personas distintas. Si uno presta atención, siempre descubre algo nuevo."
-	match nombre:
-		"elian":
-			planes = "Quiero terminar la hornada y atender la panadería. Después espero tener un rato tranquilo."
-			cumplido = "¡Gracias! A veces uno pasa tantas horas entre harina y hornos que olvida que su trabajo también alegra a los demás."
-			aficiones = "Me gusta caminar y probar recetas nuevas. No todo tiene que terminar convertido en pan para vender."
-			preocupacion = "A veces me preocupa no llegar a todos los pedidos sin descuidar la calidad."
-			consejo = "No apures una buena receta. Es mejor preparar algo bien y a tiempo que entregar cualquier cosa por terminar antes."
-			opinion_torres = "Torres tiene buen movimiento. La gente necesita un lugar donde reunirse y compartir algo recién hecho."
-		"bruna":
-			planes = "Tengo trabajo pendiente con las herramientas y las piezas. Después quiero revisar mis propios proyectos."
-			cumplido = "Lo aprecio. No busco reconocimiento, pero se agradece que notes el cuidado que pongo en cada pieza."
-			aficiones = "Me gusta reparar cosas por gusto, aunque intento que mis días libres no se conviertan en otra jornada de trabajo."
-			preocupacion = "Me preocupa que una pieza falle cuando alguien dependa de ella. Por eso reviso cada detalle."
-			consejo = "Antes de dar algo por terminado, comprueba los detalles. La paciencia evita muchos problemas."
-			opinion_torres = "Torres necesita buenos caminos, edificios firmes y gente dispuesta a cuidar lo que construye."
-		"darven":
-			planes = "Hoy seguiré atento a la seguridad de Torres. Cuando acabe mi turno, revisaré los alrededores."
-			cumplido = "Gracias. Cumplir con mi deber es lo esperado, aunque escuchar eso hace que la guardia pese menos."
-			aficiones = "Disfruto los paseos tranquilos. Incluso fuera de servicio me cuesta dejar de observar los caminos."
-			preocupacion = "Me preocupa pasar por alto una señal importante. La tranquilidad del pueblo depende de prestar atención."
-			consejo = "Mantén la calma y observa antes de actuar. Una decisión apresurada puede poner a otros en peligro."
-			opinion_torres = "Un pueblo seguro permite que todos trabajen y descansen sin miedo. Eso es lo que intento proteger."
-		"saira":
-			planes = "Tengo que atender el comercio y revisar algunas cuentas. También quiero enterarme de las novedades."
-			cumplido = "¡Qué amable! En el comercio una escucha muchas opiniones; no todas son tan agradables como la tuya."
-			aficiones = "Me gusta recorrer los puestos y descubrir mercancías curiosas sin tener que pensar en los precios."
-			preocupacion = "Me preocupa que un mal cálculo afecte al comercio y a quienes dependen de él."
-			consejo = "Escucha, compara y no te quedes con la primera impresión. Siempre conviene conocer varias versiones."
-			opinion_torres = "Torres es un punto de encuentro. Las mercancías y las noticias que llegan dicen mucho de lo que ocurre fuera."
-		"narel":
-			planes = "Quiero avanzar con mis observaciones y consultar algunos documentos. Quizá encuentre algo interesante."
-			cumplido = "Gracias. A veces me concentro tanto en investigar que olvido que alguien puede valorar el esfuerzo."
-			aficiones = "Leo por placer, aunque a veces termino investigando algo sin darme cuenta."
-			preocupacion = "Me preocupa confundir una hipótesis convincente con una conclusión verdadera."
-			consejo = "Distingue lo que sabes de lo que supones. Una buena pregunta puede valer más que una respuesta apresurada."
-			opinion_torres = "Torres reúne oficios, conocimientos y vidas distintas. Su mayor fortaleza está en sus habitantes."
-		"abel":
-			planes = "Hoy debo atender varios asuntos del reino. Espero escuchar a los habitantes y dejar un momento para descansar."
-			cumplido = "Te agradezco el comentario. Las responsabilidades no suelen venir acompañadas de elogios."
-			aficiones = "Aprecio los momentos tranquilos, conversar con los habitantes y conocer el reino sin reuniones."
-			preocupacion = "Me preocupa tomar decisiones sin escuchar a quienes vivirán con sus consecuencias."
-			consejo = "Antes de decidir, escucha a quienes se verán afectados. La responsabilidad empieza por comprenderlos."
-			opinion_torres = "Torres es importante por su gente. Quiero que sea un lugar donde todos puedan construir una vida tranquila."
-		"liam":
-			planes = "Quiero terminar mis obligaciones y salir un rato del castillo. Siempre ocurre algo interesante en Torres."
-			cumplido = "¡Gracias! No sabía que te habías fijado. Me has alegrado el día."
-			aficiones = "Me gusta salir del castillo, caminar por la plaza y escuchar las historias de la gente."
-			preocupacion = "A veces siento que todavía tengo mucho que aprender. Quiero encontrar una forma de ayudar."
-			consejo = "No esperes a saberlo todo para intentar algo bueno. Aprende de cada paso y no tengas miedo de preguntar."
-			opinion_torres = "Me gusta que en Torres siempre haya alguien haciendo algo. A veces sólo hace falta salir y conocer mejor el lugar."
-		"mara":
-			planes = "Hoy quiero hacer mis cosas con calma. Si después me apetece, saldré a ver qué hay por la plaza."
-			cumplido = "Gracias. No siempre sé qué responder cuando me dicen algo así, pero lo aprecio."
-			aficiones = "Me gusta caminar sin tener que llegar a ninguna parte y encontrar algún rincón tranquilo."
-			preocupacion = "A veces me cuesta saber cuánto contar de mí. Prefiero conocer bien a alguien antes de confiar."
-			consejo = "No tienes que responder de inmediato. Date tiempo para pensar qué quieres hacer."
-			opinion_torres = "Torres puede ser un lugar tranquilo si uno encuentra su espacio. No todos necesitamos estar rodeados de gente."
-		"ivo":
-			planes = "Quiero pasar por la plaza y quizá comprar algo en la panadería. Si me canso, haré una pausa."
-			cumplido = "¡Gracias! Me alegra que lo digas. A veces uno necesita escuchar algo bueno en medio del día."
-			aficiones = "Me gusta conversar, probar algo rico y salir a pasear. No hace falta ir muy lejos para pasarlo bien."
-			preocupacion = "Me frustra tener que calcular cuánto puedo caminar algunos días. Igual intento no dejar de hacer mis planes."
-			consejo = "No te compares con el ritmo de los demás. Encuentra uno que puedas mantener y disfruta el camino."
-			opinion_torres = "Me gusta Torres porque siempre hay alguien con quien conversar. Hasta un paseo corto puede terminar siendo un buen día."
-		"nima":
-			planes = "Quiero revisar unas notas y después salir un rato. Llevo demasiado tiempo mirando los mismos apuntes."
-			cumplido = "Gracias. Me cuesta dejar de pensar en lo que falta, así que viene bien que alguien note lo que ya hice."
-			aficiones = "Me gusta investigar cosas que despiertan mi curiosidad, pero también disfruto conversar y salir con mis amigos."
-			preocupacion = "Me preocupa entusiasmarme con una idea y pasar por alto algo que la contradiga."
-			consejo = "Haz preguntas, pero escucha también las respuestas. A veces un detalle pequeño cambia lo que creías saber."
-			opinion_torres = "En Torres hay muchas cosas que todavía no entiendo. Lo mejor es que siempre encuentro a alguien dispuesto a contarme algo."
+	var relacion: Dictionary = relationship_system.obtener_relacion(personaje_id) if relationship_system != null else {}
+	var opciones: Array[Dictionary] = []
+	# Preguntas y temas comparten el mismo espacio visual; las categorías
+	# permanecen como metadatos narrativos y nunca abren submenús.
+	opciones.append_array(_crear_opciones_submenu_social("preguntar"))
+	opciones.append_array(_crear_opciones_submenu_social("hablar"))
+	_agregar_opciones_conocimiento_npc(opciones, personaje_id)
+	_agregar_opcion_acontecimiento_actual(opciones)
+	_agregar_opcion_consecuencia_social(opciones, personaje_id)
 
-	# La actividad ya aparece en el saludo contextual. No concatenar aquí
-	# claves internas del horario como "estoy con pasear" o "estoy con hornear".
-	var opciones_generales: Array[Dictionary] = [
-		{"clave": "planes_hoy", "texto": "Preguntar por sus planes de hoy", "jugador": "¿Qué planes tienes para hoy?", "respuesta": planes, "evento": "interesarse", "importancia": 1.0},
-		{"clave": "cumplido", "texto": "Dar un cumplido", "jugador": "Quería decirte que haces un buen trabajo. Se nota el esfuerzo que pones.", "respuesta": cumplido, "evento": "apoyar", "importancia": 1.0},
-		{"clave": "aficiones", "texto": "Preguntar por sus aficiones", "jugador": "¿Qué te gusta hacer cuando tienes tiempo libre?", "respuesta": aficiones, "evento": "interesarse", "importancia": 1.0},
-		{"clave": "preocupaciones", "texto": "Preguntar qué le preocupa", "jugador": "¿Hay algo que te preocupe últimamente?", "respuesta": preocupacion, "evento": "interesarse", "importancia": 1.5},
-		{"clave": "consejo", "texto": "Pedirle un consejo", "jugador": "¿Qué consejo me darías?", "respuesta": consejo, "evento": "compartir_conocimiento", "importancia": 1.0},
-		{"clave": "opinion_torres", "texto": "Hablar sobre Torres", "jugador": "¿Qué opinas de vivir en Torres?", "respuesta": opinion_torres, "evento": "interesarse", "importancia": 1.0}
-	]
-	var estado := "Bien, gracias. ¿Y tú? Hoy ha sido un día bastante normal."
-	match nombre:
-		"elian":
-			estado = "Estoy bien, gracias. Ha sido un día tranquilo y eso me permite llevar el trabajo sin apuros."
-		"bruna":
-			estado = "Estoy bien. Algo cansada, quizá, pero nada que no se solucione terminando el trabajo pendiente."
-		"darven":
-			estado = "Me encuentro bien. Mientras todo siga tranquilo y no haya incidentes, puedo decir que es un buen día."
-		"saira":
-			estado = "Bastante bien. Un poco ocupada, pero siempre aparece algo interesante que anima el día."
-		"narel":
-			estado = "Diría que bien. He tenido algunas ideas dando vueltas y todavía estoy ordenándolas."
-		"mara":
-			estado = "Estoy bien. Hoy necesitaba un poco de tranquilidad, nada más."
-		"ivo":
-			estado = "Bien, aunque hoy voy a tomarme las cosas con calma. ¿Y tú?"
-		"nima":
-			estado = "Bien. Tengo varias cosas en la cabeza, pero por ahora puedo dejarlas a un lado."
-	opciones_generales.append({
-		"clave": "estado_animo",
-		"texto": "Preguntar cómo se siente",
-		"jugador": "¿Cómo te has sentido últimamente?",
-		"respuesta": estado,
-		"evento": "interesarse",
-		"importancia": 2.0
-	})
-	_agregar_opciones_conocimiento_npc(opciones_generales, _fuente.get_personaje_game_id())
-	_agregar_opcion_acontecimiento_actual(opciones_generales)
-	_agregar_opcion_consecuencia_social(opciones_generales, _fuente.get_personaje_game_id())
-	return _completar_opciones_conversacion(opciones_generales, relationship_system.obtener_relacion(_fuente.get_personaje_game_id()) if relationship_system != null else {})
+	# La conversación cotidiana aparece únicamente cuando no hay temas válidos.
+	if opciones.is_empty():
+		var cotidiana := _crear_opcion_dia_social()
+		if not cotidiana.is_empty():
+			opciones.append(cotidiana)
+
+	var seleccionadas := _completar_opciones_conversacion(opciones, relacion)
+	for opcion in seleccionadas:
+		opcion["_opcion_social_breve"] = true
+	return seleccionadas
+
 
 
 ## Los conocimientos que llegaron por conversaciones entre habitantes pueden
@@ -2965,65 +2876,13 @@ func _completar_opciones_conversacion(opciones: Array[Dictionary], relacion: Dic
 	var elegidas: Array[Dictionary] = []
 	var usadas: Array[String] = []
 	var actividad := str(_fuente.datos.get("actividad_actual", "")).replace("_", " ").strip_edges().to_lower() if is_instance_valid(_fuente) else ""
-	var nombre := _fuente.get_nombre_visual().strip_edges().to_lower() if is_instance_valid(_fuente) else ""
 	var confianza := float(relacion.get("confianza", 0.0))
 	var amistad := float(relacion.get("amistad", 0.0))
 	var afecto := float(relacion.get("afecto", 0.0))
 	var respeto := float(relacion.get("respeto", 0.0))
+	var recuerdos: Array = relationship_system.obtener_recuerdos(_fuente.get_personaje_game_id()) if relationship_system != null and is_instance_valid(_fuente) else []
 
-	var respuesta_estado := "He estado bien, aunque algunos días se hacen más largos que otros."
-	var respuesta_consejo := "Te diría que observes bien la situación antes de decidir. A veces ayuda escuchar otra perspectiva."
-	var respuesta_cumplido := "Gracias. Es agradable que alguien se haya fijado en el esfuerzo que pongo."
-	var respuesta_planes := "Hoy quiero cumplir con mis responsabilidades y reservar algo de tiempo para descansar."
-	var respuesta_aficiones := "Cuando tengo tiempo libre, intento descansar y hacer algo distinto a mis obligaciones."
-	match nombre:
-		"elian":
-			respuesta_estado = "Estoy bien. A veces termino cansado, pero me gusta tener una rutina y saber que mi trabajo sirve para alguien."
-			respuesta_consejo = "No te exijas terminar todo hoy. Haz las cosas con calma y deja un poco de tiempo para descansar."
-			respuesta_cumplido = "Gracias. A veces uno sólo ve el pan terminado y no todo el trabajo que hay detrás. Me alegra que lo valores."
-			respuesta_planes = "Quiero terminar la hornada y atender la panadería. Después espero tener un rato tranquilo."
-			respuesta_aficiones = "Me gusta caminar y probar recetas nuevas. No todo tiene que terminar convertido en pan para vender."
-		"bruna":
-			respuesta_estado = "Estoy bien. Si algo me preocupa, prefiero ocuparme de ello en vez de darle vueltas."
-			respuesta_consejo = "Asegúrate de entender el problema antes de empezar a arreglarlo. Trabajar dos veces por falta de atención es perder el tiempo."
-			respuesta_cumplido = "Lo aprecio. No busco reconocimiento, pero se agradece que notes el cuidado que pongo en cada pieza."
-			respuesta_planes = "Tengo trabajo pendiente con las herramientas y las piezas. Después quiero revisar mis propios proyectos."
-			respuesta_aficiones = "Me gusta reparar cosas por gusto, aunque intento que mis días libres no se conviertan en otra jornada de trabajo."
-		"darven":
-			respuesta_estado = "Estoy bien, gracias. Ha sido un día tranquilo, y espero que siga así."
-			respuesta_consejo = "No tomes una decisión con información incompleta. Comprueba lo importante y piensa quién podría verse afectado."
-			respuesta_cumplido = "Gracias. Cumplir con mi deber es lo esperado, aunque escuchar eso hace que la guardia pese menos."
-			respuesta_planes = "Hoy seguiré atento a la seguridad de Torres. Cuando acabe mi turno, revisaré los alrededores."
-			respuesta_aficiones = "Disfruto los paseos tranquilos. Incluso fuera de servicio me cuesta dejar de observar los caminos."
-		"saira":
-			respuesta_estado = "Bastante bien. Hay días agotadores, pero siempre aparece una conversación o una noticia que los vuelve interesantes."
-			respuesta_consejo = "Pregunta, compara y escucha más de una versión. La primera historia rara vez cuenta todo."
-			respuesta_cumplido = "¡Qué amable! En el comercio una escucha muchas opiniones; no todas son tan agradables como la tuya."
-			respuesta_planes = "Tengo que atender el comercio y revisar algunas cuentas. También quiero enterarme de las novedades."
-			respuesta_aficiones = "Me gusta recorrer los puestos y descubrir mercancías curiosas sin tener que pensar en los precios."
-		"narel":
-			respuesta_estado = "Me encuentro bien. He tenido bastante en qué pensar, aunque todavía estoy intentando ordenar algunas ideas."
-			respuesta_consejo = "Separa los hechos de tus interpretaciones. Después podrás decidir qué pregunta merece investigarse."
-			respuesta_cumplido = "Gracias. A veces me concentro tanto en investigar que olvido que alguien puede valorar el esfuerzo."
-			respuesta_planes = "Quiero avanzar con mis observaciones y consultar algunos documentos. Quizá encuentre algo interesante."
-			respuesta_aficiones = "Leo por placer, aunque a veces termino investigando algo sin darme cuenta."
-	var opciones_generales: Array[Dictionary] = [
-		{"clave": "planes_hoy", "texto": "Preguntar por sus planes de hoy", "jugador": "¿Qué planes tienes para hoy?", "respuesta": respuesta_planes, "evento": "interesarse", "importancia": 1.0},
-		{"clave": "aficiones", "texto": "Preguntar por sus aficiones", "jugador": "¿Qué te gusta hacer cuando tienes tiempo libre?", "respuesta": respuesta_aficiones, "evento": "interesarse", "importancia": 1.0},
-		{"clave": "estado_animo", "texto": "Preguntar cómo se siente", "jugador": "¿Cómo te has sentido últimamente?", "respuesta": respuesta_estado, "evento": "interesarse", "importancia": 2.0},
-		{"clave": "consejo_personal", "texto": "Pedir un consejo", "jugador": "¿Qué consejo me darías?", "respuesta": respuesta_consejo, "evento": "compartir_conocimiento", "importancia": 1.0},
-		{"clave": "cumplido_personal", "texto": "Dar un cumplido", "jugador": "Quería decirte que valoro lo que haces. Se nota el esfuerzo que pones.", "respuesta": respuesta_cumplido, "evento": "apoyar", "importancia": 1.0}
-	]
-	for general in opciones_generales:
-		var ya_existe := false
-		for candidata in candidatas:
-			if str(candidata.get("clave", "")) == str(general.get("clave", "")):
-				ya_existe = true
-				break
-		if not ya_existe:
-			candidatas.append(general)
-
-	while elegidas.size() < 3 and not candidatas.is_empty():
+	while elegidas.size() < 4 and not candidatas.is_empty():
 		var mejor_indice := -1
 		var mejor_puntuacion := -INF
 		for i in range(candidatas.size()):
@@ -3033,6 +2892,7 @@ func _completar_opciones_conversacion(opciones: Array[Dictionary], relacion: Dic
 				continue
 			var texto := (clave + " " + str(opcion.get("texto", "")) + " " + str(opcion.get("jugador", "")) + " " + str(opcion.get("respuesta", ""))).to_lower()
 			var puntuacion := float(opcion.get("importancia", 1.0)) * 1.5
+			puntuacion += float(opcion.get("prioridad", 0)) * 0.1
 			if not actividad.is_empty():
 				for palabra in actividad.split(" ", false):
 					if palabra.length() >= 4 and texto.contains(palabra):
@@ -3043,10 +2903,8 @@ func _completar_opciones_conversacion(opciones: Array[Dictionary], relacion: Dic
 				puntuacion += 1.5
 			if clave == "estado_animo" and confianza < 10.0:
 				puntuacion -= 1.0
-			if clave == "cumplido_personal" and (amistad >= 15.0 or afecto >= 10.0):
-				puntuacion += 1.5
-			if relationship_system != null and is_instance_valid(_fuente):
-				puntuacion -= float(_obtener_contador_temas().contar_veces_tema(relationship_system.obtener_recuerdos(_fuente.get_personaje_game_id()), clave)) * 2.0
+			if not recuerdos.is_empty():
+				puntuacion -= float(_obtener_contador_temas().contar_veces_tema(recuerdos, clave)) * 2.0
 			var dia_rotacion := int(Time.get_unix_time_from_system() / 86400.0)
 			if relationship_system != null:
 				var tiempo_variant: Variant = relationship_system.obtener_contexto_temporal()
@@ -3061,15 +2919,6 @@ func _completar_opciones_conversacion(opciones: Array[Dictionary], relacion: Dic
 		var seleccionada: Dictionary = candidatas[mejor_indice]
 		elegidas.append(seleccionada)
 		usadas.append(str(seleccionada.get("clave", "")))
-
-	elegidas.append({
-		"clave": "despedirse",
-		"texto": "Despedirse",
-		"jugador": "Ha sido bueno hablar contigo. Nos vemos.",
-		"respuesta": _obtener_reaccion_despedida_rutina(),
-		"despedida": true,
-		"importancia": 1.0
-	})
 	return elegidas
 
 
@@ -3250,7 +3099,7 @@ func _crear_botones_respuesta() -> void:
 		if not _respuesta_es_utilizable(opcion):
 			continue
 		var boton := Button.new()
-		boton.text = str(opcion.get("texto", "Responder"))
+		boton.text = str(opcion.get("jugador", opcion.get("texto", "Responder"))) if bool(opcion.get("_opcion_social_breve", false)) else str(opcion.get("texto", "Responder"))
 		# Las respuestas deben seguir siendo cómodas al tacto, incluso
 		# cuando el diálogo se muestra en modo compacto.
 		boton.custom_minimum_size = Vector2(0, 42 if _dialogue_compacto else 36)
@@ -3365,6 +3214,8 @@ func _seleccionar_respuesta(indice: int) -> void:
 	)
 
 	var es_despedida := bool(opcion.get("despedida", false))
+	_cierre_breve_pendiente = _modo_conversacion_breve and bool(opcion.get("_opcion_social_breve", false))
+	_respuestas.clear()
 	_establecer_menu_principal_social(_usa_menu_social and not es_despedida and is_instance_valid(_fuente))
 	_limpiar_botones_respuesta()
 	# La elección del jugador ya queda registrada en el sistema social.
