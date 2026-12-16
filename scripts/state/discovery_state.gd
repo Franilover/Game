@@ -98,19 +98,62 @@ func to_dictionary() -> Dictionary:
 		"biomas": biomes.duplicate(true),
 		"ecosistemas": ecosystems.duplicate(true),
 		"habitats": habitats.duplicate(true),
-		"mapa_terreno_explorado": explored_tiles.duplicate(true),
+		"mapa_terreno_explorado": serializar_terreno_explorado_compacto(),
 		"observaciones_criaturas": creature_observations.duplicate(true),
 		"diario_campo": field_journal.duplicate(true)
 	}
+
+
+func serializar_terreno_explorado_compacto() -> Variant:
+	var coordenadas := PackedInt32Array()
+	for clave_variant in explored_tiles:
+		var clave := str(clave_variant)
+		var partes := clave.split(",", false, 2)
+		if partes.size() != 2 or not partes[0].is_valid_int() or not partes[1].is_valid_int():
+			return explored_tiles.duplicate(true)
+		if explored_tiles[clave_variant] != true:
+			return explored_tiles.duplicate(true)
+		coordenadas.append(partes[0].to_int())
+		coordenadas.append(partes[1].to_int())
+	return coordenadas
+
 
 func from_dictionary(data: Dictionary) -> void:
 	creatures = _copy_dictionary(data.get("criaturas", {}))
 	biomes = _copy_dictionary(data.get("biomas", {}))
 	ecosystems = _copy_dictionary(data.get("ecosistemas", {}))
 	habitats = _copy_dictionary(data.get("habitats", {}))
-	explored_tiles = _copy_dictionary(data.get("mapa_terreno_explorado", {}))
+	explored_tiles = _copy_explored_tiles(data.get("mapa_terreno_explorado", {}))
 	creature_observations = _copy_dictionary(data.get("observaciones_criaturas", {}))
 	field_journal = _copy_dictionary(data.get("diario_campo", {}))
+
+
+func _copy_explored_tiles(value: Variant) -> Dictionary:
+	if value is Dictionary:
+		return (value as Dictionary).duplicate(true)
+
+	var coordenadas: Array = []
+	if value is PackedInt32Array:
+		coordenadas = Array(value)
+	elif value is Array:
+		coordenadas = value as Array
+	else:
+		return {}
+
+	if coordenadas.size() % 2 != 0:
+		return {}
+
+	var resultado: Dictionary = {}
+	for indice in range(0, coordenadas.size(), 2):
+		var x_variant: Variant = coordenadas[indice]
+		var y_variant: Variant = coordenadas[indice + 1]
+		if not (x_variant is int or x_variant is float) or not (y_variant is int or y_variant is float):
+			return {}
+		var x := int(x_variant)
+		var y := int(y_variant)
+		resultado[str(x) + "," + str(y)] = true
+	return resultado
+
 
 func _copy_dictionary(value: Variant) -> Dictionary:
 	if value is Dictionary:
