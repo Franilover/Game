@@ -669,6 +669,7 @@ func configurar_input_router(router: GameplayInputRouter) -> void:
 func _process(_delta: float) -> void:
 	if not _abierto or not visible or not is_instance_valid(_zona_cierre_inventario):
 		return
+	_actualizar_posicion_controles_cierre()
 	var tabs := get_node_or_null("Window/Margin/Column/Tabs") as TabContainer
 	if not is_instance_valid(tabs):
 		return
