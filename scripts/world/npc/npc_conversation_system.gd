@@ -1276,8 +1276,7 @@ func _crear_dialogo_iniciativa_amigo(npc: Creature, tiempo: Dictionary) -> Dicti
 		"clave": "iniciativa_amigo_" + npc.get_personaje_game_id(),
 		"lineas": [{"hablante": nombre, "texto": pregunta}],
 		"respuestas": respuestas,
-		"_iniciativa_npc": true,
-		"_continuar_menu_social": true
+		"_iniciativa_npc": true
 	}
 
 
