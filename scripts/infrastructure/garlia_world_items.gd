@@ -36,6 +36,9 @@ var _cargando: bool = false
 var _intentos_catalogo: int = 0
 var _intentos_recetas: int = 0
 var _intentos_catalogo_drops: int = 0
+var _aviso_catalogo_ausente_emitido: bool = false
+var _aviso_recetas_ausentes_emitido: bool = false
+var _aviso_drops_ausentes_emitido: bool = false
 var _cargando_recetas: bool = false
 var _cargando_drops: bool = false
 var _cargando_ejemplares: bool = false
@@ -155,6 +158,9 @@ func cargar_catalogo() -> void:
 func _cargar_catalogo_reintentando(mensaje: String) -> void:
 	if _intentos_catalogo >= MAX_CATALOG_RETRIES:
 		carga_fallida.emit(mensaje)
+		if not catalogo_disponible and not _aviso_catalogo_ausente_emitido:
+			push_warning("GarliaWorldItems: no hay catálogo local utilizable y Supabase no respondió tras " + str(MAX_CATALOG_RETRIES) + " intentos. " + mensaje)
+			_aviso_catalogo_ausente_emitido = true
 		await get_tree().create_timer(INTERVALO_REINTENTO_OFFLINE).timeout
 		if is_inside_tree() and not _cargando:
 			_intentos_catalogo = 0
@@ -293,6 +299,7 @@ func _procesar_catalogo(datos: Array, origen: String, guardar_cache: bool) -> vo
 				_items_por_prop_id[prop_id] = item
 	catalogo_disponible = true
 	origen_catalogo = origen
+	_aviso_catalogo_ausente_emitido = false
 
 	if guardar_cache:
 		_guardar_cache_catalogo(CATALOG_CACHE_PATH, datos, "objetos")
@@ -404,6 +411,7 @@ func _procesar_recetas(datos: Array, origen: String, guardar_cache: bool) -> voi
 	recetas = nuevas
 	recetas_disponibles = true
 	origen_recetas = origen
+	_aviso_recetas_ausentes_emitido = false
 	if guardar_cache:
 		_guardar_cache_catalogo(RECIPES_CACHE_PATH, datos, "recetas")
 	_intentos_recetas = 0
@@ -412,7 +420,9 @@ func _procesar_recetas(datos: Array, origen: String, guardar_cache: bool) -> voi
 
 func _reintentar_recetas(mensaje: String) -> void:
 	if _intentos_recetas >= MAX_RECIPES_RETRIES:
-		push_warning("GarliaWorldItems: no se pudieron cargar las recetas tras " + str(MAX_RECIPES_RETRIES) + " intentos. " + mensaje)
+		if not recetas_disponibles and not _aviso_recetas_ausentes_emitido:
+			push_warning("GarliaWorldItems: no hay recetas locales utilizables y no se pudieron cargar tras " + str(MAX_RECIPES_RETRIES) + " intentos. " + mensaje)
+			_aviso_recetas_ausentes_emitido = true
 		await get_tree().create_timer(INTERVALO_REINTENTO_OFFLINE).timeout
 		if is_inside_tree() and not _cargando_recetas:
 			_intentos_recetas = 0
@@ -747,6 +757,7 @@ func _procesar_catalogo_drops(datos: Array, origen: String, guardar_cache: bool)
 	_reglas_drops_por_criatura = reglas_nuevas
 	drops_disponibles = true
 	_intentos_catalogo_drops = 0
+	_aviso_drops_ausentes_emitido = false
 	if guardar_cache:
 		_guardar_cache_catalogo(DROPS_CACHE_PATH, datos, "drops")
 	_procesar_siguiente_drop()
@@ -754,7 +765,9 @@ func _procesar_catalogo_drops(datos: Array, origen: String, guardar_cache: bool)
 
 func _reintentar_catalogo_drops(mensaje: String) -> void:
 	if _intentos_catalogo_drops >= MAX_CATALOG_RETRIES:
-		push_warning("GarliaWorldItems: no se pudieron cargar las reglas de drops tras " + str(MAX_CATALOG_RETRIES) + " intentos. " + mensaje)
+		if not drops_disponibles and not _aviso_drops_ausentes_emitido:
+			push_warning("GarliaWorldItems: no hay reglas de drops locales utilizables y no se pudieron cargar tras " + str(MAX_CATALOG_RETRIES) + " intentos. " + mensaje)
+			_aviso_drops_ausentes_emitido = true
 		await get_tree().create_timer(INTERVALO_REINTENTO_OFFLINE).timeout
 		if is_inside_tree() and not _cargando_drops:
 			_intentos_catalogo_drops = 0
