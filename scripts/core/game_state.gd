@@ -2538,7 +2538,6 @@ func _aplicar_estado_al_juego() -> void:
 
 	if _historia_reserva_activa:
 		_historia_requiere_aplicar = false
-	else:
 
 
 func _cargar_inventario_al_juego(
