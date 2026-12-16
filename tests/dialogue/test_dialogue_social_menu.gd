@@ -708,8 +708,14 @@ func _run() -> void:
 	cierre_breve_prueba.add_child(cierre_breve_prueba.cancel_button)
 	cierre_breve_prueba.add_child(cierre_breve_prueba._respuestas_container)
 	cierre_breve_prueba._actualizar_boton_accion()
-	if not cierre_breve_prueba.action_button.visible or cierre_breve_prueba.action_button.text != "Cerrar":
-		errores.append("La respuesta final debe mostrar un botón Cerrar.")
+	if not cierre_breve_prueba._respuestas_container.visible or cierre_breve_prueba._respuestas_container.get_child_count() != 1:
+		errores.append("La respuesta final debe mostrar Cerrar dentro de las opciones.")
+	else:
+		var opcion_cerrar := cierre_breve_prueba._respuestas_container.get_child(0) as Button
+		if opcion_cerrar.name != "DialogueCloseOption" or opcion_cerrar.text != "Cerrar":
+			errores.append("Cerrar debe compartir el aspecto y contenedor de las opciones.")
+	if cierre_breve_prueba.action_button.visible:
+		errores.append("El botón independiente no debe usarse para cerrar la charla social.")
 	if cierre_breve_prueba._puede_cerrar_automaticamente():
 		errores.append("La respuesta final no debe desaparecer automáticamente.")
 	cierre_breve_prueba.free()
