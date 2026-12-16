@@ -12,6 +12,7 @@ static var _style_cache: Dictionary = {}
 static var _focus_style: StyleBoxEmpty = null
 static var _button_fallback: StyleBoxFlat = null
 const PIXEL_TITLE_FONT: Font = preload("res://assets/fonts/Pixelgrafia.ttf")
+const CLOSE_BUTTON_TEXTURE: Texture2D = preload("res://assets/art/UI/Menus/Default/X Button.png")
 
 
 static func available_themes() -> PackedStringArray:
@@ -318,6 +319,18 @@ static func _apply_control(control: Control, use_pixel_titles: bool = true, forc
 			control.add_theme_stylebox_override("disabled", disabled)
 
 	if control is Button:
+		var button := control as Button
+		var close_name := control.name.to_lower()
+		var is_close_button := button.text.strip_edges() in ["×", "✕"] or close_name.contains("closebutton") or close_name.contains("botoncerrar")
+		if is_close_button:
+			button.text = ""
+			button.icon = CLOSE_BUTTON_TEXTURE
+			button.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
+			button.expand_icon = true
+			button.icon_max_width = 26
+			button.flat = true
+			if button.custom_minimum_size.x < 30.0 or button.custom_minimum_size.y < 30.0:
+				button.custom_minimum_size = Vector2(maxf(30.0, button.custom_minimum_size.x), maxf(30.0, button.custom_minimum_size.y))
 		# Texto claro con contorno oscuro para mantener la legibilidad.
 		control.add_theme_color_override("font_color", Color("#FFF3D6"))
 		control.add_theme_color_override("font_hover_color", Color("#FFFFFF"))
