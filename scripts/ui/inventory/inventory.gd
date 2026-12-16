@@ -193,11 +193,7 @@ func _inicializar_navegacion_tabs() -> void:
 	boton_inventario.pressed.connect(func() -> void:
 		tabs.current_tab = tabs.get_tab_idx_from_control($Window/Margin/Column/Tabs/Inventario)
 	)
-	# Mapa y Relaciones se abren desde accesos flotantes junto a Crafteo y Profesiones.
-	boton_mapa.hide()
-	boton_relaciones.hide()
-	boton_mapa.custom_minimum_size = Vector2.ZERO
-	boton_relaciones.custom_minimum_size = Vector2.ZERO
+	# Mapa y Relaciones se abren exclusivamente desde sus accesos flotantes.
 	boton_admin.pressed.connect(func() -> void:
 		tabs.current_tab = tabs.get_tab_idx_from_control($Window/Margin/Column/Tabs/Admin)
 		var admin_tab := $Window/Margin/Column/Tabs/Admin as AdminInventory
