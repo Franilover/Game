@@ -12,7 +12,6 @@ var _modo: String = "criaturas"
 var _seleccion: Dictionary = {}
 var _lista: VBoxContainer
 var _detalle: VBoxContainer
-var _titulo: Label
 var _estado: Label
 var _cantidad: SpinBox
 var _boton_accion: Button
