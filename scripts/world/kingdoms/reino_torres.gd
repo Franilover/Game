@@ -3,7 +3,6 @@ extends Node2D
 signal salida_solicitada
 signal destino_viaje_solicitado(destino_id: String)
 
-const TORRES_ART_ROOT := "res://assets/art/kingdom/torres"
 const TORRES_PIXEL_ART := preload("res://scripts/world/kingdoms/torres_pixel_art.gd")
 const NPC_SCHEDULE_SYSTEM_SCRIPT = preload("res://scripts/world/npc/npc_schedule_system.gd")
 const WORLD_SPRITE_OCCLUSION_SCRIPT := preload("res://scripts/world/render/world_sprite_occlusion.gd")
