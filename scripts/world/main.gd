@@ -404,7 +404,6 @@ func _abrir_menu_viaje_reinos() -> void:
 
 func _al_solicitar_destino_reino(clave: String) -> void:
 	var clave_normalizada := clave.strip_edges().to_lower()
-	print("Main: destino solicitado desde RealmMenu → ", clave_normalizada)
 	if _zone_manager == null or not is_instance_valid(_zone_manager):
 		return
 
@@ -595,7 +594,6 @@ func _procesar_carga_audio_torres() -> void:
 	_torres_music_player.bus = "Musica" if AudioServer.get_bus_index("Musica") >= 0 else "Master"
 	_torres_music_player.process_mode = Node.PROCESS_MODE_ALWAYS
 	add_child(_torres_music_player)
-	print("Main: música de Torres preparada en segundo plano. Bus: ", _torres_music_player.bus)
 
 	if _torres_music_should_play:
 		_reproducir_musica_torres()
@@ -605,7 +603,6 @@ func _reproducir_musica_torres() -> void:
 	if not is_instance_valid(_torres_music_player) or _torres_music_player.playing:
 		return
 	_torres_music_player.play()
-	print("Main: reproducción de música de Torres iniciada.")
 
 
 func _actualizar_musica_zona(tipo: String) -> void:
@@ -617,14 +614,12 @@ func _actualizar_musica_zona(tipo: String) -> void:
 			_reproducir_musica_torres()
 	elif is_instance_valid(_torres_music_player) and _torres_music_player.playing:
 		_torres_music_player.stop()
-		print("Main: música detenida al salir de Torres.")
 
 
 func _sincronizar_musica_zona() -> void:
 	if not is_instance_valid(_zone_manager):
 		return
 	var tipo_actual := str(_zone_manager.obtener_tipo_actual())
-	print("Main: sincronizando música con zona activa: ", tipo_actual)
 	_actualizar_musica_zona(tipo_actual)
 
 
@@ -793,7 +788,6 @@ func _configurar_actor_de_zona(tipo: String, zona: Node) -> void:
 		# El bloqueo de interfaces ya lo resuelve GameplayInputRouter.
 		_combat_system.configurar_jugador_activo(jugador_saltus)
 	_sincronizar_presentacion_jugador()
-	print("Main: CombatSystem enlazado al jugador de Saltus → ", jugador_saltus.get_path())
 
 
 func _conectar_carga_visual_historia(zona: Node) -> void:
@@ -1087,9 +1081,7 @@ func _inicializar_runtime_de_zona() -> void:
 				if posicion_pasaje is Vector2:
 					_player.global_position = posicion_pasaje
 		_player.velocity = Vector2.ZERO
-		print("Main: reino activo → ", tipo_zona_actual)
 	else:
-		print("Main: mundo abierto listo.")
 
 	if tipo_zona_actual == "reino_torres":
 		call_deferred("_materializar_npcs_reino_torres")
@@ -1148,7 +1140,6 @@ func _inicializar_runtime_de_zona() -> void:
 				GameState.world_state.flags["zona_actual_tipo"] = tipo_zona_actual
 				GameState.player_state.position = _player.global_position
 				GameState.player_state.position_valida = true
-				print("Main: partida nueva → habitación de la Posada.")
 
 	# El spawn final de reinos/interiores y los retornos de expedición se
 	# aplican después de configurar HUD, cámara y dependencias.
@@ -1299,7 +1290,6 @@ func _materializar_npcs_froslia() -> void:
 			ai.set_physics_process(false)
 		materializados += 1
 
-	print("Main: habitantes de Froslia materializados desde Supabase → ", materializados)
 
 
 func _al_mundo_datos_listo_para_npcs() -> void:
@@ -1526,7 +1516,6 @@ func _materializar_npcs_reino_torres() -> void:
 		npc.datos["posicion_hogar_local"] = posicion_hogar_local
 		npc.global_position = zona.to_global(posicion_hogar_local)
 		npc.set_meta("hogar_inicializado", true)
-		print("Main: NPC ", nombre, " | hogar=", hogar_clave, " | lugar_base=", ubicacion, " | rutinas=", rutinas_actualizadas.size())
 		npc.set_meta("personaje_game_id", personaje_id)
 		npc.add_to_group("torres_game_npc")
 		if zona.has_method("registrar_npc_materializado"):
@@ -1549,7 +1538,6 @@ func _materializar_npcs_reino_torres() -> void:
 
 	_materializar_habitantes_sin_oficio(zona)
 	if creados > 0:
-		print("Main: NPC de Reino Torres materializados desde Supabase → ", creados)
 
 
 ## Habitantes civiles de Torres. No tienen empleos ni registros canónicos
@@ -1697,7 +1685,6 @@ func _materializar_habitantes_sin_oficio(zona: Node2D) -> void:
 			movimiento.detener_por_rutina()
 			movimiento.set_process(false)
 			movimiento.set_physics_process(false)
-		print("Main: habitante civil materializado → ", habitante.get("nombre", clave), " | hogar=", habitante.get("hogar", "plaza"))
 
 
 
@@ -1772,7 +1759,6 @@ func _restaurar_garumis_vinculados() -> void:
 			_hud.call("registrar_garumi_restaurado", garumi)
 		restaurados += 1
 	if restaurados > 0:
-		print("Main: Garumis vinculados restaurados desde la partida: ", restaurados)
 
 
 func _configurar_camara() -> void:
@@ -1849,7 +1835,6 @@ func _activar_camara_saltus(zona: Node = null) -> void:
 	camara_saltus.make_current()
 	camara_saltus.reset_smoothing()
 	_ultima_posicion_camara = Vector2.INF
-	print("Main: cámara de Saltus activada → ", camara_saltus.get_path())
 
 
 func _seguir_jugador(delta: float = 0.0) -> void:
@@ -2616,13 +2601,11 @@ func _inicializar_ium() -> void:
 	if not _ium_manager.proceso_equipado_signal.is_connected(_al_equipar_proceso):
 		_ium_manager.proceso_equipado_signal.connect(_al_equipar_proceso)
 
-	print("Main: IUMManager e IUMLab conectados.")
 
 func _obtener_escena_criatura() -> PackedScene:
 	if _creature_scene == null:
 		var inicio_ms := Time.get_ticks_msec()
 		_creature_scene = load("res://scenes/creatures/creature.tscn") as PackedScene
-		print("Main: escena Creature cargada bajo demanda | ", Time.get_ticks_msec() - inicio_ms, " ms")
 	return _creature_scene
 
 
@@ -2630,7 +2613,6 @@ func _obtener_escena_menu_radial() -> PackedScene:
 	if _eterium_radial_menu_scene == null:
 		var inicio_ms := Time.get_ticks_msec()
 		_eterium_radial_menu_scene = load("res://scenes/ui/eterium/eterium_radial_menu.tscn") as PackedScene
-		print("Main: menú radial cargado bajo demanda | ", Time.get_ticks_msec() - inicio_ms, " ms")
 	return _eterium_radial_menu_scene
 
 
@@ -2668,7 +2650,6 @@ func _al_equipar_proceso(proceso: Dictionary) -> void:
 		GameState.establecer_proceso_ium_equipado(proceso)
 
 	var nombre: String = proceso.get("nombre", "Proceso")
-	print("Main: Proceso IUM equipado → ", nombre)
 
 
 func _al_catalogo_items_cargado(_items: Array) -> void:
