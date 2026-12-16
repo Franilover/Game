@@ -176,42 +176,18 @@ func _actualizar_vista_personaje() -> void:
 
 func _inicializar_navegacion_tabs() -> void:
 	var tabs: TabContainer = $Window/Margin/Column/Tabs
-	# Ocultar la barra nativa y su control interno. La navegación se hace
-	# únicamente con los accesos flotantes y los botones que sí corresponden.
+	# La fila superior de pestañas fue eliminada de la escena.
+	# La barra nativa también permanece desactivada.
 	tabs.tabs_visible = false
 	var barra_tabs := tabs.get_tab_bar()
 	if is_instance_valid(barra_tabs):
 		barra_tabs.hide()
 		barra_tabs.custom_minimum_size = Vector2.ZERO
 		barra_tabs.size = Vector2.ZERO
-
-	var boton_inventario: Button = $Window/Margin/Column/TabButtons/Inventario
-	var boton_admin: Button = $Window/Margin/Column/TabButtons/Admin
-	var boton_cerrar: Button = $Window/Margin/Column/TabButtons/CloseButton
-	var boton_notas: Button = $Window/Margin/Column/TabButtons/Notas
-
-	boton_inventario.pressed.connect(func() -> void:
-		tabs.current_tab = tabs.get_tab_idx_from_control($Window/Margin/Column/Tabs/Inventario)
-	)
-	# Mapa y Relaciones se abren exclusivamente desde sus accesos flotantes.
-	boton_admin.pressed.connect(func() -> void:
-		tabs.current_tab = tabs.get_tab_idx_from_control($Window/Margin/Column/Tabs/Admin)
-		var admin_tab := $Window/Margin/Column/Tabs/Admin as AdminInventory
-		if admin_tab != null:
-			admin_tab.abrir(_player)
-	)
-	boton_notas.pressed.connect(func() -> void:
-		tabs.current_tab = tabs.get_tab_idx_from_control($Window/Margin/Column/Tabs/Notas)
-	)
-	boton_cerrar.pressed.connect(cerrar)
-
-	boton_inventario.button_pressed = true
 	if not tabs.tab_changed.is_connected(_al_cambiar_tab_inventario):
 		tabs.tab_changed.connect(_al_cambiar_tab_inventario)
 	_actualizar_visibilidad_accesos_flotantes()
 	_actualizar_admin_tab()
-
-
 
 func configurar(
 	player: Player = null,
@@ -941,22 +917,10 @@ func _abrir_panel_admin() -> void:
 
 func establecer_modo_historia(activo: bool) -> void:
 	_modo_historia = activo
-	var botones := $Window/Margin/Column/TabButtons
-	for nombre in ["Crafteo", "Mapa", "Relaciones"]:
-		var boton := botones.get_node_or_null(nombre) as Button
-		if is_instance_valid(boton):
-			boton.visible = not activo
-	var boton_notas := botones.get_node_or_null("Notas") as Button
-	if is_instance_valid(boton_notas):
-		boton_notas.visible = activo
 	if activo:
 		var tabs := $Window/Margin/Column/Tabs as TabContainer
 		tabs.current_tab = 0
-		$Window/Margin/Column/TabButtons/Inventario.button_pressed = true
-		_actualizar_admin_tab()
-	else:
-		_actualizar_admin_tab()
-
+	_actualizar_admin_tab()
 
 func _cargar_notas_historia() -> void:
 	if not is_instance_valid(_notas_texto):
@@ -984,24 +948,20 @@ func _al_estado_auth_admin_cambiado(_perfil: Dictionary = {}) -> void:
 
 
 func _actualizar_admin_tab() -> void:
-	var boton_admin: Button = $Window/Margin/Column/TabButtons/Admin
 	var admin_tab := get_node_or_null("Window/Margin/Column/Tabs/Admin") as AdminInventory
 	var jugador := _player
 	var mostrar: bool = GarliaAuth.es_admin()
 	if not is_instance_valid(admin_tab):
-		boton_admin.visible = mostrar
 		push_warning("Inventario: no se encontró la pestaña Admin; se omite su actualización.")
 		return
 	var tabs := $Window/Margin/Column/Tabs as TabContainer
 	var indice_admin := tabs.get_tab_idx_from_control(admin_tab)
 	if not mostrar and indice_admin >= 0 and tabs.current_tab == indice_admin:
 		tabs.current_tab = 0
-	boton_admin.visible = mostrar
 	admin_tab.visible = mostrar
 	if mostrar:
 		# El espacio administrativo se habilita únicamente con el rol Supabase.
 		admin_tab.abrir(jugador)
-
 
 func _notificar_estado_inventario_a_hogar(abierto: bool) -> void:
 	for hogar in get_tree().get_nodes_in_group("hogar_zone"):
@@ -1060,7 +1020,6 @@ func abrir() -> void:
 	# La pestaña Admin solo se abre al pulsar su botón.
 	var tabs: TabContainer = $Window/Margin/Column/Tabs
 	tabs.current_tab = 0
-	$Window/Margin/Column/TabButtons/Inventario.button_pressed = true
 
 	actualizar()
 
@@ -2327,25 +2286,11 @@ func _configurar_layout_inventario() -> void:
 		return
 	var tactil := DisplayServer.is_touchscreen_available() or viewport_size.x < 760.0
 	var ventana := $Window as Control
-	var barra := $Window/Margin/Column/TabButtons as HBoxContainer
-	var botones := [
-		$Window/Margin/Column/TabButtons/Inventario,
-		$Window/Margin/Column/TabButtons/Admin,
-		$Window/Margin/Column/TabButtons/Notas,
-		$Window/Margin/Column/TabButtons/CloseButton
-	]
 	if tactil:
 		# La escena se diseñó con escala 1.5 para escritorio. En móvil se
 		# parte de escala natural para evitar reducir todavía más los botones.
 		ventana.set_meta("menu_base_scale", Vector2.ONE)
 		ventana.scale = Vector2.ONE
-		barra.add_theme_constant_override("separation", 3)
-		for nodo in botones:
-			var boton := nodo as Button
-			if not is_instance_valid(boton):
-				continue
-			boton.custom_minimum_size.y = 38.0
-			boton.add_theme_font_size_override("font_size", 12)
 		$Window/Margin.add_theme_constant_override("margin_left", 8)
 		$Window/Margin.add_theme_constant_override("margin_right", 8)
 		$Window/Margin.add_theme_constant_override("margin_top", 6)
@@ -2353,12 +2298,5 @@ func _configurar_layout_inventario() -> void:
 	else:
 		ventana.set_meta("menu_base_scale", Vector2(1.5, 1.5))
 		ventana.scale = Vector2(1.5, 1.5)
-		barra.add_theme_constant_override("separation", 2)
-		for nodo in botones:
-			var boton := nodo as Button
-			if not is_instance_valid(boton):
-				continue
-			boton.custom_minimum_size.y = 26.0
-			boton.add_theme_font_size_override("font_size", 11)
 	MENU_LAYOUT.vigilar_panel_centrado(ventana, 10.0)
 	_actualizar_posicion_boton_crafteo()
