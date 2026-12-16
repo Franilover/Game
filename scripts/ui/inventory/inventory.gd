@@ -182,7 +182,7 @@ func _crear_controles_cierre_inventario() -> void:
 	_zona_cierre_inventario.name = "InventoryCloseHotspot"
 	_zona_cierre_inventario.set_anchors_and_offsets_preset(Control.PRESET_TOP_LEFT)
 	_zona_cierre_inventario.size = Vector2(72.0, 38.0)
-	_zona_cierre_inventario.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_zona_cierre_inventario.mouse_filter = Control.MOUSE_FILTER_PASS
 	add_child(_zona_cierre_inventario)
 
 	_boton_volver_inventario = TextureButton.new()
@@ -196,6 +196,7 @@ func _crear_controles_cierre_inventario() -> void:
 	_boton_volver_inventario.texture_hover = _boton_volver_inventario.texture_normal
 	_boton_volver_inventario.texture_pressed = _boton_volver_inventario.texture_normal
 	_boton_volver_inventario.focus_mode = Control.FOCUS_NONE
+	_boton_volver_inventario.set_meta("ui_disable_hover_animation", true)
 	_boton_volver_inventario.visible = false
 	_boton_volver_inventario.pressed.connect(_volver_a_inventario_principal)
 	_zona_cierre_inventario.add_child(_boton_volver_inventario)
@@ -211,6 +212,7 @@ func _crear_controles_cierre_inventario() -> void:
 	_boton_cerrar_inventario.texture_hover = _boton_cerrar_inventario.texture_normal
 	_boton_cerrar_inventario.texture_pressed = _boton_cerrar_inventario.texture_normal
 	_boton_cerrar_inventario.focus_mode = Control.FOCUS_NONE
+	_boton_cerrar_inventario.set_meta("ui_disable_hover_animation", true)
 	_boton_cerrar_inventario.visible = false
 	_boton_cerrar_inventario.pressed.connect(cerrar)
 	_zona_cierre_inventario.add_child(_boton_cerrar_inventario)
@@ -225,7 +227,7 @@ func _actualizar_posicion_controles_cierre() -> void:
 		return
 	var transformacion_raiz := get_global_transform_with_canvas()
 	var transformacion_ventana := ventana.get_global_transform_with_canvas()
-	var esquina_canvas := transformacion_ventana * ventana.size
+	var esquina_canvas := transformacion_ventana * Vector2(ventana.size.x, 0.0)
 	var esquina_local := transformacion_raiz.affine_inverse() * esquina_canvas
 	_zona_cierre_inventario.position = esquina_local - Vector2(72.0, 38.0)
 	_zona_cierre_inventario.size = Vector2(72.0, 38.0)
@@ -492,6 +494,8 @@ func _al_cambiar_tab_inventario(_indice: int) -> void:
 	_actualizar_visibilidad_accesos_flotantes()
 	if is_instance_valid(_boton_volver_inventario):
 		_boton_volver_inventario.visible = false
+	if is_instance_valid(_zona_cierre_inventario):
+		_zona_cierre_inventario.visible = true
 
 
 func _actualizar_visibilidad_accesos_flotantes() -> void:
