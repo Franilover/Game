@@ -1532,7 +1532,6 @@ func _aplicar_rutina(npc: Creature, dia_semana: int, minutos: int) -> void:
 	var firma_diagnostico := str(npc.get_meta("rutina_diagnostico", ""))
 	var diagnostico_actual := "%s|%s|%s|%d" % [clave_rutina, ubicacion, actividad, dia_semana]
 	if firma_diagnostico != diagnostico_actual:
-		print("NPCScheduleSystem: ", npc.get_nombre_visual(), " | día=", dia_semana + 1, " | minuto=", minutos, " | rutina=", clave_rutina, " | destino=", ubicacion, " | hogar=", hogar, " | rutinas_cargadas=", rutinas_variant.size() if rutinas_variant is Array else -1)
 		npc.set_meta("rutina_diagnostico", diagnostico_actual)
 	var variacion_posicion: Vector2 = rutina.get("variacion_posicion", Vector2.ZERO)
 	var firma_nueva := clave_rutina + "|" + ubicacion + "|" + actividad + "|" + str(variacion_posicion)
@@ -1752,7 +1751,6 @@ func _aplicar_rutina(npc: Creature, dia_semana: int, minutos: int) -> void:
 		npc.set_meta("rutina_ultimo_progreso_ms", Time.get_ticks_msec())
 		movimiento.establecer_ruta(ruta)
 		npc.set_meta("rutina_en_transito", true)
-		print("NPCScheduleSystem: ", npc.get_nombre_visual(), " -> ", ubicacion, " (", actividad, ") | puntos de ruta: ", ruta.size())
 	else:
 		movimiento.detener_por_rutina()
 		npc.set_meta("rutina_en_transito", false)
