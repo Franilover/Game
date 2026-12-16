@@ -14,6 +14,8 @@ class CocinaVisual extends Control:
 	var aguja_calor := 0.5
 	var aciertos_calor := 0
 	var intentos_calor := 0
+	var progreso_formado := 0.0
+	var trazo_formado := PackedVector2Array()
 
 	func establecer_estado(
 		nueva_fase: String,
@@ -21,7 +23,9 @@ class CocinaVisual extends Control:
 		trazo: PackedVector2Array,
 		aguja: float,
 		aciertos: int,
-		intentos: int
+		intentos: int,
+		formado: float,
+		trazo_forma: PackedVector2Array
 	) -> void:
 		fase = nueva_fase
 		progreso_amasado = progreso
@@ -29,6 +33,8 @@ class CocinaVisual extends Control:
 		aguja_calor = aguja
 		aciertos_calor = aciertos
 		intentos_calor = intentos
+		progreso_formado = formado
+		trazo_formado = trazo_forma.duplicate()
 		queue_redraw()
 
 	func _elipse(centro: Vector2, radio_x: float, radio_y: float, segmentos: int = 48) -> PackedVector2Array:
@@ -42,6 +48,8 @@ class CocinaVisual extends Control:
 		var centro := Vector2(size.x * 0.5, size.y * 0.47)
 		if fase == "amasar":
 			_dibujar_amasado(centro)
+		elif fase == "formar":
+			_dibujar_formado(centro)
 		else:
 			_dibujar_horneado(centro)
 
@@ -69,6 +77,20 @@ class CocinaVisual extends Control:
 		var progreso_texto := clampf(progreso_amasado / VUELTAS_REQUERIDAS, 0.0, 1.0)
 		draw_rect(Rect2(Vector2(size.x * 0.2, size.y * 0.88), Vector2(size.x * 0.6, 7.0)), Color("#4B3024"))
 		draw_rect(Rect2(Vector2(size.x * 0.2, size.y * 0.88), Vector2(size.x * 0.6 * progreso_texto, 7.0)), Color("#E6B96E"))
+
+	func _dibujar_formado(centro: Vector2) -> void:
+		var tabla := Rect2(Vector2(size.x * 0.14, centro.y - 62.0), Vector2(size.x * 0.72, 150.0))
+		draw_rect(tabla, Color("#493027"))
+		draw_rect(Rect2(tabla.position + Vector2(7.0, 7.0), tabla.size - Vector2(14.0, 14.0)), Color("#A87950"))
+		var masa := Rect2(Vector2(centro.x - 105.0, centro.y - 20.0), Vector2(210.0, 42.0))
+		draw_colored_polygon(_elipse(masa.get_center(), masa.size.x * 0.5, masa.size.y * 0.5), Color("#E4C58F"))
+		draw_polyline(_elipse(masa.get_center(), masa.size.x * 0.5, masa.size.y * 0.5), Color("#F5E2B9"), 3.0, true)
+		if trazo_formado.size() > 1:
+			draw_polyline(trazo_formado, Color("#FFF0C8"), 4.0, true)
+		var progreso := clampf(progreso_formado / 620.0, 0.0, 1.0)
+		var barra := Rect2(Vector2(size.x * 0.2, size.y * 0.84), Vector2(size.x * 0.6, 8.0))
+		draw_rect(barra, Color("#4B3024"))
+		draw_rect(Rect2(barra.position, Vector2(barra.size.x * progreso, barra.size.y)), Color("#E6B96E"))
 
 	func _dibujar_horneado(centro: Vector2) -> void:
 		var ancho := minf(size.x * 0.26, 190.0)
@@ -125,6 +147,10 @@ var _angulo_anterior := 0.0
 var _tiene_angulo_anterior := false
 var _progreso_amasado := 0.0
 var _trazo_amasado := PackedVector2Array()
+var _progreso_formado := 0.0
+var _trazo_formado := PackedVector2Array()
+var _arrastrando_formado := false
+var _posicion_formado_anterior := Vector2.ZERO
 var _tiempo_calor := 0.0
 var _aguja_calor := 0.5
 var _intentos_calor := 0
@@ -497,6 +523,9 @@ func _comenzar_coccion() -> void:
 	_tiene_angulo_anterior = false
 	_progreso_amasado = 0.0
 	_trazo_amasado.clear()
+	_progreso_formado = 0.0
+	_trazo_formado.clear()
+	_arrastrando_formado = false
 	_tiempo_calor = 0.0
 	_aguja_calor = 0.5
 	_intentos_calor = 0
@@ -507,7 +536,7 @@ func _comenzar_coccion() -> void:
 func _renderizar_escenario() -> void:
 	_limpiar_contenido()
 	var titulo := Label.new()
-	titulo.text = "AMASAR · MANTÉN CLIC Y DIBUJA CÍRCULOS EN SENTIDO HORARIO"
+	titulo.text = _titulo_de_fase()
 	titulo.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	titulo.add_theme_color_override("font_color", Color("#E6D0A6"))
 	_contenido.add_child(titulo)
@@ -522,7 +551,7 @@ func _renderizar_escenario() -> void:
 	ayuda.name = "AyudaCocina"
 	ayuda.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	ayuda.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	ayuda.text = "Rodea el borde de la masa una vuelta y un cuarto sin soltar el botón."
+	ayuda.text = _ayuda_de_fase()
 	_contenido.add_child(ayuda)
 	var cancelar := Button.new()
 	cancelar.text = "Cancelar preparación"
@@ -551,26 +580,31 @@ func _input(event: InputEvent) -> void:
 	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
 		var raton := event as InputEventMouseButton
 		var local := _escenario.make_canvas_position_local(raton.position)
-		if _fase == "amasar":
-			if raton.pressed:
-				if not _dentro_del_bol(local):
-					return
+		if raton.pressed:
+			if _fase == "amasar" and _dentro_del_bol(local):
 				_arrastrando_amasado = true
 				_tiene_angulo_anterior = true
 				_angulo_anterior = _angulo_del_bol(local)
 				_agregar_punto_trazo(local)
 				get_viewport().set_input_as_handled()
-			elif _arrastrando_amasado:
+			elif _fase == "formar" and _dentro_de_mesa_formado(local):
+				_arrastrando_formado = true
+				_posicion_formado_anterior = local
+				_trazo_formado.append(local)
+				get_viewport().set_input_as_handled()
+			elif _fase == "hornear" and _dentro_de_barra_calor(local):
+				_registrar_toque_calor(local)
+				get_viewport().set_input_as_handled()
+		else:
+			if _arrastrando_amasado or _arrastrando_formado:
 				_arrastrando_amasado = false
+				_arrastrando_formado = false
 				_tiene_angulo_anterior = false
 				get_viewport().set_input_as_handled()
-		elif raton.pressed and _dentro_de_barra_calor(local):
-			_registrar_toque_calor(local)
-			get_viewport().set_input_as_handled()
-	elif event is InputEventMouseMotion and _fase == "amasar" and _arrastrando_amasado:
+	elif event is InputEventMouseMotion:
 		var movimiento := event as InputEventMouseMotion
 		var local := _escenario.make_canvas_position_local(movimiento.position)
-		if _dentro_del_bol(local):
+		if _fase == "amasar" and _arrastrando_amasado and _dentro_del_bol(local):
 			var angulo := _angulo_del_bol(local)
 			if _tiene_angulo_anterior:
 				var diferencia := angulo - _angulo_anterior
@@ -584,7 +618,19 @@ func _input(event: InputEvent) -> void:
 			_agregar_punto_trazo(local)
 			_actualizar_visual()
 			if _progreso_amasado >= VUELTAS_AMASADO:
-				_comenzar_horneado()
+				_comenzar_formado()
+			get_viewport().set_input_as_handled()
+		elif _fase == "formar" and _arrastrando_formado:
+			var desplazamiento := local - _posicion_formado_anterior
+			if _dentro_de_mesa_formado(local) and absf(desplazamiento.x) > 0.5:
+				_progreso_formado = minf(620.0, _progreso_formado + absf(desplazamiento.x))
+				_trazo_formado.append(local)
+				while _trazo_formado.size() > 70:
+					_trazo_formado.remove_at(0)
+				_posicion_formado_anterior = local
+				_actualizar_visual()
+				if _progreso_formado >= 620.0:
+					_comenzar_horneado()
 			get_viewport().set_input_as_handled()
 
 
@@ -608,6 +654,42 @@ func _agregar_punto_trazo(punto: Vector2) -> void:
 	_trazo_amasado.append(punto)
 	while _trazo_amasado.size() > 90:
 		_trazo_amasado.remove_at(0)
+
+
+func _titulo_de_fase() -> String:
+	match _fase:
+		"amasar": return "AMASAR · DIBUJA CÍRCULOS EN SENTIDO HORARIO"
+		"formar": return "FORMAR · DESLIZA LA MASA DE UN LADO A OTRO"
+		_: return "HORNEAR · CONTROLA EL CALOR"
+
+
+func _ayuda_de_fase() -> String:
+	match _fase:
+		"amasar": return "Rodea el borde de la masa una vuelta y un cuarto sin soltar el botón."
+		"formar": return "Mantén pulsado y desliza la masa horizontalmente sobre la tabla hasta darle forma."
+		_: return "Haz clic en la barra cuando el indicador entre en la zona verde."
+
+
+func _comenzar_formado() -> void:
+	_fase = "formar"
+	_arrastrando_amasado = false
+	_tiene_angulo_anterior = false
+	_progreso_formado = 0.0
+	_trazo_formado.clear()
+	_escenario.fase = "formar"
+	_escenario.progreso_formado = 0.0
+	_escenario.trazo_formado.clear()
+	var ayuda := _contenido.get_node_or_null("AyudaCocina") as Label
+	if is_instance_valid(ayuda):
+		ayuda.text = _ayuda_de_fase()
+	(_contenido.get_child(0) as Label).text = _titulo_de_fase()
+	_estado.text = "Dale forma a la masa antes de llevarla al horno."
+	_actualizar_visual()
+
+
+func _dentro_de_mesa_formado(posicion: Vector2) -> bool:
+	var centro_y := _escenario.size.y * 0.47
+	return posicion.x >= _escenario.size.x * 0.14 and posicion.x <= _escenario.size.x * 0.86 and posicion.y >= centro_y - 62.0 and posicion.y <= centro_y + 88.0
 
 
 func _comenzar_horneado() -> void:
@@ -652,7 +734,9 @@ func _actualizar_visual() -> void:
 			_trazo_amasado,
 			_aguja_calor,
 			_aciertos_calor,
-			_intentos_calor
+			_intentos_calor,
+			_progreso_formado,
+			_trazo_formado
 		)
 
 
@@ -660,7 +744,7 @@ func _finalizar_coccion() -> void:
 	if _fase == "resultado":
 		return
 	_fase = "resultado"
-	var calidad := calcular_calidad(_progreso_amasado, _aciertos_calor)
+	var calidad := calcular_calidad(_progreso_amasado, _aciertos_calor, _progreso_formado)
 	var receta := _receta_seleccionada.duplicate(true)
 	var ingredientes_variant: Variant = receta.get("ingredientes", [])
 	var ingredientes: Array = ingredientes_variant as Array if ingredientes_variant is Array else []
@@ -737,12 +821,12 @@ func _volver_a_cocinar() -> void:
 	_actualizar_recetas()
 
 
-static func calcular_calidad(progreso_amasado: float, aciertos_calor: int) -> String:
-	if progreso_amasado < TAU * 1.15 or aciertos_calor <= 0:
+static func calcular_calidad(progreso_amasado: float, aciertos_calor: int, progreso_formado: float = 620.0) -> String:
+	if progreso_amasado < TAU * 1.15 or progreso_formado < 360.0 or aciertos_calor <= 0:
 		return "fallida"
-	if aciertos_calor == 1:
+	if aciertos_calor == 1 or progreso_formado < 480.0:
 		return "defectuosa"
-	if aciertos_calor == 2:
+	if aciertos_calor == 2 or progreso_formado < 580.0:
 		return "buena"
 	return "excelente"
 
