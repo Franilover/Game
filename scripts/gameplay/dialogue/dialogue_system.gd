@@ -290,7 +290,7 @@ func _input(event: InputEvent) -> void:
 				return
 			# Si el diálogo está esperando una respuesta relevante, los clics
 			# fuera de los botones no pueden avanzar ni cerrar esa decisión.
-			if not _respuestas.is_empty():
+			if not _respuestas.is_empty() or _cierre_breve_pendiente:
 				get_viewport().set_input_as_handled()
 				return
 		_avanzar()
@@ -304,6 +304,11 @@ func _input(event: InputEvent) -> void:
 			return
 
 		if key_event.keycode == KEY_ESCAPE:
+			# En una conversación social ya elegida, sólo el botón «Cerrar»
+			# puede terminarla; Escape no debe saltarse esa confirmación visual.
+			if _cierre_breve_pendiente:
+				get_viewport().set_input_as_handled()
+				return
 			if _tienda_mercado != null and is_instance_valid(_tienda_mercado) and _tienda_mercado.visible:
 				_cerrar_tienda_mercado()
 			elif _selector_items != null and _selector_items.visible:
@@ -350,6 +355,11 @@ func _procesar_toque_dialogo(posicion: Vector2) -> bool:
 	if not _respuestas.is_empty():
 		if _toque_sobre_control(_respuestas_container, posicion):
 			return false
+		return true
+
+	# Tras elegir una opción, el botón «Cerrar» es la única forma de terminar.
+	# Los toques en espacios vacíos del panel se consumen sin avanzar el diálogo.
+	if _cierre_breve_pendiente:
 		return true
 
 	# Primer toque: completar la línea. Segundo toque: avanzar.
@@ -783,7 +793,7 @@ func _avanzar() -> void:
 	# De lo contrario, el botón funciona con ratón pero el teclado cierra la
 	# conversación y omite la misión, evento o seguimiento pendiente.
 	if _cierre_breve_pendiente and _indice_linea >= _lineas.size() - 1:
-		cerrar()
+		# El cierre se reserva al botón visible «Cerrar».
 		return
 
 	if _indice_linea >= _lineas.size() - 1 and not _acciones.is_empty():
