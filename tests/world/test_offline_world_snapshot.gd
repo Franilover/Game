@@ -128,11 +128,11 @@ func _run() -> void:
 	world_items._cargar_catalogo_local()
 	world_items._cargar_recetas_local()
 	world_items._cargar_drops_local()
-	if not world_items.catalogo_disponible or world_items.catalogo.size() != 81:
-		_fail("El snapshot offline no hidrata los 81 items del catálogo.")
+	if not world_items.catalogo_disponible or world_items.catalogo.size() != 82:
+		_fail("El snapshot offline no hidrata los 82 items del catálogo.")
 		return
-	if not world_items.recetas_disponibles or world_items.recetas.size() != 30:
-		_fail("El snapshot offline no hidrata las 30 recetas.")
+	if not world_items.recetas_disponibles or world_items.recetas.size() != 31:
+		_fail("El snapshot offline no hidrata las 31 recetas.")
 		return
 	if not world_items.drops_disponibles or world_items._reglas_drops_por_criatura.is_empty():
 		_fail("El snapshot offline no hidrata las reglas de drops.")
@@ -197,7 +197,7 @@ func _run() -> void:
 	print(
 		(
 			"OfflineWorldSnapshot: PASS bundled=true cache=true biomes=%d "
-			+ "ecosystems=%d habitats=%d creatures=%d placements=%d items=81 recipes=30 drops=7 "
+			+ "ecosystems=%d habitats=%d creatures=%d placements=%d items=82 recipes=31 drops=7 "
 			+ "species=3 eterium=true economy=21 ecology=5 kingdoms=3 iums=19"
 		) % [biomas.size(), ecosistemas, habitats, criaturas_por_id.size(), criaturas]
 	)
