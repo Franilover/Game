@@ -1317,100 +1317,95 @@ func capturar_estado_desde_juego(jugador: Player) -> void:
 	if jugador == null or not is_instance_valid(jugador):
 		return
 
-	# La mente NPC agrupa escrituras al final del frame. Un guardado manual o
-	# automático puede adelantarse a ese deferred; vaciarlo aquí garantiza que
-	# el snapshot contenga el aprendizaje más reciente sin crear otro autosave.
+	# La mente NPC agrupa escrituras al final del frame; vaciarlas evita
+	# capturar un snapshot anterior al último aprendizaje.
 	var mente_npc := get_node_or_null("/root/NPCMind")
 	if is_instance_valid(mente_npc) and mente_npc.has_method("forzar_guardado_mentes"):
 		mente_npc.call("forzar_guardado_mentes")
 
+	_capturar_estado_vital_y_posicion(jugador)
+	_capturar_estado_zona_actual(jugador)
+	_capturar_contexto_jugador(jugador)
+	_capturar_estado_sistemas()
+
+
+func _capturar_estado_vital_y_posicion(jugador: Player) -> void:
 	player_state.health = int(jugador.get("health"))
 	player_state.mana = int(jugador.get("mana"))
-	var reservas_capturadas := player_state.normalizar_reservas_vitales(
+	var reservas := player_state.normalizar_reservas_vitales(
 		int(jugador.get("max_health")),
 		int(jugador.get("max_mana")),
 		jugador.eterium.vida_eterium_compartidos()
 	)
-	player_state.health = int(reservas_capturadas.get("health", 0))
-	player_state.mana = int(reservas_capturadas.get("mana", 0))
-
+	player_state.health = int(reservas.get("health", 0))
+	player_state.mana = int(reservas.get("mana", 0))
 	player_state.position = jugador.global_position
 	player_state.position_valida = true
 	player_state.tile_valido = false
 
-	# Persistir también la zona activa y el estado del interior, no solo
-	# las coordenadas globales del jugador.
-	var escena_actual := get_tree().current_scene
-	if is_instance_valid(escena_actual):
-		var zone_manager := escena_actual.get_node_or_null("World/ZoneManager")
-		if is_instance_valid(zone_manager):
-			var tipo_zona := str(zone_manager.call("obtener_tipo_actual"))
-			world_state.flags["zona_actual_tipo"] = tipo_zona
-			var zona := zone_manager.call("obtener_zona_actual") as Node
-			if not GarliaMultiplayer.es_servidor_dedicado() and not GarliaWorldNetwork.es_cliente_en_mundo_global():
-				var world_generator: WorldGenerator = zone_manager.call("obtener_world_generator") as WorldGenerator
-				if is_instance_valid(world_generator) and is_instance_valid(world_generator.entity_manager):
-					capturar_estado_entidades_mundo_local(tipo_zona, world_generator.entity_manager)
-			if is_instance_valid(zona) and zona.has_method("obtener_estado_guardado"):
-				var estado_zona_variant: Variant = zona.call("obtener_estado_guardado")
-				if estado_zona_variant is Dictionary:
-					var estado_zona := (estado_zona_variant as Dictionary).duplicate(true)
-					world_state.flags["estado_zona_actual"] = estado_zona
-					# HogarZone actualiza su posición en segundo plano cada 0.35 s.
-					# Un guardado manual/cierre puede ocurrir antes de ese tick;
-					# sincronizarla aquí evita reanudar en una posición antigua.
-					if tipo_zona == "hogar":
-						estado_zona["jugador"] = {
-							"x": jugador.global_position.x,
-							"y": jugador.global_position.y
-						}
-						world_state.flags["hogar_estado"] = estado_zona.duplicate(true)
-				else:
-					world_state.flags.erase("estado_zona_actual")
-			else:
-				world_state.flags.erase("estado_zona_actual")
 
-	var world_context: WorldContext = _world_context
+func _capturar_estado_zona_actual(jugador: Player) -> void:
+	var escena := get_tree().current_scene
+	if not is_instance_valid(escena):
+		return
+	var zone_manager := escena.get_node_or_null("World/ZoneManager")
+	if not is_instance_valid(zone_manager):
+		return
 
-	if world_context != null:
-		player_state.tile = world_context.get_tile_at(player_state.position)
+	var tipo_zona := str(zone_manager.call("obtener_tipo_actual"))
+	world_state.flags["zona_actual_tipo"] = tipo_zona
+	var zona := zone_manager.call("obtener_zona_actual") as Node
+
+	if not GarliaMultiplayer.es_servidor_dedicado() and not GarliaWorldNetwork.es_cliente_en_mundo_global():
+		var generador := zone_manager.call("obtener_world_generator") as WorldGenerator
+		if is_instance_valid(generador) and is_instance_valid(generador.entity_manager):
+			capturar_estado_entidades_mundo_local(tipo_zona, generador.entity_manager)
+
+	if not is_instance_valid(zona) or not zona.has_method("obtener_estado_guardado"):
+		world_state.flags.erase("estado_zona_actual")
+		return
+
+	var estado_variant: Variant = zona.call("obtener_estado_guardado")
+	if not estado_variant is Dictionary:
+		world_state.flags.erase("estado_zona_actual")
+		return
+
+	var estado_zona := (estado_variant as Dictionary).duplicate(true)
+	world_state.flags["estado_zona_actual"] = estado_zona
+	if tipo_zona == "hogar":
+		estado_zona["jugador"] = {
+			"x": jugador.global_position.x,
+			"y": jugador.global_position.y
+		}
+		world_state.flags["hogar_estado"] = estado_zona.duplicate(true)
+
+
+func _capturar_contexto_jugador(jugador: Player) -> void:
+	if _world_context != null:
+		player_state.tile = _world_context.get_tile_at(player_state.position)
 		player_state.tile_valido = true
 
-	var stamina_variant: Variant = jugador.get(
-		"stamina"
-	)
-
+	var stamina_variant: Variant = jugador.get("stamina")
 	if stamina_variant != null:
 		player_state.stamina = float(stamina_variant)
 
-	var facing_variant: Variant = jugador.get(
-		"facing"
-	)
-
+	var facing_variant: Variant = jugador.get("facing")
 	if facing_variant is Vector2:
 		player_state.facing = facing_variant as Vector2
 
-	var player_flags: Dictionary = jugador.obtener_estado_ium()
-	world_state.flags["proceso_ium_equipado"] = player_flags.duplicate(true)
+	world_state.flags["proceso_ium_equipado"] = jugador.obtener_estado_ium().duplicate(true)
 
 
-	var atmosphere: WorldAtmosphere = _world_atmosphere
-	if atmosphere != null:
-		world_state.flags["tiempo_mundo"] = atmosphere.obtener_estado_guardado().duplicate(true)
+func _capturar_estado_sistemas() -> void:
+	if _world_atmosphere != null:
+		world_state.flags["tiempo_mundo"] = _world_atmosphere.obtener_estado_guardado().duplicate(true)
 
-	var inventario: GarliaInventory = _inventory
-
-	if inventario != null and is_instance_valid(inventario):
-		var estado_inventario: Dictionary = {}
-		estado_inventario = inventario.serializar_estado_partida().duplicate(true)
-
+	if _inventory != null and is_instance_valid(_inventory):
+		var estado_inventario := _inventory.serializar_estado_partida().duplicate(true)
 		var rol_partida := "explorador"
 		var admin_variant: Variant = world_state.flags.get("personaje_admin", {})
 		if admin_variant is Dictionary:
-			rol_partida = str(
-				(admin_variant as Dictionary).get("rol", "explorador")
-			).to_lower()
-
+			rol_partida = str((admin_variant as Dictionary).get("rol", "explorador")).to_lower()
 		estado_inventario["rol_partida"] = rol_partida
 		world_state.flags["inventario_estado"] = estado_inventario
 
