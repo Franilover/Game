@@ -2142,10 +2142,6 @@ func _registrar_compra_habitante(npc: Creature, edificio_id: String) -> void:
 func _registrar_nomina_diaria_npc(npc: Creature) -> void:
 	if is_instance_valid(_economy_service):
 		_economy_service.registrar_nomina_diaria_npc(npc)
-func _obtener_perfil_economico_npc(npc: Creature) -> Dictionary:
-	if not is_instance_valid(_economy_service):
-		return {}
-	return _economy_service._obtener_perfil_economico_npc(npc)
 func _registrar_consumo_pan_habitante(npc: Creature, edificio_id: String, actividad: String) -> void:
 	if is_instance_valid(_economy_service):
 		_economy_service.registrar_consumo_pan_habitante(npc, edificio_id, actividad)
@@ -2671,11 +2667,6 @@ func _sincronizar_stock_pan_saira() -> void:
 func _registrar_importacion_diaria_harina_saira(npcs: Array) -> void:
 	if is_instance_valid(_economy_service):
 		_economy_service.registrar_importacion_diaria_harina_saira(npcs)
-func _abastecer_ingredientes_desde_saira(game_state: Node, receta: Dictionary, minutos: int) -> void:
-	if is_instance_valid(_economy_service):
-		_economy_service._abastecer_ingredientes_desde_saira(game_state, receta, minutos)
-static func es_actividad_horneado_pan(edificio_id: String, actividad: String, receta: Dictionary) -> bool:
-	return NPC_SCHEDULE_ECONOMY_SERVICE.es_actividad_horneado_pan(edificio_id, actividad, receta)
 func _actualizar_animacion_actividad_interior(npc: Creature) -> void:
 	if not is_instance_valid(npc):
 		return
