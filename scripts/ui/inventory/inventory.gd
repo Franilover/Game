@@ -180,10 +180,19 @@ func _actualizar_vista_personaje() -> void:
 func _crear_controles_cierre_inventario() -> void:
 	_zona_cierre_inventario = Control.new()
 	_zona_cierre_inventario.name = "InventoryCloseHotspot"
-	_zona_cierre_inventario.set_anchors_and_offsets_preset(Control.PRESET_TOP_LEFT)
-	_zona_cierre_inventario.size = Vector2(72.0, 38.0)
+	# El hotspot vive dentro de Window para compartir exactamente su
+	# escala, desplazamiento y marco. Así no depende de transformaciones
+	# globales de la raíz del inventario.
+	var ventana := get_node_or_null("Window") as Control
+	if not is_instance_valid(ventana):
+		return
+	_zona_cierre_inventario.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
+	_zona_cierre_inventario.offset_left = -72.0
+	_zona_cierre_inventario.offset_top = 0.0
+	_zona_cierre_inventario.offset_right = 0.0
+	_zona_cierre_inventario.offset_bottom = 38.0
 	_zona_cierre_inventario.mouse_filter = Control.MOUSE_FILTER_PASS
-	add_child(_zona_cierre_inventario)
+	ventana.add_child(_zona_cierre_inventario)
 
 	_boton_volver_inventario = TextureButton.new()
 	_boton_volver_inventario.name = "InventorySubmenuBackButton"
@@ -222,16 +231,12 @@ func _crear_controles_cierre_inventario() -> void:
 func _actualizar_posicion_controles_cierre() -> void:
 	if not is_instance_valid(_zona_cierre_inventario):
 		return
-	var ventana := get_node_or_null("Window") as Control
-	if not is_instance_valid(ventana):
-		return
-	var transformacion_raiz := get_global_transform_with_canvas()
-	var transformacion_ventana := ventana.get_global_transform_with_canvas()
-	var esquina_canvas := transformacion_ventana * Vector2(ventana.size.x, 0.0)
-	var esquina_local := transformacion_raiz.affine_inverse() * esquina_canvas
-	_zona_cierre_inventario.position = esquina_local - Vector2(72.0, 38.0)
-	_zona_cierre_inventario.size = Vector2(72.0, 38.0)
-
+	# El hotspot es hijo directo de Window y está anclado a su esquina.
+	# Solo reafirmamos sus offsets para adaptarlo a cambios de tamaño.
+	_zona_cierre_inventario.offset_left = -72.0
+	_zona_cierre_inventario.offset_top = 0.0
+	_zona_cierre_inventario.offset_right = 0.0
+	_zona_cierre_inventario.offset_bottom = 38.0
 
 func _es_submenu_inventario_activo() -> bool:
 	var tabs := get_node_or_null("Window/Margin/Column/Tabs") as TabContainer
