@@ -230,3 +230,82 @@ func detener_animacion_actividad_interior(npc: Creature) -> void:
 		npc.call("_actualizar_sprite_direccional_npc")
 	for clave in ["animacion_actividad_interior_activa", "animacion_actividad_interior_clave", "animacion_actividad_interior_posicion", "animacion_actividad_interior_rotacion", "animacion_actividad_interior_escala", "animacion_actividad_interior_tween"]:
 		npc.remove_meta(clave)
+
+
+
+func actualizar_animacion_ocio_exterior(npc: Creature) -> void:
+	if (
+		not is_instance_valid(npc)
+		or npc.get_meta("dialogo_rutina_pausada", false)
+		or npc.get_meta("animacion_ocio_exterior_activa", false) == true
+	):
+		return
+	var sprite := npc.get_node_or_null("Sprite2D") as Sprite2D
+	if not is_instance_valid(sprite):
+		return
+	npc.set_meta("animacion_ocio_exterior_activa", true)
+	npc.set_meta("animacion_ocio_exterior_posicion", sprite.position)
+	npc.set_meta("animacion_ocio_exterior_rotacion", sprite.rotation)
+	var nombre := npc.get_nombre_visual().strip_edges().to_lower()
+	var posicion_base := sprite.position
+	var rotacion_base := sprite.rotation
+	# El NPC es dueño de su tween: al liberar la criatura también se libera su
+	# animación, aunque el planificador ya no alcance a ejecutar el cierre.
+	var tween := npc.create_tween()
+	tween.set_loops()
+	tween.set_trans(Tween.TRANS_SINE)
+	tween.set_ease(Tween.EASE_IN_OUT)
+	match nombre:
+		"mara":
+			tween.tween_property(sprite, "rotation", rotacion_base + 0.025, 1.1)
+			tween.tween_interval(1.0)
+			tween.tween_property(sprite, "rotation", rotacion_base, 0.55)
+			tween.tween_interval(1.4)
+		"nima", "narel":
+			tween.tween_property(sprite, "rotation", rotacion_base - 0.025, 0.75)
+			tween.tween_property(sprite, "rotation", rotacion_base, 0.5)
+			tween.tween_interval(1.1)
+		"bruna":
+			tween.tween_property(sprite, "position:x", posicion_base.x + 0.45, 0.8)
+			tween.tween_property(sprite, "rotation", rotacion_base - 0.018, 0.45)
+			tween.tween_property(sprite, "position:x", posicion_base.x, 0.8)
+			tween.tween_property(sprite, "rotation", rotacion_base, 0.45)
+			tween.tween_interval(0.9)
+		"darven":
+			tween.tween_property(sprite, "rotation", rotacion_base + 0.018, 0.65)
+			tween.tween_interval(0.45)
+			tween.tween_property(sprite, "rotation", rotacion_base - 0.018, 0.65)
+			tween.tween_property(sprite, "rotation", rotacion_base, 0.45)
+			tween.tween_interval(1.0)
+		"saira":
+			tween.tween_property(sprite, "position:x", posicion_base.x - 0.45, 0.9)
+			tween.tween_property(sprite, "position:x", posicion_base.x, 0.9)
+			tween.tween_interval(1.0)
+		"ivo":
+			tween.tween_property(sprite, "position:y", posicion_base.y - 0.35, 1.6)
+			tween.tween_property(sprite, "position:y", posicion_base.y, 1.6)
+			tween.tween_interval(1.4)
+		"elian":
+			tween.tween_property(sprite, "position:y", posicion_base.y - 0.5, 1.1)
+			tween.tween_property(sprite, "position:y", posicion_base.y, 1.1)
+			tween.tween_interval(1.0)
+		_:
+			tween.tween_property(sprite, "position:y", posicion_base.y - 0.45, 1.0)
+			tween.tween_property(sprite, "position:y", posicion_base.y, 1.0)
+			tween.tween_interval(0.8)
+	npc.set_meta("animacion_ocio_exterior_tween", tween)
+
+
+func detener_animacion_ocio_exterior(npc: Creature) -> void:
+	if not is_instance_valid(npc) or npc.get_meta("animacion_ocio_exterior_activa", false) != true:
+		return
+	var tween_variant: Variant = npc.get_meta("animacion_ocio_exterior_tween", null)
+	if tween_variant is Tween and is_instance_valid(tween_variant):
+		(tween_variant as Tween).kill()
+	var sprite := npc.get_node_or_null("Sprite2D") as Sprite2D
+	if is_instance_valid(sprite):
+		var posicion: Variant = npc.get_meta("animacion_ocio_exterior_posicion", sprite.position)
+		sprite.position = posicion if posicion is Vector2 else sprite.position
+		sprite.rotation = float(npc.get_meta("animacion_ocio_exterior_rotacion", sprite.rotation))
+	for clave in ["animacion_ocio_exterior_activa", "animacion_ocio_exterior_posicion", "animacion_ocio_exterior_rotacion", "animacion_ocio_exterior_tween"]:
+		npc.remove_meta(clave)
