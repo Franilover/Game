@@ -96,10 +96,12 @@ El regalo debe tener un registro real para ese NPC en el sistema social; no bast
 
 Si se omite `requiere_hitos`, se exigen los hitos 1, 2 y 3.
 
-## Comportamiento del menú
+## Comportamiento de los hitos tras el rediseño
 
-- `Hablar` sigue disponible desde el primer encuentro.
-- `Preguntar` no aparece hasta que exista al menos una pregunta personal desbloqueada.
+- Se retiró el menú fijo `Preguntar` / `Hablar` / `Dar cumplido` y sus submenús del flujo cotidiano.
+- Los hitos y sus condiciones se conservan en el sistema social; no se borran preguntas ni recuerdos existentes.
+- Las preguntas personales quedan disponibles para una futura presentación contextual, sin un botón permanente.
+- `Regalar` y `Preguntar por un objeto` siguen siendo interacciones independientes y conservan sus selectores.
 - Los temas personales antiguos sin `hito` quedan ocultos; no se asigna un hito por suposición.
 - Los hitos 1, 2 y 3 se pueden conseguir en cualquier orden.
 - El hito 4 se evalúa después de preparar los tres anteriores.
