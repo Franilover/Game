@@ -160,6 +160,7 @@ func _crear_estilo_fondo(
 		return respaldo
 	var estilo := StyleBoxTexture.new()
 	estilo.texture = textura
+	estilo.draw_center = true
 	estilo.texture_margin_left = margen_textura
 	estilo.texture_margin_top = margen_textura
 	estilo.texture_margin_right = margen_textura
