@@ -42,7 +42,6 @@ var _jugador: Player
 var _estado_run: Dictionary = {}
 var _resolviendo := false
 var _guardian: Node2D
-var _guardian_dano_tiempo := 0.0
 var _enemigos: Array[Creature] = []
 var _trampa_tiempo := 0.0
 var _trampa_activa := false
