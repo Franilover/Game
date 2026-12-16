@@ -84,9 +84,6 @@ func configurar_jugador_activo(
 		add_child(combat_controller)
 	combat_controller.configurar_gate(nuevo_input_gate)
 
-	print(
-		"CombatSystem: configurado."
-	)
 
 
 func _process(delta: float) -> void:
@@ -235,7 +232,6 @@ func _usar_pala() -> bool:
 
 	if world_context.cambiar_zona_at(tile, 1):
 		_iniciar_cooldown_ataque()
-		print("CombatSystem: pala → Pradera convertida en Tierra en ", tile)
 		return true
 
 	return false
@@ -272,14 +268,6 @@ func _crear_ataque_melee(
 	if ataque == null:
 		return
 
-	print(
-		"CombatSystem: área de ataque creada | dirección=",
-		direccion,
-		" alcance=",
-		alcance,
-		" ancho=",
-		ancho
-	)
 
 func _al_recibir_objetivo_de_ataque(
 	objetivo: Node,
@@ -314,7 +302,7 @@ func _al_recibir_objetivo_de_ataque(
 		danio = int(override_variant)
 
 	if _es_herramienta(objeto) and danio <= 0:
-		print(
+		push_warning(
 			"CombatSystem: ataque de herramienta detectó → ",
 			objetivo.name,
 			" | sin daño configurado en Supabase."
@@ -465,10 +453,6 @@ func _disparar_proyectil(
 	if proyectil == null:
 		return
 
-	print(
-		"CombatSystem: proyectil disparado → ",
-		str(arma.get("nombre", "Arma"))
-	)
 
 func _al_detectar_contacto_proyectil(
 	objetivo: Entity,
@@ -639,19 +623,6 @@ func _aplicar_danio(
 			actor,
 			objetivo,
 			danio_real
-		)
-		print(
-			"CombatSystem: ",
-			actor.name,
-			" atacó a ",
-			objetivo.name,
-			" con ",
-			origen,
-			" por ",
-			danio_real,
-			" de daño efectivo (base: ",
-			danio,
-			")."
 		)
 	return true
 
