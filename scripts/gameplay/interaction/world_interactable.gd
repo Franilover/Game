@@ -115,8 +115,8 @@ func _abrir_cocina(jugador: Node) -> void:
 	if not is_instance_valid(inventario):
 		push_warning("WorldInteractable: no se encontró el inventario para cocinar.")
 		return
-	if not inventario.has_method("obtener_objetos") or not inventario.has_method("fabricar"):
-		push_warning("WorldInteractable: el inventario no expone las operaciones necesarias para cocinar.")
+	if not inventario.has_method("obtener_objetos") or not inventario.has_method("fabricar_desde_ui"):
+		push_warning("WorldInteractable: el inventario no expone las operaciones de interfaz necesarias para cocinar.")
 		return
 	var world_items := get_tree().root.find_child("WorldItems", true, false)
 	if not is_instance_valid(world_items):
