@@ -8,7 +8,8 @@ class_name GameStateService
 const SAVE_DIRECTORY := "user://partidas"
 const STORY_SAVE_DIRECTORY := "user://historia"
 const STORY_SAVE_ID := "reserva_carmesi"
-const SAVE_VERSION: int = 3
+const STORY_SAVE_VERSION: int = 2
+const SAVE_VERSION: int = 4
 const AUTOSAVE_INTERVAL: float = 10.0
 const GUARDADO_RAPIDO_ESPERA_S: float = 1.0
 # Supabase puede no responder (modo offline/error de red). No permitir que una
@@ -342,7 +343,7 @@ func guardar_progreso_historia() -> bool:
 	capturar_estado_desde_juego(jugador)
 	_sincronizar_garumis_vinculados_desde_escena()
 	var datos := {
-		"version": 1,
+		"version": STORY_SAVE_VERSION,
 		"id": STORY_SAVE_ID,
 		"nombre": "La Reserva Carmesí",
 		"actualizado_en": _ahora(),
@@ -1516,7 +1517,9 @@ func _serializar_estado() -> Dictionary:
 	for clave_variant in world_state.flags:
 		var clave := str(clave_variant)
 		var valor: Variant = world_state.flags[clave_variant]
-		if valor is Dictionary:
+		if clave == "mapa_terreno_explorado" and valor is Dictionary:
+			flags_snapshot[clave] = discovery_state.serializar_terreno_explorado_compacto()
+		elif valor is Dictionary:
 			flags_snapshot[clave] = (valor as Dictionary).duplicate(true)
 		elif valor is Array:
 			flags_snapshot[clave] = (valor as Array).duplicate(true)
@@ -1606,6 +1609,7 @@ func _aplicar_estado_memoria(
 				datos_descubrimientos[clave] = world_state.flags[clave]
 	datos_descubrimientos["mapa_terreno_explorado"] = world_state.flags.get("mapa_terreno_explorado", {})
 	discovery_state.from_dictionary(datos_descubrimientos)
+	world_state.flags["mapa_terreno_explorado"] = discovery_state.explored_tiles
 
 
 # ============================================================
