@@ -244,6 +244,14 @@ También se eliminaron tres fachadas privadas del planificador que quedaron sin 
 
 Los tres campos exportados de especie que el análisis estático no encontró usados dentro de `creature_ai.gd` se conservaron. Antes de quitarlos hay que confirmar que ningún perfil externo, escena, dato o herramienta de administración los configure.
 
+La prueba `test_offline_world_snapshot.gd` también tenía expectativas antiguas (81 objetos / 30 recetas). El snapshot vigente contiene 82 objetos / 31 recetas, por lo que se actualizó el contrato de test sin cambiar el catálogo.
+
+### Contenido narrativo incrustado en NPCConversationSystem
+
+`npc_conversation_system.gd` conserva los catálogos `ACONTECIMIENTOS_DIARIOS`, `CONVERSACIONES_REUNION_CASTILLO`, `CONVERSACIONES` y `CONVERSACIONES_HABITANTES`. Las referencias internas confirman que se usan tanto al elegir intervenciones del mundo como al construir el catálogo narrativo del panel de administración. Son datos activos, no funciones muertas.
+
+La función `cumple_activacion_historia()` tiene un cuerpo corto; el bloque largo que aparece a continuación son esos catálogos. Por eso no debe contarse como una función de cientos de líneas ni eliminarse al limpiar el controlador. El siguiente paso, cuando se migre este contenido, es definir una única fuente en WorldData/Supabase y conservar una política de fallback/versionado. No copiarlo a otro archivo JSON como segunda autoridad.
+
 ### Orden de trabajo recomendado
 
 1. **P1 — NPCScheduleSystem:** dividir primero `_aplicar_rutina` (379 líneas), `_aplicar_variacion_tiempo_libre` (332) y `_actualizar_rutina_interior` (256) por fases puras de selección y fases de aplicación. Antes de extraer, documentar quién posee las reservas de puesto, las rutas y la metadata de cada NPC.
