@@ -176,9 +176,9 @@ func _actualizar_vista_personaje() -> void:
 func _inicializar_navegacion_tabs() -> void:
 	var columna_principal := $Window/Margin/Column as VBoxContainer
 	if columna_principal != null:
-		# Los selectores superiores ya funcionan como barra de pestañas; no
-		# reservar espacio vertical adicional antes del contenido.
-		columna_principal.add_theme_constant_override("separation", 0)
+		# Mantener 8 px bajo la barra de pestañas, igual que el margen inferior
+		# visual reservado para el panel de detalles del objeto.
+		columna_principal.add_theme_constant_override("separation", 8)
 	var tabs: TabContainer = $Window/Margin/Column/Tabs
 
 	var boton_inventario: Button = $Window/Margin/Column/TabButtons/Inventario
@@ -1900,7 +1900,8 @@ func _obtener_categoria_objeto(datos: Dictionary) -> Dictionary:
 
 
 func _limpiar_informacion() -> void:
-	detail_block.visible = false
+	# La base de detalles permanece visible aunque todavía no haya un objeto seleccionado.
+	detail_block.visible = true
 	item_name.text = ""
 	item_category.text = ""
 	item_category.tooltip_text = ""
