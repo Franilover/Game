@@ -188,16 +188,16 @@ func _crear_controles_cierre_inventario() -> void:
 	# Window para conservar su posición calculada sin que un Container lo mueva.
 	_zona_cierre_inventario.set_anchors_and_offsets_preset(Control.PRESET_TOP_LEFT)
 	_zona_cierre_inventario.position = Vector2.ZERO
-	_zona_cierre_inventario.size = Vector2(72.0, 38.0)
-	_zona_cierre_inventario.custom_minimum_size = Vector2(72.0, 38.0)
+	_zona_cierre_inventario.size = Vector2(88.0, 48.0)
+	_zona_cierre_inventario.custom_minimum_size = Vector2(88.0, 48.0)
 	_zona_cierre_inventario.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_zona_cierre_inventario.z_index = 100
 	add_child(_zona_cierre_inventario)
 
 	_boton_volver_inventario = TextureButton.new()
 	_boton_volver_inventario.name = "InventorySubmenuBackButton"
-	_boton_volver_inventario.custom_minimum_size = Vector2(30, 30)
-	_boton_volver_inventario.size = Vector2(30, 30)
+	_boton_volver_inventario.custom_minimum_size = Vector2(40, 40)
+	_boton_volver_inventario.size = Vector2(40, 40)
 	_boton_volver_inventario.position = Vector2(0, 4)
 	_boton_volver_inventario.ignore_texture_size = true
 	_boton_volver_inventario.stretch_mode = TextureButton.STRETCH_KEEP_ASPECT_CENTERED
@@ -212,9 +212,9 @@ func _crear_controles_cierre_inventario() -> void:
 
 	_boton_cerrar_inventario = TextureButton.new()
 	_boton_cerrar_inventario.name = "InventoryCloseButton"
-	_boton_cerrar_inventario.custom_minimum_size = Vector2(30, 30)
-	_boton_cerrar_inventario.size = Vector2(30, 30)
-	_boton_cerrar_inventario.position = Vector2(38, 4)
+	_boton_cerrar_inventario.custom_minimum_size = Vector2(40, 40)
+	_boton_cerrar_inventario.size = Vector2(40, 40)
+	_boton_cerrar_inventario.position = Vector2(48, 4)
 	_boton_cerrar_inventario.ignore_texture_size = true
 	_boton_cerrar_inventario.stretch_mode = TextureButton.STRETCH_KEEP_ASPECT_CENTERED
 	_boton_cerrar_inventario.texture_normal = preload("res://assets/art/UI/Menus/Default/X Button.png")
@@ -246,8 +246,8 @@ func _actualizar_posicion_controles_cierre() -> void:
 		return
 	var esquina_superior_derecha := transform_ventana * Vector2(ventana.size.x, 0.0)
 	var esquina_local := transform_raiz.affine_inverse() * esquina_superior_derecha
-	_zona_cierre_inventario.position = esquina_local - Vector2(72.0, 0.0)
-	_zona_cierre_inventario.size = Vector2(72.0, 38.0)
+	_zona_cierre_inventario.position = esquina_local - Vector2(88.0, 0.0)
+	_zona_cierre_inventario.size = Vector2(88.0, 48.0)
 
 func _es_submenu_inventario_activo() -> bool:
 	var tabs := get_node_or_null("Window/Margin/Column/Tabs") as TabContainer
@@ -700,10 +700,11 @@ func _actualizar_estado_controles_cierre() -> void:
 	_zona_cierre_inventario.visible = not en_admin
 	if en_admin:
 		return
-	# Las X permanecen visibles mientras el inventario está abierto.
-	# Así no dependen de acertar una zona de hover diminuta.
-	_boton_cerrar_inventario.show()
-	_boton_volver_inventario.visible = _es_submenu_inventario_activo()
+	# Igual que en Admin: los controles aparecen solo al acercar el cursor
+	# a la esquina superior derecha. El margen evita parpadeos al entrar.
+	var cursor_dentro := _zona_cierre_inventario.get_global_rect().grow(4.0).has_point(get_global_mouse_position())
+	_boton_cerrar_inventario.visible = cursor_dentro
+	_boton_volver_inventario.visible = cursor_dentro and _es_submenu_inventario_activo()
 
 
 func _process(_delta: float) -> void:
