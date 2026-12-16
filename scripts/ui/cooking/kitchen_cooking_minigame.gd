@@ -313,6 +313,20 @@ static func es_receta_de_cocina(receta: Dictionary) -> bool:
 	return estacion == "cocina" or (estacion == "panaderia" and proceso == "horneado")
 
 
+static func requiere_formado(receta: Dictionary) -> bool:
+	var propiedades_variant: Variant = receta.get("propiedades", {})
+	if not propiedades_variant is Dictionary:
+		return false
+	var propiedades := propiedades_variant as Dictionary
+	var etapas_variant: Variant = propiedades.get("etapas", [])
+	if etapas_variant is Array:
+		for etapa_variant in etapas_variant as Array:
+			if str(etapa_variant).strip_edges().to_lower() == "formar":
+				return true
+			return false
+	return str(propiedades.get("tipo_proceso", "")).strip_edges().to_lower() == "horneado"
+
+
 func _receta_tiene_catalogo_completo(receta: Dictionary) -> bool:
 	var resultado_variant: Variant = receta.get("resultado", {})
 	if not resultado_variant is Dictionary:
@@ -618,7 +632,10 @@ func _input(event: InputEvent) -> void:
 			_agregar_punto_trazo(local)
 			_actualizar_visual()
 			if _progreso_amasado >= VUELTAS_AMASADO:
-				_comenzar_formado()
+				if requiere_formado(_receta_seleccionada):
+					_comenzar_formado()
+				else:
+					_comenzar_horneado()
 			get_viewport().set_input_as_handled()
 		elif _fase == "formar" and _arrastrando_formado:
 			var desplazamiento := local - _posicion_formado_anterior
