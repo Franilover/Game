@@ -1,7 +1,6 @@
 extends Node2D
 class_name AbismoExpedition
 
-const PIXEL_UI_THEME = preload("res://scripts/ui/pixel_ui_theme.gd")
 const ROOM_HALF_SIZE := Vector2(250.0, 180.0)
 const PROCEDURAL_MIN_BRANCH_ROOMS := 2
 const PROCEDURAL_MAX_BRANCH_ROOMS := 3
