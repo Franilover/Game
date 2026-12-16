@@ -1267,7 +1267,7 @@ func _mostrar_opcion_cerrar() -> void:
 	_respuestas_container.columns = 1
 	if _respuestas_container.get_child_count() == 0:
 		var boton := Button.new()
-		boton.name = "DialogueCloseOption"
+		boton.name = "DialogueEndOption"
 		boton.text = "Cerrar"
 		boton.custom_minimum_size = Vector2(0.0, 42.0 if _dialogue_compacto else 36.0)
 		boton.size_flags_horizontal = Control.SIZE_EXPAND_FILL
