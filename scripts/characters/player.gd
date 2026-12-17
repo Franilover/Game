@@ -377,6 +377,12 @@ func _procesar_movimiento_red(delta: float) -> void:
 
 
 func _physics_process(delta: float) -> void:
+	var inicio_usec := Time.get_ticks_usec()
+	physics_frame(delta)
+	_registrar_medicion_rendimiento("Player/Physics", inicio_usec)
+
+
+func physics_frame(delta: float) -> void:
 	if _red_servidor_controlado:
 		if not is_alive:
 			velocity = Vector2.ZERO
@@ -473,6 +479,7 @@ func _physics_process(delta: float) -> void:
 ## de cada ruta; velocidad, sprint y ejecución normal comparten una sola política.
 func _esta_en_bioma_marino() -> bool:
 	return get_tree().get_first_node_in_group("marine_expedition") != null
+
 
 
 func _procesar_movimiento_normal_con_intencion(
@@ -1722,6 +1729,21 @@ func _sync_vital_desde_eterium() -> void:
 	max_health = vital_state.max_health
 	max_mana = vital_state.max_mana
 	is_alive = vital_state.is_alive
+
+
+
+func _registrar_medicion_rendimiento(nombre: String, inicio_usec: int) -> void:
+	if not is_instance_valid(_debug_performance_node):
+		_debug_performance_node = get_node_or_null("/root/GarliaDebug")
+	if not is_instance_valid(_debug_performance_node):
+		return
+	if not _debug_performance_node.has_method("rendimiento_acumular"):
+		return
+	_debug_performance_node.call(
+		"rendimiento_acumular",
+		nombre,
+		float(Time.get_ticks_usec() - inicio_usec) / 1000.0
+	)
 
 
 
