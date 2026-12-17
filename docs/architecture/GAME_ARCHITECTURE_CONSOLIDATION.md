@@ -3,7 +3,7 @@
 > Documento de trabajo vivo. Primera línea base: 2026-12-16.
 > Repositorio: `Franilover/Game`
 > Rama observada: `work/design-and-architecture`
-> Commit observado: `6a0404d3b228f4d15fe4c5985d00f927bc4e534a`
+> Último commit de código probado: `4e2cdfc8f105d7a090edb0520457d37471eecdc0` (delegación de reglas base de mobiliario Posada).
 > Alcance: análisis estático de estructura, scripts y documentación. No representa una prueba de ejecución completa del juego.
 
 ## 1. Objetivo
@@ -576,6 +576,18 @@ También quedan seis funciones SECURITY DEFINER ejecutables por anon (los RPC de
 
 `tests/world/test_posada_kitchen_contract.gd` comprueba las seis definiciones, el precio de Mesa, el rechazo de IDs desconocidos y el aislamiento de copias para impedir que una pantalla modifique el catálogo compartido. **Verificación aprobada:** Garlia Fast Checks `49974307436` y GDScript Quality `49974307543` terminaron en `success` sobre `f1feda0670836cd00124f7b924d88c1058373db3`.
 
+### Delegación de reglas de mobiliario base entre Posada y Torres
+
+Antes, `ReinoTorres._agregar_sprite_mueble()` también resolvía reglas exclusivas de Posada: generar la huella opaca, marcar el mueble como ocupante de espacio, asignar IDs editables a la habitación propia y decidir qué cama/cofre conservaban sus objetivos dedicados.
+
+Ahora `PosadaSystem.registrar_mueble_base_posada(sprite, nombre, textura, posicion)` es dueño de esas reglas. Devuelve si el mueble conserva una interacción dedicada de la habitación propia:
+- Cama y cofre propios mantienen sus objetivos reservados.
+- Armario, escritorio y silla propios conservan ID, posición base y capacidad de edición.
+- El mobiliario común de Posada registra huella/ocupación, pero no adquiere por accidente la condición de mueble editable.
+- `ReinoTorres` mantiene la creación genérica del sprite y la creación de interacciones comunes para otros edificios.
+
+`tests/world/test_posada_layout_contract.gd` incorpora regresiones para cama, cofre y mostrador común. **Verificación aprobada:** Garlia Fast Checks `49974997976` terminó en `success` sobre `4e2cdfc8f105d7a090edb0520457d37471eecdc0`; importación, rechazo de errores de compilación y escenas de prueba de las áreas afectadas pasaron.
+
 ### Límites
 
-`posada_system.gd` sigue siendo un coordinador grande; esta intervención no lo dividió por tamaño. La extracción de responsabilidades de interiores y mobiliario continúa siendo un bloque posterior que requiere inspeccionar consumidores. `ReinoTorres` y `TorresInteriorController` no fueron modificados en esta intervención.
+`posada_system.gd` sigue siendo un coordinador grande; no se dividió por tamaño. `ReinoTorres` todavía coordina interiores y expone adaptadores compatibles para Main, GameState, ZoneManager, NPCScheduleSystem y Posada. La separación de navegación de NPC, persistencia del interior y economía no se amplió en este bloque. No se hizo validación visual manual ni una partida completa interactiva.
