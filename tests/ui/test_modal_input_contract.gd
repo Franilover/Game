@@ -51,12 +51,12 @@ func _ejecutar() -> void:
 	var building_code := FileAccess.get_file_as_string("res://scripts/ui/services/building_service_ui.gd")
 	var router_code := FileAccess.get_file_as_string("res://scripts/core/gameplay_input_router.gd")
 	for referencia in ["_inventory_ui", "_admin_console", "_dialogue_system", "_hud", "_debug_console"]:
-		var condicion := "is_instance_valid(" + referencia + ")"
+		var condicion: String = "is_instance_valid(" + str(referencia) + ")"
 		if not router_code.contains(condicion):
 			_fallar("GameplayInputRouter debe validar referencias liberadas: " + referencia)
 			return
 	for sistema in ["_interaction_system", "_combat_system"]:
-		if not router_code.contains("is_instance_valid(" + sistema + ")"):
+		if not router_code.contains("is_instance_valid(" + str(sistema) + ")"):
 			_fallar("GameplayInputRouter debe validar antes de llamar a " + sistema)
 			return
 
