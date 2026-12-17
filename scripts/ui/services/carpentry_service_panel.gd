@@ -286,7 +286,7 @@ func _encargar_mueble(mueble_id: String) -> void:
 		return
 	var madera := int(definicion.get("madera", 0))
 	var precio := int(definicion.get("precio", 0))
-	var item_madera_id := _obtener_item_id_catalogo.call("Madera")
+	var item_madera_id: String = str(_obtener_item_id_catalogo.call("Madera"))
 	if madera <= 0 or precio < 0 or item_madera_id.is_empty() or _contar_item.call(item_madera_id) < madera or GameState.obtener_dinero() < precio:
 		_mostrar_estado.call("Te faltan madera o monedas.")
 		return
@@ -316,7 +316,7 @@ func _encargar_mueble(mueble_id: String) -> void:
 
 
 func _contar_mueble_posada(mueble_id: String) -> int:
-	var total := _contar_item.call("carpinteria_mueble_" + mueble_id)
+	var total: int = int(_contar_item.call("carpinteria_mueble_" + mueble_id))
 	var estado_variant: Variant = GameState.world_state.flags.get("posada_estado", {})
 	if not estado_variant is Dictionary:
 		return total
