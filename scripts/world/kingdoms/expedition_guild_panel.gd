@@ -20,7 +20,7 @@ func configurar() -> void:
 	_selector_viajes_root.name = "SelectorViajesRoot"
 	_selector_viajes_root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_selector_viajes_root.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_selector_viajes_layer.add_child(_selector_viajes_root)
+	add_child(_selector_viajes_root)
 
 	_selector_viajes_center = CenterContainer.new()
 	_selector_viajes_center.name = "SelectorViajesCenter"
