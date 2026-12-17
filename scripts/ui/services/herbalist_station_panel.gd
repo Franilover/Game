@@ -113,7 +113,11 @@ func construir_procesamiento() -> void:
 			_solicitar_recetas.call()
 		return
 
-	var layout := _crear_selector.call(220.0, 260.0)
+	var layout_variant: Variant = _crear_selector.call(220.0, 260.0)
+	if not layout_variant is Dictionary:
+		_agregar_texto.call("No se pudo construir la mesa del Herbolario.")
+		return
+	var layout: Dictionary = layout_variant
 	var lista := layout["list_content"] as GridContainer
 	var detalle := layout["detail_content"] as VBoxContainer
 
