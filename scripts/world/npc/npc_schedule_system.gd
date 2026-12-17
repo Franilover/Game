@@ -2933,26 +2933,27 @@ func _actualizar_mente_npc(npc: Creature, minutos: int, tiempo: Dictionary) -> v
 
 
 ## Genera y ejecuta objetivos sociales a partir de necesidades y vínculos.
-## El NPC elige a quién acercarse; el objetivo no se impone desde el horario.func _actualizar_objetivo_social_npc(npc: Creature, delta: float, minutos: int) -> bool:
-	return bool(_servicio_objetivos_sociales().call("actualizar_objetivo"))
+## El NPC elige a quién acercarse; el objetivo no se impone desde el horario.
+func _actualizar_objetivo_social_npc(npc: Creature, delta: float, minutos: int) -> bool:
+	return bool(_servicio_objetivos_sociales().call("actualizar_objetivo", npc, delta, minutos))
 
 
 func _seleccionar_motivo_encuentro_social(personaje_id: String, pareja_id: String, relacion: Dictionary) -> Dictionary:
-	var resultado_variant: Variant = _servicio_objetivos_sociales().call("_seleccionar_motivo_encuentro_social")
+	var resultado_variant: Variant = _servicio_objetivos_sociales().call("_seleccionar_motivo_encuentro_social", personaje_id, pareja_id, relacion)
 	return resultado_variant as Dictionary if resultado_variant is Dictionary else {}
 
 
 func _seleccionar_companero_social(npc: Creature, presion_social: float) -> Creature:
-	var resultado_variant: Variant = _servicio_objetivos_sociales().call("_seleccionar_companero_social")
+	var resultado_variant: Variant = _servicio_objetivos_sociales().call("_seleccionar_companero_social", npc, presion_social)
 	return resultado_variant as Creature if resultado_variant is Creature else null
 
 
 func _obtener_sociabilidad_social(personaje_id: String) -> float:
-	return float(_servicio_objetivos_sociales().call("_obtener_sociabilidad_social"))
+	return float(_servicio_objetivos_sociales().call("_obtener_sociabilidad_social", personaje_id))
 
 
 func _obtener_umbral_social(personaje_id: String) -> float:
-	return float(_servicio_objetivos_sociales().call("_obtener_umbral_social"))
+	return float(_servicio_objetivos_sociales().call("_obtener_umbral_social", personaje_id))
 
 
 func _puede_iniciar_encuentro_social(
@@ -2965,7 +2966,7 @@ func _puede_iniciar_encuentro_social(
 
 
 func _obtener_motivos_sociales_concretos(personaje_id: String, pareja_id: String) -> Dictionary:
-	var resultado_variant: Variant = _servicio_objetivos_sociales().call("_obtener_motivos_sociales_concretos")
+	var resultado_variant: Variant = _servicio_objetivos_sociales().call("_obtener_motivos_sociales_concretos", personaje_id, pareja_id)
 	return resultado_variant as Dictionary if resultado_variant is Dictionary else {}
 
 
@@ -2977,7 +2978,7 @@ func _completar_motivos_sociales_concretos(
 
 
 func _hay_motivo_social_concreto(personaje_id: String, pareja_id: String) -> bool:
-	return bool(_servicio_objetivos_sociales().call("_hay_motivo_social_concreto"))
+	return bool(_servicio_objetivos_sociales().call("_hay_motivo_social_concreto", personaje_id, pareja_id))
 
 
 func _calcular_influencia_recuerdos_sociales(
@@ -2989,11 +2990,11 @@ func _calcular_influencia_recuerdos_sociales(
 
 
 func _calcular_antiguedad_recuerdo_dias(momento: String, fecha_actual: String) -> float:
-	return float(_servicio_objetivos_sociales().call("_calcular_antiguedad_recuerdo_dias"))
+	return float(_servicio_objetivos_sociales().call("_calcular_antiguedad_recuerdo_dias", momento, fecha_actual))
 
 
 func _convertir_fecha_mundo_a_unix(fecha: String) -> float:
-	return float(_servicio_objetivos_sociales().call("_convertir_fecha_mundo_a_unix"))
+	return float(_servicio_objetivos_sociales().call("_convertir_fecha_mundo_a_unix", fecha))
 
 
 func _registrar_experiencia_social_npc(
@@ -3007,16 +3008,16 @@ func _registrar_experiencia_social_npc(
 
 
 func _hay_noticia_compartible(personaje_id: String, pareja_id: String) -> bool:
-	return bool(_servicio_objetivos_sociales().call("_hay_noticia_compartible"))
+	return bool(_servicio_objetivos_sociales().call("_hay_noticia_compartible", personaje_id, pareja_id))
 
 
 func _obtener_punto_encuentro_social(npc: Creature, pareja: Creature) -> Vector2:
-	var resultado_variant: Variant = _servicio_objetivos_sociales().call("_obtener_punto_encuentro_social")
+	var resultado_variant: Variant = _servicio_objetivos_sociales().call("_obtener_punto_encuentro_social", npc, pareja)
 	return resultado_variant as Vector2 if resultado_variant is Vector2 else Vector2.INF
 
 
 func _buscar_npc_por_id_social(personaje_id: String) -> Creature:
-	var resultado_variant: Variant = _servicio_objetivos_sociales().call("_buscar_npc_por_id_social")
+	var resultado_variant: Variant = _servicio_objetivos_sociales().call("_buscar_npc_por_id_social", personaje_id)
 	return resultado_variant as Creature if resultado_variant is Creature else null
 
 
@@ -3035,7 +3036,7 @@ func _cancelar_objetivo_social_npc(npc: Creature, mind: Node, personaje_id: Stri
 
 
 func _tiene_reserva_social_activa(candidato: Creature) -> bool:
-	return bool(_servicio_objetivos_sociales().call("_tiene_reserva_social_activa"))
+	return bool(_servicio_objetivos_sociales().call("_tiene_reserva_social_activa", candidato))
 
 
 func _liberar_reserva_objetivo_social(npc: Creature, pareja_id: String) -> void:
