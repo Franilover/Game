@@ -1704,8 +1704,47 @@ func _actualizar_saludos_espontaneos(delta: float) -> void:
 			var npc_b := npcs[j]
 			if not _npc_puede_saludar_espontaneamente(npc_b):
 				continue
-			if npc_a.global_position.distance_to(npc_b.global_position) > DISTAstatic func crear_texto_recuerdo_conversacion_ambiental(recuerdo: Dictionary) -> String:
-	return NPC_CONVERSATION_RULES.crear_texto_recuerdo_conversacion_ambiental(recuerdo)
+			if npc_a.global_position.distance_to(npc_b.global_position) > DISTANCIA_SALUDO_ESPONTANEO:
+				continue
+
+			var id_a := npc_a.get_personaje_game_id().strip_edges()
+			var id_b := npc_b.get_personaje_game_id().strip_edges()
+			if id_a.is_empty() or id_b.is_empty():
+				continue
+			var clave := id_a + "|" + id_b if id_a < id_b else id_b + "|" + id_a
+			var ultimo_saludo := float(_saludos_espontaneos.get(clave, -1000.0))
+			if _tiempo_sistema - ultimo_saludo < ENFRIAMIENTO_SALUDO_ESPONTANEO:
+				continue
+
+			# Los vínculos son direccionales: A puede confiar en B más de lo
+			# que B confía en A. Cada habitante decide desde su propia relación.
+			var relacion_a: Dictionary = {}
+			var relacion_b: Dictionary = {}
+			if is_instance_valid(_relationship_system):
+				relacion_a = _relationship_system.obtener_relacion_entre_npc(id_a, id_b)
+				relacion_b = _relationship_system.obtener_relacion_entre_npc(id_b, id_a)
+			var estilo_a := seleccionar_estilo_saludo_desde_relacion(npc_a.get_nombre_visual(), relacion_a)
+			var estilo_b := seleccionar_estilo_saludo_desde_relacion(npc_b.get_nombre_visual(), relacion_b)
+			if estilo_a == "ninguno" and estilo_b == "ninguno":
+				_saludos_espontaneos[clave] = _tiempo_sistema
+				continue
+
+			# Cada persona responde a su manera: una puede reconocer al otro
+			# mientras la otra apenas levanta la mirada o sigue con lo suyo.
+			if estilo_a != "ninguno" and npc_a.has_method("mirar_hacia"):
+				npc_a.call("mirar_hacia", npc_b.global_position)
+			if estilo_b != "ninguno" and npc_b.has_method("mirar_hacia"):
+				npc_b.call("mirar_hacia", npc_a.global_position)
+			var gesto_a := _iniciar_gesto_saludo(npc_a, estilo_a)
+			var gesto_b := _iniciar_gesto_saludo(npc_b, estilo_b)
+			if gesto_a or gesto_b:
+				_saludos_espontaneos[clave] = _tiempo_sistema
+				if _saludos_espontaneos.size() > 96:
+					var claves_antiguas := _saludos_espontaneos.keys()
+					for indice in range(mini(24, claves_antiguas.size())):
+						_saludos_espontaneos.erase(claves_antiguas[indice])
+				return
+
 
 func _npc_puede_saludar_espontaneamente(npc: Creature) -> bool:
 	if not is_instance_valid(npc) or not npc.is_inside_tree() or not npc.is_visible_in_tree() or not npc.is_alive:
