@@ -21,7 +21,7 @@ const INTERVALO_ACTUALIZACION := 0.5
 # No es necesario repetir ese recorrido en cada tick de la agenda.
 const INTERVALO_REVISION_GEOMETRIA := 2.0
 # Limita el trabajo físico por frame para evitar picos al construir 7.072 celdas.
-const CELDAS_POR_LOTE := 256
+const CELDAS_POR_LOTE := 128
 
 var _zona: Node2D = null
 var _terreno_visual: Node = null
