@@ -52,29 +52,33 @@ func _ejecutar() -> void:
 		_fallar("El jugador debe consultar GameplayInputGate como autoridad de bloqueo.")
 		return
 
+	var dones_close := dones_code.split("func _cerrar() -> void:", false)[1].split("\n\nfunc _finalizar_cierre()", false)[0]
 	var dones_callback := dones_code.split("func _finalizar_cierre() -> void:", false)[1].split("\n\nfunc ", false)[0]
-	if not dones_code.contains('MENU_MOTION.ocultar(_panel, null, null, Callable(self, "_finalizar_cierre"))') or not dones_callback.contains('remove_from_group("modal_ui")'):
+	if not dones_code.contains('MENU_MOTION.ocultar(_panel, null, null, Callable(self, "_finalizar_cierre"))') or dones_close.contains('remove_from_group("modal_ui")') or not dones_callback.contains('remove_from_group("modal_ui")'):
 		_fallar("DonesSelector debe conservar modal_ui hasta el callback de salida.")
 		return
 
+	var realm_close := realm_code.split("func cerrar() -> void:", false)[1].split("\n\nfunc _finalizar_cierre()", false)[0]
 	var realm_callback := realm_code.split("func _finalizar_cierre() -> void:", false)[1].split("\n\nfunc ", false)[0]
-	if not realm_code.contains('MENU_MOTION.ocultar(_panel, $Velo, self, Callable(self, "_finalizar_cierre"))') or not realm_callback.contains('remove_from_group("modal_ui")'):
+	if not realm_code.contains('MENU_MOTION.ocultar(_panel, $Velo, self, Callable(self, "_finalizar_cierre"))') or realm_close.contains('remove_from_group("modal_ui")') or not realm_callback.contains('remove_from_group("modal_ui")'):
 		_fallar("RealmMenu debe conservar modal_ui hasta el callback de salida.")
 		return
 
+	var building_close := building_code.split("func cerrar_interfaz() -> void:", false)[1].split("\n\nfunc _finalizar_cierre_modal()", false)[0]
 	var building_callback := building_code.split("func _finalizar_cierre_modal() -> void:", false)[1].split("\n\nfunc ", false)[0]
-	if not building_code.contains('Callable(self, "_finalizar_cierre_modal")') or not building_callback.contains('remove_from_group("modal_ui")') or not building_callback.contains("queue_free()"):
+	if not building_close.contains('MENU_MOTION.ocultar(_panel, _fondo, null, Callable(self, "_finalizar_cierre_modal"))') or building_close.contains('remove_from_group("modal_ui")') or not building_callback.contains('remove_from_group("modal_ui")') or not building_callback.contains("queue_free()"):
 		_fallar("BuildingServiceUI debe retirar modal_ui y liberarse después de la animación.")
 		return
 
-	if not inventory_code.contains('MENU_MOTION.ocultar($Window, $Dim, self, Callable(self, "_finalizar_cierre"))') or not inventory_code.contains("return _abierto or _cerrando"):
-		_fallar("El inventario debe seguir bloqueando gameplay mientras desaparece.")
+	var inventory_close := inventory_code.split("func cerrar() -> void:", false)[1].split("\n\nfunc _finalizar_cierre()", false)[0]
+	if not inventory_close.contains('MENU_MOTION.ocultar($Window, $Dim, self, Callable(self, "_finalizar_cierre"))') or not inventory_code.contains("return _abierto or _cerrando") or not inventory_code.contains("_cerrando = false"):
+		_fallar("El inventario debe seguir bloqueando gameplay mientras desaparece y permitir reabrirlo.")
 		return
 
 	var pause_close := pause_code.split("func _cerrar() -> void:", false)[1].split("\n\nfunc _finalizar_cierre()", false)[0]
 	var pause_callback := pause_code.split("func _finalizar_cierre() -> void:", false)[1].split("\n\nfunc _abrir_configuracion()", false)[0]
-	if not pause_close.contains('Callable(self, "_finalizar_cierre")') or pause_close.contains("get_tree().paused = false") or not pause_callback.contains("get_tree().paused = false"):
-		_fallar("PauseMenu debe mantener la pausa hasta finalizar el fade de salida.")
+	if not pause_close.contains('Callable(self, "_finalizar_cierre")') or pause_close.contains("get_tree().paused = false") or not pause_callback.contains("get_tree().paused = false") or not pause_code.contains("_cerrando = false"):
+		_fallar("PauseMenu debe mantener la pausa hasta finalizar el fade y permitir reabrir.")
 		return
 
 	print("ModalInputContract: PASS")
