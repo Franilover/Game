@@ -79,6 +79,8 @@ var _npc_mind_node: Node = null
 var _npc_mind_perfiles_registrados: Dictionary = {}
 var _npc_mind_dias_habitos: Dictionary = {}
 var _revision_planificador := 0
+var _destinos_ubicacion_locales_tick: Dictionary = {}
+var _ultima_sincronizacion_stock_ms := -1
 
 
 ## Devuelve la instantánea estable del tick actual o consulta el grupo fuera de él.
@@ -767,6 +769,7 @@ func _actualizar_tick(delta: float) -> void:
 
 	var dia_semana := posmod(int(tiempo.get("dia", 1)) - 1, 5)
 	var minutos := clampi(int(floor(float(tiempo.get("hora_del_dia", 0.0)) * 60.0)), 0, 1439)
+	_preparar_destinos_ubicacion_tick()
 
 	_npcs_actualizacion.clear()
 	for candidato in get_tree().get_nodes_in_group("torres_game_npc"):
@@ -846,7 +849,10 @@ func _actualizar_tick(delta: float) -> void:
 	if is_instance_valid(_zona) and _zona.has_method("sincronizar_npcs_del_interior"):
 		_zona.call("sincronizar_npcs_del_interior")
 	_actualizar_interaccion_panaderia()
-	_sincronizar_stock_pan_saira()
+	var ahora_stock_ms := Time.get_ticks_msec()
+	if _ultima_sincronizacion_stock_ms < 0 or ahora_stock_ms - _ultima_sincronizacion_stock_ms >= 5000:
+		_sincronizar_stock_pan_saira()
+		_ultima_sincronizacion_stock_ms = ahora_stock_ms
 	_registrar_medicion_seccion("NPCSchedule/PostTick", inicio_post_tick_usec)
 
 
@@ -1230,9 +1236,36 @@ func _aplicar_rutina(npc: Creature, dia_semana: int, minutos: int) -> void:
 		return
 	var nombre_para_descanso := npc.get_nombre_visual().strip_edges().to_lower()
 	var hogar_respaldo := obtener_clave_hogar(nombre_para_descanso, "plaza")
-	var seleccion_rutina := _resolver_rutina_base_y_eventos(
-		npc, dia_semana, minutos, nombre_para_descanso
-	)
+	var fecha_plan := _clave_fecha_actual()
+	var firma_catalogo_rutinas := hash(npc.datos.get("rutinas", []))
+	var clave_plan := "%d|%s|%d|%d|%d" % [
+		_revision_planificador, fecha_plan, dia_semana, minutos, firma_catalogo_rutinas
+	]
+	var plan_guardado_variant: Variant = npc.get_meta("rutina_plan_cache", {})
+	var seleccion_rutina: Dictionary
+	if (
+		plan_guardado_variant is Dictionary
+		and str((plan_guardado_variant as Dictionary).get("clave", "")) == clave_plan
+	):
+		var plan_guardado := plan_guardado_variant as Dictionary
+		var rutina_guardada: Variant = plan_guardado.get("rutina", {})
+		var evento_guardado: Variant = plan_guardado.get("evento_comunitario", {})
+		seleccion_rutina = {
+			"rutinas": npc.datos.get("rutinas", []),
+			"rutina": (rutina_guardada as Dictionary).duplicate(true) if rutina_guardada is Dictionary else {},
+			"evento_comunitario": (evento_guardado as Dictionary).duplicate(true) if evento_guardado is Dictionary else {}
+		}
+	else:
+		var inicio_resolver_rutina_usec := Time.get_ticks_usec()
+		seleccion_rutina = _resolver_rutina_base_y_eventos(
+			npc, dia_semana, minutos, nombre_para_descanso
+		)
+		_registrar_medicion_seccion("NPCSchedule/RoutineResolve", inicio_resolver_rutina_usec)
+		npc.set_meta("rutina_plan_cache", {
+			"clave": clave_plan,
+			"rutina": (seleccion_rutina.get("rutina", {}) as Dictionary).duplicate(true),
+			"evento_comunitario": (seleccion_rutina.get("evento_comunitario", {}) as Dictionary).duplicate(true)
+		})
 	var rutinas_variant: Variant = seleccion_rutina.get("rutinas", [])
 	var rutina: Dictionary = seleccion_rutina.get("rutina", {})
 	var evento_comunitario: Dictionary = seleccion_rutina.get("evento_comunitario", {})
@@ -2486,6 +2519,35 @@ func _obtener_opciones_ocio_npc(nombre: String) -> Dictionary:
 
 
 ## Detección física usando los mismos marcadores editables que la navegación.
+func _preparar_destinos_ubicacion_tick() -> void:
+	_destinos_ubicacion_locales_tick.clear()
+	if not is_instance_valid(_zona):
+		return
+	var zona_tiene_destinos := _zona.has_method("obtener_destino_rutina_local")
+	for clave_variant in ENTRADAS_INTERIORES:
+		var clave := str(clave_variant).strip_edges().to_lower()
+		var puerta: Vector2 = obtener_destino_local_ubicacion(clave)
+		if zona_tiene_destinos:
+			var puerta_escena: Variant = _zona.call("obtener_destino_rutina_local", clave)
+			if puerta_escena is Vector2 and puerta_escena != Vector2.ZERO:
+				puerta = puerta_escena
+		_destinos_ubicacion_locales_tick[clave] = puerta
+
+
+func _obtener_destino_ubicacion_deteccion(clave: String) -> Vector2:
+	var normalizada := clave.strip_edges().to_lower()
+	if _destinos_ubicacion_locales_tick.has(normalizada):
+		var guardado: Variant = _destinos_ubicacion_locales_tick[normalizada]
+		if guardado is Vector2:
+			return guardado
+	var puerta: Vector2 = obtener_destino_local_ubicacion(normalizada)
+	if is_instance_valid(_zona) and _zona.has_method("obtener_destino_rutina_local"):
+		var puerta_escena: Variant = _zona.call("obtener_destino_rutina_local", normalizada)
+		if puerta_escena is Vector2 and puerta_escena != Vector2.ZERO:
+			puerta = puerta_escena
+	return puerta
+
+
 func _detectar_ubicacion_cercana_actual(posicion_local: Vector2, edificio_actual: String = "", radio_exterior: float = 96.0) -> Dictionary:
 	var edificio_id := edificio_actual.strip_edges().to_lower()
 	if not edificio_id.is_empty():
@@ -2494,11 +2556,7 @@ func _detectar_ubicacion_cercana_actual(posicion_local: Vector2, edificio_actual
 	var mejor_distancia := INF
 	for clave_variant in ENTRADAS_INTERIORES:
 		var clave := str(clave_variant)
-		var puerta: Vector2 = obtener_destino_local_ubicacion(clave)
-		if is_instance_valid(_zona) and _zona.has_method("obtener_destino_rutina_local"):
-			var puerta_escena: Variant = _zona.call("obtener_destino_rutina_local", clave)
-			if puerta_escena is Vector2 and puerta_escena != Vector2.ZERO:
-				puerta = puerta_escena
+		var puerta := _obtener_destino_ubicacion_deteccion(clave)
 		var distancia := posicion_local.distance_to(puerta)
 		if distancia < mejor_distancia:
 			mejor_distancia = distancia
@@ -2520,11 +2578,7 @@ func _estabilizar_deteccion_ubicacion_actual(posicion_local: Vector2, deteccion_
 	var actual := str(deteccion_actual.get("clave", "")).strip_edges().to_lower()
 	if anterior.is_empty() or anterior == actual or not ENTRADAS_INTERIORES.has(anterior):
 		return deteccion_actual
-	var puerta: Vector2 = obtener_destino_local_ubicacion(anterior)
-	if is_instance_valid(_zona) and _zona.has_method("obtener_destino_rutina_local"):
-		var puerta_escena: Variant = _zona.call("obtener_destino_rutina_local", anterior)
-		if puerta_escena is Vector2 and puerta_escena != Vector2.ZERO:
-			puerta = puerta_escena
+	var puerta := _obtener_destino_ubicacion_deteccion(anterior)
 	var distancia_anterior := posicion_local.distance_to(puerta)
 	const LIMITE := 96.0
 	if distancia_anterior > LIMITE or distancia_anterior > float(deteccion_actual.get("distancia", INF)) + maxf(margen, 0.0):
