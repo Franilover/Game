@@ -201,7 +201,7 @@ func _input(event: InputEvent) -> void:
 
 func _intentar_iniciar_consumo(mano: String, accion: String, boton: int = MOUSE_BUTTON_NONE) -> bool:
 	var hay_contexto := (
-		_interaction_system != null
+		is_instance_valid(_interaction_system)
 		and _interaction_system.hay_interaccion_contextual()
 	)
 	if hay_contexto or _inventory_ui == null or not is_instance_valid(_inventory_ui):
@@ -257,17 +257,17 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 
 	if accion == "primary_action":
-		if _interaction_system != null and _interaction_system.procesar_accion_primaria():
+		if is_instance_valid(_interaction_system) and _interaction_system.procesar_accion_primaria():
 			get_viewport().set_input_as_handled()
 			return
-		if _combat_system != null and _combat_system.procesar_accion_primaria():
+		if is_instance_valid(_combat_system) and _combat_system.procesar_accion_primaria():
 			get_viewport().set_input_as_handled()
 			return
 	else:
-		if _interaction_system != null and _interaction_system.procesar_accion_secundaria():
+		if is_instance_valid(_interaction_system) and _interaction_system.procesar_accion_secundaria():
 			get_viewport().set_input_as_handled()
 			return
-		if _combat_system != null and _combat_system.procesar_accion_secundaria():
+		if is_instance_valid(_combat_system) and _combat_system.procesar_accion_secundaria():
 			get_viewport().set_input_as_handled()
 			return
 
@@ -289,20 +289,20 @@ func esta_entrada_bloqueada(arbol: SceneTree) -> bool:
 		if is_instance_valid(interfaz) and interfaz.is_inside_tree() and not interfaz.is_queued_for_deletion():
 			return true
 
-	if _inventory_ui != null and _inventory_ui.esta_abierto():
+	if is_instance_valid(_inventory_ui) and _inventory_ui.esta_abierto():
 		return true
 
-	if _admin_console != null and _admin_console is CanvasItem:
+	if is_instance_valid(_admin_console) and _admin_console is CanvasItem:
 		if bool((_admin_console as CanvasItem).visible):
 			return true
 
-	if _dialogue_system != null and _dialogue_system.esta_abierto():
+	if is_instance_valid(_dialogue_system) and _dialogue_system.esta_abierto():
 		return true
 
-	if _hud != null and _hud.esta_mostrando_panel_interaccion():
+	if is_instance_valid(_hud) and _hud.esta_mostrando_panel_interaccion():
 		return true
 
-	if _debug_console != null and is_instance_valid(_debug_console) and bool(_debug_console.get("visible")):
+	if is_instance_valid(_debug_console) and bool(_debug_console.get("visible")):
 		return true
 
 	return false
