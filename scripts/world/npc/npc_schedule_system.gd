@@ -7,6 +7,7 @@ const NPC_FREE_TIME_DECISION_SERVICE_SCRIPT = preload("res://scripts/world/npc/n
 const NPC_SCHEDULE_FURNITURE_RULES = preload("res://scripts/world/npc/npc_schedule_furniture_rules.gd")
 const NPC_SCHEDULE_ECONOMY_SERVICE = preload("res://scripts/world/npc/npc_schedule_economy_service.gd")
 const NPC_SCHEDULE_ANIMATION_PRESENTER = preload("res://scripts/world/npc/npc_schedule_animation_presenter.gd")
+const NPC_SCHEDULE_OUTDOOR_LEISURE_SERVICE_SCRIPT = preload("res://scripts/world/npc/npc_schedule_outdoor_leisure_service.gd")
 const NPC_NAVIGATION_SCRIPT = preload("res://scripts/world/npc/npc_navigation_system.gd")
 
 const INTERVALO_ACTUALIZACION := 0.5
@@ -52,6 +53,7 @@ var _world_items: GarliaWorldItems = null
 var _economy_service: RefCounted = null
 var _animation_presenter: RefCounted = null
 var _free_time_decision_service: RefCounted = null
+var _outdoor_leisure_service: RefCounted = null
 var _zona: Node2D = null
 var _tiempo_actualizacion := 0.0
 var _ultimo_aviso_evento_comunitario := ""
@@ -2610,113 +2612,41 @@ func _npc_puede_ajustar_separacion(npc: Creature) -> bool:
 
 ## Pequeños paseos alrededor del punto asignado. Mantienen al NPC en su
 ## zona de actividad y usan rutas reales, con pausas individuales y sin sincronía.
+func _servicio_paseo_ambiental_exterior() -> RefCounted:
+	if not is_instance_valid(_outdoor_leisure_service):
+		_outdoor_leisure_service = NPC_SCHEDULE_OUTDOOR_LEISURE_SERVICE_SCRIPT.new()
+		_outdoor_leisure_service.call(
+			"configurar",
+			Callable(self, "_detener_animacion_ocio_exterior"),
+			Callable(self, "_limpiar_mirada_ocio_exterior"),
+			Callable(self, "_obtener_tiempo_paseo_ambiental"),
+			Callable(self, "_actualizar_animacion_ocio_exterior"),
+			Callable(self, "_actualizar_mirada_ocio_exterior"),
+			Callable(self, "_obtener_jugador_paseo_ambiental"),
+			Callable(self, "_obtener_zona_paseo_ambiental"),
+			Callable(self, "_navegacion_lista"),
+			Callable(self, "_obtener_npcs_torres"),
+			Callable(self, "_crear_ruta")
+		)
+	return _outdoor_leisure_service
+
+
+func _obtener_tiempo_paseo_ambiental() -> Dictionary:
+	return _obtener_tiempo_actual() if is_instance_valid(_world_atmosphere) else {}
+
+
+func _obtener_jugador_paseo_ambiental() -> Node2D:
+	if _actualizacion_en_curso:
+		return _jugador_actualizacion
+	return get_tree().get_first_node_in_group("player") as Node2D
+
+
+func _obtener_zona_paseo_ambiental() -> Node2D:
+	return _zona
+
+
 func _actualizar_paseo_ambiental_exterior(npc: Creature, minutos: int) -> void:
-	if not is_instance_valid(npc):
-		return
-	# La conversación con el jugador debe impedir que se inicie un paseo
-	# ambiental en paralelo. Se conserva la orientación cara a cara.
-	if npc.get_meta("dialogo_rutina_pausada", false) or npc.get_meta("conversacion_npc_bloqueada", false):
-		_detener_animacion_ocio_exterior(npc)
-		return
-	# En días laborales, un NPC con oficio no hace paseos ambientales al azar.
-	# Sus desplazamientos sólo proceden de la rutina laboral (por ejemplo,
-	# la ronda de Darven); el día 5 sí puede disfrutar de su descanso.
-	if not (npc.get_meta("habitante_sin_oficio", false) == true):
-		var tiempo_trabajo: Dictionary = _obtener_tiempo_actual() if is_instance_valid(_world_atmosphere) else {}
-		var dia_trabajo := posmod(int(tiempo_trabajo.get("dia", 1)) - 1, 5)
-		if dia_trabajo != 4:
-			_detener_animacion_ocio_exterior(npc)
-			_limpiar_mirada_ocio_exterior(npc, false)
-			return
-	if (npc.get_meta("rutina_en_edificio", false) == true):
-		_detener_animacion_ocio_exterior(npc)
-		_limpiar_mirada_ocio_exterior(npc, false)
-		return
-	if (
-		(npc.get_meta("rutina_en_transito", false) == true)
-		or (npc.get_meta("actividad_social_activa", false) == true)
-		or (npc.get_meta("acercamiento_social_activo", false) == true)
-		or (npc.get_meta("_conversacion_ambiental_activa", false) == true)
-		or (npc.get_meta("cinematica_npc_activa", false) == true)
-	):
-		_detener_animacion_ocio_exterior(npc)
-		_limpiar_mirada_ocio_exterior(npc, false)
-		return
-	if str(npc.get_meta("rutina_ubicacion", "")) != "plaza":
-		_detener_animacion_ocio_exterior(npc)
-		_limpiar_mirada_ocio_exterior(npc, false)
-		return
-	_actualizar_animacion_ocio_exterior(npc)
-	if str(npc.get_meta("rutina_actual", "")).begins_with("encuentro_trio_"):
-		_limpiar_mirada_ocio_exterior(npc, false)
-		return
-	_actualizar_mirada_ocio_exterior(npc)
-	var movimiento := npc.get_node_or_null("CreatureMovement") as CreatureMovement
-	if not is_instance_valid(movimiento):
-		return
-	if (npc.get_meta("rutina_paseo_exterior_activo", false) == true):
-		if movimiento.rutina_terminada():
-			npc.remove_meta("rutina_paseo_exterior_activo")
-			npc.set_meta("rutina_en_transito", false)
-			var nombre_pausa := npc.get_nombre_visual().strip_edges().to_lower()
-			var pausa_base := 4
-			var rango_pausa := 11
-			match nombre_pausa:
-				"ivo":
-					pausa_base = 9
-					rango_pausa = 12
-				"mara", "darven", "bruna":
-					pausa_base = 7
-					rango_pausa = 10
-				"nima", "saira", "elian":
-					pausa_base = 3
-					rango_pausa = 9
-			var pausa := pausa_base + posmod(hash(nombre_pausa + "|exterior|" + str(minutos / 5)), rango_pausa)
-			npc.set_meta("rutina_paseo_exterior_siguiente", posmod(minutos + pausa, 1440))
-		return
-	var jugador: Node2D = _jugador_actualizacion if _actualizacion_en_curso else (get_tree().get_first_node_in_group("player") as Node2D)
-	if is_instance_valid(jugador) and jugador.global_position.distance_to(npc.global_position) < 58.0:
-		npc.set_meta("rutina_paseo_exterior_siguiente", posmod(minutos + 1, 1440))
-		return
-	var siguiente := int(npc.get_meta("rutina_paseo_exterior_siguiente", -1))
-	if siguiente < 0:
-		var espera := 1 + posmod(hash(npc.get_nombre_visual() + "|plaza"), 8)
-		npc.set_meta("rutina_paseo_exterior_siguiente", posmod(minutos + espera, 1440))
-		return
-	if posmod(minutos - siguiente, 1440) > 720:
-		return
-	if not is_instance_valid(_zona) or not _navegacion_lista():
-		return
-	if not npc.has_meta("rutina_ancla_ocio"):
-		npc.set_meta("rutina_ancla_ocio", npc.global_position)
-	var ancla: Vector2 = npc.get_meta("rutina_ancla_ocio", npc.global_position)
-	var nombre := npc.get_nombre_visual().strip_edges().to_lower()
-
-	var desplazamientos: Array = DESPLAZAMIENTOS_PASEO_EXTERIOR.get(
-		nombre,
-		DESPLAZAMIENTOS_PASEO_EXTERIOR_DEFAULT
-	)
-	var tiempo: Dictionary = _obtener_tiempo_actual()
-	var fecha := "%s|%s" % [str(tiempo.get("anio", 0)), str(tiempo.get("dia", 1))]
-	var indice := posmod(hash(nombre + "|" + fecha + "|" + str(minutos / 5)), desplazamientos.size())
-	var desplazamiento: Vector2 = desplazamientos[indice]
-	var destino := ancla + desplazamiento
-	for otro_variant in _obtener_npcs_torres():
-		if not otro_variant is Creature or otro_variant == npc or not is_instance_valid(otro_variant):
-			continue
-		var otro := otro_variant as Creature
-		if not (otro.get_meta("rutina_en_edificio", false) == true) and otro.global_position.distance_to(destino) < 28.0:
-			destino = ancla + desplazamientos[posmod(indice + 1, desplazamientos.size())]
-			break
-	var ruta := _crear_ruta(npc.global_position, destino)
-	if ruta.is_empty():
-		npc.set_meta("rutina_paseo_exterior_siguiente", posmod(minutos + 2, 1440))
-		return
-	movimiento.establecer_ruta(ruta)
-	npc.set_meta("rutina_paseo_exterior_activo", true)
-	npc.set_meta("rutina_en_transito", true)
-
-
+	_servicio_paseo_ambiental_exterior().call("actualizar", npc, minutos)
 static func debe_animar_interaccion_panaderia(
 	interior_activo: bool,
 	edificio_actual: String,
