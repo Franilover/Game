@@ -10,6 +10,37 @@ func _ready() -> void:
 func _run() -> void:
 	var errores: Array[String] = []
 	var game_state := GameStateScript.new() as GameStateService
+
+	# Un motivo de rechazo nuevo debe quedar registrado para que los avisos
+	# repetidos de la misma condición no saturen la consola.
+	game_state._ultimo_motivo_fallo_guardado = "motivo anterior"
+	game_state._rechazar_guardado("ya hay una escritura en curso")
+	if game_state._ultimo_motivo_fallo_guardado != "ya hay una escritura en curso":
+		errores.append("GameState no registró el motivo más reciente de rechazo.")
+
+	# Las solicitudes concurrentes se condensan y conservan el snapshot más reciente.
+	var primer_snapshot := {
+		"id": "save_contract",
+		"estado": {"revision_prueba": 1}
+	}
+	var ultimo_snapshot := {
+		"id": "save_contract",
+		"estado": {"revision_prueba": 2}
+	}
+	if not game_state._encolar_snapshot_guardado(primer_snapshot, "primera solicitud"):
+		errores.append("No se pudo encolar el primer snapshot pendiente.")
+	if not game_state._encolar_snapshot_guardado(ultimo_snapshot, "solicitud más reciente"):
+		errores.append("No se pudo reemplazar el snapshot pendiente.")
+	var snapshot_pendiente: Dictionary = game_state._guardado_pendiente_datos
+	var estado_pendiente_variant: Variant = snapshot_pendiente.get("estado", {})
+	if (
+		not game_state._guardado_pendiente_despues_worker
+		or str(snapshot_pendiente.get("id", "")) != "save_contract"
+		or not estado_pendiente_variant is Dictionary
+		or int((estado_pendiente_variant as Dictionary).get("revision_prueba", 0)) != 2
+		or game_state._guardado_pendiente_motivo != "solicitud más reciente"
+	):
+		errores.append("La cola no conservó el último snapshot solicitado.")
 	var save_valido := {
 		"id": "save_contract",
 		"version": 3,
