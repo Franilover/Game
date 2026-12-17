@@ -257,7 +257,7 @@ func entrar_reino(clave_reino: String, regla: Dictionary = {}) -> void:
 ## La expedición conserva el reino y la posición exacta desde donde fue abierta.
 func _reanudar_expedicion_saltus() -> void:
 	EXPEDITION_SESSION_SERVICE.sincronizar_desde_legado(GameState.world_state.flags, "saltus", "saltus")
-	var estado := EXPEDITION_SESSION_SERVICE.obtener_sesion(GameState.world_state.flags, "saltus", "saltus")
+	var estado: Dictionary = EXPEDITION_SESSION_SERVICE.obtener_sesion(GameState.world_state.flags, "saltus", "saltus")
 	if estado.is_empty() or not bool(estado.get("activa", false)):
 		entrar_reino("torres")
 		return
@@ -290,7 +290,7 @@ func iniciar_expedicion_saltus() -> bool:
 	if not is_instance_valid(jugador):
 		return false
 	var flags: Dictionary = GameState.world_state.flags
-	var estado_previo := EXPEDITION_SESSION_SERVICE.sincronizar_desde_legado(flags, "saltus", "saltus")
+	var estado_previo: Dictionary = EXPEDITION_SESSION_SERVICE.sincronizar_desde_legado(flags, "saltus", "saltus")
 	if bool(estado_previo.get("activa", false)):
 		return false
 	var origen_tipo := tipo_actual
@@ -338,7 +338,7 @@ func salir_expedicion_saltus() -> bool:
 	if _transicionando or tipo_actual != TIPO_EXPEDICION_SALTUS:
 		return false
 	var flags: Dictionary = GameState.world_state.flags
-	var sesion := EXPEDITION_SESSION_SERVICE.sincronizar_desde_legado(flags, "saltus", "saltus")
+	var sesion: Dictionary = EXPEDITION_SESSION_SERVICE.sincronizar_desde_legado(flags, "saltus", "saltus")
 	if sesion.is_empty() or not bool(sesion.get("activa", false)):
 		return false
 	var origen_tipo := str(sesion.get("origen_tipo", ""))
@@ -379,7 +379,7 @@ func iniciar_expedicion_abismo() -> bool:
 		push_error("ZoneManager: no se encontró un Player válido para iniciar el Abismo.")
 		return false
 	var flags: Dictionary = GameState.world_state.flags
-	var sesion_previa := EXPEDITION_SESSION_SERVICE.sincronizar_desde_legado(flags, "abismo", "abismo")
+	var sesion_previa: Dictionary = EXPEDITION_SESSION_SERVICE.sincronizar_desde_legado(flags, "abismo", "abismo")
 	var run_variant: Variant = flags.get("expedicion_abismo_estado", {})
 	var estado_run: Dictionary = run_variant.duplicate(true) as Dictionary if run_variant is Dictionary else {}
 	var resultado_variant: Variant = estado_run.get("resultado", {})
@@ -427,7 +427,7 @@ func salir_expedicion_abismo() -> bool:
 	if _transicionando or tipo_actual != TIPO_EXPEDICION_ABISMO:
 		return false
 	var flags: Dictionary = GameState.world_state.flags
-	var sesion := EXPEDITION_SESSION_SERVICE.sincronizar_desde_legado(flags, "abismo", "abismo")
+	var sesion: Dictionary = EXPEDITION_SESSION_SERVICE.sincronizar_desde_legado(flags, "abismo", "abismo")
 	if sesion.is_empty() or not bool(sesion.get("activa", false)):
 		return false
 	var origen_tipo := str(sesion.get("origen_tipo", ""))
@@ -462,7 +462,7 @@ func salir_expedicion_abismo() -> bool:
 
 func _reanudar_expedicion_abismo() -> void:
 	EXPEDITION_SESSION_SERVICE.sincronizar_desde_legado(GameState.world_state.flags, "abismo", "abismo")
-	var estado := EXPEDITION_SESSION_SERVICE.obtener_sesion(GameState.world_state.flags, "abismo", "abismo")
+	var estado: Dictionary = EXPEDITION_SESSION_SERVICE.obtener_sesion(GameState.world_state.flags, "abismo", "abismo")
 	if estado.is_empty() or not bool(estado.get("activa", false)):
 		entrar_reino("torres")
 		return
@@ -542,7 +542,7 @@ func iniciar_expedicion(id_expedicion: String = "primera_expedicion") -> bool:
 		push_warning("ZoneManager: no se puede iniciar la expedición sin jugador.")
 		return false
 	var flags: Dictionary = GameState.world_state.flags
-	var estado_previo := EXPEDITION_SESSION_SERVICE.obtener_sesion(flags, "bosque", id_expedicion)
+	var estado_previo: Dictionary = EXPEDITION_SESSION_SERVICE.obtener_sesion(flags, "bosque", id_expedicion)
 	if bool(estado_previo.get("activa", false)):
 		push_warning("ZoneManager: ya existe una expedición activa.")
 		return false
@@ -614,7 +614,7 @@ func salir_expedicion() -> bool:
 	if _transicionando or tipo_actual != TIPO_EXPEDICION_BOSQUE:
 		return false
 	var flags: Dictionary = GameState.world_state.flags
-	var estado := EXPEDITION_SESSION_SERVICE.sincronizar_desde_legado(flags, "bosque")
+	var estado: Dictionary = EXPEDITION_SESSION_SERVICE.sincronizar_desde_legado(flags, "bosque")
 	if estado.is_empty() or not bool(estado.get("activa", false)):
 		return false
 	var origen_tipo := str(estado.get("origen_tipo", ""))
@@ -641,7 +641,7 @@ func obtener_estado_expedicion() -> Dictionary:
 	var destino := _destino_expedicion_por_tipo(tipo_actual)
 	if not destino.is_empty():
 		return EXPEDITION_SESSION_SERVICE.obtener_sesion(GameState.world_state.flags, destino)
-	var actual := EXPEDITION_SESSION_SERVICE.obtener_sesion(GameState.world_state.flags)
+	var actual: Dictionary = EXPEDITION_SESSION_SERVICE.obtener_sesion(GameState.world_state.flags)
 	if not actual.is_empty():
 		return actual
 	return EXPEDITION_SESSION_SERVICE.obtener_sesion(GameState.world_state.flags, "bosque", "primera_expedicion")
@@ -650,7 +650,7 @@ func preparar_objetivo_expedicion(objetivo_id: String) -> bool:
 	var identidad := objetivo_id.strip_edges()
 	if identidad.is_empty() or tipo_actual not in [TIPO_REINO_TORRES, "reino:froslia"]:
 		return false
-	var estado_previo := EXPEDITION_SESSION_SERVICE.obtener_sesion(GameState.world_state.flags, "bosque")
+	var estado_previo: Dictionary = EXPEDITION_SESSION_SERVICE.obtener_sesion(GameState.world_state.flags, "bosque")
 	if str(estado_previo.get("estado_ciclo", "")) == "pausada":
 		return false
 	GameState.world_state.flags["expedicion_objetivo_preparado"] = identidad
@@ -660,7 +660,7 @@ func preparar_objetivo_expedicion(objetivo_id: String) -> bool:
 func preparar_carga_expedicion(carga: Array) -> bool:
 	if tipo_actual not in [TIPO_REINO_TORRES, "reino:froslia"]:
 		return false
-	var estado_previo := EXPEDITION_SESSION_SERVICE.obtener_sesion(GameState.world_state.flags, "bosque")
+	var estado_previo: Dictionary = EXPEDITION_SESSION_SERVICE.obtener_sesion(GameState.world_state.flags, "bosque")
 	if str(estado_previo.get("estado_ciclo", "")) == "pausada":
 		return false
 	var carga_normalizada: Array[Dictionary] = []
@@ -685,7 +685,7 @@ func establecer_objetivo_expedicion(objetivo_id: String) -> bool:
 	if identidad.is_empty() or not esta_en_expedicion():
 		return false
 	var destino := _destino_expedicion_por_tipo(tipo_actual)
-	var sesion := EXPEDITION_SESSION_SERVICE.obtener_sesion(GameState.world_state.flags, destino)
+	var sesion: Dictionary = EXPEDITION_SESSION_SERVICE.obtener_sesion(GameState.world_state.flags, destino)
 	if sesion.is_empty() or str(sesion.get("objetivo_id", "")) == identidad:
 		return false
 	sesion["objetivo_id"] = identidad
@@ -698,10 +698,10 @@ func registrar_hito_expedicion(hito_id: String, detalle: Dictionary = {}, guarda
 	if not esta_en_expedicion():
 		return false
 	var destino := _destino_expedicion_por_tipo(tipo_actual)
-	var sesion := EXPEDITION_SESSION_SERVICE.obtener_sesion(GameState.world_state.flags, destino)
+	var sesion: Dictionary = EXPEDITION_SESSION_SERVICE.obtener_sesion(GameState.world_state.flags, destino)
 	if sesion.is_empty():
 		return false
-	var registrado := EXPEDITION_SESSION_SERVICE.registrar_hito(
+	var registrado: Dictionary = EXPEDITION_SESSION_SERVICE.registrar_hito(
 		GameState.world_state.flags, destino, str(sesion.get("id", "")),
 		hito_id, detalle, guardar
 	)
@@ -711,7 +711,7 @@ func registrar_hito_expedicion(hito_id: String, detalle: Dictionary = {}, guarda
 
 func obtener_resumen_expedicion() -> Dictionary:
 	var destino := _destino_expedicion_por_tipo(tipo_actual)
-	var estado := EXPEDITION_SESSION_SERVICE.obtener_sesion(GameState.world_state.flags, destino)
+	var estado: Dictionary = EXPEDITION_SESSION_SERVICE.obtener_sesion(GameState.world_state.flags, destino)
 	if estado.is_empty():
 		estado = EXPEDITION_SESSION_SERVICE.obtener_sesion(GameState.world_state.flags)
 	if estado.is_empty():
@@ -780,7 +780,7 @@ func esta_en_expedicion() -> bool:
 	var destino := _destino_expedicion_por_tipo(tipo_actual)
 	if destino.is_empty():
 		return false
-	var sesion := EXPEDITION_SESSION_SERVICE.obtener_sesion(GameState.world_state.flags, destino)
+	var sesion: Dictionary = EXPEDITION_SESSION_SERVICE.obtener_sesion(GameState.world_state.flags, destino)
 	return not sesion.is_empty() and bool(sesion.get("activa", false)) and str(sesion.get("tipo_zona", "")) == tipo_actual
 
 func _obtener_jugador_principal() -> Node2D:
@@ -1326,7 +1326,7 @@ func entrar_historia_bosque(volver_a_historias: bool = true) -> bool:
 
 
 func entrar_expedicion_bosque() -> void:
-	var sesion := EXPEDITION_SESSION_SERVICE.sincronizar_desde_legado(
+	var sesion: Dictionary = EXPEDITION_SESSION_SERVICE.sincronizar_desde_legado(
 		GameState.world_state.flags, "bosque", "primera_expedicion"
 	)
 	if not sesion.is_empty():
@@ -1345,7 +1345,7 @@ func entrar_expedicion_mar() -> void:
 
 func _reanudar_expedicion_mar() -> void:
 	EXPEDITION_SESSION_SERVICE.sincronizar_desde_legado(GameState.world_state.flags, "mar", "mar")
-	var estado := EXPEDITION_SESSION_SERVICE.obtener_sesion(GameState.world_state.flags, "mar", "mar")
+	var estado: Dictionary = EXPEDITION_SESSION_SERVICE.obtener_sesion(GameState.world_state.flags, "mar", "mar")
 	if estado.is_empty() or not bool(estado.get("activa", false)):
 		entrar_reino("torres")
 		return
@@ -1359,7 +1359,7 @@ func salir_expedicion_mar() -> bool:
 	if _transicionando or tipo_actual != TIPO_EXPEDICION_MAR:
 		return false
 	var flags: Dictionary = GameState.world_state.flags
-	var sesion := EXPEDITION_SESSION_SERVICE.sincronizar_desde_legado(flags, "mar", "mar")
+	var sesion: Dictionary = EXPEDITION_SESSION_SERVICE.sincronizar_desde_legado(flags, "mar", "mar")
 	if sesion.is_empty() or not bool(sesion.get("activa", false)):
 		return false
 	var origen_tipo := str(sesion.get("origen_tipo", ""))
