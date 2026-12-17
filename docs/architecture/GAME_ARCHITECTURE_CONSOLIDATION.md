@@ -251,7 +251,7 @@ Una consolidación se considera cerrada solo cuando:
 |---|---|---|
 | `PixelUITheme` | EXISTENTE | Apariencia global, texturas, estilos, tipografía, estados de botones, cierre visual, refresco de tema y animación breve de interacción. |
 | `MenuLayout` | EXISTENTE | Ajuste de paneles al viewport, selectores de dos paneles, botones de sprite y configuración de scroll. |
-| `MenuMotion` | EXISTENTE / CONSUMO NO LOCALIZADO | Transiciones de apertura/cierre y animación de reposo; no se encontraron consumidores en los 54 scripts de `scripts/ui/`. No declararlo código muerto sin buscar fuera de esa carpeta. |
+| `MenuMotion` | EXISTENTE / 7 consumidores UI localizados | Transiciones de apertura/cierre y animación de reposo. Se usa desde Dones, menú radial de Eterium, inventario, pausa, reino, configuración y servicios de edificios. |
 | `UIBaseSettingsService` | EXISTENTE | Persistencia local de preferencias UI, selección de experiencia Original/Terror, permisos Admin y resolución contextual del HUD. |
 | `UIBaseScope` | EXISTENTE / RIESGO DE COMPOSICIÓN | Aplica perfiles locales al HUD según visibilidad de la zona y los restaura al salir. |
 
@@ -259,7 +259,7 @@ Una consolidación se considera cerrada solo cuando:
 
 `MenuLayout.vigilar_panel_centrado` se usa desde pausa, inicio, configuración, inventario, comercio, muerte, reino, investigación y servicios de edificios. `PixelUITheme` también detecta automáticamente paneles centrados y registra el mismo helper.
 
-`MenuLayout.crear_selector_dos_paneles` tiene un consumidor localizado en `building_service_ui.gd`. En la carpeta inspeccionada no se localizaron consumidores de `aplicar_scroll`, `crear_boton_sprite` ni `agregar_cantidad` fuera de sus definiciones; la búsqueda global del repositorio queda pendiente.
+`MenuLayout.crear_selector_dos_paneles` tiene un consumidor localizado en `building_service_ui.gd`. En la carpeta inspeccionada no se localizaron consumidores de `aplicar_scroll`, `crear_boton_sprite` ni `agregar_cantidad` fuera de sus definiciones; la búsqueda global del repositorio queda pendiente. **Corrección de auditoría:** la primera búsqueda de `MenuMotion` fue sensible a mayúsculas y buscó `MenuMotion` en lugar de la constante `MENU_MOTION`; la inspección directa de los 54 scripts UI confirma siete consumidores: `dones_selector.gd`, `eterium_radial_menu.gd`, `inventory.gd`, `pause_menu.gd`, `realm_menu.gd`, `settings_panel.gd` y `building_service_ui.gd`.
 
 ### Hallazgo corregido
 
