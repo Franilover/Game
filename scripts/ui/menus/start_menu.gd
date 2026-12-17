@@ -467,9 +467,13 @@ func _cerrar_configuracion() -> void:
 
 
 func _precalentar_partidas_menu() -> void:
-	# Construye el índice de saves durante la pantalla principal, repartiendo
-	# la lectura entre frames para no congelar el menú.
-	GameState.precalentar_indice_metadata_partidas()
+	# El índice se prepara en segundo plano; si el servicio todavía no está
+	# disponible o esta build no expone el optimizador, el selector lo resolverá.
+	var servicio_estado := get_node_or_null("/root/GameState")
+	if not is_instance_valid(servicio_estado):
+		return
+	if servicio_estado.has_method("precalentar_indice_metadata_partidas"):
+		servicio_estado.call("precalentar_indice_metadata_partidas")
 
 
 func _actualizar_estado_mundo() -> void:
