@@ -5,7 +5,7 @@ const Households = preload("res://scripts/core/household_economy_service.gd")
 const Ledger = preload("res://scripts/core/torres_economy_ledger.gd")
 const StockTransfers = preload("res://scripts/core/building_stock_transfer_service.gd")
 const Payroll = preload("res://scripts/core/household_payroll_service.gd")
-const NPCSchedule = preload("res://scripts/world/npc/npc_schedule_system.gd")
+const NPCSchedule = preload("res://scripts/world/npc/npc_schedule_economy_service.gd")
 const BuildingImports = preload("res://scripts/core/building_import_service.gd")
 
 
