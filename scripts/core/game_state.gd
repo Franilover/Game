@@ -53,6 +53,7 @@ var _partida_aplicada_en_escena: bool = false
 var _guardado_en_curso: bool = false
 var _guardado_pendiente_despues_worker: bool = false
 var _guardado_pendiente_motivo: String = ""
+var _guardado_pendiente_datos: Dictionary = {}
 var _save_thread: Thread = null
 var _save_thread_datos: Dictionary = {}
 var _guardado_rapido_conectado: bool = false
@@ -226,16 +227,12 @@ func guardar_progreso_actual(
 		resultado = guardar_progreso_historia()
 	elif not active_save_id.is_empty():
 		if confirmar_sincrono:
-			_guardado_pendiente_despues_worker = false
-			_guardado_pendiente_motivo = ""
 			_actualizar_guardado_en_segundo_plano(true)
 			resultado = guardar_partida()
 		elif _guardado_en_curso or _save_thread != null:
-			_guardado_pendiente_despues_worker = true
-			_guardado_pendiente_motivo = motivo
-			return true
+			resultado = _encolar_guardado_partida(motivo)
 		else:
-			resultado = guardar_partida_en_segundo_plano()
+			resultado = guardar_partida_en_segundo_plano(motivo)
 
 	if not resultado and (_historia_reserva_activa or not active_save_id.is_empty()):
 		push_error("GameState: guardado fallido (" + motivo + "). " + _ultimo_motivo_fallo_guardado)
@@ -261,11 +258,9 @@ func _hay_runtime_partida_activo() -> bool:
 
 func _rechazar_guardado(motivo: String) -> bool:
 	if _ultimo_motivo_fallo_guardado != motivo:
+		_ultimo_motivo_fallo_guardado = motivo
 		push_warning("GameState: guardado rechazado: " + motivo)
-	else:
-			_ultimo_motivo_fallo_guardado = motivo
 	return false
-
 
 # ============================================================
 # HISTORIA
@@ -769,29 +764,58 @@ func actualizar_personaje_partida(
 # ============================================================
 
 func guardar_partida() -> bool:
-	if _historia_reserva_activa:
-		return _rechazar_guardado("la sesión activa usa el archivo narrativo, no una partida normal")
-	if _guardado_en_curso:
-		return _rechazar_guardado("ya hay una escritura en curso")
-	if _partida_aplicada_en_escena and not _estado_vital_restaurado_en_escena:
-		return _rechazar_guardado("el estado vital del jugador aún se está restaurando")
-	if active_save_id.is_empty():
-		return _rechazar_guardado("no hay un identificador de partida activa")
-	var jugador: Player = _player
-	if jugador == null or not is_instance_valid(jugador):
-		return _rechazar_guardado("el jugador todavía no está conectado a GameState")
-	if jugador.get("is_alive") == false:
-		return _rechazar_guardado("el jugador está en estado de muerte")
-	if get_tree().current_scene == null:
-		return _rechazar_guardado("no hay una escena activa")
+	# Las solicitudes coincidentes no se rechazan: se conserva el snapshot más
+	# reciente para escribirlo cuando termine el worker que ya está en disco.
+	if _guardado_en_curso or _save_thread != null:
+		return _encolar_guardado_partida("guardado directo durante otra escritura")
 
 	_guardado_en_curso = true
+	var datos := _crear_snapshot_guardado()
+	if datos.is_empty():
+		_guardado_en_curso = false
+		return false
+
+	var id := str(datos.get("id", ""))
+	var resultado := _escribir_archivo_partida(id, datos)
+	_guardado_en_curso = false
+
+	if resultado:
+		_registrar_guardado_confirmado(id, datos)
+	else:
+		_rechazar_guardado("el repositorio no pudo escribir partidas/" + id + ".json")
+
+	return resultado
+
+
+## Construye un snapshot aislado en el hilo principal. Puede ejecutarse mientras
+## otro worker escribe: nunca comparte ni modifica el Dictionary de ese worker.
+func _crear_snapshot_guardado() -> Dictionary:
+	if _historia_reserva_activa:
+		_rechazar_guardado("la sesión activa usa el archivo narrativo, no una partida normal")
+		return {}
+	if _partida_aplicada_en_escena and not _estado_vital_restaurado_en_escena:
+		_rechazar_guardado("el estado vital del jugador aún se está restaurando")
+		return {}
+	if active_save_id.is_empty():
+		_rechazar_guardado("no hay un identificador de partida activa")
+		return {}
+
+	var jugador: Player = _player
+	if jugador == null or not is_instance_valid(jugador):
+		_rechazar_guardado("el jugador todavía no está conectado a GameState")
+		return {}
+	if jugador.get("is_alive") == false:
+		_rechazar_guardado("el jugador está en estado de muerte")
+		return {}
+	if get_tree().current_scene == null:
+		_rechazar_guardado("no hay una escena activa")
+		return {}
+
 	capturar_estado_desde_juego(jugador)
 	_sincronizar_garumis_vinculados_desde_escena()
-
 	if not _asegurar_cabecera_guardado():
-		_guardado_en_curso = false
-		return _rechazar_guardado("no hay cabecera validada para la partida activa: " + active_save_id)
+		_rechazar_guardado("no hay cabecera validada para la partida activa: " + active_save_id)
+		return {}
 
 	var datos := _active_save_header.duplicate(false)
 	datos["version"] = SAVE_VERSION
@@ -803,20 +827,34 @@ func guardar_partida() -> bool:
 		"generador_version": 1
 	}
 	datos["estado"] = _serializar_estado()
+	return datos
 
-	var resultado := _escribir_archivo_partida(active_save_id, datos)
-	_guardado_en_curso = false
 
-	if resultado:
+func _encolar_guardado_partida(motivo: String) -> bool:
+	var datos := _crear_snapshot_guardado()
+	if datos.is_empty():
+		return false
+	return _encolar_snapshot_guardado(datos, motivo)
+
+
+## La cola es de una sola posición: varias peticiones durante una escritura se
+## condensan en el snapshot más reciente, evitando una ráfaga de archivos.
+func _encolar_snapshot_guardado(datos: Dictionary, motivo: String) -> bool:
+	var id := str(datos.get("id", "")).strip_edges()
+	if id.is_empty():
+		return _rechazar_guardado("se intentó encolar un snapshot sin ID de partida")
+	_guardado_pendiente_despues_worker = true
+	_guardado_pendiente_motivo = motivo
+	_guardado_pendiente_datos = datos.duplicate(true)
+	return true
+
+
+func _registrar_guardado_confirmado(id: String, datos: Dictionary) -> void:
+	if id == active_save_id:
 		_active_save_header = datos.duplicate(false)
 		_active_save_header.erase("estado")
-		_ultimo_motivo_fallo_guardado = ""
-		_primer_guardado_pendiente = false
-	else:
-		_rechazar_guardado("el repositorio no pudo escribir partidas/" + active_save_id + ".json")
-
-	return resultado
-
+	_ultimo_motivo_fallo_guardado = ""
+	_primer_guardado_pendiente = false
 
 ## Recupera la cabecera sólo si no corresponde a la partida activa.
 ## El camino normal tras iniciar_partida() sigue usando la caché y no relee el JSON.
@@ -835,86 +873,78 @@ func _asegurar_cabecera_guardado() -> bool:
 
 
 ## Captura el estado vivo en el hilo principal y delega JSON + disco a un worker.
-## Sólo se usa en autosaves; los guardados explícitos de cierre siguen siendo síncronos.
-func guardar_partida_en_segundo_plano() -> bool:
-	if _historia_reserva_activa:
-		return _rechazar_guardado("la sesión activa usa el archivo narrativo, no una partida normal")
-	if _guardado_en_curso:
-		return _rechazar_guardado("ya hay una escritura en curso")
-	if _partida_aplicada_en_escena and not _estado_vital_restaurado_en_escena:
-		return _rechazar_guardado("el estado vital del jugador aún se está restaurando")
-	if active_save_id.is_empty():
-		return _rechazar_guardado("no hay un identificador de partida activa")
-	var jugador: Player = _player
-	if jugador == null or not is_instance_valid(jugador):
-		return _rechazar_guardado("el jugador todavía no está conectado a GameState")
-	if jugador.get("is_alive") == false:
-		return _rechazar_guardado("el jugador está en estado de muerte")
-	if get_tree().current_scene == null:
-		return _rechazar_guardado("no hay una escena activa")
+## Si ya hay una escritura, conserva el snapshot más reciente en una cola coalescente.
+func guardar_partida_en_segundo_plano(motivo: String = "autosave") -> bool:
+	if _guardado_en_curso or _save_thread != null:
+		return _encolar_guardado_partida(motivo)
 
 	_guardado_en_curso = true
-	capturar_estado_desde_juego(jugador)
-	_sincronizar_garumis_vinculados_desde_escena()
-
-	if not _asegurar_cabecera_guardado():
+	var datos := _crear_snapshot_guardado()
+	if datos.is_empty():
 		_guardado_en_curso = false
-		return _rechazar_guardado("no hay cabecera validada para la partida activa: " + active_save_id)
-	_save_thread_datos = _active_save_header.duplicate(false)
-	_save_thread_datos["version"] = SAVE_VERSION
-	_save_thread_datos["id"] = active_save_id
-	_save_thread_datos["nombre"] = active_save_name
-	_save_thread_datos["actualizado_en"] = _ahora()
-	_save_thread_datos["mundo"] = {
-		"semilla": world_state.world_seed,
-		"generador_version": 1
-	}
-	_save_thread_datos["estado"] = _serializar_estado()
+		return false
+	return _iniciar_worker_guardado(datos)
 
+
+func _iniciar_worker_guardado(datos: Dictionary) -> bool:
+	var id := str(datos.get("id", "")).strip_edges()
+	if id.is_empty():
+		_guardado_en_curso = false
+		return _rechazar_guardado("no se pudo iniciar el worker: el snapshot no tiene ID")
+
+	_save_thread_datos = datos.duplicate(false)
 	_save_thread = Thread.new()
 	var inicio_worker := _save_thread.start(
-		Callable(save_repository, "escribir_partida").bind(active_save_id, _save_thread_datos)
+		Callable(save_repository, "escribir_partida").bind(id, _save_thread_datos)
 	)
 	if inicio_worker != OK:
 		_save_thread = null
 		_save_thread_datos.clear()
 		_guardado_en_curso = false
 		return _rechazar_guardado("no se pudo iniciar el hilo de escritura: " + str(inicio_worker))
-
 	return true
 
 
 func _actualizar_guardado_en_segundo_plano(esperar: bool = false) -> void:
-	if _save_thread == null:
-		return
-	if _save_thread.is_alive() and not esperar:
-		return
+	while _save_thread != null:
+		if _save_thread.is_alive() and not esperar:
+			return
 
-	var resultado_variant: Variant = _save_thread.wait_to_finish()
-	_save_thread = null
-	var resultado := bool(resultado_variant)
-	_guardado_en_curso = false
+		var datos_terminados := _save_thread_datos.duplicate(false)
+		var id_terminado := str(datos_terminados.get("id", ""))
+		var resultado_variant: Variant = _save_thread.wait_to_finish()
+		_save_thread = null
+		var resultado := bool(resultado_variant)
+		_guardado_en_curso = false
 
-	if resultado:
-		_active_save_header = _save_thread_datos.duplicate(false)
-		_active_save_header.erase("estado")
-		_ultimo_motivo_fallo_guardado = ""
-		_primer_guardado_pendiente = false
-	else:
-		_rechazar_guardado("el worker no pudo escribir partidas/" + active_save_id + ".json")
+		if resultado:
+			_actualizar_indice_metadata_partida(id_terminado, datos_terminados)
+			if id_terminado == active_save_id:
+				_active_save_header = datos_terminados.duplicate(false)
+				_active_save_header.erase("estado")
+				_primer_guardado_pendiente = false
+			_ultimo_motivo_fallo_guardado = ""
+		else:
+			_rechazar_guardado("el worker no pudo escribir partidas/" + id_terminado + ".json")
 
-	_save_thread_datos.clear()
+		_save_thread_datos.clear()
 
-	if _guardado_pendiente_despues_worker:
-		_guardado_pendiente_despues_worker = false
+		if not _guardado_pendiente_despues_worker:
+			break
+
 		var motivo_pendiente := _guardado_pendiente_motivo
+		var datos_pendientes := _guardado_pendiente_datos.duplicate(true)
+		_guardado_pendiente_despues_worker = false
 		_guardado_pendiente_motivo = ""
-		if not active_save_id.is_empty() and not guardar_partida_en_segundo_plano():
-			push_warning(
-				"GameState: no se pudo iniciar el guardado en cola (%s). %s"
-				% [motivo_pendiente, _ultimo_motivo_fallo_guardado]
-			)
+		_guardado_pendiente_datos.clear()
 
+		if not _iniciar_worker_guardado(datos_pendientes):
+			_rechazar_guardado(
+				"no se pudo iniciar el guardado en cola (%s)" % motivo_pendiente
+			)
+			break
+		if not esperar:
+			return
 
 
 ## Calcula una fabricación sobre existencias aisladas. No modifica el estado recibido.
