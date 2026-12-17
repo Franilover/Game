@@ -17,6 +17,9 @@ const COSTE_OTRO_TERRENO := 1.55
 # Espera breve para agrupar varios cambios de posición/tamaño en una reconstrucción.
 const ESPERA_RECONSTRUCCION_NAVEGACION := 1.0
 const INTERVALO_ACTUALIZACION := 0.5
+# La firma completa recorre los cuerpos y formas estáticas de toda Torres.
+# No es necesario repetir ese recorrido en cada tick de la agenda.
+const INTERVALO_REVISION_GEOMETRIA := 2.0
 # Limita el trabajo físico por frame para evitar picos al construir 7.072 celdas.
 const CELDAS_POR_LOTE := 256
 
@@ -27,6 +30,7 @@ var _malla_lista := false
 var _construyendo_malla := false
 var _revision_generacion_malla := 0
 var _firma_colisiones := ""
+var _tiempo_revision_geometria := 0.0
 var _tiempo_cambio_colisiones := -1.0
 
 
@@ -46,6 +50,8 @@ func actualizar(zona_actual: Node2D, delta: float) -> bool:
 		_malla = null
 		_malla_lista = false
 		_construyendo_malla = false
+		_tiempo_revision_geometria = 0.0
+		_tiempo_cambio_colisiones = -1.0
 		call_deferred("_construir_malla", zona_actual, _revision_generacion_malla)
 		return false
 	if not esta_lista():
@@ -63,6 +69,7 @@ func invalidar() -> void:
 	_malla_lista = false
 	_construyendo_malla = false
 	_firma_colisiones = ""
+	_tiempo_revision_geometria = 0.0
 	_tiempo_cambio_colisiones = -1.0
 
 
@@ -72,11 +79,35 @@ func _detectar_cambios_geometria(zona: Node2D, delta: float) -> bool:
 	if _construyendo_malla:
 		return true
 	# Al entrar a un edificio, ReinoTorres desactiva temporalmente las
-	# colisiones exteriores. No debemos interpretar ese cambio técnico como
-	# una mudanza de edificios; al salir se restauran y se retoma la vigilancia.
+	# colisiones exteriores. Al salir, forzamos una revisión inmediata.
 	var interior := zona.get_node_or_null("InteriorActivo")
 	if interior is CanvasItem and (interior as CanvasItem).visible:
+		_tiempo_revision_geometria = INTERVALO_REVISION_GEOMETRIA
+		_tiempo_cambio_colisiones = -1.0
 		return false
+
+	var paso := maxf(delta, INTERVALO_ACTUALIZACION)
+	if _tiempo_cambio_colisiones >= 0.0:
+		# Una vez detectado un cambio, esperar a que se estabilice antes de
+		# reconstruir. No volver a recorrer todo el árbol durante este periodo.
+		_tiempo_cambio_colisiones += paso
+		if _tiempo_cambio_colisiones < ESPERA_RECONSTRUCCION_NAVEGACION:
+			return true
+		_tiempo_cambio_colisiones = -1.0
+		_revision_generacion_malla += 1
+		_malla_lista = false
+		_construyendo_malla = false
+		call_deferred("_construir_malla", zona, _revision_generacion_malla)
+		return true
+
+	# La firma inspecciona recursivamente los StaticBody2D/CollisionShape2D de
+	# toda la zona. Revisarla cada 2 s reduce trabajo recurrente sin perder la
+	# detección de puertas y geometría modificada en runtime.
+	_tiempo_revision_geometria += paso
+	if _tiempo_revision_geometria < INTERVALO_REVISION_GEOMETRIA:
+		return false
+	_tiempo_revision_geometria = 0.0
+
 	var firma_actual := _obtener_firma_colisiones(zona)
 	if _firma_colisiones.is_empty():
 		_firma_colisiones = firma_actual
@@ -85,17 +116,7 @@ func _detectar_cambios_geometria(zona: Node2D, delta: float) -> bool:
 		_firma_colisiones = firma_actual
 		_tiempo_cambio_colisiones = 0.0
 		return true
-	if _tiempo_cambio_colisiones < 0.0:
-		return false
-	_tiempo_cambio_colisiones += maxf(delta, INTERVALO_ACTUALIZACION)
-	if _tiempo_cambio_colisiones < ESPERA_RECONSTRUCCION_NAVEGACION:
-		return true
-	_tiempo_cambio_colisiones = -1.0
-	_revision_generacion_malla += 1
-	_malla_lista = false
-	_construyendo_malla = false
-	call_deferred("_construir_malla", zona, _revision_generacion_malla)
-	return true
+	return false
 
 
 func _obtener_firma_colisiones(raiz: Node) -> String:
@@ -216,6 +237,7 @@ func _construir_malla(zona: Node2D, revision: int) -> void:
 	_malla_lista = true
 	_construyendo_malla = false
 	_firma_colisiones = _obtener_firma_colisiones(zona)
+	_tiempo_revision_geometria = 0.0
 	_tiempo_cambio_colisiones = -1.0
 	malla_reconstruida.emit(celdas_modificadas)
 
