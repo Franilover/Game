@@ -176,6 +176,7 @@ func _cancelar_revision_firma() -> void:
 func _finalizar_revision_firma() -> void:
 	var firma_actual := str(_firma_revision_hash)
 	_cancelar_revision_firma()
+	_tiempo_revision_geometria = 0.0
 	if not _firma_colisiones_inicializada:
 		_firma_colisiones = firma_actual
 		_firma_colisiones_inicializada = true
