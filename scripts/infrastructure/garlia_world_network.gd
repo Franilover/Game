@@ -68,6 +68,7 @@ const GLOBAL_TIME_SYNC_INTERVAL := 1.0
 var _dash_local_pendiente := false
 var _salto_local_pendiente := false
 
+var _debug_performance_node: Node = null
 
 func establecer_modo_offline_prueba(activar: bool) -> void:
 	if not activar:
@@ -250,6 +251,12 @@ func actualizar_input_local(delta: float) -> void:
 
 
 func _process(delta: float) -> void:
+	var inicio_usec := Time.get_ticks_usec()
+	_procesar_frame(delta)
+	_registrar_medicion_rendimiento("WorldNetwork/Process", inicio_usec)
+
+
+func _procesar_frame(delta: float) -> void:
 	if GarliaMultiplayer.es_servidor_dedicado():
 		if not _servidor_inicializado or get_tree().paused:
 			return
@@ -281,6 +288,7 @@ func _process(delta: float) -> void:
 				_aplicar_estado_props_cliente(_estados_props_pendientes)
 		if not _tiempo_mundo_pendiente.is_empty():
 			_aplicar_tiempo_global_cliente(_tiempo_mundo_pendiente)
+
 
 
 func _al_conectar_con_servidor() -> void:
@@ -1749,3 +1757,18 @@ func _al_desconectar_peer(peer_id: int) -> void:
 	_objetivos_posicion_proxy.erase(peer_id)
 	_identidades_remotas_cliente.erase(peer_id)
 	_identidades_aplicadas_cliente.erase(peer_id)
+
+
+
+func _registrar_medicion_rendimiento(nombre: String, inicio_usec: int) -> void:
+	if not is_instance_valid(_debug_performance_node):
+		_debug_performance_node = get_node_or_null("/root/GarliaDebug")
+	if not is_instance_valid(_debug_performance_node):
+		return
+	if not _debug_performance_node.has_method("rendimiento_acumular"):
+		return
+	_debug_performance_node.call(
+		"rendimiento_acumular",
+		nombre,
+		float(Time.get_ticks_usec() - inicio_usec) / 1000.0
+	)
