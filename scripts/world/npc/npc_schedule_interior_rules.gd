@@ -6,6 +6,8 @@ class_name NPCScheduleInteriorRules
 
 const NPC_SCHEDULE_RULES = preload("res://scripts/world/npc/npc_schedule_rules.gd")
 const NPC_SCHEDULE_FURNITURE_RULES = preload("res://scripts/world/npc/npc_schedule_furniture_rules.gd")
+const NPC_SCHEDULE_LOCATION_CATALOG = preload("res://scripts/world/npc/npc_schedule_location_catalog.gd")
+const NPC_SCHEDULE_RULES = preload("res://scripts/world/npc/npc_schedule_rules.gd")
 const NPC_NAVIGATION_SCRIPT = preload("res://scripts/world/npc/npc_navigation_system.gd")
 const DISTANCIA_LLEGADA: float = NPC_NAVIGATION_SCRIPT.DISTANCIA_LLEGADA
 
@@ -151,3 +153,34 @@ static func reserva_puesto_interior_vigente(npc: Creature) -> bool:
 		bool(npc.get_meta("rutina_puesto_interior_en_uso", false)),
 		is_instance_valid(movimiento) and movimiento.rutina_en_ejecucion()
 	)
+
+
+
+static func es_ubicacion_hogar(edificio_id: String) -> bool:
+	var edificio := edificio_id.strip_edges().to_lower()
+	return NPC_SCHEDULE_LOCATION_CATALOG.HOGARES_NPC.values().has(edificio) or edificio == "castillo"
+
+
+static func obtener_indice_puesto_interior(
+	nombre_npc: String,
+	edificio_id: String,
+	actividad: String,
+	minutos: int,
+	cantidad_puestos: int
+) -> int:
+	var cantidad := maxi(cantidad_puestos, 1)
+	var nombre := nombre_npc.strip_edges().to_lower()
+	var edificio := edificio_id.strip_edges().to_lower()
+	var firma := nombre + "|" + edificio
+	if es_ubicacion_hogar(edificio):
+		firma += "|" + actividad.strip_edges().to_lower()
+	else:
+		firma += "|" + str(minutos / 5)
+	return posmod(hash(firma), cantidad)
+
+
+static func resolver_actividad_paseo_interior(actividad_guardada: String, actividad_programada: String) -> String:
+	var guardada := actividad_guardada.strip_edges().to_lower()
+	if not guardada.is_empty():
+		return guardada
+	return actividad_programada.strip_edges().to_lower()
