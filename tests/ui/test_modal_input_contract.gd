@@ -49,6 +49,42 @@ func _ejecutar() -> void:
 
 	var shop_code := FileAccess.get_file_as_string("res://scripts/ui/commerce/shop_ui.gd")
 	var building_code := FileAccess.get_file_as_string("res://scripts/ui/services/building_service_ui.gd")
+	var router_code := FileAccess.get_file_as_string("res://scripts/core/gameplay_input_router.gd")
+	for referencia in ["_inventory_ui", "_admin_console", "_dialogue_system", "_hud", "_debug_console"]:
+		var condicion := "is_instance_valid(" + referencia + ")"
+		if not router_code.contains(condicion):
+			_fallar("GameplayInputRouter debe validar referencias liberadas: " + referencia)
+			return
+	for sistema in ["_interaction_system", "_combat_system"]:
+		if not router_code.contains("is_instance_valid(" + sistema + ")"):
+			_fallar("GameplayInputRouter debe validar antes de llamar a " + sistema)
+			return
+
+	var consola_admin := Control.new()
+	add_child(consola_admin)
+	router.call("configurar_bloqueos", null, consola_admin, null, null, null)
+	consola_admin.free()
+	if bool(router.call("esta_bloqueado")):
+		_fallar("Una consola Admin liberada no debe provocar errores ni mantener bloqueada la entrada.")
+		return
+
+	var consola_debug := Node.new()
+	add_child(consola_debug)
+	router.call("configurar_bloqueos", null, null, null, null, consola_debug)
+	consola_debug.free()
+	if bool(router.call("esta_bloqueado")):
+		_fallar("Una consola de depuración liberada no debe mantener bloqueada la entrada.")
+		return
+
+	var interaction_script: Script = load("res://scripts/gameplay/interaction/interaction_system.gd")
+	var interaction := interaction_script.new() as Node
+	add_child(interaction)
+	router.call("configurar_sistemas", interaction, null)
+	interaction.free()
+	if bool(router.call("_intentar_iniciar_consumo", "izquierda", "primary_action")):
+		_fallar("Una interacción liberada no debe tratarse como contexto activo.")
+		return
+
 	var player_code := FileAccess.get_file_as_string("res://scripts/characters/player.gd")
 	var dones_code := FileAccess.get_file_as_string("res://scripts/ui/dones/dones_selector.gd")
 	var realm_code := FileAccess.get_file_as_string("res://scripts/ui/menus/realm_menu.gd")
