@@ -640,3 +640,50 @@ La revisión global aún muestra advertencias que requieren auditoría funcional
 - `pg_net` permanece instalado en `public`; mover la extensión requiere revisar dependencias y consumidores.
 
 No se modificó código Godot ni la firma de RPC de runtime en este bloque. La validación de permisos se hizo en PostgreSQL con roles/JWT simulados; no equivale a una partida interactiva ni a validación visual.
+
+## 20. Límites de RPC runtime y revisión de SECURITY DEFINER (2026-12-17)
+
+### RPC públicas que conserva Game
+
+La inspección de consumidores reales en la rama `work/design-and-architecture` confirmó estas rutas activas:
+
+- `get_mundo_inicial_ambiental_v3()`: snapshot de inicio del mundo; llamado por `GarliaSupabaseClient`.
+- `get_eterium_runtime_v1()`: reglas de Eterium; llamado por el cliente de red/runtime.
+- `get_iums_disponibles()`: catálogo de IUMs; llamado por `IUMRepository.cargar_iums()`.
+- `simular_organizacion_ium_v1(jsonb,jsonb,jsonb)`: simulación experimental del laboratorio IUM; llamada por `IUMRepository.simular()`.
+
+Estas funciones conservan sus nombres, firmas y contratos de respuesta. Se fijó su `search_path` a `pg_catalog, public, pg_temp`.
+
+### Cierre de rutas antiguas y límites del simulador
+
+- `get_mundo_inicial_ambiental_v1()` es un bloque interno que v3 compone. Se retiró su ejecución directa para `anon`; conserva ejecución autenticada y uso interno por la función SECURITY DEFINER propietaria.
+- `get_mundo_inicial_ambiental_v2()` es una ruta anterior; también dejó de ser ejecutable por `anon`, conservando acceso autenticado para compatibilidad.
+- El simulador valida arrays antes de iterar y ahora rechaza de forma controlada más de 32 componentes, más de 128 enlaces o un contexto superior a 4.096 bytes. Sigue siendo una simulación no persistente.
+- El laboratorio IUM de Godot impide crear el enlace 129 y explica el límite antes de enviar la RPC. Se añadió `tests/ui/test_ium_lab_rpc_limits.gd` y escena asociada; `garlia-fast-checks.yml` ejecuta la regresión cuando cambia el laboratorio, el test o el workflow.
+
+Pruebas de PostgreSQL con el rol `anon`:
+- El catálogo retorna 19 IUMs.
+- El runtime de Eterium responde con sus reglas.
+- El snapshot v3 contiene `biomas` y `props_game`, aun cuando su construcción usa internamente v1.
+- v1 y v2 ya no son invocables directamente por anon.
+- Entradas del simulador por encima de los tres límites devuelven `limite_componentes_superado`, `limite_enlaces_superado` y `contexto_demasiado_grande`, respectivamente.
+
+### Inventario de las 44 funciones SECURITY DEFINER para authenticated
+
+Se revisó el inventario de las 44 funciones que el asesor enumera por su disponibilidad a usuarios autenticados. El aviso del linter detecta el permiso EXECUTE, no determina por sí mismo que exista una vulnerabilidad. La revisión estática encontró:
+- 33 referencias explícitas a `auth.uid()`.
+- 28 referencias explícitas a comprobaciones administrativas (`es_admin_v1`, `es_admin` o `is_admin`).
+- Cero funciones con operaciones de escritura identificadas sin marcador de autenticación/administración en el cuerpo.
+- Los wrappers se evalúan junto con su destino: `asignar_don_v1`, por ejemplo, delega en `equipar_don_v1`, que comprueba que el personaje pertenece al usuario. Otras funciones guardan borradores con `creador_id=auth.uid()`; los helpers administrativos resuelven políticas RLS.
+
+No se revocó EXECUTE al grupo completo: incluye operaciones propias del jugador, funciones administrativas con comprobación interna y helpers llamados desde políticas RLS. El aviso genérico de 44 funciones sigue visible y exige auditoría funcional continua al añadir nuevas RPC. La revisión por marcadores es una clasificación estática y no sustituye pruebas de autorización negativas para cada endpoint.
+
+### Avisos restantes y límites del proyecto
+
+El asesor de Supabase queda con 0 hallazgos críticos y estos avisos de seguridad:
+- 4 RPC SECURITY DEFINER ejecutables por `anon`, correspondientes a las cuatro rutas runtime listadas arriba. Se mantienen por el contrato actual del cliente; el simulador está limitado en tamaño.
+- 44 RPC SECURITY DEFINER ejecutables por `authenticated`, con las comprobaciones resumidas anteriormente.
+- `pg_net` está en `public`, no es relocatable y una función pública depende de él. No se movió ni reinstaló para no romper esa dependencia.
+- La protección de contraseñas filtradas de Auth permanece desactivada. La organización Supabase del proyecto está en plan Free; la documentación de Supabase indica que esta opción está disponible en Pro o superior. No hay una opción de configuración de Auth disponible desde el conector usado en este trabajo.
+
+El aviso de search_path mutable ya no aparece: cinco funciones del bloque anterior y seis RPC runtime quedaron con `search_path` fijado. No se cambia la clasificación general de seguridad a “resuelta”; quedan pendientes el plan de Auth, el uso de `pg_net` y la auditoría transaccional de cada ruta SECURITY DEFINER.
