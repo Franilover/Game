@@ -185,7 +185,7 @@ func _ready() -> void:
 			push_warning("Main: NPCScheduleSystem no tenía el controlador esperado; restaurando npc_schedule_system.gd.")
 			_npc_schedule_system.set_script(NPC_SCHEDULE_SYSTEM_SCRIPT)
 		if _npc_schedule_system.has_method("configurar"):
-			_npc_schedule_system.configurar(_world_atmosphere, _zone_manager, RelationshipSystem, _npc_navigation_system, _world_items)
+			_npc_schedule_system.configurar(_world_atmosphere, _zone_manager, RelationshipSystem, _npc_navigation_system, _world_items, _npc_conversation_system)
 		else:
 			push_error("Main: no se pudo instalar NPCScheduleSystem; las rutinas de NPC quedan desactivadas.")
 
