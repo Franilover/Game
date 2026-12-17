@@ -403,7 +403,12 @@ func _vista_rendimiento() -> String:
 		for clave_variant in claves_secciones:
 			var seccion := str(clave_variant)
 			var medida: Dictionary = secciones.get(clave_variant, {})
-			out.append("  %-32s %8.2fms" % [seccion, float(medida.get("ms", 0.0))])
+			out.append("  %-32s total=%8.2fms max=%7.2fms calls=%d" % [
+				seccion,
+				float(medida.get("ms", 0.0)),
+				float(medida.get("max_ms", 0.0)),
+				int(medida.get("calls", 0))
+			])
 	out.append("")
 	var render_datos: Dictionary = datos.get("render_manager", {})
 	out.append("RENDER / PRESUPUESTO DEL MUNDO")
