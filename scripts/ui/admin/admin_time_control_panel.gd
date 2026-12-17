@@ -202,7 +202,7 @@ func actualizar() -> void:
 
 func _registrar_accion_tiempo(ok: bool, mensaje: String) -> void:
 	_estado_tiempo_accion.text = mensaje if ok else "No se pudo aplicar: " + mensaje
-	_actualizar_panel_tiempo()
+	actualizar()
 
 
 func _establecer_velocidad_tiempo(multiplicador: int) -> void:
