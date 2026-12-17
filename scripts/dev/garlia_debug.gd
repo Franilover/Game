@@ -17,25 +17,101 @@ var _marcadores: Dictionary = {}
 var _rendimiento_acumulado: float = 0.0
 var _rendimiento_intervalo: float = 1.0
 var _secciones_rendimiento: Dictionary = {}
-var _ultimo_tiempo_process: float = 0.0
-var _ultimo_tiempo_physics: float = 0.0
+const MAX_MUESTRAS_FRAMES_LENTOS: int = 12
+const UMBRAL_FRAME_LENTO_MS: float = 20.0
+
+var _ultimo_tiempo_process_usec: int = 0
+var _frame_intervalo_ultimo_ms: float = 0.0
+var _frame_intervalo_total_ms: float = 0.0
+var _frame_intervalo_muestras: int = 0
+var _frame_intervalo_max_ms: float = 0.0
+var _frames_mas_20ms: int = 0
+var _frames_mas_33ms: int = 0
+var _frames_mas_50ms: int = 0
+var _muestras_frames_lentos: Array[Dictionary] = []
+
 
 func _process(delta: float) -> void:
+	_registrar_intervalo_frame(delta)
 	_rendimiento_acumulado += delta
 	if _rendimiento_acumulado < _rendimiento_intervalo:
 		return
 	_rendimiento_acumulado = 0.0
 	registrar("PERFORMANCE", "Snapshot", obtener_rendimiento())
 	_secciones_rendimiento.clear()
+	_reiniciar_metricas_intervalo_frame()
+
+
+func _registrar_intervalo_frame(delta: float) -> void:
+	var ahora_usec := Time.get_ticks_usec()
+	if _ultimo_tiempo_process_usec > 0:
+		var intervalo_real_ms := float(ahora_usec - _ultimo_tiempo_process_usec) / 1000.0
+		_frame_intervalo_ultimo_ms = intervalo_real_ms
+		_frame_intervalo_total_ms += intervalo_real_ms
+		_frame_intervalo_muestras += 1
+		_frame_intervalo_max_ms = maxf(_frame_intervalo_max_ms, intervalo_real_ms)
+		if intervalo_real_ms > 20.0:
+			_frames_mas_20ms += 1
+		if intervalo_real_ms > 33.0:
+			_frames_mas_33ms += 1
+		if intervalo_real_ms > 50.0:
+			_frames_mas_50ms += 1
+		if intervalo_real_ms >= UMBRAL_FRAME_LENTO_MS:
+			_registrar_muestra_frame_lento(intervalo_real_ms, delta)
+	_ultimo_tiempo_process_usec = ahora_usec
+
+
+func _registrar_muestra_frame_lento(intervalo_real_ms: float, delta: float) -> void:
+	var muestra := {
+		"frame": Engine.get_process_frames(),
+		"intervalo_real_ms": snappedf(intervalo_real_ms, 0.1),
+		"delta_ms": snappedf(delta * 1000.0, 0.1),
+		"process_monitor_ms": snappedf(float(Performance.get_monitor(Performance.TIME_PROCESS)) * 1000.0, 0.1),
+		"physics_monitor_ms": snappedf(float(Performance.get_monitor(Performance.TIME_PHYSICS_PROCESS)) * 1000.0, 0.1),
+		"navigation_monitor_ms": snappedf(float(Performance.get_monitor(Performance.TIME_NAVIGATION_PROCESS)) * 1000.0, 0.1),
+		"nodes": int(Performance.get_monitor(Performance.OBJECT_NODE_COUNT)),
+		"objects": int(Performance.get_monitor(Performance.OBJECT_COUNT)),
+		"draw_calls": int(Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME)),
+		"physics_2d_active": int(Performance.get_monitor(Performance.PHYSICS_2D_ACTIVE_OBJECTS)),
+		"physics_2d_pairs": int(Performance.get_monitor(Performance.PHYSICS_2D_COLLISION_PAIRS)),
+		"creatures": get_tree().get_nodes_in_group("creatures").size(),
+		"world_props": get_tree().get_nodes_in_group("world_props").size()
+	}
+	_muestras_frames_lentos.append(muestra)
+	if _muestras_frames_lentos.size() > MAX_MUESTRAS_FRAMES_LENTOS:
+		_muestras_frames_lentos.pop_front()
+
+
+func _reiniciar_metricas_intervalo_frame() -> void:
+	_frame_intervalo_total_ms = 0.0
+	_frame_intervalo_muestras = 0
+	_frame_intervalo_max_ms = 0.0
+	_frames_mas_20ms = 0
+	_frames_mas_33ms = 0
+	_frames_mas_50ms = 0
+
 
 func obtener_rendimiento() -> Dictionary:
 	var fps := Engine.get_frames_per_second()
 	var frame_ms := 1000.0 / maxf(float(fps), 0.001)
+	var promedio_intervalo_ms := (
+		_frame_intervalo_total_ms / float(_frame_intervalo_muestras)
+		if _frame_intervalo_muestras > 0
+		else 0.0
+	)
 	return {
 		"fps": fps,
 		"frame_ms_aprox": snappedf(frame_ms, 0.1),
-		"process_ms": _medir_tiempo_monitor(Performance.TIME_PROCESS, true),
-		"physics_ms": _medir_tiempo_monitor(Performance.TIME_PHYSICS_PROCESS, false),
+		"frame_interval_last_ms": snappedf(_frame_intervalo_ultimo_ms, 0.1),
+		"frame_interval_average_ms": snappedf(promedio_intervalo_ms, 0.1),
+		"frame_interval_max_ms": snappedf(_frame_intervalo_max_ms, 0.1),
+		"frames_over_20ms": _frames_mas_20ms,
+		"frames_over_33ms": _frames_mas_33ms,
+		"frames_over_50ms": _frames_mas_50ms,
+		"slow_frame_samples": _muestras_frames_lentos.duplicate(true),
+		"process_ms": snappedf(float(Performance.get_monitor(Performance.TIME_PROCESS)) * 1000.0, 0.1),
+		"physics_ms": snappedf(float(Performance.get_monitor(Performance.TIME_PHYSICS_PROCESS)) * 1000.0, 0.1),
+		"navigation_ms": snappedf(float(Performance.get_monitor(Performance.TIME_NAVIGATION_PROCESS)) * 1000.0, 0.1),
 		"nodes": Performance.get_monitor(Performance.OBJECT_NODE_COUNT),
 		"objects": Performance.get_monitor(Performance.OBJECT_COUNT),
 		"orphans": Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT),
@@ -65,15 +141,6 @@ func rendimiento_acumular(seccion: String, milisegundos: float) -> void:
 	datos["ms"] = float(datos.get("ms", 0.0)) + milisegundos
 	datos["ms"] = snappedf(float(datos["ms"]), 0.01)
 	_secciones_rendimiento[seccion] = datos
-
-func _medir_tiempo_monitor(monitor: Performance.Monitor, es_process: bool) -> float:
-	var actual := float(Performance.get_monitor(monitor))
-	var anterior := _ultimo_tiempo_process if es_process else _ultimo_tiempo_physics
-	if es_process:
-		_ultimo_tiempo_process = actual
-	else:
-		_ultimo_tiempo_physics = actual
-	return snappedf(maxf(actual - anterior, 0.0) * 1000.0, 0.1)
 
 func rendimiento_fin(seccion: String) -> float:
 	if not _secciones_rendimiento.has(seccion):
