@@ -35,12 +35,13 @@ func _run() -> void:
 	var estado_pendiente_variant: Variant = snapshot_pendiente.get("estado", {})
 	if (
 		not game_state._guardado_pendiente_despues_worker
+		or not game_state._guardado_pendiente_recapturar
 		or str(snapshot_pendiente.get("id", "")) != "save_contract"
 		or not estado_pendiente_variant is Dictionary
-		or int((estado_pendiente_variant as Dictionary).get("revision_prueba", 0)) != 2
+		or int((estado_pendiente_variant as Dictionary).get("revision_prueba", 0)) != 1
 		or game_state._guardado_pendiente_motivo != "solicitud más reciente"
 	):
-		errores.append("La cola no conservó el último snapshot solicitado.")
+		errores.append("La cola no agrupó solicitudes para una sola recaptura posterior.")
 	var save_valido := {
 		"id": "save_contract",
 		"version": 3,
