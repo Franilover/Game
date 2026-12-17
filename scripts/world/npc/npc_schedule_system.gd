@@ -71,7 +71,6 @@ var _tiempo_actualizacion := 0.0
 var _ultimo_aviso_evento_comunitario := ""
 # Snapshot compartido durante un tick para evitar consultar el SceneTree por cada NPC.
 var _npcs_actualizacion: Array = []
-var _destinos_ubicacion_locales_tick: Dictionary = {}
 var _actualizacion_en_curso := false
 var _jugador_actualizacion: Node2D = null
 var _tiempo_mundo_actualizacion: Dictionary = {}
@@ -703,22 +702,17 @@ func actualizar(delta: float = INTERVALO_ACTUALIZACION) -> void:
 
 
 func _registrar_medicion_tick(inicio_usec: int) -> void:
-	_registrar_medicion_acumulada("NPCSchedule/Tick", Time.get_ticks_usec() - inicio_usec)
-
-
-func _registrar_medicion_acumulada(nombre: String, tiempo_usec: int) -> void:
-	if tiempo_usec <= 0:
-		return
 	if not is_instance_valid(_debug_performance_node):
 		_debug_performance_node = get_node_or_null("/root/GarliaDebug")
 	if not is_instance_valid(_debug_performance_node):
 		return
 	if not _debug_performance_node.has_method("rendimiento_acumular"):
 		return
+	var milisegundos := float(Time.get_ticks_usec() - inicio_usec) / 1000.0
 	_debug_performance_node.call(
 		"rendimiento_acumular",
-		nombre,
-		float(tiempo_usec) / 1000.0
+		"NPCSchedule/Tick",
+		milisegundos
 	)
 
 
@@ -730,7 +724,6 @@ func _actualizar_tick(delta: float) -> void:
 		if is_instance_valid(_npc_navigation_system):
 			_npc_navigation_system.invalidar()
 		_zona = null
-		_destinos_ubicacion_locales_tick.clear()
 		return
 	if not is_instance_valid(_world_atmosphere):
 		return
@@ -753,16 +746,6 @@ func _actualizar_tick(delta: float) -> void:
 	var dia_semana := posmod(int(tiempo.get("dia", 1)) - 1, 5)
 	var minutos := clampi(int(floor(float(tiempo.get("hora_del_dia", 0.0)) * 60.0)), 0, 1439)
 
-	# Las puertas se consultan una sola vez por tick. ReinoTorres obtiene cada
-	# punto desde su marcador editable; compartir el resultado evita repetir
-	# búsquedas del árbol de escena por cada NPC.
-	var inicio_catalogo_usec := Time.get_ticks_usec()
-	_preparar_destinos_ubicacion_tick()
-	_registrar_medicion_acumulada(
-		"NPCSchedule/LocationCatalog",
-		Time.get_ticks_usec() - inicio_catalogo_usec
-	)
-
 	_npcs_actualizacion.clear()
 	for candidato in get_tree().get_nodes_in_group("torres_game_npc"):
 		if candidato is Creature and npc_en_arbol_y_no_eliminado(candidato):
@@ -771,13 +754,6 @@ func _actualizar_tick(delta: float) -> void:
 	_actualizacion_en_curso = true
 	_tiempo_mundo_actualizacion = tiempo
 	_jugador_actualizacion = get_tree().get_first_node_in_group("player") as Node2D
-	var tiempo_nomina_usec := 0
-	var tiempo_deteccion_usec := 0
-	var tiempo_mente_usec := 0
-	var tiempo_evacuacion_usec := 0
-	var tiempo_social_usec := 0
-	var tiempo_rutina_usec := 0
-	var tiempo_ocio_usec := 0
 	for npc_variant in _npcs_actualizacion:
 		if not npc_variant is Creature:
 			continue
@@ -789,19 +765,11 @@ func _actualizar_tick(delta: float) -> void:
 		if not npc.is_alive:
 			_limpiar_estado_npc_muerto(npc)
 			continue
-		var inicio_operacion_usec := Time.get_ticks_usec()
 		_registrar_nomina_diaria_npc(npc)
-		tiempo_nomina_usec += Time.get_ticks_usec() - inicio_operacion_usec
-		inicio_operacion_usec = Time.get_ticks_usec()
 		_actualizar_deteccion_ubicacion(npc)
-		tiempo_deteccion_usec += Time.get_ticks_usec() - inicio_operacion_usec
-		inicio_operacion_usec = Time.get_ticks_usec()
 		_actualizar_mente_npc(npc, minutos, tiempo)
-		tiempo_mente_usec += Time.get_ticks_usec() - inicio_operacion_usec
 		if bool(npc.get_meta("invasion_evacuando", false)):
-			inicio_operacion_usec = Time.get_ticks_usec()
 			_actualizar_evacuacion_invasion(npc)
-			tiempo_evacuacion_usec += Time.get_ticks_usec() - inicio_operacion_usec
 			continue
 		var es_hora_de_dormir := NPC_SCHEDULE_RULES.es_horario_nocturno(minutos)
 		if es_hora_de_dormir:
@@ -816,35 +784,18 @@ func _actualizar_tick(delta: float) -> void:
 				npc.set_meta("rutina_firma", "")
 			if (npc.get_meta("actividad_social_activa", false) == true) or (npc.get_meta("acercamiento_social_activo", false) == true):
 				_finalizar_actividad_social(npc)
-		inicio_operacion_usec = Time.get_ticks_usec()
-		var actividad_social_bloquea_rutina := _actualizar_actividad_social(npc, delta)
-		if actividad_social_bloquea_rutina:
-			tiempo_social_usec += Time.get_ticks_usec() - inicio_operacion_usec
+		if _actualizar_actividad_social(npc, delta):
 			continue
-		var objetivo_social_bloquea_rutina := _actualizar_objetivo_social_npc(npc, delta, minutos)
-		tiempo_social_usec += Time.get_ticks_usec() - inicio_operacion_usec
-		if objetivo_social_bloquea_rutina:
+		if _actualizar_objetivo_social_npc(npc, delta, minutos):
 			continue
 		# Los NPC exteriores pueden estar ocultos porque el jugador está dentro
 		# de otro edificio. Sus horarios siguen avanzando en segundo plano.
-		inicio_operacion_usec = Time.get_ticks_usec()
 		_aplicar_rutina(npc, dia_semana, minutos)
-		tiempo_rutina_usec += Time.get_ticks_usec() - inicio_operacion_usec
-		inicio_operacion_usec = Time.get_ticks_usec()
 		_actualizar_paseo_ambiental_exterior(npc, minutos)
-		tiempo_ocio_usec += Time.get_ticks_usec() - inicio_operacion_usec
-	_registrar_medicion_acumulada("NPCSchedule/Payroll", tiempo_nomina_usec)
-	_registrar_medicion_acumulada("NPCSchedule/LocationDetection", tiempo_deteccion_usec)
-	_registrar_medicion_acumulada("NPCSchedule/NPCMind", tiempo_mente_usec)
-	_registrar_medicion_acumulada("NPCSchedule/Evacuation", tiempo_evacuacion_usec)
-	_registrar_medicion_acumulada("NPCSchedule/Social", tiempo_social_usec)
-	_registrar_medicion_acumulada("NPCSchedule/ApplyRoutine", tiempo_rutina_usec)
-	_registrar_medicion_acumulada("NPCSchedule/OutdoorLeisure", tiempo_ocio_usec)
 	_actualizacion_en_curso = false
 	_npcs_actualizacion.clear()
 	_jugador_actualizacion = null
 	_tiempo_mundo_actualizacion.clear()
-	var inicio_post_tick_usec := Time.get_ticks_usec()
 	_separar_npcs_superpuestos()
 	# Si el jugador cargó una partida dentro de un edificio, algunos NPC
 	# pueden materializarse después de reconstruir la habitación. Una vez que
@@ -853,10 +804,6 @@ func _actualizar_tick(delta: float) -> void:
 		_zona.call("sincronizar_npcs_del_interior")
 	_actualizar_interaccion_panaderia()
 	_sincronizar_stock_pan_saira()
-	_registrar_medicion_acumulada(
-		"NPCSchedule/PostTick",
-		Time.get_ticks_usec() - inicio_post_tick_usec
-	)
 
 
 ## Libera una sola vez las tareas temporales de un habitante que acaba de morir.
@@ -2495,56 +2442,29 @@ func _obtener_opciones_ocio_npc(nombre: String) -> Dictionary:
 
 
 ## Detección física usando los mismos marcadores editables que la navegación.
-func _preparar_destinos_ubicacion_tick() -> void:
-	_destinos_ubicacion_locales_tick.clear()
-	if not is_instance_valid(_zona):
-		return
-	var zona_tiene_destinos := _zona.has_method("obtener_destino_rutina_local")
-	for clave_variant in ENTRADAS_INTERIORES:
-		var clave := str(clave_variant)
-		var puerta: Vector2 = obtener_destino_local_ubicacion(clave)
-		if zona_tiene_destinos:
-			var puerta_escena: Variant = _zona.call("obtener_destino_rutina_local", clave)
-			if puerta_escena is Vector2 and puerta_escena != Vector2.ZERO:
-				puerta = puerta_escena
-		_destinos_ubicacion_locales_tick[clave] = puerta
-
-
-func _obtener_destino_ubicacion_deteccion(clave: String) -> Vector2:
-	var clave_normalizada := clave.strip_edges().to_lower()
-	if _destinos_ubicacion_locales_tick.has(clave_normalizada):
-		var destino_guardado: Variant = _destinos_ubicacion_locales_tick[clave_normalizada]
-		if destino_guardado is Vector2:
-			return destino_guardado
-	var puerta: Vector2 = obtener_destino_local_ubicacion(clave_normalizada)
-	if is_instance_valid(_zona) and _zona.has_method("obtener_destino_rutina_local"):
-		var puerta_escena: Variant = _zona.call("obtener_destino_rutina_local", clave_normalizada)
-		if puerta_escena is Vector2 and puerta_escena != Vector2.ZERO:
-			puerta = puerta_escena
-	return puerta
-
-
 func _detectar_ubicacion_cercana_actual(posicion_local: Vector2, edificio_actual: String = "", radio_exterior: float = 96.0) -> Dictionary:
 	var edificio_id := edificio_actual.strip_edges().to_lower()
 	if not edificio_id.is_empty():
 		return detectar_ubicacion_cercana(posicion_local, edificio_id, radio_exterior)
 	var mejor_clave := ""
-	var mejor_distancia_cuadrada := INF
+	var mejor_distancia := INF
 	for clave_variant in ENTRADAS_INTERIORES:
 		var clave := str(clave_variant)
-		var puerta := _obtener_destino_ubicacion_deteccion(clave)
-		var distancia_cuadrada := posicion_local.distance_squared_to(puerta)
-		if distancia_cuadrada < mejor_distancia_cuadrada:
-			mejor_distancia_cuadrada = distancia_cuadrada
+		var puerta: Vector2 = obtener_destino_local_ubicacion(clave)
+		if is_instance_valid(_zona) and _zona.has_method("obtener_destino_rutina_local"):
+			var puerta_escena: Variant = _zona.call("obtener_destino_rutina_local", clave)
+			if puerta_escena is Vector2 and puerta_escena != Vector2.ZERO:
+				puerta = puerta_escena
+		var distancia := posicion_local.distance_to(puerta)
+		if distancia < mejor_distancia:
+			mejor_distancia = distancia
 			mejor_clave = clave
 	var limite := maxf(radio_exterior, 24.0)
-	if mejor_distancia_cuadrada <= limite * limite:
-		var mejor_distancia := sqrt(mejor_distancia_cuadrada)
+	if mejor_distancia <= limite:
 		return {"clave": mejor_clave, "tipo": "exterior_edificio", "distancia": mejor_distancia, "confianza": clampf(1.0 - mejor_distancia / limite, 0.0, 1.0)}
+	var distancia_plaza := posicion_local.distance_to(POSICIONES["plaza"])
 	var limite_plaza := maxf(limite, 190.0)
-	var distancia_plaza_cuadrada := posicion_local.distance_squared_to(POSICIONES["plaza"])
-	if distancia_plaza_cuadrada <= limite_plaza * limite_plaza:
-		var distancia_plaza := sqrt(distancia_plaza_cuadrada)
+	if distancia_plaza <= limite_plaza:
 		return {"clave": "plaza", "tipo": "espacio_publico", "distancia": distancia_plaza, "confianza": clampf(1.0 - distancia_plaza / limite_plaza, 0.0, 1.0)}
 	return {}
 
@@ -2556,7 +2476,11 @@ func _estabilizar_deteccion_ubicacion_actual(posicion_local: Vector2, deteccion_
 	var actual := str(deteccion_actual.get("clave", "")).strip_edges().to_lower()
 	if anterior.is_empty() or anterior == actual or not ENTRADAS_INTERIORES.has(anterior):
 		return deteccion_actual
-	var puerta := _obtener_destino_ubicacion_deteccion(anterior)
+	var puerta: Vector2 = obtener_destino_local_ubicacion(anterior)
+	if is_instance_valid(_zona) and _zona.has_method("obtener_destino_rutina_local"):
+		var puerta_escena: Variant = _zona.call("obtener_destino_rutina_local", anterior)
+		if puerta_escena is Vector2 and puerta_escena != Vector2.ZERO:
+			puerta = puerta_escena
 	var distancia_anterior := posicion_local.distance_to(puerta)
 	const LIMITE := 96.0
 	if distancia_anterior > LIMITE or distancia_anterior > float(deteccion_actual.get("distancia", INF)) + maxf(margen, 0.0):
