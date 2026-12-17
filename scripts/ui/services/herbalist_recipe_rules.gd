@@ -36,7 +36,7 @@ static func receta_es_botanica(receta: Dictionary, world_items: GarliaWorldItems
 	var resultado_variant: Variant = receta.get("resultado", {})
 	if resultado_variant is Dictionary:
 		var resultado := world_items.buscar_item_por_id(str((resultado_variant as Dictionary).get("item_id", "")))
-		if not resultado.is_empty() and _es_muestra_botanica(resultado):
+		if not resultado.is_empty() and es_muestra_botanica(resultado):
 			return true
 	return false
 
