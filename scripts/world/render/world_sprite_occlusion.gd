@@ -13,6 +13,7 @@ const INTERVALO_PROCESO := 1.0 / 30.0
 
 var _jugador: Node2D = null
 var _sprites: Array[Sprite2D] = []
+var _sprite_ids: Array[int] = []
 var _opacidad_original: Dictionary = {}
 var _limites_globales_cache: Dictionary = {}
 var _transformaciones_cache: Dictionary = {}
@@ -30,6 +31,7 @@ func registrar_sprite(sprite: Sprite2D) -> void:
 		return
 	_sprites.append(sprite)
 	var id := sprite.get_instance_id()
+	_sprite_ids.append(id)
 	var transformacion := sprite.get_global_transform()
 	_opacidad_original[id] = sprite.modulate.a
 	_transformaciones_cache[id] = transformacion
@@ -52,7 +54,13 @@ func _process(delta: float) -> void:
 	for indice in range(_sprites.size() - 1, -1, -1):
 		var sprite := _sprites[indice]
 		if not is_instance_valid(sprite):
+			var sprite_id := _sprite_ids[indice]
 			_sprites.remove_at(indice)
+			_sprite_ids.remove_at(indice)
+			_opacidad_original.erase(sprite_id)
+			_limites_globales_cache.erase(sprite_id)
+			_transformaciones_cache.erase(sprite_id)
+			_texturas_cache.erase(sprite_id)
 			continue
 		var destino := _opacidad_objetivo(sprite)
 		var nueva := move_toward(sprite.modulate.a, destino, paso * velocidad_transicion)
@@ -75,7 +83,7 @@ func _opacidad_objetivo(sprite: Sprite2D) -> float:
 	var limites_variant: Variant = _limites_globales_cache.get(id, Rect2())
 	if not limites_variant is Rect2:
 		return opacidad_base
-	var limites_globales := limites_variant as Rect2
+	var limites_globales: Rect2 = limites_variant
 	if limites_globales.size.x <= 0.0 or limites_globales.size.y <= 0.0:
 		return opacidad_base
 	var inicio_y := limites_globales.position.y + limites_globales.size.y * inicio_zona_trasera
@@ -96,6 +104,7 @@ func limpiar() -> void:
 			color.a = float(_opacidad_original.get(sprite.get_instance_id(), 1.0))
 			sprite.modulate = color
 	_sprites.clear()
+	_sprite_ids.clear()
 	_opacidad_original.clear()
 	_limites_globales_cache.clear()
 	_transformaciones_cache.clear()
