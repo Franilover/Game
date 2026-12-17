@@ -808,3 +808,31 @@ Se retiraron todos los privilegios de `anon` en ambas tablas y se concedió úni
 Migración: `20261217184500_harden_npc_social_canonical_writes_v1.sql`.
 
 No cambia el endpoint, la forma del JSON ni la caché offline. No hubo cambios de Godot ni validación visual en esta pasada.
+
+## 25. Aislamiento del inventario personal de ingredientes (2026-12-17)
+
+La tabla `public.ingredientes` almacena valores nutricionales, stock y precio. La auditoría confirmó 21 filas, todas pertenecientes al mismo `user_id`, con stock registrado. La política `Todo permitido para Franilover` tenía `FOR ALL USING (true)`; por ser PUBLIC anulaba el filtro por propietario definido en la política de lectura.
+
+Se retiró esa política universal y se definieron permisos por propietario:
+- SELECT: `user_id = (SELECT auth.uid())`.
+- INSERT: `WITH CHECK user_id = (SELECT auth.uid())`.
+- UPDATE: propietario tanto en USING como WITH CHECK.
+- DELETE: solo propietario.
+- Administración: las políticas `Admin Full Access` y `admin_universal_all_access` siguen vigentes.
+- Anon: sin privilegios directos en la tabla.
+- Authenticated: CRUD necesario, sin TRUNCATE, REFERENCES ni TRIGGER.
+
+### Validación
+
+Prueba con un usuario autenticado normal:
+- No ve las 21 filas de otro propietario.
+- Puede insertar una fila con su propio `user_id` y leerla.
+- Puede actualizar su fila.
+- No puede insertar una fila asignada a otra cuenta.
+- No puede ver filas ajenas.
+
+Prueba admin: la función `is_admin()` reconoce la cuenta administrativa y conserva visibilidad de las 21 filas. La prueba se ejecutó dentro de una transacción revertida. Prueba anon: SELECT/INSERT/UPDATE/DELETE/TRUNCATE false. No se modificaron los 21 registros originales.
+
+Migración: `20261217190000_secure_personal_ingredients_owner_rls_v1.sql`.
+
+No forma parte del cliente `Franilover/Game` según las búsquedas del repositorio; se endurece porque reside en el mismo proyecto Supabase y contiene información personal/stock asociada a una cuenta.
