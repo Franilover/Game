@@ -1170,19 +1170,23 @@ func _agregar_sprite_mueble(padre: Node, nombre: String, textura: Texture2D, pos
 	sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	sprite.z_index = z
 	padre.add_child(sprite)
+	# Posada mantiene sus reglas de huella, edición e interacciones especiales.
+	# ReinoTorres conserva únicamente la creación visual y las interacciones comunes.
+	var es_mueble_habitacion_propia := false
 	if _entrada_interior_id == "posada":
-		_obtener_posada_system().call("_registrar_huella_mueble_posada", sprite, textura)
-		sprite.set_meta("posada_mueble_ocupa_espacio", true)
-	if _entrada_interior_id == "posada" and nombre in ["CamaHabitacionPropia", "ArmarioHabitacionPropia", "CofreHabitacionPropia", "EscritorioHabitacionPropia", "SillaHabitacionPropia"]:
-		var ids_mueble := {"CamaHabitacionPropia": "cama", "ArmarioHabitacionPropia": "armario", "CofreHabitacionPropia": "cofre", "EscritorioHabitacionPropia": "escritorio", "SillaHabitacionPropia": "silla"}
-		sprite.set_meta("posada_mueble_editable", true)
-		sprite.set_meta("posada_mueble_id", str(ids_mueble[nombre]))
-		sprite.set_meta("posada_posicion_base", posicion)
+		es_mueble_habitacion_propia = bool(
+			_obtener_posada_system().call(
+				"registrar_mueble_base_posada",
+				sprite,
+				nombre,
+				textura,
+				posicion
+			)
+		)
 
 	# El tipo de mueble determina automáticamente su interacción compartida.
 	# La cama y el cofre del cuarto propio ya tienen objetivos dedicados para
 	# conservar el punto de descanso y el identificador persistente del cofre.
-	var es_mueble_habitacion_propia := _entrada_interior_id == "posada" and nombre in ["CamaHabitacionPropia", "CofreHabitacionPropia"]
 	if (textura == MUEBLE_CAMA or textura == MUEBLE_COFRE) and not es_mueble_habitacion_propia:
 		var objetivo: Node2D = WORLD_INTERACTABLE_SCRIPT.new() as Node2D
 		if not is_instance_valid(objetivo):
