@@ -75,7 +75,7 @@ func _opacidad_objetivo(sprite: Sprite2D) -> float:
 		return opacidad_base
 	var id := sprite.get_instance_id()
 	var transformacion := sprite.get_global_transform()
-	var textura_cambio := _texturas_cache.get(id, null) != sprite.texture
+	var textura_cambio: bool = _texturas_cache.get(id, null) != sprite.texture
 	if textura_cambio or _transformaciones_cache.get(id, null) != transformacion:
 		_transformaciones_cache[id] = transformacion
 		_texturas_cache[id] = sprite.texture
