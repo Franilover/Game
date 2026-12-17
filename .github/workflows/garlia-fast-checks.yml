@@ -289,3 +289,7 @@ jobs:
             fi
             echo "::endgroup::"
           fi
+
+          if $run_all || grep -qE '^(scripts/ui/ium_lab/ium_lab\\.gd$|tests/ui/test_ium_lab_rpc_limits\\.(gd|tscn)$|\\.github/workflows/garlia-fast-checks\\.yml$)' <<<"$changed_files"; then
+            run_scene "res://tests/ui/test_ium_lab_rpc_limits.tscn"
+          fi
