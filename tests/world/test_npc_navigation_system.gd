@@ -82,6 +82,26 @@ func _run() -> void:
 	if firma_puerta_abierta == firma_puerta_cerrada:
 		errores.append("Desactivar la colisión de una puerta debe cambiar la firma de navegación.")
 
+	# La firma recorre recursivamente toda la geometría estática. No debe
+	# inspeccionarse en cada tick de agenda; se revisa en un intervalo amplio.
+	var obstaculo_revision := StaticBody2D.new()
+	obstaculo_revision.name = "ObstaculoRevisionDiferida"
+	var forma_revision := CollisionShape2D.new()
+	var rect_revision := RectangleShape2D.new()
+	rect_revision.size = Vector2(24.0, 24.0)
+	forma_revision.shape = rect_revision
+	obstaculo_revision.add_child(forma_revision)
+	zona.add_child(obstaculo_revision)
+	await get_tree().physics_frame
+	for _tick in range(3):
+		navegacion.actualizar(zona, 0.5)
+		if navegacion._tiempo_cambio_colisiones >= 0.0:
+			errores.append("La navegación inspeccionó geometría antes de completar el intervalo.")
+			break
+	navegacion.actualizar(zona, 0.5)
+	if navegacion._tiempo_cambio_colisiones < 0.0:
+		errores.append("La navegación no detectó una colisión después del intervalo de revisión.")
+
 	navegacion.invalidar()
 	if navegacion.esta_lista():
 		errores.append("Invalidar la navegación no limpió el estado de la malla.")
