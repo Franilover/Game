@@ -57,11 +57,13 @@ func _run() -> void:
 		errores.append("Una serialización repetida invalidó innecesariamente la caché.")
 	if not estado.explorar(Vector2i(-3, 8)):
 		errores.append("No se pudo añadir otra celda al mapa explorado.")
-	if not estado._explored_tiles_compact_cache_dirty:
-		errores.append("Explorar una celda nueva no invalidó la caché.")
+	if estado._explored_tiles_compact_cache_dirty:
+		errores.append("Una celda nueva invalidó una caché que podía actualizarse incrementalmente.")
 	var mapa_actualizado: Variant = estado.serializar_terreno_explorado_compacto()
 	if not mapa_actualizado is PackedInt32Array or (mapa_actualizado as PackedInt32Array).size() != 4:
 		errores.append("La caché no incluyó las celdas recién descubiertas.")
+	elif (mapa_actualizado as PackedInt32Array)[2] != -3 or (mapa_actualizado as PackedInt32Array)[3] != 8:
+		errores.append("La actualización incremental alteró las coordenadas nuevas.")
 
 	var datos := estado.to_dictionary()
 	var restaurado := DiscoveryStateScript.new() as DiscoveryState
