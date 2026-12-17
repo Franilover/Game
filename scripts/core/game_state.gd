@@ -913,7 +913,8 @@ func _iniciar_worker_guardado(datos: Dictionary) -> bool:
 	_save_thread_datos = datos.duplicate(false)
 	_save_thread = Thread.new()
 	var inicio_worker := _save_thread.start(
-		Callable(save_repository, "escribir_partida").bind(id, _save_thread_datos)
+		Callable(save_repository, "escribir_partida").bind(id, _save_thread_datos),
+		Thread.PRIORITY_LOW
 	)
 	if inicio_worker != OK:
 		_save_thread = null
