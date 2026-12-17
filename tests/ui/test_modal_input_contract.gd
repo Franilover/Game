@@ -85,6 +85,15 @@ func _ejecutar() -> void:
 		_fallar("Una interacción liberada no debe tratarse como contexto activo.")
 		return
 
+	var hud_code := FileAccess.get_file_as_string("res://scripts/ui/hud/hud.gd")
+	if not hud_code.contains("func _obtener_inventario_activo() -> Node:") or hud_code.contains('get_first_node_in_group("inventory")\n\t\t\tif'):
+		_fallar("HUD debe centralizar la búsqueda de inventario y descartar nodos liberados.")
+		return
+	for referencia_hud in ["mission_manager", "discovery_notice", "location_panel", "location_label", "world_data", "supabase_client", "entity_manager"]:
+		if hud_code.contains("if " + referencia_hud + " != null"):
+			_fallar("HUD debe validar referencias activas antes de usarlas: " + referencia_hud)
+			return
+
 	var player_code := FileAccess.get_file_as_string("res://scripts/characters/player.gd")
 	var dones_code := FileAccess.get_file_as_string("res://scripts/ui/dones/dones_selector.gd")
 	var realm_code := FileAccess.get_file_as_string("res://scripts/ui/menus/realm_menu.gd")
