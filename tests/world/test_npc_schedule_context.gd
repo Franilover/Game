@@ -32,6 +32,16 @@ class DialogueOpenStub extends Node:
 		return true
 
 
+class ZonaDestinosPrueba extends Node2D:
+	var destinos: Dictionary = {"panaderia": Vector2(31.0, 47.0)}
+	var consultas := 0
+
+	func obtener_destino_rutina_local(ubicacion_clave: String) -> Vector2:
+		consultas += 1
+		var destino: Variant = destinos.get(ubicacion_clave, Vector2.ZERO)
+		return destino if destino is Vector2 else Vector2.ZERO
+
+
 class ZonaInteriorPrueba extends Node2D:
 	var _interior_activo := true
 	var _entrada_interior_id := "panaderia"
@@ -50,6 +60,7 @@ func _run() -> void:
 	_comprobar_interaccion_panaderia(errores)
 	_comprobar_presentador_animacion(errores)
 	_comprobar_ficha_ocupacion_edificios(errores)
+	_comprobar_cache_destinos_ubicacion(errores)
 	_comprobar_reintento_social_tras_reconstruccion(errores)
 	if NPCScheduleScript.resolver_actividad_paseo_interior("trabajar", "dormir") != "trabajar":
 		errores.append("La producción debe conservar la actividad reservada del puesto interior.")
@@ -881,6 +892,27 @@ func _comprobar_ubicacion_desconocida_limpia_estado(
 
 
  
+func _comprobar_cache_destinos_ubicacion(errores: Array[String]) -> void:
+	var agenda: Node = NPCScheduleScript.new()
+	var zona := ZonaDestinosPrueba.new()
+	agenda.set("_zona", zona)
+	agenda.call("_preparar_destinos_ubicacion_tick")
+	var consultas_durante_preparacion := zona.consultas
+	var primer_destino: Variant = agenda.call("_obtener_destino_ubicacion_deteccion", "panaderia")
+	var segundo_destino: Variant = agenda.call("_obtener_destino_ubicacion_deteccion", "panaderia")
+	if primer_destino != Vector2(31.0, 47.0) or segundo_destino != primer_destino:
+		errores.append("La caché de ubicación no conserva el marcador de puerta de la escena.")
+	if zona.consultas != consultas_durante_preparacion:
+		errores.append("La detección de ubicación volvió a consultar la escena por cada NPC.")
+	zona.destinos["panaderia"] = Vector2(63.0, 79.0)
+	agenda.call("_preparar_destinos_ubicacion_tick")
+	var destino_siguiente_tick: Variant = agenda.call("_obtener_destino_ubicacion_deteccion", "panaderia")
+	if destino_siguiente_tick != Vector2(63.0, 79.0):
+		errores.append("La caché de ubicación no se renovó al comenzar el siguiente tick.")
+	agenda.free()
+	zona.free()
+
+
 func _comprobar_reintento_social_tras_reconstruccion(errores: Array[String]) -> void:
 	var npc := CreatureScene.instantiate() as Creature
 	add_child(npc)
