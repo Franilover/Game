@@ -73,6 +73,7 @@ var indice_hotbar_activo: int:
 var _arrastre_indice: int = -1
 var _arrastre_datos: Dictionary = {}
 var _abierto: bool = false
+var _cerrando: bool = false
 var _modo_historia: bool = false
 var _player: Player = null
 var _world_items: GarliaWorldItems = null
@@ -1102,6 +1103,7 @@ func toggle_mapa() -> void:
 		cerrar()
 		return
 	if not _abierto:
+		_cerrando = false
 		_cerrar_dialogos_activos()
 		_abierto = true
 		visible = true
@@ -1121,6 +1123,7 @@ func abrir() -> void:
 		if is_instance_valid(selector) and selector.has_method("cerrar"):
 			selector.call("cerrar")
 	_cerrar_dialogos_activos()
+	_cerrando = false
 	_abierto = true
 	visible = true
 	cerrar_crafteo()
@@ -1141,7 +1144,10 @@ func abrir() -> void:
 
 
 func cerrar() -> void:
+	if not _abierto or _cerrando:
+		return
 	_abierto = false
+	_cerrando = true
 	if is_instance_valid(_zona_cierre_inventario):
 		_zona_cierre_inventario.hide()
 	_notificar_estado_inventario_a_hogar(false)
@@ -1154,7 +1160,7 @@ func cerrar() -> void:
 	_arrastre_indice = -1
 	_arrastre_datos.clear()
 
-	MENU_MOTION.ocultar($Window, $Dim, self)
+	MENU_MOTION.ocultar($Window, $Dim, self, Callable(self, "_finalizar_cierre"))
 
 	objeto_seleccionado.clear()
 	indice_seleccionado = -1
@@ -1163,15 +1169,20 @@ func cerrar() -> void:
 	_limpiar_informacion()
 
 
+func _finalizar_cierre() -> void:
+	_cerrando = false
+
+
 func esta_abierto() -> bool:
 	# El inventario solo puede bloquear gameplay mientras su ventana
 	# está realmente abierta. Esto evita que un estado interno antiguo
 	# sobreviva si la escena/UI fue ocultada por otro sistema.
 	if not visible:
 		_abierto = false
+		_cerrando = false
 		return false
 
-	return _abierto
+	return _abierto or _cerrando
 
 
 func _inicializar_items() -> void:
