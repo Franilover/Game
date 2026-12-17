@@ -388,6 +388,23 @@ func _vista_rendimiento() -> String:
 				str(muestra.get("physics_2d_pairs", "?"))
 			])
 	out.append("")
+	out.append("SECCIONES MEDIDAS (acumulado de la ventana de 1 s)")
+	var secciones: Dictionary = datos.get("secciones_ms", {})
+	var claves_secciones: Array = secciones.keys()
+	claves_secciones.sort_custom(
+		func(a: Variant, b: Variant) -> bool:
+			var datos_a: Dictionary = secciones.get(a, {})
+			var datos_b: Dictionary = secciones.get(b, {})
+			return float(datos_a.get("ms", 0.0)) > float(datos_b.get("ms", 0.0))
+	)
+	if claves_secciones.is_empty():
+		out.append("  No hay secciones instrumentadas activas.")
+	else:
+		for clave_variant in claves_secciones:
+			var seccion := str(clave_variant)
+			var medida: Dictionary = secciones.get(clave_variant, {})
+			out.append("  %-32s %8.2fms" % [seccion, float(medida.get("ms", 0.0))])
+	out.append("")
 	out.append("TRABAJO ACUMULADO")
 	var work_ms: Dictionary = datos.get("work_ms", {})
 	var work_calls: Dictionary = datos.get("work_calls", {})
