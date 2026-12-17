@@ -404,8 +404,17 @@ func iniciar_expedicion_abismo() -> bool:
 	estado_run["retorno_pendiente"] = false
 	if int(estado_run.get("semilla", 0)) == 0:
 		estado_run["semilla"] = int(Time.get_unix_time_from_system()) ^ randi()
-	if not estado_run.has("fecha_inicio_unix"):
-		estado_run["fecha_inicio_unix"] = int(Time.get_unix_time_from_system())
+	var fecha_inicio_previa := int(estado_run.get("fecha_inicio_unix", sesion_previa.get("fecha_inicio_unix", 0)))
+	if not continuar_viaje or fecha_inicio_previa <= 0:
+		fecha_inicio_previa = int(Time.get_unix_time_from_system())
+	estado_run["fecha_inicio_unix"] = fecha_inicio_previa
+	if continuar_viaje:
+		var reanudaciones := int(estado_run.get("cantidad_reanudaciones", sesion_previa.get("cantidad_reanudaciones", 0)))
+		if str(sesion_previa.get("estado_ciclo", "")) == "pausada":
+			reanudaciones += 1
+		estado_run["cantidad_reanudaciones"] = maxi(0, reanudaciones)
+	else:
+		estado_run["cantidad_reanudaciones"] = 0
 	flags["expedicion_abismo_estado"] = estado_run
 	EXPEDITION_SESSION_SERVICE.guardar_sesion(flags, estado_run)
 	jugador.set_physics_process(false)
@@ -709,11 +718,14 @@ func registrar_hito_expedicion(hito_id: String, detalle: Dictionary = {}, guarda
 		_guardar_partida_si_disponible()
 	return registrado
 
-func obtener_resumen_expedicion() -> Dictionary:
-	var destino := _destino_expedicion_por_tipo(tipo_actual)
-	var estado: Dictionary = EXPEDITION_SESSION_SERVICE.obtener_sesion(GameState.world_state.flags, destino)
-	if estado.is_empty():
+func obtener_resumen_expedicion(destino_id: String = "") -> Dictionary:
+	var destino_solicitado := destino_id.strip_edges().to_lower()
+	var destino := destino_solicitado if not destino_solicitado.is_empty() else _destino_expedicion_por_tipo(tipo_actual)
+	var estado: Dictionary = EXPEDITION_SESSION_SERVICE.obtener_sesion(GameState.world_state.flags, destino) if not destino.is_empty() else {}
+	if estado.is_empty() and destino_solicitado.is_empty():
 		estado = EXPEDITION_SESSION_SERVICE.obtener_sesion(GameState.world_state.flags)
+	if estado.is_empty() and destino_solicitado.is_empty():
+		estado = EXPEDITION_SESSION_SERVICE.obtener_sesion(GameState.world_state.flags, "bosque", "primera_expedicion")
 	if estado.is_empty():
 		return {}
 	var destino_resumen := str(estado.get("destino_id", ""))
@@ -766,6 +778,8 @@ func obtener_resumen_expedicion() -> Dictionary:
 		"tipo_zona": tipo_zona,
 		"objetivo_id": str(estado.get("objetivo_id", "")),
 		"estado_ciclo": str(estado.get("estado_ciclo", "")),
+		"activa": bool(estado.get("activa", false)),
+		"retorno_pendiente": bool(estado.get("retorno_pendiente", false)),
 		"fecha_inicio_unix": inicio_unix,
 		"cantidad_reanudaciones": int(estado.get("cantidad_reanudaciones", 0)),
 		"carga_preparada": carga,
@@ -773,6 +787,7 @@ func obtener_resumen_expedicion() -> Dictionary:
 		"ruta": ruta,
 		"coleccionables": coleccionables,
 		"datos_ruta": datos_ruta,
+		"resumen_final": estado.get("resumen_final", {}).duplicate(true) if estado.get("resumen_final", {}) is Dictionary else {},
 		"hallazgos": hallazgos
 	}
 
