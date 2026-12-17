@@ -30,6 +30,7 @@ var _malla_lista := false
 var _construyendo_malla := false
 var _revision_generacion_malla := 0
 var _firma_colisiones := ""
+var _firma_colisiones_inicializada := false
 var _tiempo_revision_geometria := 0.0
 var _tiempo_cambio_colisiones := -1.0
 
@@ -50,6 +51,7 @@ func actualizar(zona_actual: Node2D, delta: float) -> bool:
 		_malla = null
 		_malla_lista = false
 		_construyendo_malla = false
+		_firma_colisiones_inicializada = false
 		_tiempo_revision_geometria = 0.0
 		_tiempo_cambio_colisiones = -1.0
 		call_deferred("_construir_malla", zona_actual, _revision_generacion_malla)
@@ -69,6 +71,7 @@ func invalidar() -> void:
 	_malla_lista = false
 	_construyendo_malla = false
 	_firma_colisiones = ""
+	_firma_colisiones_inicializada = false
 	_tiempo_revision_geometria = 0.0
 	_tiempo_cambio_colisiones = -1.0
 
@@ -109,8 +112,9 @@ func _detectar_cambios_geometria(zona: Node2D, delta: float) -> bool:
 	_tiempo_revision_geometria = 0.0
 
 	var firma_actual := _obtener_firma_colisiones(zona)
-	if _firma_colisiones.is_empty():
+	if not _firma_colisiones_inicializada:
 		_firma_colisiones = firma_actual
+		_firma_colisiones_inicializada = true
 		return false
 	if firma_actual != _firma_colisiones:
 		_firma_colisiones = firma_actual
@@ -237,6 +241,7 @@ func _construir_malla(zona: Node2D, revision: int) -> void:
 	_malla_lista = true
 	_construyendo_malla = false
 	_firma_colisiones = _obtener_firma_colisiones(zona)
+	_firma_colisiones_inicializada = true
 	_tiempo_revision_geometria = 0.0
 	_tiempo_cambio_colisiones = -1.0
 	malla_reconstruida.emit(celdas_modificadas)
