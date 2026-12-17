@@ -836,3 +836,27 @@ Prueba admin: la función `is_admin()` reconoce la cuenta administrativa y conse
 Migración: `20261217190000_secure_personal_ingredients_owner_rls_v1.sql`.
 
 No forma parte del cliente `Franilover/Game` según las búsquedas del repositorio; se endurece porque reside en el mismo proyecto Supabase y contiene información personal/stock asociada a una cuenta.
+
+## 26. Protección del catálogo de runas (2026-12-17)
+
+La tabla `public.runas` contiene el catálogo común de runas, con estado `publicado`, patrones de trazos, grupos y tipo de runa. Tenía una política `Authenticated users can manage runas` con `FOR ALL USING (true) WITH CHECK (true)`, que permitía a cualquier cuenta autenticada modificar cualquier runa y su estado de publicación. Además, anon conservaba privilegios SQL directos amplios, aunque no tenía una política pública de lectura.
+
+Se cambió a:
+- SELECT para `authenticated`, conservando la consulta actual del catálogo (incluye las ocho runas actuales, también las no publicadas, como antes).
+- Escritura reservada a la política `admin_universal_all_access` con `is_admin()`.
+- Anon sin privilegios directos de lectura o escritura.
+- `authenticated` conserva CRUD SQL para que el admin pueda editar, pero RLS bloquea escritura a usuarios normales.
+- Se retiraron TRUNCATE, REFERENCES y TRIGGER para authenticated.
+
+### Validación
+
+- Usuario normal: puede leer las ocho runas; UPDATE afecta cero filas; INSERT de prueba rechazado.
+- Administrador: UPDATE de prueba sobre una runa afectó una fila; la transacción se revirtió.
+- Anon: SELECT/INSERT/UPDATE/DELETE/TRUNCATE sin privilegios.
+- Los ocho registros existentes permanecen intactos; no se cambió el estado de publicación.
+
+Migraciones:
+- `20261217191500_secure_rune_catalog_authoring_v1.sql`
+- `20261217192000_restore_admin_sql_privileges_for_runes_v1.sql`
+
+La segunda migración conserva los privilegios SQL CRUD de `authenticated` para el administrador; la autorización efectiva sigue controlada por RLS. No se cambió el contrato de lectura del catálogo.
