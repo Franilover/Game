@@ -77,7 +77,7 @@ func _run() -> void:
 		errores.append("Se aceptó un ID interno distinto al archivo solicitado.")
 	if game_state._datos_partida_cargables("save_contract", {
 		"id": "save_contract",
-		"version": 4,
+		"version": 5,
 		"estado": {}
 	}):
 		errores.append("Se aceptó una versión futura que el runtime no conoce.")
