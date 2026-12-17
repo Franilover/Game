@@ -35,7 +35,7 @@ func construir_opciones(flags: Dictionary, personaje_id: String, relaciones: Obj
 		opciones.append({
 			"clave": "compartir_" + clave.replace(":", "_"),
 			"texto": "Contarle sobre " + destino,
-			"jugador": "Quiero contarte cómo me fue en una expedición a " + destino + ".",
+			"jugador": "Quería contarte cómo me fue. " + detalle,
 			"respuesta": "Gracias por contármelo. Tendré presente lo que encontraste y cómo terminó la salida.",
 			"evento": "compartir_conocimiento",
 			"importancia": 4.0,
@@ -131,7 +131,7 @@ func formatear_detalle(informe: Dictionary) -> String:
 		return ""
 	var estado := str(informe.get("estado_ciclo", informe.get("resultado", ""))).strip_edges().to_lower()
 	var resultado := "completada" if estado == "completada" else "en pausa" if estado == "pausada" else "registrada"
-	var partes: Array[String] = ["Expedición a %s: salida %s." % [destino, resultado]]
+	var partes: Array[String] = ["La salida a %s quedó %s." % [destino, resultado]]
 
 	var mision_variant: Variant = informe.get("mision", {})
 	if mision_variant is Dictionary and not (mision_variant as Dictionary).is_empty():
