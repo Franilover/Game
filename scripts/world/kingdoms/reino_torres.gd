@@ -36,6 +36,7 @@ const POSICIONES_NPC_INTERIOR: Array[Vector2] = TORRES_INTERIOR_CONTROLLER_SCRIP
 const RESEARCH_LAB_UI_SCENE: PackedScene = preload("res://scenes/ui/research_lab/research_lab.tscn")
 const ROYAL_ARCHIVE_UI_SCRIPT: Script = preload("res://scripts/ui/services/royal_archive.gd")
 const BUILDING_SERVICE_UI_SCRIPT: Script = preload("res://scripts/ui/services/building_service_ui.gd")
+const EXPEDITION_GUILD_PANEL_SCRIPT: Script = preload("res://scripts/world/kingdoms/expedition_guild_panel.gd")
 const TAMANO_PIXEL_MUNDO := 8.0
 const BUILDING_INTERIOR_STYLE_SCRIPT: Script = preload("res://scripts/world/interiors/building_interior_style.gd")
 const TORRES_ROOM_FURNITURE_BUILDER: Script = preload("res://scripts/world/kingdoms/torres_room_furniture_builder.gd")
@@ -116,9 +117,6 @@ var _limites_camara_anteriores: Dictionary:
 	set(value):
 		_obtener_interior_controller().set("_limites_camara_anteriores", value)
 var _selector_viajes_layer: CanvasLayer
-var _selector_viajes_root: Control
-var _selector_viajes_center: CenterContainer
-var _selector_viajes_panel: PanelContainer
 
 # Las entradas están cerca de la fachada de cada edificio. Cada clave tiene
 # su propio nombre, función y distribución interior.
@@ -1671,10 +1669,11 @@ func _iniciar_expedicion_saltus() -> void:
 
 
 func _abrir_selector_viajes_desde_servicio() -> void:
-	_actualizar_selector_viajes()
-	if is_instance_valid(_selector_viajes_layer):
-		_selector_viajes_layer.visible = true
-		_posicionar_selector_viajes()
+	if not is_instance_valid(_selector_viajes_layer):
+		return
+	_selector_viajes_layer.call("actualizar_selector_viajes")
+	_selector_viajes_layer.visible = true
+	_selector_viajes_layer.call("posicionar_selector_viajes")
 
 
 func _agregar_estacion_edificio(padre: Node, tipo: String, texto: String, posicion: Vector2) -> void:
@@ -1823,10 +1822,11 @@ func _al_llegar_al_final_del_camino(body: Node2D) -> void:
 func _al_entrar_entrada_expedicion(body: Node2D) -> void:
 	if _transicionando or body == null or not body.is_in_group("player"):
 		return
-	_actualizar_selector_viajes()
-	if is_instance_valid(_selector_viajes_layer):
-		_selector_viajes_layer.visible = true
-		_posicionar_selector_viajes()
+	if not is_instance_valid(_selector_viajes_layer):
+		return
+	_selector_viajes_layer.call("actualizar_selector_viajes")
+	_selector_viajes_layer.visible = true
+	_selector_viajes_layer.call("posicionar_selector_viajes")
 
 
 func _al_salir_entrada_expedicion(body: Node2D) -> void:
@@ -1837,119 +1837,17 @@ func _al_salir_entrada_expedicion(body: Node2D) -> void:
 
 
 func _crear_selector_viajes() -> void:
-	_selector_viajes_layer = CanvasLayer.new()
+	_selector_viajes_layer = EXPEDITION_GUILD_PANEL_SCRIPT.new() as CanvasLayer
+	if not is_instance_valid(_selector_viajes_layer):
+		push_error("ReinoTorres: no se pudo crear el panel del Gremio de Aventureros.")
+		return
 	_selector_viajes_layer.name = "SelectorViajesLayer"
-	_selector_viajes_layer.layer = 80
-	_selector_viajes_layer.visible = false
 	add_child(_selector_viajes_layer)
-
-	# La interfaz ocupa el viewport completo y el contenedor centra el panel
-	# usando su tamaño real, sin depender de offsets calculados a mano.
-	_selector_viajes_root = Control.new()
-	_selector_viajes_root.name = "SelectorViajesRoot"
-	_selector_viajes_root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	_selector_viajes_root.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_selector_viajes_layer.add_child(_selector_viajes_root)
-
-	_selector_viajes_center = CenterContainer.new()
-	_selector_viajes_center.name = "SelectorViajesCenter"
-	_selector_viajes_center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	_selector_viajes_center.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_selector_viajes_root.add_child(_selector_viajes_center)
-
-	_selector_viajes_panel = PanelContainer.new()
-	_selector_viajes_panel.name = "SelectorViajes"
-	_selector_viajes_panel.custom_minimum_size = Vector2(380.0, 0.0)
-	_selector_viajes_panel.mouse_filter = Control.MOUSE_FILTER_STOP
-	_selector_viajes_panel.set_meta("ui_background_role", "floating")
-	_selector_viajes_center.add_child(_selector_viajes_panel)
-
-	var contenido := VBoxContainer.new()
-	contenido.name = "Contenido"
-	contenido.add_theme_constant_override("separation", 8)
-	_selector_viajes_panel.add_child(contenido)
-
-	var estaciones := Label.new()
-	estaciones.name = "StationsHeading"
-	estaciones.text = "Estaciones"
-	estaciones.add_theme_font_size_override("font_size", 12)
-	contenido.add_child(estaciones)
-	_agregar_boton_destino(contenido, "Torres", "torres")
-	_agregar_boton_destino(contenido, "Froslia", "froslia")
-	_agregar_boton_destino(contenido, "Mundo Abierto", "mundo_abierto")
-
-	var expediciones := Label.new()
-	expediciones.name = "ExpeditionsHeading"
-	expediciones.text = "Expediciones"
-	expediciones.add_theme_font_size_override("font_size", 12)
-	contenido.add_child(expediciones)
-
-	var lista_dinamica := VBoxContainer.new()
-	lista_dinamica.name = "DynamicDestinations"
-	lista_dinamica.add_theme_constant_override("separation", 6)
-	contenido.add_child(lista_dinamica)
-
-	var registro_heading := Label.new()
-	registro_heading.name = "ExpeditionLogHeading"
-	registro_heading.text = "Registro de expediciones"
-	registro_heading.add_theme_font_size_override("font_size", 12)
-	contenido.add_child(registro_heading)
-
-	var registro_expediciones := VBoxContainer.new()
-	registro_expediciones.name = "ExpeditionLog"
-	registro_expediciones.add_theme_constant_override("separation", 5)
-	contenido.add_child(registro_expediciones)
-
-	var vista_detalle := VBoxContainer.new()
-	vista_detalle.name = "ExpeditionDetail"
-	vista_detalle.visible = false
-	vista_detalle.add_theme_constant_override("separation", 8)
-	contenido.add_child(vista_detalle)
-
-	var detalle_titulo := Label.new()
-	detalle_titulo.name = "Title"
-	detalle_titulo.add_theme_font_size_override("font_size", 13)
-	vista_detalle.add_child(detalle_titulo)
-
-	var detalle_scroll := ScrollContainer.new()
-	detalle_scroll.name = "Scroll"
-	detalle_scroll.custom_minimum_size = Vector2(0.0, 300.0)
-	detalle_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	vista_detalle.add_child(detalle_scroll)
-
-	var detalle_texto := Label.new()
-	detalle_texto.name = "Text"
-	detalle_texto.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	detalle_texto.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	detalle_texto.add_theme_font_size_override("font_size", 11)
-	detalle_scroll.add_child(detalle_texto)
-
-	var volver := Button.new()
-	volver.name = "BackToExpeditionLog"
-	volver.text = "Volver al registro"
-	volver.custom_minimum_size = Vector2(0.0, 34.0)
-	volver.pressed.connect(_volver_registro_expediciones)
-	vista_detalle.add_child(volver)
-	PIXEL_UI_THEME.apply(volver, false)
-
-	var barra_superior := HBoxContainer.new()
-	barra_superior.name = "TravelSelectorToolbar"
-	barra_superior.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	barra_superior.alignment = BoxContainer.ALIGNMENT_END
-	contenido.add_child(barra_superior)
-	contenido.move_child(barra_superior, 0)
-	var cerrar := Button.new()
-	cerrar.name = "CloseTravelSelector"
-	cerrar.text = "×"
-	cerrar.custom_minimum_size = Vector2(32, 32)
-	cerrar.pressed.connect(func() -> void:
-		_selector_viajes_layer.visible = false
+	_selector_viajes_layer.connect(
+		"destino_viaje_solicitado",
+		Callable(self, "_seleccionar_destino_viaje")
 	)
-	barra_superior.add_child(cerrar)
-	PIXEL_UI_THEME.apply(cerrar, false)
-
-	PIXEL_UI_THEME.apply(_selector_viajes_panel, false)
-	PIXEL_UI_THEME.apply(contenido, false)
+	_selector_viajes_layer.call("configurar")
 
 
 func _agregar_boton_destino(contenedor: VBoxContainer, texto: String, destino_id: String) -> void:
@@ -2182,10 +2080,3 @@ func _seleccionar_destino_viaje(destino_id: String) -> void:
 	if is_instance_valid(_selector_viajes_layer):
 		_selector_viajes_layer.visible = false
 	destino_viaje_solicitado.emit(destino_id)
-
-
-func _posicionar_selector_viajes() -> void:
-	if not is_instance_valid(_selector_viajes_center):
-		return
-	_selector_viajes_center.queue_sort()
-	_selector_viajes_panel.reset_size()
