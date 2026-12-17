@@ -100,6 +100,10 @@ static func crear(recuerdo: Dictionary, nombre_personaje: String, resolver_descr
 				frase = "Recuerdo lo que me demostraste. Has dejado una buena impresión."
 			_:
 				return {}
+		if evento == "compartir_conocimiento" and bool(contexto.get("informe_expedicion", false)):
+			var resumen_informe := str(contexto.get("asunto", "")).strip_edges()
+			frase = "Me acuerdo del informe que me compartiste. " + resumen_informe + " Gracias por contármelo."
+			detalle = ""
 		if not detalle.is_empty():
 			frase = detalle + ": " + frase
 		if not frase_jugador.is_empty() and evento in ["mentir", "decir_verdad", "compartir_conocimiento"]:
