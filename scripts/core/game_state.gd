@@ -54,6 +54,7 @@ var _guardado_en_curso: bool = false
 var _guardado_pendiente_despues_worker: bool = false
 var _guardado_pendiente_motivo: String = ""
 var _guardado_pendiente_datos: Dictionary = {}
+var _guardado_pendiente_recapturar: bool = false
 var _save_thread: Thread = null
 var _save_thread_datos: Dictionary = {}
 var _guardado_rapido_conectado: bool = false
@@ -835,6 +836,12 @@ func _crear_snapshot_guardado() -> Dictionary:
 
 
 func _encolar_guardado_partida(motivo: String) -> bool:
+	# Una segunda solicitud durante la misma escritura no vuelve a serializar el
+	# mundo completo. Se recaptura una sola vez cuando termine el worker.
+	if _guardado_pendiente_despues_worker:
+		_guardado_pendiente_recapturar = true
+		_guardado_pendiente_motivo = motivo
+		return true
 	var datos := _crear_snapshot_guardado()
 	if datos.is_empty():
 		return false
@@ -847,6 +854,10 @@ func _encolar_snapshot_guardado(datos: Dictionary, motivo: String) -> bool:
 	var id := str(datos.get("id", "")).strip_edges()
 	if id.is_empty():
 		return _rechazar_guardado("se intentó encolar un snapshot sin ID de partida")
+	if _guardado_pendiente_despues_worker:
+		_guardado_pendiente_recapturar = true
+		_guardado_pendiente_motivo = motivo
+		return true
 	_guardado_pendiente_despues_worker = true
 	_guardado_pendiente_motivo = motivo
 	# El snapshot se crea exclusivamente para esta solicitud y no vuelve a
@@ -941,9 +952,19 @@ func _actualizar_guardado_en_segundo_plano(esperar: bool = false) -> void:
 
 		var motivo_pendiente := _guardado_pendiente_motivo
 		var datos_pendientes := _guardado_pendiente_datos
+		var recapturar_estado := _guardado_pendiente_recapturar
 		_guardado_pendiente_despues_worker = false
+		_guardado_pendiente_recapturar = false
 		_guardado_pendiente_motivo = ""
 		_guardado_pendiente_datos = {}
+
+		# Si seguimos dentro del runtime, capturar sólo una vez el estado final
+		# después de agrupar todas las solicitudes. Si cambió la escena, se
+		# conserva el snapshot seguro tomado antes de abandonarla.
+		if recapturar_estado and _hay_runtime_partida_activo():
+			var snapshot_actual := _crear_snapshot_guardado()
+			if not snapshot_actual.is_empty():
+				datos_pendientes = snapshot_actual
 
 		if not _iniciar_worker_guardado(datos_pendientes):
 			# El inicio del worker ya registró el fallo; sólo añadimos el origen
