@@ -39,6 +39,7 @@ func _run() -> void:
 	)
 	MENU_LAYOUT.vigilar_panel_centrado(panel, 14.0)
 	await get_tree().process_frame
+	_verificar_ajuste(panel, viewport, "360x640 margen restaurado")
 
 	viewport.size = Vector2i(960, 540)
 	await get_tree().process_frame
