@@ -126,6 +126,8 @@ func _ready() -> void:
 		var opcion: Dictionary = opciones[0]
 		if not str(opcion.get("texto", "")).contains("Bosque"):
 			errores.append("La opción debe identificar el destino del informe.")
+		if not str(opcion.get("jugador", "")).contains("Ciervo ceniciento"):
+			errores.append("El diálogo debe exponer al NPC los hallazgos que está recibiendo.")
 		if str(opcion.get("evento", "")) != "compartir_conocimiento":
 			errores.append("Compartir un informe debe reutilizar el evento social de conocimiento.")
 
