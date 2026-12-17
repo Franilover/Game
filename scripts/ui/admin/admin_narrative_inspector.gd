@@ -278,7 +278,6 @@ func _ver_escena_admin(escena: Dictionary) -> void:
 	if is_instance_valid(_inventario) and _inventario.has_method("cerrar"):
 		_inventario.cerrar()
 	var centro: Vector2 = (npc_a.global_position + npc_b.global_position) * 0.5
-	var camara := get_viewport().get_camera_2d()
 	var distancia: float = npc_a.global_position.distance_to(npc_b.global_position)
 	# Ajustar el encuadre para que ambos personajes y el espacio entre ellos
 	# queden visibles, incluso cuando la escena ocurre dentro de un edificio.
