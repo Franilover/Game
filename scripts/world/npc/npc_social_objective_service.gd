@@ -644,10 +644,10 @@ func _calcular_influencia_recuerdos_sociales(
 			var vigencia := 1.0 / (1.0 + antiguedad / 14.0)
 			var acumulada := float(influencias.get(destino, 0.0))
 			acumulada += resultado * importancia * vigencia * pow(0.65, float(consideradas)) * 5.0
-			influencias[destino] = clampf(acumulada, -15.0, 15.0)
+			influencias[destino] = acumulada
 			conteos[destino] = consideradas + 1
 		_cache_influencias_por_personaje[id] = influencias
-	var influencia := float((_cache_influencias_por_personaje.get(id, {}) as Dictionary).get(pareja, 0.0))
+	var influencia := clampf(float((_cache_influencias_por_personaje.get(id, {}) as Dictionary).get(pareja, 0.0)), -15.0, 15.0)
 	_cache_influencia_pareja[clave] = influencia
 	return influencia
 
