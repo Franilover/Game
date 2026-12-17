@@ -20,6 +20,8 @@ const INTERVALO_ACTUALIZACION := 0.5
 # La firma completa recorre los cuerpos y formas estáticas de toda Torres.
 # No es necesario repetir ese recorrido en cada tick de la agenda.
 const INTERVALO_REVISION_GEOMETRIA := 2.0
+# Recorre la geometría estática en lotes para que ningún frame procese todo Torres.
+const NODOS_FIRMA_POR_FRAME := 128
 # Limita el trabajo físico por frame para evitar picos al construir 7.072 celdas.
 const CELDAS_POR_LOTE := 128
 
@@ -33,6 +35,10 @@ var _firma_colisiones := ""
 var _firma_colisiones_inicializada := false
 var _tiempo_revision_geometria := 0.0
 var _tiempo_cambio_colisiones := -1.0
+var _firma_revision_activa := false
+var _firma_revision_zona: Node2D = null
+var _firma_revision_pendientes: Array[Node] = []
+var _firma_revision_hash: int = 0
 
 
 func esta_lista() -> bool:
@@ -51,8 +57,9 @@ func actualizar(zona_actual: Node2D, delta: float) -> bool:
 		_malla = null
 		_malla_lista = false
 		_construyendo_malla = false
+		_cancelar_revision_firma()
 		_firma_colisiones_inicializada = false
-		_tiempo_revision_geometria = 0.0
+		_tiempo_revision_geometria = INTERVALO_REVISION_GEOMETRIA
 		_tiempo_cambio_colisiones = -1.0
 		call_deferred("_construir_malla", zona_actual, _revision_generacion_malla)
 		return false
@@ -72,27 +79,28 @@ func invalidar() -> void:
 	_construyendo_malla = false
 	_firma_colisiones = ""
 	_firma_colisiones_inicializada = false
+	_cancelar_revision_firma()
 	_tiempo_revision_geometria = 0.0
 	_tiempo_cambio_colisiones = -1.0
 
 
 ## Detecta cambios en cuerpos y formas físicas de Torres, sin inspeccionar
-## los NPC ni al jugador. Devuelve true mientras espera o reconstruye.
+## los NPC ni al jugador. El recorrido pesado se procesa por lotes en _process().
 func _detectar_cambios_geometria(zona: Node2D, delta: float) -> bool:
 	if _construyendo_malla:
 		return true
-	# Al entrar a un edificio, ReinoTorres desactiva temporalmente las
-	# colisiones exteriores. Al salir, forzamos una revisión inmediata.
+
+	# Al entrar a un edificio se desactivan las colisiones exteriores.
+	# Cancela cualquier lectura parcial y fuerza una lectura al salir.
 	var interior := zona.get_node_or_null("InteriorActivo")
 	if interior is CanvasItem and (interior as CanvasItem).visible:
+		_cancelar_revision_firma()
 		_tiempo_revision_geometria = INTERVALO_REVISION_GEOMETRIA
 		_tiempo_cambio_colisiones = -1.0
 		return false
 
 	var paso := maxf(delta, INTERVALO_ACTUALIZACION)
 	if _tiempo_cambio_colisiones >= 0.0:
-		# Una vez detectado un cambio, esperar a que se estabilice antes de
-		# reconstruir. No volver a recorrer todo el árbol durante este periodo.
 		_tiempo_cambio_colisiones += paso
 		if _tiempo_cambio_colisiones < ESPERA_RECONSTRUCCION_NAVEGACION:
 			return true
@@ -100,79 +108,137 @@ func _detectar_cambios_geometria(zona: Node2D, delta: float) -> bool:
 		_revision_generacion_malla += 1
 		_malla_lista = false
 		_construyendo_malla = false
+		_cancelar_revision_firma()
 		call_deferred("_construir_malla", zona, _revision_generacion_malla)
 		return true
 
-	# La firma inspecciona recursivamente los StaticBody2D/CollisionShape2D de
-	# toda la zona. Revisarla cada 2 s reduce trabajo recurrente sin perder la
-	# detección de puertas y geometría modificada en runtime.
+	if _firma_revision_activa:
+		return false
+
 	_tiempo_revision_geometria += paso
 	if _tiempo_revision_geometria < INTERVALO_REVISION_GEOMETRIA:
 		return false
 	_tiempo_revision_geometria = 0.0
+	_iniciar_revision_firma(zona)
+	return false
 
-	var firma_actual := _obtener_firma_colisiones(zona)
+
+func _process(_delta: float) -> void:
+	if not _firma_revision_activa:
+		return
+	if (
+		not is_instance_valid(_firma_revision_zona)
+		or _firma_revision_zona != _zona
+	):
+		_cancelar_revision_firma()
+		return
+
+	var procesados := 0
+	while not _firma_revision_pendientes.is_empty() and procesados < NODOS_FIRMA_POR_FRAME:
+		var nodo := _firma_revision_pendientes.pop_back()
+		if not is_instance_valid(nodo):
+			continue
+		procesados += 1
+
+		var cuerpo_estatico := nodo is StaticBody2D or nodo is AnimatableBody2D
+		# Las colisiones móviles y sus hijos no pertenecen a la geometría fija.
+		if nodo is CollisionObject2D and not cuerpo_estatico:
+			continue
+
+		var fragmento := _fragmento_firma_colisiones(nodo)
+		if not fragmento.is_empty():
+			_firma_revision_hash = hash(fragmento + "|" + str(_firma_revision_hash))
+
+		for indice_hijo in range(nodo.get_child_count() - 1, -1, -1):
+			_firma_revision_pendientes.append(nodo.get_child(indice_hijo))
+
+	if _firma_revision_pendientes.is_empty():
+		_finalizar_revision_firma()
+
+
+func _iniciar_revision_firma(zona: Node2D) -> void:
+	if not is_instance_valid(zona) or _firma_revision_activa:
+		return
+	_firma_revision_zona = zona
+	_firma_revision_pendientes.clear()
+	_firma_revision_pendientes.append(zona)
+	_firma_revision_hash = 0
+	_firma_revision_activa = true
+
+
+func _cancelar_revision_firma() -> void:
+	_firma_revision_activa = false
+	_firma_revision_zona = null
+	_firma_revision_pendientes.clear()
+	_firma_revision_hash = 0
+
+
+func _finalizar_revision_firma() -> void:
+	var firma_actual := str(_firma_revision_hash)
+	_cancelar_revision_firma()
 	if not _firma_colisiones_inicializada:
 		_firma_colisiones = firma_actual
 		_firma_colisiones_inicializada = true
-		return false
-	if firma_actual != _firma_colisiones:
+	elif firma_actual != _firma_colisiones:
 		_firma_colisiones = firma_actual
 		_tiempo_cambio_colisiones = 0.0
-		return true
-	return false
 
 
 func _obtener_firma_colisiones(raiz: Node) -> String:
 	var partes: PackedStringArray = []
-	_agregar_firma_colisiones(raiz, partes)
+	var pendientes: Array[Node] = [raiz]
+	while not pendientes.is_empty():
+		var nodo := pendientes.pop_back()
+		if not is_instance_valid(nodo):
+			continue
+		var cuerpo_estatico := nodo is StaticBody2D or nodo is AnimatableBody2D
+		if nodo is CollisionObject2D and not cuerpo_estatico:
+			continue
+		var fragmento := _fragmento_firma_colisiones(nodo)
+		if not fragmento.is_empty():
+			partes.append(fragmento)
+		for indice_hijo in range(nodo.get_child_count() - 1, -1, -1):
+			pendientes.append(nodo.get_child(indice_hijo))
 	return "|".join(partes)
 
 
-func _agregar_firma_colisiones(nodo: Node, partes: PackedStringArray) -> void:
+func _fragmento_firma_colisiones(nodo: Node) -> String:
 	var cuerpo_estatico := nodo is StaticBody2D or nodo is AnimatableBody2D
-	# CharacterBody2D, RigidBody2D y Area2D no pertenecen a la geometría fija
-	# que construye esta malla. Sus formas se mueven durante el juego y no
-	# deben invalidar la navegación cada vez que un NPC o el jugador camina.
-	if nodo is CollisionObject2D and not cuerpo_estatico:
-		return
 	if cuerpo_estatico:
 		var cuerpo := nodo as CollisionObject2D
-		partes.append("BODY:%s:%s:%d:%d" % [
+		return "BODY:%s:%s:%d:%d" % [
 			str(cuerpo.get_path()),
 			str(cuerpo.global_transform),
 			cuerpo.collision_layer,
 			cuerpo.collision_mask
-		])
-	elif nodo is CollisionShape2D:
+		]
+	if nodo is CollisionShape2D:
 		var forma := nodo as CollisionShape2D
 		var padre := forma.get_parent()
 		if padre is StaticBody2D or padre is AnimatableBody2D:
 			var geometria := "sin_forma"
 			if forma.shape != null:
 				geometria = "%d:%s" % [forma.shape.get_instance_id(), str(forma.shape.get_rect())]
-			partes.append("SHAPE:%s:%s:%s:%s" % [
+			return "SHAPE:%s:%s:%s:%s" % [
 				str(forma.get_path()),
 				str(forma.global_transform),
 				str(forma.disabled),
 				geometria
-			])
-	elif nodo is CollisionPolygon2D:
+			]
+	if nodo is CollisionPolygon2D:
 		var poligono := nodo as CollisionPolygon2D
 		var padre := poligono.get_parent()
 		if padre is StaticBody2D or padre is AnimatableBody2D:
-			partes.append("POLYGON:%s:%s:%s:%s" % [
+			return "POLYGON:%s:%s:%s:%s" % [
 				str(poligono.get_path()),
 				str(poligono.global_transform),
 				str(poligono.disabled),
 				str(poligono.polygon)
-			])
-	for hijo in nodo.get_children():
-		_agregar_firma_colisiones(hijo, partes)
+			]
+	return ""
 
 
-
-func _construir_malla(zona: Node2D, revision: int) -> void:
+func _construir_malla(zona: Node2D, revision: int) -> void:func _construir_malla(zona: Node2D, revision: int) -> void:
 	if revision != _revision_generacion_malla:
 		return
 	if _construyendo_malla:
@@ -240,10 +306,11 @@ func _construir_malla(zona: Node2D, revision: int) -> void:
 	_malla = nueva_malla
 	_malla_lista = true
 	_construyendo_malla = false
-	_firma_colisiones = _obtener_firma_colisiones(zona)
-	_firma_colisiones_inicializada = true
-	_tiempo_revision_geometria = 0.0
+	_firma_colisiones = ""
+	_firma_colisiones_inicializada = false
+	_tiempo_revision_geometria = INTERVALO_REVISION_GEOMETRIA
 	_tiempo_cambio_colisiones = -1.0
+	_iniciar_revision_firma(zona)
 	malla_reconstruida.emit(celdas_modificadas)
 
 
