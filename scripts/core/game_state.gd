@@ -849,7 +849,9 @@ func _encolar_snapshot_guardado(datos: Dictionary, motivo: String) -> bool:
 		return _rechazar_guardado("se intentó encolar un snapshot sin ID de partida")
 	_guardado_pendiente_despues_worker = true
 	_guardado_pendiente_motivo = motivo
-	_guardado_pendiente_datos = datos.duplicate(true)
+	# El snapshot se crea exclusivamente para esta solicitud y no vuelve a
+	# mutarse. Reutilizar su referencia evita duplicar todo el mundo en memoria.
+	_guardado_pendiente_datos = datos
 	return true
 
 
@@ -938,10 +940,10 @@ func _actualizar_guardado_en_segundo_plano(esperar: bool = false) -> void:
 			break
 
 		var motivo_pendiente := _guardado_pendiente_motivo
-		var datos_pendientes := _guardado_pendiente_datos.duplicate(true)
+		var datos_pendientes := _guardado_pendiente_datos
 		_guardado_pendiente_despues_worker = false
 		_guardado_pendiente_motivo = ""
-		_guardado_pendiente_datos.clear()
+		_guardado_pendiente_datos = {}
 
 		if not _iniciar_worker_guardado(datos_pendientes):
 			# El inicio del worker ya registró el fallo; sólo añadimos el origen
