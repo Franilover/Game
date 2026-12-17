@@ -118,6 +118,24 @@ func obtener_rendimiento() -> Dictionary:
 		if _frame_intervalo_muestras > 0
 		else 0.0
 	)
+	var intervalo_historial_total_ms := 0.0
+	var intervalo_historial_max_ms := 0.0
+	for muestra_intervalo in _historial_intervalos_frame:
+		var intervalo_muestra := float(muestra_intervalo.get("interval_ms", 0.0))
+		intervalo_historial_total_ms += intervalo_muestra
+		intervalo_historial_max_ms = maxf(intervalo_historial_max_ms, intervalo_muestra)
+	var promedio_historial_ms := (
+		intervalo_historial_total_ms / float(_historial_intervalos_frame.size())
+		if not _historial_intervalos_frame.is_empty()
+		else 0.0
+	)
+	var muestras_lentas_recientes := _muestras_frames_lentos.duplicate(true)
+	var ahora_usec := Time.get_ticks_usec()
+	for muestra_lenta in muestras_lentas_recientes:
+		muestra_lenta["age_s"] = snappedf(
+			float(ahora_usec - int(muestra_lenta.get("time_usec", ahora_usec))) / 1000000.0,
+			0.1
+		)
 	var render_manager_data: Dictionary = {}
 	var proveedor_render: Dictionary = _proveedores.get("render_manager", {})
 	var render_manager: Node = proveedor_render.get("nodo") as Node
@@ -131,12 +149,15 @@ func obtener_rendimiento() -> Dictionary:
 		"frame_interval_last_ms": snappedf(_frame_intervalo_ultimo_ms, 0.1),
 		"frame_interval_average_ms": snappedf(promedio_intervalo_ms, 0.1),
 		"frame_interval_max_ms": snappedf(_frame_intervalo_max_ms, 0.1),
+		"frame_interval_rolling_average_ms": snappedf(promedio_historial_ms, 0.1),
+		"frame_interval_rolling_max_ms": snappedf(intervalo_historial_max_ms, 0.1),
+		"frame_interval_rolling_samples": _historial_intervalos_frame.size(),
 		"frames_over_20ms": _frames_mas_20ms,
 		"frames_over_33ms": _frames_mas_33ms,
 		"frames_over_50ms": _frames_mas_50ms,
 		"frames_over_35ms": _frames_mas_35ms,
 		"frames_over_100ms": _frames_mas_100ms,
-		"slow_frame_samples": _muestras_frames_lentos.duplicate(true),
+		"slow_frame_samples": muestras_lentas_recientes,
 		"recent_frame_intervals": _historial_intervalos_frame.duplicate(true),
 		"render_manager": render_manager_data,
 		"render_setup_cpu_ms": snappedf(RenderingServer.get_frame_setup_time_cpu(), 0.1),
