@@ -17,6 +17,25 @@ var _rutina_permite: Callable
 var _ruta_sin_progreso: Callable
 var _obtener_sistema_conversaciones: Callable
 
+# Los candidatos, vínculos y memorias no cambian durante un tick de agenda.
+# Indexarlos una vez evita búsquedas lineales anidadas y lecturas duplicadas.
+var _tick_iniciado := false
+var _npcs_tick: Array = []
+var _npcs_por_id: Dictionary = {}
+var _mind_tick: Node = null
+var _mind_tick_resuelto := false
+var _fecha_tick := ""
+var _cache_relaciones: Dictionary = {}
+var _cache_sociabilidad: Dictionary = {}
+var _cache_promesas_por_personaje: Dictionary = {}
+var _cache_asuntos_por_personaje: Dictionary = {}
+var _cache_motivos_dirigidos: Dictionary = {}
+var _cache_noticias_dirigidas: Dictionary = {}
+var _cache_recuerdos_por_personaje: Dictionary = {}
+var _cache_influencias_por_personaje: Dictionary = {}
+var _cache_influencia_pareja: Dictionary = {}
+var _cache_fechas_unix: Dictionary = {}
+
 
 func configurar(
 	relationship_system: RelationshipSystemService,
@@ -36,8 +55,130 @@ func configurar(
 	_obtener_sistema_conversaciones = callbacks.get("obtener_sistema_conversaciones", Callable())
 
 
+## Debe llamarse una vez antes de recorrer los NPC del tick. La instantánea es
+## estable hasta terminar el ciclo y sirve para resolver reservas por ID O(1).
+func iniciar_tick(npcs: Array, fecha: String = "") -> void:
+	_tick_iniciado = true
+	_npcs_tick = npcs
+	_npcs_por_id.clear()
+	_mind_tick = null
+	_mind_tick_resuelto = false
+	_fecha_tick = fecha.strip_edges()
+	if _fecha_tick.is_empty() and _fecha_actual.is_valid():
+		_fecha_tick = str(_fecha_actual.call()).strip_edges()
+	_cache_relaciones.clear()
+	_cache_sociabilidad.clear()
+	_cache_promesas_por_personaje.clear()
+	_cache_asuntos_por_personaje.clear()
+	_cache_motivos_dirigidos.clear()
+	_cache_noticias_dirigidas.clear()
+	_cache_recuerdos_por_personaje.clear()
+	_cache_influencias_por_personaje.clear()
+	_cache_influencia_pareja.clear()
+	_cache_fechas_unix.clear()
+	for candidato_variant in _npcs_tick:
+		if not candidato_variant is Creature:
+			continue
+		var candidato := candidato_variant as Creature
+		if not _npc_en_arbol.call(candidato):
+			continue
+		var id := candidato.get_personaje_game_id().strip_edges().to_lower()
+		if not id.is_empty():
+			_npcs_por_id[id] = candidato
+
+
+func _obtener_mind_tick() -> Node:
+	if not _mind_tick_resuelto:
+		_mind_tick = _obtener_mind.call() as Node if _obtener_mind.is_valid() else null
+		_mind_tick_resuelto = true
+	return _mind_tick if is_instance_valid(_mind_tick) else null
+
+
+func _obtener_fecha_tick() -> String:
+	if _fecha_tick.is_empty() and _fecha_actual.is_valid():
+		_fecha_tick = str(_fecha_actual.call()).strip_edges()
+	return _fecha_tick
+
+
+func _obtener_npcs_tick() -> Array:
+	return _npcs_tick if _tick_iniciado else (_obtener_npcs.call() if _obtener_npcs.is_valid() else [])
+
+
+func _clave_personaje(personaje_id: String) -> String:
+	return personaje_id.strip_edges().to_lower()
+
+
+func _clave_pareja(personaje_a: String, personaje_b: String) -> String:
+	var a := _clave_personaje(personaje_a)
+	var b := _clave_personaje(personaje_b)
+	return a + "|" + b if a <= b else b + "|" + a
+
+
+func _clave_dirigida(personaje_a: String, personaje_b: String) -> String:
+	return _clave_personaje(personaje_a) + "|" + _clave_personaje(personaje_b)
+
+
+func _obtener_relacion_cache(personaje_a: String, personaje_b: String) -> Dictionary:
+	var clave := _clave_pareja(personaje_a, personaje_b)
+	if not _cache_relaciones.has(clave):
+		_cache_relaciones[clave] = _relationship_system.obtener_relacion_entre_npc(personaje_a, personaje_b)
+	return _cache_relaciones[clave]
+
+
+func _obtener_promesas_por_personaje(personaje_id: String) -> Dictionary:
+	var id := _clave_personaje(personaje_id)
+	if _cache_promesas_por_personaje.has(id):
+		return _cache_promesas_por_personaje[id]
+	var indice: Dictionary = {}
+	if is_instance_valid(_relationship_system):
+		for promesa_variant in _relationship_system.obtener_promesas_pendientes_npc(id):
+			if not promesa_variant is Dictionary:
+				continue
+			var destino := _clave_personaje(str((promesa_variant as Dictionary).get("destinatario", "")))
+			if not destino.is_empty():
+				indice[destino] = true
+	_cache_promesas_por_personaje[id] = indice
+	return indice
+
+
+func _obtener_asuntos_por_personaje(personaje_id: String) -> Dictionary:
+	var id := _clave_personaje(personaje_id)
+	if _cache_asuntos_por_personaje.has(id):
+		return _cache_asuntos_por_personaje[id]
+	var indice: Dictionary = {}
+	if is_instance_valid(_relationship_system):
+		for asunto_variant in _relationship_system.obtener_asuntos_pendientes_npc(id):
+			if not asunto_variant is Dictionary:
+				continue
+			var relacionado := _clave_personaje(str((asunto_variant as Dictionary).get("personaje_relacionado", "")))
+			if not relacionado.is_empty():
+				indice[relacionado] = true
+	_cache_asuntos_por_personaje[id] = indice
+	return indice
+
+
+func _invalidar_cache_pareja(personaje_a: String, personaje_b: String) -> void:
+	var a := _clave_personaje(personaje_a)
+	var b := _clave_personaje(personaje_b)
+	_cache_relaciones.erase(_clave_pareja(a, b))
+	_cache_motivos_dirigidos.erase(_clave_dirigida(a, b))
+	_cache_motivos_dirigidos.erase(_clave_dirigida(b, a))
+	_cache_noticias_dirigidas.erase(_clave_dirigida(a, b))
+	_cache_noticias_dirigidas.erase(_clave_dirigida(b, a))
+	_cache_influencia_pareja.erase(_clave_dirigida(a, b))
+	_cache_influencia_pareja.erase(_clave_dirigida(b, a))
+	_cache_recuerdos_por_personaje.erase(a)
+	_cache_recuerdos_por_personaje.erase(b)
+	_cache_influencias_por_personaje.erase(a)
+	_cache_influencias_por_personaje.erase(b)
+	_cache_promesas_por_personaje.erase(a)
+	_cache_promesas_por_personaje.erase(b)
+	_cache_asuntos_por_personaje.erase(a)
+	_cache_asuntos_por_personaje.erase(b)
+
+
 func actualizar_objetivo(npc: Creature, delta: float, minutos: int) -> bool:
-	var mind: Node = _obtener_mind.call()
+	var mind: Node = _obtener_mind_tick()
 	if not is_instance_valid(mind) or not is_instance_valid(_relationship_system):
 		return false
 	if not mind.has_method("obtener_necesidades") or not mind.has_method("establecer_objetivo"):
@@ -64,7 +205,11 @@ func actualizar_objetivo(npc: Creature, delta: float, minutos: int) -> bool:
 			cancelar_objetivo(npc, mind, personaje_id)
 		return false
 	if objetivo.is_empty():
-		if str(npc.get_meta("npc_social_siguiente_intento", "")) == str(_fecha_actual.call()):
+		if str(npc.get_meta("npc_social_siguiente_intento", "")) == _obtener_fecha_tick():
+			return false
+		# Si no había ningún compañero compatible, no reconstruir toda la red
+		# social 2 veces por segundo. Se vuelve a intentar tras una pausa breve.
+		if Time.get_ticks_msec() < int(npc.get_meta("npc_social_reintento_busqueda_ms", 0)):
 			return false
 		var necesidades: Dictionary = mind.call("obtener_necesidades", personaje_id)
 		var presion_social := float(necesidades.get("socializacion", 0.0))
@@ -74,7 +219,9 @@ func actualizar_objetivo(npc: Creature, delta: float, minutos: int) -> bool:
 			return false
 		var pareja := _seleccionar_companero_social(npc, presion_social)
 		if pareja == null:
+			npc.set_meta("npc_social_reintento_busqueda_ms", Time.get_ticks_msec() + 8000)
 			return false
+		npc.remove_meta("npc_social_reintento_busqueda_ms")
 		var pareja_id := pareja.get_personaje_game_id().strip_edges()
 		var relacion: Dictionary = _relationship_system.obtener_relacion_entre_npc(personaje_id, pareja_id)
 		var motivo := _seleccionar_motivo_encuentro_social(personaje_id, pareja_id, relacion)
@@ -82,7 +229,7 @@ func actualizar_objetivo(npc: Creature, delta: float, minutos: int) -> bool:
 			float(relacion.get("amistad", 0.0)) >= 18.0
 			or float(relacion.get("afecto", 0.0)) >= 12.0
 		) else "buscar_compania"))
-		var objetivo_id := "%s:%s:%s" % [tipo, pareja_id.to_lower(), str(_fecha_actual.call())]
+		var objetivo_id := "%s:%s:%s" % [tipo, pareja_id.to_lower(), _obtener_fecha_tick()]
 		objetivo = {
 			"id": objetivo_id,
 			"tipo": tipo,
@@ -90,7 +237,7 @@ func actualizar_objetivo(npc: Creature, delta: float, minutos: int) -> bool:
 			"objetivo_personaje": pareja_id,
 			"nombre_objetivo": pareja.get_nombre_visual(),
 			"prioridad": clampf(presion_social / 100.0, 0.55, 0.95),
-			"creado_dia": str(_fecha_actual.call()),
+			"creado_dia": _obtener_fecha_tick(),
 			"estado": "activo"
 		}
 		if not (mind.call("establecer_objetivo", personaje_id, objetivo) == true):
@@ -273,7 +420,7 @@ func _seleccionar_companero_social(npc: Creature, presion_social: float) -> Crea
 	var mejor: Creature = null
 	var mejor_puntuacion := -INF
 	var id_npc := npc.get_personaje_game_id().strip_edges()
-	for candidato_variant in _obtener_npcs.call():
+	for candidato_variant in _obtener_npcs_tick():
 		if not candidato_variant is Creature or not _npc_en_arbol.call(candidato_variant):
 			continue
 		var candidato := candidato_variant as Creature
@@ -302,7 +449,7 @@ func _seleccionar_companero_social(npc: Creature, presion_social: float) -> Crea
 			continue
 		if npc.global_position.distance_to(candidato.global_position) > 520.0:
 			continue
-		var relacion: Dictionary = _relationship_system.obtener_relacion_entre_npc(id_npc, id_candidato)
+		var relacion: Dictionary = _obtener_relacion_cache(id_npc, id_candidato)
 		var amistad := float(relacion.get("amistad", 0.0))
 		var afecto := float(relacion.get("afecto", 0.0))
 		var confianza := float(relacion.get("confianza", 0.0))
@@ -369,8 +516,13 @@ func _seleccionar_companero_social(npc: Creature, presion_social: float) -> Crea
 func _obtener_sociabilidad_social(personaje_id: String) -> float:
 	if not is_instance_valid(_relationship_system) or not _relationship_system.has_method("obtener_personalidad"):
 		return 50.0
-	var personalidad: Dictionary = _relationship_system.obtener_personalidad(personaje_id)
-	return clampf(float(personalidad.get("sociabilidad", 50.0)), 0.0, 100.0)
+	var id := _clave_personaje(personaje_id)
+	if _cache_sociabilidad.has(id):
+		return float(_cache_sociabilidad[id])
+	var personalidad: Dictionary = _relationship_system.obtener_personalidad(id)
+	var sociabilidad := clampf(float(personalidad.get("sociabilidad", 50.0)), 0.0, 100.0)
+	_cache_sociabilidad[id] = sociabilidad
+	return sociabilidad
 
 
 func _obtener_umbral_social(personaje_id: String) -> float:
@@ -407,51 +559,42 @@ func _puede_iniciar_encuentro_social(
 
 
 func _obtener_motivos_sociales_concretos(personaje_id: String, pareja_id: String) -> Dictionary:
+	var clave := _clave_dirigida(personaje_id, pareja_id)
+	if _cache_motivos_dirigidos.has(clave):
+		return (_cache_motivos_dirigidos[clave] as Dictionary).duplicate()
+	var id := _clave_personaje(personaje_id)
+	var pareja := _clave_personaje(pareja_id)
+	var promesas := _obtener_promesas_por_personaje(id)
+	var asuntos := _obtener_asuntos_por_personaje(id)
 	var resultado := {
-		"promesa": false,
-		"asunto": false,
-		"noticia": false,
-		"promesa_consultada": false,
-		"asunto_consultado": false,
-		"noticia_consultada": false
+		"promesa": bool(promesas.get(pareja, false)),
+		"asunto": bool(asuntos.get(pareja, false)),
+		"noticia": _hay_noticia_compartible(id, pareja),
+		"promesa_consultada": true,
+		"asunto_consultado": true,
+		"noticia_consultada": true
 	}
-	if not is_instance_valid(_relationship_system):
-		return resultado
-	resultado["promesa_consultada"] = true
-	resultado["promesa"] = not _relationship_system.obtener_promesas_pendientes_npc(personaje_id, pareja_id).is_empty()
-	if (resultado["promesa"] == true):
-		return resultado
-	resultado["asunto_consultado"] = true
-	resultado["asunto"] = not _relationship_system.obtener_asuntos_pendientes_npc(personaje_id, pareja_id).is_empty()
-	if (resultado["asunto"] == true):
-		return resultado
-	resultado["noticia_consultada"] = true
-	resultado["noticia"] = _hay_noticia_compartible(personaje_id, pareja_id)
-	return resultado
+	_cache_motivos_dirigidos[clave] = resultado
+	return resultado.duplicate()
 
 
 func _completar_motivos_sociales_concretos(
-	personaje_id: String, pareja_id: String, resultado: Dictionary
+	personaje_id: String, pareja_id: String, _resultado: Dictionary
 ) -> Dictionary:
-	if not is_instance_valid(_relationship_system):
-		return resultado
-	if not (resultado.get("promesa_consultada", false) == true):
-		resultado["promesa"] = not _relationship_system.obtener_promesas_pendientes_npc(personaje_id, pareja_id).is_empty()
-	if not (resultado.get("asunto_consultado", false) == true):
-		resultado["asunto"] = not _relationship_system.obtener_asuntos_pendientes_npc(personaje_id, pareja_id).is_empty()
-	if not (resultado.get("noticia_consultada", false) == true):
-		resultado["noticia"] = _hay_noticia_compartible(personaje_id, pareja_id)
-	return resultado
+	# Los índices por personaje ya consultan todas sus promesas y asuntos
+	# pendientes una vez por tick; completar no debe volver a leer GameState.
+	return _obtener_motivos_sociales_concretos(personaje_id, pareja_id)
 
 
 func _hay_motivo_social_concreto(personaje_id: String, pareja_id: String) -> bool:
-	if not is_instance_valid(_relationship_system):
-		return false
-	if not _relationship_system.obtener_promesas_pendientes_npc(personaje_id, pareja_id).is_empty():
-		return true
-	if not _relationship_system.obtener_asuntos_pendientes_npc(personaje_id, pareja_id).is_empty():
-		return true
-	return _hay_noticia_compartible(personaje_id, pareja_id)
+	var motivos := _obtener_motivos_sociales_concretos(personaje_id, pareja_id)
+	return (
+		bool(motivos.get("promesa", false))
+		or bool(motivos.get("asunto", false))
+		or bool(motivos.get("noticia", false))
+	)
+
+
 
 
 ## Resume las últimas experiencias compartidas con una persona.
@@ -466,37 +609,47 @@ func _calcular_influencia_recuerdos_sociales(
 ) -> float:
 	if not is_instance_valid(_relationship_system) or not _relationship_system.has_method("obtener_recuerdos"):
 		return 0.0
-	var recuerdos: Array = _relationship_system.obtener_recuerdos(personaje_id)
-	var fecha_referencia := fecha_actual if not fecha_actual.strip_edges().is_empty() else str(_fecha_actual.call())
-	var influencia := 0.0
-	var consideradas := 0
-	for indice in range(recuerdos.size() - 1, -1, -1):
-		var recuerdo_variant: Variant = recuerdos[indice]
-		if not recuerdo_variant is Dictionary:
-			continue
-		var recuerdo := recuerdo_variant as Dictionary
-		if str(recuerdo.get("tipo", "")) != "experiencia_npc":
-			continue
-		if str(recuerdo.get("con_personaje", "")).strip_edges().to_lower() != pareja_id.strip_edges().to_lower():
-			continue
-		var resultado := clampf(float(recuerdo.get("resultado", 0.0)), -1.0, 1.0)
-		var importancia := clampf(float(recuerdo.get("importancia", 1.0)) / 3.0, 0.25, 1.0)
-		var antiguedad := _calcular_antiguedad_recuerdo_dias(
-			str(recuerdo.get("momento", "")),
-			fecha_referencia
-		)
-		# Sin fecha válida conservamos el peso por orden de memoria; con fecha
-		# válida la influencia disminuye gradualmente, con semivida aproximada de 14 días.
-		var vigencia := 1.0 / (1.0 + antiguedad / 14.0)
-		influencia += (
-			resultado * importancia * vigencia
-			* pow(0.65, float(consideradas)) * 5.0
-		)
-		consideradas += 1
-		if consideradas >= 6:
-			break
-	return clampf(influencia, -15.0, 15.0)
-
+	var id := _clave_personaje(personaje_id)
+	var pareja := _clave_personaje(pareja_id)
+	var fecha_referencia := fecha_actual if not fecha_actual.strip_edges().is_empty() else _obtener_fecha_tick()
+	var clave := _clave_dirigida(id, pareja) + "|" + fecha_referencia
+	if _cache_influencia_pareja.has(clave):
+		return float(_cache_influencia_pareja[clave])
+	if not _cache_influencias_por_personaje.has(id):
+		var recuerdos: Array = _cache_recuerdos_por_personaje.get(id, [])
+		if not _cache_recuerdos_por_personaje.has(id):
+			recuerdos = _relationship_system.obtener_recuerdos(id)
+			_cache_recuerdos_por_personaje[id] = recuerdos
+		var influencias: Dictionary = {}
+		var conteos: Dictionary = {}
+		for indice in range(recuerdos.size() - 1, -1, -1):
+			var recuerdo_variant: Variant = recuerdos[indice]
+			if not recuerdo_variant is Dictionary:
+				continue
+			var recuerdo := recuerdo_variant as Dictionary
+			if str(recuerdo.get("tipo", "")) != "experiencia_npc":
+				continue
+			var destino := _clave_personaje(str(recuerdo.get("con_personaje", "")))
+			if destino.is_empty():
+				continue
+			var consideradas := int(conteos.get(destino, 0))
+			if consideradas >= 6:
+				continue
+			var resultado := clampf(float(recuerdo.get("resultado", 0.0)), -1.0, 1.0)
+			var importancia := clampf(float(recuerdo.get("importancia", 1.0)) / 3.0, 0.25, 1.0)
+			var antiguedad := _calcular_antiguedad_recuerdo_dias(
+				str(recuerdo.get("momento", "")),
+				fecha_referencia
+			)
+			var vigencia := 1.0 / (1.0 + antiguedad / 14.0)
+			var acumulada := float(influencias.get(destino, 0.0))
+			acumulada += resultado * importancia * vigencia * pow(0.65, float(consideradas)) * 5.0
+			influencias[destino] = clampf(acumulada, -15.0, 15.0)
+			conteos[destino] = consideradas + 1
+		_cache_influencias_por_personaje[id] = influencias
+	var influencia := float((_cache_influencias_por_personaje.get(id, {}) as Dictionary).get(pareja, 0.0))
+	_cache_influencia_pareja[clave] = influencia
+	return influencia
 
 func _calcular_antiguedad_recuerdo_dias(momento: String, fecha_actual: String) -> float:
 	var fecha_recuerdo := _convertir_fecha_mundo_a_unix(momento)
@@ -507,13 +660,18 @@ func _calcular_antiguedad_recuerdo_dias(momento: String, fecha_actual: String) -
 
 
 func _convertir_fecha_mundo_a_unix(fecha: String) -> float:
-	var partes := fecha.strip_edges().split(":")
+	var clave := fecha.strip_edges()
+	if _cache_fechas_unix.has(clave):
+		return float(_cache_fechas_unix[clave])
+	var partes := clave.split(":")
 	if partes.size() != 3:
+		_cache_fechas_unix[clave] = -1.0
 		return -1.0
 	var anio := int(partes[0])
 	var mes := int(partes[1])
 	var dia := int(partes[2])
 	if anio < 1 or mes < 1 or mes > 12 or dia < 1 or dia > 31:
+		_cache_fechas_unix[clave] = -1.0
 		return -1.0
 	var fecha_dict := {
 		"year": anio,
@@ -523,7 +681,9 @@ func _convertir_fecha_mundo_a_unix(fecha: String) -> float:
 		"minute": 0,
 		"second": 0
 	}
-	return float(Time.get_unix_time_from_datetime_dict(fecha_dict))
+	var timestamp := float(Time.get_unix_time_from_datetime_dict(fecha_dict))
+	_cache_fechas_unix[clave] = timestamp
+	return timestamp
 
 
 func _registrar_experiencia_social_npc(
@@ -552,7 +712,12 @@ func _registrar_experiencia_social_npc(
 func _hay_noticia_compartible(personaje_id: String, pareja_id: String) -> bool:
 	if not is_instance_valid(_relationship_system):
 		return false
-	return _relationship_system.tiene_conocimiento_compartible_nuevo_npc(personaje_id, pareja_id)
+	var clave := _clave_dirigida(personaje_id, pareja_id)
+	if not _cache_noticias_dirigidas.has(clave):
+		_cache_noticias_dirigidas[clave] = _relationship_system.tiene_conocimiento_compartible_nuevo_npc(
+			personaje_id, pareja_id
+		)
+	return bool(_cache_noticias_dirigidas[clave])
 
 
 func _obtener_punto_encuentro_social(npc: Creature, pareja: Creature) -> Vector2:
@@ -575,13 +740,18 @@ func _obtener_punto_encuentro_social(npc: Creature, pareja: Creature) -> Vector2
 
 
 func _buscar_npc_por_id_social(personaje_id: String) -> Creature:
-	var buscado := personaje_id.strip_edges().to_lower()
+	var buscado := _clave_personaje(personaje_id)
 	if buscado.is_empty():
 		return null
-	for candidato_variant in _obtener_npcs.call():
+	if _tick_iniciado:
+		var indexado: Variant = _npcs_por_id.get(buscado, null)
+		if indexado is Creature and _npc_en_arbol.call(indexado):
+			return indexado as Creature
+		return null
+	for candidato_variant in _obtener_npcs_tick():
 		if candidato_variant is Creature and _npc_en_arbol.call(candidato_variant):
 			var candidato := candidato_variant as Creature
-			if candidato.get_personaje_game_id().strip_edges().to_lower() == buscado:
+			if _clave_personaje(candidato.get_personaje_game_id()) == buscado:
 				return candidato
 	return null
 
@@ -666,6 +836,7 @@ func _finalizar_objetivo_social_npc(
 		_registrar_experiencia_social_npc(
 			personaje_id, pareja_id, tipo_motivo, objetivo_id, resultado_experiencia
 		)
+		_invalidar_cache_pareja(personaje_id, pareja_id)
 	var movimiento := npc.get_node_or_null("CreatureMovement") as CreatureMovement
 	if movimiento != null:
 		movimiento.detener_por_rutina()
