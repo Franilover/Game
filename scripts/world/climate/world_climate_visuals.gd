@@ -60,6 +60,7 @@ var _ultimo_tipo_clima: String = ""
 var _climate_profile_id: String = ""
 var _clima_fijo_activo: bool = false
 var _clima_fijo_tipo: String = "despejado"
+var _debug_performance_node: Node = null
 
 
 func _ready() -> void:
@@ -81,7 +82,23 @@ func _ready() -> void:
 
 
 func _process(_delta: float) -> void:
+	var inicio_usec := Time.get_ticks_usec()
 	_actualizar_efectos()
+	_registrar_medicion_rendimiento(inicio_usec)
+
+
+func _registrar_medicion_rendimiento(inicio_usec: int) -> void:
+	if not is_instance_valid(_debug_performance_node):
+		_debug_performance_node = get_node_or_null("/root/GarliaDebug")
+	if not is_instance_valid(_debug_performance_node):
+		return
+	if not _debug_performance_node.has_method("rendimiento_acumular"):
+		return
+	_debug_performance_node.call(
+		"rendimiento_acumular",
+		"WorldClimateVisuals/Update",
+		float(Time.get_ticks_usec() - inicio_usec) / 1000.0
+	)
 
 
 ## Activa un perfil visual de clima local. Un identificador vacío deja el filtro especial apagado.
