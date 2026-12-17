@@ -52,6 +52,14 @@ func _comprobar_recetas_y_calidad() -> void:
 	_comprobar(KitchenScript.calcular_calidad(TAU * 1.25, 3, 520.0) == "buena", "Un formado suficiente pero impreciso debe limitar la calidad.")
 	_comprobar(KitchenScript.calcular_calidad(TAU * 1.25, 3, 620.0) == "excelente", "Un formado completo y un horneado perfecto deben producir calidad excelente.")
 	_comprobar(PosadaFurnitureCatalog.COCINA_PRECIO == 120, "El precio de la cocina debe mantenerse centralizado en el catálogo compartido.")
+	var catalogo_muebles: Array[Dictionary] = PosadaFurnitureCatalog.obtener_catalogo_muebles()
+	_comprobar(catalogo_muebles.size() == 6, "El catálogo compartido debe conservar las seis definiciones actuales de mobiliario.")
+	var mesa := PosadaFurnitureCatalog.obtener_mueble("mesa")
+	_comprobar(str(mesa.get("nombre", "")) == "Mesa" and int(mesa.get("precio", -1)) == 35, "La definición de Mesa debe proceder del catálogo compartido.")
+	var copia_catalogo := PosadaFurnitureCatalog.obtener_catalogo_muebles()
+	copia_catalogo[0]["precio"] = 0
+	_comprobar(int(PosadaFurnitureCatalog.obtener_mueble("mesa").get("precio", -1)) == 35, "Modificar una copia del catálogo no debe alterar su definición canónica.")
+	_comprobar(PosadaFurnitureCatalog.obtener_mueble("mueble_inexistente").is_empty(), "El catálogo debe devolver una definición vacía para identificadores desconocidos.")
 	var flags: Dictionary = {"dia_actual": 3, "posada_estado": {"muebles_disponibles": {"mesa": 2}}}
 	PosadaFurnitureCatalog.agregar_unidad_cocina(flags)
 	PosadaFurnitureCatalog.agregar_unidad_cocina(flags)
