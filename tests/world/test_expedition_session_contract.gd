@@ -2,7 +2,7 @@ extends Node
 
 const SESSION_SERVICE := preload("res://scripts/world/expeditions/expedition_session_service.gd")
 const ZONE_MANAGER_SCRIPT := preload("res://scripts/world/zone_manager.gd")
-const TORRES_SCRIPT := preload("res://scripts/world/kingdoms/reino_torres.gd")
+const GUILD_PANEL_SCRIPT := preload("res://scripts/world/kingdoms/expedition_guild_panel.gd")
 
 
 func _ready() -> void:
@@ -121,7 +121,7 @@ func _run() -> void:
 		_fail("Una nueva expedición Abismo heredó la fecha o el contador de la partida anterior.")
 		return
 
-	var detalle_abismo := TORRES_SCRIPT.formatear_detalle_expedicion("abismo", {
+	var detalle_abismo := GUILD_PANEL_SCRIPT.formatear_detalle_expedicion("abismo", {
 		"estado_ciclo": "pausada",
 		"fecha_inicio_unix": 123,
 		"cantidad_reanudaciones": 3,
