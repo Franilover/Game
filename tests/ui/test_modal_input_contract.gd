@@ -2,13 +2,26 @@ extends Node
 
 const ROUTER_SCRIPT: Script = preload("res://scripts/core/gameplay_input_router.gd")
 const GATE_SCRIPT: Script = preload("res://scripts/core/gameplay_input_gate.gd")
+const MENU_MOTION: Script = preload("res://scripts/ui/menu_motion.gd")
+var _callback_cierre_ejecutado := false
 
 
 func _ready() -> void:
 	call_deferred("_ejecutar")
 
 
+func _marcar_callback_cierre() -> void:
+	_callback_cierre_ejecutado = true
+
+
 func _ejecutar() -> void:
+	var raiz_cierre := Control.new()
+	add_child(raiz_cierre)
+	MENU_MOTION.ocultar(null, null, raiz_cierre, Callable(self, "_marcar_callback_cierre"))
+	if raiz_cierre.visible or not _callback_cierre_ejecutado:
+		_fallar("MenuMotion debe ocultar la raíz y ejecutar el callback aunque el panel ya no exista.")
+		return
+
 	var router := ROUTER_SCRIPT.new() as Node
 	add_child(router)
 	var gate := GATE_SCRIPT.new() as Node
