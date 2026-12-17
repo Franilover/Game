@@ -80,12 +80,10 @@ static func ruta_sin_progreso(
 	distancia_minima: float = 8.0,
 	espera_ms: int = 3500
 ) -> bool:
-	return (
-		posicion_actual.distance_to(ultima_posicion) < maxf(distancia_minima, 0.0)
-		and ahora_ms - ultimo_progreso_ms >= maxi(espera_ms, 0)
+	return NPC_SCHEDULE_INTERIOR_RULES.ruta_sin_progreso(
+		posicion_actual, ultima_posicion, ahora_ms, ultimo_progreso_ms,
+		distancia_minima, espera_ms
 	)
-
-
 static func reintentos_ruta_agotados(intentos: int) -> bool:
 	return intentos >= MAX_REINTENTOS_RUTA_POR_RUTINA
 
