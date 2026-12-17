@@ -75,6 +75,9 @@ var _actualizacion_en_curso := false
 var _jugador_actualizacion: Node2D = null
 var _tiempo_mundo_actualizacion: Dictionary = {}
 var _debug_performance_node: Node = null
+var _npc_mind_node: Node = null
+var _npc_mind_perfiles_registrados: Dictionary = {}
+var _npc_mind_dias_habitos: Dictionary = {}
 
 
 ## Devuelve la instantánea estable del tick actual o consulta el grupo fuera de él.
@@ -2567,7 +2570,11 @@ static func obtener_rasgos_personalidad(personalidad: Dictionary) -> Dictionary:
 
 
 func _actualizar_mente_npc(npc: Creature, minutos: int, tiempo: Dictionary) -> void:
-	var mind := get_node_or_null("/root/NPCMind")
+	if not is_instance_valid(_npc_mind_node):
+		_npc_mind_node = get_node_or_null("/root/NPCMind")
+		_npc_mind_perfiles_registrados.clear()
+		_npc_mind_dias_habitos.clear()
+	var mind := _npc_mind_node
 	if not is_instance_valid(mind) or not mind.has_method("procesar_intervalo"):
 		return
 	var personaje_id := npc.get_personaje_game_id().strip_edges()
@@ -2576,10 +2583,18 @@ func _actualizar_mente_npc(npc: Creature, minutos: int, tiempo: Dictionary) -> v
 	if personaje_id.is_empty():
 		return
 
+	# Consultar el perfil detecta cambios autoritativos; sólo se registra en
+	# NPCMind cuando es nuevo o sus rasgos realmente cambiaron.
 	var personalidad: Dictionary = {}
 	if is_instance_valid(_relationship_system) and _relationship_system.has_method("obtener_personalidad"):
 		personalidad = _relationship_system.obtener_personalidad(personaje_id)
-	mind.call("registrar_personaje", personaje_id, {"rasgos": obtener_rasgos_personalidad(personalidad)})
+	var rasgos_personalidad := obtener_rasgos_personalidad(personalidad)
+	if (
+		not _npc_mind_perfiles_registrados.has(personaje_id)
+		or _npc_mind_perfiles_registrados[personaje_id] != rasgos_personalidad
+	):
+		mind.call("registrar_personaje", personaje_id, {"rasgos": rasgos_personalidad})
+		_npc_mind_perfiles_registrados[personaje_id] = rasgos_personalidad.duplicate(true)
 
 	var dias_por_anio := int(_world_atmosphere.get("dias_por_anio")) if is_instance_valid(_world_atmosphere) else 0
 	var minutos_por_dia := maxi(1, roundi(float(tiempo.get("horas_por_dia", 24.0)) * 60.0))
@@ -2593,9 +2608,11 @@ func _actualizar_mente_npc(npc: Creature, minutos: int, tiempo: Dictionary) -> v
 	if minuto_actual < 0:
 		return
 
-	var dia_absoluto_habitos := int(floor(float(minuto_actual) / float(minutos_por_dia)))
-	if mind.has_method("actualizar_dia_habitos"):
-		mind.call("actualizar_dia_habitos", personaje_id, str(dia_absoluto_habitos))
+	var dia_absoluto_habitos := str(int(floor(float(minuto_actual) / float(minutos_por_dia))))
+	if _npc_mind_dias_habitos.get(personaje_id, "") != dia_absoluto_habitos:
+		if mind.has_method("actualizar_dia_habitos"):
+			mind.call("actualizar_dia_habitos", personaje_id, dia_absoluto_habitos)
+		_npc_mind_dias_habitos[personaje_id] = dia_absoluto_habitos
 
 	if not npc.has_meta("npc_mind_minuto_absoluto_procesado"):
 		npc.set_meta("npc_mind_minuto_absoluto_procesado", minuto_actual)
@@ -2615,8 +2632,6 @@ func _actualizar_mente_npc(npc: Creature, minutos: int, tiempo: Dictionary) -> v
 	var minutos_a_procesar := mini(delta_minutos, MAX_MINUTOS_MENTE_POR_TICK)
 	var actividad := str(npc.get_meta("actividad_actual", npc.datos.get("actividad_actual", ""))).strip_edges().to_lower()
 	var satisfacciones := _obtener_satisfaccion_actividad(actividad)
-	# Si la actividad procede de una decisión autónoma, usa las necesidades
-	# que motivaron esa elección. No inferirlas sólo por el nombre de la tarea.
 	var actividad_decidida := str(npc.get_meta("npc_mind_actividad", "")).strip_edges().to_lower()
 	var necesidades_decididas: Variant = npc.get_meta("npc_mind_necesidades_actividad", {})
 	if actividad_decidida == actividad and necesidades_decididas is Dictionary:
@@ -2627,7 +2642,6 @@ func _actualizar_mente_npc(npc: Creature, minutos: int, tiempo: Dictionary) -> v
 		npc.remove_meta("npc_mind_necesidades_actividad")
 	mind.call("procesar_intervalo", personaje_id, float(minutos_a_procesar) / 60.0, satisfacciones)
 	npc.set_meta("npc_mind_minuto_absoluto_procesado", minuto_procesado + minutos_a_procesar)
-
 
 ## Genera y ejecuta objetivos sociales a partir de necesidades y vínculos.
 ## El NPC elige a quién acercarse; el objetivo no se impone desde el horario.
