@@ -294,20 +294,9 @@ static func seleccionar_objetivo_mirada(
 	radio: float = 128.0,
 	distancia_minima: float = 24.0
 ) -> Dictionary:
-	var mejor: Dictionary = {}
-	var mejor_distancia := maxf(radio, distancia_minima)
-	for candidato in candidatos:
-		var posicion: Variant = candidato.get("posicion", null)
-		if not posicion is Vector2 or not bool(candidato.get("moviendo", false)):
-			continue
-		var distancia := posicion_actual.distance_to(posicion)
-		if distancia < maxf(distancia_minima, 0.0) or distancia > mejor_distancia:
-			continue
-		mejor_distancia = distancia
-		mejor = candidato
-	return mejor
-
-
+	return NPC_SCHEDULE_RULES.seleccionar_objetivo_mirada(
+		posicion_actual, candidatos, radio, distancia_minima
+	)
 static func puesto_interior_ocupado(
 	npc: Creature,
 	otros_npcs: Array,
