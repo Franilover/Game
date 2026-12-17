@@ -102,14 +102,6 @@ static func obtener_espera_reintento_social_ms(intentos: int, identidad: String 
 	return esperas[indice] + desfase
 
 
-static func ha_llegado_a_destino(
-	posicion_actual: Vector2,
-	destino: Variant,
-	distancia: float = DISTANCIA_LLEGADA
-) -> bool:
-	return destino is Vector2 and posicion_actual.distance_to(destino) <= maxf(distancia, 0.0)
-
-
 func _programar_reintento_objetivo_social(npc: Creature, ahora_ms: int) -> bool:
 	if not is_instance_valid(npc):
 		return false
