@@ -592,10 +592,14 @@ func _servicio_decision_tiempo_libre() -> RefCounted:
 		"es_ubicacion_hogar": Callable(self, "_resolver_es_ubicacion_hogar_ocio"),
 		"obtener_duracion_actividad": Callable(self, "_resolver_duracion_actividad_ocio"),
 		"obtener_desplazamiento": Callable(self, "_obtener_desplazamiento_ocio"),
-		"obtener_npc_mind": Callable(self, "get_node_or_null").bind("/root/NPCMind")
+		"obtener_npc_mind": Callable(self, "_obtener_npc_mind_para_ocio")
 	}
 	_free_time_decision_service.call("configurar", _relationship_system, POSICIONES, callbacks)
 	return _free_time_decision_service
+
+
+func _obtener_npc_mind_para_ocio() -> Node:
+	return get_node_or_null("/root/NPCMind")
 
 
 func _resolver_minutos_entre_instantes_ocio(inicio: int, fin: int) -> int:
