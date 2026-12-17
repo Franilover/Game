@@ -229,7 +229,11 @@ func _obtener_asuntos_por_personaje(personaje_id: String) -> Dictionary:
 func _al_recuerdo_registrado(personaje_id: String, _recuerdo: Dictionary) -> void:
 	var id := _clave_personaje(personaje_id)
 	_cache_recuerdos_por_personaje.erase(id)
-	_cache_influencias_por_personaje.erase(id + "|" + _fecha_tick)
+	# Las pruebas y consumidores pueden solicitar fechas históricas explícitas;
+	# invalidar todas las versiones del índice, no sólo la fecha activa del tick.
+	for clave_variant in _cache_influencias_por_personaje.keys():
+		if str(clave_variant).begins_with(id + "|"):
+			_cache_influencias_por_personaje.erase(clave_variant)
 	for clave_variant in _cache_influencia_pareja.keys():
 		var clave := str(clave_variant)
 		if clave.begins_with(id + "|"):
