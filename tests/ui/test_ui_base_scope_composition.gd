@@ -38,6 +38,12 @@ func _ejecutar() -> void:
 	if perfil_hud.has("mostrar_vida") or bool(perfil_hud.get("mostrar_eterium", true)) or bool(perfil_hud.get("mostrar_hora", true)):
 		_fallar("Retirar un perfil no debe borrar las restricciones que conserva otro scope.")
 		return
+	hud.call("establecer_perfil_local", {"mostrar_dash": false})
+	hud.call("restablecer_perfil_local")
+	perfil_hud = hud.call("_resolver_perfiles_locales_ui")
+	if perfil_hud.has("mostrar_dash") or bool(perfil_hud.get("mostrar_eterium", true)) or bool(perfil_hud.get("mostrar_hora", true)):
+		_fallar("Los adaptadores antiguos deben limpiar solo su perfil y conservar los scopes actuales.")
+		return
 	hud.free()
 
 	var runtime := FakeUIRuntime.new()
