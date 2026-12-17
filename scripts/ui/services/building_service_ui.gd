@@ -13,9 +13,9 @@ const HERBALIST_STATION_PANEL_SCRIPT = preload("res://scripts/ui/services/herbal
 const BUILDING_STOCK_PANEL_SCRIPT = preload("res://scripts/ui/services/building_stock_panel.gd")
 const CREATURE_RISK_PANEL_SCRIPT = preload("res://scripts/ui/services/creature_risk_registry_panel.gd")
 const CARPENTRY_PANEL_SCRIPT = preload("res://scripts/ui/services/carpentry_service_panel.gd")
+const FORGE_REPAIR_PANEL_SCRIPT = preload("res://scripts/ui/services/forge_repair_panel.gd")
 const CRAFTING_PANEL_SCENE: PackedScene = preload("res://scenes/ui/crafting/crafting_panel.tscn")
 
-const PRECIO_REPARACION_BRUNA := 15
 const PRECIO_LICENCIA_ESPADA := 50
 const PRECIO_ESPADA_MADERA := 30
 const PRECIO_ESPADA_PIEDRA := 60
@@ -38,7 +38,6 @@ var _seccion_forja := "fabricacion"
 var _estado: Label
 var _jugador: Node
 var _cerrando := false
-var _herramienta_seleccionada := -1
 var _arma_seleccionada := ""
 var _herbalist_panel: RefCounted = null
 var _building_stock_panel: RefCounted = null
@@ -47,6 +46,7 @@ var _seccion_biblioteca := "criaturas"
 var _seccion_clinica := "basico"
 var _preparacion_expedicion: RefCounted = null
 var _carpentry_panel: RefCounted = null
+var _forge_repair_panel: RefCounted = null
 var _catalogo_instituciones: Array[Dictionary] = []
 var _catalogo_cargos: Array[Dictionary] = []
 var _request_id_afiliaciones_instituciones := -1
@@ -540,89 +540,25 @@ func _seleccionar_seccion_forja(seccion: String) -> void:
 	_actualizar()
 
 
+func _panel_reparacion_forja() -> RefCounted:
+	if not is_instance_valid(_forge_repair_panel):
+		_forge_repair_panel = FORGE_REPAIR_PANEL_SCRIPT.new()
+	_forge_repair_panel.call(
+		"configurar",
+		_inventario,
+		{
+			"obtener_item_id_catalogo": Callable(self, "_obtener_item_id_catalogo"),
+			"contar_item": Callable(self, "_contar_item"),
+			"buscar_slot_item": Callable(self, "_buscar_slot_item"),
+			"mostrar_estado": Callable(self, "_mostrar_estado"),
+			"actualizar": Callable(self, "_actualizar")
+		}
+	)
+	return _forge_repair_panel
+
+
 func _construir_reparacion_forja() -> void:
-	if not is_instance_valid(_inventario):
-		return
-
-	var indices: Array[int] = []
-	for indice in range(_inventario.runtime.state.items.size()):
-		var objeto: Dictionary = _inventario.runtime.state.items[indice]
-		if _es_herramienta_reparable(objeto) and _puede_reparar(indice):
-			indices.append(indice)
-
-	if indices.is_empty():
-		var vacio := Label.new()
-		vacio.text = "No tienes nada que reparar."
-		vacio.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		vacio.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-		vacio.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		vacio.size_flags_vertical = Control.SIZE_EXPAND_FILL
-		_contenido.add_child(vacio)
-		return
-
-	if not indices.has(_herramienta_seleccionada):
-		_herramienta_seleccionada = indices[0]
-
-	var rejilla := GridContainer.new()
-	rejilla.columns = 5
-	rejilla.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	rejilla.add_theme_constant_override("h_separation", 6)
-	rejilla.add_theme_constant_override("v_separation", 6)
-	_contenido.add_child(rejilla)
-
-	for indice in indices:
-		var objeto: Dictionary = _inventario.runtime.state.items[indice]
-		var boton_icono := Button.new()
-		boton_icono.custom_minimum_size = Vector2(64, 64)
-		boton_icono.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		boton_icono.icon = ITEM_ICON_RESOLVER.obtener_icono(objeto)
-		boton_icono.expand_icon = true
-		boton_icono.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		boton_icono.vertical_icon_alignment = VERTICAL_ALIGNMENT_CENTER
-		boton_icono.toggle_mode = true
-		boton_icono.button_pressed = indice == _herramienta_seleccionada
-		boton_icono.pressed.connect(_seleccionar_herramienta.bind(indice))
-		rejilla.add_child(boton_icono)
-		PIXEL_UI_THEME.apply(boton_icono, false)
-
-	var herramienta: Dictionary = _inventario.runtime.state.items[_herramienta_seleccionada]
-	var propiedades: Dictionary = herramienta.get("propiedades_game", {})
-	var maximo := maxi(1, int(propiedades.get("durabilidad", 1)))
-	var actual := clampi(int(herramienta.get("durabilidad_actual", maximo)), 0, maximo)
-
-	var barra := ProgressBar.new()
-	barra.min_value = 0
-	barra.max_value = maximo
-	barra.value = actual
-	barra.show_percentage = false
-	barra.custom_minimum_size = Vector2(0, 12)
-	_contenido.add_child(barra)
-	PIXEL_UI_THEME.apply(barra, false)
-
-	var acciones := HBoxContainer.new()
-	acciones.add_theme_constant_override("separation", 6)
-	acciones.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_contenido.add_child(acciones)
-
-	var material_id := _material_reparacion(herramienta)
-	var boton_yunque := Button.new()
-	boton_yunque.text = "Yunque"
-	boton_yunque.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	boton_yunque.disabled = material_id.is_empty() or _contar_item(material_id) < 1
-	boton_yunque.pressed.connect(_reparar_con_material.bind(_herramienta_seleccionada, material_id))
-	acciones.add_child(boton_yunque)
-	PIXEL_UI_THEME.apply(boton_yunque, false)
-
-	var boton_bruna := Button.new()
-	boton_bruna.text = "Bruna · %d" % PRECIO_REPARACION_BRUNA
-	boton_bruna.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	boton_bruna.disabled = GameState.obtener_dinero() < PRECIO_REPARACION_BRUNA
-	boton_bruna.pressed.connect(_reparar_con_bruna.bind(_herramienta_seleccionada))
-	acciones.add_child(boton_bruna)
-	PIXEL_UI_THEME.apply(boton_bruna, false)
-
-
-func _agregar_fabricacion_forja() -> void:
+	_panel_reparacion_forja().call("construir", _contenido)func _agregar_fabricacion_forja() -> void:
 	if not is_instance_valid(_inventario) or not is_instance_valid(_world_items):
 		return
 	var panel := CRAFTING_PANEL_SCENE.instantiate() as CraftingUI
@@ -675,35 +611,6 @@ func _construir_existencias_edificio(detalle: VBoxContainer, edificio_id: String
 	_panel_existencias_edificio().call("construir", detalle, edificio_id)
 
 
-func _seleccionar_herramienta(indice: int) -> void:
-	_herramienta_seleccionada = indice
-	_actualizar()
-
-
-func _es_herramienta_reparable(objeto: Dictionary) -> bool:
-	if objeto.is_empty():
-		return false
-	var propiedades_variant: Variant = objeto.get("propiedades_game", {})
-	if not propiedades_variant is Dictionary:
-		return false
-	var propiedades := propiedades_variant as Dictionary
-	var maximo := int(propiedades.get("durabilidad", 0))
-	var recoleccion_variant: Variant = propiedades.get("recoleccion", {})
-	var tiene_recoleccion := recoleccion_variant is Dictionary and not (recoleccion_variant as Dictionary).is_empty()
-	var nombre := str(objeto.get("nombre", "")).to_lower()
-	var tipo := str(objeto.get("tipo", "")).to_lower()
-	return maximo > 0 and (tipo.contains("herramienta") or tipo.contains("arma") or tiene_recoleccion or nombre.contains("pico") or nombre.contains("pala") or nombre.contains("espada"))
-
-
-func _material_reparacion(objeto: Dictionary) -> String:
-	var nombre := str(objeto.get("nombre", "")).strip_edges().to_lower()
-	if nombre.contains("madera"):
-		return _obtener_item_id_catalogo("Madera")
-	if nombre.contains("piedra"):
-		return _obtener_item_id_catalogo("Piedra Mediana")
-	return ""
-
-
 func _obtener_item_id_catalogo(nombre: String) -> String:
 	if not is_instance_valid(_world_items):
 		return ""
@@ -728,81 +635,6 @@ func _obtener_catalogo_armas_cuartel() -> Array[Dictionary]:
 			"precio": int(definicion.get("precio", 0))
 		})
 	return catalogo
-func _reparar_con_material(indice: int, material_id: String) -> void:
-	if not is_instance_valid(_inventario) or material_id.is_empty() or not _puede_reparar(indice):
-		_mostrar_estado("La herramienta ya no necesita reparación o no es válida.")
-		_actualizar()
-		return
-	var slot_material := _buscar_slot_item(material_id)
-	if slot_material < 0:
-		_mostrar_estado("No tienes el material necesario.")
-		_actualizar()
-		return
-	var material_antes := _inventario.obtener_item(slot_material).duplicate(true)
-	if not _inventario.quitar_cantidad_desde_ui(slot_material, 1):
-		_mostrar_estado("No se pudo entregar el material.")
-		return
-	if not _reparar_herramienta(indice):
-		var devolver := material_antes.duplicate(true)
-		devolver["cantidad"] = 1
-		if not _inventario.agregar_objeto_desde_ui(devolver):
-			push_error("Forja: no se pudo devolver el material tras una reparación fallida.")
-		_mostrar_estado("No se pudo reparar; se intentó devolver el material.")
-		_actualizar()
-		return
-	_guardar_reparacion()
-	_mostrar_estado("Herramienta reparada por completo en el yunque.")
-	_actualizar()
-
-
-func _reparar_con_bruna(indice: int) -> void:
-	if not _puede_reparar(indice):
-		_mostrar_estado("La herramienta ya no necesita reparación o no es válida.")
-		_actualizar()
-		return
-	if not GameState.modificar_dinero(-PRECIO_REPARACION_BRUNA):
-		_mostrar_estado("No tienes suficientes monedas.")
-		return
-	if not _reparar_herramienta(indice):
-		GameState.modificar_dinero(PRECIO_REPARACION_BRUNA)
-		_mostrar_estado("No se pudo reparar; se revirtió el cobro.")
-		_actualizar()
-		return
-	_guardar_reparacion()
-	_mostrar_estado("Bruna reparó tu herramienta por completo.")
-	_actualizar()
-
-
-func _puede_reparar(indice: int) -> bool:
-	if not is_instance_valid(_inventario) or indice < 0 or indice >= _inventario.runtime.state.items.size():
-		return false
-	var objeto: Dictionary = _inventario.runtime.state.items[indice]
-	if not _es_herramienta_reparable(objeto):
-		return false
-	var propiedades: Dictionary = objeto.get("propiedades_game", {})
-	var maximo := int(propiedades.get("durabilidad", 0))
-	return int(objeto.get("durabilidad_actual", maximo)) < maximo
-
-
-func _reparar_herramienta(indice: int) -> bool:
-	if not _puede_reparar(indice):
-		return false
-	var objeto: Dictionary = _inventario.runtime.state.items[indice].duplicate(true)
-	var propiedades: Dictionary = objeto.get("propiedades_game", {})
-	objeto["durabilidad_actual"] = int(propiedades.get("durabilidad", 0))
-	_inventario.runtime.state.items[indice] = objeto
-	_inventario.inventario_cambio.emit()
-	return true
-
-
-func _guardar_reparacion() -> void:
-	# El inventario forma parte del estado local de la partida; el guardado rápido
-	# evita depender únicamente del siguiente ciclo de autoguardado.
-	GameState.call_deferred("_ejecutar_guardado_rapido")
-
-
-
-
 func _panel_carpinteria() -> RefCounted:
 	if not is_instance_valid(_carpentry_panel):
 		_carpentry_panel = CARPENTRY_PANEL_SCRIPT.new()
