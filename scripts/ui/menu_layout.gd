@@ -17,7 +17,9 @@ static func vigilar_panel_centrado(panel: Control, margen: float = MARGEN_PANTAL
 	var viewport := panel.get_viewport()
 	var callback_anterior: Callable = panel.get_meta("menu_layout_callback", Callable())
 	var viewport_anterior: Viewport = null
-	var referencia_viewport: Variant = panel.get_meta("menu_layout_viewport", null)
+	var referencia_viewport: Variant = null
+	if panel.has_meta("menu_layout_viewport"):
+		referencia_viewport = panel.get_meta("menu_layout_viewport")
 	if referencia_viewport is WeakRef:
 		viewport_anterior = referencia_viewport.get_ref() as Viewport
 
