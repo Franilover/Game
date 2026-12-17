@@ -1,6 +1,7 @@
 extends Node
 
 const MENU_LAYOUT: Script = preload("res://scripts/ui/menu_layout.gd")
+const PIXEL_UI_THEME: Script = preload("res://scripts/ui/pixel_ui_theme.gd")
 
 var _failed := false
 
@@ -25,14 +26,22 @@ func _run() -> void:
 	viewport.add_child(panel)
 	await get_tree().process_frame
 
-	MENU_LAYOUT.vigilar_panel_centrado(panel, 14.0)
+	# PixelUITheme detecta el panel centrado y registra el margen general.
+	PIXEL_UI_THEME.apply(panel)
 	await get_tree().process_frame
 	_verificar_ajuste(panel, viewport, "360x640")
+	_expect(
+		panel.has_meta("menu_layout_callback") and is_equal_approx(float(panel.get_meta("menu_layout_margin", -1.0)), 14.0),
+		"PixelUITheme debe registrar inicialmente el margen general de MenuLayout."
+	)
 
-	# Una configuración explícita debe reemplazar el margen predeterminado
-	# que PixelUITheme pudo registrar primero.
+	# Una configuración explícita debe reemplazar el margen que registró el tema.
 	MENU_LAYOUT.vigilar_panel_centrado(panel, 40.0)
 	await get_tree().process_frame
+	_expect(
+		is_equal_approx(float(panel.get_meta("menu_layout_margin", -1.0)), 40.0),
+		"MenuLayout debe conservar el margen explícito solicitado por el menú."
+	)
 	_expect(
 		panel.size.x * panel.scale.x <= float(viewport.size.x) - 80.0 + 0.5,
 		"El margen explícito de 40 px debe reemplazar el margen predeterminado."
