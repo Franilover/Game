@@ -30,6 +30,8 @@ const WATERING_INTERACTABLE_SCRIPT: Script = preload("res://scripts/gameplay/int
 const WORLD_INTERACTABLE_SCRIPT = preload("res://scripts/gameplay/interaction/world_interactable.gd")
 const POSADA_SYSTEM_SCRIPT: Script = preload("res://scripts/world/kingdoms/posada_system.gd")
 const TORRES_INTERIOR_CONTROLLER_SCRIPT: Script = preload("res://scripts/world/kingdoms/torres_interior_controller.gd")
+const POSICIONES_NPC_CASTILLO_INTERIOR: Array[Vector2] = TORRES_INTERIOR_CONTROLLER_SCRIPT.POSICIONES_NPC_CASTILLO_INTERIOR
+const POSICIONES_NPC_INTERIOR: Array[Vector2] = TORRES_INTERIOR_CONTROLLER_SCRIPT.POSICIONES_NPC_INTERIOR
 const RESEARCH_LAB_UI_SCENE: PackedScene = preload("res://scenes/ui/research_lab/research_lab.tscn")
 const ROYAL_ARCHIVE_UI_SCRIPT: Script = preload("res://scripts/ui/services/royal_archive.gd")
 const BUILDING_SERVICE_UI_SCRIPT: Script = preload("res://scripts/ui/services/building_service_ui.gd")
@@ -83,6 +85,46 @@ var _tiempo_ambiente_torres: float = 0.0
 var _camara_interior: Camera2D = null
 var _interior_controller: Node = null
 var _posada_system: Node = null
+
+var _posicion_exterior: Vector2:
+	get:
+		return _obtener_interior_controller().get("_posicion_exterior") as Vector2
+	set(value):
+		_obtener_interior_controller().set("_posicion_exterior", value)
+
+var _visibilidad_exterior: Dictionary:
+	get:
+		var value: Variant = _obtener_interior_controller().get("_visibilidad_exterior")
+		return value if value is Dictionary else {}
+	set(value):
+		_obtener_interior_controller().set("_visibilidad_exterior", value)
+
+var _visibilidad_npcs_exterior: Dictionary:
+	get:
+		var value: Variant = _obtener_interior_controller().get("_visibilidad_npcs_exterior")
+		return value if value is Dictionary else {}
+	set(value):
+		_obtener_interior_controller().set("_visibilidad_npcs_exterior", value)
+
+var _contenedor_npcs_exterior: Node:
+	get:
+		return _obtener_interior_controller().get("_contenedor_npcs_exterior") as Node
+	set(value):
+		_obtener_interior_controller().set("_contenedor_npcs_exterior", value)
+
+var _estados_colision_exterior: Dictionary:
+	get:
+		var value: Variant = _obtener_interior_controller().get("_estados_colision_exterior")
+		return value if value is Dictionary else {}
+	set(value):
+		_obtener_interior_controller().set("_estados_colision_exterior", value)
+
+var _limites_camara_anteriores: Dictionary:
+	get:
+		var value: Variant = _obtener_interior_controller().get("_limites_camara_anteriores")
+		return value if value is Dictionary else {}
+	set(value):
+		_obtener_interior_controller().set("_limites_camara_anteriores", value)
 var _selector_viajes_layer: CanvasLayer
 var _selector_viajes_root: Control
 var _selector_viajes_center: CenterContainer
@@ -1613,6 +1655,34 @@ func _limitar_camara_a_interior() -> void:
 
 func _aplicar_limites_camara_interior() -> void:
 	_obtener_interior_controller().call("_aplicar_limites_camara_interior")
+
+func _guardar_estado_visibilidad_npc(npc: Node) -> void:
+	_obtener_interior_controller().call("_guardar_estado_visibilidad_npc", npc)
+
+
+func _ocultar_npcs_exteriores(npcs: Array) -> void:
+	_obtener_interior_controller().call("_ocultar_npcs_exteriores", npcs)
+
+
+func _restaurar_npcs_exteriores(npcs: Array) -> void:
+	_obtener_interior_controller().call("_restaurar_npcs_exteriores", npcs)
+
+
+func _restaurar_formas_colision_npc(npc: Node) -> void:
+	_obtener_interior_controller().call("_restaurar_formas_colision_npc", npc)
+
+
+func _devolver_npc_al_exterior(npc: Node, desplazamiento_lateral: float = 0.0) -> void:
+	_obtener_interior_controller().call("_devolver_npc_al_exterior", npc, desplazamiento_lateral)
+
+
+func _devolver_npcs_del_interior_al_exterior(npcs: Array) -> void:
+	_obtener_interior_controller().call("_devolver_npcs_del_interior_al_exterior", npcs)
+
+
+func _ubicar_npcs_del_edificio_en_interior(entrada: Dictionary) -> void:
+	_obtener_interior_controller().call("_ubicar_npcs_del_edificio_en_interior", entrada)
+
 
 static func npc_ha_llegado_a_entrada(npc: Node, entrada_id: String) -> bool:
 	return TORRES_INTERIOR_CONTROLLER_SCRIPT.npc_ha_llegado_a_entrada(npc, entrada_id)
