@@ -1,6 +1,7 @@
 extends Node
 
 const ReinoTorresScript = preload("res://scripts/world/kingdoms/reino_torres.gd")
+const PosadaSystemScript = preload("res://scripts/world/kingdoms/posada_system.gd")
 
 var _errores: Array[String] = []
 
@@ -11,6 +12,7 @@ func _ready() -> void:
 
 func _ejecutar() -> void:
 	_comprobar_huella_alpha_y_transformacion()
+	_comprobar_registro_muebles_base()
 	_comprobar_restricciones_de_colocacion()
 	_comprobar_expansion_habitacion()
 	_comprobar_rechazo_de_arrastre()
@@ -43,6 +45,54 @@ func _comprobar_huella_alpha_y_transformacion() -> void:
 	_comprobar(huella.size.distance_to(Vector2(16.0, 12.0)) < 0.01, "La huella debe transformar el tamaño real del área opaca.")
 	controlador.free()
 	cuarto.queue_free()
+
+
+func _comprobar_registro_muebles_base() -> void:
+	var sistema := PosadaSystemScript.new() as Node
+	add_child(sistema)
+	var cuarto := Node2D.new()
+	add_child(cuarto)
+	var imagen := Image.create(8, 8, false, Image.FORMAT_RGBA8)
+	imagen.fill(Color.WHITE)
+	var textura := ImageTexture.create_from_image(imagen)
+
+	var cama := Sprite2D.new()
+	cama.name = "CamaHabitacionPropia"
+	cama.texture = textura
+	cama.centered = true
+	cuarto.add_child(cama)
+	var reserva_cama := bool(sistema.call(
+		"registrar_mueble_base_posada", cama, cama.name, textura, Vector2(10.0, 20.0)
+	))
+	_comprobar(reserva_cama, "Posada debe conservar la interacción dedicada de la cama propia.")
+	_comprobar(bool(cama.get_meta("posada_mueble_ocupa_espacio", false)), "La cama propia debe registrar una huella ocupable.")
+	_comprobar(bool(cama.get_meta("posada_mueble_editable", false)), "La cama propia debe seguir siendo editable.")
+	_comprobar(str(cama.get_meta("posada_mueble_id", "")) == "cama", "La cama propia debe conservar su ID canónico.")
+	_comprobar(cama.get_meta("posada_posicion_base", Vector2.ZERO) == Vector2(10.0, 20.0), "La cama debe guardar su posición base.")
+
+	var cofre := Sprite2D.new()
+	cofre.name = "CofreHabitacionPropia"
+	cofre.texture = textura
+	cuarto.add_child(cofre)
+	var reserva_cofre := bool(sistema.call(
+		"registrar_mueble_base_posada", cofre, cofre.name, textura, Vector2(30.0, 40.0)
+	))
+	_comprobar(reserva_cofre, "Posada debe conservar la interacción dedicada del cofre propio.")
+	_comprobar(str(cofre.get_meta("posada_mueble_id", "")) == "cofre", "El cofre propio debe conservar su ID canónico.")
+
+	var mostrador := Sprite2D.new()
+	mostrador.name = "MostradorRecepcion"
+	mostrador.texture = textura
+	cuarto.add_child(mostrador)
+	var reserva_mostrador := bool(sistema.call(
+		"registrar_mueble_base_posada", mostrador, mostrador.name, textura, Vector2(50.0, 60.0)
+	))
+	_comprobar(not reserva_mostrador, "El mobiliario común no debe reservar una interacción de cama/cofre.")
+	_comprobar(bool(mostrador.get_meta("posada_mueble_ocupa_espacio", false)), "El mobiliario común de Posada también debe registrar su huella.")
+	_comprobar(not bool(mostrador.get_meta("posada_mueble_editable", false)), "El mostrador común no debe volverse editable por accidente.")
+
+	sistema.free()
+	cuarto.free()
 
 
 func _comprobar_restricciones_de_colocacion() -> void:
