@@ -586,7 +586,7 @@ Ahora `PosadaSystem.registrar_mueble_base_posada(sprite, nombre, textura, posici
 - El mobiliario común de Posada registra huella/ocupación, pero no adquiere por accidente la condición de mueble editable.
 - `ReinoTorres` mantiene la creación genérica del sprite y la creación de interacciones comunes para otros edificios.
 
-`tests/world/test_posada_layout_contract.gd` incorpora regresiones para cama, cofre y mostrador común. **Verificación aprobada:** Garlia Fast Checks `49974997976` terminó en `success` sobre `4e2cdfc8f105d7a090edb0520457d37471eecdc0`; importación, rechazo de errores de compilación y escenas de prueba de las áreas afectadas pasaron.
+`tests/world/test_posada_layout_contract.gd` incorpora regresiones para cama, cofre y mostrador común. **Verificación aprobada:** Garlia Fast Checks `49974997976` y GDScript Quality `49974998080` terminaron en `success` sobre `4e2cdfc8f105d7a090edb0520457d37471eecdc0`; importación, rechazo de errores de compilación y escenas de prueba de las áreas afectadas pasaron.
 
 ### Límites
 
