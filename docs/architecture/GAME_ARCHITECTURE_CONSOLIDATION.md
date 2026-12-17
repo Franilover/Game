@@ -271,7 +271,7 @@ Una consolidación se considera cerrada solo cuando:
 
 **Commits:** `0a8e4764785c27c77f36b84a3f12280c996f826a` (código) y `690943ce4bb307df093db5b69d40e66c6b0dc530` (prueba).
 
-**Verificación:** ambos archivos se volvieron a leer desde GitHub y se confirmó la presencia del cambio. En el momento de esta anotación, las verificaciones automáticas de GDScript lint y Godot import/affected-area smoke tests seguían en ejecución; no se declara aprobado el test hasta conocer su conclusión.
+**Verificación:** ambos archivos se volvieron a leer desde GitHub y se confirmó la presencia del cambio. El commit `690943ce4bb307df093db5b69d40e66c6b0dc530` completó correctamente los tres controles que ejecutó, pero se comprobó que la lista UI del workflow no incluía esta escena; por tanto, ese PASS no demuestra que esta regresión se haya ejecutado. Se añadió `test_menu_layout_viewport.tscn` a las dos listas UI de `.github/workflows/garlia-fast-checks.yml` (commit `c5564afec6fa27ef5ca1bbb595c9c08ad477b52b`). La rama ya apunta a ese commit, pero todavía no aparece una ejecución nueva de Actions para él. Estado: cambio y test presentes; ejecución específica pendiente.
 
 ### Riesgos que requieren un bloque propio
 
