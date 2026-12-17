@@ -262,6 +262,7 @@ func _rechazar_guardado(motivo: String) -> bool:
 		push_warning("GameState: guardado rechazado: " + motivo)
 	return false
 
+
 # ============================================================
 # HISTORIA
 # ============================================================
@@ -853,8 +854,8 @@ func _registrar_guardado_confirmado(id: String, datos: Dictionary) -> void:
 	if id == active_save_id:
 		_active_save_header = datos.duplicate(false)
 		_active_save_header.erase("estado")
+		_primer_guardado_pendiente = false
 	_ultimo_motivo_fallo_guardado = ""
-	_primer_guardado_pendiente = false
 
 ## Recupera la cabecera sólo si no corresponde a la partida activa.
 ## El camino normal tras iniciar_partida() sigue usando la caché y no relee el JSON.
@@ -939,9 +940,10 @@ func _actualizar_guardado_en_segundo_plano(esperar: bool = false) -> void:
 		_guardado_pendiente_datos.clear()
 
 		if not _iniciar_worker_guardado(datos_pendientes):
-			_rechazar_guardado(
-				"no se pudo iniciar el guardado en cola (%s)" % motivo_pendiente
-			)
+			# El inicio del worker ya registró el fallo; sólo añadimos el origen
+			# de la solicitud para diagnóstico sin duplicar la advertencia.
+			if not motivo_pendiente.is_empty():
+				_ultimo_motivo_fallo_guardado += " (solicitud: %s)" % motivo_pendiente
 			break
 		if not esperar:
 			return
