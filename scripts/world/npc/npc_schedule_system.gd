@@ -3,6 +3,7 @@ class_name NPCScheduleSystem
 
 const NPC_SCHEDULE_RULES = preload("res://scripts/world/npc/npc_schedule_rules.gd")
 const NPC_SCHEDULE_INTERIOR_RULES = preload("res://scripts/world/npc/npc_schedule_interior_rules.gd")
+const NPC_SCHEDULE_ROUTE_RULES = preload("res://scripts/world/npc/npc_schedule_route_rules.gd")
 const NPC_FREE_TIME_DECISION_SERVICE_SCRIPT = preload("res://scripts/world/npc/npc_free_time_decision_service.gd")
 const NPC_SCHEDULE_FURNITURE_RULES = preload("res://scripts/world/npc/npc_schedule_furniture_rules.gd")
 const NPC_SCHEDULE_ECONOMY_SERVICE = preload("res://scripts/world/npc/npc_schedule_economy_service.gd")
@@ -13,7 +14,7 @@ const INTERVALO_ACTUALIZACION := 0.5
 const MAX_MINUTOS_MENTE_POR_TICK := 60
 const RADIO_COLISION_NPC := NPC_NAVIGATION_SCRIPT.RADIO_COLISION_NPC
 const DISTANCIA_LLEGADA := NPC_NAVIGATION_SCRIPT.DISTANCIA_LLEGADA
-const MAX_REINTENTOS_RUTA_POR_RUTINA := 5
+const MAX_REINTENTOS_RUTA_POR_RUTINA: int = NPC_SCHEDULE_ROUTE_RULES.MAX_REINTENTOS_RUTA_POR_RUTINA
 
 const METADATOS_RUTINA_TEMPORALES_MUERTE: Array[String] = [
 	"acercamiento_social_activo",
@@ -65,9 +66,7 @@ var _tiempo_mundo_actualizacion: Dictionary = {}
 ## Devuelve la instantánea estable del tick actual o consulta el grupo fuera de él.
 ## Los sistemas de rutina/social comparten así la misma lista durante una actualización.
 static func resolver_destino_reintento(destino_guardado: Variant, destino_respaldo: Vector2) -> Vector2:
-	if destino_guardado is Vector2:
-		return destino_guardado
-	return destino_respaldo
+	return NPC_SCHEDULE_ROUTE_RULES.resolver_destino_reintento(destino_guardado, destino_respaldo)
 
 
 static func ruta_sin_progreso(
@@ -78,33 +77,30 @@ static func ruta_sin_progreso(
 	distancia_minima: float = 8.0,
 	espera_ms: int = 3500
 ) -> bool:
-	return (
-		posicion_actual.distance_to(ultima_posicion) < maxf(distancia_minima, 0.0)
-		and ahora_ms - ultimo_progreso_ms >= maxi(espera_ms, 0)
+	return NPC_SCHEDULE_ROUTE_RULES.ruta_sin_progreso(
+		posicion_actual, ultima_posicion, ahora_ms, ultimo_progreso_ms,
+		distancia_minima, espera_ms
 	)
 
-## Una ruta estructuralmente imposible no debe reintentarse durante toda la rutina.
-## La malla reconstruida o el cambio de horario habilitan una nueva serie de intentos.
+
 static func reintentos_ruta_agotados(intentos: int) -> bool:
-	return intentos >= MAX_REINTENTOS_RUTA_POR_RUTINA
+	return NPC_SCHEDULE_ROUTE_RULES.reintentos_ruta_agotados(intentos)
 
 
-## Backoff determinista: una puerta bloqueada no debe provocar cálculos AStar
-## cada pocos segundos para siempre. El pequeño desfase evita que varios NPC
-## vuelvan a intentar el mismo destino en el mismo tick.
 static func obtener_espera_reintento_ruta_ms(intentos: int, identidad: String = "") -> int:
-	var esperas: Array[int] = [1200, 2400, 4800, 8000, 12000]
-	var indice := clampi(intentos - 1, 0, esperas.size() - 1)
-	var desfase := posmod(hash(identidad + "|ruta|" + str(intentos)), 601)
-	return esperas[indice] + desfase
+	return NPC_SCHEDULE_ROUTE_RULES.obtener_espera_reintento_ruta_ms(intentos, identidad)
 
-## Los encuentros sociales pueden esperar un obstáculo temporal, pero no deben
-## reservar indefinidamente a la otra persona si el trayecto es imposible.
+
 static func obtener_espera_reintento_social_ms(intentos: int, identidad: String = "") -> int:
-	var esperas: Array[int] = [1800, 3600, 6000, 9000]
-	var indice := clampi(intentos - 1, 0, esperas.size() - 1)
-	var desfase := posmod(hash(identidad + "|social|" + str(intentos)), 701)
-	return esperas[indice] + desfase
+	return NPC_SCHEDULE_ROUTE_RULES.obtener_espera_reintento_social_ms(intentos, identidad)
+
+
+static func ha_llegado_a_destino(
+	posicion_actual: Vector2,
+	destino: Variant,
+	distancia: float = DISTANCIA_LLEGADA
+) -> bool:
+	return NPC_SCHEDULE_ROUTE_RULES.ha_llegado_a_destino(posicion_actual, destino, distancia)
 
 
 func _programar_reintento_objetivo_social(npc: Creature, ahora_ms: int) -> bool:
