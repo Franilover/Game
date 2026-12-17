@@ -937,7 +937,7 @@ func _actualizar_guardado_en_segundo_plano(esperar: bool = false) -> void:
 		_guardado_en_curso = false
 
 		if resultado:
-			_actualizar_indice_metadata_partida(id_terminado, datos_terminados)
+			# El guardado rápido ya cubrió el progreso reciente. Reiniciar el reloj\n			# evita que el autosave periódico dispare otra captura completa justo\n			# después de terminar este mismo guardado.\n			_autosave_timer = 0.0\n			_actualizar_indice_metadata_partida(id_terminado, datos_terminados)
 			if id_terminado == active_save_id:
 				_active_save_header = datos_terminados.duplicate(false)
 				_active_save_header.erase("estado")
@@ -1316,7 +1316,7 @@ func capturar_estado_entidades_mundo_local(zona_tipo: String, entity_manager: No
 	if not estado_variant is Dictionary:
 		return false
 	var por_zona_variant: Variant = world_state.flags.get("entidades_mundo_local_por_zona", {})
-	var por_zona: Dictionary = (por_zona_variant as Dictionary).duplicate(true) if por_zona_variant is Dictionary else {}
+	# Sólo se reemplaza la entrada de la zona actual. Las demás zonas son snapshots\n\t# ya serializados e inmutables; copiarlas recursivamente en cada guardado\n\t# duplicaba todo el historial de entidades antes de volver a copiar flags.\n\tvar por_zona: Dictionary = (por_zona_variant as Dictionary).duplicate() if por_zona_variant is Dictionary else {}
 	por_zona[tipo] = _serializar_variante_guardado(estado_variant as Dictionary)
 	world_state.flags["entidades_mundo_local_por_zona"] = por_zona
 	return true
