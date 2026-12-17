@@ -60,7 +60,7 @@ func aplicar(
 	# La metadata del nodo NPC se reconstruye al cargar una partida. Recuperar
 	# la decisión persistida evita una segunda elección y conserva su progreso.
 	if str(npc.get_meta("npc_mind_decision_key", "")) != clave_decision:
-		var mind_decision_persistida := _obtener_npc_mind.call()
+		var mind_decision_persistida: Node = _obtener_npc_mind.call()
 		if is_instance_valid(mind_decision_persistida) and mind_decision_persistida.has_method("obtener_decision_rutina"):
 			var id_decision_persistida := npc.get_personaje_game_id().strip_edges()
 			if id_decision_persistida.is_empty():
@@ -86,7 +86,7 @@ func aplicar(
 		decision_guardada is Dictionary and not (decision_guardada as Dictionary).is_empty(),
 		bool(npc.get_meta("npc_mind_reconsideracion_pendiente", false))
 	):
-		var mind_guardada := _obtener_npc_mind.call()
+		var mind_guardada: Node = _obtener_npc_mind.call()
 		var movimiento_decision := npc.get_node_or_null("CreatureMovement") as CreatureMovement
 		var ruta_decision_activa := (
 			is_instance_valid(movimiento_decision)
@@ -107,7 +107,7 @@ func aplicar(
 			interaccion_social_activa
 		)
 		var minuto_inicio_decision := int(npc.get_meta("npc_mind_decision_minuto_inicio", minutos))
-		var tiempo_actividad := _minutos_entre_instantes.call(minuto_inicio_decision, minutos)
+		var tiempo_actividad: int = int(_minutos_entre_instantes.call(minuto_inicio_decision, minutos))
 		var duracion_actividad_guardada := int(npc.get_meta("npc_mind_actividad_duracion_minutos", 0))
 		var actividad_ocio_terminada := NPC_SCHEDULE_RULES.actividad_ocio_terminada(
 			tiempo_actividad, duracion_actividad_guardada
@@ -115,7 +115,7 @@ func aplicar(
 		var minuto_reintento_ocio := int(npc.get_meta("npc_mind_reconsideracion_reintento_minuto", -1))
 		var reintento_ocio_en_espera := (
 			minuto_reintento_ocio >= 0
-			and minutos_entre_instantes_dia(minuto_reintento_ocio, minutos) < 15
+			and int(_minutos_entre_instantes.call(minuto_reintento_ocio, minutos)) < 15
 		)
 		if (
 			puede_reconsiderar
@@ -141,7 +141,7 @@ func aplicar(
 		else:
 			return (decision_guardada as Dictionary).duplicate(true)
 
-	var mind := _obtener_npc_mind.call()
+	var mind: Node = _obtener_npc_mind.call()
 	var personaje_id := npc.get_personaje_game_id().strip_edges()
 	if personaje_id.is_empty():
 		personaje_id = nombre
@@ -297,7 +297,7 @@ func aplicar(
 			mayor_peso = peso
 			necesidad_principal = str(necesidad_variant)
 	npc.set_meta("npc_mind_necesidad_clave", necesidad_principal)
-	var mind_actual := _obtener_npc_mind.call()
+	var mind_actual: Node = _obtener_npc_mind.call()
 	if is_instance_valid(mind_actual) and mind_actual.has_method("obtener_necesidades"):
 		var necesidades_inicio: Dictionary = mind_actual.call("obtener_necesidades", personaje_id)
 		npc.set_meta("npc_mind_necesidad_inicio", float(necesidades_inicio.get(necesidad_principal, 0.0)))
