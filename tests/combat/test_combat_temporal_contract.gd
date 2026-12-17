@@ -54,11 +54,17 @@ func _probar_referencias_liberadas(errores: Array[String]) -> void:
 	if not combate._obtener_objeto_mano_activa("izquierda").is_empty():
 		errores.append("CombatSystem devolvió un objeto de mano desde un inventario liberado.")
 	combate._consumir_durabilidad_herramienta()
+
 	if not combate.procesar_accion_primaria():
-		# El ataque desarmado puede ser válido; se comprueba que la referencia
-		# de inventario liberada no interrumpe la resolución del ataque.
-		if not CombatTargeting.es_atacante_valido(jugador):
-			errores.append("El atacante válido dejó de estar disponible durante la prueba.")
+		errores.append("Un inventario liberado debe dejar que el jugador válido ataque desarmado.")
+	else:
+		var encontro_hitbox := false
+		for hijo in jugador.get_children():
+			if hijo is CombatAttackArea:
+				encontro_hitbox = true
+				break
+		if not encontro_hitbox:
+			errores.append("El ataque desarmado no creó el hitbox esperado tras liberar el inventario.")
 
 	jugador.free()
 	if combate._obtener_direccion_ataque() != Vector2.DOWN:
@@ -68,17 +74,20 @@ func _probar_referencias_liberadas(errores: Array[String]) -> void:
 
 	# Una configuración sin jugador válido debe rechazarse antes de leer input_gate
 	# o reemplazar dependencias que ya estaban configuradas.
+	var jugador_conservado := PlayerScene.instantiate() as Player
 	var sistema_sin_jugador := CombatSystemScript.new() as CombatSystem
+	get_tree().root.add_child(jugador_conservado)
 	get_tree().root.add_child(sistema_sin_jugador)
 	await get_tree().process_frame
+	sistema_sin_jugador.player = jugador_conservado
 	sistema_sin_jugador.configurar(null)
-	if is_instance_valid(sistema_sin_jugador.player):
-		errores.append("CombatSystem no debe asignar un actor tras recibir una configuración inválida.")
+	if sistema_sin_jugador.player != jugador_conservado or not is_instance_valid(jugador_conservado):
+		errores.append("CombatSystem reemplazó dependencias válidas tras recibir una configuración inválida.")
 
 	combate.queue_free()
 	sistema_sin_jugador.queue_free()
+	jugador_conservado.queue_free()
 	await get_tree().process_frame
-
 
 func _probar_rechazo_de_atacante_derrotado(errores: Array[String]) -> void:
 	var jugador := PlayerScene.instantiate() as Player
