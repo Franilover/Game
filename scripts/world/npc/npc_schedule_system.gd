@@ -575,9 +575,17 @@ func _presentador_animacion() -> RefCounted:
 		_animation_presenter.call(
 			"configurar",
 			Callable(self, "_obtener_muebles_por_tokens"),
-			Callable(self, "es_ubicacion_hogar")
+			Callable(self, "es_ubicacion_hogar"),
+			Callable(self, "_obtener_npcs_torres"),
+			Callable(self, "_obtener_jugador_mirada_ocio")
 		)
 	return _animation_presenter
+
+
+func _obtener_jugador_mirada_ocio() -> Node2D:
+	if _actualizacion_en_curso:
+		return _jugador_actualizacion
+	return get_tree().get_first_node_in_group("player") as Node2D
 
 
 func _configurar_servicio_economico() -> void:
@@ -2761,79 +2769,9 @@ func _detener_animacion_actividad_interior(npc: Creature) -> void:
 func _actualizar_animacion_ocio_exterior(npc: Creature) -> void:
 	_presentador_animacion().call("actualizar_animacion_ocio_exterior", npc)
 func _actualizar_mirada_ocio_exterior(npc: Creature) -> void:
-	if not is_instance_valid(npc) or not npc.visible or npc.velocity.length() > 4.0:
-		return
-	var ahora_ms := Time.get_ticks_msec()
-	if npc.has_meta("mirada_ocio_hasta_ms"):
-		var objetivo_activo := npc.get_meta("mirada_ocio_objetivo", null) as Node2D
-		if ahora_ms < int(npc.get_meta("mirada_ocio_hasta_ms", 0)) and is_instance_valid(objetivo_activo):
-			if objetivo_activo.get_parent() == npc.get_parent():
-				npc.mirar_hacia(objetivo_activo.global_position)
-				return
-			_limpiar_mirada_ocio_exterior(npc, true)
-		else:
-			_limpiar_mirada_ocio_exterior(npc, true)
-	if ahora_ms < int(npc.get_meta("mirada_ocio_siguiente_ms", 0)):
-		return
-	var candidatos: Array[Dictionary] = []
-	for otro_variant in _obtener_npcs_torres():
-		if not otro_variant is Creature or otro_variant == npc or not is_instance_valid(otro_variant):
-			continue
-		var otro := otro_variant as Creature
-		if (
-			otro.get_parent() != npc.get_parent()
-			or not otro.is_alive
-			or not otro.visible
-			or otro.velocity.length() < 5.0
-			or otro.get_meta("rutina_en_edificio", false) == true
-			or otro.get_meta("cinematica_npc_activa", false) == true
-			or otro.get_meta("_conversacion_ambiental_activa", false) == true
-		):
-			continue
-		candidatos.append({
-			"id": str(otro.get_instance_id()),
-			"nodo": otro,
-			"posicion": otro.global_position,
-			"moviendo": true
-		})
-	var jugador: Node2D = _jugador_actualizacion if _actualizacion_en_curso else (get_tree().get_first_node_in_group("player") as Node2D)
-	if is_instance_valid(jugador) and jugador.get_parent() == npc.get_parent():
-		candidatos.append({
-			"id": "player",
-			"nodo": jugador,
-			"posicion": jugador.global_position,
-			"moviendo": true
-		})
-	var objetivo := seleccionar_objetivo_mirada(npc.global_position, candidatos, 116.0, 28.0)
-	if objetivo.is_empty():
-		return
-	var nodo_objetivo := objetivo.get("nodo", null) as Node2D
-	if not is_instance_valid(nodo_objetivo):
-		return
-	var identidad := npc.get_personaje_game_id().strip_edges()
-	if identidad.is_empty():
-		identidad = npc.get_nombre_visual().strip_edges().to_lower()
-	var contador := int(npc.get_meta("mirada_ocio_contador", 0)) + 1
-	npc.set_meta("mirada_ocio_contador", contador)
-	var desfase := posmod(hash(identidad + "|mirada|" + str(contador)), 1201)
-	var duracion := 1500 + posmod(hash(identidad + "|duracion|" + str(contador)), 1101)
-	npc.set_meta("mirada_ocio_direccion_base", npc.obtener_direccion_visual())
-	npc.set_meta("mirada_ocio_objetivo", nodo_objetivo)
-	npc.set_meta("mirada_ocio_hasta_ms", ahora_ms + duracion)
-	npc.set_meta("mirada_ocio_siguiente_ms", ahora_ms + 4200 + desfase)
-	npc.mirar_hacia(nodo_objetivo.global_position)
-
-
+	_presentador_animacion().call("actualizar_mirada_ocio_exterior", npc)
 func _limpiar_mirada_ocio_exterior(npc: Creature, restaurar_direccion: bool) -> void:
-	if not is_instance_valid(npc):
-		return
-	if restaurar_direccion:
-		var direccion: Variant = npc.get_meta("mirada_ocio_direccion_base", Vector2.DOWN)
-		if direccion is Vector2 and (direccion as Vector2).length_squared() > 0.01:
-			npc.mirar_hacia(npc.global_position + (direccion as Vector2) * 100.0)
-	for clave in ["mirada_ocio_objetivo", "mirada_ocio_hasta_ms", "mirada_ocio_direccion_base"]:
-		npc.remove_meta(clave)
-
+	_presentador_animacion().call("limpiar_mirada_ocio_exterior", npc, restaurar_direccion)
 func _detener_animacion_ocio_exterior(npc: Creature) -> void:
 	_presentador_animacion().call("detener_animacion_ocio_exterior", npc)
 func _separar_npcs_superpuestos() -> void:
