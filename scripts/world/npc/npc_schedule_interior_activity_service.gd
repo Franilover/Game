@@ -15,6 +15,7 @@ var _navegacion_lista: Callable
 var _crear_ruta: Callable
 var _obtener_npcs: Callable
 var _obtener_zona: Callable
+var _obtener_zona: Callable
 
 
 func configurar(
@@ -33,9 +34,10 @@ func configurar(
 	_crear_ruta = crear_ruta
 	_obtener_npcs = obtener_npcs
 	_obtener_zona = obtener_zona
+	_obtener_zona = obtener_zona
 
 
-const DISTANCIA_LLEGADA: float = NPC_SCHEDULE_INTERIOR_RULES.DISTANCIA_LLEGADA
+const NPC_SCHEDULE_INTERIOR_RULES.DISTANCIA_LLEGADA: float = NPC_SCHEDULE_INTERIOR_RULES.NPC_SCHEDULE_INTERIOR_RULES.DISTANCIA_LLEGADA
 
 
 func actualizar(npc: Creature, edificio_id: String, minutos: int, actividad: String) -> void:
@@ -129,7 +131,7 @@ func actualizar(npc: Creature, edificio_id: String, minutos: int, actividad: Str
 			var puesto_guardado: Variant = npc.get_meta("rutina_puesto_interior_reservado", null)
 			if puesto_guardado is Vector2:
 				var distancia_puesto := npc.global_position.distance_to(puesto_guardado)
-				if distancia_puesto > DISTANCIA_LLEGADA:
+				if distancia_puesto > NPC_SCHEDULE_INTERIOR_RULES.DISTANCIA_LLEGADA:
 					# Si la ruta terminó lejos del puesto (por ejemplo, tras
 					# reconstruir navegación), reintentar antes de dar la tarea
 					# por completada.
@@ -244,7 +246,7 @@ func actualizar(npc: Creature, edificio_id: String, minutos: int, actividad: Str
 		# otro NPC que todavía está caminando hacia él.
 		if NPC_SCHEDULE_INTERIOR_RULES.puesto_interior_ocupado(npc, otros_npcs, candidato_global):
 			continue
-		if npc.global_position.distance_to(candidato_global) <= DISTANCIA_LLEGADA:
+		if npc.global_position.distance_to(candidato_global) <= NPC_SCHEDULE_INTERIOR_RULES.DISTANCIA_LLEGADA:
 			destino_local = candidato
 			mueble_seleccionado_local = posiciones_muebles_por_puesto[indice_punto]
 			destino_disponible = true
@@ -270,7 +272,7 @@ func actualizar(npc: Creature, edificio_id: String, minutos: int, actividad: Str
 		npc.set_meta("rutina_paseo_interior_siguiente", posmod(minutos + 3, 1440))
 		return
 	var destino_global := contenedor.to_global(destino_local)
-	if npc.global_position.distance_to(destino_global) <= DISTANCIA_LLEGADA:
+	if npc.global_position.distance_to(destino_global) <= NPC_SCHEDULE_INTERIOR_RULES.DISTANCIA_LLEGADA:
 		# Si ya estaba junto al puesto, iniciar la actividad igual que al llegar
 		# caminando. Antes sólo se aplazaba el intento y nunca entraba en uso.
 		NPC_SCHEDULE_INTERIOR_RULES.iniciar_actividad_puesto_interior(
