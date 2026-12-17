@@ -508,14 +508,14 @@ Las vistas v_prompt_inicio_equipo_game, v_prompts_game, v_game_arquitectura_actu
 
 ### Pendiente transversal de seguridad
 
-La comprobación directa actual de pg_class el 2026-12-17 identifica 27 tablas públicas con RLS desactivado: energia_verbos_v2, figuras_runicas_v1, formas_energia_v2, garumi_arquetipo_tendencias, garumi_arquetipos_combate, garumi_dones_habilidades_asignaciones, garumi_dones_habilidades_catalogo, garumi_elemento_ventaja_reglas, garumi_elemento_ventajas_innatas, garumi_estadisticas_combate, garumi_estados_combate, garumi_evolucion_acceso, garumi_habilidades_por_elemento, geografia_geometria_entidades_v1, geografia_geometria_vertices_v1, geografia_geometrias_v1, geografia_mundos_v1, iums_anim_config, iums_combinaciones_emergentes, reacciones_visuales_particulas, tipos_runas, trama_capitulos, trama_eventos, trama_personajes, trama_relaciones, tramas y tramas_tipos. Dos tablas incluidas en la primera alerta, vias_canalizacion y energias_triples_v2, aparecen ahora con RLS activado y políticas públicas SELECT (qual=true); no se modificaron en esta revisión. En cambio, energia_verbos_v2 y formas_energia_v2 aparecen en el catálogo actual sin RLS ni políticas y no figuraban en aquella primera lista. Las 27 tablas sin RLS conceden privilegios de lectura/escritura a anon y authenticated; con RLS desactivado, el acceso no queda limitado por políticas de fila. No activar RLS de forma masiva sin diseñar y probar políticas: activar RLS sin políticas puede bloquear el runtime. Este punto requiere una auditoría de acceso por tabla y política.
+La alerta histórica de 27 tablas quedó superada por la migración `20261217120000_secure_public_authoring_tables_admin_rls_v1` (sección 17): la consulta posterior verifica 28/28 tablas con RLS, 28 políticas administrativas, cero privilegios directos para `anon` y cero `TRUNCATE` para `authenticated`. El detalle de tablas, roles, pruebas y RPC protegidos se mantiene en la sección 17. La seguridad global de Supabase todavía no está cerrada: permanecen vistas `SECURITY DEFINER`, RPC y funciones con privilegios amplios, search_path mutable y otras alertas que requieren auditorías específicas.
 
 ### Límites y siguiente orden
 
 - No declarar UIFramework, EntityFramework, BehaviorFramework, TransactionService ni BuildingFramework como completos.
 - No borrar APIs legacy ni reducir coordinadores grandes sin revisar consumidores estáticos/dinámicos.
 - La validación visual manual y una partida completa siguen pendientes.
-- Próximos bloques: resolver RLS por dominio con políticas comprobadas; después consolidar Posada y Reino Torres sobre servicios compartidos reales, sin imponer abstracciones donde sus reglas difieran.
+- Próximos bloques: revisar vistas SECURITY DEFINER y RPC expuestos por alcance; continuar la consolidación Posada/Torres sobre servicios compartidos reales, sin imponer abstracciones donde sus reglas difieran.
 
 
 ## 17. RLS administrativo y cierre de RPC de escritura (2026-12-17)
@@ -574,7 +574,7 @@ También quedan seis funciones SECURITY DEFINER ejecutables por anon (los RPC de
 
 ### Regresión añadida
 
-`tests/world/test_posada_kitchen_contract.gd` comprueba las seis definiciones, el precio de Mesa, el rechazo de IDs desconocidos y el aislamiento de copias para impedir que una pantalla modifique el catálogo compartido. El workflow del bloque debe confirmar la prueba antes de darlo por cerrado.
+`tests/world/test_posada_kitchen_contract.gd` comprueba las seis definiciones, el precio de Mesa, el rechazo de IDs desconocidos y el aislamiento de copias para impedir que una pantalla modifique el catálogo compartido. **Verificación aprobada:** Garlia Fast Checks `49974307436` y GDScript Quality `49974307543` terminaron en `success` sobre `f1feda0670836cd00124f7b924d88c1058373db3`.
 
 ### Límites
 
