@@ -29,6 +29,17 @@ func _run() -> void:
 	await get_tree().process_frame
 	_verificar_ajuste(panel, viewport, "360x640")
 
+	# Una configuración explícita debe reemplazar el margen predeterminado
+	# que PixelUITheme pudo registrar primero.
+	MENU_LAYOUT.vigilar_panel_centrado(panel, 40.0)
+	await get_tree().process_frame
+	_expect(
+		panel.size.x * panel.scale.x <= float(viewport.size.x) - 80.0 + 0.5,
+		"El margen explícito de 40 px debe reemplazar el margen predeterminado."
+	)
+	MENU_LAYOUT.vigilar_panel_centrado(panel, 14.0)
+	await get_tree().process_frame
+
 	viewport.size = Vector2i(960, 540)
 	await get_tree().process_frame
 	_verificar_ajuste(panel, viewport, "960x540")
