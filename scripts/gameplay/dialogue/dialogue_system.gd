@@ -18,6 +18,7 @@ const DIALOGUE_ITEM_KNOWLEDGE_RESOLVER_SCRIPT = preload("res://scripts/gameplay/
 const DIALOGUE_ITEM_INTERACTION_SERVICE_SCRIPT = preload("res://scripts/gameplay/dialogue/dialogue_item_interaction_service.gd")
 const DIALOGUE_RESEARCH_MEMORY_STORE_SCRIPT = preload("res://scripts/gameplay/dialogue/dialogue_research_memory_store.gd")
 const DIALOGUE_MISSION_MEMORY_SERVICE_SCRIPT = preload("res://scripts/gameplay/dialogue/dialogue_mission_memory_service.gd")
+const DIALOGUE_EXPEDITION_MEMORY_SERVICE_SCRIPT = preload("res://scripts/gameplay/dialogue/dialogue_expedition_memory_service.gd")
 const DIALOGUE_ROUTINE_RESOLVER_SCRIPT = preload("res://scripts/gameplay/dialogue/dialogue_routine_resolver.gd")
 const DIALOGUE_LINE_NORMALIZER = preload("res://scripts/gameplay/dialogue/dialogue_line_normalizer.gd")
 const DIALOGUE_SOCIAL_MEMORY_BUILDER = preload("res://scripts/gameplay/dialogue/dialogue_social_memory_builder.gd")
@@ -74,6 +75,7 @@ var _item_knowledge_resolver: Variant = null
 var _item_interaction_service: Variant = null
 var _research_memory_store: Variant = null
 var _mission_memory_service: Variant = null
+var _expedition_memory_service: Variant = null
 var _routine_resolver: Variant = null
 
 var _abierto: bool = false
@@ -146,6 +148,8 @@ func _ready() -> void:
 	_research_memory_store = DIALOGUE_RESEARCH_MEMORY_STORE_SCRIPT.new() 
 	if _mission_memory_service == null:
 		_mission_memory_service = DIALOGUE_MISSION_MEMORY_SERVICE_SCRIPT.new() 
+	if _expedition_memory_service == null:
+		_expedition_memory_service = DIALOGUE_EXPEDITION_MEMORY_SERVICE_SCRIPT.new()
 	if mission_manager != null and relationship_system != null:
 		_mission_memory_service.configurar(mission_manager, relationship_system)
 
@@ -1422,6 +1426,14 @@ func _crear_opciones_conversacion() -> Array[Dictionary]:
 	opciones.append_array(_crear_opciones_tematicas_npc("preguntar"))
 	opciones.append_array(_crear_opciones_tematicas_npc("hablar"))
 	_agregar_opciones_conocimiento_npc(opciones, personaje_id)
+	if _expedition_memory_service == null:
+		_expedition_memory_service = DIALOGUE_EXPEDITION_MEMORY_SERVICE_SCRIPT.new()
+	if GameState.world_state != null:
+		opciones.append_array(_expedition_memory_service.construir_opciones(
+			GameState.world_state.flags,
+			personaje_id,
+			relationship_system
+		))
 	_agregar_opcion_acontecimiento_actual(opciones)
 	_agregar_opcion_consecuencia_social(opciones, personaje_id)
 
@@ -1570,6 +1582,8 @@ func _agregar_opciones_conocimiento_npc(opciones: Array[Dictionary], personaje_i
 		var respuesta := ""
 		if fuente == "viajeros":
 			respuesta = "Escuché este relato de unos viajeros. "
+		elif fuente == "jugador":
+			respuesta = "Me lo contaste tú. "
 		elif not fuente.is_empty():
 			respuesta = "Me llegó por " + fuente.capitalize() + ". "
 		else:
@@ -1794,25 +1808,40 @@ func _seleccionar_respuesta(indice: int) -> void:
 	var clave_opcion := str(opcion.get("clave", texto_jugador)).strip_edges()
 	if _social_service == null:
 		_social_service = DIALOGUE_SOCIAL_SERVICE_SCRIPT.new() 
+	var informe_variant: Variant = opcion.get("_informe_expedicion", {})
+	var informe_compartido: Dictionary = informe_variant if informe_variant is Dictionary else {}
 	var contexto_respuesta := {
 		"clave_dialogo": str(_lineas[0].get("texto", "")) if not _lineas.is_empty() else "",
 		"continuidad_dialogo": _obtener_continuidad_dialogo()
 	}
-	_social_service.registrar_interaccion(
-		relationship_system,
-		personaje_id,
-		{
-			"origen": "respuesta_dialogo",
-			"evento": evento,
-			"clave": clave_opcion,
-			"titulo": str(opcion.get("texto", "")),
-			"frase_jugador": texto_jugador,
-			"respuesta_npc": texto_npc,
-			"importancia": float(opcion.get("importancia", 1.0)),
-			"despedida": bool(opcion.get("despedida", false)),
-			"contexto": contexto_respuesta
-		}
-	)
+	var es_informe_expedicion := not informe_compartido.is_empty()
+	if es_informe_expedicion:
+		if _expedition_memory_service == null:
+			_expedition_memory_service = DIALOGUE_EXPEDITION_MEMORY_SERVICE_SCRIPT.new()
+		if not _expedition_memory_service.registrar_informe_compartido(
+			relationship_system,
+			personaje_id,
+			informe_compartido,
+			texto_jugador
+		):
+			Events.notification_pushed.emit("No se pudo registrar el informe compartido. Inténtalo de nuevo.")
+			return
+	else:
+		_social_service.registrar_interaccion(
+			relationship_system,
+			personaje_id,
+			{
+				"origen": "respuesta_dialogo",
+				"evento": evento,
+				"clave": clave_opcion,
+				"titulo": str(opcion.get("texto", "")),
+				"frase_jugador": texto_jugador,
+				"respuesta_npc": texto_npc,
+				"importancia": float(opcion.get("importancia", 1.0)),
+				"despedida": bool(opcion.get("despedida", false)),
+				"contexto": contexto_respuesta
+			}
+		)
 
 	_cierre_breve_pendiente = _modo_conversacion_breve and bool(opcion.get("_opcion_social_breve", false))
 	_respuestas.clear()
