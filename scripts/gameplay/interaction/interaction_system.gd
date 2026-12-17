@@ -31,11 +31,11 @@ func configurar(
 	nuevo_input_gate: GameplayInputGate = null,
 	nuevo_entity_manager: WorldEntityManager = null
 ) -> void:
-	player = nuevo_player
-	inventory = nuevo_inventory
-	world_items = nuevo_world_items
-	input_gate = nuevo_input_gate
-	entity_manager = nuevo_entity_manager
+	player = nuevo_player if is_instance_valid(nuevo_player) else null
+	inventory = nuevo_inventory if is_instance_valid(nuevo_inventory) else null
+	world_items = nuevo_world_items if is_instance_valid(nuevo_world_items) else null
+	input_gate = nuevo_input_gate if is_instance_valid(nuevo_input_gate) else null
+	entity_manager = nuevo_entity_manager if is_instance_valid(nuevo_entity_manager) else null
 	if not interaction_controller.objetivo_cambiado.is_connected(_cambiar_objetivo):
 		interaction_controller.objetivo_cambiado.connect(_cambiar_objetivo)
 	interaction_controller.configurar_entidades(entity_manager)
@@ -58,7 +58,8 @@ func establecer_activo(activo: bool) -> void:
 
 
 func _process(delta: float) -> void:
-	if player == null:
+	if not is_instance_valid(player):
+		_cambiar_objetivo(null)
 		return
 
 	# El objetivo contextual pierde validez en cuanto el jugador sale de alcance.
@@ -88,7 +89,7 @@ func procesar_accion_primaria() -> bool:
 	if not _activo:
 		return false
 	var objeto_mano: Dictionary = {}
-	if inventory != null:
+	if is_instance_valid(inventory):
 		objeto_mano = inventory.obtener_objeto_mano_activa("izquierda").duplicate(true)
 	return _procesar_interaccion_de_mano(objeto_mano, true, "izquierda")
 
@@ -97,13 +98,13 @@ func procesar_accion_secundaria() -> bool:
 	if not _activo:
 		return false
 	var objeto_mano: Dictionary = {}
-	if inventory != null:
+	if is_instance_valid(inventory):
 		objeto_mano = inventory.obtener_objeto_mano_activa("derecha").duplicate(true)
 	return _procesar_interaccion_de_mano(objeto_mano, true, "derecha")
 
 
 func _procesar_interaccion_de_mano(objeto: Dictionary, permite_colocacion: bool, mano: String) -> bool:
-	if not _activo or player == null or not player.is_alive:
+	if not _activo or not is_instance_valid(player) or not player.is_alive:
 		return false
 
 	# La interacción contextual tiene prioridad real sobre el uso de la mano.
@@ -130,7 +131,7 @@ func _procesar_interaccion_de_mano(objeto: Dictionary, permite_colocacion: bool,
 				"intentar_intervenir_conversacion",
 				objetivo_ejecutado,
 				player,
-				_dialogue_system
+				_dialogue_system if is_instance_valid(_dialogue_system) else null
 			)
 		):
 			return true
@@ -151,19 +152,19 @@ func _procesar_interaccion_de_mano(objeto: Dictionary, permite_colocacion: bool,
 	# Los alimentos requieren mantener el clic durante un segundo; el
 	# GameplayInputRouter gestiona ese gesto. Otros consumibles conservan el
 	# uso inmediato para no alterar sus controles existentes.
-	if inventory != null and not inventory.es_alimento_en_mano(mano):
+	if is_instance_valid(inventory) and not inventory.es_alimento_en_mano(mano):
 		if inventory.usar_objeto_mano(mano, player):
 			return true
 
 	# Si no hay una interacción contextual válida, la mano puede colocar su
 	# objeto. El combate sigue después, en CombatSystem, si tampoco se colocó.
 	if not objeto.is_empty():
-		if permite_colocacion and world_items != null and world_items.es_objeto_colocable(objeto):
+		if permite_colocacion and is_instance_valid(world_items) and world_items.es_objeto_colocable(objeto):
 			var colocado: bool = world_items.colocar_objeto(
 				objeto,
 				player.get_global_mouse_position()
 			)
-			if colocado and inventory != null:
+			if colocado and is_instance_valid(inventory):
 				inventory.consumir_objeto_mano(mano, 1)
 				return true
 
@@ -171,7 +172,7 @@ func _procesar_interaccion_de_mano(objeto: Dictionary, permite_colocacion: bool,
 
 
 func _mano_tiene_arma(mano: String) -> bool:
-	if inventory == null:
+	if not is_instance_valid(inventory):
 		return false
 	var objeto := inventory.obtener_objeto_mano_activa(mano).duplicate(true)
 	if objeto.is_empty():
@@ -200,17 +201,20 @@ func _mano_tiene_arma(mano: String) -> bool:
 
 
 func configurar_conversaciones(sistema: Node, dialogo: DialogueSystem) -> void:
-	_npc_conversation_system = sistema
-	_dialogue_system = dialogo
+	_npc_conversation_system = sistema if is_instance_valid(sistema) else null
+	_dialogue_system = dialogo if is_instance_valid(dialogo) else null
 
 
 func _entrada_bloqueada_por_router() -> bool:
-	if input_gate == null:
+	if not is_instance_valid(input_gate):
 		return true
 	return input_gate.esta_entrada_bloqueada(get_tree())
 
 
 func _buscar_objetivo() -> void:
+	if not is_instance_valid(player):
+		interaction_controller.establecer_objetivo(null)
+		return
 	interaction_controller.buscar_objetivo(
 		player,
 		interaction_distance
@@ -218,6 +222,8 @@ func _buscar_objetivo() -> void:
 
 
 func _objetivo_sigue_disponible() -> bool:
+	if not is_instance_valid(player):
+		return false
 	if objetivo_actual == null or not is_instance_valid(objetivo_actual):
 		return false
 	if not objetivo_actual.is_inside_tree():
