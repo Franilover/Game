@@ -567,7 +567,8 @@ func _obtener_punto_encuentro_social(npc: Creature, pareja: Creature) -> Vector2
 		pareja.global_position + Vector2.UP * 58.0
 	]
 	for punto in candidatos:
-		var ruta := _crear_ruta.call(npc.global_position, punto)
+		var ruta_variant: Variant = _crear_ruta.call(npc.global_position, punto)
+		var ruta: PackedVector2Array = ruta_variant if ruta_variant is PackedVector2Array else PackedVector2Array()
 		if not ruta.is_empty():
 			return punto
 	return Vector2(INF, INF)
