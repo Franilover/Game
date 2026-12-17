@@ -3,6 +3,7 @@ class_name HUD
 
 const PIXEL_UI_THEME = preload("res://scripts/ui/pixel_ui_theme.gd")
 const MISSION_PANEL_SCENE: PackedScene = preload("res://scenes/ui/hud/hud_mission_panel.tscn")
+const HUD_MISSION_LIST_PRESENTER: Script = preload("res://scripts/ui/hud/hud_mission_list_presenter.gd")
 const INTERACTION_PANEL_SCENE: PackedScene = preload("res://scenes/ui/hud/hud_interaction_panel.tscn")
 const DISCOVERY_NOTICE_SCENE: PackedScene = preload("res://scenes/ui/hud/hud_discovery_notice.tscn")
 const CALENDAR_CLOCK_SCENE: PackedScene = preload("res://scenes/ui/hud/hud_calendar_clock.tscn")
@@ -1224,105 +1225,13 @@ func _preparar_panel_misiones() -> void:
 
 
 func _limpiar_lista_misiones() -> void:
-	if mission_list == null:
-		return
-
-	for child in mission_list.get_children():
-		child.queue_free()
+	HUD_MISSION_LIST_PRESENTER.limpiar(mission_list)
 
 
 func _actualizar_panel_misiones() -> void:
-	if mission_list == null:
+	if not is_instance_valid(mission_list):
 		return
-
-	_limpiar_lista_misiones()
-
-	var manager := _obtener_mission_manager()
-	if manager == null:
-		return
-
-	# El registro general contiene también misiones disponibles/no aceptadas.
-	# El panel de la tecla F representa el diario activo del jugador.
-	var misiones: Array[Dictionary] = manager.obtener_misiones_activas()
-	if misiones.is_empty():
-		var vacio := Label.new()
-		vacio.text = "Sin misiones"
-		vacio.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		vacio.add_theme_color_override("font_color", Color(0.72, 0.64, 0.52, 1.0))
-		mission_list.add_child(vacio)
-		return
-
-	for mision in misiones:
-		var estado_mision: Dictionary = manager.obtener_estado_mision(
-			str(mision.get("id", ""))
-		)
-
-		var estado := str(estado_mision.get("estado", "disponible"))
-		var titulo_texto := str(mision.get("nombre", "Misión"))
-
-		var tarjeta := PanelContainer.new()
-		tarjeta.name = "MissionCard"
-		tarjeta.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		mission_list.add_child(tarjeta)
-
-		var margen_tarjeta := MarginContainer.new()
-		margen_tarjeta.add_theme_constant_override("margin_left", 12)
-		margen_tarjeta.add_theme_constant_override("margin_top", 8)
-		margen_tarjeta.add_theme_constant_override("margin_right", 12)
-		margen_tarjeta.add_theme_constant_override("margin_bottom", 8)
-		tarjeta.add_child(margen_tarjeta)
-
-		var bloque := VBoxContainer.new()
-		bloque.add_theme_constant_override("separation", 4)
-		margen_tarjeta.add_child(bloque)
-
-		var encabezado := Label.new()
-		var indicador := "✓" if estado == "completada" else "○"
-		var estado_texto := "COMPLETADA" if estado == "completada" else ("EN CURSO" if estado == "activa" else "NO INICIADA")
-		encabezado.text = indicador + "  " + titulo_texto + "  ·  " + estado_texto
-		encabezado.add_theme_color_override(
-			"font_color",
-			Color(0.82, 0.92, 0.68, 1.0) if estado == "completada" else Color(0.9, 0.79, 0.58, 1.0)
-		)
-		encabezado.add_theme_font_size_override("font_size", 13)
-		bloque.add_child(encabezado)
-
-		var descripcion := str(mision.get("descripcion", "")).strip_edges()
-		if not descripcion.is_empty():
-			var desc_label := Label.new()
-			desc_label.text = "   " + descripcion
-			desc_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-			desc_label.add_theme_color_override("font_color", Color(0.70, 0.63, 0.51, 1.0))
-			desc_label.add_theme_font_size_override("font_size", 10)
-			bloque.add_child(desc_label)
-
-		var objetivos_variant: Variant = estado_mision.get("objetivos", [])
-		if objetivos_variant is Array:
-			for objetivo_variant in objetivos_variant as Array:
-				if not objetivo_variant is Dictionary:
-					continue
-
-				var objetivo := objetivo_variant as Dictionary
-				var progreso := int(objetivo.get("progreso", 0))
-				var requerido := maxi(1, int(objetivo.get("cantidad_requerida", 1)))
-				var objetivo_completado := bool(objetivo.get("completado", false))
-				var objetivo_indicador := "✓" if objetivo_completado else "•"
-				var objetivo_texto := str(objetivo.get("descripcion", "Objetivo"))
-				var linea := "   " + objetivo_indicador + " " + objetivo_texto
-				linea += "  [" + str(progreso) + "/" + str(requerido) + "]"
-
-				var objetivo_label := Label.new()
-				objetivo_label.text = linea
-				objetivo_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-				objetivo_label.add_theme_color_override(
-					"font_color",
-					Color(0.76, 0.88, 0.65, 1.0) if objetivo_completado else Color(0.78, 0.70, 0.57, 1.0)
-				)
-				objetivo_label.add_theme_font_size_override("font_size", 11)
-				bloque.add_child(objetivo_label)
-
-		# Las tarjetas heredan el mismo marco pixel-art que los paneles del menú.
-		PIXEL_UI_THEME.apply(tarjeta)
+	HUD_MISSION_LIST_PRESENTER.renderizar(mission_list, _obtener_mission_manager())
 
 
 func mostrar_panel_misiones() -> void:
