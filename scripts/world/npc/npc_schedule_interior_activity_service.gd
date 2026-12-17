@@ -15,7 +15,6 @@ var _navegacion_lista: Callable
 var _crear_ruta: Callable
 var _obtener_npcs: Callable
 var _obtener_zona: Callable
-var _obtener_zona: Callable
 
 
 func configurar(
@@ -34,10 +33,9 @@ func configurar(
 	_crear_ruta = crear_ruta
 	_obtener_npcs = obtener_npcs
 	_obtener_zona = obtener_zona
-	_obtener_zona = obtener_zona
 
 
-const NPC_SCHEDULE_INTERIOR_RULES.DISTANCIA_LLEGADA: float = NPC_SCHEDULE_INTERIOR_RULES.NPC_SCHEDULE_INTERIOR_RULES.DISTANCIA_LLEGADA
+const DISTANCIA_LLEGADA: float = NPC_SCHEDULE_INTERIOR_RULES.DISTANCIA_LLEGADA
 
 
 func actualizar(npc: Creature, edificio_id: String, minutos: int, actividad: String) -> void:
