@@ -1602,7 +1602,7 @@ func _mostrar_detalle_dialogos() -> void:
 		return
 	_estado.text = ""
 	_estado.visible = false
-	AdminDialogueInspector.renderizar(_detalle, str(_seleccion.get("nombre", "Personaje")), _dialogos_admin)
+	DIALOGUE_INSPECTOR.renderizar(_detalle, str(_seleccion.get("nombre", "Personaje")), _dialogos_admin)
 
 
 func _obtener_saldo_personaje(personaje_id: String) -> int:
