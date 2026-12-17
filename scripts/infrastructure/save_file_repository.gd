@@ -108,9 +108,13 @@ func escribir_partida(id: String, datos: Dictionary) -> bool:
 		)
 		return false
 
+	var inicio_json_usec := Time.get_ticks_usec()
 	var contenido_json := JSON.stringify(datos)
+	var json_ms := float(Time.get_ticks_usec() - inicio_json_usec) / 1000.0
+	var inicio_escritura_usec := Time.get_ticks_usec()
 	archivo.store_string(contenido_json)
 	archivo.flush()
+	var escritura_flush_ms := float(Time.get_ticks_usec() - inicio_escritura_usec) / 1000.0
 	# get_error() puede devolver ERR_FILE_EOF cuando el cursor termina justo
 	# al final del archivo; eso no significa que la escritura haya fallado.
 	# Comprobamos los bytes persistidos frente al tamaño UTF-8 esperado.
@@ -158,6 +162,11 @@ func escribir_partida(id: String, datos: Dictionary) -> bool:
 	# El rename conserva exactamente los bytes del temporal ya escrito.
 	# Si sólo había un .bak recuperable, se conserva hasta confirmar el nuevo final.
 	_eliminar_archivo(ruta_respaldo)
+	var total_repo_ms := float(Time.get_ticks_usec() - inicio_json_usec) / 1000.0
+	print(
+		"PERF_SAVE_DISK: json=%.3f s | escribir_flush=%.3f s | total_repositorio=%.3f s | bytes=%d"
+		% [json_ms / 1000.0, escritura_flush_ms / 1000.0, total_repo_ms / 1000.0, bytes_escritos]
+	)
 	return true
 
 
