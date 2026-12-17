@@ -15,7 +15,7 @@ static func obtener_asientos_junto_a_mesa(contenedor: Node) -> Array[Sprite2D]:
 	var mesas := obtener_muebles_por_tokens(contenedor, ["mesa"])
 	if mesas.is_empty():
 		return resultado
-	var asientos := _obtener_muebles_por_tokens(contenedor, ["silla", "asiento"])
+	var asientos := obtener_muebles_por_tokens(contenedor, ["silla", "asiento"])
 	for asiento in asientos:
 		for mesa in mesas:
 			if asiento.position.distance_to(mesa.position) <= 112.0:
