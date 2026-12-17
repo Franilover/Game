@@ -13,6 +13,7 @@ const NPC_SCHEDULE_ANIMATION_PRESENTER = preload("res://scripts/world/npc/npc_sc
 const NPC_SCHEDULE_OUTDOOR_LEISURE_SERVICE_SCRIPT = preload("res://scripts/world/npc/npc_schedule_outdoor_leisure_service.gd")
 const NPC_SOCIAL_OBJECTIVE_SERVICE_SCRIPT = preload("res://scripts/world/npc/npc_social_objective_service.gd")
 const NPC_CASTLE_GATHERING_SERVICE_SCRIPT = preload("res://scripts/world/npc/npc_schedule_castle_gathering_service.gd")
+const NPC_SCHEDULE_TRIO_ENCOUNTER_SERVICE_SCRIPT = preload("res://scripts/world/npc/npc_schedule_trio_encounter_service.gd")
 const NPC_NAVIGATION_SCRIPT = preload("res://scripts/world/npc/npc_navigation_system.gd")
 
 const INTERVALO_ACTUALIZACION := 0.5
@@ -62,6 +63,7 @@ var _outdoor_leisure_service: RefCounted = null
 var _interior_activity_service: RefCounted = null
 var _social_objective_service: RefCounted = null
 var _castle_gathering_service: RefCounted = null
+var _trio_encounter_service: RefCounted = null
 var _invasion_evacuation_service: RefCounted = null
 var _npc_conversation_system: Node = null
 var _zona: Node2D = null
@@ -461,6 +463,23 @@ func _servicio_reunion_castillo() -> RefCounted:
 			"obtener_relacion": Callable(self, "_obtener_relacion_vinculo_castillo")
 		})
 	return _castle_gathering_service
+
+
+func _servicio_encuentro_trio() -> RefCounted:
+	if not is_instance_valid(_trio_encounter_service):
+		_trio_encounter_service = NPC_SCHEDULE_TRIO_ENCOUNTER_SERVICE_SCRIPT.new()
+	_trio_encounter_service.call(
+		"configurar",
+		_relationship_system,
+		{
+			"obtener_npcs": Callable(self, "_obtener_npcs_torres"),
+			"obtener_tiempo": Callable(self, "_obtener_tiempo_actual"),
+			"seleccionar_rutina": Callable(self, "_seleccionar_rutina"),
+			"puede_participar_en_evento": Callable(self, "_puede_participar_en_evento"),
+			"evaluar_invitacion": Callable(self, "_evaluar_invitacion_personaje")
+		}
+	)
+	return _trio_encounter_service
 
 
 func _hay_zona_activa_reunion_castillo() -> bool:
@@ -1819,181 +1838,15 @@ func _obtener_rutina_encuentro_trio(
 	rutina_actual: Dictionary,
 	evento_comunitario: Dictionary
 ) -> Dictionary:
-	if minutos < 1020 or minutos >= 1140 or not is_instance_valid(_relationship_system):
-		return {}
-	if not evento_comunitario.is_empty():
-		return {}
-	var nombres: Array[String] = ["mara", "ivo", "nima"]
-	if npc_actual.get_nombre_visual().strip_edges().to_lower() not in nombres:
-		return {}
-	var progreso: Dictionary = {}
-	if GameState.has_method("obtener_conversaciones_npc"):
-		var progreso_variant: Variant = GameState.call("obtener_conversaciones_npc")
-		if progreso_variant is Dictionary:
-			progreso = progreso_variant
-	# Resuelve los tres participantes en un solo recorrido del grupo.
-	# Se conserva el primer NPC válido encontrado para cada nombre, igual que
-	# _buscar_npc_por_nombre(), y después se valida su estado de vida.
-	var participantes: Dictionary = {}
-	for candidato_variant in _obtener_npcs_torres():
-		if not candidato_variant is Creature or not is_instance_valid(candidato_variant):
-			continue
-		var candidato := candidato_variant as Creature
-		var nombre_candidato := candidato.get_nombre_visual().strip_edges().to_lower()
-		if nombre_candidato in nombres and not participantes.has(nombre_candidato):
-			participantes[nombre_candidato] = candidato
-	for nombre in nombres:
-		var participante: Creature = participantes.get(nombre) as Creature
-		if not is_instance_valid(participante) or not participante.is_alive:
-			return {}
-	var pares: Array[Array] = [["mara", "ivo"], ["mara", "nima"], ["ivo", "nima"]]
-	var relaciones: Array[Dictionary] = []
-	for par in pares:
-		var a := participantes[str(par[0])] as Creature
-		var b := participantes[str(par[1])] as Creature
-		relaciones.append(_relationship_system.obtener_relacion_entre_npc(
-			a.get_personaje_game_id(), b.get_personaje_game_id()
-		))
-	if not NPC_SCHEDULE_RULES.cumple_requisitos_encuentro_trio(progreso, relaciones):
-		return {}
-	var tiempo: Dictionary = _obtener_tiempo_actual()
-	var anio := int(tiempo.get("anio", 0))
-	var semana := int((int(tiempo.get("dia", 1)) - 1) / 5)
-	# Busca primero los días en que los tres tienen tiempo libre real. Luego
-	# elige uno de forma estable para esa semana, sin interrumpir sus oficios.
-	var dias_disponibles: Array[int] = []
-	for dia_candidato in range(5):
-		# El quinto día ya tiene mercado y comida comunitaria en esta franja;
-		# no se debe elegir como fecha para una reunión privada del trío.
-		if dia_candidato == 4:
-			continue
-		var todos_libres := true
-		for nombre in nombres:
-			var participante := participantes[nombre] as Creature
-			var base: Dictionary
-			var lista: Variant = participante.datos.get("rutinas", [])
-			base = _seleccionar_rutina(lista, dia_candidato, minutos, participante.get_nombre_visual())
-			if not _puede_participar_en_evento(base):
-				todos_libres = false
-				break
-		if todos_libres:
-			dias_disponibles.append(dia_candidato)
-	if dias_disponibles.is_empty():
-		return {}
-	var indice_dia := posmod(hash("mara_ivo_nima|" + str(anio) + "|" + str(semana)), dias_disponibles.size())
-	var dia_elegido := dias_disponibles[indice_dia]
-	if dia_semana != dia_elegido or not _puede_participar_en_evento(rutina_actual):
-		return {}
-	# Comprueba las invitaciones de los tres sin aplicar efectos secundarios.
-	# La evaluación de disponibilidad no debe caducar ni guardar invitaciones.
-	for nombre in nombres:
-		var participante := participantes[nombre] as Creature
-		var resultado_invitacion := _evaluar_invitacion_personaje(
-			participante.get_personaje_game_id().strip_edges(),
-			anio,
-			int(tiempo.get("dia", 1)),
-			minutos
-		)
-		var evaluacion_invitacion: Dictionary = resultado_invitacion.get("evaluacion", {})
-		if (evaluacion_invitacion.get("activa", false) == true):
-			return {}
-	var posiciones: Dictionary = {
-		"mara": Vector2(-42.0, 18.0),
-		"ivo": Vector2(42.0, 18.0),
-		"nima": Vector2(0.0, -32.0)
-	}
-	var posicion: Vector2 = posiciones[npc_actual.get_nombre_visual().strip_edges().to_lower()]
-	return {
-		"clave": "encuentro_trio_mara_ivo_nima",
-		"ubicacion_clave": "plaza",
-		"actividad_clave": "reunirse_con_amigos",
-		"posicion_absoluta_plaza": posicion,
-		"activo": true
-	}
-
-
-## Escalona los cambios de horario para que los habitantes no salgan todos a la vez.
-func _esperar_desfase_cambio_rutina(npc: Creature, firma: String) -> bool:
-	var tiempo: Dictionary = _obtener_tiempo_actual() if is_instance_valid(_world_atmosphere) else {}
-	var dias_por_anio := maxi(1, int(_world_atmosphere.dias_por_anio)) if is_instance_valid(_world_atmosphere) else 365
-	var dia_global := int(tiempo.get("anio", 0)) * dias_por_anio + int(tiempo.get("dia", 1))
-	var minuto_global := dia_global * 1440 + int(tiempo.get("hora_del_dia", 0.0) * 60.0)
-	var firma_pendiente := str(npc.get_meta("rutina_cambio_pendiente", ""))
-	if firma_pendiente != firma:
-		npc.set_meta("rutina_cambio_pendiente", firma)
-		npc.set_meta("rutina_cambio_inicio", minuto_global)
-	var id := npc.get_personaje_game_id().strip_edges()
-	if id.is_empty():
-		id = npc.get_nombre_visual().strip_edges().to_lower()
-	var espera := posmod(hash(id + "|" + firma), 9)
-	var inicio := int(npc.get_meta("rutina_cambio_inicio", minuto_global))
-	if minuto_global - inicio < espera:
-		return false
-	npc.remove_meta("rutina_cambio_pendiente")
-	npc.remove_meta("rutina_cambio_inicio")
-	return true
-
-
-## Compatibilidad: la regla pura vive en NPCScheduleRules.
-## Se conserva este punto de entrada para consumidores existentes.
-static func obtener_preferencias_mueble_actividad(actividad: String) -> Array[String]:
-	return NPC_SCHEDULE_RULES.obtener_preferencias_mueble_actividad(actividad)
-
-
-## Detiene un paseo interior y limpia sólo el estado que deja de ser válido.
-## Al cambiar de edificio también descarta el siguiente horario del paseo.
-## Una reubicación al reconstruir un interior invalida las rutas y los puestos
-## calculados en la geometría anterior. La agenda elegirá un puesto nuevo.
-static func normalizar_npc_tras_reubicacion_interior(npc: Node) -> void:
-	if not is_instance_valid(npc):
-		return
-	var movimiento := npc.get_node_or_null("CreatureMovement") as CreatureMovement
-	if is_instance_valid(movimiento):
-		movimiento.detener_por_rutina()
-	var tween_variant: Variant = npc.get_meta("animacion_actividad_interior_tween") if npc.has_meta("animacion_actividad_interior_tween") else null
-	if tween_variant is Tween and is_instance_valid(tween_variant):
-		(tween_variant as Tween).kill()
-	var sprite := npc.get_node_or_null("Sprite2D") as Sprite2D
-	if is_instance_valid(sprite):
-		var posicion: Variant = npc.get_meta("animacion_actividad_interior_posicion") if npc.has_meta("animacion_actividad_interior_posicion") else null
-		var escala: Variant = npc.get_meta("animacion_actividad_interior_escala") if npc.has_meta("animacion_actividad_interior_escala") else null
-		var rotacion: Variant = npc.get_meta("animacion_actividad_interior_rotacion") if npc.has_meta("animacion_actividad_interior_rotacion") else null
-		if posicion is Vector2:
-			sprite.position = posicion
-		if escala is Vector2:
-			sprite.scale = escala
-		if rotacion is float or rotacion is int:
-			sprite.rotation = float(rotacion)
-	for clave in [
-		"rutina_paseo_interior_activo",
-		"rutina_paseo_interior_actividad",
-		"rutina_paseo_interior_siguiente",
-		"rutina_puesto_interior_reservado",
-		"rutina_puesto_interior_en_uso",
-		"rutina_puesto_interior_inicio_minuto",
-		"rutina_puesto_interior_duracion_minutos",
-		"rutina_puesto_interior_mueble_posicion",
-		"rutina_puesto_interior_ultima_posicion",
-		"rutina_puesto_interior_ultimo_progreso_ms",
-		"rutina_destino_global",
-		"rutina_en_transito",
-		"rutina_ruta_intentos",
-		"rutina_reintento_firma",
-		"rutina_ruta_reintento_ms",
-		"rutina_ruta_reintentos_agotados",
-		"rutina_ruta_fallida",
-		"animacion_actividad_interior_activa",
-		"animacion_actividad_interior_clave",
-		"animacion_actividad_interior_posicion",
-		"animacion_actividad_interior_rotacion",
-		"animacion_actividad_interior_escala",
-		"animacion_actividad_interior_tween"
-	]:
-		npc.remove_meta(clave)
-	npc.remove_meta("postura_npc")
-	if npc.has_method("_actualizar_sprite_direccional_npc"):
-		npc.call("_actualizar_sprite_direccional_npc")
-
+	var rutina_variant: Variant = _servicio_encuentro_trio().call(
+		"obtener_rutina",
+		npc_actual,
+		dia_semana,
+		minutos,
+		rutina_actual,
+		evento_comunitario
+	)
+	return rutina_variant if rutina_variant is Dictionary else {}
 
 func _detener_paseo_interior(npc: Creature, limpiar_siguiente: bool = false) -> void:
 	if not is_instance_valid(npc):
