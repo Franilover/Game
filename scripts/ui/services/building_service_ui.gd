@@ -9,7 +9,6 @@ const BARRACKS_TRAINING_SCRIPT = preload("res://scripts/gameplay/barracks_traini
 const BARRACKS_PARKOUR_SESSION_SCRIPT = preload("res://scripts/gameplay/barracks_parkour_session.gd")
 const ENCYCLOPEDIA_UI_SCRIPT = preload("res://scripts/ui/garumis/encyclopedia.gd")
 const EXPEDITION_PREPARATION_SCRIPT = preload("res://scripts/ui/services/expedition_preparation_panel.gd")
-const HERBALIST_RECIPE_RULES = preload("res://scripts/ui/services/herbalist_recipe_rules.gd")
 const HERBALIST_STATION_PANEL_SCRIPT = preload("res://scripts/ui/services/herbalist_station_panel.gd")
 const CREATURE_RISK_PANEL_SCRIPT = preload("res://scripts/ui/services/creature_risk_registry_panel.gd")
 const CARPENTRY_PANEL_SCRIPT = preload("res://scripts/ui/services/carpentry_service_panel.gd")
