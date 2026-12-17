@@ -56,10 +56,15 @@ func configurar(
 	_rutina_permite = callbacks.get("rutina_permite", Callable())
 	_ruta_sin_progreso = callbacks.get("ruta_sin_progreso", Callable())
 	_obtener_sistema_conversaciones = callbacks.get("obtener_sistema_conversaciones", Callable())
-	if is_instance_valid(_relationship_system) and _relationship_system.has_signal("recuerdo_registrado"):
-		var recuerdo_signal: Signal = _relationship_system.recuerdo_registrado
-		if not recuerdo_signal.is_connected(_al_recuerdo_registrado):
-			recuerdo_signal.connect(_al_recuerdo_registrado)
+	if is_instance_valid(_relationship_system):
+		if _relationship_system.has_signal("recuerdo_registrado"):
+			var recuerdo_signal: Signal = _relationship_system.recuerdo_registrado
+			if not recuerdo_signal.is_connected(_al_recuerdo_registrado):
+				recuerdo_signal.connect(_al_recuerdo_registrado)
+		if _relationship_system.has_signal("contexto_social_actualizado"):
+			var contexto_signal: Signal = _relationship_system.contexto_social_actualizado
+			if not contexto_signal.is_connected(_al_contexto_social_actualizado):
+				contexto_signal.connect(_al_contexto_social_actualizado)
 
 
 ## Debe llamarse una vez antes de recorrer los NPC del tick. La instantánea es
@@ -224,6 +229,33 @@ func _obtener_asuntos_por_personaje(personaje_id: String) -> Dictionary:
 				indice[relacionado] = true
 	_cache_asuntos_por_personaje[id] = indice
 	return indice
+
+
+func _al_contexto_social_actualizado(personaje_id: String) -> void:
+	var id := _clave_personaje(personaje_id)
+	if id.is_empty():
+		return
+	_cache_relaciones.clear()
+	_cache_promesas_por_personaje.erase(id)
+	_cache_asuntos_por_personaje.erase(id)
+	_cache_conocimientos_por_personaje.erase(id)
+	_cache_influencias_por_personaje.clear()
+	_cache_conocimiento_conocido.clear()
+	# La noticia o compromiso de cualquiera de los dos puede cambiar la
+	# prioridad bilateral. Invalidar ambas direcciones sin borrar el resto.
+	for cache in [
+		_cache_motivos_dirigidos,
+		_cache_noticias_dirigidas,
+		_cache_conocimientos_compartibles
+	]:
+		for clave_variant in cache.keys():
+			var clave := str(clave_variant)
+			if clave.begins_with(id + "|") or clave.contains("|" + id + "|") or clave.ends_with("|" + id):
+				cache.erase(clave_variant)
+	for clave_variant in _cache_influencia_pareja.keys():
+		var clave := str(clave_variant)
+		if clave.begins_with(id + "|") or clave.contains("|" + id + "|"):
+			_cache_influencia_pareja.erase(clave_variant)
 
 
 func _al_recuerdo_registrado(personaje_id: String, _recuerdo: Dictionary) -> void:
