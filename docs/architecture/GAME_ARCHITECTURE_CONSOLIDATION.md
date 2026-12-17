@@ -320,8 +320,40 @@ La prueba nueva valida:
 4. Registrar perfiles en un HUD agregado después.
 5. Limpiar los perfiles al salir una zona del árbol.
 
-La escena se agregó a ambas listas de pruebas UI del workflow. Estado de ejecución: pendiente de resultado de GitHub Actions para el commit que contiene la prueba y los cambios de HUD/scope.
+La escena se agregó a ambas listas de pruebas UI del workflow. **Verificación aprobada:** `Garlia Fast Checks` terminó `success` en los commits `5825c495f6f631417109b6f9ec91fd716afeb4cb` y `fa3dadb68475a59cbf1422b3fc8cb3d6ca47f9b8`; la segunda ejecución incluye también la comprobación de los adaptadores legacy. Importación, compilación y smoke tests afectados pasaron. La validación visual manual queda pendiente; tampoco se afirma que todas las escenas del juego instancien actualmente este componente.
 
 ### Siguiente
 
 Tras aprobar la prueba, revisar el contrato de ciclo de vida de ventanas/paneles: propietario del estado abierto, foco, bloqueo de input, cierre, scroll y selección. No extraer una clase base común hasta identificar qué comportamientos comparten realmente los consumidores.
+
+
+## 13. Bloqueo modal — reutilizar GameplayInputRouter (2026-12-17)
+
+### Autoridad existente
+
+`GameplayInputRouter.esta_entrada_bloqueada` ya trata `modal_ui` como bloqueo global de acciones primarias/secundarias. `GameplayInputGate` es el adaptador que consulta el router y `Player._esta_bloqueado_por_interfaz()` lo utiliza dentro de `_physics_process` para detener el movimiento y poner la velocidad a cero mientras exista una interfaz modal.
+
+### Duplicación corregida
+
+`GarliaShopUI` y `BuildingServiceUI` añadían `modal_ui`, pero además capturaban el estado previo de `set_physics_process`, `set_process_input` y `set_process_unhandled_input`, los desactivaban y luego los restauraban al cerrar.
+
+Ese segundo bloqueo era redundante con la autoridad existente y podía reactivar el procesamiento del jugador cuando otra ventana modal todavía estaba abierta. También duplicaba estado que pertenece al jugador/router.
+
+### Cambio
+
+- Tienda y servicios de edificios conservan `add_to_group("modal_ui")` / `remove_from_group("modal_ui")`.
+- Se retiraron las escrituras directas a los procesos del jugador, las variables que guardaban esos valores y la función auxiliar exclusiva de la tienda.
+- El jugador sigue bloqueando su locomoción mediante `GameplayInputGate` y `GameplayInputRouter`.
+- No se creó otro gestor ni un nuevo autoload.
+
+### Archivos
+
+- `scripts/ui/commerce/shop_ui.gd`
+- `scripts/ui/services/building_service_ui.gd`
+- `tests/ui/test_modal_input_contract.gd`
+- `tests/ui/test_modal_input_contract.tscn`
+- `.github/workflows/garlia-fast-checks.yml`
+
+### Verificación
+
+La nueva prueba comprueba el ciclo modal del router/gate y valida que tienda/edificios conserven su registro modal sin modificar directamente los procesos del jugador. Está incluida en ambas listas UI del workflow. Estado: ejecución de GitHub Actions pendiente.
