@@ -410,6 +410,19 @@ func _buscar_nodo_por_clase(nombre_clase: String) -> Node:
 			return nodo
 	return null
 
+func _subviewport_visible_en_arbol(subviewport: SubViewport) -> bool:
+	if not is_instance_valid(subviewport) or not subviewport.is_inside_tree():
+		return false
+	var contenedor: Node = subviewport.get_parent()
+	while is_instance_valid(contenedor):
+		if contenedor is CanvasItem:
+			return (contenedor as CanvasItem).is_visible_in_tree()
+		if contenedor is Window:
+			return (contenedor as Window).visible
+		contenedor = contenedor.get_parent()
+	return true
+
+
 func obtener_auditoria_engine() -> Dictionary:
 	var root: Node = get_tree().root
 	var nodos := _recorrer(root) if root != null else []
@@ -468,7 +481,7 @@ func obtener_auditoria_engine() -> Dictionary:
 			subviewports.append({
 				"path": str(sv.get_path()),
 				"size": sv.size,
-				"visible": sv.is_visible_in_tree(),
+				"visible": _subviewport_visible_en_arbol(sv),
 				"update_mode": sv.render_target_update_mode
 			})
 		for signal_data in nodo.get_signal_list():
