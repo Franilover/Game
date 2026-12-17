@@ -1869,41 +1869,36 @@ func _crear_selector_viajes() -> void:
 	contenido.add_theme_constant_override("separation", 8)
 	_selector_viajes_panel.add_child(contenido)
 
-	var vista_general := VBoxContainer.new()
-	vista_general.name = "TravelOverview"
-	vista_general.add_theme_constant_override("separation", 8)
-	contenido.add_child(vista_general)
-
 	var estaciones := Label.new()
 	estaciones.name = "StationsHeading"
 	estaciones.text = "Estaciones"
 	estaciones.add_theme_font_size_override("font_size", 12)
-	vista_general.add_child(estaciones)
-	_agregar_boton_destino(vista_general, "Torres", "torres")
-	_agregar_boton_destino(vista_general, "Froslia", "froslia")
-	_agregar_boton_destino(vista_general, "Mundo Abierto", "mundo_abierto")
+	contenido.add_child(estaciones)
+	_agregar_boton_destino(contenido, "Torres", "torres")
+	_agregar_boton_destino(contenido, "Froslia", "froslia")
+	_agregar_boton_destino(contenido, "Mundo Abierto", "mundo_abierto")
 
 	var expediciones := Label.new()
 	expediciones.name = "ExpeditionsHeading"
 	expediciones.text = "Expediciones"
 	expediciones.add_theme_font_size_override("font_size", 12)
-	vista_general.add_child(expediciones)
+	contenido.add_child(expediciones)
 
 	var lista_dinamica := VBoxContainer.new()
 	lista_dinamica.name = "DynamicDestinations"
 	lista_dinamica.add_theme_constant_override("separation", 6)
-	vista_general.add_child(lista_dinamica)
+	contenido.add_child(lista_dinamica)
 
 	var registro_heading := Label.new()
 	registro_heading.name = "ExpeditionLogHeading"
 	registro_heading.text = "Registro de expediciones"
 	registro_heading.add_theme_font_size_override("font_size", 12)
-	vista_general.add_child(registro_heading)
+	contenido.add_child(registro_heading)
 
 	var registro_expediciones := VBoxContainer.new()
 	registro_expediciones.name = "ExpeditionLog"
 	registro_expediciones.add_theme_constant_override("separation", 5)
-	vista_general.add_child(registro_expediciones)
+	contenido.add_child(registro_expediciones)
 
 	var vista_detalle := VBoxContainer.new()
 	vista_detalle.name = "ExpeditionDetail"
@@ -1938,6 +1933,7 @@ func _crear_selector_viajes() -> void:
 	PIXEL_UI_THEME.apply(volver, false)
 
 	var barra_superior := HBoxContainer.new()
+	barra_superior.name = "TravelSelectorToolbar"
 	barra_superior.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	barra_superior.alignment = BoxContainer.ALIGNMENT_END
 	contenido.add_child(barra_superior)
@@ -1969,20 +1965,15 @@ func _agregar_boton_destino(contenedor: VBoxContainer, texto: String, destino_id
 func _actualizar_selector_viajes() -> void:
 	if not is_instance_valid(_selector_viajes_panel):
 		return
-	var vista_general := _selector_viajes_panel.get_node_or_null("Contenido/TravelOverview") as Control
-	var vista_detalle := _selector_viajes_panel.get_node_or_null("Contenido/ExpeditionDetail") as Control
-	if is_instance_valid(vista_general):
-		vista_general.visible = true
-	if is_instance_valid(vista_detalle):
-		vista_detalle.visible = false
-	var lista := _selector_viajes_panel.get_node_or_null("Contenido/TravelOverview/DynamicDestinations") as VBoxContainer
+	_mostrar_vista_principal_selector()
+	var lista := _selector_viajes_panel.get_node_or_null("Contenido/DynamicDestinations") as VBoxContainer
 	if lista == null:
 		return
 	for hijo in lista.get_children():
 		lista.remove_child(hijo)
 		hijo.queue_free()
 
-	var expediciones := _selector_viajes_panel.get_node_or_null("Contenido/TravelOverview/ExpeditionsHeading") as Label
+	var expediciones := _selector_viajes_panel.get_node_or_null("Contenido/ExpeditionsHeading") as Label
 	var hay_primera_expedicion := not _primera_expedicion_finalizada()
 	if is_instance_valid(expediciones):
 		expediciones.visible = hay_primera_expedicion
@@ -1994,8 +1985,8 @@ func _actualizar_selector_viajes() -> void:
 
 
 func _actualizar_registro_expediciones() -> void:
-	var encabezado := _selector_viajes_panel.get_node_or_null("Contenido/TravelOverview/ExpeditionLogHeading") as Label
-	var registro := _selector_viajes_panel.get_node_or_null("Contenido/TravelOverview/ExpeditionLog") as VBoxContainer
+	var encabezado := _selector_viajes_panel.get_node_or_null("Contenido/ExpeditionLogHeading") as Label
+	var registro := _selector_viajes_panel.get_node_or_null("Contenido/ExpeditionLog") as VBoxContainer
 	if not is_instance_valid(encabezado) or not is_instance_valid(registro):
 		return
 	for hijo in registro.get_children():
@@ -2037,29 +2028,37 @@ func _agregar_registro_expedicion(contenedor: VBoxContainer, destino: String, re
 
 
 func _mostrar_detalle_expedicion(destino: String, resumen: Dictionary) -> void:
-	var vista_general := _selector_viajes_panel.get_node_or_null("Contenido/TravelOverview") as Control
+	var contenido := _selector_viajes_panel.get_node_or_null("Contenido") as VBoxContainer
 	var vista_detalle := _selector_viajes_panel.get_node_or_null("Contenido/ExpeditionDetail") as Control
 	var titulo := _selector_viajes_panel.get_node_or_null("Contenido/ExpeditionDetail/Title") as Label
 	var texto := _selector_viajes_panel.get_node_or_null("Contenido/ExpeditionDetail/Scroll/Text") as Label
-	if not is_instance_valid(vista_general) or not is_instance_valid(vista_detalle):
+	if not is_instance_valid(contenido) or not is_instance_valid(vista_detalle):
 		return
 	if not is_instance_valid(titulo) or not is_instance_valid(texto):
 		return
 	titulo.text = nombre_destino_expedicion(destino)
 	texto.text = formatear_detalle_expedicion(destino, resumen)
-	vista_general.visible = false
+	for hijo in contenido.get_children():
+		if hijo != vista_detalle and hijo.name != "TravelSelectorToolbar":
+			hijo.visible = false
 	vista_detalle.visible = true
 	_posicionar_selector_viajes()
 
 
 func _volver_registro_expediciones() -> void:
-	var vista_general := _selector_viajes_panel.get_node_or_null("Contenido/TravelOverview") as Control
-	var vista_detalle := _selector_viajes_panel.get_node_or_null("Contenido/ExpeditionDetail") as Control
-	if is_instance_valid(vista_general):
-		vista_general.visible = true
-	if is_instance_valid(vista_detalle):
-		vista_detalle.visible = false
+	_mostrar_vista_principal_selector()
 	_posicionar_selector_viajes()
+
+
+func _mostrar_vista_principal_selector() -> void:
+	var contenido := _selector_viajes_panel.get_node_or_null("Contenido") as VBoxContainer
+	var vista_detalle := _selector_viajes_panel.get_node_or_null("Contenido/ExpeditionDetail") as Control
+	if not is_instance_valid(contenido) or not is_instance_valid(vista_detalle):
+		return
+	vista_detalle.visible = false
+	for hijo in contenido.get_children():
+		if hijo != vista_detalle and hijo.name != "TravelSelectorToolbar":
+			hijo.visible = true
 
 
 static func nombre_destino_expedicion(destino: String) -> String:
