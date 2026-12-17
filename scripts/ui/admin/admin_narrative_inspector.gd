@@ -263,8 +263,10 @@ func _ver_escena_admin(escena: Dictionary) -> void:
 		return
 	var nombre_a := str(escena.get("npc_a", ""))
 	var nombre_b := str(escena.get("npc_b", ""))
-	var npc_a: Creature = _buscar_npc.call("", nombre_a)
-	var npc_b: Creature = _buscar_npc.call("", nombre_b)
+	var npc_a_variant: Variant = _buscar_npc.call("", nombre_a)
+	var npc_b_variant: Variant = _buscar_npc.call("", nombre_b)
+	var npc_a: Creature = npc_a_variant as Creature if npc_a_variant is Creature else null
+	var npc_b: Creature = npc_b_variant as Creature if npc_b_variant is Creature else null
 	if npc_a == null or npc_b == null:
 		_estado.text = "Ambos NPC deben estar presentes en la zona actual."
 		return
