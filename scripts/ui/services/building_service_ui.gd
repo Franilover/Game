@@ -64,9 +64,6 @@ var _tab_fabricacion_forja: Button
 var _seccion_forja := "fabricacion"
 var _estado: Label
 var _jugador: Node
-var _jugador_fisica_previa := true
-var _jugador_input_previo := true
-var _jugador_unhandled_previo := true
 var _herramienta_seleccionada := -1
 var _arma_seleccionada := ""
 var _mueble_seleccionado := "silla"
@@ -100,13 +97,6 @@ func configurar(tipo: String, inventario: InventoryController, world_items: Garl
 	_inventario = inventario
 	_world_items = world_items
 	_jugador = jugador
-	if is_instance_valid(_jugador):
-		_jugador_fisica_previa = _jugador.is_physics_processing()
-		_jugador_input_previo = _jugador.is_processing_input()
-		_jugador_unhandled_previo = _jugador.is_processing_unhandled_input()
-		_jugador.set_physics_process(false)
-		_jugador.set_process_input(false)
-		_jugador.set_process_unhandled_input(false)
 	call_deferred("_actualizar")
 
 
@@ -2833,10 +2823,6 @@ func _mostrar_estado(texto: String) -> void:
 
 
 func cerrar_interfaz() -> void:
-	if is_instance_valid(_jugador):
-		_jugador.set_physics_process(_jugador_fisica_previa)
-		_jugador.set_process_input(_jugador_input_previo)
-		_jugador.set_process_unhandled_input(_jugador_unhandled_previo)
 	if is_in_group("modal_ui"):
 		remove_from_group("modal_ui")
 	if is_instance_valid(_panel) and is_instance_valid(_fondo):
