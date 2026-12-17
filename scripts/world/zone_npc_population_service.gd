@@ -82,7 +82,7 @@ func materializar_npcs_froslia() -> void:
 			continue
 		existentes[str(npc.get_meta("froslia_npc_clave", ""))] = npc
 
-	var escena_criatura := _resolver_escena_criatura.call()
+	var escena_criatura: PackedScene = _resolver_escena_criatura.call() as PackedScene
 	if escena_criatura == null:
 		push_error("Main: no se pudo cargar Creature para los habitantes de Froslia.")
 		return
@@ -182,15 +182,6 @@ func retirar_npcs_reino_torres() -> void:
 		npc.remove_from_group("torres_game_npc")
 		npc.remove_from_group("interactable")
 		npc.queue_free()
-
-
-static func npc_reutilizable_en_reconciliacion(npc: Node) -> bool:
-	return (
-		is_instance_valid(npc)
-		and npc is Creature
-		and npc.is_inside_tree()
-		and not npc.is_queued_for_deletion()
-	)
 
 
 static func npc_reutilizable_en_reconciliacion(npc: Node) -> bool:
@@ -346,7 +337,7 @@ func materializar_npcs_reino_torres() -> void:
 		if not dialogo.is_empty():
 			criatura_data["dialogo"] = dialogo
 
-		var escena_criatura := _resolver_escena_criatura.call()
+		var escena_criatura: PackedScene = _resolver_escena_criatura.call() as PackedScene
 		if escena_criatura == null:
 			push_warning("Main: no se pudo cargar la escena del NPC " + nombre)
 			continue
@@ -452,7 +443,7 @@ func _materializar_habitantes_sin_oficio(zona: Node2D) -> void:
 		datos_plantilla = plantilla.datos.duplicate(true)
 		datos_plantilla["nombre"] = "Humano"
 
-	var habitantes: Array[Dictionary] = HABITANTES_LOCALES
+	var habitantes: Array[Dictionary] = _habitantes_locales
 
 	var nombres_canonicos_globales: Dictionary = {}
 	for personaje_variant in WorldData.obtener_personajes_game():
@@ -510,7 +501,7 @@ func _materializar_habitantes_sin_oficio(zona: Node2D) -> void:
 				}]
 			}]
 		}
-		var escena_criatura := _resolver_escena_criatura.call()
+		var escena_criatura: PackedScene = _resolver_escena_criatura.call() as PackedScene
 		if escena_criatura == null:
 			continue
 		var npc := escena_criatura.instantiate() as Creature
@@ -597,7 +588,7 @@ func _materializar_habitantes_sin_oficio(zona: Node2D) -> void:
 		datos_plantilla = plantilla.datos.duplicate(true)
 		datos_plantilla["nombre"] = "Humano"
 
-	var habitantes: Array[Dictionary] = HABITANTES_LOCALES
+	var habitantes: Array[Dictionary] = _habitantes_locales
 
 	var nombres_canonicos_globales: Dictionary = {}
 	for personaje_variant in WorldData.obtener_personajes_game():
@@ -655,7 +646,7 @@ func _materializar_habitantes_sin_oficio(zona: Node2D) -> void:
 				}]
 			}]
 		}
-		var escena_criatura := _resolver_escena_criatura.call()
+		var escena_criatura: PackedScene = _resolver_escena_criatura.call() as PackedScene
 		if escena_criatura == null:
 			continue
 		var npc := escena_criatura.instantiate() as Creature
