@@ -494,10 +494,7 @@ static func obtener_clave_hogar(nombre_npc: String, ubicacion_respaldo: String =
 ## En una vivienda el habitante conserva su puesto durante toda la actividad.
 ## En edificios públicos puede rotar de estación, pero sólo en intervalos amplios.
 static func es_ubicacion_hogar(edificio_id: String) -> bool:
-	var edificio := edificio_id.strip_edges().to_lower()
-	return HOGARES_NPC.values().has(edificio) or edificio == "castillo"
-
-
+	return NPC_SCHEDULE_INTERIOR_RULES.es_ubicacion_hogar(edificio_id)
 static func obtener_indice_puesto_interior(
 	nombre_npc: String,
 	edificio_id: String,
@@ -505,17 +502,9 @@ static func obtener_indice_puesto_interior(
 	minutos: int,
 	cantidad_puestos: int
 ) -> int:
-	var cantidad := maxi(cantidad_puestos, 1)
-	var nombre := nombre_npc.strip_edges().to_lower()
-	var edificio := edificio_id.strip_edges().to_lower()
-	var firma := nombre + "|" + edificio
-	if es_ubicacion_hogar(edificio):
-		firma += "|" + actividad.strip_edges().to_lower()
-	else:
-		firma += "|" + str(minutos / 5)
-	return posmod(hash(firma), cantidad)
-
-
+	return NPC_SCHEDULE_INTERIOR_RULES.obtener_indice_puesto_interior(
+		nombre_npc, edificio_id, actividad, minutos, cantidad_puestos
+	)
 static func obtener_posicion_hogar(nombre_npc: String, ubicacion_respaldo: String = "plaza") -> Vector2:
 	return obtener_posicion_inicial(obtener_clave_hogar(nombre_npc, ubicacion_respaldo))
 
@@ -2548,12 +2537,9 @@ static func resolver_actividad_animacion_interior(
 		actividad_actual, actividad_reservada, puesto_en_uso
 	)
 static func resolver_actividad_paseo_interior(actividad_guardada: String, actividad_programada: String) -> String:
-	var guardada := actividad_guardada.strip_edges().to_lower()
-	if not guardada.is_empty():
-		return guardada
-	return actividad_programada.strip_edges().to_lower()
-
-
+	return NPC_SCHEDULE_INTERIOR_RULES.resolver_actividad_paseo_interior(
+		actividad_guardada, actividad_programada
+	)
 func _registrar_produccion_actividad_interior(
 	npc: Creature,
 	edificio_id: String,
