@@ -64,6 +64,7 @@ var _tab_fabricacion_forja: Button
 var _seccion_forja := "fabricacion"
 var _estado: Label
 var _jugador: Node
+var _cerrando := false
 var _herramienta_seleccionada := -1
 var _arma_seleccionada := ""
 var _mueble_seleccionado := "silla"
@@ -2823,12 +2824,20 @@ func _mostrar_estado(texto: String) -> void:
 
 
 func cerrar_interfaz() -> void:
+	if _cerrando:
+		return
+	_cerrando = true
+	if is_instance_valid(_panel) and is_instance_valid(_fondo):
+		# El grupo modal se retira después del fade, no al iniciarlo.
+		MENU_MOTION.ocultar(_panel, _fondo, null, Callable(self, "_finalizar_cierre_modal"))
+	else:
+	_finalizar_cierre_modal()
+
+
+func _finalizar_cierre_modal() -> void:
 	if is_in_group("modal_ui"):
 		remove_from_group("modal_ui")
-	if is_instance_valid(_panel) and is_instance_valid(_fondo):
-		MENU_MOTION.ocultar(_panel, _fondo, null, Callable(self, "queue_free"))
-	else:
-		queue_free()
+	queue_free()
 
 
 func _unhandled_input(event: InputEvent) -> void:
