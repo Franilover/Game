@@ -91,7 +91,12 @@ func obtener_estado(personaje_id: String) -> Dictionary:
 
 
 func obtener_necesidades(personaje_id: String) -> Dictionary:
-	var estado := obtener_estado(personaje_id)
+	var id := personaje_id.strip_edges().to_lower()
+	if id.is_empty():
+		return {}
+	if not _mentes.has(id) or not _mentes.get(id) is Dictionary:
+		registrar_personaje(id)
+	var estado: Dictionary = _mentes.get(id, {})
 	var necesidades_variant: Variant = estado.get("necesidades", {})
 	if necesidades_variant is Dictionary:
 		return (necesidades_variant as Dictionary).duplicate(true)
@@ -178,9 +183,41 @@ func procesar_intervalo(
 	var id := personaje_id.strip_edges().to_lower()
 	if id.is_empty() or horas <= 0.0:
 		return obtener_estado(id)
+	_procesar_intervalo_interno(id, horas, satisfacciones_por_hora)
+	return obtener_estado(id)
+
+
+## Variante para simulaciones por lotes que no necesitan recibir una copia
+## completa del estado mental. Conserva el mismo cálculo y las mismas señales.
+func procesar_intervalo_sin_snapshot(
+	personaje_id: String,
+	horas: float,
+	satisfacciones_por_hora: Dictionary = {}
+) -> void:
+	var id := personaje_id.strip_edges().to_lower()
+	if id.is_empty() or horas <= 0.0:
+		return
+	_procesar_intervalo_interno(id, horas, satisfacciones_por_hora)
+
+
+func _procesar_intervalo_interno(
+	id: String,
+	horas: float,
+	satisfacciones_por_hora: Dictionary
+) -> void:
 	var delta_horas := clampf(horas, 0.0, MAX_HORAS_POR_ACTUALIZACION)
-	var estado := _obtener_estado_mutable(id)
-	var necesidades: Dictionary = estado.get("necesidades", {}).duplicate(true)
+	if not _mentes.has(id) or not _mentes.get(id) is Dictionary:
+		_mentes[id] = _crear_estado_inicial()
+	# El estado completo contiene memoria, aprendizaje, objetivos e historial.
+	# El avance temporal sólo modifica dos diccionarios pequeños; no hace falta
+	# duplicar recursivamente el resto de la mente en cada tick de la agenda.
+	var estado: Dictionary = _mentes[id]
+	var necesidades_variant: Variant = estado.get("necesidades", {})
+	var necesidades: Dictionary = (
+		(necesidades_variant as Dictionary).duplicate()
+		if necesidades_variant is Dictionary
+		else NECESIDADES_INICIALES.duplicate()
+	)
 	for clave in TASAS_NECESIDAD_POR_HORA:
 		var presion := float(necesidades.get(clave, 0.0))
 		var aumento := float(TASAS_NECESIDAD_POR_HORA[clave]) * delta_horas
@@ -192,7 +229,12 @@ func procesar_intervalo(
 	for valor in necesidades.values():
 		presion_total += float(valor)
 	var presion_media := presion_total / maxf(1.0, float(necesidades.size()))
-	var emocion: Dictionary = estado.get("estado_emocional", {}).duplicate(true)
+	var emocion_variant: Variant = estado.get("estado_emocional", {})
+	var emocion: Dictionary = (
+		(emocion_variant as Dictionary).duplicate()
+		if emocion_variant is Dictionary
+		else {}
+	)
 	emocion["animo"] = clampf((50.0 - presion_media) / 50.0, -1.0, 1.0)
 	emocion["estres"] = clampf(
 		(float(necesidades.get("descanso", 0.0)) * 0.45
@@ -206,8 +248,6 @@ func procesar_intervalo(
 	_mentes[id] = estado
 	_guardar_mentes()
 	_emitir_cambio(id)
-	return obtener_estado(id)
-
 
 ## Aumenta o reduce la presión de una necesidad concreta.
 func modificar_necesidad(personaje_id: String, necesidad: String, cantidad: float) -> Dictionary:
@@ -987,4 +1027,7 @@ func _confirmar_guardado_mentes() -> void:
 
 
 func _emitir_cambio(personaje_id: String) -> void:
+	# La señal no necesita construir una copia profunda si ningún sistema escucha.
+	if estado_mental_cambiado.get_connections().is_empty():
+		return
 	estado_mental_cambiado.emit(personaje_id, obtener_estado(personaje_id))
