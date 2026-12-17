@@ -143,11 +143,15 @@ func rendimiento_acumular(seccion: String, milisegundos: float) -> void:
 	if not _secciones_rendimiento.has(seccion):
 		_secciones_rendimiento[seccion] = {
 			"inicio": 0,
-			"ms": 0.0
+			"ms": 0.0,
+			"max_ms": 0.0,
+			"calls": 0
 		}
 	var datos: Dictionary = _secciones_rendimiento[seccion]
-	datos["ms"] = float(datos.get("ms", 0.0)) + milisegundos
-	datos["ms"] = snappedf(float(datos["ms"]), 0.01)
+	var muestra_ms := maxf(milisegundos, 0.0)
+	datos["ms"] = snappedf(float(datos.get("ms", 0.0)) + muestra_ms, 0.01)
+	datos["max_ms"] = maxf(float(datos.get("max_ms", 0.0)), muestra_ms)
+	datos["calls"] = int(datos.get("calls", 0)) + 1
 	_secciones_rendimiento[seccion] = datos
 
 func rendimiento_fin(seccion: String) -> float:
