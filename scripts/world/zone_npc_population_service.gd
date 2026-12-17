@@ -34,6 +34,8 @@ func configurar(
 
 
 func retirar_npcs_froslia() -> void:
+	if not is_instance_valid(_entities):
+		return
 	for npc in _entities.get_tree().get_nodes_in_group("froslia_game_npc"):
 		if not is_instance_valid(npc):
 			continue
@@ -45,6 +47,8 @@ func retirar_npcs_froslia() -> void:
 
 
 func materializar_npcs_froslia() -> void:
+	if not is_instance_valid(_entities):
+		return
 	if not is_instance_valid(_zone_manager) or _zone_manager.call("obtener_tipo_actual") != "reino:froslia":
 		return
 	var zona := _zone_manager.call("obtener_zona_actual") as Node2D
@@ -173,6 +177,8 @@ func materializar_npcs_froslia() -> void:
 
 
 func retirar_npcs_reino_torres() -> void:
+	if not is_instance_valid(_entities):
+		return
 	for npc in _entities.get_tree().get_nodes_in_group("torres_game_npc"):
 		if not is_instance_valid(npc):
 			continue
@@ -256,6 +262,8 @@ func _retirar_npcs_canonicos_ausentes(npcs: Array) -> void:
 
 
 func materializar_npcs_reino_torres() -> void:
+	if not is_instance_valid(_entities):
+		return
 	if not is_instance_valid(_zone_manager) or _zone_manager.call("obtener_tipo_actual") != "reino_torres":
 		return
 	if not WorldData.cargado:
@@ -412,6 +420,8 @@ func materializar_npcs_reino_torres() -> void:
 
 
 func _materializar_habitantes_sin_oficio(zona: Node2D) -> void:
+	if not is_instance_valid(_entities):
+		return
 	if not is_instance_valid(zona):
 		return
 	var plantilla: Creature = null
