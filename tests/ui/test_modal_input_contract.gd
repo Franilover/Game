@@ -71,7 +71,7 @@ func _ejecutar() -> void:
 		return
 
 	var inventory_close := inventory_code.split("func cerrar() -> void:", false)[1].split("\n\nfunc _finalizar_cierre()", false)[0]
-	if not inventory_close.contains('MENU_MOTION.ocultar($Window, $Dim, self, Callable(self, "_finalizar_cierre"))') or not inventory_code.contains("return _abierto or _cerrando") or not inventory_code.contains("_cerrando = false"):
+	if not inventory_close.contains("_cerrando = true") or not inventory_close.contains('MENU_MOTION.ocultar($Window, $Dim, self, Callable(self, "_finalizar_cierre"))') or not inventory_code.contains("return _abierto or _cerrando") or not inventory_code.contains("_cerrando = false"):
 		_fallar("El inventario debe seguir bloqueando gameplay mientras desaparece y permitir reabrirlo.")
 		return
 
