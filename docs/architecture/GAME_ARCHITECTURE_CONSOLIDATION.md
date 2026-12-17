@@ -741,3 +741,20 @@ La comparación pasó: JSON idéntico, misma estructura y mismo tamaño. No se c
 - Migración: `20261217173500_optimize_world_snapshot_aggregation_and_runtime_indexes_v1.sql`.
 
 No hubo cambios de Godot en este bloque ni validación visual de partida; la comparación se realizó en PostgreSQL sobre el RPC real y su JSON completo.
+
+## 22. Protección de eventos personales (2026-12-17)
+
+Durante la auditoría de RLS se detectó que `public.eventos` tenía:
+- Una política `FOR ALL` con `USING (true)` y `WITH CHECK (true)`.
+- Una política de lectura llamada “Usuarios ven sus propios eventos” cuya expresión terminaba en `OR true`.
+- Privilegios directos amplios para `anon`, incluyendo escritura y `TRUNCATE`.
+
+La tabla estaba vacía al momento de la revisión y no se encontraron consumidores en el repositorio `Franilover/Game`. Se corrigió la política para que el dueño sea el `username` firmado en `auth.jwt()`:
+- `authenticated` solo puede leer, insertar, actualizar y borrar filas cuyo `username` coincide con su claim firmado.
+- Los administradores conservan el acceso de la política `admin_universal_all_access`.
+- `anon` pierde todos los privilegios directos.
+- `authenticated` conserva CRUD, pero no `TRUNCATE`, `REFERENCES` ni `TRIGGER`.
+
+Prueba transaccional (rollback al terminar): el usuario autenticado vio solo su fila de prueba, pudo insertar una propia y recibió rechazo al intentar insertar otra para un usuario distinto. La comprobación de privilegios confirmó cero permisos directos de anon y ausencia de TRUNCATE para authenticated. Los registros temporales fueron revertidos y la tabla continuó sin datos de prueba.
+
+Migración: `20261217180000_secure_events_personal_rows_v1.sql`.
