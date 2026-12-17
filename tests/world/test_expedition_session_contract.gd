@@ -2,6 +2,7 @@ extends Node
 
 const SESSION_SERVICE := preload("res://scripts/world/expeditions/expedition_session_service.gd")
 const ZONE_MANAGER_SCRIPT := preload("res://scripts/world/zone_manager.gd")
+const TORRES_SCRIPT := preload("res://scripts/world/kingdoms/reino_torres.gd")
 
 
 func _ready() -> void:
@@ -118,6 +119,25 @@ func _run() -> void:
 	)
 	if int(abismo_nuevo.get("fecha_inicio_unix", 0)) != 999 or int(abismo_nuevo.get("cantidad_reanudaciones", -1)) != 0:
 		_fail("Una nueva expedición Abismo heredó la fecha o el contador de la partida anterior.")
+		return
+
+	var detalle_abismo := TORRES_SCRIPT.formatear_detalle_expedicion("abismo", {
+		"estado_ciclo": "pausada",
+		"fecha_inicio_unix": 123,
+		"cantidad_reanudaciones": 3,
+		"objetivo_id": "mision:contrato",
+		"hitos": [{"id": "abismo:sala:entrada"}],
+		"datos_ruta": {
+			"sala_actual": "jefe",
+			"salas_visitadas": ["entrada", "jefe"],
+			"salas_totales": 5,
+			"salas_resueltas": 2,
+			"fragmentos": 17,
+			"mejoras": ["manto", "eco"]
+		}
+	})
+	if not detalle_abismo.contains("Salas resueltas: 2/5") or not detalle_abismo.contains("Reanudaciones: 3") or not detalle_abismo.contains("Manto, Eco"):
+		_fail("La ficha del Gremio no muestra correctamente el progreso detallado de Abismo.")
 		return
 
 	if not flags.has("expediciones_sesiones_v1"):
