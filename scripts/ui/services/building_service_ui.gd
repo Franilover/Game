@@ -9,6 +9,7 @@ const BARRACKS_TRAINING_SCRIPT = preload("res://scripts/gameplay/barracks_traini
 const BARRACKS_PARKOUR_SESSION_SCRIPT = preload("res://scripts/gameplay/barracks_parkour_session.gd")
 const ENCYCLOPEDIA_UI_SCRIPT = preload("res://scripts/ui/garumis/encyclopedia.gd")
 const EXPEDITION_PREPARATION_SCRIPT = preload("res://scripts/ui/services/expedition_preparation_panel.gd")
+const HERBALIST_RECIPE_RULES = preload("res://scripts/ui/services/herbalist_recipe_rules.gd")
 const CREATURE_RISK_PANEL_SCRIPT = preload("res://scripts/ui/services/creature_risk_registry_panel.gd")
 const CARPENTRY_PANEL_SCRIPT = preload("res://scripts/ui/services/carpentry_service_panel.gd")
 const CRAFTING_PANEL_SCENE: PackedScene = preload("res://scenes/ui/crafting/crafting_panel.tscn")
@@ -1200,10 +1201,7 @@ func _construir_procesamiento_herbolario_impl() -> void:
 
 
 func _receta_es_de_estacion(receta: Dictionary, estacion_buscada: String) -> bool:
-	var propiedades_variant: Variant = receta.get("propiedades", {})
-	var propiedades: Dictionary = propiedades_variant if propiedades_variant is Dictionary else {}
-	return str(propiedades.get("estacion", "")).strip_edges().to_lower() == estacion_buscada
-
+	return HERBALIST_RECIPE_RULES.receta_es_de_estacion(receta, estacion_buscada)
 func _mostrar_procesos_item_herbolario(item_id: String, item: Dictionary, detalle: VBoxContainer) -> void:
 	_limpiar_detalle(detalle)
 	var cabecera := HBoxContainer.new()
@@ -1253,64 +1251,15 @@ func _mostrar_procesos_item_herbolario(item_id: String, item: Dictionary, detall
 
 
 func _receta_usa_item(receta: Dictionary, item_id: String) -> bool:
-	var ingredientes_variant: Variant = receta.get("ingredientes", [])
-	if not ingredientes_variant is Array:
-		return false
-	for ingrediente_variant in ingredientes_variant as Array:
-		if ingrediente_variant is Dictionary and str((ingrediente_variant as Dictionary).get("item_id", "")) == item_id:
-			return true
-	return false
-
-
+	return HERBALIST_RECIPE_RULES.receta_usa_item(receta, item_id)
 func _al_recetas_herbolario_cargadas(_recetas: Array) -> void:
 	if is_inside_tree() and _tipo in ["herbolario_procesamiento", "herbolario_elaboracion"]:
 		_actualizar()
 
 func _receta_es_botanica(receta: Dictionary) -> bool:
-	var categoria := str(receta.get("categoria", "")).to_lower()
-	if categoria.contains("botan") or categoria.contains("herbol"):
-		return true
-	var ingredientes_variant: Variant = receta.get("ingredientes", [])
-	if ingredientes_variant is Array:
-		for ingrediente_variant in ingredientes_variant as Array:
-			if not ingrediente_variant is Dictionary:
-				continue
-			var ingrediente := ingrediente_variant as Dictionary
-			var item := _world_items.buscar_item_por_id(str(ingrediente.get("item_id", "")))
-			if not item.is_empty() and _es_muestra_botanica(item):
-				return true
-	var resultado_variant: Variant = receta.get("resultado", {})
-	if resultado_variant is Dictionary:
-		var resultado := _world_items.buscar_item_por_id(str((resultado_variant as Dictionary).get("item_id", "")))
-		if not resultado.is_empty() and _es_muestra_botanica(resultado):
-			return true
-	return false
-
-
+	return HERBALIST_RECIPE_RULES.receta_es_botanica(receta, _world_items)
 func _obtener_requisitos_receta_estacion(receta: Dictionary) -> Dictionary:
-	var ingredientes_variant: Variant = receta.get("ingredientes", [])
-	if not ingredientes_variant is Array or (ingredientes_variant as Array).is_empty():
-		return {"valida": false, "requisitos": []}
-	var cantidades: Dictionary = {}
-	var orden_ids: Array[String] = []
-	for ingrediente_variant in ingredientes_variant as Array:
-		if not ingrediente_variant is Dictionary:
-			return {"valida": false, "requisitos": []}
-		var ingrediente := ingrediente_variant as Dictionary
-		var item_id := str(ingrediente.get("item_id", "")).strip_edges()
-		var cantidad := int(ingrediente.get("cantidad", 0))
-		if item_id.is_empty() or cantidad <= 0:
-			return {"valida": false, "requisitos": []}
-		if not cantidades.has(item_id):
-			cantidades[item_id] = 0
-			orden_ids.append(item_id)
-		cantidades[item_id] = int(cantidades[item_id]) + cantidad
-	var requisitos: Array[Dictionary] = []
-	for item_id in orden_ids:
-		requisitos.append({"item_id": item_id, "cantidad": int(cantidades[item_id])})
-	return {"valida": true, "requisitos": requisitos}
-
-
+	return HERBALIST_RECIPE_RULES.obtener_requisitos_receta_estacion(receta)
 func _agregar_tarjeta_receta_herbolario(receta: Dictionary, contenedor: VBoxContainer) -> void:
 	var tarjeta := PanelContainer.new()
 	tarjeta.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -1463,12 +1412,7 @@ func _procesar_receta_herbolario(receta: Dictionary) -> void:
 
 
 func _es_muestra_botanica(objeto: Dictionary) -> bool:
-	var identidad := (str(objeto.get("nombre", "")) + " " + str(objeto.get("categoria_clave", ""))).to_lower()
-	for termino in ["flor", "planta", "hoja", "hierba", "semilla", "raiz", "raíz", "botan"]:
-		if identidad.contains(termino):
-			return true
-	return false
-
+	return HERBALIST_RECIPE_RULES.es_muestra_botanica(objeto)
 func _crear_selector_edificio(ancho_lista: float = 148.0, alto: float = 250.0) -> Dictionary:
 	var viewport_size := get_viewport().get_visible_rect().size
 	_panel.custom_minimum_size = Vector2(
