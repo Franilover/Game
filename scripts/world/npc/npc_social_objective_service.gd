@@ -31,6 +31,9 @@ var _cache_promesas_por_personaje: Dictionary = {}
 var _cache_asuntos_por_personaje: Dictionary = {}
 var _cache_motivos_dirigidos: Dictionary = {}
 var _cache_noticias_dirigidas: Dictionary = {}
+var _cache_conocimientos_por_personaje: Dictionary = {}
+var _cache_conocimientos_compartibles: Dictionary = {}
+var _cache_conocimiento_conocido: Dictionary = {}
 var _cache_recuerdos_por_personaje: Dictionary = {}
 var _cache_influencias_por_personaje: Dictionary = {}
 var _cache_influencia_pareja: Dictionary = {}
@@ -72,6 +75,9 @@ func iniciar_tick(npcs: Array, fecha: String = "") -> void:
 	_cache_asuntos_por_personaje.clear()
 	_cache_motivos_dirigidos.clear()
 	_cache_noticias_dirigidas.clear()
+	_cache_conocimientos_por_personaje.clear()
+	_cache_conocimientos_compartibles.clear()
+	_cache_conocimiento_conocido.clear()
 	_cache_recuerdos_por_personaje.clear()
 	_cache_influencias_por_personaje.clear()
 	_cache_influencia_pareja.clear()
@@ -89,7 +95,10 @@ func iniciar_tick(npcs: Array, fecha: String = "") -> void:
 
 func _obtener_mind_tick() -> Node:
 	if not _mind_tick_resuelto:
-		_mind_tick = _obtener_mind.call() as Node if _obtener_mind.is_valid() else null
+		if _obtener_mind.is_valid():
+			_mind_tick = _obtener_mind.call() as Node
+		else:
+			_mind_tick = null
 		_mind_tick_resuelto = true
 	return _mind_tick if is_instance_valid(_mind_tick) else null
 
@@ -101,7 +110,11 @@ func _obtener_fecha_tick() -> String:
 
 
 func _obtener_npcs_tick() -> Array:
-	return _npcs_tick if _tick_iniciado else (_obtener_npcs.call() if _obtener_npcs.is_valid() else [])
+	if _tick_iniciado:
+		return _npcs_tick
+	if _obtener_npcs.is_valid():
+		return _obtener_npcs.call()
+	return []
 
 
 func _clave_personaje(personaje_id: String) -> String:
@@ -141,6 +154,58 @@ func _obtener_promesas_por_personaje(personaje_id: String) -> Dictionary:
 	return indice
 
 
+func _obtener_conocimientos_personaje(personaje_id: String) -> Array:
+	var id := _clave_personaje(personaje_id)
+	if _cache_conocimientos_por_personaje.has(id):
+		return _cache_conocimientos_por_personaje[id]
+	var conocimientos: Array = []
+	if is_instance_valid(_relationship_system) and _relationship_system.has_method("obtener_conocimientos_npc"):
+		conocimientos = _relationship_system.obtener_conocimientos_npc(id)
+	_cache_conocimientos_por_personaje[id] = conocimientos
+	return conocimientos
+
+
+func _conocimiento_es_compartible_con_cache(
+	personaje_origen: String,
+	personaje_destino: String,
+	conocimiento: Dictionary
+) -> bool:
+	var privacidad := str(conocimiento.get("privacidad", "publica")).strip_edges().to_lower()
+	var confianza := 0.0
+	if (
+		privacidad in ["personal", "reservada", "privada"]
+		and bool(conocimiento.get("permiso_transmision", false))
+	):
+		var relacion := _obtener_relacion_cache(personaje_origen, personaje_destino)
+		confianza = float(relacion.get("confianza", 0.0))
+	return bool(_relationship_system.call("_conocimiento_compartible_con_confianza", conocimiento, confianza))
+
+
+func _obtener_conocimientos_compartibles(personaje_origen: String, personaje_destino: String) -> Array:
+	var clave := _clave_dirigida(personaje_origen, personaje_destino)
+	if _cache_conocimientos_compartibles.has(clave):
+		return _cache_conocimientos_compartibles[clave]
+	var compartibles: Array = []
+	for conocimiento_variant in _obtener_conocimientos_personaje(personaje_origen):
+		if not conocimiento_variant is Dictionary:
+			continue
+		var conocimiento := conocimiento_variant as Dictionary
+		if _conocimiento_es_compartible_con_cache(personaje_origen, personaje_destino, conocimiento):
+			compartibles.append(conocimiento)
+	_cache_conocimientos_compartibles[clave] = compartibles
+	return compartibles
+
+
+func _conoce_conocimiento_cache(personaje_id: String, clave_conocimiento: String) -> bool:
+	var id := _clave_personaje(personaje_id)
+	var clave := id + "|" + clave_conocimiento.strip_edges()
+	if not _cache_conocimiento_conocido.has(clave):
+		_cache_conocimiento_conocido[clave] = _relationship_system.conoce_conocimiento_npc(
+			id, clave_conocimiento
+		)
+	return bool(_cache_conocimiento_conocido[clave])
+
+
 func _obtener_asuntos_por_personaje(personaje_id: String) -> Dictionary:
 	var id := _clave_personaje(personaje_id)
 	if _cache_asuntos_por_personaje.has(id):
@@ -165,8 +230,8 @@ func _invalidar_cache_pareja(personaje_a: String, personaje_b: String) -> void:
 	_cache_motivos_dirigidos.erase(_clave_dirigida(b, a))
 	_cache_noticias_dirigidas.erase(_clave_dirigida(a, b))
 	_cache_noticias_dirigidas.erase(_clave_dirigida(b, a))
-	_cache_influencia_pareja.erase(_clave_dirigida(a, b))
-	_cache_influencia_pareja.erase(_clave_dirigida(b, a))
+	_cache_influencia_pareja.erase(_clave_dirigida(a, b) + "|" + _fecha_tick)
+	_cache_influencia_pareja.erase(_clave_dirigida(b, a) + "|" + _fecha_tick)
 	_cache_recuerdos_por_personaje.erase(a)
 	_cache_recuerdos_por_personaje.erase(b)
 	_cache_influencias_por_personaje.erase(a)
@@ -175,6 +240,12 @@ func _invalidar_cache_pareja(personaje_a: String, personaje_b: String) -> void:
 	_cache_promesas_por_personaje.erase(b)
 	_cache_asuntos_por_personaje.erase(a)
 	_cache_asuntos_por_personaje.erase(b)
+	_cache_conocimientos_por_personaje.erase(a)
+	_cache_conocimientos_por_personaje.erase(b)
+	_cache_conocimientos_compartibles.erase(_clave_dirigida(a, b))
+	_cache_conocimientos_compartibles.erase(_clave_dirigida(b, a))
+	_cache_conocimiento_conocido.clear()
+	_cache_influencias_por_personaje.clear()
 
 
 func actualizar_objetivo(npc: Creature, delta: float, minutos: int) -> bool:
@@ -223,7 +294,7 @@ func actualizar_objetivo(npc: Creature, delta: float, minutos: int) -> bool:
 			return false
 		npc.remove_meta("npc_social_reintento_busqueda_ms")
 		var pareja_id := pareja.get_personaje_game_id().strip_edges()
-		var relacion: Dictionary = _relationship_system.obtener_relacion_entre_npc(personaje_id, pareja_id)
+		var relacion: Dictionary = _obtener_relacion_cache(personaje_id, pareja_id)
 		var motivo := _seleccionar_motivo_encuentro_social(personaje_id, pareja_id, relacion)
 		var tipo := str(motivo.get("tipo", "visitar_amigo" if (
 			float(relacion.get("amistad", 0.0)) >= 18.0
@@ -345,7 +416,7 @@ func actualizar_objetivo(npc: Creature, delta: float, minutos: int) -> bool:
 func _seleccionar_motivo_encuentro_social(personaje_id: String, pareja_id: String, relacion: Dictionary) -> Dictionary:
 	if not is_instance_valid(_relationship_system):
 		return {"tipo": "visitar_amigo"}
-	for conocimiento_promesa_variant in _relationship_system.obtener_conocimientos_npc(personaje_id):
+	for conocimiento_promesa_variant in _obtener_conocimientos_personaje(personaje_id):
 		if not conocimiento_promesa_variant is Dictionary:
 			continue
 		var conocimiento_promesa := conocimiento_promesa_variant as Dictionary
@@ -368,7 +439,7 @@ func _seleccionar_motivo_encuentro_social(personaje_id: String, pareja_id: Strin
 			"clave_conocimiento": str(promesa.get("clave_conocimiento", "")),
 			"descripcion": str(promesa.get("descripcion", promesa.get("titulo", "")))
 		}
-	for conocimiento_variant in _relationship_system.obtener_conocimientos_npc(personaje_id):
+	for conocimiento_variant in _obtener_conocimientos_personaje(personaje_id):
 		if not conocimiento_variant is Dictionary:
 			continue
 		var conocimiento_asunto := conocimiento_variant as Dictionary
@@ -394,7 +465,7 @@ func _seleccionar_motivo_encuentro_social(personaje_id: String, pareja_id: Strin
 			"clave": str(asunto.get("clave", "")),
 			"descripcion": str(asunto.get("descripcion", asunto.get("asunto", "")))
 		}
-	for conocimiento_variant in _relationship_system.obtener_conocimientos_compartibles_npc(personaje_id, pareja_id):
+	for conocimiento_variant in _obtener_conocimientos_compartibles(personaje_id, pareja_id):
 		if not conocimiento_variant is Dictionary:
 			continue
 		var conocimiento := conocimiento_variant as Dictionary
@@ -447,8 +518,10 @@ func _seleccionar_companero_social(npc: Creature, presion_social: float) -> Crea
 		var id_candidato := candidato.get_personaje_game_id().strip_edges()
 		if id_candidato.is_empty() or id_candidato == id_npc:
 			continue
-		if npc.global_position.distance_to(candidato.global_position) > 520.0:
+		var distancia_cuadrada := npc.global_position.distance_squared_to(candidato.global_position)
+		if distancia_cuadrada > 520.0 * 520.0:
 			continue
+		var distancia := sqrt(distancia_cuadrada)
 		var relacion: Dictionary = _obtener_relacion_cache(id_npc, id_candidato)
 		var amistad := float(relacion.get("amistad", 0.0))
 		var afecto := float(relacion.get("afecto", 0.0))
@@ -482,7 +555,6 @@ func _seleccionar_companero_social(npc: Creature, presion_social: float) -> Crea
 		motivos_npc = _completar_motivos_sociales_concretos(
 			id_npc, id_candidato, motivos_npc
 		)
-		var distancia := npc.global_position.distance_to(candidato.global_position)
 		var puntuacion := (
 			amistad * 0.22 + afecto * 0.18 + confianza * 0.08
 			+ colaboracion * 0.06 - tension * 0.2
@@ -613,9 +685,10 @@ func _calcular_influencia_recuerdos_sociales(
 	var pareja := _clave_personaje(pareja_id)
 	var fecha_referencia := fecha_actual if not fecha_actual.strip_edges().is_empty() else _obtener_fecha_tick()
 	var clave := _clave_dirigida(id, pareja) + "|" + fecha_referencia
+	var clave_indice_personaje := id + "|" + fecha_referencia
 	if _cache_influencia_pareja.has(clave):
 		return float(_cache_influencia_pareja[clave])
-	if not _cache_influencias_por_personaje.has(id):
+	if not _cache_influencias_por_personaje.has(clave_indice_personaje):
 		var recuerdos: Array = _cache_recuerdos_por_personaje.get(id, [])
 		if not _cache_recuerdos_por_personaje.has(id):
 			recuerdos = _relationship_system.obtener_recuerdos(id)
@@ -646,8 +719,9 @@ func _calcular_influencia_recuerdos_sociales(
 			acumulada += resultado * importancia * vigencia * pow(0.65, float(consideradas)) * 5.0
 			influencias[destino] = acumulada
 			conteos[destino] = consideradas + 1
-		_cache_influencias_por_personaje[id] = influencias
-	var influencia := clampf(float((_cache_influencias_por_personaje.get(id, {}) as Dictionary).get(pareja, 0.0)), -15.0, 15.0)
+		_cache_influencias_por_personaje[clave_indice_personaje] = influencias
+	var influencias_personaje: Dictionary = _cache_influencias_por_personaje.get(clave_indice_personaje, {})
+	var influencia := clampf(float(influencias_personaje.get(pareja, 0.0)), -15.0, 15.0)
 	_cache_influencia_pareja[clave] = influencia
 	return influencia
 
@@ -705,19 +779,41 @@ func _registrar_experiencia_social_npc(
 			"con_personaje": otro,
 			"resultado": clampf(resultado, -1.0, 1.0),
 			"importancia": 2.5,
-			"momento": str(_fecha_actual.call())
+			"momento": _obtener_fecha_tick()
 		})
 
 
 func _hay_noticia_compartible(personaje_id: String, pareja_id: String) -> bool:
 	if not is_instance_valid(_relationship_system):
 		return false
-	var clave := _clave_dirigida(personaje_id, pareja_id)
-	if not _cache_noticias_dirigidas.has(clave):
-		_cache_noticias_dirigidas[clave] = _relationship_system.tiene_conocimiento_compartible_nuevo_npc(
-			personaje_id, pareja_id
-		)
-	return bool(_cache_noticias_dirigidas[clave])
+	var origen := _clave_personaje(personaje_id)
+	var destino := _clave_personaje(pareja_id)
+	var clave := _clave_dirigida(origen, destino)
+	if _cache_noticias_dirigidas.has(clave):
+		return bool(_cache_noticias_dirigidas[clave])
+	if origen.is_empty() or destino.is_empty() or origen == destino:
+		_cache_noticias_dirigidas[clave] = false
+		return false
+	var conocidas_destino: Dictionary = {}
+	for conocimiento_variant in _obtener_conocimientos_personaje(destino):
+		if not conocimiento_variant is Dictionary:
+			continue
+		var clave_destino := str((conocimiento_variant as Dictionary).get("clave", "")).strip_edges()
+		if not clave_destino.is_empty():
+			conocidas_destino[clave_destino] = true
+	var encontrada := false
+	for conocimiento_variant in _obtener_conocimientos_personaje(origen):
+		if not conocimiento_variant is Dictionary:
+			continue
+		var conocimiento := conocimiento_variant as Dictionary
+		var clave_origen := str(conocimiento.get("clave", "")).strip_edges()
+		if clave_origen.is_empty() or bool(conocidas_destino.get(clave_origen, false)):
+			continue
+		if _conocimiento_es_compartible_con_cache(origen, destino, conocimiento):
+			encontrada = true
+			break
+	_cache_noticias_dirigidas[clave] = encontrada
+	return encontrada
 
 
 func _obtener_punto_encuentro_social(npc: Creature, pareja: Creature) -> Vector2:
