@@ -4,6 +4,7 @@ class_name NPCConversationSystem
 const NPC_VOICE_PROFILE = preload("res://scripts/gameplay/dialogue/npc_voice_profile.gd")
 const NPC_CONVERSATION_BUBBLE_PRESENTER = preload("res://scripts/world/npc/npc_conversation_bubble_presenter.gd")
 const NPC_CONVERSATION_CATALOG = preload("res://scripts/world/npc/npc_conversation_catalog.gd")
+const NPC_CONVERSATION_SOCIAL_EFFECT_RECORDER = preload("res://scripts/world/npc/npc_conversation_social_effect_recorder.gd")
 
 signal cinematica_acontecimiento_solicitada(clave: String, npc_a: String, npc_b: String, posicion_global: Vector2)
 signal cinematica_narrativa_solicitada(clave: String, npc_a: String, npc_b: String, posicion_global: Vector2, etapa: int, duracion: float)
@@ -2961,112 +2962,14 @@ func _buscar_rutina_compartida(jugador: Node2D, tiempo: Dictionary, clave_dia: S
 ## Actualiza la relación entre participantes y distribuye sólo los conocimientos
 ## declarados por la escena. El diálogo por sí solo no confirma los rumores.
 func _registrar_dinamica_social_conversacion() -> void:
-	if not is_instance_valid(_relationship_system):
-		return
-	var nombre_a := str(_conversacion_activa.get("npc_a", "")).strip_edges().to_lower()
-	var nombre_b := str(_conversacion_activa.get("npc_b", "")).strip_edges().to_lower()
-	var npc_a := _npc_por_nombre.get(nombre_a) as Creature
-	var npc_b := _npc_por_nombre.get(nombre_b) as Creature
-	if not is_instance_valid(npc_a) or not is_instance_valid(npc_b):
-		return
-	var id_a := npc_a.get_personaje_game_id().strip_edges()
-	var id_b := npc_b.get_personaje_game_id().strip_edges()
-	if id_a.is_empty() or id_b.is_empty() or id_a == id_b:
-		return
-
-	var etapa := int(_conversacion_activa.get("_etapa_progreso", 0))
-	var cambios: Dictionary = {}
-	var efectos_variant: Variant = _conversacion_activa.get("efectos_etapa", [])
-	if efectos_variant is Array and etapa >= 0 and etapa < (efectos_variant as Array).size():
-		var efecto_variant: Variant = (efectos_variant as Array)[etapa]
-		if efecto_variant is Dictionary:
-			var efecto := efecto_variant as Dictionary
-			for eje in ["amistad", "confianza", "respeto", "afecto", "tension", "colaboracion"]:
-				if efecto.has(eje):
-					cambios[eje] = float(efecto.get(eje, 0.0))
-	_relationship_system.registrar_interaccion_entre_npc(
-		id_a,
-		id_b,
-		cambios,
-		{
-			"tipo": "conversacion_npc",
-			"clave": str(_conversacion_activa.get("clave", "")),
-			"etapa": etapa + 1,
-			"momento": Time.get_datetime_string_from_system(true)
-		}
+	NPC_CONVERSATION_SOCIAL_EFFECT_RECORDER.registrar(
+		_conversacion_activa,
+		_npc_por_nombre,
+		_relationship_system,
+		_game_state,
+		_progreso_parejas,
+		Callable(self, "_registrar_transmision_contextual_conversacion")
 	)
-
-	# En una escena de tres, se conserva el historial de cada vínculo sin
-	# conceder aumentos automáticos de amistad o confianza.
-	var nombre_c := str(_conversacion_activa.get("npc_c", "")).strip_edges().to_lower()
-	if not nombre_c.is_empty():
-		var npc_c := _npc_por_nombre.get(nombre_c) as Creature
-		if is_instance_valid(npc_c):
-			var id_c := npc_c.get_personaje_game_id().strip_edges()
-			if not id_c.is_empty() and id_c != id_a and id_c != id_b:
-				var recuerdo_trio := {
-					"tipo": "encuentro_grupal",
-					"clave": str(_conversacion_activa.get("clave", "")),
-					"participantes": [nombre_a, nombre_b, nombre_c],
-					"momento": Time.get_datetime_string_from_system(true)
-				}
-				_relationship_system.registrar_interaccion_entre_npc(id_a, id_c, {}, recuerdo_trio)
-				_relationship_system.registrar_interaccion_entre_npc(id_b, id_c, {}, recuerdo_trio)
-
-	var conocimientos_variant: Variant = _conversacion_activa.get("conocimientos", [])
-	if conocimientos_variant is Array:
-		for conocimiento_variant in conocimientos_variant as Array:
-			if not conocimiento_variant is Dictionary:
-				continue
-			var conocimiento := (conocimiento_variant as Dictionary).duplicate(true)
-			var destinatario := str(conocimiento.get("destinatario", "")).strip_edges().to_lower()
-			conocimiento.erase("destinatario")
-			if destinatario.is_empty():
-				_relationship_system.registrar_conocimiento_npc(id_a, conocimiento)
-				_relationship_system.registrar_conocimiento_npc(id_b, conocimiento)
-			else:
-				var npc_destinatario := _npc_por_nombre.get(destinatario) as Creature
-				if is_instance_valid(npc_destinatario):
-					_relationship_system.registrar_conocimiento_npc(
-						npc_destinatario.get_personaje_game_id(),
-						conocimiento
-					)
-
-	var transmisiones_variant: Variant = _conversacion_activa.get("transmisiones", [])
-	if transmisiones_variant is Array:
-		for transmision_variant in transmisiones_variant as Array:
-			if not transmision_variant is Dictionary:
-				continue
-			var transmision := transmision_variant as Dictionary
-			var origen_nombre := str(transmision.get("origen", "")).strip_edges().to_lower()
-			var destino_nombre := str(transmision.get("destino", "")).strip_edges().to_lower()
-			var npc_origen := _npc_por_nombre.get(origen_nombre) as Creature
-			var npc_destino := _npc_por_nombre.get(destino_nombre) as Creature
-			if not is_instance_valid(npc_origen) or not is_instance_valid(npc_destino):
-				continue
-			_relationship_system.transmitir_conocimiento_npc(
-				npc_origen.get_personaje_game_id(),
-				npc_destino.get_personaje_game_id(),
-				str(transmision.get("clave", "")),
-				{"conversacion": str(_conversacion_activa.get("clave", ""))}
-			)
-
-	# Una conversación cotidiana puede transmitir un único dato público
-	# si el tema tratado coincide exactamente. Las transmisiones declaradas
-	# por el contenido mantienen prioridad y evitan una segunda propagación.
-	if transmisiones_variant is not Array or (transmisiones_variant as Array).is_empty():
-		_registrar_transmision_contextual_conversacion(id_a, id_b)
-
-	# RelationshipSystem escribe directamente en GameState. Sincronizamos
-	# estas dos ramas antes de que el progreso de la escena vuelva a guardarse,
-	# para no sobrescribir los conocimientos y vínculos recién registrados.
-	if is_instance_valid(_game_state) and _game_state.has_method("obtener_conversaciones_npc"):
-		var guardado_variant: Variant = _game_state.call("obtener_conversaciones_npc")
-		if guardado_variant is Dictionary:
-			var guardado := guardado_variant as Dictionary
-			for clave_social in ["_relaciones_npc", "_conocimientos_npc"]:
-				if guardado.has(clave_social):
-					_progreso_parejas[clave_social] = guardado[clave_social].duplicate(true)
 
 
 func _registrar_transmision_contextual_conversacion(id_a: String, id_b: String) -> void:
