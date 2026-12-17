@@ -72,6 +72,7 @@ var _world_context: WorldContext = null
 var _mission_manager: MissionManagerService = null
 var _world_items: Array[Node2D] = []
 
+var _debug_performance_node: Node = null
 
 func configurar_dependencias(jugador: Player, inventario: GarliaInventory, entities_root: Node, entity_manager: WorldEntityManager, world_context: WorldContext, mission_manager: MissionManagerService) -> void:
 	var root_cambio := _entities_root != entities_root
@@ -118,6 +119,12 @@ func establecer_generacion_habilitada(habilitada: bool) -> void:
 
 
 func _process(_delta: float) -> void:
+	var inicio_usec := Time.get_ticks_usec()
+	_procesar_frame(_delta)
+	_registrar_medicion_rendimiento("WorldItems/Process", inicio_usec)
+
+
+func _procesar_frame(delta: float) -> void:
 	if not _generacion_habilitada:
 		return
 	if catalogo.is_empty() or _objetos_generados_en_escena:
@@ -127,6 +134,7 @@ func _process(_delta: float) -> void:
 	if _entities_root == null or not is_instance_valid(_entities_root):
 		return
 	_generar_objetos_en_mundo(_player)
+
 
 
 func cargar_catalogo() -> void:
@@ -1004,3 +1012,18 @@ func _eliminar_objetos_del_mundo() -> void:
 		if is_instance_valid(item):
 			item.queue_free()
 	_world_items.clear()
+
+
+
+func _registrar_medicion_rendimiento(nombre: String, inicio_usec: int) -> void:
+	if not is_instance_valid(_debug_performance_node):
+		_debug_performance_node = get_node_or_null("/root/GarliaDebug")
+	if not is_instance_valid(_debug_performance_node):
+		return
+	if not _debug_performance_node.has_method("rendimiento_acumular"):
+		return
+	_debug_performance_node.call(
+		"rendimiento_acumular",
+		nombre,
+		float(Time.get_ticks_usec() - inicio_usec) / 1000.0
+	)
