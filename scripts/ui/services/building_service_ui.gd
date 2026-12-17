@@ -2831,7 +2831,7 @@ func cerrar_interfaz() -> void:
 		# El grupo modal se retira después del fade, no al iniciarlo.
 		MENU_MOTION.ocultar(_panel, _fondo, null, Callable(self, "_finalizar_cierre_modal"))
 	else:
-	_finalizar_cierre_modal()
+		_finalizar_cierre_modal()
 
 
 func _finalizar_cierre_modal() -> void:
