@@ -88,7 +88,8 @@ var _posada_system: Node = null
 
 var _posicion_exterior: Vector2:
 	get:
-		return _obtener_interior_controller().get("_posicion_exterior") as Vector2
+		var value: Variant = _obtener_interior_controller().get("_posicion_exterior")
+		return value if typeof(value) == TYPE_VECTOR2 else Vector2.ZERO
 	set(value):
 		_obtener_interior_controller().set("_posicion_exterior", value)
 
