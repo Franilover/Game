@@ -1747,15 +1747,3 @@ func _registrar_medicion_rendimiento(nombre: String, inicio_usec: int) -> void:
 
 
 
-func _registrar_medicion_rendimiento(nombre: String, inicio_usec: int) -> void:
-	if not is_instance_valid(_debug_performance_node):
-		_debug_performance_node = get_node_or_null("/root/GarliaDebug")
-	if not is_instance_valid(_debug_performance_node):
-		return
-	if not _debug_performance_node.has_method("rendimiento_acumular"):
-		return
-	_debug_performance_node.call(
-		"rendimiento_acumular",
-		nombre,
-		float(Time.get_ticks_usec() - inicio_usec) / 1000.0
-	)
