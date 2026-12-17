@@ -17,8 +17,9 @@ var _marcadores: Dictionary = {}
 var _rendimiento_acumulado: float = 0.0
 var _rendimiento_intervalo: float = 1.0
 var _secciones_rendimiento: Dictionary = {}
-const MAX_MUESTRAS_FRAMES_LENTOS: int = 12
-const UMBRAL_FRAME_LENTO_MS: float = 20.0
+const MAX_MUESTRAS_FRAMES_LENTOS: int = 32
+const UMBRAL_FRAME_LENTO_MS: float = 35.0
+const MAX_HISTORIAL_INTERVALOS_FRAME: int = 300
 
 var _ultimo_tiempo_process_usec: int = 0
 var _frame_intervalo_ultimo_ms: float = 0.0
@@ -29,6 +30,9 @@ var _frames_mas_20ms: int = 0
 var _frames_mas_33ms: int = 0
 var _frames_mas_50ms: int = 0
 var _muestras_frames_lentos: Array[Dictionary] = []
+var _historial_intervalos_frame: Array[Dictionary] = []
+var _frames_mas_35ms: int = 0
+var _frames_mas_100ms: int = 0
 
 
 func _process(delta: float) -> void:
@@ -56,6 +60,18 @@ func _registrar_intervalo_frame(delta: float) -> void:
 			_frames_mas_33ms += 1
 		if intervalo_real_ms > 50.0:
 			_frames_mas_50ms += 1
+		if intervalo_real_ms > 35.0:
+			_frames_mas_35ms += 1
+		if intervalo_real_ms > 100.0:
+			_frames_mas_100ms += 1
+		_historial_intervalos_frame.append({
+			"frame": Engine.get_process_frames(),
+			"time_usec": ahora_usec,
+			"interval_ms": snappedf(intervalo_real_ms, 0.1),
+			"delta_ms": snappedf(delta * 1000.0, 0.1)
+		})
+		if _historial_intervalos_frame.size() > MAX_HISTORIAL_INTERVALOS_FRAME:
+			_historial_intervalos_frame.pop_front()
 		if intervalo_real_ms >= UMBRAL_FRAME_LENTO_MS:
 			_registrar_muestra_frame_lento(intervalo_real_ms, delta)
 	_ultimo_tiempo_process_usec = ahora_usec
@@ -65,10 +81,11 @@ func _registrar_muestra_frame_lento(intervalo_real_ms: float, delta: float) -> v
 	var muestra := {
 		"frame": Engine.get_process_frames(),
 		"intervalo_real_ms": snappedf(intervalo_real_ms, 0.1),
+		"time_usec": Time.get_ticks_usec(),
 		"delta_ms": snappedf(delta * 1000.0, 0.1),
-		"process_monitor_ms": snappedf(float(Performance.get_monitor(Performance.TIME_PROCESS)) * 1000.0, 0.1),
-		"physics_monitor_ms": snappedf(float(Performance.get_monitor(Performance.TIME_PHYSICS_PROCESS)) * 1000.0, 0.1),
-		"navigation_monitor_ms": snappedf(float(Performance.get_monitor(Performance.TIME_NAVIGATION_PROCESS)) * 1000.0, 0.1),
+		"render_setup_cpu_ms": snappedf(RenderingServer.get_frame_setup_time_cpu(), 0.1),
+		"render_viewport_cpu_ms": snappedf(RenderingServer.viewport_get_measured_render_time_cpu(get_viewport().get_viewport_rid()), 0.1),
+		"render_viewport_gpu_ms": snappedf(RenderingServer.viewport_get_measured_render_time_gpu(get_viewport().get_viewport_rid()), 0.1),
 		"nodes": int(Performance.get_monitor(Performance.OBJECT_NODE_COUNT)),
 		"objects": int(Performance.get_monitor(Performance.OBJECT_COUNT)),
 		"draw_calls": int(Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME)),
@@ -89,6 +106,8 @@ func _reiniciar_metricas_intervalo_frame() -> void:
 	_frames_mas_20ms = 0
 	_frames_mas_33ms = 0
 	_frames_mas_50ms = 0
+	_frames_mas_35ms = 0
+	_frames_mas_100ms = 0
 
 
 func obtener_rendimiento() -> Dictionary:
@@ -115,8 +134,21 @@ func obtener_rendimiento() -> Dictionary:
 		"frames_over_20ms": _frames_mas_20ms,
 		"frames_over_33ms": _frames_mas_33ms,
 		"frames_over_50ms": _frames_mas_50ms,
+		"frames_over_35ms": _frames_mas_35ms,
+		"frames_over_100ms": _frames_mas_100ms,
 		"slow_frame_samples": _muestras_frames_lentos.duplicate(true),
+		"recent_frame_intervals": _historial_intervalos_frame.duplicate(true),
 		"render_manager": render_manager_data,
+		"render_setup_cpu_ms": snappedf(RenderingServer.get_frame_setup_time_cpu(), 0.1),
+		"render_viewport_cpu_ms": snappedf(RenderingServer.viewport_get_measured_render_time_cpu(get_viewport().get_viewport_rid()), 0.1),
+		"render_viewport_gpu_ms": snappedf(RenderingServer.viewport_get_measured_render_time_gpu(get_viewport().get_viewport_rid()), 0.1),
+		"renderer_method": RenderingServer.get_current_rendering_method(),
+		"renderer_driver": RenderingServer.get_current_rendering_driver_name(),
+		"video_adapter": RenderingServer.get_video_adapter_name(),
+		"current_scene": get_tree().current_scene.scene_file_path if get_tree().current_scene != null else "<ninguna>",
+		"viewport_size": get_viewport().get_visible_rect().size,
+		"max_fps": Engine.max_fps,
+		"vsync_mode": int(ProjectSettings.get_setting("display/window/vsync/vsync_mode", -1)),
 		"process_ms": snappedf(float(Performance.get_monitor(Performance.TIME_PROCESS)) * 1000.0, 0.1),
 		"physics_ms": snappedf(float(Performance.get_monitor(Performance.TIME_PHYSICS_PROCESS)) * 1000.0, 0.1),
 		"navigation_ms": snappedf(float(Performance.get_monitor(Performance.TIME_NAVIGATION_PROCESS)) * 1000.0, 0.1),
@@ -166,6 +198,9 @@ func rendimiento_fin(seccion: String) -> float:
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
+	var viewport := get_viewport()
+	if viewport != null:
+		RenderingServer.viewport_set_measure_render_time(viewport.get_viewport_rid(), true)
 	registrar("DEBUG", "GarliaDebug iniciado.")
 
 func registrar(categoria: String, mensaje: String, datos: Dictionary = {}) -> void:
