@@ -15,11 +15,22 @@ static func vigilar_panel_centrado(panel: Control, margen: float = MARGEN_PANTAL
 		panel.set_meta("menu_base_scale", panel.scale)
 	var viewport := panel.get_viewport()
 	var callback: Callable
-	if panel.has_meta("menu_layout_callback"):
+	var margen_anterior := float(panel.get_meta("menu_layout_margin", -1.0))
+	if panel.has_meta("menu_layout_callback") and is_equal_approx(margen_anterior, margen):
 		callback = panel.get_meta("menu_layout_callback")
 	else:
+		# PixelUITheme puede registrar primero el panel con el margen general.
+		# Una llamada explícita posterior debe poder sustituir ese margen.
+		if panel.has_meta("menu_layout_callback"):
+			var callback_anterior: Callable = panel.get_meta("menu_layout_callback")
+			if callback_anterior.is_valid():
+				if viewport.size_changed.is_connected(callback_anterior):
+					viewport.size_changed.disconnect(callback_anterior)
+				if panel.resized.is_connected(callback_anterior):
+					panel.resized.disconnect(callback_anterior)
 		callback = Callable(MenuLayout, "_al_redimensionar_viewport").bind(weakref(panel), margen)
 		panel.set_meta("menu_layout_callback", callback)
+		panel.set_meta("menu_layout_margin", margen)
 	if not viewport.size_changed.is_connected(callback):
 		viewport.size_changed.connect(callback)
 	if not panel.resized.is_connected(callback):
