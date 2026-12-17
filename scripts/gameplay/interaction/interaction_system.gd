@@ -23,6 +23,7 @@ var objetivo_actual: Node = null
 var _scan_timer: float = 0.0
 var _activo: bool = true
 
+var _debug_performance_node: Node = null
 
 func configurar(
 	nuevo_player: Player,
@@ -58,6 +59,12 @@ func establecer_activo(activo: bool) -> void:
 
 
 func _process(delta: float) -> void:
+	var inicio_usec := Time.get_ticks_usec()
+	frame(delta)
+	_registrar_medicion_rendimiento("InteractionSystem/Process", inicio_usec)
+
+
+func frame(delta: float) -> void:
 	if not is_instance_valid(player):
 		_cambiar_objetivo(null)
 		return
@@ -79,6 +86,7 @@ func _process(delta: float) -> void:
 
 	if objetivo_actual != null and not is_instance_valid(objetivo_actual):
 		_cambiar_objetivo(null)
+
 
 
 func _ready() -> void:
@@ -260,3 +268,18 @@ func _cambiar_objetivo(nuevo_objetivo: Node) -> void:
 	if objetivo_actual is Creature:
 		texto = (objetivo_actual as Creature).get_interaction_text()
 
+
+
+
+func _registrar_medicion_rendimiento(nombre: String, inicio_usec: int) -> void:
+	if not is_instance_valid(_debug_performance_node):
+		_debug_performance_node = get_node_or_null("/root/GarliaDebug")
+	if not is_instance_valid(_debug_performance_node):
+		return
+	if not _debug_performance_node.has_method("rendimiento_acumular"):
+		return
+	_debug_performance_node.call(
+		"rendimiento_acumular",
+		nombre,
+		float(Time.get_ticks_usec() - inicio_usec) / 1000.0
+	)
