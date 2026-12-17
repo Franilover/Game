@@ -10,7 +10,7 @@ const STORY_SAVE_DIRECTORY := "user://historia"
 const STORY_SAVE_ID := "reserva_carmesi"
 const STORY_SAVE_VERSION: int = 2
 const SAVE_VERSION: int = 4
-const AUTOSAVE_INTERVAL: float = 10.0
+const AUTOSAVE_INTERVAL: float = 30.0
 const GUARDADO_RAPIDO_ESPERA_S: float = 2.0
 # Supabase puede no responder (modo offline/error de red). No permitir que una
 # configuración remota pendiente bloquee indefinidamente la restauración vital
