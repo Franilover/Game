@@ -122,7 +122,7 @@ func _entrar_al_interior(entrada: Dictionary) -> void:
 		if child is CanvasItem:
 			_visibilidad_exterior[child.get_instance_id()] = (child as CanvasItem).visible
 			(child as CanvasItem).visible = false
-	_guardar_y_desactivar_colisiones(self)
+	_guardar_y_desactivar_colisiones(_torres)
 	_capa_interior.visible = true
 	_capa_interior.process_mode = Node.PROCESS_MODE_INHERIT
 	_torres.call("_construir_habitacion", entrada)
@@ -492,7 +492,7 @@ func _salir_del_interior() -> void:
 			continue
 		if child is CanvasItem and _visibilidad_exterior.has(child.get_instance_id()):
 			(child as CanvasItem).visible = bool(_visibilidad_exterior[child.get_instance_id()])
-	_restaurar_colisiones(self)
+	_restaurar_colisiones(_torres)
 	_restaurar_limites_camara()
 	_jugador.global_position = _posicion_exterior
 	for hijo: Node in _capa_interior.get_children():
@@ -647,5 +647,4 @@ func _restaurar_colisiones(nodo: Node) -> void:
 			if _estados_colision_exterior.has(poligono.get_instance_id()):
 				poligono.set_deferred("disabled", bool(_estados_colision_exterior[poligono.get_instance_id()]))
 		_restaurar_colisiones(hijo)
-
 
