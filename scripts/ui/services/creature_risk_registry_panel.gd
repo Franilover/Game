@@ -70,11 +70,11 @@ func _construir_registro_riesgo() -> void:
 	barra.add_child(actualizar)
 	PIXEL_UI_THEME.apply(actualizar, false)
 
-	var resumen := HBoxContainer.new()
-	resumen.name = "ResumenCatalogoRiesgo"
-	resumen.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	resumen.add_theme_constant_override("separation", 6)
-	add_child(resumen)
+	_resumen = HBoxContainer.new()
+	_resumen.name = "ResumenCatalogoRiesgo"
+	_resumen.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_resumen.add_theme_constant_override("separation", 6)
+	add_child(_resumen)
 
 	var columnas := HBoxContainer.new()
 	columnas.size_flags_horizontal = Control.SIZE_EXPAND_FILL
