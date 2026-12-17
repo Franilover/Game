@@ -76,9 +76,23 @@ func _ejecutar() -> void:
 		_fallar("Una consola de depuración liberada no debe mantener bloqueada la entrada.")
 		return
 
+	var interaction_code := FileAccess.get_file_as_string("res://scripts/gameplay/interaction/interaction_system.gd")
+	for referencia_interaccion in ["player", "inventory", "world_items", "input_gate", "entity_manager"]:
+		if not interaction_code.contains("is_instance_valid(" + str(referencia_interaccion) + ")"):
+			_fallar("InteractionSystem debe validar referencias activas: " + str(referencia_interaccion))
+			return
+
 	var interaction_script: Script = load("res://scripts/gameplay/interaction/interaction_system.gd")
 	var interaction := interaction_script.new() as Node
 	add_child(interaction)
+	var interaction_gate := GATE_SCRIPT.new() as Node
+	add_child(interaction_gate)
+	interaction.call("configurar", null, null, null, interaction_gate, null)
+	interaction_gate.free()
+	if not bool(interaction.call("_entrada_bloqueada_por_router")):
+		_fallar("InteractionSystem debe bloquear la interacción cuando su puerta de entrada ya fue liberada.")
+		return
+	interaction.call("_process", 0.016)
 	router.call("configurar_sistemas", interaction, null)
 	interaction.free()
 	if bool(router.call("_intentar_iniciar_consumo", "izquierda", "primary_action")):
