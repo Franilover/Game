@@ -46,9 +46,15 @@ func alternar(cliente: GarliaSupabaseClient, estado: GameStateService, tipo_zona
 
 
 func cerrar() -> void:
+	if not _abierto:
+		return
 	_abierto = false
-	MENU_MOTION.ocultar(_panel, $Velo, self)
 	_notificar_estado_viaje_a_hogar(false)
+	# El router debe seguir bloqueando el gameplay hasta ocultar el panel.
+	MENU_MOTION.ocultar(_panel, $Velo, self, Callable(self, "_finalizar_cierre"))
+
+
+func _finalizar_cierre() -> void:
 	if is_in_group("modal_ui"):
 		remove_from_group("modal_ui")
 
