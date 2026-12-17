@@ -361,9 +361,32 @@ func _vista_datos() -> String:
 func _vista_rendimiento() -> String:
 	var datos: Dictionary = _garlia_debug().call("obtener_rendimiento")
 	var out := _encabezado("RENDIMIENTO / CUELLOS DE BOTELLA")
-	for clave in ["fps","frame_ms_aprox","process_ms","physics_ms","nodes","objects","orphans","draw_calls","render_objects","render_primitives","physics_2d_active","physics_2d_pairs"]:
+	for clave in ["fps","frame_ms_aprox","frame_interval_last_ms","frame_interval_average_ms","frame_interval_max_ms","frames_over_20ms","frames_over_33ms","frames_over_50ms","process_ms","physics_ms","navigation_ms","nodes","objects","orphans","draw_calls","render_objects","render_primitives","physics_2d_active","physics_2d_pairs"]:
 		if datos.has(clave):
 			out.append("%-24s %s" % [clave, JSON.stringify(datos[clave])])
+	out.append("")
+	out.append("ULTIMOS FRAMES LENTOS (>= 20 ms)")
+	var muestras_lentas: Array = datos.get("slow_frame_samples", [])
+	if muestras_lentas.is_empty():
+		out.append("  Ninguno registrado en esta sesión.")
+	else:
+		for muestra_variant in muestras_lentas:
+			if not muestra_variant is Dictionary:
+				continue
+			var muestra := muestra_variant as Dictionary
+			out.append("  frame=%s interval=%sms delta=%sms process=%sms physics=%sms nav=%sms nodes=%s creatures=%s props=%s draw=%s pairs=%s" % [
+				str(muestra.get("frame", "?")),
+				str(muestra.get("intervalo_real_ms", "?")),
+				str(muestra.get("delta_ms", "?")),
+				str(muestra.get("process_monitor_ms", "?")),
+				str(muestra.get("physics_monitor_ms", "?")),
+				str(muestra.get("navigation_monitor_ms", "?")),
+				str(muestra.get("nodes", "?")),
+				str(muestra.get("creatures", "?")),
+				str(muestra.get("world_props", "?")),
+				str(muestra.get("draw_calls", "?")),
+				str(muestra.get("physics_2d_pairs", "?"))
+			])
 	out.append("")
 	out.append("TRABAJO ACUMULADO")
 	var work_ms: Dictionary = datos.get("work_ms", {})
