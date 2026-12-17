@@ -4,6 +4,7 @@ class_name NPCScheduleInteriorRules
 ## Reglas y estado de los puestos de trabajo interiores:
 ## actividad, duración, reservas compartidas y finalización de bloques.
 
+const NPC_SCHEDULE_RULES = preload("res://scripts/world/npc/npc_schedule_rules.gd")
 const NPC_SCHEDULE_FURNITURE_RULES = preload("res://scripts/world/npc/npc_schedule_furniture_rules.gd")
 const NPC_NAVIGATION_SCRIPT = preload("res://scripts/world/npc/npc_navigation_system.gd")
 const DISTANCIA_LLEGADA: float = NPC_NAVIGATION_SCRIPT.DISTANCIA_LLEGADA
@@ -43,19 +44,6 @@ static func puesto_interior_ocupado(
 	return false
 
 
-## Resuelve la postura de la tarea sin confundir comer con comerciar.
-static func obtener_postura_actividad_interior(actividad: String, minutos: int) -> String:
-	var texto := actividad.strip_edges().to_lower()
-	if texto.contains("dorm") or (texto.contains("descans") and NPC_SCHEDULE_RULES.es_horario_nocturno(minutos)):
-		return "dormir"
-	if texto.contains("sentar") or texto.contains("descans"):
-		return "sentado"
-	# Las comidas son actividades sentadas; "comerciar" no debe activar esta postura.
-	if texto == "comer" or texto.begins_with("comer_") or texto == "almorzar" or texto == "cenar" or texto == "desayunar":
-		return "sentado"
-	return ""
-
-
 static func obtener_postura_actividad_interior(actividad: String, minutos: int) -> String:
 	var texto := actividad.strip_edges().to_lower()
 	if texto.contains("dorm") or (texto.contains("descans") and NPC_SCHEDULE_RULES.es_horario_nocturno(minutos)):
@@ -92,33 +80,6 @@ static func obtener_duracion_actividad_interior(actividad: String, es_hogar: boo
 	return 15
 
 
-## Comienza el uso del puesto tanto si el NPC acaba de llegar como si ya estaba allí.
-static func iniciar_actividad_puesto_interior(
-	npc: Creature,
-	actividad: String,
-	minutos: int,
-	es_hogar: bool,
-	destino_global: Vector2 = Vector2(INF, INF),
-	posicion_mueble: Vector2 = Vector2(INF, INF)
-) -> void:
-	if not is_instance_valid(npc):
-		return
-	var clave_actividad := actividad.strip_edges().to_lower()
-	npc.set_meta("rutina_en_transito", false)
-	npc.set_meta("rutina_paseo_interior_activo", true)
-	npc.set_meta("rutina_paseo_interior_actividad", clave_actividad)
-	npc.set_meta("rutina_puesto_interior_en_uso", true)
-	npc.set_meta("rutina_puesto_interior_inicio_minuto", posmod(minutos, 1440))
-	npc.set_meta(
-		"rutina_puesto_interior_duracion_minutos",
-		obtener_duracion_actividad_interior(clave_actividad, es_hogar)
-	)
-	if destino_global.is_finite():
-		npc.set_meta("rutina_puesto_interior_reservado", destino_global)
-	if posicion_mueble.is_finite():
-		npc.set_meta("rutina_puesto_interior_mueble_posicion", posicion_mueble)
-
-
 static func iniciar_actividad_puesto_interior(
 	npc: Creature,
 	actividad: String,
@@ -150,35 +111,6 @@ static func actividad_interior_terminada(minuto_inicio: int, minuto_actual: int,
 		return false
 	return posmod(minuto_actual - minuto_inicio, 1440) >= maxi(duracion, 1)
 
-## El trabajo ya reservado sigue avanzando aunque el jugador no tenga abierto
-## el interior. Sólo cuenta si el NPC permanece dentro, ocupa el puesto y
-## terminó su bloque programado.
-static func debe_completar_produccion_con_interior_cerrado(
-	interior_activo: bool,
-	npc_en_su_edificio: bool,
-	puesto_en_uso: bool,
-	actividad_terminada: bool
-) -> bool:
-	return not interior_activo and npc_en_su_edificio and puesto_en_uso and actividad_terminada
-
-
-## El estado global del mapa no debe bloquear el trabajo en otros edificios.
-static func interior_objetivo_activo(interior_activo: bool, interior_actual: String, edificio_id: String) -> bool:
-	return interior_activo and interior_actual.strip_edges().to_lower() == edificio_id.strip_edges().to_lower()
-
-
-## Una reserva en uso exige que el NPC siga físicamente en el puesto.
-## Durante el trayecto basta con conservar una ruta activa hacia ese destino.
-static func reserva_puesto_sigue_ocupada(
-	distancia_al_puesto: float,
-	distancia_llegada: float,
-	puesto_en_uso: bool,
-	ruta_activa: bool
-) -> bool:
-	if distancia_al_puesto <= maxf(distancia_llegada, 0.0):
-		return true
-	return not puesto_en_uso and ruta_activa
-
 
 static func debe_completar_produccion_con_interior_cerrado(
 	interior_activo: bool,
@@ -189,39 +121,8 @@ static func debe_completar_produccion_con_interior_cerrado(
 	return not interior_activo and npc_en_su_edificio and puesto_en_uso and actividad_terminada
 
 
-## El estado global del mapa no debe bloquear el trabajo en otros edificios.
 static func interior_objetivo_activo(interior_activo: bool, interior_actual: String, edificio_id: String) -> bool:
 	return interior_activo and interior_actual.strip_edges().to_lower() == edificio_id.strip_edges().to_lower()
-
-
-## Una reserva en uso exige que el NPC siga físicamente en el puesto.
-## Durante el trayecto basta con conservar una ruta activa hacia ese destino.
-static func reserva_puesto_sigue_ocupada(
-	distancia_al_puesto: float,
-	distancia_llegada: float,
-	puesto_en_uso: bool,
-	ruta_activa: bool
-) -> bool:
-	if distancia_al_puesto <= maxf(distancia_llegada, 0.0):
-		return true
-	return not puesto_en_uso and ruta_activa
-
-
-static func interior_objetivo_activo(interior_activo: bool, interior_actual: String, edificio_id: String) -> bool:
-	return interior_activo and interior_actual.strip_edges().to_lower() == edificio_id.strip_edges().to_lower()
-
-
-## Una reserva en uso exige que el NPC siga físicamente en el puesto.
-## Durante el trayecto basta con conservar una ruta activa hacia ese destino.
-static func reserva_puesto_sigue_ocupada(
-	distancia_al_puesto: float,
-	distancia_llegada: float,
-	puesto_en_uso: bool,
-	ruta_activa: bool
-) -> bool:
-	if distancia_al_puesto <= maxf(distancia_llegada, 0.0):
-		return true
-	return not puesto_en_uso and ruta_activa
 
 
 static func reserva_puesto_sigue_ocupada(
