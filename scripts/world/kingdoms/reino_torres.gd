@@ -1088,6 +1088,12 @@ func _obtener_dimensiones_interior(tipo: String) -> Vector2:
 			return Vector2(INTERIOR_ANCHO, INTERIOR_ALTO)
 
 
+func _obtener_textura_luz_ambiente() -> GradientTexture2D:
+	if not is_instance_valid(_ambiente_exterior):
+		return null
+	return _ambiente_exterior.call("obtener_textura_luz") as GradientTexture2D
+
+
 func _construir_habitacion(entrada: Dictionary) -> void:
 	for hijo: Node in _capa_interior.get_children():
 		hijo.free()
@@ -1096,11 +1102,12 @@ func _construir_habitacion(entrada: Dictionary) -> void:
 	_capa_interior.add_child(cuarto)
 
 	var tipo := str(entrada["tipo"])
-	if tipo == "vivienda" and _textura_luz_farol != null:
+	var textura_luz := _obtener_textura_luz_ambiente()
+	if tipo == "vivienda" and textura_luz != null:
 		var luz_interior := PointLight2D.new()
 		luz_interior.name = "LuzInteriorHogar"
 		luz_interior.position = Vector2(0.0, -58.0)
-		luz_interior.texture = _textura_luz_farol
+		luz_interior.texture = textura_luz
 		luz_interior.texture_scale = 2.35
 		luz_interior.color = Color("#ffe0b0")
 		luz_interior.energy = 0.62
@@ -1122,11 +1129,11 @@ func _construir_habitacion(entrada: Dictionary) -> void:
 	acabado.z_index = -10
 	acabado.call("configurar", tipo, dimensiones, _entrada_interior_id)
 	cuarto.add_child(acabado)
-	if tipo == "posada" and _textura_luz_farol != null:
+	if tipo == "posada" and textura_luz != null:
 		var luz_posada := PointLight2D.new()
 		luz_posada.name = "LuzCalidaPosada"
 		luz_posada.position = Vector2(205.0, -145.0)
-		luz_posada.texture = _textura_luz_farol
+		luz_posada.texture = textura_luz
 		luz_posada.texture_scale = 3.0
 		luz_posada.color = Color("#ffdfb2")
 		luz_posada.energy = 0.38
