@@ -37,6 +37,10 @@ func _ejecutar() -> void:
 	var shop_code := FileAccess.get_file_as_string("res://scripts/ui/commerce/shop_ui.gd")
 	var building_code := FileAccess.get_file_as_string("res://scripts/ui/services/building_service_ui.gd")
 	var player_code := FileAccess.get_file_as_string("res://scripts/characters/player.gd")
+	var dones_code := FileAccess.get_file_as_string("res://scripts/ui/dones/dones_selector.gd")
+	var realm_code := FileAccess.get_file_as_string("res://scripts/ui/menus/realm_menu.gd")
+	var inventory_code := FileAccess.get_file_as_string("res://scripts/ui/inventory/inventory.gd")
+	var pause_code := FileAccess.get_file_as_string("res://scripts/ui/menus/pause_menu.gd")
 	for codigo in [shop_code, building_code]:
 		if codigo.contains("set_physics_process(false)") or codigo.contains("set_process_input(false)") or codigo.contains("set_process_unhandled_input(false)") or codigo.contains("_jugador_fisica_previa"):
 			_fallar("Las ventanas no deben desactivar/restaurar directamente los procesos del jugador.")
@@ -46,6 +50,31 @@ func _ejecutar() -> void:
 			return
 	if not player_code.contains("func _esta_bloqueado_por_interfaz() -> bool:") or not player_code.contains("return input_gate.esta_bloqueado()") or not player_code.contains("if _esta_bloqueado_por_interfaz():"):
 		_fallar("El jugador debe consultar GameplayInputGate como autoridad de bloqueo.")
+		return
+
+	var dones_callback := dones_code.split("func _finalizar_cierre() -> void:", false)[1].split("\n\nfunc ", false)[0]
+	if not dones_code.contains('MENU_MOTION.ocultar(_panel, null, null, Callable(self, "_finalizar_cierre"))') or not dones_callback.contains('remove_from_group("modal_ui")'):
+		_fallar("DonesSelector debe conservar modal_ui hasta el callback de salida.")
+		return
+
+	var realm_callback := realm_code.split("func _finalizar_cierre() -> void:", false)[1].split("\n\nfunc ", false)[0]
+	if not realm_code.contains('MENU_MOTION.ocultar(_panel, $Velo, self, Callable(self, "_finalizar_cierre"))') or not realm_callback.contains('remove_from_group("modal_ui")'):
+		_fallar("RealmMenu debe conservar modal_ui hasta el callback de salida.")
+		return
+
+	var building_callback := building_code.split("func _finalizar_cierre_modal() -> void:", false)[1].split("\n\nfunc ", false)[0]
+	if not building_code.contains('Callable(self, "_finalizar_cierre_modal")') or not building_callback.contains('remove_from_group("modal_ui")') or not building_callback.contains("queue_free()"):
+		_fallar("BuildingServiceUI debe retirar modal_ui y liberarse después de la animación.")
+		return
+
+	if not inventory_code.contains('MENU_MOTION.ocultar($Window, $Dim, self, Callable(self, "_finalizar_cierre"))') or not inventory_code.contains("return _abierto or _cerrando"):
+		_fallar("El inventario debe seguir bloqueando gameplay mientras desaparece.")
+		return
+
+	var pause_close := pause_code.split("func _cerrar() -> void:", false)[1].split("\n\nfunc _finalizar_cierre()", false)[0]
+	var pause_callback := pause_code.split("func _finalizar_cierre() -> void:", false)[1].split("\n\nfunc _abrir_configuracion()", false)[0]
+	if not pause_close.contains('Callable(self, "_finalizar_cierre")') or pause_close.contains("get_tree().paused = false") or not pause_callback.contains("get_tree().paused = false"):
+		_fallar("PauseMenu debe mantener la pausa hasta finalizar el fade de salida.")
 		return
 
 	print("ModalInputContract: PASS")
