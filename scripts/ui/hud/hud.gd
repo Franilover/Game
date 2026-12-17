@@ -186,7 +186,7 @@ func quitar_perfil_local(id_scope: int) -> void:
 func _resolver_perfiles_locales_ui() -> Dictionary:
 	var combinado: Dictionary = {}
 	for perfil_local in _perfiles_locales_ui.values():
-		if not perfil_local is Dictionary:
+		if typeof(perfil_local) != TYPE_DICTIONARY:
 			continue
 		for clave in perfil_local:
 			var valor: Variant = perfil_local[clave]
