@@ -1889,6 +1889,17 @@ func _crear_selector_viajes() -> void:
 	lista_dinamica.add_theme_constant_override("separation", 6)
 	contenido.add_child(lista_dinamica)
 
+	var registro_heading := Label.new()
+	registro_heading.name = "ExpeditionLogHeading"
+	registro_heading.text = "Registro de expediciones"
+	registro_heading.add_theme_font_size_override("font_size", 12)
+	contenido.add_child(registro_heading)
+
+	var registro_expediciones := VBoxContainer.new()
+	registro_expediciones.name = "ExpeditionLog"
+	registro_expediciones.add_theme_constant_override("separation", 5)
+	contenido.add_child(registro_expediciones)
+
 	var barra_superior := HBoxContainer.new()
 	barra_superior.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	barra_superior.alignment = BoxContainer.ALIGNMENT_END
@@ -1935,6 +1946,119 @@ func _actualizar_selector_viajes() -> void:
 	lista.visible = hay_primera_expedicion
 	if hay_primera_expedicion:
 		_agregar_boton_destino(lista, "Primera expedición", "expedicion_bosque")
+
+	_actualizar_registro_expediciones()
+
+
+func _actualizar_registro_expediciones() -> void:
+	var encabezado := _selector_viajes_panel.get_node_or_null("Contenido/ExpeditionLogHeading") as Label
+	var registro := _selector_viajes_panel.get_node_or_null("Contenido/ExpeditionLog") as VBoxContainer
+	if not is_instance_valid(encabezado) or not is_instance_valid(registro):
+		return
+	for hijo in registro.get_children():
+		registro.remove_child(hijo)
+		hijo.queue_free()
+
+	var zone_manager := get_tree().get_first_node_in_group("zone_manager")
+	if not is_instance_valid(zone_manager) or not zone_manager.has_method("obtener_resumen_expedicion"):
+		encabezado.visible = false
+		registro.visible = false
+		return
+
+	var hay_registros := false
+	for destino in ["bosque", "saltus", "abismo", "mar"]:
+		var resumen_variant: Variant = zone_manager.call("obtener_resumen_expedicion", destino)
+		if not resumen_variant is Dictionary:
+			continue
+		var resumen := resumen_variant as Dictionary
+		if resumen.is_empty():
+			continue
+		_agregar_registro_expedicion(registro, destino, resumen)
+		hay_registros = true
+
+	encabezado.visible = hay_registros
+	registro.visible = hay_registros
+
+
+func _agregar_registro_expedicion(contenedor: VBoxContainer, destino: String, resumen: Dictionary) -> void:
+	var nombre := "Expedición"
+	match destino:
+		"bosque": nombre = "Bosque"
+		"saltus": nombre = "Saltus"
+		"abismo": nombre = "Abismo"
+		"mar": nombre = "Marino"
+
+	var estado := str(resumen.get("estado_ciclo", ""))
+	var estado_texto := "En curso"
+	match estado:
+		"pausada": estado_texto = "En pausa"
+		"completada": estado_texto = "Completada"
+
+	var titulo := Label.new()
+	titulo.text = "%s · %s" % [nombre, estado_texto]
+	titulo.add_theme_font_size_override("font_size", 12)
+	contenedor.add_child(titulo)
+
+	var detalles: Array[String] = []
+	var objetivo := str(resumen.get("objetivo_id", "")).strip_edges()
+	if not objetivo.is_empty():
+		detalles.append("Objetivo: " + objetivo)
+
+	var hitos_variant: Variant = resumen.get("hitos", [])
+	var hitos: Array = hitos_variant as Array if hitos_variant is Array else []
+	if not hitos.is_empty():
+		detalles.append("Hitos: %d" % hitos.size())
+
+	var hallazgos_variant: Variant = resumen.get("hallazgos", [])
+	var hallazgos: Array = hallazgos_variant as Array if hallazgos_variant is Array else []
+	if not hallazgos.is_empty():
+		detalles.append("Hallazgos: %d" % hallazgos.size())
+
+	var datos_variant: Variant = resumen.get("datos_ruta", {})
+	var datos: Dictionary = datos_variant as Dictionary if datos_variant is Dictionary else {}
+	match destino:
+		"bosque":
+			var coleccionables_variant: Variant = resumen.get("coleccionables", {})
+			var coleccionables: Dictionary = coleccionables_variant as Dictionary if coleccionables_variant is Dictionary else {}
+			var requeridos_variant: Variant = coleccionables.get("requeridos", [])
+			var recogidos_variant: Variant = coleccionables.get("recogidos", [])
+			var requeridos: Array = requeridos_variant as Array if requeridos_variant is Array else []
+			var recogidos: Array = recogidos_variant as Array if recogidos_variant is Array else []
+			if not requeridos.is_empty():
+				detalles.append("Coleccionables: %d/%d" % [recogidos.size(), requeridos.size()])
+		"saltus":
+			var checkpoint_variant: Variant = datos.get("checkpoint_posicion", {})
+			if checkpoint_variant is Dictionary and not (checkpoint_variant as Dictionary).is_empty():
+				detalles.append("Punto de control registrado")
+			if bool(datos.get("impulso_aereo", false)):
+				detalles.append("Impulso aéreo obtenido")
+		"abismo":
+			var visitadas_variant: Variant = datos.get("salas_visitadas", [])
+			var visitadas: Array = visitadas_variant as Array if visitadas_variant is Array else []
+			detalles.append("Salas visitadas: %d" % visitadas.size())
+			detalles.append("Fragmentos: %d" % int(datos.get("fragmentos", 0)))
+			var mejoras_variant: Variant = datos.get("mejoras", [])
+			var mejoras: Array = mejoras_variant as Array if mejoras_variant is Array else []
+			if not mejoras.is_empty():
+				detalles.append("Mejoras: %d" % mejoras.size())
+
+	var fecha_inicio := int(resumen.get("fecha_inicio_unix", 0))
+	if fecha_inicio > 0:
+		var fecha := Time.get_datetime_dict_from_unix_time(fecha_inicio)
+		detalles.append("Inicio: %02d/%02d/%04d" % [
+			int(fecha.get("day", 0)),
+			int(fecha.get("month", 0)),
+			int(fecha.get("year", 0))
+		])
+
+	if detalles.is_empty():
+		detalles.append("Sin hitos registrados.")
+	var detalle := Label.new()
+	detalle.text = " · ".join(detalles)
+	detalle.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	detalle.add_theme_font_size_override("font_size", 10)
+	detalle.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	contenedor.add_child(detalle)
 
 
 func _primera_expedicion_finalizada() -> bool:
