@@ -83,6 +83,7 @@ signal personajes_conocidos_actualizados
 signal dinero_cambiado(cantidad: int)
 signal existencias_edificio_cambiadas(edificio_id: String)
 
+var _debug_performance_node: Node = null
 
 func configurar_dependencias(
 	inventory: GarliaInventory = null,
@@ -168,6 +169,12 @@ func _al_dialogo_abierto(hablante: String, _texto: String) -> void:
 
 
 func _process(delta: float) -> void:
+	var inicio_usec := Time.get_ticks_usec()
+	frame(delta)
+	_registrar_medicion_rendimiento("GameState/Process", inicio_usec)
+
+
+func frame(delta: float) -> void:
 	_actualizar_guardado_en_segundo_plano()
 	if not _hay_runtime_partida_activo():
 		return
@@ -190,6 +197,7 @@ func _process(delta: float) -> void:
 		elif not active_save_id.is_empty():
 			guardar_progreso_actual("autosave periódico")
 			_autosave_timer = 0.0
+
 
 
 func _notification(what: int) -> void:
@@ -3102,3 +3110,18 @@ func _guardar_lista_conversaciones_npc(clave: String, lista: Array) -> void:
 	actualizado[clave] = lista.duplicate(true)
 	world_state.flags["conversaciones_npc"] = actualizado
 	_al_cambio_guardable()
+
+
+
+func _registrar_medicion_rendimiento(nombre: String, inicio_usec: int) -> void:
+	if not is_instance_valid(_debug_performance_node):
+		_debug_performance_node = get_node_or_null("/root/GarliaDebug")
+	if not is_instance_valid(_debug_performance_node):
+		return
+	if not _debug_performance_node.has_method("rendimiento_acumular"):
+		return
+	_debug_performance_node.call(
+		"rendimiento_acumular",
+		nombre,
+		float(Time.get_ticks_usec() - inicio_usec) / 1000.0
+	)
