@@ -527,7 +527,7 @@ func _panel_reparacion_forja() -> RefCounted:
 		"configurar",
 		_inventario,
 		{
-			"obtener_item_id_catalogo": Callable(self, "_obtener_item_id_catalogo"),
+			"material_reparacion": Callable(self, "_material_reparacion"),
 			"contar_item": Callable(self, "_contar_item"),
 			"buscar_slot_item": Callable(self, "_buscar_slot_item"),
 			"mostrar_estado": Callable(self, "_mostrar_estado"),
@@ -587,6 +587,15 @@ func _panel_existencias_edificio() -> RefCounted:
 
 func _construir_existencias_edificio(detalle: VBoxContainer, edificio_id: String) -> void:
 	_panel_existencias_edificio().call("construir", detalle, edificio_id)
+
+func _material_reparacion(objeto: Dictionary) -> String:
+	var nombre := str(objeto.get("nombre", "")).strip_edges().to_lower()
+	if nombre.contains("madera"):
+		return _obtener_item_id_catalogo("Madera")
+	if nombre.contains("piedra"):
+		return _obtener_item_id_catalogo("Piedra Mediana")
+	return ""
+
 
 func _obtener_item_id_catalogo(nombre: String) -> String:
 	if not is_instance_valid(_world_items):
