@@ -46,7 +46,7 @@ static func renderizar(detalle: VBoxContainer, nombre: String, registros: Array[
 			var seccion_social := _crear_seccion_dialogo(detalle, "CONVERSACIÓN SOCIAL", "%d temas" % temas.size())
 			for tema_variant in temas:
 				if tema_variant is Dictionary:
-					_renderizar_tema_dialogo(seccion_social, tema_variant as Dictionary)
+					_renderizar_tema_dialogo(seccion_social, tema_variant as Dictionary, nombre)
 		var respuestas_variant: Variant = contenido.get("respuestas_rutina", {})
 		var rutina_variant: Variant = contenido.get("rutina_contextual", {})
 		var hay_respuestas := respuestas_variant is Dictionary and not (respuestas_variant as Dictionary).is_empty()
