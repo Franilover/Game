@@ -284,3 +284,44 @@ Una consolidación se considera cerrada solo cuando:
 ### Siguiente bloque recomendado
 
 Definir un contrato de perfiles locales del HUD con identidad por scope y composición determinista (prioridad/precedencia explícita), añadir pruebas para dos scopes activos y salida en distinto orden, y reducir el sondeo por frame. Después revisar el ciclo común de ventana/cierre/foco/input/scroll y decidir si `MenuMotion` tiene consumidores fuera de `scripts/ui/`.
+
+
+## 12. UIBaseScope — perfiles locales compuestos (2026-12-17)
+
+### Hallazgo
+
+El HUD mantenía un único `_perfil_local_ui`. Cada `UIBaseScope` sobrescribía ese diccionario al activarse y lo limpiaba al desactivarse. Con dos zonas activas, la salida de una podía borrar restricciones que todavía pertenecían a la otra.
+
+El componente también evaluaba la visibilidad de su jerarquía en cada `_process`, aunque la condición relevante cambia mediante eventos de visibilidad/árbol.
+
+### Contrato aplicado
+
+- Cada scope registra su perfil en el HUD con su propio `get_instance_id()`.
+- El HUD mantiene un registro por scope; quitar un scope elimina exclusivamente su entrada.
+- La composición de restricciones booleanas de visibilidad usa AND: `false` prevalece mientras al menos un scope activo solicite ocultar ese indicador.
+- Se conservaron `establecer_perfil_local(perfil)` y `restablecer_perfil_local()` como adaptadores de compatibilidad para consumidores antiguos.
+- Un HUD añadido después de la activación de un scope recibe los perfiles activos mediante `SceneTree.node_added`.
+- `UIBaseScope` dejó de sondear por frame. Se suscribe a `visibility_changed` de sus ancestros CanvasItem y se reconecta ante cambios de padre; al salir del árbol elimina su propio registro.
+
+### Archivos
+
+- `scripts/ui/base/ui_base_scope.gd`
+- `scripts/ui/hud/hud.gd`
+- `tests/ui/test_ui_base_scope_composition.gd`
+- `tests/ui/test_ui_base_scope_composition.tscn`
+- `.github/workflows/garlia-fast-checks.yml`
+
+### Regresión
+
+La prueba nueva valida:
+1. Composición de dos perfiles reales en el HUD.
+2. Retirar uno sin borrar los indicadores que el otro mantiene ocultos.
+3. Activar/desactivar dos zonas por cambios de visibilidad.
+4. Registrar perfiles en un HUD agregado después.
+5. Limpiar los perfiles al salir una zona del árbol.
+
+La escena se agregó a ambas listas de pruebas UI del workflow. Estado de ejecución: pendiente de resultado de GitHub Actions para el commit que contiene la prueba y los cambios de HUD/scope.
+
+### Siguiente
+
+Tras aprobar la prueba, revisar el contrato de ciclo de vida de ventanas/paneles: propietario del estado abierto, foco, bloqueo de input, cierre, scroll y selección. No extraer una clase base común hasta identificar qué comportamientos comparten realmente los consumidores.
