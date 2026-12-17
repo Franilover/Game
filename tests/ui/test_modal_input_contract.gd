@@ -77,10 +77,13 @@ func _ejecutar() -> void:
 		return
 
 	var interaction_code := FileAccess.get_file_as_string("res://scripts/gameplay/interaction/interaction_system.gd")
-	for referencia_interaccion in ["player", "inventory", "world_items", "input_gate", "entity_manager"]:
+	for referencia_interaccion in ["player", "inventory", "world_items", "input_gate"]:
 		if not interaction_code.contains("is_instance_valid(" + str(referencia_interaccion) + ")"):
 			_fallar("InteractionSystem debe validar referencias activas: " + str(referencia_interaccion))
 			return
+	if not interaction_code.contains("entity_manager = nuevo_entity_manager if is_instance_valid(nuevo_entity_manager) else null"):
+		_fallar("InteractionSystem debe sanear EntityManager antes de entregarlo a InteractionController.")
+		return
 
 	var interaction_script: Script = load("res://scripts/gameplay/interaction/interaction_system.gd")
 	var interaction := interaction_script.new() as Node
