@@ -43,6 +43,26 @@ func _run() -> void:
 	if estado.registrar_estudio_criatura("especie_observada", "huella") != false:
 		errores.append("El mismo estudio se registró más de una vez.")
 
+	# La representación compacta se conserva entre serializaciones y sólo
+	# se invalida al descubrir una celda nueva.
+	if not estado.explorar(Vector2i(4, 7)):
+		errores.append("No se pudo registrar una celda explorada.")
+	var mapa_compacto: Variant = estado.serializar_terreno_explorado_compacto()
+	if not mapa_compacto is PackedInt32Array or (mapa_compacto as PackedInt32Array).size() != 2:
+		errores.append("El mapa explorado no se codificó como pares compactos.")
+	if estado._explored_tiles_compact_cache_dirty:
+		errores.append("La caché compacta no quedó preparada tras serializar.")
+	estado.serializar_terreno_explorado_compacto()
+	if estado._explored_tiles_compact_cache_dirty:
+		errores.append("Una serialización repetida invalidó innecesariamente la caché.")
+	if not estado.explorar(Vector2i(-3, 8)):
+		errores.append("No se pudo añadir otra celda al mapa explorado.")
+	if not estado._explored_tiles_compact_cache_dirty:
+		errores.append("Explorar una celda nueva no invalidó la caché.")
+	var mapa_actualizado: Variant = estado.serializar_terreno_explorado_compacto()
+	if not mapa_actualizado is PackedInt32Array or (mapa_actualizado as PackedInt32Array).size() != 4:
+		errores.append("La caché no incluyó las celdas recién descubiertas.")
+
 	var datos := estado.to_dictionary()
 	var restaurado := DiscoveryStateScript.new() as DiscoveryState
 	restaurado.from_dictionary(datos)
