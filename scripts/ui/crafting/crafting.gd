@@ -15,6 +15,7 @@ var _recetas: Array[Dictionary] = []
 @onready var _lista_scroll: ScrollContainer = $Margin/Column/Content/RecipeScroll
 @onready var _contenido: HBoxContainer = $Margin/Column/Content
 var _layout_refresh_queued: bool = false
+var _render_recetas_pendiente: bool = false
 @onready var _estado: Label = $Margin/Column/Status
 @onready var _anvil_top_row: HBoxContainer = $Margin/Column/AnvilTopRow
 @onready var _anvil_inventory_panel: PanelContainer = $Margin/Column/AnvilTopRow/AnvilInventoryPanel
@@ -84,7 +85,7 @@ func configurar(inventario: Node, world_items: GarliaWorldItems = null, estacion
 			_world_items.recetas_cargadas.connect(_al_recetas_cargadas)
 		_recetas = _world_items.obtener_recetas()
 		if _world_items.recetas_disponibles:
-			call_deferred("_renderizar_recetas")
+			_programar_renderizado_recetas()
 	elif is_instance_valid(_estado):
 		_estado.text = "No se ha conectado el catálogo compartido."
 	if modo_yunque:
@@ -144,15 +145,18 @@ func _receta_habilitada_por_habilidad(receta: Dictionary) -> bool:
 
 
 func _al_recetas_cargadas(nuevas_recetas: Array) -> void:
-	_recetas.clear()
+	var recetas_actualizadas: Array[Dictionary] = []
 	for receta_variant in nuevas_recetas:
 		if receta_variant is Dictionary:
-			_recetas.append((receta_variant as Dictionary).duplicate(true))
-	_renderizar_recetas()
+			recetas_actualizadas.append((receta_variant as Dictionary).duplicate(true))
+	if _recetas == recetas_actualizadas:
+		return
+	_recetas = recetas_actualizadas
+	_programar_renderizado_recetas()
 
 
 func _al_catalogo_cargado(_items: Array) -> void:
-	_renderizar_recetas()
+	_programar_renderizado_recetas()
 
 
 func _inicializar_vista_yunque() -> void:
@@ -180,6 +184,20 @@ func _al_inventario_cambiado() -> void:
 
 func _al_habilidades_actualizadas() -> void:
 	# El catálogo es compartido; re-renderizar sólo al cambiar el progreso.
+	_programar_renderizado_recetas()
+
+
+func _programar_renderizado_recetas() -> void:
+	if _render_recetas_pendiente:
+		return
+	_render_recetas_pendiente = true
+	call_deferred("_renderizar_recetas_programado")
+
+
+func _renderizar_recetas_programado() -> void:
+	_render_recetas_pendiente = false
+	if not is_inside_tree():
+		return
 	_renderizar_recetas()
 
 
