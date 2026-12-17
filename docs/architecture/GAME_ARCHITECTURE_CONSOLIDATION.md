@@ -860,3 +860,24 @@ Migraciones:
 - `20261217192000_restore_admin_sql_privileges_for_runes_v1.sql`
 
 La segunda migración conserva los privilegios SQL CRUD de `authenticated` para el administrador; la autorización efectiva sigue controlada por RLS. No se cambió el contrato de lectura del catálogo.
+
+## 27. Privacidad de suscriptores y endpoints (2026-12-17)
+
+La tabla `public.suscriptores` guarda correos y, opcionalmente, endpoints de suscripción/datos de notificación. Tenía políticas PUBLIC/anon de SELECT y UPDATE con `USING (true)`, además de inserción pública. Cualquier usuario anónimo podía enumerar y modificar los dos registros existentes.
+
+Se conservó el alta pública, pero se cerró el acceso a registros:
+- Se eliminó SELECT público y UPDATE público.
+- Se retiraron políticas duplicadas de INSERT y se dejó `suscriptores_public_insert` solo para `anon`.
+- Anon conserva únicamente INSERT en la tabla y USAGE/SELECT de la secuencia para generar el ID.
+- Authenticated mantiene los privilegios necesarios para las operaciones administrativas, protegidas por `admin_universal_all_access` / `es_admin()`; no conserva TRUNCATE, REFERENCES ni TRIGGER.
+- `service_role` mantiene el acceso de servicio, sin cambios.
+
+### Validación
+
+- Anon: puede insertar una nueva suscripción; no tiene SELECT, UPDATE, DELETE ni TRUNCATE.
+- Usuario autenticado normal: no ve los dos registros existentes y UPDATE afecta cero filas.
+- Administrador: sigue viendo los dos registros y puede gestionarlos.
+- Prueba de INSERT pública y pruebas de lectura/escritura se ejecutaron con rollback; los correos/endpoints y filas originales no se modificaron.
+- Asesor Supabase: 0 hallazgos críticos.
+
+Migración: `20261217193000_protect_subscriber_contact_privacy_v1.sql`.
