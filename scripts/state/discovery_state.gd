@@ -93,7 +93,13 @@ func explorar(tile: Vector2i) -> bool:
 	if explored_tiles.has(key):
 		return false
 	explored_tiles[key] = true
-	_explored_tiles_compact_cache_dirty = true
+	# Cuando ya existe una codificación compacta válida, añadir sólo la nueva
+	# coordenada evita reconstruir y parsear todo el mapa en el siguiente save.
+	if _explored_tiles_compact_cache_valido and not _explored_tiles_compact_cache_dirty:
+		_explored_tiles_compact_cache.append(tile.x)
+		_explored_tiles_compact_cache.append(tile.y)
+	else:
+		_explored_tiles_compact_cache_dirty = true
 	return true
 
 func to_dictionary() -> Dictionary:
