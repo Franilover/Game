@@ -138,7 +138,7 @@ func configurar(nuevo_player: Player = null, nuevo_world_context: WorldContext =
 		if not _inventory_ref.inventory_changed.is_connected(_al_cambiar_inventario_manos):
 			_inventory_ref.inventory_changed.connect(_al_cambiar_inventario_manos)
 		_actualizar_huecos_manos("", 0, {})
-	if mission_manager != null:
+	if is_instance_valid(mission_manager):
 		_conectar_senales_misiones()
 	if is_inside_tree():
 		_conectar_senales_player()
@@ -273,7 +273,7 @@ func _ready() -> void:
 		GameState.dinero_cambiado.connect(_al_cambiar_dinero)
 	_conectar_senales_misiones()
 
-	if location_panel:
+	if is_instance_valid(location_panel):
 		location_panel.visible = false
 
 	if interaction_prompt:
@@ -347,7 +347,7 @@ func _process(delta: float) -> void:
 		_actualizar_reloj_calendario()
 		_actualizar_boton_monedas()
 
-	if discovery_notice != null and discovery_notice.visible:
+	if is_instance_valid(discovery_notice) and discovery_notice.visible:
 		_discovery_notice_timer -= delta
 		if _discovery_notice_timer <= 0.0:
 			discovery_notice.visible = false
@@ -366,7 +366,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		if key_event.keycode == KEY_F3:
 			mostrar_contexto_mundo = not mostrar_contexto_mundo
 
-			if location_panel:
+			if is_instance_valid(location_panel):
 				location_panel.visible = mostrar_contexto_mundo
 				if mostrar_contexto_mundo:
 					location_panel.move_to_front()
@@ -655,7 +655,7 @@ func _preparar_location() -> void:
 	if location_panel == null:
 		push_error("HUD: falta LocationPanel en hud.tscn.")
 		return
-	if location_label == null:
+	if not is_instance_valid(location_label):
 		push_error("HUD: falta LocationLabel en hud.tscn.")
 		return
 
@@ -874,14 +874,14 @@ func _actualizar_barra_float(
 
 func _actualizar_contexto() -> void:
 	if not mostrar_contexto_mundo:
-		if location_panel:
+		if is_instance_valid(location_panel):
 			location_panel.visible = false
 		return
 
-	if location_panel:
+	if is_instance_valid(location_panel):
 		location_panel.visible = true
 
-	if location_label == null:
+	if not is_instance_valid(location_label):
 		return
 
 	if not is_instance_valid(player):
@@ -939,11 +939,11 @@ func _actualizar_contexto() -> void:
 
 	var seed := str(world_context.get_map_seed())
 	var version := "—"
-	if world_data != null:
+	if is_instance_valid(world_data):
 		var mundo: Dictionary = world_data.mundo
 		version = str(mundo.get("version", "—"))
 	var supabase_estado := "Connected"
-	if supabase_client != null and not supabase_client.esta_conectado():
+	if is_instance_valid(supabase_client) and not supabase_client.esta_conectado():
 		supabase_estado = "Offline"
 
 	var fps: int = Engine.get_frames_per_second()
@@ -956,7 +956,7 @@ func _actualizar_contexto() -> void:
 	var static_memory_mb: float = float(Performance.get_monitor(Performance.MEMORY_STATIC)) / 1048576.0
 	var criaturas := 0
 	var props := 0
-	if entity_manager != null:
+	if is_instance_valid(entity_manager):
 		for entidad in entity_manager.obtener_entidades_activas():
 			if entidad is Node and entidad.is_in_group("creatures"):
 				criaturas += 1
@@ -1718,6 +1718,13 @@ func _al_pulsar_selector_mano(indice: int) -> void:
 	_cerrar_selector_mano()
 
 
+func _obtener_inventario_activo() -> Node:
+	var inventario: Node = get_tree().get_first_node_in_group("inventory")
+	if not is_instance_valid(inventario) or inventario.is_queued_for_deletion():
+		return null
+	return inventario
+
+
 func accion_controles_moviles(accion: String) -> void:
 	if DONES_TEMPORALMENTE_DESACTIVADOS and accion in ["toggle_garumi_selector", "garumi_slot_1", "garumi_slot_2", "garumi_slot_3"]:
 		return
@@ -1727,12 +1734,12 @@ func accion_controles_moviles(accion: String) -> void:
 		"abrir_selector_e":
 			_abrir_selector_mano("derecha")
 		"toggle_inventory":
-			var inventory_node := get_tree().get_first_node_in_group("inventory")
-			if inventory_node != null and inventory_node.has_method("toggle"):
+			var inventory_node := _obtener_inventario_activo()
+			if is_instance_valid(inventory_node) and inventory_node.has_method("toggle"):
 				inventory_node.call_deferred("toggle")
 		"toggle_map":
-			var map_inventory := get_tree().get_first_node_in_group("inventory")
-			if map_inventory != null and map_inventory.has_method("toggle_mapa"):
+			var map_inventory := _obtener_inventario_activo()
+			if is_instance_valid(map_inventory) and map_inventory.has_method("toggle_mapa"):
 				map_inventory.call("toggle_mapa")
 		"toggle_missions":
 			_toggle_panel_misiones()
@@ -1768,14 +1775,14 @@ func _input(event: InputEvent) -> void:
 				return
 		# Capturar Tab en _input para evitar que otro control consuma la entrada.
 		if hand_key.pressed and not hand_key.echo and hand_key.keycode == KEY_M and not hand_key.shift_pressed and not hand_key.ctrl_pressed:
-			var inventory_node := get_tree().get_first_node_in_group("inventory")
-			if inventory_node != null and inventory_node.has_method("toggle_mapa"):
+			var inventory_node := _obtener_inventario_activo()
+			if is_instance_valid(inventory_node) and inventory_node.has_method("toggle_mapa"):
 				inventory_node.call("toggle_mapa")
 				get_viewport().set_input_as_handled()
 				return
 		if hand_key.pressed and not hand_key.echo and hand_key.keycode == KEY_TAB:
-			var inventory_node := get_tree().get_first_node_in_group("inventory")
-			if inventory_node != null and inventory_node.has_method("toggle"):
+			var inventory_node := _obtener_inventario_activo()
+			if is_instance_valid(inventory_node) and inventory_node.has_method("toggle"):
 				inventory_node.call("toggle")
 				get_viewport().set_input_as_handled()
 				return
