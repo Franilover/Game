@@ -46,7 +46,7 @@ func actualizar(delta: float) -> void:
 	if _elapsed >= 0.25:
 		_elapsed = 0.0
 		if not _procesando:
-			call_deferred("_procesar_cinematicas_pendientes")
+			call_deferred("_procesar_pendientes")
 
 
 func _buscar_npc_cinematica(nombre: String) -> Creature:
