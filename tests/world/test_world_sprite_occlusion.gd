@@ -11,7 +11,7 @@ func _run_tests() -> void:
 	var errores: Array[String] = []
 	var jugador := Node2D.new()
 	jugador.position = Vector2.ZERO
-	root.add_child(jugador)
+	add_child(jugador)
 
 	var imagen := Image.create(8, 8, false, Image.FORMAT_RGBA8)
 	imagen.fill(Color.WHITE)
@@ -19,10 +19,10 @@ func _run_tests() -> void:
 	var sprite := Sprite2D.new()
 	sprite.texture = textura
 	sprite.position = Vector2.ZERO
-	root.add_child(sprite)
+	add_child(sprite)
 
 	var sistema := OcclusionScript.new() as WorldSpriteOcclusion
-	root.add_child(sistema)
+	add_child(sistema)
 	sistema.configurar(jugador)
 	sistema.registrar_sprite(sprite)
 
