@@ -453,3 +453,66 @@ La revisión incremental encontró referencias y callbacks que podían sobrevivi
 Una ejecución anterior (49962915115) detectó una referencia destruida que llegaba a un parámetro tipado antes del validador; se corrigió ampliando la frontera de validación a Variant y añadiendo una prueba directa. No se oculta ni se ignora el error original.
 
 **Límites:** no se hizo inspección visual manual ni una sesión de juego completa interactiva. La verificación es de importación, compilación y escenas de prueba automatizadas en Godot 4.7.
+
+
+## 16. Estado actual y sincronización con Supabase (2026-12-17)
+
+### Comparación con la línea base
+
+La sección 3 conserva una línea base histórica y estática: aproximadamente 2.386 archivos Git, 482 GDScript en el repositorio, 258 bajo scripts/, 54 scripts UI y 144 scripts de pruebas. Aquella auditoría no ejecutó Godot ni pruebas de runtime. Esos conteos no deben presentarse como un recuento actualizado.
+
+Desde esa línea base se han consolidado y verificado varios contratos:
+- UIBaseScope compone perfiles por identidad de scope y deja de sondear visibilidad por frame.
+- GameplayInputRouter / GameplayInputGate son la autoridad de bloqueo modal; Tienda y BuildingServiceUI ya no desactivan/restauran procesos del jugador.
+- DonesSelector, RealmMenu, BuildingServiceUI, Inventory y PauseMenu mantienen el bloqueo modal o la pausa hasta el cierre visual real.
+- PixelUITheme conserva la autoridad visual. MenuLayout centraliza el encuadre responsive y desconecta/reconecta los callbacks de viewport al retirar/reinsertar paneles.
+- GameplayInputRouter y HUD validan referencias; el HUD centraliza la búsqueda del inventario activo.
+- InteractionSystem sanea dependencias de escena y limpia objetivos al perder al jugador.
+- CombatSystem rechaza configuraciones inválidas y CombatTargeting valida referencias Variant antes de convertirlas a Entity.
+
+### Estado por arquitectura
+
+| Dominio | Estado actual |
+|---|---|
+| UI base | Parcial implementado y probado: tema visual, movimiento, layout, scopes y bloqueo modal. No existe todavía un framework universal completo de ventanas. |
+| Input | Autoridad compartida existente: GameplayInputRouter + GameplayInputGate + modal_ui. |
+| Interacción | Sistema existente; ciclo de vida de dependencias reforzado. |
+| Combate | Sistemas existentes; targeting, daño y actores mantienen sus dominios; referencia destruida cubierta por regresión. |
+| Entidades | Entity/VitalState y perfiles especializados existen. EntityFramework sigue siendo propuesta de consolidación, no un sistema completo. |
+| Comportamiento | NPC y criaturas conservan sistemas diferenciados. BehaviorFramework común sigue siendo propuesta. |
+| Inventario/transacciones | InventoryController/InventoryRuntime siguen siendo autoridad de mutación. TransactionService multi-recurso sigue pendiente de evaluación. |
+| Posada/Torres | Reutilización de edificios e interiores sigue pendiente; aún no se declara un BuildingFramework compartido implementado. |
+| Persistencia | GameState coordina snapshots; SaveFileRepository conserva su responsabilidad de archivos. |
+
+### Evidencia de ejecución
+
+- Garlia Fast Checks 49961760344: ciclo de vida de MenuLayout, incluido MenuLayoutViewportContract.
+- Garlia Fast Checks 49962492152: ModalInputContract, UIBaseScopeCompositionContract, BuildingServiceCatalogResolution y demás smoke tests UI.
+- Garlia Fast Checks 49963110328: CombatTemporalContract.
+- GDScript Quality 49962492209 y 49963110346: success.
+- Garlia Offline Linux Export 49961759398: export y arranque con red saliente bloqueada, success.
+
+Estas son pruebas automatizadas/importación/compilación y export; no equivalen a inspección visual manual ni a una partida completa probada manualmente.
+
+### Mapa documental y fuentes Supabase
+
+- canon_sistema_ia, clave game: reglas operativas del equipo y orden de fuentes.
+- canon_sistema_ia_prompts, clave prompt_inicio_equipo_game: puerta de entrada del equipo; debe permanecer activa y marcada como prompt de inicio.
+- canon_sistema_ia_requisitos: siete requisitos activos específicos de Game.
+- sistema_arquitectura, id game_architecture_master: contrato maestro y copia sincronizada de este documento.
+- registro_cambios_sistema, equipo game: trazabilidad de cada intervención.
+- auditoria_tecnica_ejecuciones: evidencia verificable por alcance.
+- documentacion_sistema: catálogo documental general/científico; no tiene entradas clasificadas como Game en esta revisión y no es la fuente del contrato técnico de Game. No duplicar aquí el documento maestro.
+
+Las vistas v_prompt_inicio_equipo_game, v_prompts_game, v_game_arquitectura_actual y v_game_cambios_recientes exponen el contenido de esas fuentes; verificar que las vistas devuelvan filas tras cada actualización.
+
+### Pendiente transversal de seguridad
+
+La revisión del asesor de Supabase identificó 27 tablas públicas con RLS desactivado. La lista incluye tablas de Garumis, geografía, tramas, runas y energías. No activar RLS de forma masiva sin diseñar y probar políticas: activar RLS sin políticas puede bloquear el runtime; dejarlo desactivado permite acceso excesivo desde los roles expuestos. Este punto requiere una auditoría de acceso por tabla y política.
+
+### Límites y siguiente orden
+
+- No declarar UIFramework, EntityFramework, BehaviorFramework, TransactionService ni BuildingFramework como completos.
+- No borrar APIs legacy ni reducir coordinadores grandes sin revisar consumidores estáticos/dinámicos.
+- La validación visual manual y una partida completa siguen pendientes.
+- Próximos bloques: resolver RLS por dominio con políticas comprobadas; después consolidar Posada y Reino Torres sobre servicios compartidos reales, sin imponer abstracciones donde sus reglas difieran.
