@@ -10,6 +10,13 @@ func _ready() -> void:
 func _run() -> void:
 	var errores: Array[String] = []
 	var selector := SaveSelectorScript.new() as Control
+	# El selector debe rechazar referencias ausentes sin ejecutar métodos sobre Nil.
+	if bool(selector.call("_servicio_estado_disponible", null)):
+		errores.append("Se aceptó una referencia nula como GameState.")
+	var servicio_invalido := Node.new()
+	if bool(selector.call("_servicio_estado_disponible", servicio_invalido)):
+		errores.append("Se aceptó un nodo sin obtener_partidas como GameState.")
+	servicio_invalido.free()
 	# Se prueba el helper aislado: entrar al árbol ejecutaría _ready() y exigiría
 	# toda la jerarquía visual real del selector, ajena a este contrato.
 	var overlay := ColorRect.new()
