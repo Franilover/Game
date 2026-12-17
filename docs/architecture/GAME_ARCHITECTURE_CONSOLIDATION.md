@@ -389,4 +389,7 @@ La nueva prueba comprueba el ciclo modal del router/gate y valida que tienda/edi
 
 ### Verificación
 
-El test de contrato se amplió para comprobar que cada consumidor conserva su estado modal/pausa hasta el callback final. La primera ejecución `49951689252` detectó una indentación incorrecta en la rama de respaldo de `BuildingServiceUI`; se corrigió en `79c6be59f27a22f6d605faf73091d4e4eec0a9ed`. Estado: pendiente de una nueva ejecución de Garlia Fast Checks sobre la corrección.
+El test de contrato se amplió para comprobar que cada consumidor conserva su estado modal/pausa hasta el callback final. La primera ejecución `49951689252` detectó una indentación incorrecta en la rama de respaldo de `BuildingServiceUI`; se corrigió en `79c6be59f27a22f6d605faf73091d4e4eec0a9ed`. **Verificación aprobada:** Garlia Fast Checks `49952100883` y GDScript Quality `49952100851` terminaron `success`. El log confirma `ModalInputContract: PASS` y `BuildingServiceCatalogResolution: PASS`, además de las demás pruebas UI ejecutadas.
+
+
+**Commits del bloque de cierre modal:** DonesSelector `53efad7dacebaf2f3c0700491339e0cba36a26da`; RealmMenu `ec4e417e80c3292d540f16c41fc79445a74b58d1`; BuildingServiceUI `ad3f552b7c149dd4d6aba511c90c14dc38080858` y corrección de indentación `79c6be59f27a22f6d605faf73091d4e4eec0a9ed`; Inventory `1e9219e4af031221ffd852dd14adc5a2f50c3b73`; PauseMenu `77a1dc01bf9802eb6d409002adafee82c6a256d9`; test final `28828b1a6d3f530c2b1848b84e3d253eedeecbcc`.
