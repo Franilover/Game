@@ -74,6 +74,7 @@ var _npcs_actualizacion: Array = []
 var _actualizacion_en_curso := false
 var _jugador_actualizacion: Node2D = null
 var _tiempo_mundo_actualizacion: Dictionary = {}
+var _debug_performance_node: Node = null
 
 
 ## Devuelve la instantánea estable del tick actual o consulta el grupo fuera de él.
@@ -695,6 +696,27 @@ func actualizar(delta: float = INTERVALO_ACTUALIZACION) -> void:
 	if _tiempo_actualizacion < INTERVALO_ACTUALIZACION:
 		return
 	_tiempo_actualizacion = 0.0
+	var inicio_usec := Time.get_ticks_usec()
+	_actualizar_tick(delta)
+	_registrar_medicion_tick(inicio_usec)
+
+
+func _registrar_medicion_tick(inicio_usec: int) -> void:
+	if not is_instance_valid(_debug_performance_node):
+		_debug_performance_node = get_node_or_null("/root/GarliaDebug")
+	if not is_instance_valid(_debug_performance_node):
+		return
+	if not _debug_performance_node.has_method("rendimiento_acumular"):
+		return
+	var milisegundos := float(Time.get_ticks_usec() - inicio_usec) / 1000.0
+	_debug_performance_node.call(
+		"rendimiento_acumular",
+		"NPCSchedule/Tick",
+		milisegundos
+	)
+
+
+func _actualizar_tick(delta: float) -> void:
 
 	if not is_instance_valid(_zone_manager):
 		return
