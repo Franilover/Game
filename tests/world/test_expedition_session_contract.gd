@@ -1,6 +1,7 @@
 extends Node
 
 const SESSION_SERVICE := preload("res://scripts/world/expeditions/expedition_session_service.gd")
+const ZONE_MANAGER_SCRIPT := preload("res://scripts/world/zone_manager.gd")
 
 
 func _ready() -> void:
@@ -91,6 +92,34 @@ func _run() -> void:
 	if abismo_ruta.size() != 2 or int(abismo.get("fragmentos", 0)) != 17:
 		_fail("La migración Abismo perdió ruta o recompensas.")
 		return
+	var abismo_reanudado := ZONE_MANAGER_SCRIPT.preparar_metadatos_reanudacion_abismo(
+		{"fecha_inicio_unix": 123, "cantidad_reanudaciones": 2},
+		{"estado_ciclo": "pausada", "fecha_inicio_unix": 123, "cantidad_reanudaciones": 2},
+		true,
+		999
+	)
+	if int(abismo_reanudado.get("fecha_inicio_unix", 0)) != 123 or int(abismo_reanudado.get("cantidad_reanudaciones", 0)) != 3:
+		_fail("Abismo no conservó la fecha y sumó una reanudación al continuar una sesión pausada.")
+		return
+	var abismo_legacy := ZONE_MANAGER_SCRIPT.preparar_metadatos_reanudacion_abismo(
+		{"fecha_inicio_unix": 0, "cantidad_reanudaciones": 4},
+		{"estado_ciclo": "pausada", "fecha_inicio_unix": 0, "cantidad_reanudaciones": 4},
+		true,
+		999
+	)
+	if int(abismo_legacy.get("fecha_inicio_unix", 0)) != 999 or int(abismo_legacy.get("cantidad_reanudaciones", 0)) != 5:
+		_fail("Abismo no reparó la fecha antigua vacía o perdió el contador de reanudaciones.")
+		return
+	var abismo_nuevo := ZONE_MANAGER_SCRIPT.preparar_metadatos_reanudacion_abismo(
+		{"fecha_inicio_unix": 123, "cantidad_reanudaciones": 8},
+		{"estado_ciclo": "completada"},
+		false,
+		999
+	)
+	if int(abismo_nuevo.get("fecha_inicio_unix", 0)) != 999 or int(abismo_nuevo.get("cantidad_reanudaciones", -1)) != 0:
+		_fail("Una nueva expedición Abismo heredó la fecha o el contador de la partida anterior.")
+		return
+
 	if not flags.has("expediciones_sesiones_v1"):
 		_fail("No se creó el índice compartido de sesiones.")
 		return
