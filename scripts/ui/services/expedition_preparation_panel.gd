@@ -133,7 +133,7 @@ func _al_cambiar_seleccion(marcado: bool, item_id: String) -> void:
 func guardar_preparacion_equipo() -> bool:
 	if not is_instance_valid(_inventario):
 		return false
-	var disponibles := _obtener_resumen_inventario_expedicion()
+	var disponibles := obtener_resumen_inventario()
 	var carga: Array[Dictionary] = []
 	for item_id_variant in _seleccion.keys():
 		var item_id := str(item_id_variant)
