@@ -2018,7 +2018,7 @@ func _crear_separador_tiempo(texto: String) -> Label:
 func _actualizar_panel_tiempo() -> void:
 	if not is_instance_valid(_time_control_panel_service):
 		return
-	_time_control_panel_service.call("actualizar")
+	_servicio_controles_tiempo().call("actualizar")
 
 
 func _al_calendario_disponible() -> void:
@@ -2030,6 +2030,4 @@ func _al_cambio_calendario(_dia_del_anio: int, _anio: int) -> void:
 
 
 func _al_cambio_estacion(_estacion: Dictionary) -> void:
-	_actualizar_panel_tiempo()
-
 	_actualizar_panel_tiempo()
