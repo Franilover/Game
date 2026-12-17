@@ -23,6 +23,7 @@ var dias_por_anio: int = 0
 var estaciones: Array = []
 var estacion_actual: Dictionary = {}
 
+var _debug_performance_node: Node = null
 var _calendario_cargado: bool = false
 var _estado_guardado_pendiente: Dictionary = {}
 var _tiempo_bloqueado: bool = false
@@ -67,9 +68,11 @@ func _ready() -> void:
 func _process(delta: float) -> void:
 	if not _calendario_cargado:
 		return
+	var inicio_usec := Time.get_ticks_usec()
 
 	if _tiempo_bloqueado:
 		_actualizar_iluminacion(delta)
+		_registrar_medicion_rendimiento(inicio_usec)
 		return
 
 	var duracion_real_segundos := maxf(
@@ -89,6 +92,21 @@ func _process(delta: float) -> void:
 		_avanzar_dia()
 
 	_actualizar_iluminacion(delta)
+	_registrar_medicion_rendimiento(inicio_usec)
+
+
+func _registrar_medicion_rendimiento(inicio_usec: int) -> void:
+	if not is_instance_valid(_debug_performance_node):
+		_debug_performance_node = get_node_or_null("/root/GarliaDebug")
+	if not is_instance_valid(_debug_performance_node):
+		return
+	if not _debug_performance_node.has_method("rendimiento_acumular"):
+		return
+	_debug_performance_node.call(
+		"rendimiento_acumular",
+		"WorldAtmosphere/Update",
+		float(Time.get_ticks_usec() - inicio_usec) / 1000.0
+	)
 
 
 func _al_mundo_listo() -> void:
