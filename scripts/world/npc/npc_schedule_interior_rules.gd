@@ -184,3 +184,17 @@ static func resolver_actividad_paseo_interior(actividad_guardada: String, activi
 	if not guardada.is_empty():
 		return guardada
 	return actividad_programada.strip_edges().to_lower()
+
+
+static func ruta_sin_progreso(
+	posicion_actual: Vector2,
+	ultima_posicion: Vector2,
+	ahora_ms: int,
+	ultimo_progreso_ms: int,
+	distancia_minima: float = 8.0,
+	espera_ms: int = 3500
+) -> bool:
+	return (
+		posicion_actual.distance_to(ultima_posicion) < maxf(distancia_minima, 0.0)
+		and ahora_ms - ultimo_progreso_ms >= maxi(espera_ms, 0)
+)
