@@ -3,6 +3,7 @@ class_name NPCScheduleSystem
 
 const NPC_SCHEDULE_RULES = preload("res://scripts/world/npc/npc_schedule_rules.gd")
 const NPC_SCHEDULE_INTERIOR_RULES = preload("res://scripts/world/npc/npc_schedule_interior_rules.gd")
+const NPC_SCHEDULE_INTERIOR_ACTIVITY_SERVICE_SCRIPT = preload("res://scripts/world/npc/npc_schedule_interior_activity_service.gd")
 const NPC_FREE_TIME_DECISION_SERVICE_SCRIPT = preload("res://scripts/world/npc/npc_free_time_decision_service.gd")
 const NPC_SCHEDULE_FURNITURE_RULES = preload("res://scripts/world/npc/npc_schedule_furniture_rules.gd")
 const NPC_SCHEDULE_ECONOMY_SERVICE = preload("res://scripts/world/npc/npc_schedule_economy_service.gd")
@@ -54,6 +55,7 @@ var _economy_service: RefCounted = null
 var _animation_presenter: RefCounted = null
 var _free_time_decision_service: RefCounted = null
 var _outdoor_leisure_service: RefCounted = null
+var _interior_activity_service: RefCounted = null
 var _zona: Node2D = null
 var _tiempo_actualizacion := 0.0
 var _ultimo_aviso_evento_comunitario := ""
@@ -2269,263 +2271,28 @@ func _detener_paseo_interior(npc: Creature, limpiar_siguiente: bool = false) -> 
 
 ## Pequeños recorridos dentro del edificio: los NPC no quedan congelados
 ## durante toda una franja horaria. Se activan sólo al abrir ese interior.
+func _servicio_actividad_interior() -> RefCounted:
+	if not is_instance_valid(_interior_activity_service):
+		_interior_activity_service = NPC_SCHEDULE_INTERIOR_ACTIVITY_SERVICE_SCRIPT.new()
+		_interior_activity_service.call(
+			"configurar",
+			Callable(self, "_detener_animacion_actividad_interior"),
+			Callable(self, "_detener_paseo_interior"),
+			Callable(self, "_registrar_produccion_actividad_interior"),
+			Callable(self, "_navegacion_lista"),
+			Callable(self, "_crear_ruta"),
+			Callable(self, "_obtener_npcs_torres"),
+			Callable(self, "_obtener_zona_actividad_interior")
+		)
+	return _interior_activity_service
+
+
+func _obtener_zona_actividad_interior() -> Node2D:
+	return _zona
+
+
 func _actualizar_rutina_interior(npc: Creature, edificio_id: String, minutos: int, actividad: String) -> void:
-	if not is_instance_valid(npc):
-		return
-	if (npc.get_meta("cinematica_npc_activa", false) == true):
-		_detener_animacion_actividad_interior(npc)
-		if (npc.get_meta("rutina_paseo_interior_activo", false) == true):
-			_detener_paseo_interior(npc)
-		return
-	if npc.get_meta("dialogo_rutina_pausada", false) == true:
-		# El diálogo con el jugador congela la tarea sin borrar ruta ni reserva.
-		_detener_animacion_actividad_interior(npc)
-		return
-	if npc.get_meta("_conversacion_ambiental_activa", false) == true:
-		_detener_animacion_actividad_interior(npc)
-		if npc.get_meta("rutina_paseo_interior_activo", false) == true:
-			_detener_paseo_interior(npc)
-		return
-	if edificio_id == "castillo":
-		return
-	var interior_activo: bool = (_zona.get("_interior_activo") == true) if is_instance_valid(_zona) else false
-	var interior_actual := str(_zona.get("_entrada_interior_id")) if is_instance_valid(_zona) else ""
-	var movimiento := npc.get_node_or_null("CreatureMovement") as CreatureMovement
-	var padre_npc := npc.get_parent()
-	var esta_en_cuarto := is_instance_valid(padre_npc) and str(padre_npc.name) == "Habitacion_" + edificio_id
-	if not interior_activo or interior_actual != edificio_id or not esta_en_cuarto:
-		var paseo_activo_cerrado: bool = bool(npc.get_meta("rutina_paseo_interior_activo", false))
-		var puesto_activo_cerrado: bool = bool(npc.get_meta("rutina_puesto_interior_en_uso", false))
-		if paseo_activo_cerrado and puesto_activo_cerrado and esta_en_cuarto:
-			var actividad_cerrada := resolver_actividad_paseo_interior(
-				str(npc.get_meta("rutina_paseo_interior_actividad", "")),
-				actividad
-			)
-			var inicio_cerrado := int(npc.get_meta("rutina_puesto_interior_inicio_minuto", minutos))
-			var duracion_cerrada := int(npc.get_meta("rutina_puesto_interior_duracion_minutos", 15))
-			var terminada_cerrado := actividad_interior_terminada(inicio_cerrado, minutos, duracion_cerrada)
-			var interior_objetivo_abierto := interior_objetivo_activo(
-				interior_activo, interior_actual, edificio_id
-			)
-			if debe_completar_produccion_con_interior_cerrado(
-				interior_objetivo_abierto, esta_en_cuarto, puesto_activo_cerrado, terminada_cerrado
-			):
-				# El NPC ya terminó su bloque real de trabajo. No depende de que
-				# el jugador entre al edificio para confirmar la producción.
-				_registrar_produccion_actividad_interior(npc, edificio_id, actividad_cerrada, minutos)
-				_detener_animacion_actividad_interior(npc)
-				_detener_paseo_interior(npc)
-				npc.set_meta("rutina_paseo_interior_siguiente", posmod(minutos + 1, 1440))
-			return
-		_detener_animacion_actividad_interior(npc)
-		if paseo_activo_cerrado:
-			_detener_paseo_interior(npc)
-		return
-	if not is_instance_valid(movimiento):
-		return
-	if (npc.get_meta("animacion_panaderia_activa", false) == true):
-		return
-	if (npc.get_meta("rutina_paseo_interior_activo", false) == true):
-		var actividad_paseo := resolver_actividad_paseo_interior(
-			str(npc.get_meta("rutina_paseo_interior_actividad", "")),
-			actividad
-		)
-		if npc.get_meta("rutina_puesto_interior_en_uso", false) == true:
-			var inicio_actividad := int(npc.get_meta("rutina_puesto_interior_inicio_minuto", minutos))
-			var duracion_actividad := int(npc.get_meta("rutina_puesto_interior_duracion_minutos", 15))
-			if not actividad_interior_terminada(inicio_actividad, minutos, duracion_actividad):
-				# La agenda puede cambiar mientras el NPC termina su bloque.
-				# Mantener también la postura de la actividad reservada evita que
-				# la animación represente la tarea siguiente antes de tiempo.
-				npc.set_meta(
-					"postura_npc",
-					obtener_postura_actividad_interior(actividad_paseo, minutos)
-				)
-				return
-			# Si una receta canónica declara esta estación y actividad, confirmar
-			# el resultado en las existencias del edificio antes de liberar el puesto.
-			_registrar_produccion_actividad_interior(npc, edificio_id, actividad_paseo, minutos)
-			_detener_animacion_actividad_interior(npc)
-			_detener_paseo_interior(npc)
-			npc.set_meta("rutina_paseo_interior_siguiente", posmod(minutos + 1, 1440))
-			return
-		if actividad_paseo != actividad.strip_edges().to_lower():
-			# Un cambio de tarea dentro del mismo edificio invalida el destino
-			# anterior: vuelve a elegir puesto con las preferencias actuales.
-			_detener_paseo_interior(npc)
-			npc.set_meta("rutina_paseo_interior_siguiente", posmod(minutos, 1440))
-		elif movimiento.rutina_terminada():
-			var puesto_guardado: Variant = npc.get_meta("rutina_puesto_interior_reservado", null)
-			if puesto_guardado is Vector2:
-				var distancia_puesto := npc.global_position.distance_to(puesto_guardado)
-				if distancia_puesto > DISTANCIA_LLEGADA:
-					# Si la ruta terminó lejos del puesto (por ejemplo, tras
-					# reconstruir navegación), reintentar antes de dar la tarea
-					# por completada.
-					var ruta_reanudada := _crear_ruta(npc.global_position, puesto_guardado)
-					if not ruta_reanudada.is_empty():
-						movimiento.establecer_ruta(ruta_reanudada)
-						npc.set_meta("rutina_puesto_interior_ultima_posicion", npc.global_position)
-						npc.set_meta("rutina_puesto_interior_ultimo_progreso_ms", Time.get_ticks_msec())
-						npc.set_meta("rutina_en_transito", true)
-						return
-					# No iniciar la actividad en una posición distinta del mueble:
-					# si la ruta ya no existe, liberar el puesto y volver a elegirlo
-					# tras una pausa breve, evitando una reserva fantasma.
-					_detener_paseo_interior(npc)
-					npc.set_meta("rutina_paseo_interior_siguiente", posmod(minutos + 2, 1440))
-					return
-			_iniciar_actividad_puesto_interior(
-				npc,
-				actividad_paseo,
-				minutos,
-				es_ubicacion_hogar(edificio_id)
-			)
-			return
-		else:
-			var ahora_ms := Time.get_ticks_msec()
-			var ultima_posicion: Variant = npc.get_meta("rutina_puesto_interior_ultima_posicion", npc.global_position)
-			var ultimo_progreso_ms := int(npc.get_meta("rutina_puesto_interior_ultimo_progreso_ms", ahora_ms))
-			if not ultima_posicion is Vector2:
-				ultima_posicion = npc.global_position
-			if (ultima_posicion as Vector2).distance_to(npc.global_position) >= 8.0:
-				npc.set_meta("rutina_puesto_interior_ultima_posicion", npc.global_position)
-				npc.set_meta("rutina_puesto_interior_ultimo_progreso_ms", ahora_ms)
-			elif ruta_sin_progreso(npc.global_position, ultima_posicion, ahora_ms, ultimo_progreso_ms):
-				# Una ruta interior bloqueada no debe retener el puesto ni al NPC.
-				_detener_paseo_interior(npc)
-				npc.set_meta("rutina_paseo_interior_siguiente", posmod(minutos + 2, 1440))
-				return
-			return
-	var siguiente := int(npc.get_meta("rutina_paseo_interior_siguiente", -1))
-	if siguiente < 0:
-		var espera_inicial := 1 + posmod(hash(npc.get_nombre_visual() + "|" + edificio_id), 6)
-		npc.set_meta("rutina_paseo_interior_siguiente", posmod(minutos + espera_inicial, 1440))
-		return
-	if posmod(minutos - siguiente, 1440) > 720:
-		return
-	# Primero busca un puesto junto al mueble que corresponde a la tarea.
-	# Si el edificio no tiene ese mueble, conserva los puntos de paseo generales.
-	var puntos: Array[Vector2] = []
-	var posiciones_muebles_por_puesto: Array[Vector2] = []
-	var postura := obtener_postura_actividad_interior(actividad, minutos)
-	npc.set_meta("postura_npc", postura)
-	if npc.has_method("_actualizar_sprite_direccional_npc"):
-		npc.call("_actualizar_sprite_direccional_npc")
-	var actividad_mueble := "dormir" if postura == "dormir" else ("sentarse" if postura == "sentado" else actividad)
-	var preferencias: Array[String] = NPC_SCHEDULE_RULES.obtener_preferencias_mueble_hogar(actividad_mueble) if es_ubicacion_hogar(edificio_id) else obtener_preferencias_mueble_actividad(actividad_mueble)
-	if not preferencias.is_empty():
-		var muebles_candidatos: Array[Sprite2D] = []
-		if _es_actividad_comida(actividad):
-			muebles_candidatos = _obtener_asientos_junto_a_mesa(npc.get_parent())
-			if muebles_candidatos.is_empty():
-				# No convertir una comida en una pausa sentada en cualquier rincón:
-				# esperar a que exista un conjunto mesa/asiento válido.
-				npc.set_meta("rutina_paseo_interior_siguiente", posmod(minutos + 3, 1440))
-				return
-		else:
-			muebles_candidatos = _obtener_muebles_por_tokens(npc.get_parent(), preferencias)
-		for mueble in muebles_candidatos:
-			if not is_instance_valid(mueble.texture):
-				continue
-			var nombre_mueble := mueble.name.strip_edges().to_lower()
-			var semiancho := mueble.texture.get_width() * absf(mueble.scale.x) * 0.5
-			var semialto := mueble.texture.get_height() * absf(mueble.scale.y) * 0.5
-			var puesto := mueble.position + Vector2(0.0, semialto + 12.0)
-			if nombre_mueble.contains("cama") or nombre_mueble.contains("litera"):
-				puesto = mueble.position + Vector2(semiancho + 12.0, 0.0)
-			puntos.append(puesto)
-			posiciones_muebles_por_puesto.append(mueble.position)
-	if puntos.is_empty():
-		puntos = [
-			Vector2(-42.0, 12.0), Vector2(42.0, 12.0),
-			Vector2(0.0, -18.0), Vector2(0.0, 38.0)
-		]
-		for _punto_respaldo in puntos:
-			posiciones_muebles_por_puesto.append(Vector2(INF, INF))
-	# Cada personaje usa un orden distinto y no todos parten al mismo tiempo.
-	var nombre := npc.get_nombre_visual().strip_edges().to_lower()
-	var indice := obtener_indice_puesto_interior(nombre, edificio_id, actividad, minutos, puntos.size())
-	var destino_local := Vector2.ZERO
-	var mueble_seleccionado_local := Vector2(INF, INF)
-	var destino_disponible := false
-	var ruta_seleccionada := PackedVector2Array()
-	var contenedor := npc.get_parent() as Node2D
-	if not is_instance_valid(contenedor):
-		return
-	# Convierte una sola vez y prueba primero el puesto más cercano. El orden
-	# estable sólo desempata distancias iguales; evita cruces innecesarios.
-	var posiciones_globales: Array[Vector2] = []
-	for punto in puntos:
-		posiciones_globales.append(contenedor.to_global(punto))
-	var orden_puntos := NPC_SCHEDULE_RULES.ordenar_indices_puestos_por_distancia(
-		posiciones_globales, npc.global_position, indice
-	)
-	# La lista no cambia mientras se prueban los puntos: reutilizar una sola
-	# instantánea evita volver a consultar el grupo por cada mueble candidato.
-	var otros_npcs := _obtener_npcs_torres()
-	for indice_punto in orden_puntos:
-		var candidato: Vector2 = puntos[indice_punto]
-		var candidato_global: Vector2 = posiciones_globales[indice_punto]
-		# Se comprueba tanto la posición actual como el puesto reservado por
-		# otro NPC que todavía está caminando hacia él.
-		if puesto_interior_ocupado(npc, otros_npcs, candidato_global):
-			continue
-		if npc.global_position.distance_to(candidato_global) <= DISTANCIA_LLEGADA:
-			destino_local = candidato
-			mueble_seleccionado_local = posiciones_muebles_por_puesto[indice_punto]
-			destino_disponible = true
-			break
-		# No usar una ruta directa de un solo segmento: el mueble, las paredes
-		# y otros obstáculos del interior también deben respetar la malla AStar.
-		var ruta_candidata := PackedVector2Array()
-		if _navegacion_lista():
-			ruta_candidata = _crear_ruta(npc.global_position, candidato_global)
-		else:
-			# La agenda puede probarse aisladamente sin mundo ni malla. En runtime
-			# actualizar() exige navegación lista antes de ejecutar estas rutinas.
-			ruta_candidata.append(candidato_global)
-		if ruta_candidata.is_empty():
-			continue
-		destino_local = candidato
-		mueble_seleccionado_local = posiciones_muebles_por_puesto[indice_punto]
-		ruta_seleccionada = ruta_candidata
-		destino_disponible = true
-		break
-	if not destino_disponible:
-		npc.set_meta("rutina_paseo_interior_siguiente", posmod(minutos + 3, 1440))
-		return
-	var destino_global := contenedor.to_global(destino_local)
-	if npc.global_position.distance_to(destino_global) <= DISTANCIA_LLEGADA:
-		# Si ya estaba junto al puesto, iniciar la actividad igual que al llegar
-		# caminando. Antes sólo se aplazaba el intento y nunca entraba en uso.
-		_iniciar_actividad_puesto_interior(
-			npc,
-			actividad,
-			minutos,
-			es_ubicacion_hogar(edificio_id),
-			destino_global,
-			mueble_seleccionado_local
-		)
-		return
-	if ruta_seleccionada.is_empty():
-		npc.set_meta("rutina_paseo_interior_siguiente", posmod(minutos + 3, 1440))
-		return
-	movimiento.establecer_ruta(ruta_seleccionada)
-	npc.set_meta("rutina_puesto_interior_reservado", destino_global)
-	if mueble_seleccionado_local.is_finite():
-		npc.set_meta("rutina_puesto_interior_mueble_posicion", mueble_seleccionado_local)
-	else:
-		npc.remove_meta("rutina_puesto_interior_mueble_posicion")
-	npc.set_meta("rutina_puesto_interior_ultima_posicion", npc.global_position)
-	npc.set_meta("rutina_puesto_interior_ultimo_progreso_ms", Time.get_ticks_msec())
-	npc.set_meta("rutina_paseo_interior_activo", true)
-	npc.set_meta("rutina_paseo_interior_actividad", actividad.strip_edges().to_lower())
-	npc.set_meta("rutina_en_transito", true)
-
-
-## Mientras un puesto sigue ocupado, la animación representa la actividad
-## reservada aunque la agenda ya haya seleccionado la siguiente.
+	_servicio_actividad_interior().call("actualizar", npc, edificio_id, minutos, actividad)
 static func resolver_actividad_animacion_interior(
 	actividad_actual: String,
 	actividad_reservada: String,
