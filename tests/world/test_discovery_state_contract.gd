@@ -68,6 +68,15 @@ func _run() -> void:
 	var datos := estado.to_dictionary()
 	var restaurado := DiscoveryStateScript.new() as DiscoveryState
 	restaurado.from_dictionary(datos)
+	if restaurado._explored_tiles_compact_cache_dirty or not restaurado._explored_tiles_compact_cache_valido:
+		errores.append("La carga no reutilizó la representación compacta del mapa.")
+	if not restaurado.explorar(Vector2i(12, -5)):
+		errores.append("La caché restaurada no aceptó una nueva celda.")
+	if restaurado._explored_tiles_compact_cache_dirty:
+		errores.append("La caché restaurada se invalidó al añadir una celda.")
+	var mapa_restaurado: Variant = restaurado.serializar_terreno_explorado_compacto()
+	if not mapa_restaurado is PackedInt32Array or (mapa_restaurado as PackedInt32Array).size() != 6:
+		errores.append("El mapa no conservó su caché compacta tras cargar y explorar.")
 	if not restaurado.creatures.has("especie_observada"):
 		errores.append("El avistamiento no sobrevivió al roundtrip del save.")
 	if not restaurado.creature_observations.get("especie_observada", {}).get("estudiada", false):
