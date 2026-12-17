@@ -1,0 +1,236 @@
+# Garlia Game — Auditoría y consolidación arquitectónica
+
+> Documento de trabajo vivo. Primera línea base: 2026-12-16.
+> Repositorio: `Franilover/Game`
+> Rama observada: `work/design-and-architecture`
+> Commit observado: `6a0404d3b228f4d15fe4c5985d00f927bc4e534a`
+> Alcance: análisis estático de estructura, scripts y documentación. No representa una prueba de ejecución completa del juego.
+
+## 1. Objetivo
+
+Consolidar Garlia alrededor de responsabilidades explícitas, contratos reutilizables y una única autoridad por dato o regla. Evitar que cada pantalla, entidad, reino o mecánica vuelva a implementar comportamientos que ya existen.
+
+La meta es reducir duplicación, dependencias ocultas, divergencias entre sistemas y coste de mantenimiento sin introducir un framework monolítico ni reescribir sistemas que ya funcionan.
+
+## 2. Principios obligatorios
+
+1. **Una responsabilidad, un dueño:** cada estado y operación mutable tiene un sistema responsable.
+2. **Reutilizar antes de crear:** buscar implementaciones, escenas, servicios, recursos, señales, vistas y RPC existentes antes de añadir otros.
+3. **Una fuente de verdad por dominio:** los consumidores leen o reciben cambios del dueño; no mantienen copias autoritativas paralelas.
+4. **Configuración antes que duplicación:** diferencias de especie, pantalla, reino o contexto se expresan mediante datos/perfiles cuando la mecánica es común.
+5. **Composición antes que herencia excesiva:** compartir capacidades mediante contratos y componentes pequeños; no crear una clase base que absorba todas las responsabilidades.
+6. **Separar comando, ejecución, estado y evento:** los comandos solicitan; el servicio valida/ejecuta; el estado pertenece a su dueño; los eventos anuncian hechos ya ocurridos.
+7. **Dependencias explícitas:** inyección o referencias tipadas cuando sea apropiado; señales para acontecimientos desacoplados; evitar autoloads como contenedores universales.
+8. **Compatibilidad antes de refactorizar:** localizar consumidores, señales, rutas, formatos de guardado y contratos antes de cambiar o eliminar algo.
+9. **No abstraer por anticipación:** una base compartida debe resolver duplicación real y demostrable.
+10. **No declarar éxito sin evidencia:** separar análisis estático, pruebas automatizadas, ejecución real y validación visual.
+11. **Documentar cada cambio:** ANTES → ESPERADO → CAMBIO → DESPUÉS → COMPARACIÓN → EVIDENCIA → CIERRE.
+12. **No confundir canon con runtime:** Supabase mantiene la autoridad de los datos/catálogos canónicos; Godot ejecuta la simulación y administra el estado de partida. GitHub `Game` contiene el código del juego y sus documentos técnicos.
+
+## 3. Línea base observada
+
+La inspección del árbol de la rama registró aproximadamente:
+
+- 2.386 archivos en el árbol Git.
+- 482 archivos GDScript en el repositorio.
+- 258 scripts GDScript dentro de `scripts/`.
+- 54 scripts bajo `scripts/ui/`.
+- 144 scripts de prueba bajo `tests/`.
+
+Son conteos del árbol inspeccionado, no métricas de rendimiento ni porcentaje de completitud. Deben recalcularse cuando se haga una nueva auditoría estructural.
+
+### 3.1 Presentación y UI
+
+Piezas existentes identificadas:
+
+- `PixelUITheme`: estilos visuales compartidos, botones, slots, textos, barras y caché.
+- `UIBaseSettingsService`: preferencias/modos de experiencia.
+- `UIBaseScope`: perfil contextual de visibilidad del HUD.
+- `MenuLayout` y `MenuMotion`: utilidades de layout/movimiento documentadas.
+- `SharedAssetLibrary`: acceso compartido a recursos.
+- `SharedSpriteAnimationController`: temporización común de spritesheets.
+
+La documentación `SHARED_PRESENTATION_SYSTEM.md` ya establece una implementación visual compartida. El hueco arquitectónico por resolver es la uniformidad del comportamiento de ventanas y paneles: ciclo de apertura/cierre, foco, bloqueo de input, submenús, scroll, selección, navegación y restauración del contexto.
+
+**Dirección propuesta:** un UI framework compuesto por contratos/componentes pequeños (ventana, panel, lista de opciones, botón/slot, navegación y input gate), manteniendo `PixelUITheme` como autoridad visual. Las pantallas conservan únicamente contenido y lógica exclusiva. No imponer una clase base enorme ni forzar la misma estructura a todas las pantallas.
+
+### 3.2 Entidades, NPC y criaturas
+
+Piezas existentes identificadas:
+
+- `Entity` y `VitalState`.
+- Sistemas de criaturas para movimiento, percepción, selección de objetivos, decisión, Utility AI y memoria de interacción.
+- Sistemas NPC para horarios/reglas, navegación, mente/memoria y conversaciones.
+- Presentación/animación compartida ya documentada.
+
+**Dirección propuesta:** definir contratos comunes para identidad, ciclo de vida, estado vital, percepción/contexto, memoria, navegación, evaluación/selección de acciones e interacción. NPC y criaturas comparten infraestructura cuando la mecánica sea realmente común, pero conservan perfiles y reglas específicas. No convertir sus IA en un único algoritmo ni duplicar daño, movimiento o interacción.
+
+### 3.3 Inventario, objetos y fabricación
+
+Piezas existentes identificadas:
+
+- `InventoryController`, `InventoryRuntime`, `InventoryState`.
+- Componentes de equipo y hotbar.
+- Servicios/repositorios de catálogos de objetos y recetas.
+
+**Dirección propuesta:** conservar el runtime como dueño de las mutaciones del inventario. Auditar y, si hay operaciones repetidas, extraer una transacción común para compras, ventas, crafting, consumo y transferencias multi-contenedor. La transacción valida todos los recursos y confirma el cambio de forma consistente. Las definiciones de objetos deben tener una identidad canónica; cada instancia conserva solo los datos variables.
+
+### 3.4 Combate y estadísticas
+
+Piezas existentes identificadas: coordinación de combate, targeting, daño, defensa, ejecución de ataques, proyectiles y feedback.
+
+**Dirección propuesta:** mantener una única frontera de aplicación de daño y una resolución común. Auditar cómo se combinan atributos base, equipo, efectos temporales, habilidades y condiciones. Si existen cálculos repetidos, crear un resolver de estadísticas con modificadores ordenados y trazables, sin mezclar dominios distintos (vida, Eterium, stamina, hambre, amistad, etc.) en un único modelo semántico.
+
+### 3.5 Mundo, interacción y edificios
+
+Piezas existentes identificadas: datos del mundo, generación, streaming, terreno, spawner, factory y manager de entidades; también existe `InteractionSystem`/`WorldInteractable`.
+
+**Dirección propuesta:** consolidar contratos de identidad, configuración, ciclo de vida, persistencia e interacción. La interacción común debe permitir que NPC, criaturas, puertas, cofres, estaciones, edificios, recursos y muebles expongan acciones y condiciones sin recrear detectores/prompts por escena.
+
+Posada y Torres deberían reutilizar servicios de edificios, interiores, mobiliario, economía y persistencia cuando las reglas coincidan. Los permisos, catálogos y particularidades de cada lugar se configuran por contexto.
+
+### 3.6 Estado y persistencia
+
+Piezas existentes identificadas: `GameState`, estados de jugador/mundo/descubrimientos y repositorio de guardado.
+
+**Dirección propuesta:** GameState coordina captura/restauración, pero no debe ser autoridad duplicada de inventario, relaciones, misiones, edificios, economía o criaturas. Cada dominio mantiene su propio estado; los snapshots agregan/restauran esos estados mediante contratos explícitos.
+
+### 3.7 Comunicación entre sistemas
+
+Se observan señales, servicios, referencias directas, grupos y búsquedas globales.
+
+**Dirección propuesta:** documentar cuándo usar:
+- llamada directa/dependencia inyectada para operaciones que necesitan respuesta inmediata;
+- comando para solicitar una operación;
+- servicio de dominio para validar y ejecutar;
+- señal/evento para comunicar un hecho consumado;
+- estado/repositorio para consultar la fuente autorizada.
+
+No reemplazar todas las llamadas por un bus global. Evitar ciclos de dependencias y múltiples mecanismos para el mismo contrato.
+
+## 4. Riesgos y archivos grandes a auditar
+
+En la inspección inicial aparecieron archivos de gran tamaño, entre ellos:
+
+- `scripts/world/npc/npc_schedule_system.gd` (~205 KB).
+- `scripts/world/npc/npc_conversation_system.gd` (~171 KB).
+- `scripts/ui/building_service_ui.gd` (~132 KB).
+- `scripts/ui/admin_inventory.gd` (~125 KB).
+- `scripts/world/main.gd` (~115 KB).
+- `scripts/gameplay/dialogue/dialogue_system.gd` (~113 KB).
+- `scripts/core/game_state.gd` (~106 KB).
+- `scripts/creatures/creature_ai.gd` (~104 KB).
+
+El tamaño no demuestra por sí solo que un archivo esté mal diseñado. Cada uno debe analizarse por responsabilidades, consumidores, duplicación, estado que posee, dependencias y pruebas antes de dividirlo.
+
+## 5. Mapa de fuentes de verdad
+
+| Dominio | Autoridad propuesta/actual a respetar | Consumidores |
+|---|---|---|
+| Canon de mundo, especies, criaturas, items y reglas de catálogo | Supabase | Repositories/adapters Godot |
+| Estado de partida y simulación activa | Runtime del dominio en Godot | Gameplay y UI |
+| Inventario mutable de la partida | InventoryRuntime | UI, crafting, comercio, equipo |
+| Daño y resolución de combate | Sistema de combate / frontera Entity | Jugador, NPC, criaturas, proyectiles |
+| Apariencia y estilo UI | PixelUITheme y presentación compartida | Todas las pantallas |
+| Estado visual de una pantalla | UI correspondiente, derivado del estado de dominio | Controles de esa pantalla |
+| Guardado/carga | SaveFileRepository + contratos de estado | GameState/coordinador |
+| Código ejecutable | Repositorio GitHub `Franilover/Game` | Build Godot |
+| Decisiones y trazabilidad de arquitectura | Este documento + registro Supabase de Game | Próximos trabajos |
+
+Esta tabla es un mapa de autoridad, no una declaración de que todos los dominios ya estén perfectamente conectados. Cada fila debe verificarse durante su fase de consolidación.
+
+## 6. Arquitecturas objetivo (propuestas, no implementadas)
+
+### UIFramework
+- UIWindow/WindowController: ciclo de vida, foco, input gate y navegación.
+- Panel/Section: estructura y distribución reutilizable.
+- OptionList: selección, scroll de contenido y acciones.
+- Button/Slot: estados e interacción comunes.
+- PixelUITheme: apariencia compartida.
+- Pantallas: contenido y reglas exclusivas.
+
+### EntityFramework
+- Identidad y configuración.
+- Ciclo de vida.
+- Estado vital y estadísticas.
+- Contrato de interacción.
+- Presentación/animación.
+- Capacidades opcionales por composición.
+
+### BehaviorFramework
+- Contexto/percepción.
+- Necesidades/motivaciones.
+- Memoria.
+- Evaluación y selección de acciones.
+- Navegación.
+- Ejecución de acciones.
+- Perfiles NPC y criatura separados.
+
+### TransactionService
+- Validación previa.
+- Preparación de cambios.
+- Confirmación consistente.
+- Resultado explícito.
+- Eventos posteriores a la confirmación.
+
+### Domain Events
+- Eventos tipados por dominio.
+- Emisión después de cambios confirmados.
+- Suscriptores desacoplados.
+- Sin sustituir llamadas directas simples.
+
+## 7. Orden de consolidación
+
+1. **UIFramework:** unificar ciclo de vida y comportamiento común de ventanas/paneles sin alterar el diseño aprobado.
+2. **EntityFramework:** revisar Entity/VitalState y contratos compartidos de entidades.
+3. **BehaviorFramework:** reutilizar navegación, memoria, percepción y acciones entre NPC/criaturas.
+4. **TransactionService:** unificar operaciones multi-recurso de inventario, crafting y comercio.
+5. **Domain Events:** normalizar comunicación entre dominios.
+6. **Monolitos:** reducir coordinadores grandes después de definir sus contratos.
+7. **Torres y Posada:** aplicar los servicios compartidos a habitantes, edificios, economía, interiores y muebles.
+8. **Integridad:** revisar referencias, dependencias circulares, código muerto, rendimiento y regresiones.
+
+Cada fase se implementa de forma incremental. No iniciar una reescritura global ni abrir ramas adicionales. Mantener el flujo de trabajo en la rama acordada del repositorio.
+
+## 8. Protocolo de cada intervención
+
+Antes:
+- Consultar el prompt Game en Supabase.
+- Leer el documento maestro y los últimos registros de cambios.
+- Buscar evidencia reutilizable del alcance.
+- Identificar fuente de verdad, consumidores y pruebas existentes.
+- Definir el alcance mínimo.
+
+Durante:
+- Reutilizar componentes/servicios existentes.
+- No duplicar reglas ni datos.
+- Mantener compatibilidad o definir migración.
+- Separar cambios de canon Supabase, runtime Godot y presentación.
+- No ampliar el alcance sin evidencia.
+
+Después:
+- Ejecutar pruebas aplicables y, cuando sea posible, prueba de runtime.
+- Comparar estado esperado con resultado real.
+- Actualizar documentación técnica y reglas afectadas.
+- Registrar archivos, sistemas, tablas, migraciones, pruebas, commit y pendientes.
+- Invalidar únicamente evidencia afectada por los cambios.
+
+## 9. Límites de esta primera auditoría
+
+- Es una auditoría estática del árbol y documentación del repositorio.
+- No se ejecutó Godot ni se verificaron todas las escenas visualmente.
+- No se ejecutaron las 144 pruebas desde este análisis.
+- No se inspeccionó todavía el grafo completo de llamadas/consumidores de cada sistema.
+- No se comprobó el estado actual de todas las tablas canónicas de Supabase usadas por el juego.
+- Las cifras de archivos y tamaños son una línea base aproximada asociada al commit indicado.
+- Las arquitecturas de las secciones 6 y 7 son propuestas; no deben presentarse como implementadas hasta que exista código y pruebas.
+
+## 10. Criterio de cierre
+
+Una consolidación se considera cerrada solo cuando:
+- existe un dueño único y documentado para la responsabilidad;
+- los consumidores utilizan el contrato compartido;
+- no quedan implementaciones paralelas activas sin justificación;
+- el comportamiento anterior válido se conserva o la diferencia se aprueba explícitamente;
+- las pruebas relevantes pasan;
+- documentación, registro de cambios y evidencia quedan sincronizados.
