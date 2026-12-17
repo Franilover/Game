@@ -1,9 +1,9 @@
-extends SceneTree
+extends Node
 
 const OcclusionScript = preload("res://scripts/world/render/world_sprite_occlusion.gd")
 
 
-func _initialize() -> void:
+func _ready() -> void:
 	call_deferred("_run_tests")
 
 
@@ -56,7 +56,7 @@ func _run_tests() -> void:
 
 	# Un Sprite2D eliminado debe liberar también sus entradas de caché.
 	sprite.queue_free()
-	await process_frame
+	await get_tree().process_frame
 	sistema._process(0.04)
 	if (
 		not sistema._sprites.is_empty()
@@ -79,8 +79,8 @@ func _run_tests() -> void:
 
 	if errores.is_empty():
 		print("WorldSpriteOcclusion: PASS")
-		quit(0)
+		get_tree().quit(0)
 		return
 	for error in errores:
 		push_error("WorldSpriteOcclusion: FAIL: " + error)
-	quit(1)
+	get_tree().quit(1)
