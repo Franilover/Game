@@ -357,7 +357,7 @@ func procesar_receta(receta: Dictionary) -> void:
 	var resultado := resultado_variant as Dictionary
 	var output_id := str(resultado.get("item_id", ""))
 	var output_cantidad := maxi(1, int(resultado.get("cantidad", 1)))
-	var objeto_resultado := _world_items.buscar_item_por_id(output_id)
+	var objeto_resultado: Dictionary = _world_items.buscar_item_por_id(output_id)
 	if objeto_resultado.is_empty() or not ITEM_ICON_RESOLVER.tiene_icono(objeto_resultado):
 		_mostrar_estado.call("El producto no está disponible o todavía no tiene sprite.")
 		return
