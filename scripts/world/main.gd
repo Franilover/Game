@@ -458,9 +458,9 @@ func _process(delta: float) -> void:
 
 
 func _procesar_frame_main(delta: float) -> void:
-	_medir_subsistema_main("Main/AudioLoad", func() -> void:
-		_procesar_carga_audio_torres()
-	)
+	var inicio_sub_usec := Time.get_ticks_usec()
+	_procesar_carga_audio_torres()
+	_registrar_medicion_main("Main/AudioLoad", inicio_sub_usec)
 	# La cámara debe seguir funcionando aunque la zona tarde en terminar de inicializar.
 	if _player == null:
 		var jugador_en_escena: Player = get_node_or_null("Entities/Player") as Player
@@ -471,34 +471,34 @@ func _procesar_frame_main(delta: float) -> void:
 		if camara_en_escena != null:
 			_camera = camara_en_escena
 			_configurar_camara()
-	_medir_subsistema_main("Main/CameraFollow", func() -> void:
-		_seguir_jugador(delta)
-	)
+	inicio_sub_usec = Time.get_ticks_usec()
+	_seguir_jugador(delta)
+	_registrar_medicion_main("Main/CameraFollow", inicio_sub_usec)
 	_interior_camara_revision_elapsed += delta
 	if _interior_camara_revision_elapsed >= 0.12:
 		_interior_camara_revision_elapsed = 0.0
-		_medir_subsistema_main("Main/InteriorCamera", func() -> void:
-			_actualizar_limites_camara_interior_activo()
-		)
+		inicio_sub_usec = Time.get_ticks_usec()
+		_actualizar_limites_camara_interior_activo()
+		_registrar_medicion_main("Main/InteriorCamera", inicio_sub_usec)
 
 	if is_instance_valid(_coordinador_cinematicas):
-		_medir_subsistema_main("Main/Cinematics", func() -> void:
-			_coordinador_cinematicas.call("actualizar", delta)
-		)
+		inicio_sub_usec = Time.get_ticks_usec()
+		_coordinador_cinematicas.call("actualizar", delta)
+		_registrar_medicion_main("Main/Cinematics", inicio_sub_usec)
 
 	_torres_rutina_elapsed += delta
 	if _torres_rutina_elapsed >= 0.5:
 		_torres_rutina_elapsed = 0.0
-		_medir_subsistema_main("Main/NPCRoutines", func() -> void:
-			_actualizar_rutinas_npcs_torres()
-		)
+		inicio_sub_usec = Time.get_ticks_usec()
+		_actualizar_rutinas_npcs_torres()
+		_registrar_medicion_main("Main/NPCRoutines", inicio_sub_usec)
 
 	_reino_descubrimiento_elapsed += delta
 	if _reino_descubrimiento_elapsed >= 0.5:
 		_reino_descubrimiento_elapsed = 0.0
-		_medir_subsistema_main("Main/Discoveries", func() -> void:
-			_detectar_reinos_descubiertos()
-		)
+		inicio_sub_usec = Time.get_ticks_usec()
+		_detectar_reinos_descubiertos()
+		_registrar_medicion_main("Main/Discoveries", inicio_sub_usec)
 
 	# Los pasajes al exterior tienen hora de regreso obligatoria: 22:00 del reloj del mundo.
 	if (
@@ -511,13 +511,6 @@ func _procesar_frame_main(delta: float) -> void:
 		and _world_atmosphere.hora_del_dia >= 22.0
 	):
 		call_deferred("_regresar_de_viaje_exterior")
-
-
-
-func _medir_subsistema_main(nombre: String, accion: Callable) -> void:
-	var inicio_usec := Time.get_ticks_usec()
-	accion.call()
-	_registrar_medicion_main(nombre, inicio_usec)
 
 
 func _registrar_medicion_main(nombre: String, inicio_usec: int) -> void:
