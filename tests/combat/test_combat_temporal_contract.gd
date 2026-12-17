@@ -67,6 +67,10 @@ func _probar_referencias_liberadas(errores: Array[String]) -> void:
 			errores.append("El ataque desarmado no creó el hitbox esperado tras liberar el inventario.")
 
 	jugador.free()
+	if CombatTargeting.es_atacante_valido(jugador):
+		errores.append("CombatTargeting aceptó un atacante que ya fue liberado.")
+	if CombatTargeting.es_objetivo_valido(jugador, jugador):
+		errores.append("CombatTargeting aceptó referencias liberadas como atacante y objetivo.")
 	if combate._obtener_direccion_ataque() != Vector2.DOWN:
 		errores.append("CombatSystem debe usar una dirección segura cuando el jugador ya fue liberado.")
 	if combate.procesar_accion_primaria():
