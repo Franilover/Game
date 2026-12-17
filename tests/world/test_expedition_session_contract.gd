@@ -1,6 +1,7 @@
 extends Node
 
 const SESSION_SERVICE := preload("res://scripts/world/expeditions/expedition_session_service.gd")
+const REPORT_SERVICE := preload("res://scripts/world/expeditions/expedition_report_service.gd")
 const ZONE_MANAGER_SCRIPT := preload("res://scripts/world/zone_manager.gd")
 const GUILD_PANEL_SCRIPT := preload("res://scripts/world/kingdoms/expedition_guild_panel.gd")
 
@@ -39,14 +40,62 @@ func _run() -> void:
 	if (bosque_actual.get("hitos_registrados", []) as Array).size() != 1:
 		_fail("El hito no sobrevivió a la lectura de la sesión.")
 		return
-	var resumen := {"destino_id": "bosque", "hitos": ["ruta:borde"]}
-	SESSION_SERVICE.marcar_salida(flags, bosque_actual, false, resumen)
+	var mision_prueba := {
+		"id": "contrato",
+		"nombre": "Reconocimiento del bosque",
+		"estado": "activa",
+		"objetivos": [
+			{"id": "descubrir_bioma", "descripcion": "Descubrir un bioma", "progreso": 1, "cantidad_requerida": 2, "completado": false},
+			{"id": "avistar_criatura", "descripcion": "Avistar una criatura", "progreso": 1, "cantidad_requerida": 1, "completado": true}
+		]
+	}
+	var informe_prueba := REPORT_SERVICE.crear_informe({
+		"id": "primera_expedicion",
+		"destino_id": "bosque",
+		"tipo_zona": "expedicion:bosque",
+		"objetivo_id": "mision:contrato",
+		"estado_ciclo": "en_curso",
+		"fecha_inicio_unix": 100,
+		"cantidad_reanudaciones": 0,
+		"carga_preparada": [{"item_id": "herramienta", "cantidad": 2}],
+		"hitos": [{"id": "ruta:borde"}],
+		"hallazgos": [{"tipo": "bioma", "id": "bosque"}],
+		"datos_ruta": {}
+	}, mision_prueba)
+	var mision_informe: Dictionary = informe_prueba.get("mision", {})
+	if str(informe_prueba.get("mision_id", "")) != "contrato" or str(mision_informe.get("nombre", "")) != "Reconocimiento del bosque":
+		_fail("El informe no vinculó la misión seleccionada.")
+		return
+	var objetivos_informe: Array = mision_informe.get("objetivos", [])
+	if objetivos_informe.size() != 2 or int((objetivos_informe[0] as Dictionary).get("progreso", 0)) != 1:
+		_fail("El informe no conservó el progreso exacto de los objetivos.")
+		return
+	var resumen := {"destino_id": "bosque", "hitos": ["ruta:borde"], "informe": informe_prueba}
+	SESSION_SERVICE.marcar_salida(flags, bosque_actual, false, resumen, 999)
 	var pausada := SESSION_SERVICE.obtener_sesion(flags, "bosque", "primera_expedicion")
 	if bool(pausada.get("activa", true)) or str(pausada.get("estado_ciclo", "")) != "pausada":
 		_fail("La salida no convirtió el ciclo en una pausa.")
 		return
 	if not bool(pausada.get("retorno_pendiente", false)):
 		_fail("La salida no registró el retorno pendiente.")
+		return
+	var informe_guardado_variant: Variant = (pausada.get("resumen_final", {}) as Dictionary).get("informe", {})
+	if not informe_guardado_variant is Dictionary:
+		_fail("La salida no guardó el informe de expedición.")
+		return
+	var informe_guardado: Dictionary = informe_guardado_variant as Dictionary
+	if str(informe_guardado.get("estado_ciclo", "")) != "pausada" or int(informe_guardado.get("fecha_cierre_unix", 0)) != 999:
+		_fail("El informe no registró el estado y la fecha reales de retorno.")
+		return
+	var detalle_informe := GUILD_PANEL_SCRIPT.formatear_detalle_expedicion("bosque", {
+		"estado_ciclo": "pausada",
+		"objetivo_id": "mision:contrato",
+		"hitos": [{"id": "ruta:borde"}],
+		"hallazgos": [{"tipo": "bioma", "id": "bosque"}],
+		"informe": informe_guardado
+	})
+	if not detalle_informe.contains("Misión: Reconocimiento del bosque · Activa") or not detalle_informe.contains("Objetivos de misión: 1/2"):
+		_fail("El Gremio no presenta el estado y progreso de la misión en el informe.")
 		return
 	var retorno := SESSION_SERVICE.consumir_retorno(flags, "bosque")
 	if not bool(retorno.get("valido", false)) or (retorno.get("posicion", Vector2.ZERO) as Vector2).distance_to(Vector2(900.0, 12.0)) > 0.01:

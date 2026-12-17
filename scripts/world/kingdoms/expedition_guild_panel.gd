@@ -290,6 +290,24 @@ static func formatear_detalle_expedicion(destino: String, resumen: Dictionary) -
 	if not hallazgos.is_empty():
 		lineas.append("Hallazgos: %d" % hallazgos.size())
 
+	var informe_variant: Variant = resumen.get("informe", {})
+	var informe: Dictionary = informe_variant as Dictionary if informe_variant is Dictionary else {}
+	var mision_variant: Variant = informe.get("mision", {})
+	var mision: Dictionary = mision_variant as Dictionary if mision_variant is Dictionary else {}
+	if not mision.is_empty():
+		var nombre_mision := str(mision.get("nombre", mision.get("id", "Misión"))).strip_edges()
+		var estado_mision := str(mision.get("estado", "no_disponible"))
+		var estado_mision_texto := "Completada" if estado_mision == "completada" else "Activa" if estado_mision == "activa" else "No disponible"
+		lineas.append("Misión: %s · %s" % [nombre_mision, estado_mision_texto])
+		var objetivos_mision_variant: Variant = mision.get("objetivos", [])
+		var objetivos_mision: Array = objetivos_mision_variant as Array if objetivos_mision_variant is Array else []
+		if not objetivos_mision.is_empty():
+			var objetivos_completados := 0
+			for objetivo_variant in objetivos_mision:
+				if objetivo_variant is Dictionary and bool((objetivo_variant as Dictionary).get("completado", false)):
+					objetivos_completados += 1
+			lineas.append("Objetivos de misión: %d/%d" % [objetivos_completados, objetivos_mision.size()])
+
 	var datos_variant: Variant = resumen.get("datos_ruta", {})
 	var datos: Dictionary = datos_variant as Dictionary if datos_variant is Dictionary else {}
 	match destino:

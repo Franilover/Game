@@ -117,16 +117,32 @@ static func guardar_sesion(flags: Dictionary, sesion: Dictionary) -> bool:
 	return true
 
 
-static func marcar_salida(flags: Dictionary, sesion: Dictionary, completada: bool, resumen: Dictionary = {}) -> Dictionary:
+static func marcar_salida(
+	flags: Dictionary,
+	sesion: Dictionary,
+	completada: bool,
+	resumen: Dictionary = {},
+	ahora_unix: int = -1
+) -> Dictionary:
 	if sesion.is_empty():
 		return {}
+	var ahora := ahora_unix if ahora_unix > 0 else int(Time.get_unix_time_from_system())
+	var ciclo := "completada" if completada else "pausada"
 	var copia := sesion.duplicate(true)
 	copia["activa"] = false
 	copia["retorno_pendiente"] = true
-	copia["estado_ciclo"] = "completada" if completada else "pausada"
-	copia["ultima_actualizacion_unix"] = int(Time.get_unix_time_from_system())
+	copia["estado_ciclo"] = ciclo
+	copia["ultima_actualizacion_unix"] = ahora
 	if not resumen.is_empty():
-		copia["resumen_final"] = resumen.duplicate(true)
+		var resumen_copia := resumen.duplicate(true)
+		var informe_variant: Variant = resumen_copia.get("informe", {})
+		if informe_variant is Dictionary and not (informe_variant as Dictionary).is_empty():
+			var informe := (informe_variant as Dictionary).duplicate(true)
+			informe["estado_ciclo"] = ciclo
+			informe["fecha_cierre_unix"] = ahora
+			informe["resultado"] = ciclo
+			resumen_copia["informe"] = informe
+		copia["resumen_final"] = resumen_copia
 	guardar_sesion(flags, copia)
 	return copia
 

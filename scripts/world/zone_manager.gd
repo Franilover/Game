@@ -19,6 +19,7 @@ const REINO_TORRES_ESCENA_PATH := "res://scenes/world/kingdoms/reino_torres.tscn
 const REINO_FROSLIA_ESCENA_PATH := "res://scenes/world/kingdoms/reino_froslia.tscn"
 const FIRST_PERSON_SESSION_SCRIPT: Script = preload("res://scripts/world/first_person/first_person_exploration_session.gd")
 const EXPEDITION_SESSION_SERVICE: Script = preload("res://scripts/world/expeditions/expedition_session_service.gd")
+const EXPEDITION_REPORT_SERVICE: Script = preload("res://scripts/world/expeditions/expedition_report_service.gd")
 
 const TIPO_REINO_TORRES := "reino_torres"
 const TIPO_MUNDO_ABIERTO := "mundo_abierto"
@@ -796,7 +797,7 @@ func obtener_resumen_expedicion(destino_id: String = "") -> Dictionary:
 	var hitos: Array = hitos_variant.duplicate(true) if hitos_variant is Array else []
 	var carga_variant: Variant = estado.get("carga_preparada", [])
 	var carga: Array = carga_variant.duplicate(true) if carga_variant is Array else []
-	return {
+	var resumen_resultado := {
 		"id": str(estado.get("id", "")),
 		"destino_id": destino_resumen,
 		"tipo_zona": tipo_zona,
@@ -814,6 +815,22 @@ func obtener_resumen_expedicion(destino_id: String = "") -> Dictionary:
 		"resumen_final": estado.get("resumen_final", {}).duplicate(true) if estado.get("resumen_final", {}) is Dictionary else {},
 		"hallazgos": hallazgos
 	}
+	var mission_id := EXPEDITION_REPORT_SERVICE.extraer_id_mision(str(resumen_resultado.get("objetivo_id", "")))
+	var mission_state: Dictionary = {}
+	var mission_manager := get_tree().root.get_node_or_null("MissionManager")
+	if not mission_id.is_empty() and is_instance_valid(mission_manager) and mission_manager.has_method("obtener_estado_mision"):
+		var mission_variant: Variant = mission_manager.call("obtener_estado_mision", mission_id)
+		if mission_variant is Dictionary:
+			mission_state = mission_variant as Dictionary
+	var informe := EXPEDITION_REPORT_SERVICE.crear_informe(resumen_resultado, mission_state)
+	var resumen_final: Dictionary = resumen_resultado.get("resumen_final", {})
+	var informe_guardado_variant: Variant = resumen_final.get("informe", {})
+	if not bool(estado.get("activa", false)) and informe_guardado_variant is Dictionary and not (informe_guardado_variant as Dictionary).is_empty():
+		informe = (informe_guardado_variant as Dictionary).duplicate(true)
+	resumen_resultado["informe"] = informe
+	var mision_variant: Variant = informe.get("mision", {})
+	resumen_resultado["mision"] = mision_variant.duplicate(true) if mision_variant is Dictionary else {}
+	return resumen_resultado
 
 func esta_en_expedicion() -> bool:
 	var destino := _destino_expedicion_por_tipo(tipo_actual)
