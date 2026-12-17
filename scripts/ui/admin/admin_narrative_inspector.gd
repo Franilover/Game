@@ -66,7 +66,8 @@ func configurar(
 
 
 func construir(personaje_id: String) -> Array[Dictionary]:
-	_detalle.add_child(_crear_separador.call("Contenido narrativo"))
+	var separador: Control = _crear_separador.call("Contenido narrativo")
+	_detalle.add_child(separador)
 	var pestanas := HBoxContainer.new()
 	pestanas.add_theme_constant_override("separation", 3)
 	_detalle.add_child(pestanas)
@@ -230,7 +231,8 @@ func _mostrar_lineas_escena_admin(titulo: String, valor: Variant) -> void:
 		var hablante := _nombre_con_inicial_mayuscula(str(linea.get("npc", "")))
 		var fila := HBoxContainer.new()
 		fila.add_theme_constant_override("separation", 6)
-		var npc: Creature = _buscar_npc.call("", str(linea.get("npc", "")))
+		var npc_variant: Variant = _buscar_npc.call("", str(linea.get("npc", "")))
+		var npc: Creature = npc_variant as Creature if npc_variant is Creature else null
 		if is_instance_valid(npc):
 			var sprite := npc.get_node_or_null("Sprite2D") as Sprite2D
 			if is_instance_valid(sprite) and is_instance_valid(sprite.texture):
