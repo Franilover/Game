@@ -787,3 +787,24 @@ Prueba con JWT de usuario autenticado no administrador:
 Migración: `20261217183000_harden_canonical_game_and_ium_catalog_writes_v1.sql`.
 
 La edición de canon desde una cuenta normal queda deshabilitada; los cambios deben entrar por las rutas administrativas ya existentes. No se modificó código Godot ni el contrato de lectura del snapshot v3.
+
+## 24. Protección de configuración social de NPC (2026-12-17)
+
+Las tablas `personaje_social_v1` y `personaje_regalos_v1` contienen reglas canónicas de comportamiento social y reacciones de regalos de los NPC. El cliente Game las consume mediante GET REST desde `GarliaSupabaseClient` y `SocialRepository`; no las utiliza como estado de progreso individual del jugador.
+
+Se eliminaron las políticas `personaje_social_authenticated` y `personaje_regalos_authenticated`, ambas `FOR ALL` con `USING (true)` y `WITH CHECK (true)`. Se conservan:
+- `admin_universal_all_access` para escritura administrativa.
+- Las políticas de lectura de filas activas para `anon` y `authenticated`.
+
+Se retiraron todos los privilegios de `anon` en ambas tablas y se concedió únicamente SELECT. `authenticated` mantiene los privilegios CRUD necesarios a nivel SQL, pero RLS solo autoriza escritura a administradores. Se retiraron además `TRUNCATE`, `REFERENCES` y `TRIGGER` de authenticated.
+
+### Validación
+
+- Usuario autenticado normal: lectura de 25 filas sociales activas y 16 reacciones activas; UPDATE sobre ambas tablas afectó cero filas.
+- Anon: lectura de 25/16 filas; INSERT y UPDATE no están concedidos.
+- Administrador: las pruebas de actualización sobre ambas tablas afectaron una fila cada una; la transacción se revirtió para conservar los valores canónicos originales.
+- Asesor Supabase: 0 hallazgos críticos.
+
+Migración: `20261217184500_harden_npc_social_canonical_writes_v1.sql`.
+
+No cambia el endpoint, la forma del JSON ni la caché offline. No hubo cambios de Godot ni validación visual en esta pasada.
