@@ -6,6 +6,9 @@ var biomes: Dictionary = {}
 var ecosystems: Dictionary = {}
 var habitats: Dictionary = {}
 var explored_tiles: Dictionary = {}
+var _explored_tiles_compact_cache := PackedInt32Array()
+var _explored_tiles_compact_cache_dirty := true
+var _explored_tiles_compact_cache_valido := false
 var creature_observations: Dictionary = {}
 var field_journal: Dictionary = {}
 
@@ -90,6 +93,7 @@ func explorar(tile: Vector2i) -> bool:
 	if explored_tiles.has(key):
 		return false
 	explored_tiles[key] = true
+	_explored_tiles_compact_cache_dirty = true
 	return true
 
 func to_dictionary() -> Dictionary:
@@ -105,17 +109,34 @@ func to_dictionary() -> Dictionary:
 
 
 func serializar_terreno_explorado_compacto() -> Variant:
+	# El mapa sólo crece al descubrir celdas. Reutilizar la codificación entre
+	# autosaves evita volver a dividir y convertir miles de claves cada vez.
+	if not _explored_tiles_compact_cache_dirty:
+		return (
+			_explored_tiles_compact_cache.duplicate()
+			if _explored_tiles_compact_cache_valido
+			else explored_tiles.duplicate(true)
+		)
+
 	var coordenadas := PackedInt32Array()
 	for clave_variant in explored_tiles:
 		var clave := str(clave_variant)
 		var partes := clave.split(",", false, 2)
 		if partes.size() != 2 or not partes[0].is_valid_int() or not partes[1].is_valid_int():
+			_explored_tiles_compact_cache_dirty = false
+			_explored_tiles_compact_cache_valido = false
 			return explored_tiles.duplicate(true)
 		if explored_tiles[clave_variant] != true:
+			_explored_tiles_compact_cache_dirty = false
+			_explored_tiles_compact_cache_valido = false
 			return explored_tiles.duplicate(true)
 		coordenadas.append(partes[0].to_int())
 		coordenadas.append(partes[1].to_int())
-	return coordenadas
+
+	_explored_tiles_compact_cache = coordenadas
+	_explored_tiles_compact_cache_valido = true
+	_explored_tiles_compact_cache_dirty = false
+	return _explored_tiles_compact_cache.duplicate()
 
 
 func from_dictionary(data: Dictionary) -> void:
@@ -124,6 +145,9 @@ func from_dictionary(data: Dictionary) -> void:
 	ecosystems = _copy_dictionary(data.get("ecosistemas", {}))
 	habitats = _copy_dictionary(data.get("habitats", {}))
 	explored_tiles = _copy_explored_tiles(data.get("mapa_terreno_explorado", {}))
+	_explored_tiles_compact_cache_dirty = true
+	_explored_tiles_compact_cache_valido = false
+	_explored_tiles_compact_cache.clear()
 	creature_observations = _copy_dictionary(data.get("observaciones_criaturas", {}))
 	field_journal = _copy_dictionary(data.get("diario_campo", {}))
 
