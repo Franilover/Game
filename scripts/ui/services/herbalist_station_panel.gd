@@ -49,8 +49,8 @@ func construir_elaboracion() -> void:
 		return
 	if not _world_items.recetas_disponibles:
 		_agregar_texto.call("Cargando recetas…")
-		if not _world_items.recetas_cargadas.is_connected(_al_recetas_herbolario_cargadas):
-			_world_items.recetas_cargadas.connect(_al_recetas_herbolario_cargadas, CONNECT_ONE_SHOT)
+		if _solicitar_recetas.is_valid():
+			_solicitar_recetas.call()
 		return
 	var recetas: Array[Dictionary] = []
 	for receta in _world_items.obtener_recetas():
@@ -74,7 +74,7 @@ func construir_elaboracion() -> void:
 		seleccion_valida = seleccion_valida or seleccionado
 		var resultado_variant: Variant = receta.get("resultado", {})
 		var resultado: Dictionary = resultado_variant if resultado_variant is Dictionary else {}
-		var item := _world_items.buscar_item_por_id(str(resultado.get("item_id", "")))
+		var item: Dictionary = _world_items.buscar_item_por_id(str(resultado.get("item_id", "")))
 		var boton := MENU_LAYOUT.crear_boton_sprite(ITEM_ICON_RESOLVER.obtener_icono(item), seleccionado, Vector2(58, 58))
 		boton.button_group = grupo
 		boton.tooltip_text = str(receta.get("nombre", item.get("nombre", "Fórmula")))
@@ -83,7 +83,7 @@ func construir_elaboracion() -> void:
 		PIXEL_UI_THEME.apply(boton, false)
 	if not seleccion_valida:
 		_receta_seleccionada = str(recetas[0].get("id", recetas[0].get("nombre", "")))
-	_mostrar_detalle_receta_elaboracion(detalle)
+	mostrar_detalle_receta_elaboracion(detalle)
 
 
 func seleccionar_receta(receta_id: String) -> void:
@@ -134,7 +134,7 @@ func construir_procesamiento() -> void:
 			var item_id := str(objeto.get("item_id", objeto.get("id", "")))
 			if item_id.is_empty() or vistos.has(item_id):
 				continue
-			var item_catalogo := _world_items.buscar_item_por_id(item_id)
+			var item_catalogo: Dictionary = _world_items.buscar_item_por_id(item_id)
 			if item_catalogo.is_empty():
 				continue
 			vistos[item_id] = true
@@ -143,7 +143,7 @@ func construir_procesamiento() -> void:
 				id_inicial = item_id
 			var boton := MENU_LAYOUT.crear_boton_sprite(ITEM_ICON_RESOLVER.obtener_icono(item_catalogo))
 			PIXEL_UI_THEME.apply(boton, false)
-			MENU_LAYOUT.agregar_cantidad(boton, _contar_item.call(item_id))
+			MENU_LAYOUT.agregar_cantidad(boton, int(_contar_item.call(item_id)))
 			boton.pressed.connect(mostrar_procesos_item.bind(item_id, item_catalogo, detalle))
 			lista.add_child(boton)
 
@@ -235,7 +235,7 @@ func agregar_tarjeta_receta(receta: Dictionary, contenedor: VBoxContainer) -> vo
 
 	var resultado_variant: Variant = receta.get("resultado", {})
 	var resultado: Dictionary = resultado_variant if resultado_variant is Dictionary else {}
-	var item_resultado := _world_items.buscar_item_por_id(str(resultado.get("item_id", "")))
+	var item_resultado: Dictionary = _world_items.buscar_item_por_id(str(resultado.get("item_id", "")))
 	var requisitos := _obtener_requisitos_receta_estacion(receta)
 	var suficientes := bool(requisitos.get("valida", false))
 	var tiene_iconos := suficientes
@@ -273,7 +273,7 @@ func agregar_tarjeta_receta(receta: Dictionary, contenedor: VBoxContainer) -> vo
 			var requisito := requisito_variant as Dictionary
 			var ingrediente_id := str(requisito.get("item_id", ""))
 			var requerido := int(requisito.get("cantidad", 0))
-			var item_ingrediente := _world_items.buscar_item_por_id(ingrediente_id)
+			var item_ingrediente: Dictionary = _world_items.buscar_item_por_id(ingrediente_id)
 			var disponible: int = int(_contar_item.call(ingrediente_id))
 			var slot := Button.new()
 			slot.custom_minimum_size = Vector2(48, 48)
@@ -343,10 +343,10 @@ func procesar_receta(receta: Dictionary) -> void:
 		var requisito := requisito_variant as Dictionary
 		var item_id := str(requisito.get("item_id", ""))
 		var requerido := int(requisito.get("cantidad", 0))
-		if _contar_item.call(item_id) < requerido:
+		if int(_contar_item.call(item_id)) < requerido:
 			_mostrar_estado.call("Faltan materiales para procesar esta receta.")
 			return
-		var item := _world_items.buscar_item_por_id(item_id)
+		var item: Dictionary = _world_items.buscar_item_por_id(item_id)
 		if item.is_empty() or not ITEM_ICON_RESOLVER.tiene_icono(item):
 			_mostrar_estado.call("Falta un objeto o sprite de ingrediente en el catálogo.")
 			return
