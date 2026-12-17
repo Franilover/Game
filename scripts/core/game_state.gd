@@ -12,6 +12,7 @@ const STORY_SAVE_VERSION: int = 2
 const SAVE_VERSION: int = 4
 const AUTOSAVE_INTERVAL: float = 30.0
 const GUARDADO_RAPIDO_ESPERA_S: float = 2.0
+const GUARDADO_RAPIDO_INTERVALO_MINIMO_S: float = 15.0
 # Supabase puede no responder (modo offline/error de red). No permitir que una
 # configuración remota pendiente bloquee indefinidamente la restauración vital
 # ni, por consecuencia, todos los guardados locales.
@@ -60,6 +61,7 @@ var _save_thread_datos: Dictionary = {}
 var _guardado_rapido_conectado: bool = false
 var _guardado_rapido_pendiente: bool = false
 var _ultimo_cambio_guardable_usec: int = 0
+var _ultimo_guardado_confirmado_usec: int = 0
 var _esperando_configuracion_eterium_jugador: bool = false
 var _estado_vital_restaurado_en_escena: bool = false
 var _espera_restauracion_vital_elapsed: float = 0.0
@@ -353,6 +355,7 @@ func guardar_progreso_historia() -> bool:
 		_active_save_header = datos.duplicate(false)
 		_active_save_header.erase("estado")
 		_ultimo_motivo_fallo_guardado = ""
+		_ultimo_guardado_confirmado_usec = Time.get_ticks_usec()
 		_primer_guardado_pendiente = false
 	else:
 		_rechazar_guardado("el repositorio no pudo escribir historia/reserva_carmesi.json")
@@ -880,6 +883,7 @@ func _encolar_snapshot_guardado(datos: Dictionary, motivo: String) -> bool:
 
 
 func _registrar_guardado_confirmado(id: String, datos: Dictionary) -> void:
+	_ultimo_guardado_confirmado_usec = Time.get_ticks_usec()
 	if id == active_save_id:
 		_active_save_header = datos.duplicate(false)
 		_active_save_header.erase("estado")
@@ -950,7 +954,11 @@ func _actualizar_guardado_en_segundo_plano(esperar: bool = false) -> void:
 		_guardado_en_curso = false
 
 		if resultado:
-			# El guardado rápido ya cubrió el progreso reciente. Reiniciar el reloj\n			# evita que el autosave periódico dispare otra captura completa justo\n			# después de terminar este mismo guardado.\n			_autosave_timer = 0.0\n			_actualizar_indice_metadata_partida(id_terminado, datos_terminados)
+			# Un guardado confirmado reinicia el intervalo periódico para no
+			# repetir una captura completa poco después.
+			_autosave_timer = 0.0
+			_ultimo_guardado_confirmado_usec = Time.get_ticks_usec()
+			_actualizar_indice_metadata_partida(id_terminado, datos_terminados)
 			if id_terminado == active_save_id:
 				_active_save_header = datos_terminados.duplicate(false)
 				_active_save_header.erase("estado")
@@ -1549,8 +1557,19 @@ func _ejecutar_guardado_rapido() -> void:
 			await get_tree().process_frame
 
 		silencio_s = float(Time.get_ticks_usec() - _ultimo_cambio_guardable_usec) / 1_000_000.0
-		if silencio_s >= GUARDADO_RAPIDO_ESPERA_S:
-			break
+		if silencio_s < GUARDADO_RAPIDO_ESPERA_S:
+			continue
+
+		var intervalo_restante_s := 0.0
+		if _ultimo_guardado_confirmado_usec > 0:
+			var transcurrido_desde_guardado_s := float(
+				Time.get_ticks_usec() - _ultimo_guardado_confirmado_usec
+			) / 1_000_000.0
+			intervalo_restante_s = GUARDADO_RAPIDO_INTERVALO_MINIMO_S - transcurrido_desde_guardado_s
+		if intervalo_restante_s > 0.0:
+			await get_tree().create_timer(intervalo_restante_s).timeout
+			continue
+		break
 
 	_guardado_rapido_pendiente = false
 	if _historia_reserva_activa:
@@ -2904,7 +2923,7 @@ func establecer_dinero(cantidad: int) -> void:
 		return
 	world_state.flags["dinero"] = nuevo_saldo
 	dinero_cambiado.emit(nuevo_saldo)
-	call_deferred("_ejecutar_guardado_rapido")
+	_al_cambio_guardable()
 
 
 func modificar_dinero(cambio: int) -> bool:
