@@ -133,13 +133,13 @@ static func crear(recuerdo: Dictionary, nombre_personaje: String, resolver_descr
 			var rutina_variant: Variant = (continuidad_variant as Dictionary).get("rutina", {})
 			if rutina_variant is Dictionary:
 				var rutina_recuerdo := rutina_variant as Dictionary
-				var descripcion := resolver_descripcion_actividad.call(
+				var descripcion: String = str(resolver_descripcion_actividad.call(
 					str(rutina_recuerdo.get("actividad", "")),
 					str(rutina_recuerdo.get("ubicacion", "")),
 					str(rutina_recuerdo.get("puesto", ""))
-				)
+				))
 				if not descripcion.is_empty():
-					var detalle_contextual := "La última vez estaba " + descripcion
+					var detalle_contextual: String = "La última vez estaba " + descripcion
 					var destino_recuerdo := str(rutina_recuerdo.get("destino", "")).strip_edges()
 					if not destino_recuerdo.is_empty():
 						detalle_contextual += " en " + destino_recuerdo
