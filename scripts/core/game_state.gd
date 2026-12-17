@@ -893,6 +893,7 @@ func _iniciar_worker_guardado(datos: Dictionary) -> bool:
 		_guardado_en_curso = false
 		return _rechazar_guardado("no se pudo iniciar el worker: el snapshot no tiene ID")
 
+	_guardado_en_curso = true
 	_save_thread_datos = datos.duplicate(false)
 	_save_thread = Thread.new()
 	var inicio_worker := _save_thread.start(
