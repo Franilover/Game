@@ -389,4 +389,4 @@ La nueva prueba comprueba el ciclo modal del router/gate y valida que tienda/edi
 
 ### Verificación
 
-El test de contrato se amplió para comprobar que cada consumidor conserva su estado modal/pausa hasta el callback final. Estado: pendiente de Garlia Fast Checks sobre el último commit de prueba.
+El test de contrato se amplió para comprobar que cada consumidor conserva su estado modal/pausa hasta el callback final. La primera ejecución `49951689252` detectó una indentación incorrecta en la rama de respaldo de `BuildingServiceUI`; se corrigió en `79c6be59f27a22f6d605faf73091d4e4eec0a9ed`. Estado: pendiente de una nueva ejecución de Garlia Fast Checks sobre la corrección.
