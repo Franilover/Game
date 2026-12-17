@@ -1316,7 +1316,10 @@ func capturar_estado_entidades_mundo_local(zona_tipo: String, entity_manager: No
 	if not estado_variant is Dictionary:
 		return false
 	var por_zona_variant: Variant = world_state.flags.get("entidades_mundo_local_por_zona", {})
-	# Sólo se reemplaza la entrada de la zona actual. Las demás zonas son snapshots\n\t# ya serializados e inmutables; copiarlas recursivamente en cada guardado\n\t# duplicaba todo el historial de entidades antes de volver a copiar flags.\n\tvar por_zona: Dictionary = (por_zona_variant as Dictionary).duplicate() if por_zona_variant is Dictionary else {}
+	# Sólo se reemplaza la entrada de la zona actual. Las demás zonas son snapshots
+	# ya serializados e inmutables; copiarlas recursivamente en cada guardado
+	# duplicaba todo el historial de entidades antes de volver a copiar flags.
+	var por_zona: Dictionary = (por_zona_variant as Dictionary).duplicate() if por_zona_variant is Dictionary else {}
 	por_zona[tipo] = _serializar_variante_guardado(estado_variant as Dictionary)
 	world_state.flags["entidades_mundo_local_por_zona"] = por_zona
 	return true
