@@ -701,7 +701,7 @@ func registrar_hito_expedicion(hito_id: String, detalle: Dictionary = {}, guarda
 	var sesion: Dictionary = EXPEDITION_SESSION_SERVICE.obtener_sesion(GameState.world_state.flags, destino)
 	if sesion.is_empty():
 		return false
-	var registrado: Dictionary = EXPEDITION_SESSION_SERVICE.registrar_hito(
+	var registrado: bool = EXPEDITION_SESSION_SERVICE.registrar_hito(
 		GameState.world_state.flags, destino, str(sesion.get("id", "")),
 		hito_id, detalle, guardar
 	)
