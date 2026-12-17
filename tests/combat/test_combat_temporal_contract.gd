@@ -18,6 +18,7 @@ func _ready() -> void:
 
 func _run() -> void:
 	var errores: Array[String] = []
+	await _probar_referencias_liberadas(errores)
 	_probar_durabilidad_en_mano_correcta(errores)
 	await _probar_direccion_de_ataque_recibida(errores)
 	await _probar_rechazo_de_atacante_derrotado(errores)
@@ -36,6 +37,47 @@ func _run() -> void:
 
 	print("CombatTemporalContract: PASS")
 	get_tree().quit(0)
+
+
+func _probar_referencias_liberadas(errores: Array[String]) -> void:
+	var jugador := PlayerScene.instantiate() as Player
+	var inventario := InventoryControllerScript.new() as InventoryController
+	var combate := CombatSystemScript.new() as CombatSystem
+	get_tree().root.add_child(jugador)
+	get_tree().root.add_child(inventario)
+	get_tree().root.add_child(combate)
+	await get_tree().process_frame
+
+	combate.player = jugador
+	combate.inventory = inventario
+	inventario.free()
+	if not combate._obtener_objeto_mano_activa("izquierda").is_empty():
+		errores.append("CombatSystem devolvió un objeto de mano desde un inventario liberado.")
+	combate._consumir_durabilidad_herramienta()
+	if not combate.procesar_accion_primaria():
+		# El ataque desarmado puede ser válido; se comprueba que la referencia
+		# de inventario liberada no interrumpe la resolución del ataque.
+		if not CombatTargeting.es_atacante_valido(jugador):
+			errores.append("El atacante válido dejó de estar disponible durante la prueba.")
+
+	jugador.free()
+	if combate._obtener_direccion_ataque() != Vector2.DOWN:
+		errores.append("CombatSystem debe usar una dirección segura cuando el jugador ya fue liberado.")
+	if combate.procesar_accion_primaria():
+		errores.append("CombatSystem aceptó una acción con un jugador liberado.")
+
+	# Una configuración sin jugador válido debe rechazarse antes de leer input_gate
+	# o reemplazar dependencias que ya estaban configuradas.
+	var sistema_sin_jugador := CombatSystemScript.new() as CombatSystem
+	get_tree().root.add_child(sistema_sin_jugador)
+	await get_tree().process_frame
+	sistema_sin_jugador.configurar(null)
+	if is_instance_valid(sistema_sin_jugador.player):
+		errores.append("CombatSystem no debe asignar un actor tras recibir una configuración inválida.")
+
+	combate.queue_free()
+	sistema_sin_jugador.queue_free()
+	await get_tree().process_frame
 
 
 func _probar_rechazo_de_atacante_derrotado(errores: Array[String]) -> void:
