@@ -361,11 +361,12 @@ func _vista_datos() -> String:
 func _vista_rendimiento() -> String:
 	var datos: Dictionary = _garlia_debug().call("obtener_rendimiento")
 	var out := _encabezado("RENDIMIENTO / CUELLOS DE BOTELLA")
-	for clave in ["fps","frame_ms_aprox","frame_interval_last_ms","frame_interval_average_ms","frame_interval_max_ms","frames_over_20ms","frames_over_33ms","frames_over_35ms","frames_over_50ms","frames_over_100ms","process_ms","physics_ms","navigation_ms","render_setup_cpu_ms","render_viewport_cpu_ms","render_viewport_gpu_ms","renderer_method","renderer_driver","video_adapter","current_scene","viewport_size","max_fps","vsync_mode","nodes","objects","orphans","draw_calls","render_objects","render_primitives","physics_2d_active","physics_2d_pairs"]:
+	for clave in ["fps","frame_ms_aprox","frame_interval_last_ms","frame_interval_average_ms","frame_interval_max_ms","frame_interval_rolling_average_ms","frame_interval_rolling_max_ms","frame_interval_rolling_samples","frames_over_20ms","frames_over_33ms","frames_over_35ms","frames_over_50ms","frames_over_100ms","process_ms","physics_ms","navigation_ms","render_setup_cpu_ms","render_viewport_cpu_ms","render_viewport_gpu_ms","renderer_method","renderer_driver","video_adapter","current_scene","viewport_size","max_fps","vsync_mode","nodes","objects","orphans","draw_calls","render_objects","render_primitives","physics_2d_active","physics_2d_pairs"]:
 		if datos.has(clave):
 			out.append("%-24s %s" % [clave, JSON.stringify(datos[clave])])
 	out.append("")
 	out.append("PICOS DE FRAME REALES (>= 35 ms; historial reciente)")
+	out.append("  process_ms / physics_ms / navigation_ms son monitores del motor y pueden llevar hasta ~1 s de retraso.")
 	var muestras_lentas: Array = datos.get("slow_frame_samples", [])
 	if muestras_lentas.is_empty():
 		out.append("  Ninguno registrado en esta sesión.")
@@ -374,8 +375,9 @@ func _vista_rendimiento() -> String:
 			if not muestra_variant is Dictionary:
 				continue
 			var muestra := muestra_variant as Dictionary
-			out.append("  frame=%s interval=%sms delta=%sms render_cpu=%sms render_gpu=%sms setup_cpu=%sms nodes=%s creatures=%s props=%s draw=%s pairs=%s" % [
+			out.append("  frame=%s age=%ss interval=%sms delta=%sms render_cpu=%sms render_gpu=%sms setup_cpu=%sms nodes=%s creatures=%s props=%s draw=%s pairs=%s" % [
 				str(muestra.get("frame", "?")),
+				str(muestra.get("age_s", "?")),
 				str(muestra.get("intervalo_real_ms", "?")),
 				str(muestra.get("delta_ms", "?")),
 				str(muestra.get("render_viewport_cpu_ms", "?")),
