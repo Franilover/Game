@@ -78,6 +78,7 @@ var _debug_performance_node: Node = null
 var _npc_mind_node: Node = null
 var _npc_mind_perfiles_registrados: Dictionary = {}
 var _npc_mind_dias_habitos: Dictionary = {}
+var _revision_planificador := 0
 
 
 ## Devuelve la instantánea estable del tick actual o consulta el grupo fuera de él.
@@ -331,6 +332,9 @@ func pausar_npc_por_dialogo(npc: Creature) -> void:
 func reanudar_npc_por_dialogo(npc: Creature) -> void:
 	if not is_instance_valid(npc) or not npc.get_meta("dialogo_rutina_pausada", false):
 		return
+	# Las conversaciones pueden aceptar invitaciones, avanzar misiones o cerrar
+	# objetivos sociales. Obligar a recalcular el plan del NPC al reanudar.
+	_revision_planificador += 1
 	var tiempo := _obtener_tiempo_actual()
 	var minuto_pausa := int(npc.get_meta("dialogo_rutina_pausa_minuto", 0))
 	# Si el reloj se retiró durante el diálogo (por ejemplo, al cambiar de zona),
@@ -543,6 +547,12 @@ func configurar(
 	_world_atmosphere = atmosfera
 	_zone_manager = zone_manager
 	_relationship_system = relationship_system
+	_npc_mind_perfiles_registrados.clear()
+	if is_instance_valid(_relationship_system) and _relationship_system.has_signal("reglas_sociales_cargadas"):
+		var reglas_signal: Signal = _relationship_system.reglas_sociales_cargadas
+		if not reglas_signal.is_connected(_al_reglas_sociales_cargadas):
+			reglas_signal.connect(_al_reglas_sociales_cargadas)
+	_revision_planificador += 1
 	_free_time_decision_service = null
 	_npc_navigation_system = navigation_system
 	_world_items = world_items
@@ -705,6 +715,10 @@ func actualizar(delta: float = INTERVALO_ACTUALIZACION) -> void:
 
 
 func _registrar_medicion_tick(inicio_usec: int) -> void:
+	_registrar_medicion_seccion("NPCSchedule/Tick", inicio_usec)
+
+
+func _registrar_medicion_seccion(nombre: String, inicio_usec: int) -> void:
 	if not is_instance_valid(_debug_performance_node):
 		_debug_performance_node = get_node_or_null("/root/GarliaDebug")
 	if not is_instance_valid(_debug_performance_node):
@@ -712,11 +726,13 @@ func _registrar_medicion_tick(inicio_usec: int) -> void:
 	if not _debug_performance_node.has_method("rendimiento_acumular"):
 		return
 	var milisegundos := float(Time.get_ticks_usec() - inicio_usec) / 1000.0
-	_debug_performance_node.call(
-		"rendimiento_acumular",
-		"NPCSchedule/Tick",
-		milisegundos
-	)
+	_debug_performance_node.call("rendimiento_acumular", nombre, milisegundos)
+
+
+func _al_reglas_sociales_cargadas() -> void:
+	# Supabase puede terminar de cargar después de materializar Torres.
+	# Invalidar permite refrescar los rasgos canónicos una sola vez por NPC.
+	_npc_mind_perfiles_registrados.clear()
 
 
 func _actualizar_tick(delta: float) -> void:
@@ -739,7 +755,10 @@ func _actualizar_tick(delta: float) -> void:
 		return
 	# El servicio construye y vigila la malla; la agenda sólo continúa cuando
 	# la geometría de Torres está lista para calcular rutas.
-	if not _npc_navigation_system.actualizar(zona_actual, delta):
+	var inicio_navegacion_usec := Time.get_ticks_usec()
+	var navegacion_lista := _npc_navigation_system.actualizar(zona_actual, delta)
+	_registrar_medicion_seccion("NPCSchedule/NavigationUpdate", inicio_navegacion_usec)
+	if not navegacion_lista:
 		return
 
 	var tiempo := _world_atmosphere.obtener_tiempo()
@@ -753,10 +772,14 @@ func _actualizar_tick(delta: float) -> void:
 	for candidato in get_tree().get_nodes_in_group("torres_game_npc"):
 		if candidato is Creature and npc_en_arbol_y_no_eliminado(candidato):
 			_npcs_actualizacion.append(candidato)
+	var inicio_importacion_usec := Time.get_ticks_usec()
 	_registrar_importacion_diaria_harina_saira(_npcs_actualizacion)
+	_registrar_medicion_seccion("NPCSchedule/EconomyImport", inicio_importacion_usec)
 	_actualizacion_en_curso = true
 	_tiempo_mundo_actualizacion = tiempo
 	_jugador_actualizacion = get_tree().get_first_node_in_group("player") as Node2D
+	var servicio_social_tick := _servicio_objetivos_sociales()
+	servicio_social_tick.call("iniciar_tick", _npcs_actualizacion, _clave_fecha_actual())
 	for npc_variant in _npcs_actualizacion:
 		if not npc_variant is Creature:
 			continue
@@ -768,9 +791,15 @@ func _actualizar_tick(delta: float) -> void:
 		if not npc.is_alive:
 			_limpiar_estado_npc_muerto(npc)
 			continue
+		var inicio_nomina_usec := Time.get_ticks_usec()
 		_registrar_nomina_diaria_npc(npc)
+		_registrar_medicion_seccion("NPCSchedule/Payroll", inicio_nomina_usec)
+		var inicio_deteccion_usec := Time.get_ticks_usec()
 		_actualizar_deteccion_ubicacion(npc)
+		_registrar_medicion_seccion("NPCSchedule/LocationDetection", inicio_deteccion_usec)
+		var inicio_mente_usec := Time.get_ticks_usec()
 		_actualizar_mente_npc(npc, minutos, tiempo)
+		_registrar_medicion_seccion("NPCSchedule/Mind", inicio_mente_usec)
 		if bool(npc.get_meta("invasion_evacuando", false)):
 			_actualizar_evacuacion_invasion(npc)
 			continue
@@ -787,14 +816,25 @@ func _actualizar_tick(delta: float) -> void:
 				npc.set_meta("rutina_firma", "")
 			if (npc.get_meta("actividad_social_activa", false) == true) or (npc.get_meta("acercamiento_social_activo", false) == true):
 				_finalizar_actividad_social(npc)
-		if _actualizar_actividad_social(npc, delta):
+		var inicio_actividad_social_usec := Time.get_ticks_usec()
+		var actividad_social_bloquea := _actualizar_actividad_social(npc, delta)
+		_registrar_medicion_seccion("NPCSchedule/SocialActivity", inicio_actividad_social_usec)
+		if actividad_social_bloquea:
 			continue
-		if _actualizar_objetivo_social_npc(npc, delta, minutos):
+		var inicio_objetivos_sociales_usec := Time.get_ticks_usec()
+		var objetivo_social_bloquea := _actualizar_objetivo_social_npc(npc, delta, minutos)
+		_registrar_medicion_seccion("NPCSchedule/SocialObjectives", inicio_objetivos_sociales_usec)
+		if objetivo_social_bloquea:
 			continue
 		# Los NPC exteriores pueden estar ocultos porque el jugador está dentro
 		# de otro edificio. Sus horarios siguen avanzando en segundo plano.
+		var inicio_rutina_usec := Time.get_ticks_usec()
 		_aplicar_rutina(npc, dia_semana, minutos)
+		_registrar_medicion_seccion("NPCSchedule/Routine", inicio_rutina_usec)
+		var inicio_ocio_exterior_usec := Time.get_ticks_usec()
 		_actualizar_paseo_ambiental_exterior(npc, minutos)
+		_registrar_medicion_seccion("NPCSchedule/OutdoorLeisure", inicio_ocio_exterior_usec)
+	var inicio_post_tick_usec := Time.get_ticks_usec()
 	_actualizacion_en_curso = false
 	_npcs_actualizacion.clear()
 	_jugador_actualizacion = null
@@ -807,6 +847,7 @@ func _actualizar_tick(delta: float) -> void:
 		_zona.call("sincronizar_npcs_del_interior")
 	_actualizar_interaccion_panaderia()
 	_sincronizar_stock_pan_saira()
+	_registrar_medicion_seccion("NPCSchedule/PostTick", inicio_post_tick_usec)
 
 
 ## Libera una sola vez las tareas temporales de un habitante que acaba de morir.
@@ -2585,14 +2626,11 @@ func _actualizar_mente_npc(npc: Creature, minutos: int, tiempo: Dictionary) -> v
 
 	# Consultar el perfil detecta cambios autoritativos; sólo se registra en
 	# NPCMind cuando es nuevo o sus rasgos realmente cambiaron.
-	var personalidad: Dictionary = {}
-	if is_instance_valid(_relationship_system) and _relationship_system.has_method("obtener_personalidad"):
-		personalidad = _relationship_system.obtener_personalidad(personaje_id)
-	var rasgos_personalidad := obtener_rasgos_personalidad(personalidad)
-	if (
-		not _npc_mind_perfiles_registrados.has(personaje_id)
-		or _npc_mind_perfiles_registrados[personaje_id] != rasgos_personalidad
-	):
+	if not _npc_mind_perfiles_registrados.has(personaje_id):
+		var personalidad: Dictionary = {}
+		if is_instance_valid(_relationship_system) and _relationship_system.has_method("obtener_personalidad"):
+			personalidad = _relationship_system.obtener_personalidad(personaje_id)
+		var rasgos_personalidad := obtener_rasgos_personalidad(personalidad)
 		mind.call("registrar_personaje", personaje_id, {"rasgos": rasgos_personalidad})
 		_npc_mind_perfiles_registrados[personaje_id] = rasgos_personalidad.duplicate(true)
 
@@ -2640,7 +2678,10 @@ func _actualizar_mente_npc(npc: Creature, minutos: int, tiempo: Dictionary) -> v
 		)
 	elif not actividad_decidida.is_empty():
 		npc.remove_meta("npc_mind_necesidades_actividad")
-	mind.call("procesar_intervalo", personaje_id, float(minutos_a_procesar) / 60.0, satisfacciones)
+	if mind.has_method("procesar_intervalo_sin_snapshot"):
+		mind.call("procesar_intervalo_sin_snapshot", personaje_id, float(minutos_a_procesar) / 60.0, satisfacciones)
+	else:
+		mind.call("procesar_intervalo", personaje_id, float(minutos_a_procesar) / 60.0, satisfacciones)
 	npc.set_meta("npc_mind_minuto_absoluto_procesado", minuto_procesado + minutos_a_procesar)
 
 ## Genera y ejecuta objetivos sociales a partir de necesidades y vínculos.
