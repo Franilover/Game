@@ -99,6 +99,7 @@ func configurar(tipo: String, inventario: InventoryController, world_items: Garl
 	_inventario = inventario
 	_world_items = world_items
 	_jugador = jugador
+	_preparacion_expedicion = null
 	call_deferred("_actualizar")
 
 
@@ -2057,7 +2058,8 @@ func _construir_preparacion_equipo_expedicion(contenedor: VBoxContainer) -> void
 
 
 func _obtener_resumen_inventario_expedicion() -> Dictionary:
-	return _preparador_expedicion().call("obtener_resumen_inventario")
+	var resumen_variant: Variant = _preparador_expedicion().call("obtener_resumen_inventario")
+	return resumen_variant as Dictionary if resumen_variant is Dictionary else {}
 
 
 func _al_cambiar_seleccion_equipo_expedicion(marcado: bool, item_id: String) -> void:
