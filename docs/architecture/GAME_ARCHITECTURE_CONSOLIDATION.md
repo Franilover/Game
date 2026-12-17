@@ -758,3 +758,32 @@ La tabla estaba vacía al momento de la revisión y no se encontraron consumidor
 Prueba transaccional (rollback al terminar): el usuario autenticado vio solo su fila de prueba, pudo insertar una propia y recibió rechazo al intentar insertar otra para un usuario distinto. La comprobación de privilegios confirmó cero permisos directos de anon y ausencia de TRUNCATE para authenticated. Los registros temporales fueron revertidos y la tabla continuó sin datos de prueba.
 
 Migración: `20261217180000_secure_events_personal_rows_v1.sql`.
+
+## 23. Escritura administrativa del canon Game e IUM (2026-12-17)
+
+La auditoría de políticas `USING (true)` / `WITH CHECK (true)` detectó que el rol autenticado podía modificar catálogos canónicos que el runtime consume. También había políticas `PUBLIC` que permitían escritura universal en datos espaciales.
+
+Se endurecieron estas tablas:
+- `personajes_game` y `dialogos_game`: se retiraron INSERT/UPDATE/DELETE incondicionales para cualquier autenticado. Se mantiene lectura autenticada; la administración queda bajo `admin_universal_all_access`.
+- `reinos`: se eliminó una política llamada “Solo administradores pueden editar reinos” cuyo predicado era `true`; permanecen las políticas administrativas reales y la lectura pública.
+- `ciudades`: se retiraron las políticas públicas de INSERT/UPDATE/DELETE. La lectura pública y escritura admin se conservan.
+- `lugares`: se retiró `write_all`; se mantienen lectura pública y políticas administrativas.
+- `oris`: se retiró `oris_all` (`FOR ALL USING true`) y se creó lectura pública explícita; la escritura queda admin-only.
+- `categorias_ium_v1` y `iums_categorias`: las políticas llamadas `admin_universal_all_access` tenían predicados incondicionales. Se cambiaron a `is_admin()` tanto en USING como WITH CHECK.
+- `estructura_geometrias` y `fisica_conceptos`: se retiró el acceso PUBLIC `FOR ALL` y se conservó SELECT público.
+- `item_lugares` y `planta_lugares`: se retiró `write_all`; se mantiene lectura pública.
+- `planta_ciudades`: se retiró la política universal de escritura para cualquier autenticado; los cambios quedan para administración.
+
+Se revocaron privilegios directos de anon en esas tablas y se restauró solo SELECT en los catálogos con lectura pública. Se retiraron TRUNCATE, REFERENCES y TRIGGER de authenticated. El acceso de `service_role` no se alteró.
+
+### Validación
+
+Prueba con JWT de usuario autenticado no administrador:
+- Lectura preservada: 26 `personajes_game`, 14 `dialogos_game`, 27 `reinos`, 10 `oris` y 6 categorías IUM.
+- INSERT no autorizado fue rechazado en `personajes_game`, `dialogos_game`, `reinos`, `lugares`, `ciudades`, `oris`, `categorias_ium_v1` e `iums_categorias`.
+- Anon conserva SELECT en reinos, ciudades, lugares, Oris y catálogos públicos; no conserva INSERT.
+- Asesor Supabase: 0 hallazgos críticos.
+
+Migración: `20261217183000_harden_canonical_game_and_ium_catalog_writes_v1.sql`.
+
+La edición de canon desde una cuenta normal queda deshabilitada; los cambios deben entrar por las rutas administrativas ya existentes. No se modificó código Godot ni el contrato de lectura del snapshot v3.
