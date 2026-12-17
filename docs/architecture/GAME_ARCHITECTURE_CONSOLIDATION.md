@@ -271,7 +271,7 @@ Una consolidación se considera cerrada solo cuando:
 
 **Commits:** `0a8e4764785c27c77f36b84a3f12280c996f826a` (código), `690943ce4bb307df093db5b69d40e66c6b0dc530` (prueba inicial), `c5564afec6fa27ef5ca1bbb595c9c08ad477b52b` (workflow) y `490eee38c822907474709cd775667a915fa042f6` (test de integración reforzado).
 
-**Verificación inicial:** la ejecución `49948833674` terminó con `success`. La nueva prueba que ejercita `PixelUITheme.apply` directamente está en la ejecución `49951257054`, todavía pendiente.
+**Verificación:** la ejecución `49948833674` aprobó el test inicial y `49951257054` aprobó la versión reforzada que ejecuta `PixelUITheme.apply` directamente. Ambas finalizaron `success`; importación, compilación y smoke tests afectados pasaron.
 
 ### Riesgos que requieren un bloque propio
 
