@@ -6,6 +6,7 @@ const NPC_CONVERSATION_BUBBLE_PRESENTER = preload("res://scripts/world/npc/npc_c
 const NPC_CONVERSATION_CATALOG = preload("res://scripts/world/npc/npc_conversation_catalog.gd")
 const NPC_CONVERSATION_RULES = preload("res://scripts/world/npc/npc_conversation_rules.gd")
 const NPC_CONVERSATION_STORY_RULES = preload("res://scripts/world/npc/npc_conversation_story_rules.gd")
+const NPC_CONVERSATION_NIGHT_MEETING_SELECTOR = preload("res://scripts/world/npc/npc_conversation_night_meeting_selector.gd")
 const NPC_CONVERSATION_SOCIAL_EFFECT_RECORDER = preload("res://scripts/world/npc/npc_conversation_social_effect_recorder.gd")
 
 signal cinematica_acontecimiento_solicitada(clave: String, npc_a: String, npc_b: String, posicion_global: Vector2)
@@ -1051,6 +1052,7 @@ func _buscar_conversacion_reunion_nocturna(jugador: Node2D, tiempo: Dictionary) 
 		return false
 	if _tiempo_sistema - _ultima_conversacion_reunion < ENFRIAMIENTO_CONVERSACION_REUNION:
 		return false
+
 	var clave_dia := "%d:%d" % [int(tiempo.get("anio", 0)), int(tiempo.get("dia", 1))]
 	var npcs := _obtener_npcs_torres()
 	var diario_variant: Variant = _progreso_parejas.get("_reuniones_nocturnas", {})
@@ -1074,6 +1076,7 @@ func _buscar_conversacion_reunion_nocturna(jugador: Node2D, tiempo: Dictionary) 
 			conversaciones_hoy.append(ultima)
 	if conversaciones_hoy.size() >= MAX_CONVERSACIONES_REUNION_NOCHE:
 		return false
+
 	var historial_variant: Variant = diario.get("historial", [])
 	var historial: Array = historial_variant.duplicate(true) if historial_variant is Array else []
 	var recientes: Array[String] = []
@@ -1083,110 +1086,54 @@ func _buscar_conversacion_reunion_nocturna(jugador: Node2D, tiempo: Dictionary) 
 	for clave_hoy_variant in conversaciones_hoy:
 		recientes.append(str(clave_hoy_variant))
 
-	# Primero se conservan las conversaciones escritas a mano, pero sólo
-	# cuando sus participantes pertenecen al mismo grupo de esa noche.
-	var base := posmod(int(tiempo.get("anio", 0)) * 367 + int(tiempo.get("dia", 1)), CONVERSACIONES_REUNION_CASTILLO.size())
-	for desplazamiento in range(CONVERSACIONES_REUNION_CASTILLO.size()):
-		var indice := posmod(base + desplazamiento, CONVERSACIONES_REUNION_CASTILLO.size())
-		var conversacion: Dictionary = CONVERSACIONES_REUNION_CASTILLO[indice]
-		var clave := str(conversacion.get("clave", ""))
-		if clave.is_empty() or clave in recientes:
-			continue
-		var npc_a := _npc_por_nombre.get(str(conversacion.get("npc_a", ""))) as Creature
-		var npc_b := _npc_por_nombre.get(str(conversacion.get("npc_b", ""))) as Creature
-		if not _npc_puede_participar_reunion(npc_a) or not _npc_puede_participar_reunion(npc_b):
-			continue
-		if int(npc_a.get_meta("grupo_social_castillo_id", -1)) != int(npc_b.get_meta("grupo_social_castillo_id", -2)):
-			continue
-		if _clave_pareja_reunion(npc_a, npc_b) in parejas_hoy:
-			continue
-		if jugador.global_position.distance_to((npc_a.global_position + npc_b.global_position) * 0.5) > DISTANCIA_JUGADOR + 240.0:
-			continue
-		var evento := conversacion.duplicate(true)
+	# El selector ordena candidatos, pero el sistema conserva el registro
+	# transaccional de la conversación y sus efectos sobre el progreso.
+	var distancia_maxima := DISTANCIA_JUGADOR + 240.0
+	var candidatos_escritos := NPC_CONVERSATION_NIGHT_MEETING_SELECTOR.obtener_candidatos_escritos(
+		CONVERSACIONES_REUNION_CASTILLO,
+		_npc_por_nombre,
+		recientes,
+		parejas_hoy,
+		int(tiempo.get("anio", 0)),
+		int(tiempo.get("dia", 1)),
+		jugador.global_position,
+		distancia_maxima,
+		Callable(self, "_npc_puede_participar_reunion"),
+		Callable(self, "_clave_pareja_reunion")
+	)
+	for candidato in candidatos_escritos:
+		var evento: Dictionary = candidato.get("conversacion", {})
+		var npc_a := candidato.get("npc_a") as Creature
+		var npc_b := candidato.get("npc_b") as Creature
+		var clave := str(candidato.get("clave", ""))
 		if _registrar_conversacion_reunion_castillo(evento, npc_a, npc_b, clave, clave_dia, diario, historial):
 			return true
 
-	# Si no coincide una escena prefabricada, cualquier grupo de amigos puede
-	# tener una charla breve sobre cómo les fue durante el día.
-	var grupos: Dictionary = {}
-	for npc in npcs:
-		if not _npc_puede_participar_reunion(npc):
-			continue
-		var grupo_id := int(npc.get_meta("grupo_social_castillo_id", -1))
-		if grupo_id < 0:
-			continue
-		if not grupos.has(grupo_id):
-			grupos[grupo_id] = []
-		(grupos[grupo_id] as Array).append(npc)
-	var grupos_ordenados := grupos.keys()
-	grupos_ordenados.sort()
-	for grupo_id in grupos_ordenados:
-		var integrantes: Array = grupos[grupo_id]
-		if integrantes.size() < 2:
-			continue
-		integrantes.sort_custom(func(a: Creature, b: Creature) -> bool:
-			return a.get_nombre_visual() < b.get_nombre_visual()
+	# Cuando no hay una escena escrita válida, el selector propone una pareja
+	# y un tercer participante compatible por cada grupo disponible.
+	var candidatos_diarios := NPC_CONVERSATION_NIGHT_MEETING_SELECTOR.obtener_candidatos_diarios(
+		npcs,
+		parejas_hoy,
+		recientes,
+		jugador.global_position,
+		distancia_maxima,
+		Callable(self, "_npc_puede_participar_reunion"),
+		Callable(self, "_clave_pareja_reunion"),
+		Callable(self, "_puntuacion_pareja_reunion")
+	)
+	for candidato in candidatos_diarios:
+		var npc_a := candidato.get("npc_a") as Creature
+		var npc_b := candidato.get("npc_b") as Creature
+		var npc_c := candidato.get("npc_c") as Creature
+		var clave_diaria := str(candidato.get("clave", ""))
+		var evento_diario := _crear_conversacion_diaria_castillo(
+			npc_a, npc_b, clave_diaria, npc_c
 		)
-		var mejor_a: Creature = null
-		var mejor_b: Creature = null
-		var mejor_puntuacion := -INF
-		for i in range(integrantes.size()):
-			for j in range(i + 1, integrantes.size()):
-				var candidato_a := integrantes[i] as Creature
-				var candidato_b := integrantes[j] as Creature
-				var id_a := candidato_a.get_personaje_game_id().strip_edges()
-				var id_b := candidato_b.get_personaje_game_id().strip_edges()
-				var clave_par := _clave_pareja_reunion(candidato_a, candidato_b)
-				if clave_par in parejas_hoy:
-					continue
-				if ("charla_diaria_%s_%s" % [id_a, id_b]) in recientes:
-					continue
-				var puntuacion := _puntuacion_pareja_reunion(candidato_a, candidato_b)
-				if puntuacion > mejor_puntuacion:
-					mejor_puntuacion = puntuacion
-					mejor_a = candidato_a
-					mejor_b = candidato_b
-		if not is_instance_valid(mejor_a) or not is_instance_valid(mejor_b):
-			continue
-
-		var mejor_c: Creature = null
-		var mejor_puntuacion_tercero := -INF
-		for candidato_variant in integrantes:
-			if not candidato_variant is Creature:
-				continue
-			var candidato_c := candidato_variant as Creature
-			if candidato_c == mejor_a or candidato_c == mejor_b:
-				continue
-			if (
-				_clave_pareja_reunion(mejor_a, candidato_c) in parejas_hoy
-				or _clave_pareja_reunion(mejor_b, candidato_c) in parejas_hoy
-			):
-				continue
-			var puntuacion_tercero := (
-				_puntuacion_pareja_reunion(mejor_a, candidato_c)
-				+ _puntuacion_pareja_reunion(mejor_b, candidato_c)
-			) * 0.5
-			if puntuacion_tercero > mejor_puntuacion_tercero:
-				mejor_puntuacion_tercero = puntuacion_tercero
-				mejor_c = candidato_c
-
-		var centro_grupo := (mejor_a.global_position + mejor_b.global_position) * 0.5
-		if is_instance_valid(mejor_c):
-			centro_grupo = (mejor_a.global_position + mejor_b.global_position + mejor_c.global_position) / 3.0
-		if jugador.global_position.distance_to(centro_grupo) > DISTANCIA_JUGADOR + 240.0:
-			continue
-		var id_mejor_a := mejor_a.get_personaje_game_id().strip_edges()
-		var id_mejor_b := mejor_b.get_personaje_game_id().strip_edges()
-		if id_mejor_a.is_empty():
-			id_mejor_a = mejor_a.get_nombre_visual().strip_edges().to_lower()
-		if id_mejor_b.is_empty():
-			id_mejor_b = mejor_b.get_nombre_visual().strip_edges().to_lower()
-		var clave_diaria := "charla_diaria_%s_%s" % [id_mejor_a, id_mejor_b]
-		var evento_diario := _crear_conversacion_diaria_castillo(mejor_a, mejor_b, clave_diaria, mejor_c)
-		if _registrar_conversacion_reunion_castillo(evento_diario, mejor_a, mejor_b, clave_diaria, clave_dia, diario, historial):
+		if _registrar_conversacion_reunion_castillo(
+			evento_diario, npc_a, npc_b, clave_diaria, clave_dia, diario, historial
+		):
 			return true
 	return false
-
 
 func _registrar_conversacion_reunion_castillo(
 	evento: Dictionary,
