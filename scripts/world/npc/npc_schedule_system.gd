@@ -3,7 +3,6 @@ class_name NPCScheduleSystem
 
 const NPC_SCHEDULE_RULES = preload("res://scripts/world/npc/npc_schedule_rules.gd")
 const NPC_SCHEDULE_INTERIOR_RULES = preload("res://scripts/world/npc/npc_schedule_interior_rules.gd")
-const NPC_SCHEDULE_ROUTE_RULES = preload("res://scripts/world/npc/npc_schedule_route_rules.gd")
 const NPC_FREE_TIME_DECISION_SERVICE_SCRIPT = preload("res://scripts/world/npc/npc_free_time_decision_service.gd")
 const NPC_SCHEDULE_FURNITURE_RULES = preload("res://scripts/world/npc/npc_schedule_furniture_rules.gd")
 const NPC_SCHEDULE_ECONOMY_SERVICE = preload("res://scripts/world/npc/npc_schedule_economy_service.gd")
@@ -66,7 +65,9 @@ var _tiempo_mundo_actualizacion: Dictionary = {}
 ## Devuelve la instantánea estable del tick actual o consulta el grupo fuera de él.
 ## Los sistemas de rutina/social comparten así la misma lista durante una actualización.
 static func resolver_destino_reintento(destino_guardado: Variant, destino_respaldo: Vector2) -> Vector2:
-	return NPC_SCHEDULE_ROUTE_RULES.resolver_destino_reintento(destino_guardado, destino_respaldo)
+	if destino_guardado is Vector2:
+		return destino_guardado
+	return destino_respaldo
 
 
 static func ruta_sin_progreso(
@@ -77,22 +78,28 @@ static func ruta_sin_progreso(
 	distancia_minima: float = 8.0,
 	espera_ms: int = 3500
 ) -> bool:
-	return NPC_SCHEDULE_ROUTE_RULES.ruta_sin_progreso(
-		posicion_actual, ultima_posicion, ahora_ms, ultimo_progreso_ms,
-		distancia_minima, espera_ms
+	return (
+		posicion_actual.distance_to(ultima_posicion) < maxf(distancia_minima, 0.0)
+		and ahora_ms - ultimo_progreso_ms >= maxi(espera_ms, 0)
 	)
 
 
 static func reintentos_ruta_agotados(intentos: int) -> bool:
-	return NPC_SCHEDULE_ROUTE_RULES.reintentos_ruta_agotados(intentos)
+	return intentos >= MAX_REINTENTOS_RUTA_POR_RUTINA
 
 
 static func obtener_espera_reintento_ruta_ms(intentos: int, identidad: String = "") -> int:
-	return NPC_SCHEDULE_ROUTE_RULES.obtener_espera_reintento_ruta_ms(intentos, identidad)
+	var esperas: Array[int] = [1200, 2400, 4800, 8000, 12000]
+	var indice := clampi(intentos - 1, 0, esperas.size() - 1)
+	var desfase := posmod(hash(identidad + "|ruta|" + str(intentos)), 601)
+	return esperas[indice] + desfase
 
 
 static func obtener_espera_reintento_social_ms(intentos: int, identidad: String = "") -> int:
-	return NPC_SCHEDULE_ROUTE_RULES.obtener_espera_reintento_social_ms(intentos, identidad)
+	var esperas: Array[int] = [1800, 3600, 6000, 9000]
+	var indice := clampi(intentos - 1, 0, esperas.size() - 1)
+	var desfase := posmod(hash(identidad + "|social|" + str(intentos)), 701)
+	return esperas[indice] + desfase
 
 
 static func ha_llegado_a_destino(
@@ -100,7 +107,7 @@ static func ha_llegado_a_destino(
 	destino: Variant,
 	distancia: float = DISTANCIA_LLEGADA
 ) -> bool:
-	return NPC_SCHEDULE_ROUTE_RULES.ha_llegado_a_destino(posicion_actual, destino, distancia)
+	return destino is Vector2 and posicion_actual.distance_to(destino) <= maxf(distancia, 0.0)
 
 
 func _programar_reintento_objetivo_social(npc: Creature, ahora_ms: int) -> bool:
