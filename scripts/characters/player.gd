@@ -140,6 +140,7 @@ var _apariencia_red_aplicada: bool = false
 
 @onready var facing_marker: ColorRect = $Visual/FacingMarker
 
+var _debug_performance_node: Node = null
 
 func configurar_dependencias(
 	inventory: GarliaInventory = null,
@@ -207,6 +208,12 @@ func _ready() -> void:
 
 
 func _process(delta: float) -> void:
+	var inicio_usec := Time.get_ticks_usec()
+	_procesar_frame(delta)
+	_registrar_medicion_rendimiento("Player/Process", inicio_usec)
+
+
+func _procesar_frame(delta: float) -> void:
 	if not is_alive or _muerte_visual_procesada:
 		return
 	if not is_instance_valid(visual_controller):
@@ -219,6 +226,7 @@ func _process(delta: float) -> void:
 		_base_visual_position,
 		_base_visual_scale
 	)
+
 
 
 func _crear_sombra_dinamica() -> void:
@@ -1714,3 +1722,18 @@ func _sync_vital_desde_eterium() -> void:
 	max_health = vital_state.max_health
 	max_mana = vital_state.max_mana
 	is_alive = vital_state.is_alive
+
+
+
+func _registrar_medicion_rendimiento(nombre: String, inicio_usec: int) -> void:
+	if not is_instance_valid(_debug_performance_node):
+		_debug_performance_node = get_node_or_null("/root/GarliaDebug")
+	if not is_instance_valid(_debug_performance_node):
+		return
+	if not _debug_performance_node.has_method("rendimiento_acumular"):
+		return
+	_debug_performance_node.call(
+		"rendimiento_acumular",
+		nombre,
+		float(Time.get_ticks_usec() - inicio_usec) / 1000.0
+	)
