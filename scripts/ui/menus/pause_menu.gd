@@ -13,6 +13,7 @@ const SETTINGS_SCENE = preload("res://scenes/ui/menus/settings_panel.tscn")
 @onready var menu_button: Button = $Panel/Margin/Column/MenuButton
 
 var abierto: bool = false
+var _cerrando: bool = false
 var _inventory: Node = null
 var _settings_panel: SettingsPanel = null
 var _modo_historia: bool = false
@@ -88,6 +89,7 @@ func _abrir() -> void:
 	if abierto:
 		return
 
+	_cerrando = false
 	abierto = true
 	_cerrar_menus_contextuales_garumi()
 	MENU_MOTION.mostrar($Panel, $Overlay)
@@ -96,15 +98,25 @@ func _abrir() -> void:
 
 
 func _cerrar() -> void:
-	if not abierto:
+	if not abierto or _cerrando:
 		return
 
 	abierto = false
-	MENU_MOTION.ocultar($Panel, $Overlay)
-	get_tree().paused = false
+	_cerrando = true
+	# La pausa se mantiene durante el fade para que el gameplay no reciba
+	# entradas detrás del panel todavía visible.
+	MENU_MOTION.ocultar($Panel, $Overlay, null, Callable(self, "_finalizar_cierre"))
+
+
+func _finalizar_cierre() -> void:
+	_cerrando = false
+	if not abierto and (_settings_panel == null or not is_instance_valid(_settings_panel)):
+		get_tree().paused = false
 
 
 func _abrir_configuracion() -> void:
+	if _cerrando or not abierto:
+		return
 	if _settings_panel != null and is_instance_valid(_settings_panel):
 		return
 
