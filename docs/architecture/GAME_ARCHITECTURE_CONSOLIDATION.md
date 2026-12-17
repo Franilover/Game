@@ -591,3 +591,52 @@ Ahora `PosadaSystem.registrar_mueble_base_posada(sprite, nombre, textura, posici
 ### Límites
 
 `posada_system.gd` sigue siendo un coordinador grande; no se dividió por tamaño. `ReinoTorres` todavía coordina interiores y expone adaptadores compatibles para Main, GameState, ZoneManager, NPCScheduleSystem y Posada. La separación de navegación de NPC, persistencia del interior y economía no se amplió en este bloque. No se hizo validación visual manual ni una partida completa interactiva.
+
+## 19. Endurecimiento de vistas y contenido editorial (2026-12-17)
+
+### Vistas SECURITY DEFINER
+
+Se corrigieron las 12 vistas públicas que el asesor de Supabase señalaba como SECURITY DEFINER. Todas ejecutan ahora con `security_invoker=true`, por lo que los permisos y las políticas RLS se evalúan para el rol que consulta.
+
+**Lectura pública conservada con RLS:** `capitulos_con_numero`, `v_garudex_fichas_v1`, `v_garumi_catalogo_numerado_v1`, `v_garumi_movimientos_desbloqueo_v1` y `v_iums_catalogo_v1`.
+
+**Lectura autenticada con filtro propio:** `dones_catalogo_visible` conserva su selección de dones publicados y aprendidos por el propietario. Se concedió SELECT directo a `authenticated` sobre `dones_catalogo` para que el modo invoker pueda aplicar su política RLS; anon no recibe acceso a esa vista.
+
+**Vistas administrativas:** `v_capacidad_y_ramas_v2`, `v_eventos_sin_trama`, `v_lectura_disposicion_v2`, `v_trama_cobertura_libros`, `v_trama_linea_tiempo` y `v_tramas_resumen`. Se retiró SELECT de anon y se añadió `public.es_admin_v1()` como condición explícita para impedir resultados parciales o diagnósticos engañosos a usuarios normales.
+
+La migración `20261217144500_finalize_security_invoker_view_options_v1` vuelve a fijar seis opciones después de recrear esas vistas. PostgreSQL restableció sus opciones en el `CREATE OR REPLACE VIEW` inicial; se verificó y corrigió antes de cerrar el cambio.
+
+### Contenido editorial: libros, capítulos y partes
+
+La auditoría detectó privilegios CRUD de anon en las tres tablas, políticas que dejaban leer todos los capítulos/libros a cualquier autenticado y políticas de edición demasiado amplias. Se reemplazaron por reglas coherentes:
+
+- `capitulos` y `libros`: lectura pública solo cuando `visibilidad='publico'` o cuando están programados y la fecha de publicación ya llegó. El administrador conserva acceso completo.
+- `partes_libro`: lectura solo cuando pertenecen a un libro publicado/programado vigente. Edición y gestión quedan reservadas al administrador.
+- Se retiraron todos los privilegios directos de escritura de anon y se eliminaron las políticas de escritura/lectura general para usuarios autenticados.
+- `authenticated` conserva privilegios SQL CRUD necesarios para el editor, pero RLS autoriza esas escrituras exclusivamente a `es_admin_v1()`. `service_role` conserva acceso de servicio.
+
+### Validación
+
+Pruebas con roles y JWT simulados contra Supabase:
+- Anon: 6 capítulos, 1 libro y 4 partes visibles; no puede escribir capítulos.
+- Usuario autenticado no administrador: ve esos mismos datos publicados; las vistas de tramas y análisis administrativos devuelven 0 filas.
+- Administrador autenticado: conserva acceso a 61 capítulos, 6 libros, 11 resúmenes de trama, 54 disposiciones de energía, 58 eventos sin trama y 9 fichas Garudex.
+- Las 12/12 vistas tienen `security_invoker=true`.
+- Asesor de seguridad: 0 hallazgos críticos después de la migración.
+
+Migraciones:
+- `20261217143000_harden_public_views_and_book_content_access_v1.sql`
+- `20261217144500_finalize_security_invoker_view_options_v1.sql`
+- `20261217150000_fix_mutable_function_search_path_v1.sql`
+
+### Otras advertencias pendientes
+
+Se fijó `search_path = pg_catalog, public, pg_temp` para las cinco funciones detectadas: `actualizar_etapa_dominio`, `auditar_integridad_transiciones_opticas_garlia_v1`, `set_updated_at`, `set_updated_at_combos` y `update_updated_at`.
+
+La revisión global aún muestra advertencias que requieren auditoría funcional y no deben cerrarse por lote:
+- Seis RPC SECURITY DEFINER ejecutables por anon: `get_eterium_runtime_v1`, `get_iums_disponibles`, `get_mundo_inicial_ambiental_v1/v2/v3` y `simular_organizacion_ium_v1`. Son candidatos a preservar por contratos de lectura/cálculo, pero falta verificar filtros, coste y consumidores exactos.
+- 44 funciones SECURITY DEFINER ejecutables por authenticated; hay que distinguir RPC de administración protegidas en su cuerpo, operaciones propias del jugador y helpers de políticas.
+- Protección de contraseña filtrada desactivada en Auth.
+- `pg_net` permanece instalado en `public`; mover la extensión requiere revisar dependencias y consumidores.
+
+No se modificó código Godot ni la firma de RPC de runtime en este bloque. La validación de permisos se hizo en PostgreSQL con roles/JWT simulados; no equivale a una partida interactiva ni a validación visual.
