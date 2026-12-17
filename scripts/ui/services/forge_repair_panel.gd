@@ -12,7 +12,7 @@ const PRECIO_REPARACION_BRUNA := 15
 
 var _inventario: InventoryController
 var _herramienta_seleccionada := -1
-var _obtener_item_id_catalogo: Callable
+var _obtener_material_reparacion: Callable
 var _contar_item: Callable
 var _buscar_slot_item: Callable
 var _mostrar_estado: Callable
@@ -21,7 +21,7 @@ var _actualizar: Callable
 
 func configurar(inventario: InventoryController, callbacks: Dictionary) -> void:
 	_inventario = inventario
-	_obtener_item_id_catalogo = callbacks.get("obtener_item_id_catalogo", Callable())
+	_obtener_material_reparacion = callbacks.get("material_reparacion", Callable())
 	_contar_item = callbacks.get("contar_item", Callable())
 	_buscar_slot_item = callbacks.get("buscar_slot_item", Callable())
 	_mostrar_estado = callbacks.get("mostrar_estado", Callable())
@@ -92,7 +92,7 @@ func construir(contenido: VBoxContainer) -> void:
 	acciones.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	contenido.add_child(acciones)
 
-	var material_id := _material_reparacion(herramienta)
+	var material_id := str(_obtener_material_reparacion.call(herramienta))
 	var boton_yunque := Button.new()
 	boton_yunque.text = "Yunque"
 	boton_yunque.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -128,15 +128,6 @@ func _es_herramienta_reparable(objeto: Dictionary) -> bool:
 	var nombre := str(objeto.get("nombre", "")).to_lower()
 	var tipo := str(objeto.get("tipo", "")).to_lower()
 	return maximo > 0 and (tipo.contains("herramienta") or tipo.contains("arma") or tiene_recoleccion or nombre.contains("pico") or nombre.contains("pala") or nombre.contains("espada"))
-
-
-func _material_reparacion(objeto: Dictionary) -> String:
-	var nombre := str(objeto.get("nombre", "")).strip_edges().to_lower()
-	if nombre.contains("madera"):
-		return str(_obtener_item_id_catalogo.call("Madera"))
-	if nombre.contains("piedra"):
-		return str(_obtener_item_id_catalogo.call("Piedra Mediana"))
-	return ""
 
 
 func _reparar_con_material(indice: int, material_id: String) -> void:
