@@ -23,14 +23,6 @@ const POSADA_MAX_NIVEL_AMPLIACION := 2
 const POSADA_COSTES_AMPLIACION: Array[int] = [250, 500]
 const POSADA_ALTO_EXTRA_POR_NIVEL := 80.0
 const POSADA_FLAG := "posada_estado"
-const POSADA_CATALOGO_MUEBLES: Array[Dictionary] = [
-	{"id": "mesa", "nombre": "Mesa", "precio": 35},
-	{"id": "silla", "nombre": "Silla", "precio": 20},
-	{"id": "armario", "nombre": "Armario", "precio": 60},
-	{"id": "cofre", "nombre": "Cofre", "precio": 100},
-	{"id": "escritorio", "nombre": "Escritorio", "precio": 80},
-	{"id": POSADA_FURNITURE_CATALOG.COCINA_ID, "nombre": POSADA_FURNITURE_CATALOG.COCINA_NOMBRE, "precio": POSADA_FURNITURE_CATALOG.COCINA_PRECIO}
-]
 const POSADA_SEPARACION_MUEBLES := 4.0
 const POSADA_MARGEN_PARED := 12.0
 const POSADA_PASO_COLOCACION := 24.0
@@ -690,9 +682,10 @@ func _construir_tienda_muebles_posada() -> void:
 	var detalle := layout["detail_content"] as VBoxContainer
 	var grupo := ButtonGroup.new()
 	var seleccion_valida := false
-	for mueble: Dictionary in POSADA_CATALOGO_MUEBLES:
+	var catalogo_muebles := POSADA_FURNITURE_CATALOG.obtener_catalogo_muebles()
+	for mueble: Dictionary in catalogo_muebles:
 		var id := str(mueble.get("id", ""))
-		if id == "cocina":
+		if id == POSADA_FURNITURE_CATALOG.COCINA_ID:
 			continue # La cocina se compra exclusivamente en la Forja.
 		var seleccionado := id == _posada_mueble_seleccionado
 		seleccion_valida = seleccion_valida or seleccionado
@@ -705,8 +698,8 @@ func _construir_tienda_muebles_posada() -> void:
 	if fondo_seccion != null:
 		(layout["list_panel"] as PanelContainer).add_theme_stylebox_override("panel", fondo_seccion.duplicate())
 		(layout["detail_panel"] as PanelContainer).add_theme_stylebox_override("panel", fondo_seccion.duplicate())
-	if not seleccion_valida and not POSADA_CATALOGO_MUEBLES.is_empty():
-		_posada_mueble_seleccionado = str(POSADA_CATALOGO_MUEBLES[0].get("id", "mesa"))
+	if not seleccion_valida and not catalogo_muebles.is_empty():
+		_posada_mueble_seleccionado = str(catalogo_muebles[0].get("id", "mesa"))
 	_mostrar_detalle_mueble_posada(detalle)
 
 
@@ -718,11 +711,7 @@ func _seleccionar_mueble_posada(mueble_id: String) -> void:
 func _mostrar_detalle_mueble_posada(detalle: VBoxContainer) -> void:
 	for hijo in detalle.get_children():
 		hijo.queue_free()
-	var definicion: Dictionary = {}
-	for mueble: Dictionary in POSADA_CATALOGO_MUEBLES:
-		if str(mueble.get("id", "")) == _posada_mueble_seleccionado:
-			definicion = mueble
-			break
+	var definicion := POSADA_FURNITURE_CATALOG.obtener_mueble(_posada_mueble_seleccionado)
 	if definicion.is_empty():
 		return
 	var imagen := TextureRect.new()
@@ -756,11 +745,8 @@ func _cerrar_menu_posada() -> void:
 
 
 func _comprar_mueble_posada(mueble_id: String) -> void:
-	var precio := -1
-	for mueble: Dictionary in POSADA_CATALOGO_MUEBLES:
-		if str(mueble.get("id", "")) == mueble_id:
-			precio = int(mueble.get("precio", -1))
-			break
+	var definicion := POSADA_FURNITURE_CATALOG.obtener_mueble(mueble_id)
+	var precio := int(definicion.get("precio", -1))
 	if precio < 0:
 		push_warning("Posada: intento de compra con un mueble desconocido: " + mueble_id)
 		return
