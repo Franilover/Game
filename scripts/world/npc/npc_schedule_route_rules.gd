@@ -5,8 +5,7 @@ class_name NPCScheduleRouteRules
 ## deterministas para rutas cotidianas y encuentros sociales.
 
 const MAX_REINTENTOS_RUTA_POR_RUTINA: int = 5
-const NPC_NAVIGATION_SCRIPT = preload("res://scripts/world/npc/npc_navigation_system.gd")
-const DISTANCIA_LLEGADA: float = NPC_NAVIGATION_SCRIPT.DISTANCIA_LLEGADA
+const DISTANCIA_LLEGADA: float = 7.0
 
 
 static func resolver_destino_reintento(destino_guardado: Variant, destino_respaldo: Vector2) -> Vector2:
