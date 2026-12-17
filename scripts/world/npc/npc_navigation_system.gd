@@ -240,7 +240,7 @@ func _fragmento_firma_colisiones(nodo: Node) -> String:
 	return ""
 
 
-func _construir_malla(zona: Node2D, revision: int) -> void:func _construir_malla(zona: Node2D, revision: int) -> void:
+func _construir_malla(zona: Node2D, revision: int) -> void:
 	if revision != _revision_generacion_malla:
 		return
 	if _construyendo_malla:
