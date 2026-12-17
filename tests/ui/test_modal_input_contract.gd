@@ -111,6 +111,14 @@ func _ejecutar() -> void:
 			_fallar("HUD debe validar referencias activas antes de usarlas: " + referencia_hud)
 			return
 
+	for referencia_hud_segura in ["discovery_notice", "location_panel", "_inventory_ref"]:
+		if hud_code.contains("if " + referencia_hud_segura + " == null:") or hud_code.contains("if " + referencia_hud_segura + " != null"):
+			_fallar("HUD debe validar referencias que pueden haberse liberado: " + referencia_hud_segura)
+			return
+	if hud_code.contains("(_inventory_ref != null and _inventory_ref.esta_abierto())") or hud_code.contains("(_inventory_ref == null or not _inventory_ref.esta_abierto())"):
+		_fallar("Los botones del HUD no deben consultar un inventario liberado.")
+		return
+
 	var player_code := FileAccess.get_file_as_string("res://scripts/characters/player.gd")
 	var dones_code := FileAccess.get_file_as_string("res://scripts/ui/dones/dones_selector.gd")
 	var realm_code := FileAccess.get_file_as_string("res://scripts/ui/menus/realm_menu.gd")
