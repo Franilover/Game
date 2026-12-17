@@ -267,23 +267,23 @@ Una consolidación se considera cerrada solo cuando:
 
 **Cambio:** `MenuLayout.vigilar_panel_centrado` ahora detecta cambios de margen, desconecta el callback previo de las señales del viewport/panel y registra el callback con el nuevo margen.
 
-**Regresión añadida:** `tests/ui/test_menu_layout_viewport.gd` comprueba el cambio de 14 px a 40 px y la restauración a 14 px.
+**Regresión:** `tests/ui/test_menu_layout_viewport.gd` comprueba el cambio de margen general de 14 px a un margen explícito de 40 px y la restauración a 14 px. Se mejoró para invocar primero `PixelUITheme.apply(panel)` y verificar que el tema registró el margen general antes de que el menú lo sustituya; así reproduce el flujo real que causaba el problema.
 
-**Commits:** `0a8e4764785c27c77f36b84a3f12280c996f826a` (código) y `690943ce4bb307df093db5b69d40e66c6b0dc530` (prueba).
+**Commits:** `0a8e4764785c27c77f36b84a3f12280c996f826a` (código), `690943ce4bb307df093db5b69d40e66c6b0dc530` (prueba inicial), `c5564afec6fa27ef5ca1bbb595c9c08ad477b52b` (workflow) y `490eee38c822907474709cd775667a915fa042f6` (test de integración reforzado).
 
-**Verificación:** el test `test_menu_layout_viewport.tscn` quedó añadido a ambas listas UI del workflow. La ejecución `49948833674`, sobre el commit `d0d15730503e39c0464f76b7b6df46eb657a206f`, terminó con `success`; importación, compilación y smoke tests afectados finalizaron correctamente. La regresión de márgenes quedó cubierta por el pipeline.
+**Verificación inicial:** la ejecución `49948833674` terminó con `success`. La nueva prueba que ejercita `PixelUITheme.apply` directamente está en la ejecución `49951257054`, todavía pendiente.
 
 ### Riesgos que requieren un bloque propio
 
-1. **Perfiles locales superpuestos del HUD:** `UIBaseScope` llama a `establecer_perfil_local` y `restablecer_perfil_local` sobre todos los nodos `ui_base_runtime`. El HUD conserva un único diccionario local; por tanto, scopes simultáneos pueden sobrescribirse y el primero que salga puede borrar el perfil del segundo. El comportamiento concurrente todavía necesita una prueba de regresión.
-2. **Coste de actualización de scopes:** cada `UIBaseScope` evalúa la jerarquía de visibilidad en `_process` y busca los nodos del grupo al aplicar/restaurar. Evaluar una solución basada en cambios de visibilidad/entrada-salida, sin perder compatibilidad con zonas ocultadas indirectamente.
-3. **Responsabilidades mezcladas en `PixelUITheme`:** además de estilos visuales, coordina layout de paneles y animación de hover/press. No separar todavía; primero identificar consumidores y decidir qué comportamiento pertenece a un componente común.
+1. **Perfiles locales del HUD:** RESUELTO en la sección 12. Registro por identidad y composición determinista con false prevalente; prueba automatizada aprobada.
+2. **Sondeo por frame de scopes:** RESUELTO en la sección 12. `UIBaseScope` reacciona a señales de visibilidad y altas del árbol.
+3. **Responsabilidades mezcladas en `PixelUITheme`:** sigue siendo PARCIAL. Mantiene la autoridad visual y animación de interacción; además detecta paneles centrados y delega el ajuste a `MenuLayout`. La prueba de integración reforzada verifica el contrato de margen. Evaluar una separación solo si reduce acoplamiento sin obligar a migrar todos los consumidores a la vez.
 4. **Responsabilidades mezcladas en `UIBaseSettingsService`:** preferencias visuales y modo de experiencia Terror comparten servicio/configuración. Revisar el límite entre preferencia de presentación y regla de experiencia antes de mover código.
-5. **`MenuMotion` y helpers parcialmente consumidos:** verificar referencias en todo el repositorio, escenas y recursos antes de retirar o consolidar funciones.
+5. **`MenuMotion`:** EXISTENTE con siete consumidores localizados dentro de `scripts/ui/`; no tratarlo como código muerto. Su responsabilidad es presentación/transiciones, no propiedad del estado modal.
 
 ### Siguiente bloque recomendado
 
-Definir un contrato de perfiles locales del HUD con identidad por scope y composición determinista (prioridad/precedencia explícita), añadir pruebas para dos scopes activos y salida en distinto orden, y reducir el sondeo por frame. Después revisar el ciclo común de ventana/cierre/foco/input/scroll y decidir si `MenuMotion` tiene consumidores fuera de `scripts/ui/`.
+Revisar el ciclo de vida de ventanas persistentes y transitorias: foco, apertura/cierre, visibilidad, grupo modal, pausa, animación de salida y limpieza. Reutilizar `MenuMotion` y `GameplayInputRouter` donde correspondan; no crear una clase base universal mientras los consumidores tengan responsabilidades diferentes.
 
 
 ## 12. UIBaseScope — perfiles locales compuestos (2026-12-17)
