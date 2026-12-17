@@ -816,12 +816,19 @@ func _crear_snapshot_guardado() -> Dictionary:
 		_rechazar_guardado("no hay una escena activa")
 		return {}
 
+	var inicio_captura_usec := Time.get_ticks_usec()
 	capturar_estado_desde_juego(jugador)
+	var captura_jugador_ms := float(Time.get_ticks_usec() - inicio_captura_usec) / 1000.0
+	var inicio_garumis_usec := Time.get_ticks_usec()
 	_sincronizar_garumis_vinculados_desde_escena()
+	var captura_garumis_ms := float(Time.get_ticks_usec() - inicio_garumis_usec) / 1000.0
+	var inicio_cabecera_usec := Time.get_ticks_usec()
 	if not _asegurar_cabecera_guardado():
 		_rechazar_guardado("no hay cabecera validada para la partida activa: " + active_save_id)
 		return {}
 
+	var cabecera_ms := float(Time.get_ticks_usec() - inicio_cabecera_usec) / 1000.0
+	var inicio_estado_usec := Time.get_ticks_usec()
 	var datos := _active_save_header.duplicate(false)
 	datos["version"] = SAVE_VERSION
 	datos["id"] = active_save_id
@@ -832,6 +839,12 @@ func _crear_snapshot_guardado() -> Dictionary:
 		"generador_version": 1
 	}
 	datos["estado"] = _serializar_estado()
+	var estado_ms := float(Time.get_ticks_usec() - inicio_estado_usec) / 1000.0
+	var total_snapshot_ms := captura_jugador_ms + captura_garumis_ms + cabecera_ms + estado_ms
+	print(
+		"PERF_SAVE_CAPTURE: jugador=%.3f s | garumis=%.3f s | cabecera=%.3f s | estado=%.3f s | total=%.3f s"
+		% [captura_jugador_ms / 1000.0, captura_garumis_ms / 1000.0, cabecera_ms / 1000.0, estado_ms / 1000.0, total_snapshot_ms / 1000.0]
+	)
 	return datos
 
 
@@ -1578,12 +1591,23 @@ func _guardar_progreso_diferido() -> void:
 
 
 func _serializar_estado() -> Dictionary:
+	var inicio_serializacion_usec := Time.get_ticks_usec()
+	var inicio_descubrimientos_usec := inicio_serializacion_usec
 	_sincronizar_descubrimientos()
+	var descubrimientos_ms := float(Time.get_ticks_usec() - inicio_descubrimientos_usec) / 1000.0
+
+	var inicio_jugador_usec := Time.get_ticks_usec()
+	var jugador_snapshot := player_state.to_dictionary()
+	var jugador_ms := float(Time.get_ticks_usec() - inicio_jugador_usec) / 1000.0
 
 	# El snapshot es una copia aislada: el worker nunca recibe diccionarios vivos
 	# que puedan cambiar mientras serializa y escribe el archivo.
+	var inicio_flags_usec := Time.get_ticks_usec()
 	var flags_snapshot: Dictionary = {}
+	var flag_mas_costosa := ""
+	var flag_mas_costosa_ms := 0.0
 	for clave_variant in world_state.flags:
+		var inicio_flag_usec := Time.get_ticks_usec()
 		var clave := str(clave_variant)
 		var valor: Variant = world_state.flags[clave_variant]
 		if clave == "mapa_terreno_explorado" and valor is Dictionary:
@@ -1594,9 +1618,20 @@ func _serializar_estado() -> Dictionary:
 			flags_snapshot[clave] = (valor as Array).duplicate(true)
 		else:
 			flags_snapshot[clave] = valor
+		var flag_ms := float(Time.get_ticks_usec() - inicio_flag_usec) / 1000.0
+		if flag_ms > flag_mas_costosa_ms:
+			flag_mas_costosa_ms = flag_ms
+			flag_mas_costosa = clave
+
+	var flags_ms := float(Time.get_ticks_usec() - inicio_flags_usec) / 1000.0
+	var total_serializacion_ms := float(Time.get_ticks_usec() - inicio_serializacion_usec) / 1000.0
+	print(
+		"PERF_SAVE_SERIALIZE: descubrimientos=%.3f s | jugador=%.3f s | flags=%.3f s | flag_mas_costosa=%s (%.3f s) | cantidad_flags=%d | total=%.3f s"
+		% [descubrimientos_ms / 1000.0, jugador_ms / 1000.0, flags_ms / 1000.0, flag_mas_costosa, flag_mas_costosa_ms / 1000.0, flags_snapshot.size(), total_serializacion_ms / 1000.0]
+	)
 
 	return {
-		"player": player_state.to_dictionary(),
+		"player": jugador_snapshot,
 		"elapsed_time": world_state.elapsed_time,
 		"flags": flags_snapshot,
 		"scene": world_state.current_scene
