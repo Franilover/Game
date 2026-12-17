@@ -213,12 +213,12 @@ func _mostrar_detalle_expedicion(destino: String, resumen: Dictionary) -> void:
 		if hijo != vista_detalle and hijo.name != "TravelSelectorToolbar":
 			hijo.visible = false
 	vista_detalle.visible = true
-	_posicionar_selector_viajes()
+	posicionar_selector_viajes()
 
 
 func _volver_registro_expediciones() -> void:
 	_mostrar_vista_principal_selector()
-	_posicionar_selector_viajes()
+	posicionar_selector_viajes()
 
 
 func _mostrar_vista_principal_selector() -> void:
