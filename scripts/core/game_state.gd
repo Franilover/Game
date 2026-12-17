@@ -227,8 +227,7 @@ func guardar_progreso_actual(
 		resultado = guardar_progreso_historia()
 	elif not active_save_id.is_empty():
 		if confirmar_sincrono:
-			_actualizar_guardado_en_segundo_plano(true)
-			resultado = guardar_partida()
+			resultado = _guardar_partida_sincrono()
 		elif _guardado_en_curso or _save_thread != null:
 			resultado = _encolar_guardado_partida(motivo)
 		else:
@@ -764,11 +763,17 @@ func actualizar_personaje_partida(
 # GUARDADO
 # ============================================================
 
+## API pública: nunca realiza I/O de disco en el hilo principal.
+## Todos los callers de gameplay usan un worker y la cola conserva la última solicitud.
 func guardar_partida() -> bool:
-	# Las solicitudes coincidentes no se rechazan: se conserva el snapshot más
-	# reciente para escribirlo cuando termine el worker que ya está en disco.
-	if _guardado_en_curso or _save_thread != null:
-		return _encolar_guardado_partida("guardado directo durante otra escritura")
+	return guardar_partida_en_segundo_plano("guardado directo")
+
+
+## Única vía síncrona, reservada para el cierre de la aplicación.
+func _guardar_partida_sincrono() -> bool:
+	_actualizar_guardado_en_segundo_plano(true)
+	if _save_thread != null or _guardado_en_curso:
+		return _rechazar_guardado("no se pudo liberar el worker antes del cierre")
 
 	_guardado_en_curso = true
 	var datos := _crear_snapshot_guardado()
@@ -779,12 +784,10 @@ func guardar_partida() -> bool:
 	var id := str(datos.get("id", ""))
 	var resultado := _escribir_archivo_partida(id, datos)
 	_guardado_en_curso = false
-
 	if resultado:
 		_registrar_guardado_confirmado(id, datos)
 	else:
 		_rechazar_guardado("el repositorio no pudo escribir partidas/" + id + ".json")
-
 	return resultado
 
 
