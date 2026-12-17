@@ -58,7 +58,6 @@ signal solicitar_expedicion_saltus
 signal solicitar_expedicion_abismo
 signal solicitar_exploracion_3d
 
-
 func configurar(tipo: String, inventario: InventoryController, world_items: GarliaWorldItems, jugador: Node = null) -> void:
 	# El identificador de entrada y el identificador de interfaz no siempre
 	# coinciden. Mantener una única clave canónica para el servicio del Consejo.
@@ -72,13 +71,11 @@ func configurar(tipo: String, inventario: InventoryController, world_items: Garl
 	_building_stock_panel = null
 	call_deferred("_actualizar")
 
-
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	add_to_group("modal_ui")
 	_crear_interfaz()
 	MENU_MOTION.mostrar(_panel, _fondo)
-
 
 func _crear_interfaz() -> void:
 	_fondo = ColorRect.new()
@@ -181,7 +178,6 @@ func _crear_interfaz() -> void:
 	_contenido.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	scroll_contenido.add_child(_contenido)
 
-
 func _actualizar() -> void:
 	if not is_instance_valid(_contenido):
 		return
@@ -262,7 +258,6 @@ func _actualizar() -> void:
 		etiqueta.add_theme_constant_override("outline_size", 2)
 	call_deferred("_ajustar_menu_al_viewport")
 
-
 func _abrir_afiliaciones() -> void:
 	if _tipo == "afiliaciones":
 		return
@@ -270,7 +265,6 @@ func _abrir_afiliaciones() -> void:
 	_tipo = "afiliaciones"
 	_cargar_catalogo_afiliaciones()
 	_actualizar()
-
 
 func _cargar_catalogo_afiliaciones() -> void:
 	if not SupabaseClient.request_completed.is_connected(_al_respuesta_catalogo_afiliaciones):
@@ -285,7 +279,6 @@ func _cargar_catalogo_afiliaciones() -> void:
 			"institucion_cargos",
 			"select=id,institucion_id,nombre,descripcion,orden&activo=eq.true&order=orden.asc"
 		)
-
 
 func _al_respuesta_catalogo_afiliaciones(
 	request_id: int,
@@ -322,7 +315,6 @@ func _al_respuesta_catalogo_afiliaciones(
 	if _tipo == "afiliaciones":
 		_actualizar()
 
-
 func _institucion_del_edificio_actual() -> Dictionary:
 	var nombre_buscado := ""
 	match _tipo_anterior_afiliaciones:
@@ -337,7 +329,6 @@ func _institucion_del_edificio_actual() -> Dictionary:
 			return institucion.duplicate(true)
 	return {}
 
-
 func _postular_a_cargo(institucion: Dictionary, cargo: Dictionary) -> void:
 	var institucion_id := str(institucion.get("id", ""))
 	var cargo_id := str(cargo.get("id", ""))
@@ -351,7 +342,6 @@ func _postular_a_cargo(institucion: Dictionary, cargo: Dictionary) -> void:
 		return
 	GameState.guardar_progreso_actual("postulación a institución")
 	_actualizar()
-
 
 func _construir_opciones_postulacion() -> void:
 	var institucion := _institucion_del_edificio_actual()
@@ -395,7 +385,6 @@ func _construir_opciones_postulacion() -> void:
 		boton.pressed.connect(_postular_a_cargo.bind(institucion, cargo))
 		rejilla.add_child(boton)
 		PIXEL_UI_THEME.apply(boton, false)
-
 
 func _construir_afiliaciones() -> void:
 	var afiliaciones: Array[Dictionary] = GameState.player_state.obtener_afiliaciones()
@@ -474,29 +463,24 @@ func _construir_afiliaciones() -> void:
 	_contenido.add_child(volver)
 	PIXEL_UI_THEME.apply(volver, false)
 
-
 func _establecer_afiliacion_principal(institucion_id: String) -> void:
 	if GameState.player_state.establecer_afiliacion_principal(institucion_id):
 		GameState.guardar_progreso_actual("cambio de afiliación principal")
 		_actualizar()
-
 
 func _abandonar_afiliacion(institucion_id: String) -> void:
 	if GameState.player_state.abandonar_afiliacion(institucion_id):
 		GameState.guardar_progreso_actual("actualización de afiliación")
 		_actualizar()
 
-
 func _volver_de_afiliaciones() -> void:
 	_tipo = _tipo_anterior_afiliaciones if not _tipo_anterior_afiliaciones.is_empty() else "cuartel"
 	_tipo_anterior_afiliaciones = ""
 	_actualizar()
 
-
 func _ajustar_menu_al_viewport() -> void:
 	if is_instance_valid(_panel) and _panel.is_inside_tree():
 		MENU_LAYOUT.vigilar_panel_centrado(_panel)
-
 
 func _aplicar_fondo_seccion_boton(panel: PanelContainer) -> void:
 	if not is_instance_valid(panel):
@@ -505,7 +489,6 @@ func _aplicar_fondo_seccion_boton(panel: PanelContainer) -> void:
 	var superficie := PIXEL_UI_THEME.floating_surface_style()
 	if superficie != null:
 		panel.add_theme_stylebox_override("panel", superficie)
-
 
 func _construir_horno() -> void:
 	if not is_instance_valid(_inventario) or not is_instance_valid(_world_items):
@@ -521,7 +504,6 @@ func _construir_horno() -> void:
 	_contenido.add_child(panel)
 	panel.configurar(_inventario, _world_items, "horno")
 
-
 func _construir_forja() -> void:
 	_tab_reparacion_forja.visible = true
 	_tab_fabricacion_forja.visible = true
@@ -532,13 +514,11 @@ func _construir_forja() -> void:
 	else:
 		_agregar_fabricacion_forja()
 
-
 func _seleccionar_seccion_forja(seccion: String) -> void:
 	if seccion not in ["reparacion", "fabricacion"] or _seccion_forja == seccion:
 		return
 	_seccion_forja = seccion
 	_actualizar()
-
 
 func _panel_reparacion_forja() -> RefCounted:
 	if not is_instance_valid(_forge_repair_panel):
@@ -556,10 +536,8 @@ func _panel_reparacion_forja() -> RefCounted:
 	)
 	return _forge_repair_panel
 
-
 func _construir_reparacion_forja() -> void:
 	_panel_reparacion_forja().call("construir", _contenido)
-
 
 func _agregar_fabricacion_forja() -> void:
 	if not is_instance_valid(_inventario) or not is_instance_valid(_world_items):
@@ -573,7 +551,6 @@ func _agregar_fabricacion_forja() -> void:
 	panel.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_contenido.add_child(panel)
 	panel.configurar(_inventario, _world_items, "forja")
-
 
 func _construir_panaderia() -> void:
 	_agregar_titulo_detalle(_contenido, "Panadería")
@@ -593,7 +570,6 @@ func _construir_panaderia() -> void:
 		_agregar_texto("Las recetas compatibles se habilitarán cuando sus ingredientes estén disponibles.")
 	_construir_existencias_edificio(_contenido, "panaderia")
 
-
 func _panel_existencias_edificio() -> RefCounted:
 	if not is_instance_valid(_building_stock_panel):
 		_building_stock_panel = BUILDING_STOCK_PANEL_SCRIPT.new()
@@ -609,17 +585,14 @@ func _panel_existencias_edificio() -> RefCounted:
 		)
 	return _building_stock_panel
 
-
 func _construir_existencias_edificio(detalle: VBoxContainer, edificio_id: String) -> void:
 	_panel_existencias_edificio().call("construir", detalle, edificio_id)
-
 
 func _obtener_item_id_catalogo(nombre: String) -> String:
 	if not is_instance_valid(_world_items):
 		return ""
 	var item := _world_items.buscar_item_por_nombre(nombre)
 	return str(item.get("item_id", item.get("id", ""))).strip_edges()
-
 
 func _obtener_catalogo_armas_cuartel() -> Array[Dictionary]:
 	var catalogo: Array[Dictionary] = []
@@ -655,17 +628,8 @@ func _panel_carpinteria() -> RefCounted:
 	)
 	return _carpentry_panel
 
-
 func _construir_carpinteria() -> void:
 	_panel_carpinteria().call("construir")
-
-
-
-
-
-
-
-
 
 func _construir_vivero() -> void:
 	_panel.custom_minimum_size = Vector2(430, 0)
@@ -693,13 +657,9 @@ func _construir_vivero() -> void:
 		_bancal_seleccionado = nombres[0]
 	_mostrar_detalle_bancal_vivero(_bancal_seleccionado, detalle)
 
-
-
-
 func _seleccionar_bancal_vivero(nombre: String, detalle: VBoxContainer) -> void:
 	_bancal_seleccionado = nombre
 	_mostrar_detalle_bancal_vivero(nombre, detalle)
-
 
 func _mostrar_detalle_bancal_vivero(nombre: String, detalle: VBoxContainer) -> void:
 	for hijo in detalle.get_children():
@@ -750,7 +710,6 @@ func _mostrar_detalle_bancal_vivero(nombre: String, detalle: VBoxContainer) -> v
 		estado.text = "Húmeda" if humedo else "Vacía"
 	detalle.add_child(estado)
 
-
 func _cultivo_esta_maduro(cultivo: Dictionary) -> bool:
 	var reloj := get_tree().root.get_node_or_null("Main/Systems/WorldAtmosphere")
 	if not is_instance_valid(reloj) or not reloj.has_method("obtener_tiempo"):
@@ -764,7 +723,6 @@ func _cultivo_esta_maduro(cultivo: Dictionary) -> bool:
 	var dia_actual := int(datos.get("anio", 0)) * 1000 + int(datos.get("dia", 1))
 	var dias := dia_actual - int(cultivo.get("dia_plantado", dia_actual))
 	return dias >= 2 and int(cultivo.get("riegos", 0)) >= 2
-
 
 func _herbalist_station_panel() -> RefCounted:
 	if not is_instance_valid(_herbalist_panel):
@@ -787,19 +745,15 @@ func _herbalist_station_panel() -> RefCounted:
 		)
 	return _herbalist_panel
 
-
 func _construir_elaboracion_herbolario() -> void:
 	_herbalist_station_panel().call("construir_elaboracion")
-
 
 func _construir_procesamiento_herbolario() -> void:
 	# Punto de entrada estable utilizado por la estación física de secado.
 	_construir_procesamiento_herbolario_impl()
 
-
 func _construir_procesamiento_herbolario_impl() -> void:
 	_herbalist_station_panel().call("construir_procesamiento")
-
 
 func _solicitar_recetas_herbolario() -> void:
 	if (
@@ -808,11 +762,9 @@ func _solicitar_recetas_herbolario() -> void:
 	):
 		_world_items.recetas_cargadas.connect(_al_recetas_herbolario_cargadas, CONNECT_ONE_SHOT)
 
-
 func _al_recetas_herbolario_cargadas(_recetas: Array) -> void:
 	if is_inside_tree() and _tipo in ["herbolario_procesamiento", "herbolario_elaboracion"]:
 		_actualizar()
-
 
 func _crear_selector_edificio(ancho_lista: float = 148.0, alto: float = 250.0) -> Dictionary:
 	var viewport_size := get_viewport().get_visible_rect().size
@@ -824,7 +776,6 @@ func _crear_selector_edificio(ancho_lista: float = 148.0, alto: float = 250.0) -
 	_aplicar_fondo_seccion_boton(layout["list_panel"] as PanelContainer)
 	_aplicar_fondo_seccion_boton(layout["detail_panel"] as PanelContainer)
 	return layout
-
 
 func _agregar_opcion_selector(lista: GridContainer, texto: String, seleccionado: bool, accion: Callable, grupo: ButtonGroup = null) -> Button:
 	var boton := Button.new()
@@ -839,12 +790,10 @@ func _agregar_opcion_selector(lista: GridContainer, texto: String, seleccionado:
 	PIXEL_UI_THEME.apply(boton, false)
 	return boton
 
-
 func _limpiar_detalle(detalle: VBoxContainer) -> void:
 	for hijo in detalle.get_children():
 		detalle.remove_child(hijo)
 		hijo.queue_free()
-
 
 func _agregar_titulo_detalle(detalle: VBoxContainer, texto: String) -> void:
 	var titulo := Label.new()
@@ -853,7 +802,6 @@ func _agregar_titulo_detalle(detalle: VBoxContainer, texto: String) -> void:
 	titulo.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	titulo.add_theme_font_size_override("font_size", 16)
 	detalle.add_child(titulo)
-
 
 func _agregar_boton_detalle(detalle: VBoxContainer, texto: String, accion: Callable, deshabilitado: bool = false) -> Button:
 	var boton := Button.new()
@@ -865,7 +813,6 @@ func _agregar_boton_detalle(detalle: VBoxContainer, texto: String, accion: Calla
 	detalle.add_child(boton)
 	PIXEL_UI_THEME.apply(boton, false)
 	return boton
-
 
 func _construir_biblioteca() -> void:
 
@@ -890,8 +837,6 @@ func _construir_biblioteca() -> void:
 		boton.custom_minimum_size = Vector2(0.0, 58.0)
 	_mostrar_detalle_biblioteca(_seccion_biblioteca, detalle)
 
-
-
 func _contar_descubrimientos(categoria: String) -> int:
 	if categoria == "diario":
 		return GameState.obtener_diario_campo().size()
@@ -903,11 +848,9 @@ func _contar_descubrimientos(categoria: String) -> int:
 		return (valor as Array).size()
 	return 0
 
-
 func _seleccionar_seccion_biblioteca(id: String, detalle: VBoxContainer) -> void:
 	_seccion_biblioteca = id
 	_mostrar_detalle_biblioteca(id, detalle)
-
 
 func _mostrar_detalle_biblioteca(id: String, detalle: VBoxContainer) -> void:
 	_limpiar_detalle(detalle)
@@ -922,7 +865,6 @@ func _mostrar_detalle_biblioteca(id: String, detalle: VBoxContainer) -> void:
 	cantidad.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	detalle.add_child(cantidad)
 	_agregar_boton_detalle(detalle, "Abrir Garudex" if id == "garumis" else "Abrir enciclopedia", _abrir_enciclopedia.bind(id))
-
 
 func _mostrar_entradas_diario_campo(detalle: VBoxContainer) -> void:
 	var entradas: Array[Dictionary] = GameState.obtener_diario_campo()
@@ -976,7 +918,6 @@ func _mostrar_entradas_diario_campo(detalle: VBoxContainer) -> void:
 		var separador := HSeparator.new()
 		detalle.add_child(separador)
 
-
 func _abrir_enciclopedia(modo: String = "criaturas") -> void:
 	if get_tree().get_first_node_in_group("encyclopedia_modal") != null:
 		return
@@ -1016,7 +957,6 @@ func _abrir_enciclopedia(modo: String = "criaturas") -> void:
 		enciclopedia.call("configurar_como_garudex")
 	else:
 		enciclopedia.call("configurar_modo_biblioteca", modo)
-
 
 func _construir_centro_expediciones() -> void:
 	var columnas := HBoxContainer.new()
@@ -1085,7 +1025,6 @@ func _construir_centro_expediciones() -> void:
 	panel_resumen.add_child(estado_resumen)
 	_construir_preparacion_equipo_expedicion(panel_resumen)
 
-
 func _preparador_expedicion() -> RefCounted:
 	if not is_instance_valid(_preparacion_expedicion):
 		_preparacion_expedicion = EXPEDITION_PREPARATION_SCRIPT.new()
@@ -1102,43 +1041,33 @@ func _preparador_expedicion() -> RefCounted:
 		)
 	return _preparacion_expedicion
 
-
 func _obtener_zone_manager_expedicion() -> Node:
 	return get_tree().get_first_node_in_group("zone_manager")
-
 
 func _obtener_mission_manager_expedicion() -> Node:
 	return get_tree().root.get_node_or_null("MissionManager")
 
-
 func _construir_preparacion_equipo_expedicion(contenedor: VBoxContainer) -> void:
 	_preparador_expedicion().call("construir_preparacion_equipo", contenedor)
-
 
 func _obtener_resumen_inventario_expedicion() -> Dictionary:
 	var resumen_variant: Variant = _preparador_expedicion().call("obtener_resumen_inventario")
 	return resumen_variant as Dictionary if resumen_variant is Dictionary else {}
 
-
 func _al_cambiar_seleccion_equipo_expedicion(marcado: bool, item_id: String) -> void:
 	_preparador_expedicion().call("_al_cambiar_seleccion", marcado, item_id)
-
 
 func _guardar_preparacion_equipo_expedicion() -> bool:
 	return bool(_preparador_expedicion().call("guardar_preparacion_equipo"))
 
-
 func _iniciar_bosque_con_preparacion() -> void:
 	_preparador_expedicion().call("iniciar_bosque_con_preparacion")
-
 
 func _construir_misiones_expedicion(contenedor: VBoxContainer) -> void:
 	_preparador_expedicion().call("construir_misiones", contenedor)
 
-
 func _preparar_expedicion_mision(mision_id: String) -> void:
 	_preparador_expedicion().call("preparar_expedicion_mision", mision_id)
-
 
 func _emitir_solicitud_destino_viaje(destino_id: String) -> void:
 	# La navegación marítima queda desactivada temporalmente mientras se pule.
@@ -1146,7 +1075,6 @@ func _emitir_solicitud_destino_viaje(destino_id: String) -> void:
 		return
 	cerrar_interfaz()
 	solicitar_destino_viaje.emit(destino_id)
-
 
 func _construir_taberna() -> void:
 
@@ -1158,7 +1086,6 @@ func _construir_taberna() -> void:
 	_agregar_opcion_selector(lista, "Sala común", true, _mostrar_detalle_taberna.bind("sala", detalle), grupo)
 	_agregar_opcion_selector(lista, "Voces de Torres", false, _mostrar_detalle_taberna.bind("voces", detalle), grupo)
 	_mostrar_detalle_taberna("sala", detalle)
-
 
 func _mostrar_detalle_taberna(seccion: String, detalle: VBoxContainer) -> void:
 	_limpiar_detalle(detalle)
@@ -1186,8 +1113,6 @@ func _mostrar_detalle_taberna(seccion: String, detalle: VBoxContainer) -> void:
 	else:
 		_agregar_titulo_detalle(detalle, "Sala común")
 
-
-
 func _construir_escuela() -> void:
 
 	var layout := _crear_selector_edificio(142.0, 260.0)
@@ -1204,7 +1129,6 @@ func _construir_escuela() -> void:
 		_agregar_opcion_selector(lista, str(materia.nombre), materia.id == "exploracion", _mostrar_leccion_escuela.bind(str(materia.id), detalle), grupo)
 	_mostrar_leccion_escuela("exploracion", detalle)
 
-
 func _mostrar_leccion_escuela(materia: String, detalle: VBoxContainer) -> void:
 	_limpiar_detalle(detalle)
 
@@ -1219,14 +1143,11 @@ func _mostrar_leccion_escuela(materia: String, detalle: VBoxContainer) -> void:
 			_agregar_titulo_detalle(detalle, "Exploración")
 			_agregar_texto_detalle(detalle, "Prepara tus Garumis y consulta rutas en el Gremio de Aventureros.")
 
-
-
 func _agregar_texto_detalle(contenedor: VBoxContainer, texto: String) -> void:
 	var etiqueta := Label.new()
 	etiqueta.text = texto
 	etiqueta.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	contenedor.add_child(etiqueta)
-
 
 func _construir_clinica() -> void:
 
@@ -1239,11 +1160,9 @@ func _construir_clinica() -> void:
 	_agregar_opcion_selector(lista, "Recuperación", _seccion_clinica == "completo", _seleccionar_tratamiento_clinica.bind("completo", detalle), grupo_selector)
 	_mostrar_detalle_clinica(_seccion_clinica, detalle)
 
-
 func _seleccionar_tratamiento_clinica(tipo: String, detalle: VBoxContainer) -> void:
 	_seccion_clinica = tipo
 	_mostrar_detalle_clinica(tipo, detalle)
-
 
 func _mostrar_detalle_clinica(tipo: String, detalle: VBoxContainer) -> void:
 	_limpiar_detalle(detalle)
@@ -1284,7 +1203,6 @@ func _mostrar_detalle_clinica(tipo: String, detalle: VBoxContainer) -> void:
 	else:
 		_agregar_boton_detalle(detalle, "Salud · %d" % costo, _aplicar_tratamiento_clinica.bind(false), not necesita_salud or GameState.obtener_dinero() < costo)
 
-
 func _aplicar_tratamiento_clinica(completo: bool) -> void:
 	if not is_instance_valid(_jugador) or not bool(_jugador.get("is_alive")):
 		_mostrar_estado("No hay un paciente disponible.")
@@ -1308,28 +1226,23 @@ func _aplicar_tratamiento_clinica(completo: bool) -> void:
 	_mostrar_estado("Tratamiento completado. Ya puedes volver a la aventura.")
 	_actualizar()
 
-
 func _emitir_solicitud_expedicion_saltus() -> void:
 	cerrar_interfaz()
 	solicitar_expedicion_saltus.emit()
-
 
 func _emitir_solicitud_expedicion_abismo() -> void:
 	cerrar_interfaz()
 	solicitar_expedicion_abismo.emit()
 
-
 func _emitir_solicitud_exploracion_3d() -> void:
 	cerrar_interfaz()
 	solicitar_exploracion_3d.emit()
-
 
 func _primera_expedicion_finalizada() -> bool:
 	var zone_manager := get_tree().get_first_node_in_group("zone_manager")
 	if not is_instance_valid(zone_manager) or not zone_manager.has_method("_primera_expedicion_finalizada"):
 		return false
 	return bool(zone_manager.call("_primera_expedicion_finalizada"))
-
 
 func _construir_menu_cuartel() -> void:
 	_agregar_opcion_menu_cuartel(
@@ -1347,7 +1260,6 @@ func _construir_menu_cuartel() -> void:
 		"",
 		"cuartel_entrenamiento"
 	)
-
 
 func _agregar_opcion_menu_cuartel(titulo: String, descripcion: String, destino: String) -> void:
 	var panel := PanelContainer.new()
@@ -1377,16 +1289,13 @@ func _agregar_opcion_menu_cuartel(titulo: String, descripcion: String, destino: 
 	columna.add_child(boton)
 	PIXEL_UI_THEME.apply(boton, false)
 
-
 func _abrir_seccion_cuartel(destino: String) -> void:
 	_tipo = destino
 	_actualizar()
 
-
 func _volver_menu_cuartel() -> void:
 	_tipo = "cuartel"
 	_actualizar()
-
 
 func _construir_cuartel_licencia() -> void:
 	var licencia := bool(GameState.world_state.flags.get("licencia_espadas", false))
@@ -1399,7 +1308,6 @@ func _construir_cuartel_licencia() -> void:
 	solicitar.pressed.connect(_solicitar_licencia)
 	_contenido.add_child(solicitar)
 	PIXEL_UI_THEME.apply(solicitar, false)
-
 
 func _construir_cuartel_armas() -> void:
 	var layout := _crear_selector_edificio(220.0, 260.0)
@@ -1435,7 +1343,6 @@ func _seleccionar_arma(item_id: String) -> void:
 	_arma_seleccionada = item_id
 	_actualizar()
 
-
 func _mostrar_detalle_arma(detalle: VBoxContainer, armas: Array[Dictionary]) -> void:
 	_limpiar_detalle(detalle)
 	var definicion: Dictionary = {}
@@ -1469,7 +1376,6 @@ func _mostrar_detalle_arma(detalle: VBoxContainer, armas: Array[Dictionary]) -> 
 			GameState.obtener_dinero() < precio or not is_instance_valid(_world_items) or not is_instance_valid(_inventario)
 		)
 
-
 func _construir_cuartel_entrenamiento() -> void:
 	if not is_instance_valid(_jugador):
 		_agregar_texto("Jugador no disponible.")
@@ -1486,7 +1392,6 @@ func _construir_cuartel_entrenamiento() -> void:
 	_agregar_opcion_entrenamiento(agilidad, "Básico", _iniciar_parkour.bind("basico"))
 	_agregar_opcion_entrenamiento(agilidad, "Técnico", _iniciar_parkour.bind("tecnico"))
 	_agregar_opcion_entrenamiento(agilidad, "Avanzado", _iniciar_parkour.bind("avanzado"))
-
 
 func _crear_seccion_entrenamiento(titulo: String) -> GridContainer:
 	var panel := PanelContainer.new()
@@ -1524,7 +1429,6 @@ func _crear_seccion_entrenamiento(titulo: String) -> GridContainer:
 	columna.add_child(opciones)
 	return opciones
 
-
 func _agregar_opcion_entrenamiento(contenedor: GridContainer, titulo: String, accion: Callable) -> void:
 	var boton := Button.new()
 	boton.text = titulo
@@ -1534,7 +1438,6 @@ func _agregar_opcion_entrenamiento(contenedor: GridContainer, titulo: String, ac
 	boton.pressed.connect(accion)
 	contenedor.add_child(boton)
 	PIXEL_UI_THEME.apply(boton, false)
-
 
 func _iniciar_entrenamiento_zlish() -> void:
 	if not is_instance_valid(_jugador):
@@ -1554,7 +1457,6 @@ func _iniciar_entrenamiento_zlish() -> void:
 		return
 	cerrar_interfaz()
 
-
 func _iniciar_parkour(curso_id: String) -> void:
 	if not is_instance_valid(_jugador) or not _jugador is Player:
 		_mostrar_estado("Jugador no disponible para el entrenamiento lateral.")
@@ -1572,7 +1474,6 @@ func _iniciar_parkour(curso_id: String) -> void:
 		_mostrar_estado("No se pudo preparar el circuito de Saltus.")
 		return
 	cerrar_interfaz()
-
 
 func _iniciar_entrenamiento_criatura(especie_id: String) -> void:
 	if not is_instance_valid(_jugador):
@@ -1592,14 +1493,11 @@ func _iniciar_entrenamiento_criatura(especie_id: String) -> void:
 		return
 	cerrar_interfaz()
 
-
 func _iniciar_entrenamiento_manqui() -> void:
 	_iniciar_sesion_especial("iniciar_manqui", "No se pudo preparar el maniquí.")
 
-
 func _iniciar_entrenamiento_oleadas() -> void:
 	_iniciar_sesion_especial("iniciar_oleadas", "No se pudieron preparar las oleadas.")
-
 
 func _iniciar_sesion_especial(metodo: String, error_texto: String) -> void:
 	if not is_instance_valid(_jugador):
@@ -1619,7 +1517,6 @@ func _iniciar_sesion_especial(metodo: String, error_texto: String) -> void:
 		return
 	cerrar_interfaz()
 
-
 func _solicitar_licencia() -> void:
 	if not GameState.modificar_dinero(-PRECIO_LICENCIA_ESPADA):
 		_mostrar_estado("No tienes suficientes monedas.")
@@ -1628,7 +1525,6 @@ func _solicitar_licencia() -> void:
 	GameState.call_deferred("_ejecutar_guardado_rapido")
 	_mostrar_estado("Licencia de espadas concedida y guardada en esta partida.")
 	_actualizar()
-
 
 func _agregar_boton_arma(nombre: String, item_id: String, precio: int) -> void:
 	var fila := HBoxContainer.new()
@@ -1644,14 +1540,12 @@ func _agregar_boton_arma(nombre: String, item_id: String, precio: int) -> void:
 	fila.add_child(boton)
 	PIXEL_UI_THEME.apply(boton, false)
 
-
 func _agregar_texto_detalle_bloqueado(detalle: VBoxContainer, texto: String) -> void:
 	var etiqueta := Label.new()
 	etiqueta.text = texto
 	etiqueta.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	etiqueta.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	detalle.add_child(etiqueta)
-
 
 func _comprar_arma(item_id: String, precio: int) -> void:
 	if not bool(GameState.world_state.flags.get("licencia_espadas", false)) or not is_instance_valid(_world_items) or not is_instance_valid(_inventario):
@@ -1674,7 +1568,6 @@ func _comprar_arma(item_id: String, precio: int) -> void:
 	_mostrar_estado("Compraste %s." % str(objeto.get("nombre", "el arma")))
 	_actualizar()
 
-
 func _contar_item(item_id: String) -> int:
 	if not is_instance_valid(_inventario):
 		return 0
@@ -1691,7 +1584,6 @@ func _contar_item(item_id: String) -> int:
 		if identidad == item_id:
 			total += maxi(1, int(objeto.get("cantidad", 1)))
 	return total
-
 
 func _consumir_item_total(item_id: String, cantidad: int) -> bool:
 	if not is_instance_valid(_inventario) or cantidad <= 0 or _contar_item(item_id) < cantidad:
@@ -1715,7 +1607,6 @@ func _consumir_item_total(item_id: String, cantidad: int) -> bool:
 		restante -= retirar
 	return restante == 0
 
-
 func _buscar_slot_item(item_id: String) -> int:
 	if not is_instance_valid(_inventario):
 		return -1
@@ -1725,7 +1616,6 @@ func _buscar_slot_item(item_id: String) -> int:
 			return indice
 	return -1
 
-
 func _agregar_texto(texto: String) -> void:
 	var etiqueta := Label.new()
 	etiqueta.text = texto
@@ -1733,12 +1623,10 @@ func _agregar_texto(texto: String) -> void:
 	etiqueta.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_contenido.add_child(etiqueta)
 
-
 func _mostrar_estado(texto: String) -> void:
 	if is_instance_valid(_estado):
 		_estado.text = texto
 		Events.notification_pushed.emit(texto)
-
 
 func cerrar_interfaz() -> void:
 	if _cerrando:
@@ -1750,18 +1638,15 @@ func cerrar_interfaz() -> void:
 	else:
 		_finalizar_cierre_modal()
 
-
 func _finalizar_cierre_modal() -> void:
 	if is_in_group("modal_ui"):
 		remove_from_group("modal_ui")
 	queue_free()
 
-
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_ESCAPE:
 		cerrar_interfaz()
 		get_viewport().set_input_as_handled()
-
 
 func _construir_registro_riesgo() -> void:
 	_estado.visible = false
@@ -1771,7 +1656,6 @@ func _construir_registro_riesgo() -> void:
 	panel.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_contenido.add_child(panel)
 	panel.call("construir")
-
 
 func _exit_tree() -> void:
 	if SupabaseClient.request_completed.is_connected(_al_respuesta_catalogo_afiliaciones):
