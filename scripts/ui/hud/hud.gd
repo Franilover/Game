@@ -634,14 +634,14 @@ func _al_recibir_aviso_temporal(mensaje: String) -> void:
 
 func _preparar_aviso_descubrimiento() -> void:
 	discovery_notice = DISCOVERY_NOTICE_SCENE.instantiate() as Label
-	if discovery_notice == null:
+	if not is_instance_valid(discovery_notice):
 		push_error("HUD: no se pudo instanciar hud_discovery_notice.tscn.")
 		return
 	add_child(discovery_notice)
 
 
 func _al_descubrimiento_mundo(nivel: String, id: String) -> void:
-	if discovery_notice == null:
+	if not is_instance_valid(discovery_notice):
 		return
 
 	var texto := id if not id.is_empty() else "Nuevo descubrimiento"
@@ -652,7 +652,7 @@ func _al_descubrimiento_mundo(nivel: String, id: String) -> void:
 
 
 func _preparar_location() -> void:
-	if location_panel == null:
+	if not is_instance_valid(location_panel):
 		push_error("HUD: falta LocationPanel en hud.tscn.")
 		return
 	if not is_instance_valid(location_label):
@@ -1481,7 +1481,7 @@ func _crear_hueco_mano(nombre: String, tecla: String) -> Button:
 	if etiqueta_tecla != null:
 		etiqueta_tecla.text = tecla
 	slot.pressed.connect(func() -> void:
-		if _interaction_panel_open or _mission_panel_open or (_inventory_ref != null and _inventory_ref.esta_abierto()):
+		if _interaction_panel_open or _mission_panel_open or (is_instance_valid(_inventory_ref) and _inventory_ref.esta_abierto()):
 			return
 		var mano := "izquierda" if tecla == "Q" else "derecha"
 		if _hand_selector_activo == mano:
@@ -1610,7 +1610,7 @@ func _actualizar_hueco_mano(slot: Button, mano: String) -> void:
 
 func _crear_selector_manos() -> void:
 	_hand_selector = HAND_ITEM_SELECTOR_SCENE.instantiate() as PanelContainer
-	if _hand_selector == null:
+	if not is_instance_valid(_hand_selector):
 		push_error("HUD: no se pudo instanciar hud_hand_item_selector.tscn.")
 		return
 	PIXEL_UI_THEME.apply(_hand_selector)
@@ -1804,7 +1804,7 @@ func _input(event: InputEvent) -> void:
 				# detrás de un diálogo, pausa, consola u otro modal.
 				if _hand_selector_activo == mano_solicitada:
 					_cerrar_selector_mano()
-				elif not GameplayInputGate.esta_entrada_bloqueada(get_tree()) and not _interaction_panel_open and not _mission_panel_open and (_inventory_ref == null or not _inventory_ref.esta_abierto()):
+				elif not GameplayInputGate.esta_entrada_bloqueada(get_tree()) and not _interaction_panel_open and not _mission_panel_open and (not is_instance_valid(_inventory_ref) or not _inventory_ref.esta_abierto()):
 					_abrir_selector_mano(mano_solicitada)
 				get_viewport().set_input_as_handled()
 				return
@@ -1936,7 +1936,7 @@ func _actualizar_modo_lateral_saltus() -> void:
 
 func _preparar_reloj_calendario() -> void:
 	_clock_panel = CALENDAR_CLOCK_SCENE.instantiate() as PanelContainer
-	if _clock_panel == null:
+	if not is_instance_valid(_clock_panel):
 		push_error("HUD: no se pudo instanciar hud_calendar_clock.tscn.")
 		return
 	_clock_panel.name = "WorldClock"
@@ -2185,7 +2185,7 @@ func _preparar_panel_garumis_vinculados() -> void:
 
 
 func mostrar_resultado_vinculo(garumi: Node, exito: bool, tipo: String = "") -> void:
-	if discovery_notice == null:
+	if not is_instance_valid(discovery_notice):
 		return
 	var nombre := "Garumi"
 	if is_instance_valid(garumi):
