@@ -138,11 +138,16 @@ func obtener_rendimiento() -> Dictionary:
 		)
 	var render_manager_data: Dictionary = {}
 	var proveedor_render: Dictionary = _proveedores.get("render_manager", {})
-	var render_manager: Node = proveedor_render.get("nodo") as Node
+	var render_manager_variant: Variant = proveedor_render.get("nodo")
+	var render_manager: Node = null
+	if is_instance_valid(render_manager_variant):
+		render_manager = render_manager_variant as Node
 	if is_instance_valid(render_manager) and render_manager.has_method("obtener_estado"):
 		var render_variant: Variant = render_manager.call("obtener_estado")
 		if render_variant is Dictionary:
 			render_manager_data = render_variant
+	elif not proveedor_render.is_empty():
+		_proveedores.erase("render_manager")
 	return {
 		"fps": fps,
 		"frame_ms_aprox": snappedf(frame_ms, 0.1),
@@ -314,10 +319,11 @@ func obtener_proveedores() -> Array[Dictionary]:
 	var borrar: Array[String] = []
 	for id in _proveedores:
 		var proveedor: Dictionary = _proveedores[id]
-		var nodo: Node = proveedor.get("nodo") as Node
-		if not is_instance_valid(nodo):
+		var nodo_variant: Variant = proveedor.get("nodo")
+		if not is_instance_valid(nodo_variant):
 			borrar.append(id)
 			continue
+		var nodo: Node = nodo_variant as Node
 		var fila := {
 			"id": id,
 			"sistema": str(proveedor.get("sistema", id)),
