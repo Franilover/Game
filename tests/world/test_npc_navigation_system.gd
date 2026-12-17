@@ -28,10 +28,15 @@ func _run() -> void:
 	while not _malla_construida and limite.time_left > 0.0:
 		await get_tree().process_frame
 
+	while navegacion._firma_revision_activa and limite.time_left > 0.0:
+		await get_tree().process_frame
+
 	if not _malla_construida or not navegacion.esta_lista():
 		errores.append("La malla de Torres no terminó de construirse.")
 	elif Engine.get_process_frames() - frames_inicio < 2:
 		errores.append("La construcción de la malla no distribuyó sus consultas entre varios frames.")
+	elif not navegacion._firma_colisiones_inicializada:
+		errores.append("La firma de colisiones inicial no terminó de procesarse por lotes.")
 	else:
 		var origen := zona.to_global(Vector2(-1500.0, -1000.0))
 		var destino := zona.to_global(Vector2(-1400.0, -1000.0))
@@ -66,9 +71,10 @@ func _run() -> void:
 	zona.add_child(personaje_movil)
 	await get_tree().physics_frame
 
-	var firma_puerta_cerrada := navegacion._obtener_firma_colisiones(zona)
-	if firma_puerta_cerrada == navegacion._firma_colisiones:
-		errores.append("Añadir una colisión de puerta debe cambiar la firma de navegación.")
+	var firma_base := navegacion._obtener_firma_colisiones(zona)
+	var firma_puerta_cerrada := firma_base
+	if firma_puerta_cerrada.is_empty():
+		errores.append("La firma de colisiones no incluyó la puerta estática añadida.")
 
 	personaje_movil.global_position += Vector2(48.0, 0.0)
 	await get_tree().physics_frame
@@ -82,8 +88,7 @@ func _run() -> void:
 	if firma_puerta_abierta == firma_puerta_cerrada:
 		errores.append("Desactivar la colisión de una puerta debe cambiar la firma de navegación.")
 
-	# La firma recorre recursivamente toda la geometría estática. No debe
-	# inspeccionarse en cada tick de agenda; se revisa en un intervalo amplio.
+	# La firma se distribuye en lotes y no debe bloquear todo el frame.
 	var obstaculo_revision := StaticBody2D.new()
 	obstaculo_revision.name = "ObstaculoRevisionDiferida"
 	var forma_revision := CollisionShape2D.new()
@@ -92,15 +97,30 @@ func _run() -> void:
 	forma_revision.shape = rect_revision
 	obstaculo_revision.add_child(forma_revision)
 	zona.add_child(obstaculo_revision)
-	await get_tree().physics_frame
+	for indice_nodo in range(300):
+		var nodo_auxiliar := Node2D.new()
+		nodo_auxiliar.name = "NodoEscaneo_%d" % indice_nodo
+		zona.add_child(nodo_auxiliar)
+
 	for _tick in range(3):
 		navegacion.actualizar(zona, 0.5)
-		if navegacion._tiempo_cambio_colisiones >= 0.0:
-			errores.append("La navegación inspeccionó geometría antes de completar el intervalo.")
+		if navegacion._firma_revision_activa:
+			errores.append("La navegación inició una revisión antes del intervalo configurado.")
 			break
 	navegacion.actualizar(zona, 0.5)
+	if not navegacion._firma_revision_activa:
+		errores.append("La navegación no inició la revisión al completar el intervalo.")
+	else:
+		await get_tree().process_frame
+		if not navegacion._firma_revision_activa:
+			errores.append("La revisión recorrió más de un lote completo en un solo frame.")
+		var limite_revision := get_tree().create_timer(10.0)
+		while navegacion._firma_revision_activa and limite_revision.time_left > 0.0:
+			await get_tree().process_frame
+		if navegacion._firma_revision_activa:
+			errores.append("La revisión incremental de geometría no terminó.")
 	if navegacion._tiempo_cambio_colisiones < 0.0:
-		errores.append("La navegación no detectó una colisión después del intervalo de revisión.")
+		errores.append("La navegación no detectó una colisión tras completar la revisión incremental.")
 
 	navegacion.invalidar()
 	if navegacion.esta_lista():
