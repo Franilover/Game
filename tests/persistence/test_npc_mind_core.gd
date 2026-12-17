@@ -91,6 +91,41 @@ func _run() -> void:
 		if not game_state.saved.has(id_batch):
 			errores.append("La escritura agrupada perdió la mente de %s." % id_batch)
 
+	# El camino sin snapshot debe producir exactamente el mismo avance temporal,
+	# sin obligar al planificador a copiar la mente completa para descartar el retorno.
+	var estado_normal := FakeGameState.new()
+	var estado_rapido := FakeGameState.new()
+	var mente_normal := MindScript.new() as NPCMindService
+	var mente_rapida := MindScript.new() as NPCMindService
+	mente_normal.configurar(estado_normal)
+	mente_rapida.configurar(estado_rapido)
+	var perfil_paridad := {
+		"necesidades": {"socializacion": 42.0, "descanso": 18.0, "curiosidad": 26.0},
+		"rasgos": {"sociabilidad": 0.75, "prudencia": 0.3}
+	}
+	mente_normal.registrar_personaje("paridad", perfil_paridad)
+	mente_rapida.registrar_personaje("paridad", perfil_paridad)
+	var satisfacciones_paridad := {"socializacion": 1.2, "descanso": 0.4}
+	mente_normal.procesar_intervalo("paridad", 0.75, satisfacciones_paridad)
+	mente_rapida.procesar_intervalo_sin_snapshot("paridad", 0.75, satisfacciones_paridad)
+	var snapshot_normal := mente_normal.obtener_estado("paridad")
+	var snapshot_rapido := mente_rapida.obtener_estado("paridad")
+	if snapshot_normal.get("necesidades", {}) != snapshot_rapido.get("necesidades", {}):
+		errores.append("El procesamiento sin snapshot cambió el cálculo de necesidades.")
+	if snapshot_normal.get("estado_emocional", {}) != snapshot_rapido.get("estado_emocional", {}):
+		errores.append("El procesamiento sin snapshot cambió el estado emocional.")
+	var necesidades_aisladas := mente_rapida.obtener_necesidades("paridad")
+	necesidades_aisladas["socializacion"] = 0.0
+	if float(mente_rapida.obtener_necesidades("paridad").get("socializacion", -1.0)) <= 0.0:
+		errores.append("obtener_necesidades expuso una referencia mutable del estado guardado.")
+	await get_tree().process_frame
+	if estado_normal.saved.get("paridad", {}).get("necesidades", {}) != estado_rapido.saved.get("paridad", {}).get("necesidades", {}):
+		errores.append("La persistencia del camino sin snapshot no coincide con el camino público.")
+	mente_normal.free()
+	mente_rapida.free()
+	estado_normal.free()
+	estado_rapido.free()
+
 	var perfil := {
 		"rasgos": {"sociabilidad": 0.9, "curiosidad": 0.8},
 		"necesidades": {"socializacion": 70.0, "descanso": 15.0}
