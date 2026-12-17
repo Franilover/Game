@@ -97,6 +97,37 @@ func _run() -> void:
 	if not flags.has("expedicion_sesion_actual_v1"):
 		_fail("No se identificó la sesión activa más reciente.")
 		return
+
+	# Los proveedores de debug pueden sobrevivir en el registro después de que
+	# ZoneManager descargue su escena. El snapshot debe descartar referencias muertas.
+	var debug := get_node_or_null("/root/GarliaDebug")
+	if not is_instance_valid(debug):
+		_fail("No se pudo localizar GarliaDebug para comprobar proveedores liberados.")
+		return
+	var proveedor_listado := Node.new()
+	debug.call("registrar_proveedor", "expedition_contract_stale", "Contrato", proveedor_listado)
+	proveedor_listado.free()
+	var proveedores_variant: Variant = debug.call("obtener_proveedores")
+	if not proveedores_variant is Array:
+		_fail("GarliaDebug no devolvió el catálogo de proveedores.")
+		return
+	for proveedor_variant in proveedores_variant as Array:
+		if proveedor_variant is Dictionary and str((proveedor_variant as Dictionary).get("id", "")) == "expedition_contract_stale":
+			_fail("GarliaDebug conservó un proveedor cuyo nodo ya fue liberado.")
+			return
+
+	var render_manager_stale := Node.new()
+	debug.call("registrar_proveedor", "render_manager", "Render Manager", render_manager_stale)
+	render_manager_stale.free()
+	var rendimiento_variant: Variant = debug.call("obtener_rendimiento")
+	if not rendimiento_variant is Dictionary:
+		_fail("El snapshot de rendimiento no devolvió un diccionario.")
+		return
+	var rendimiento: Dictionary = rendimiento_variant as Dictionary
+	if not (rendimiento.get("render_manager", {}) is Dictionary) or not (rendimiento.get("render_manager", {}) as Dictionary).is_empty():
+		_fail("El snapshot intentó leer un render manager liberado.")
+		return
+
 	print("ExpeditionSessionContract: PASS")
 	get_tree().quit(0)
 
