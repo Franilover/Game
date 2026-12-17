@@ -166,7 +166,8 @@ func establecer_perfil_local(perfil: Dictionary) -> void:
 
 
 func restablecer_perfil_local() -> void:
-	quitar_perfil_local(0)
+	_perfiles_locales_ui.erase(0)
+	aplicar_base_ui()
 
 
 ## Cada UIBaseScope registra su perfil con una identidad independiente.
