@@ -24,10 +24,6 @@ func configurar(torres: Node2D, sprites_hogares: Dictionary) -> void:
 	_sprites_hogares = sprites_hogares
 
 
-func obtener_textura_luz() -> GradientTexture2D:
-	return _textura_luz_farol
-
-
 func inicializar() -> void:
 	if not is_instance_valid(_torres):
 		push_error("TorresExteriorAmbience: falta el nodo de Torres.")

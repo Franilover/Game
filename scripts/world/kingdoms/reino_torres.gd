@@ -30,6 +30,7 @@ const WATERING_INTERACTABLE_SCRIPT: Script = preload("res://scripts/gameplay/int
 const WORLD_INTERACTABLE_SCRIPT = preload("res://scripts/gameplay/interaction/world_interactable.gd")
 const POSADA_SYSTEM_SCRIPT: Script = preload("res://scripts/world/kingdoms/posada_system.gd")
 const TORRES_INTERIOR_CONTROLLER_SCRIPT: Script = preload("res://scripts/world/kingdoms/torres_interior_controller.gd")
+const TORRES_EXTERIOR_AMBIENCE_SCRIPT: Script = preload("res://scripts/world/kingdoms/torres_exterior_ambience.gd")
 const POSICIONES_NPC_CASTILLO_INTERIOR: Array[Vector2] = TORRES_INTERIOR_CONTROLLER_SCRIPT.POSICIONES_NPC_CASTILLO_INTERIOR
 const POSICIONES_NPC_INTERIOR: Array[Vector2] = TORRES_INTERIOR_CONTROLLER_SCRIPT.POSICIONES_NPC_INTERIOR
 const RESEARCH_LAB_UI_SCENE: PackedScene = preload("res://scenes/ui/research_lab/research_lab.tscn")
