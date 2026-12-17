@@ -8,6 +8,7 @@ class_name RelationshipSystemService
 
 signal relacion_cambiada(personaje_id: String, relacion: Dictionary)
 signal recuerdo_registrado(personaje_id: String, recuerdo: Dictionary)
+signal contexto_social_actualizado(personaje_id: String)
 signal reglas_sociales_cargadas
 
 var _reglas: Dictionary = {}
@@ -1044,6 +1045,7 @@ func registrar_conocimiento_npc(personaje_id: String, conocimiento: Dictionary) 
 	while lista.size() > 48:
 		lista.pop_front()
 	_guardar_conocimientos_npc(id, lista)
+	contexto_social_actualizado.emit(id)
 	return true
 
 
@@ -1320,6 +1322,7 @@ func registrar_asunto_pendiente_npc(personaje_id: String, asunto: Dictionary) ->
 	while todos.size() > 64:
 		todos.pop_front()
 	_guardar_lista_conversaciones_npc("_asuntos_pendientes_npc", "guardar_asuntos_pendientes_npc", todos)
+	contexto_social_actualizado.emit(id)
 	return str(nuevo["id"])
 
 
@@ -1365,6 +1368,7 @@ func resolver_asunto_pendiente_npc(asunto_id: String, resuelto: bool = true) -> 
 		asunto["resuelto"] = Time.get_datetime_string_from_system(true)
 		todos[i] = asunto
 		_guardar_lista_conversaciones_npc("_asuntos_pendientes_npc", "guardar_asuntos_pendientes_npc", todos)
+		contexto_social_actualizado.emit(str(asunto.get("personaje_id", "")))
 		return true
 	return false
 
@@ -1403,6 +1407,7 @@ func registrar_promesa_entre_npc(personaje_promitente: String, personaje_destino
 	while todas.size() > 64:
 		todas.pop_front()
 	_guardar_lista_conversaciones_npc("_promesas_npc", "guardar_promesas_npc", todas)
+	contexto_social_actualizado.emit(origen)
 	return str(nueva["id"])
 
 
@@ -1449,6 +1454,8 @@ func resolver_promesa_entre_npc(promesa_id: String, cumplida: bool = true) -> bo
 		_guardar_lista_conversaciones_npc("_promesas_npc", "guardar_promesas_npc", todas)
 		var promitente := str(promesa.get("promitente", ""))
 		var destinatario := str(promesa.get("destinatario", ""))
+		contexto_social_actualizado.emit(promitente)
+		contexto_social_actualizado.emit(destinatario)
 		if cumplida:
 			registrar_interaccion_entre_npc(promitente, destinatario, {"confianza": 1.5, "amistad": 0.5}, {"tipo": "promesa_cumplida", "promesa_id": clave})
 		else:
