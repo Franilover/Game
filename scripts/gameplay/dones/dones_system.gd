@@ -40,6 +40,7 @@ var _preparacion: Dictionary = {}
 var _objetivo_pendiente: Dictionary = {}
 var _ultima_posicion_jugador: Vector2 = Vector2.ZERO
 
+var _debug_performance_node: Node = null
 
 func _ready() -> void:
 	# Los comportamientos base no dependen de Supabase: deben existir incluso
@@ -105,6 +106,12 @@ func configurar_jugador(jugador: Player) -> void:
 
 
 func _process(delta: float) -> void:
+	var inicio_usec := Time.get_ticks_usec()
+	_procesar_frame(delta)
+	_registrar_medicion_rendimiento("DonesSystem/Process", inicio_usec)
+
+
+func _procesar_frame(delta: float) -> void:
 	_mantenimiento_temporal += delta
 	if _mantenimiento_temporal >= 0.25:
 		_mantenimiento_temporal = 0.0
@@ -150,6 +157,7 @@ func _process(delta: float) -> void:
 			_finalizar_canalizacion()
 		else:
 			_cancelar_canalizacion("duracion_agotada")
+
 
 
 func _input(event: InputEvent) -> void:
@@ -1358,3 +1366,18 @@ func _al_estado_personaje_cargado(
 
 func _al_error_repositorio(mensaje: String) -> void:
 	feedback.emit(mensaje)
+
+
+
+func _registrar_medicion_rendimiento(nombre: String, inicio_usec: int) -> void:
+	if not is_instance_valid(_debug_performance_node):
+		_debug_performance_node = get_node_or_null("/root/GarliaDebug")
+	if not is_instance_valid(_debug_performance_node):
+		return
+	if not _debug_performance_node.has_method("rendimiento_acumular"):
+		return
+	_debug_performance_node.call(
+		"rendimiento_acumular",
+		nombre,
+		float(Time.get_ticks_usec() - inicio_usec) / 1000.0
+	)
