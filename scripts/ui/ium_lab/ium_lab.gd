@@ -1,6 +1,7 @@
 extends Control
 class_name IUMLab
 
+const MAX_ENLACES_SIMULACION := 128
 const PIXEL_UI_THEME = preload("res://scripts/ui/pixel_ui_theme.gd")
 
 ## IUMLab — menú del Simulador de IUMs.
@@ -483,6 +484,10 @@ func _agregar_conexion(
 			)
 
 			return
+
+	if _conexiones.size() >= MAX_ENLACES_SIMULACION:
+		_label_estado.text = "Una simulación admite hasta %d enlaces." % MAX_ENLACES_SIMULACION
+		return
 
 	_conexiones.append({
 		"origen": origen,
