@@ -118,6 +118,7 @@ var _preview_refresh_generation: int = 0
 
 
 
+var _debug_performance_node: Node = null
 
 func _programar_actualizacion_vista_personaje() -> void:
 	if not is_inside_tree():
@@ -700,7 +701,14 @@ func _actualizar_estado_controles_cierre() -> void:
 
 
 func _process(_delta: float) -> void:
+	var inicio_usec := Time.get_ticks_usec()
+	frame(_delta)
+	_registrar_medicion_rendimiento("Inventory/Process", inicio_usec)
+
+
+func frame(delta: float) -> void:
 	_actualizar_estado_controles_cierre()
+
 
 
 func _ready() -> void:
@@ -2430,3 +2438,18 @@ func _configurar_layout_inventario() -> void:
 	MENU_LAYOUT.vigilar_panel_centrado(ventana, 10.0)
 	_actualizar_posicion_boton_crafteo()
 	_actualizar_posicion_controles_cierre()
+
+
+
+func _registrar_medicion_rendimiento(nombre: String, inicio_usec: int) -> void:
+	if not is_instance_valid(_debug_performance_node):
+		_debug_performance_node = get_node_or_null("/root/GarliaDebug")
+	if not is_instance_valid(_debug_performance_node):
+		return
+	if not _debug_performance_node.has_method("rendimiento_acumular"):
+		return
+	_debug_performance_node.call(
+		"rendimiento_acumular",
+		nombre,
+		float(Time.get_ticks_usec() - inicio_usec) / 1000.0
+	)
