@@ -95,14 +95,16 @@ func cerrar() -> void:
 
 func _cerrar() -> void:
 	if is_instance_valid(_panel) and _panel.visible:
+		# El selector sigue siendo modal mientras termina su salida visual.
 		MENU_MOTION.ocultar(_panel, null, null, Callable(self, "_finalizar_cierre"))
 	else:
-		visible = false
-	remove_from_group("modal_ui")
+		_finalizar_cierre()
 
 
 func _finalizar_cierre() -> void:
 	visible = false
+	if is_in_group("modal_ui"):
+		remove_from_group("modal_ui")
 
 
 func _input(event: InputEvent) -> void:
