@@ -356,4 +356,7 @@ Ese segundo bloqueo era redundante con la autoridad existente y podía reactivar
 
 ### Verificación
 
-La nueva prueba comprueba el ciclo modal del router/gate y valida que tienda/edificios conserven su registro modal sin modificar directamente los procesos del jugador. Está incluida en ambas listas UI del workflow. Estado: ejecución de GitHub Actions pendiente.
+La nueva prueba comprueba el ciclo modal del router/gate y valida que tienda/edificios conserven su registro modal sin modificar directamente los procesos del jugador. Está incluida en ambas listas UI del workflow. **Verificación aprobada:** Garlia Fast Checks terminó `success` en la ejecución `49950579100` (commit `b94ecd16c191cdd1992366e48a846473da37d064`); importación, compilación y smoke tests afectados finalizaron correctamente. GDScript Quality también terminó `success` en la ejecución `49950569325`. La validación visual manual sigue pendiente.
+
+
+**Commits del bloque modal:** Tienda `bee0738f7819fbe3ef35d68d685f9fe0bbb6412d`; BuildingServiceUI `e9f5d1360aefd60e2461e20883ef6154276255fd`; test `eb3748ebb8eeb399c154193a03f0420505d7dd33`; escena `82c28bd658dcb48f81569ff44b3740376a3c0c38`; workflow `b94ecd16c191cdd1992366e48a846473da37d064`.
