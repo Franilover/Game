@@ -38,6 +38,7 @@ var _invasion_event_manager: KingdomInvasionEventManager = null
 @onready var _world_context: WorldContext = $Systems/WorldContext
 @onready var _world_items: GarliaWorldItems = $Systems/WorldItems
 const ZONE_MANAGER_SCRIPT = preload("res://scripts/world/zone_manager.gd")
+const ZONE_PLAYER_SPAWN_RESOLVER = preload("res://scripts/world/zone_player_spawn_resolver.gd")
 const TORRES_MUSIC_PATH := "res://assets/materials/Torres Base.ogg"
 const NPC_SCHEDULE_SYSTEM_SCRIPT = preload("res://scripts/world/npc/npc_schedule_system.gd")
 const INVASION_EVENT_MANAGER_SCRIPT = preload("res://scripts/world/events/kingdom_invasion_event_manager.gd")
@@ -1012,75 +1013,7 @@ func _inicializar_runtime_de_zona() -> void:
 	if _world_generator != null:
 		call_deferred("_restaurar_garumis_vinculados")
 
-	var tipo_zona_actual: String = str(_zone_manager.obtener_tipo_actual())
-	if tipo_zona_actual == "hogar":
-		if _zone_manager.has_method("consumir_entrada_hogar_desde_torres") and bool(_zone_manager.call("consumir_entrada_hogar_desde_torres")):
-			_player.global_position = Vector2(1100.0, 0.0)
-			_player.velocity = Vector2.ZERO
-		else:
-			var estado_hogar_variant: Variant = GameState.world_state.flags.get("hogar_estado", {})	
-			var posicion_hogar := Vector2.ZERO
-			var tiene_posicion_hogar := false
-			if estado_hogar_variant is Dictionary:
-				var jugador_hogar_variant: Variant = (estado_hogar_variant as Dictionary).get("jugador", {})
-				if jugador_hogar_variant is Dictionary:
-					var jugador_hogar := jugador_hogar_variant as Dictionary
-					posicion_hogar = Vector2(float(jugador_hogar.get("x", 0.0)), float(jugador_hogar.get("y", 180.0)))
-					tiene_posicion_hogar = jugador_hogar.has("x") and jugador_hogar.has("y")
-			if tiene_posicion_hogar:
-				_player.global_position = posicion_hogar
-			elif str(GameState.world_state.flags.get("zona_actual_tipo", "")) == "hogar" and GameState.player_state.position_valida:
-				# Respaldo sólo si la partida se guardó estando en Hogar. No reutilizar
-				# coordenadas antiguas de Torres o Mundo Abierto al entrar por primera vez.
-				_player.global_position = GameState.player_state.position
-			else:
-				var zona_hogar: Node = _zone_manager.obtener_zona_actual()
-				var spawn_hogar: Node2D = zona_hogar.get_node_or_null("PlayerSpawn") as Node2D if is_instance_valid(zona_hogar) else null
-				_player.global_position = spawn_hogar.global_position if is_instance_valid(spawn_hogar) else Vector2(0, 180)
-	elif tipo_zona_actual == "historia:reserva_carmesi" or tipo_zona_actual == "historia:omnisia":
-		var zona_historia: Node = _zone_manager.obtener_zona_actual()
-		var spawn_historia_nodo: Node2D = zona_historia.get_node_or_null("PlayerSpawn") as Node2D if is_instance_valid(zona_historia) else null
-		var spawn_historia := spawn_historia_nodo.global_position if is_instance_valid(spawn_historia_nodo) else Vector2.ZERO
-		_player.global_position = ZONE_MANAGER_SCRIPT.resolver_posicion_reanudacion(
-			tipo_zona_actual,
-			str(GameState.world_state.flags.get("zona_actual_tipo", "")),
-			GameState.player_state.position_valida,
-			GameState.player_state.position,
-			spawn_historia
-		)
-	elif tipo_zona_actual == "reino_torres" or tipo_zona_actual.begins_with("reino:"):
-		var zona_actual: Node = _zone_manager.obtener_zona_actual()
-		if tipo_zona_actual == "reino_torres" and _zone_manager.has_method("consumir_retorno_hogar_a_torres") and bool(_zone_manager.call("consumir_retorno_hogar_a_torres")):
-			_player.global_position = Vector2(-1120.0, 0.0)
-			_player.velocity = Vector2.ZERO
-		else:
-			var punto_aparicion: Node2D = zona_actual.get_node_or_null("PlayerSpawn") as Node2D if is_instance_valid(zona_actual) else null
-			var spawn_reino := punto_aparicion.global_position if is_instance_valid(punto_aparicion) else Vector2(0, 120)
-			_player.global_position = ZONE_MANAGER_SCRIPT.resolver_posicion_reanudacion(
-				tipo_zona_actual,
-				str(GameState.world_state.flags.get("zona_actual_tipo", "")),
-				GameState.player_state.position_valida,
-				GameState.player_state.position,
-				spawn_reino
-			)
-			# Las partidas nuevas comienzan directamente en la plaza de Torres.
-			if tipo_zona_actual == "reino_torres" and not GameState.player_state.position_valida:
-				_player.global_position = Vector2(0.0, 120.0)
-		# Una expedición conserva el punto exacto desde el que el jugador salió
-		# de Torres. Se aplica después del spawn predeterminado del reino.
-		if _zone_manager.has_method("consumir_retorno_expedicion"):
-			var retorno: Dictionary = _zone_manager.call("consumir_retorno_expedicion")
-			if bool(retorno.get("valido", false)):
-				var posicion_retorno: Variant = retorno.get("posicion", Vector2.ZERO)
-				if posicion_retorno is Vector2:
-					_player.global_position = posicion_retorno
-		if _zone_manager.has_method("consumir_retorno_viaje_exterior"):
-			var retorno_pasaje: Dictionary = _zone_manager.call("consumir_retorno_viaje_exterior")
-			if bool(retorno_pasaje.get("valido", false)):
-				var posicion_pasaje: Variant = retorno_pasaje.get("posicion", Vector2.ZERO)
-				if posicion_pasaje is Vector2:
-					_player.global_position = posicion_pasaje
-		_player.velocity = Vector2.ZERO
+	var tipo_zona_actual: String = ZONE_PLAYER_SPAWN_RESOLVER.resolver_posicion_entrada_jugador(_player, _zone_manager)
 	if tipo_zona_actual == "reino_torres":
 		call_deferred("_materializar_npcs_reino_torres")
 	elif tipo_zona_actual == "reino:froslia":
@@ -1105,39 +1038,8 @@ func _inicializar_runtime_de_zona() -> void:
 			tipo_zona_actual
 		)
 
-	# Consumir el retorno de entrenamiento al final de TODA la resolución de
-	# spawn, sin importar si Main clasificó el origen como reino o interior.
-	if _zone_manager.has_method("consumir_retorno_entrenamiento"):
-		var retorno_entrenamiento: Dictionary = _zone_manager.call("consumir_retorno_entrenamiento")
-		if bool(retorno_entrenamiento.get("valido", false)):
-			var posicion_entrenamiento: Variant = retorno_entrenamiento.get("posicion", Vector2.ZERO)
-			if posicion_entrenamiento is Vector2:
-				_player.global_position = posicion_entrenamiento
-			var velocidad_entrenamiento: Variant = retorno_entrenamiento.get("velocidad", Vector2.ZERO)
-			if velocidad_entrenamiento is Vector2:
-				_player.velocity = velocidad_entrenamiento
-			# Torres reconstruye sus interiores dinámicamente al cargar la zona.
-			# Restaurar el edificio activo después de recuperar las coordenadas del jugador.
-			var estado_zona_entrenamiento: Variant = retorno_entrenamiento.get("estado_zona", {})
-			var zona_retorno: Node = _zone_manager.call("obtener_zona_actual") if _zone_manager.has_method("obtener_zona_actual") else null
-			if estado_zona_entrenamiento is Dictionary and not (estado_zona_entrenamiento as Dictionary).is_empty():
-				if is_instance_valid(zona_retorno) and zona_retorno.has_method("restaurar_estado_guardado"):
-					zona_retorno.call("restaurar_estado_guardado", (estado_zona_entrenamiento as Dictionary).duplicate(true))
-
-	# Una partida nueva de Torres comienza en la habitación del jugador.
-	# Las partidas cargadas conservan su posición válida y nunca se fuerzan a la cama.
-	if (
-		tipo_zona_actual == "reino_torres"
-		and not GameState.player_state.position_valida
-		and not bool(GameState.world_state.flags.get("posada_inicio_resuelto", false))
-	):
-		var zona_inicio_posada: Node = _zone_manager.obtener_zona_actual()
-		if is_instance_valid(zona_inicio_posada) and zona_inicio_posada.has_method("iniciar_en_habitacion_jugador"):
-			if bool(zona_inicio_posada.call("iniciar_en_habitacion_jugador")):
-				GameState.world_state.flags["posada_inicio_resuelto"] = true
-				GameState.world_state.flags["zona_actual_tipo"] = tipo_zona_actual
-				GameState.player_state.position = _player.global_position
-				GameState.player_state.position_valida = true
+	ZONE_PLAYER_SPAWN_RESOLVER.aplicar_retorno_entrenamiento(_player, _zone_manager)
+	ZONE_PLAYER_SPAWN_RESOLVER.resolver_inicio_posada(_player, _zone_manager, tipo_zona_actual)
 
 	# El spawn final de reinos/interiores y los retornos de expedición se
 	# aplican después de configurar HUD, cámara y dependencias.
