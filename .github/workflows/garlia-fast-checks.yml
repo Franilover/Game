@@ -170,6 +170,7 @@ jobs:
             run_scene "res://tests/world/test_posada_layout_contract.tscn"
             run_scene "res://tests/world/test_torres_room_furniture_builder.tscn"
             run_scene "res://tests/world/test_posada_kitchen_contract.tscn"
+            run_scene "res://tests/world/test_torres_exterior_ambience.tscn"
           fi
           if $run_all || grep -qE '^(scripts/gameplay/combat/|scripts/characters/player.gd|scripts/gameplay/player/|tests/combat/|tests/player/)' <<<"$changed_files"; then
             run_scene "res://tests/combat/test_combat_temporal_contract.tscn"
