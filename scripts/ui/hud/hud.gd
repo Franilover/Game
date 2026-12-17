@@ -106,6 +106,7 @@ var _aviso_licencia_timer: float = 0.0
 @onready var _location_panel_node: Panel = $LocationPanel
 @onready var _location_label_node: Label = $LocationPanel/Scroll/LocationLabel
 
+var _debug_performance_node: Node = null
 
 func configurar(nuevo_player: Player = null, nuevo_world_context: WorldContext = null, nuevo_mission_manager: MissionManagerService = null, nuevo_entity_manager: WorldEntityManager = null, nuevo_supabase_client: GarliaSupabaseClient = null, nuevo_inventory: GarliaInventory = null, nuevo_world_data: WorldDataService = null, nuevo_game_state: GameStateService = null) -> void:
 	if nuevo_player != null and is_instance_valid(nuevo_player):
@@ -313,6 +314,12 @@ func _conectar_senal_game_state() -> void:
 
 
 func _process(delta: float) -> void:
+	var inicio_usec := Time.get_ticks_usec()
+	frame(delta)
+	_registrar_medicion_rendimiento("HUD/Process", inicio_usec)
+
+
+func frame(delta: float) -> void:
 	_actualizar_indicador_recarga_dash(delta)
 	_eterium_ui_elapsed += delta
 	if _eterium_ui_elapsed >= 0.1:
@@ -353,6 +360,7 @@ func _process(delta: float) -> void:
 		_discovery_notice_timer -= delta
 		if _discovery_notice_timer <= 0.0:
 			discovery_notice.visible = false
+
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventKey:
@@ -2220,3 +2228,18 @@ func eliminar_garumi_vinculado(garumi: Node) -> void:
 func actualizar_estado_garumi(garumi: Node, _guardado: bool) -> void:
 	if garumi == _garumi_fuente_actual:
 		_actualizar_selector_garumi()
+
+
+
+func _registrar_medicion_rendimiento(nombre: String, inicio_usec: int) -> void:
+	if not is_instance_valid(_debug_performance_node):
+		_debug_performance_node = get_node_or_null("/root/GarliaDebug")
+	if not is_instance_valid(_debug_performance_node):
+		return
+	if not _debug_performance_node.has_method("rendimiento_acumular"):
+		return
+	_debug_performance_node.call(
+		"rendimiento_acumular",
+		nombre,
+		float(Time.get_ticks_usec() - inicio_usec) / 1000.0
+	)
