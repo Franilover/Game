@@ -9,6 +9,7 @@ const BARRACKS_TRAINING_SCRIPT = preload("res://scripts/gameplay/barracks_traini
 const BARRACKS_PARKOUR_SESSION_SCRIPT = preload("res://scripts/gameplay/barracks_parkour_session.gd")
 const ENCYCLOPEDIA_UI_SCRIPT = preload("res://scripts/ui/garumis/encyclopedia.gd")
 const EXPEDITION_PREPARATION_SCRIPT = preload("res://scripts/ui/services/expedition_preparation_panel.gd")
+const EXPEDITION_REPORT_SERVICE = preload("res://scripts/world/expeditions/expedition_report_service.gd")
 const HERBALIST_STATION_PANEL_SCRIPT = preload("res://scripts/ui/services/herbalist_station_panel.gd")
 const BUILDING_STOCK_PANEL_SCRIPT = preload("res://scripts/ui/services/building_stock_panel.gd")
 const CREATURE_RISK_PANEL_SCRIPT = preload("res://scripts/ui/services/creature_risk_registry_panel.gd")
@@ -836,7 +837,8 @@ func _construir_biblioteca() -> void:
 		{"id":"biomas", "nombre":"Biomas", "descripcion":"Regiones naturales registradas."},
 		{"id":"ecosistemas", "nombre":"Ecosistemas", "descripcion":"Comunidades y relaciones ambientales."},
 		{"id":"habitats", "nombre":"Hábitats", "descripcion":"Lugares donde viven las criaturas."},
-		{"id":"diario", "nombre":"Diario de campo", "descripcion":"Evidencias y observaciones de tus expediciones."}
+		{"id":"diario", "nombre":"Diario de campo", "descripcion":"Evidencias y observaciones de tus expediciones."},
+		{"id":"expediciones", "nombre":"Expediciones", "descripcion":"Informes de tus salidas, objetivos y hallazgos."}
 	]
 	for categoria in categorias:
 		var id := str(categoria.get("id", ""))
@@ -849,6 +851,8 @@ func _construir_biblioteca() -> void:
 func _contar_descubrimientos(categoria: String) -> int:
 	if categoria == "diario":
 		return GameState.obtener_diario_campo().size()
+	if categoria == "expediciones":
+		return EXPEDITION_REPORT_SERVICE.obtener_informes(GameState.world_state.flags).size()
 	var registros: Dictionary = GameState.obtener_descubrimientos_mundo()
 	var valor: Variant = registros.get(categoria, {})
 	if valor is Dictionary:
@@ -863,17 +867,79 @@ func _seleccionar_seccion_biblioteca(id: String, detalle: VBoxContainer) -> void
 
 func _mostrar_detalle_biblioteca(id: String, detalle: VBoxContainer) -> void:
 	_limpiar_detalle(detalle)
-	var nombres := {"criaturas":"Criaturas", "garumis":"Garumis", "biomas":"Biomas", "ecosistemas":"Ecosistemas", "habitats":"Hábitats", "diario":"Diario de campo"}
+	var nombres := {"criaturas":"Criaturas", "garumis":"Garumis", "biomas":"Biomas", "ecosistemas":"Ecosistemas", "habitats":"Hábitats", "diario":"Diario de campo", "expediciones":"Expediciones"}
 
 	_agregar_titulo_detalle(detalle, str(nombres.get(id, "Archivo")))
 	if id == "diario":
 		_mostrar_entradas_diario_campo(detalle)
+		return
+	if id == "expediciones":
+		_mostrar_informes_expedicion(detalle)
 		return
 	var cantidad := Label.new()
 	cantidad.text = "Catálogo de linajes y especies" if id == "garumis" else "%d registros descubiertos" % _contar_descubrimientos(id)
 	cantidad.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	detalle.add_child(cantidad)
 	_agregar_boton_detalle(detalle, "Abrir Garudex" if id == "garumis" else "Abrir enciclopedia", _abrir_enciclopedia.bind(id))
+
+func _mostrar_informes_expedicion(detalle: VBoxContainer) -> void:
+	var informes: Array[Dictionary] = EXPEDITION_REPORT_SERVICE.obtener_informes(GameState.world_state.flags)
+	var cantidad := Label.new()
+	cantidad.text = "%d informes guardados" % informes.size()
+	cantidad.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	detalle.add_child(cantidad)
+	if informes.is_empty():
+		var vacio := Label.new()
+		vacio.text = "Los informes aparecerán aquí cuando regreses de una expedición."
+		vacio.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		vacio.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		detalle.add_child(vacio)
+		return
+
+	var destinos := {"bosque": "Bosque", "saltus": "Saltus", "abismo": "Abismo", "mar": "Marino"}
+	for informe in informes:
+		var destino := str(informe.get("destino_id", ""))
+		var estado := str(informe.get("estado_ciclo", ""))
+		var estado_texto := "Completada" if estado == "completada" else "En pausa" if estado == "pausada" else "En curso"
+		var registro := VBoxContainer.new()
+		registro.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		registro.add_theme_constant_override("separation", 2)
+
+		var titulo := Label.new()
+		titulo.text = "%s · %s" % [str(destinos.get(destino, "Expedición")), estado_texto]
+		titulo.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		titulo.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		registro.add_child(titulo)
+
+		var resumen := Label.new()
+		resumen.text = EXPEDITION_REPORT_SERVICE.formatear_resumen_biblioteca(informe)
+		resumen.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		resumen.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		registro.add_child(resumen)
+
+		var hallazgos_variant: Variant = informe.get("hallazgos", [])
+		var hallazgos: Array = hallazgos_variant as Array if hallazgos_variant is Array else []
+		if not hallazgos.is_empty():
+			var muestras: Array[String] = []
+			for hallazgo_variant in hallazgos.slice(0, 3):
+				if not hallazgo_variant is Dictionary:
+					continue
+				var hallazgo := hallazgo_variant as Dictionary
+				muestras.append("%s: %s" % [
+					str(hallazgo.get("tipo", "Hallazgo")),
+					str(hallazgo.get("id", ""))
+				])
+			if hallazgos.size() > muestras.size():
+				muestras.append("+%d más" % (hallazgos.size() - muestras.size()))
+			var detalle_hallazgos := Label.new()
+			detalle_hallazgos.text = " · ".join(muestras)
+			detalle_hallazgos.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			detalle_hallazgos.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			registro.add_child(detalle_hallazgos)
+
+		detalle.add_child(registro)
+		detalle.add_child(HSeparator.new())
+
 
 func _mostrar_entradas_diario_campo(detalle: VBoxContainer) -> void:
 	var entradas: Array[Dictionary] = GameState.obtener_diario_campo()

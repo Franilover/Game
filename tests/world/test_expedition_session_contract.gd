@@ -97,6 +97,48 @@ func _run() -> void:
 	if not detalle_informe.contains("Misión: Reconocimiento del bosque · Activa") or not detalle_informe.contains("Objetivos de misión: 1/2"):
 		_fail("El Gremio no presenta el estado y progreso de la misión en el informe.")
 		return
+	var informes_flags := {
+		"expediciones_sesiones_v1": {
+			"bosque:primera_expedicion": {
+				"id": "primera_expedicion",
+				"destino_id": "bosque",
+				"resumen_final": {"informe": informe_guardado}
+			},
+			"abismo:segunda_expedicion": {
+				"id": "segunda_expedicion",
+				"destino_id": "abismo",
+				"resumen_final": {"informe": {
+					"version": 1,
+					"expedicion_id": "segunda_expedicion",
+					"destino_id": "abismo",
+					"estado_ciclo": "completada",
+					"fecha_inicio_unix": 1000,
+					"fecha_cierre_unix": 1200,
+					"cantidad_reanudaciones": 0,
+					"hallazgos": [{"tipo": "sala", "id": "guardian"}],
+					"hitos": [],
+					"mision": {}
+				}}
+			}
+		},
+		"expedicion_estado": {
+			"id": "primera_expedicion",
+			"destino_id": "bosque",
+			"resumen_final": {"informe": informe_guardado}
+		}
+	}
+	var informes_biblioteca := REPORT_SERVICE.obtener_informes(informes_flags)
+	if informes_biblioteca.size() != 2:
+		_fail("La Biblioteca duplicó informes al combinar el índice común y el espejo legado.")
+		return
+	if str(informes_biblioteca[0].get("expedicion_id", "")) != "segunda_expedicion":
+		_fail("La Biblioteca no ordenó los informes por fecha de cierre.")
+		return
+	var resumen_biblioteca := REPORT_SERVICE.formatear_resumen_biblioteca(informes_biblioteca[1])
+	if not resumen_biblioteca.contains("Reconocimiento del bosque") or not resumen_biblioteca.contains("Objetivos: 1/2") or not resumen_biblioteca.contains("Hallazgos: 1"):
+		_fail("La Biblioteca no resumió misión, objetivos y hallazgos del informe.")
+		return
+
 	var retorno := SESSION_SERVICE.consumir_retorno(flags, "bosque")
 	if not bool(retorno.get("valido", false)) or (retorno.get("posicion", Vector2.ZERO) as Vector2).distance_to(Vector2(900.0, 12.0)) > 0.01:
 		_fail("El retorno no reconstruyó el origen.")
