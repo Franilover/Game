@@ -151,14 +151,14 @@ func from_dictionary(data: Dictionary) -> void:
 	ecosystems = _copy_dictionary(data.get("ecosistemas", {}))
 	habitats = _copy_dictionary(data.get("habitats", {}))
 	explored_tiles = _copy_explored_tiles(data.get("mapa_terreno_explorado", {}))
-	_explored_tiles_compact_cache_dirty = true
-	_explored_tiles_compact_cache_valido = false
-	_explored_tiles_compact_cache.clear()
 	creature_observations = _copy_dictionary(data.get("observaciones_criaturas", {}))
 	field_journal = _copy_dictionary(data.get("diario_campo", {}))
 
 
 func _copy_explored_tiles(value: Variant) -> Dictionary:
+	_explored_tiles_compact_cache.clear()
+	_explored_tiles_compact_cache_dirty = true
+	_explored_tiles_compact_cache_valido = false
 	if value is Dictionary:
 		return (value as Dictionary).duplicate(true)
 
@@ -175,6 +175,7 @@ func _copy_explored_tiles(value: Variant) -> Dictionary:
 		return {}
 
 	var resultado: Dictionary = {}
+	var compacto := PackedInt32Array()
 	for indice in range(0, coordenadas.size(), 2):
 		var x_variant: Variant = coordenadas[indice]
 		var y_variant: Variant = coordenadas[indice + 1]
@@ -183,6 +184,14 @@ func _copy_explored_tiles(value: Variant) -> Dictionary:
 		var x := int(x_variant)
 		var y := int(y_variant)
 		resultado[str(x) + "," + str(y)] = true
+		compacto.append(x)
+		compacto.append(y)
+
+	# Los saves nuevos ya traen pares compactos; reutilizarlos evita convertir
+	# otra vez miles de claves "x,y" durante el primer guardado de la sesión.
+	_explored_tiles_compact_cache = compacto
+	_explored_tiles_compact_cache_valido = true
+	_explored_tiles_compact_cache_dirty = false
 	return resultado
 
 
