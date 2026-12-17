@@ -7,7 +7,7 @@ class_name NPCScheduleCastleGatheringService
 const NPC_NAVIGATION_SCRIPT = preload("res://scripts/world/npc/npc_navigation_system.gd")
 const DISTANCIA_LLEGADA: float = NPC_NAVIGATION_SCRIPT.DISTANCIA_LLEGADA
 
-var _relationship_system: RelationshipSystemService
+var _obtener_relacion: Callable
 var _obtener_npcs: Callable
 var _navegacion_lista: Callable
 var _crear_ruta: Callable
@@ -15,11 +15,8 @@ var _obtener_tiempo_actual: Callable
 var _hay_zona_activa: Callable
 
 
-func configurar(
-	relationship_system: RelationshipSystemService,
-	callbacks: Dictionary
-) -> void:
-	_relationship_system = relationship_system
+func configurar(callbacks: Dictionary) -> void:
+	_obtener_relacion = callbacks.get("obtener_relacion", Callable())
 	_obtener_npcs = callbacks.get("obtener_npcs", Callable())
 	_navegacion_lista = callbacks.get("navegacion_lista", Callable())
 	_crear_ruta = callbacks.get("crear_ruta", Callable())
@@ -193,9 +190,10 @@ func puntuacion_vinculo(a: Creature, b: Creature) -> float:
 	var id_b := b.get_personaje_game_id().strip_edges()
 	if id_a.is_empty() or id_b.is_empty() or id_a == id_b:
 		return -100.0
-	if not is_instance_valid(_relationship_system):
+	if not _obtener_relacion.is_valid():
 		return 0.0
-	var relacion: Dictionary = _relationship_system.obtener_relacion_entre_npc(id_a, id_b)
+	var relacion_variant: Variant = _obtener_relacion.call(id_a, id_b)
+	var relacion: Dictionary = relacion_variant if relacion_variant is Dictionary else {}
 	if relacion.is_empty():
 		return 0.0
 	return (
