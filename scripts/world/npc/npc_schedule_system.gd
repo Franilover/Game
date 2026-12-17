@@ -583,20 +583,19 @@ func _obtener_jugador_mirada_ocio() -> Node2D:
 func _servicio_decision_tiempo_libre() -> RefCounted:
 	if not is_instance_valid(_free_time_decision_service):
 		_free_time_decision_service = NPC_FREE_TIME_DECISION_SERVICE_SCRIPT.new()
-	var callbacks := {
-		"resolver_contexto_ocio": Callable(self, "_calcular_contexto_decision_ocio"),
-		"filtrar_opciones_alcanzables": Callable(self, "_filtrar_opciones_ocio_alcanzables"),
-		"filtrar_opciones_por_tiempo": Callable(self, "_filtrar_opciones_por_tiempo_disponible"),
-		"minutos_entre_instantes": Callable(self, "_resolver_minutos_entre_instantes_ocio"),
-		"obtener_rasgos": Callable(self, "_resolver_rasgos_personalidad_ocio"),
-		"es_ubicacion_hogar": Callable(self, "_resolver_es_ubicacion_hogar_ocio"),
-		"obtener_duracion_actividad": Callable(self, "_resolver_duracion_actividad_ocio"),
-		"obtener_desplazamiento": Callable(self, "_obtener_desplazamiento_ocio"),
-		"obtener_npc_mind": Callable(self, "_obtener_npc_mind_para_ocio")
-	}
-	_free_time_decision_service.call("configurar", _relationship_system, POSICIONES, callbacks)
+		var callbacks := {
+			"resolver_contexto_ocio": Callable(self, "_calcular_contexto_decision_ocio"),
+			"filtrar_opciones_alcanzables": Callable(self, "_filtrar_opciones_ocio_alcanzables"),
+			"filtrar_opciones_por_tiempo": Callable(self, "_filtrar_opciones_por_tiempo_disponible"),
+			"minutos_entre_instantes": Callable(self, "_resolver_minutos_entre_instantes_ocio"),
+			"obtener_rasgos": Callable(self, "_resolver_rasgos_personalidad_ocio"),
+			"es_ubicacion_hogar": Callable(self, "_resolver_es_ubicacion_hogar_ocio"),
+			"obtener_duracion_actividad": Callable(self, "_resolver_duracion_actividad_ocio"),
+			"obtener_desplazamiento": Callable(self, "_obtener_desplazamiento_ocio"),
+			"obtener_npc_mind": Callable(self, "_obtener_npc_mind_para_ocio")
+		}
+		_free_time_decision_service.call("configurar", _relationship_system, POSICIONES, callbacks)
 	return _free_time_decision_service
-
 
 func _obtener_npc_mind_para_ocio() -> Node:
 	return get_node_or_null("/root/NPCMind")
@@ -639,6 +638,7 @@ func configurar(
 	_world_atmosphere = atmosfera
 	_zone_manager = zone_manager
 	_relationship_system = relationship_system
+	_free_time_decision_service = null
 	_npc_navigation_system = navigation_system
 	_world_items = world_items
 	_configurar_servicio_economico()
