@@ -364,6 +364,27 @@ func salir_expedicion_saltus() -> bool:
 	_guardar_partida_si_disponible()
 	return true
 
+static func preparar_metadatos_reanudacion_abismo(
+	estado_run: Dictionary,
+	sesion_previa: Dictionary,
+	continuar_viaje: bool,
+	ahora_unix: int
+) -> Dictionary:
+	var resultado := estado_run.duplicate(true)
+	var fecha_inicio := int(resultado.get("fecha_inicio_unix", sesion_previa.get("fecha_inicio_unix", 0)))
+	if not continuar_viaje or fecha_inicio <= 0:
+		fecha_inicio = ahora_unix
+	resultado["fecha_inicio_unix"] = fecha_inicio
+	if continuar_viaje:
+		var reanudaciones := int(resultado.get("cantidad_reanudaciones", sesion_previa.get("cantidad_reanudaciones", 0)))
+		if str(sesion_previa.get("estado_ciclo", "")) == "pausada":
+			reanudaciones += 1
+		resultado["cantidad_reanudaciones"] = maxi(0, reanudaciones)
+	else:
+		resultado["cantidad_reanudaciones"] = 0
+	return resultado
+
+
 func iniciar_expedicion_abismo() -> bool:
 	if _transicionando:
 		push_warning("ZoneManager: Abismo rechazado porque ya hay una transición en curso. tipo_actual='%s'." % tipo_actual)
@@ -404,17 +425,12 @@ func iniciar_expedicion_abismo() -> bool:
 	estado_run["retorno_pendiente"] = false
 	if int(estado_run.get("semilla", 0)) == 0:
 		estado_run["semilla"] = int(Time.get_unix_time_from_system()) ^ randi()
-	var fecha_inicio_previa := int(estado_run.get("fecha_inicio_unix", sesion_previa.get("fecha_inicio_unix", 0)))
-	if not continuar_viaje or fecha_inicio_previa <= 0:
-		fecha_inicio_previa = int(Time.get_unix_time_from_system())
-	estado_run["fecha_inicio_unix"] = fecha_inicio_previa
-	if continuar_viaje:
-		var reanudaciones := int(estado_run.get("cantidad_reanudaciones", sesion_previa.get("cantidad_reanudaciones", 0)))
-		if str(sesion_previa.get("estado_ciclo", "")) == "pausada":
-			reanudaciones += 1
-		estado_run["cantidad_reanudaciones"] = maxi(0, reanudaciones)
-	else:
-		estado_run["cantidad_reanudaciones"] = 0
+	estado_run = preparar_metadatos_reanudacion_abismo(
+		estado_run,
+		sesion_previa,
+		continuar_viaje,
+		int(Time.get_unix_time_from_system())
+	)
 	flags["expedicion_abismo_estado"] = estado_run
 	EXPEDITION_SESSION_SERVICE.guardar_sesion(flags, estado_run)
 	jugador.set_physics_process(false)
