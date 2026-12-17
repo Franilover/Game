@@ -1848,6 +1848,88 @@ func _obtener_rutina_encuentro_trio(
 	)
 	return rutina_variant if rutina_variant is Dictionary else {}
 
+func _esperar_desfase_cambio_rutina(npc: Creature, firma: String) -> bool:
+	var tiempo: Dictionary = _obtener_tiempo_actual() if is_instance_valid(_world_atmosphere) else {}
+	var dias_por_anio := maxi(1, int(_world_atmosphere.dias_por_anio)) if is_instance_valid(_world_atmosphere) else 365
+	var dia_global := int(tiempo.get("anio", 0)) * dias_por_anio + int(tiempo.get("dia", 1))
+	var minuto_global := dia_global * 1440 + int(tiempo.get("hora_del_dia", 0.0) * 60.0)
+	var firma_pendiente := str(npc.get_meta("rutina_cambio_pendiente", ""))
+	if firma_pendiente != firma:
+		npc.set_meta("rutina_cambio_pendiente", firma)
+		npc.set_meta("rutina_cambio_inicio", minuto_global)
+	var id := npc.get_personaje_game_id().strip_edges()
+	if id.is_empty():
+		id = npc.get_nombre_visual().strip_edges().to_lower()
+	var espera := posmod(hash(id + "|" + firma), 9)
+	var inicio := int(npc.get_meta("rutina_cambio_inicio", minuto_global))
+	if minuto_global - inicio < espera:
+		return false
+	npc.remove_meta("rutina_cambio_pendiente")
+	npc.remove_meta("rutina_cambio_inicio")
+	return true
+
+
+## Compatibilidad: la regla pura vive en NPCScheduleRules.
+## Se conserva este punto de entrada para consumidores existentes.
+static func obtener_preferencias_mueble_actividad(actividad: String) -> Array[String]:
+	return NPC_SCHEDULE_RULES.obtener_preferencias_mueble_actividad(actividad)
+
+
+## Detiene un paseo interior y limpia sólo el estado que deja de ser válido.
+## Al cambiar de edificio también descarta el siguiente horario del paseo.
+## Una reubicación al reconstruir un interior invalida las rutas y los puestos
+## calculados en la geometría anterior. La agenda elegirá un puesto nuevo.
+static func normalizar_npc_tras_reubicacion_interior(npc: Node) -> void:
+	if not is_instance_valid(npc):
+		return
+	var movimiento := npc.get_node_or_null("CreatureMovement") as CreatureMovement
+	if is_instance_valid(movimiento):
+		movimiento.detener_por_rutina()
+	var tween_variant: Variant = npc.get_meta("animacion_actividad_interior_tween") if npc.has_meta("animacion_actividad_interior_tween") else null
+	if tween_variant is Tween and is_instance_valid(tween_variant):
+		(tween_variant as Tween).kill()
+	var sprite := npc.get_node_or_null("Sprite2D") as Sprite2D
+	if is_instance_valid(sprite):
+		var posicion: Variant = npc.get_meta("animacion_actividad_interior_posicion") if npc.has_meta("animacion_actividad_interior_posicion") else null
+		var escala: Variant = npc.get_meta("animacion_actividad_interior_escala") if npc.has_meta("animacion_actividad_interior_escala") else null
+		var rotacion: Variant = npc.get_meta("animacion_actividad_interior_rotacion") if npc.has_meta("animacion_actividad_interior_rotacion") else null
+		if posicion is Vector2:
+			sprite.position = posicion
+		if escala is Vector2:
+			sprite.scale = escala
+		if rotacion is float or rotacion is int:
+			sprite.rotation = float(rotacion)
+	for clave in [
+		"rutina_paseo_interior_activo",
+		"rutina_paseo_interior_actividad",
+		"rutina_paseo_interior_siguiente",
+		"rutina_puesto_interior_reservado",
+		"rutina_puesto_interior_en_uso",
+		"rutina_puesto_interior_inicio_minuto",
+		"rutina_puesto_interior_duracion_minutos",
+		"rutina_puesto_interior_mueble_posicion",
+		"rutina_puesto_interior_ultima_posicion",
+		"rutina_puesto_interior_ultimo_progreso_ms",
+		"rutina_destino_global",
+		"rutina_en_transito",
+		"rutina_ruta_intentos",
+		"rutina_reintento_firma",
+		"rutina_ruta_reintento_ms",
+		"rutina_ruta_reintentos_agotados",
+		"rutina_ruta_fallida",
+		"animacion_actividad_interior_activa",
+		"animacion_actividad_interior_clave",
+		"animacion_actividad_interior_posicion",
+		"animacion_actividad_interior_rotacion",
+		"animacion_actividad_interior_escala",
+		"animacion_actividad_interior_tween"
+	]:
+		npc.remove_meta(clave)
+	npc.remove_meta("postura_npc")
+	if npc.has_method("_actualizar_sprite_direccional_npc"):
+		npc.call("_actualizar_sprite_direccional_npc")
+
+
 func _detener_paseo_interior(npc: Creature, limpiar_siguiente: bool = false) -> void:
 	if not is_instance_valid(npc):
 		return
