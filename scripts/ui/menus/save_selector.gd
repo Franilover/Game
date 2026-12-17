@@ -63,23 +63,66 @@ func _ready() -> void:
 	call_deferred("_cargar_partidas_en_segundo_plano")
 
 
+func _obtener_servicio_estado() -> Node:
+	# Resolver el autoload desde el árbol evita invocar una referencia global
+	# nula cuando el selector se instancia durante un cambio de escena.
+	var servicio := get_node_or_null("/root/GameState")
+	if not _servicio_estado_disponible(servicio):
+		return null
+	return servicio
+
+
+func _servicio_estado_disponible(servicio: Variant) -> bool:
+	return (
+		is_instance_valid(servicio)
+		and servicio is Node
+		and servicio.has_method("obtener_partidas")
+	)
+
+
+func _mostrar_error_carga_partidas() -> void:
+	if is_instance_valid(_aviso_carga):
+		_aviso_carga.queue_free()
+	_aviso_carga = null
+	if is_instance_valid(_tween_carga):
+		_tween_carga.kill()
+	_tween_carga = null
+	if is_instance_valid(status_label):
+		status_label.text = "No se pudo acceder al guardado local. Vuelve a abrir el selector."
+		status_label.visible = true
+
+
 func _cargar_partidas_en_segundo_plano() -> void:
-	# Cede un frame para que el fondo, el tema y los botones se dibujen antes
-	# de iniciar la lectura del índice de partidas.
+	# Cede frames para que el árbol de autoloads quede disponible después de
+	# instanciar el selector desde el menú.
 	await get_tree().process_frame
 	if not is_inside_tree():
 		return
+	var servicio_estado := _obtener_servicio_estado()
+	if not _servicio_estado_disponible(servicio_estado):
+		await get_tree().process_frame
+		if not is_inside_tree():
+			return
+		servicio_estado = _obtener_servicio_estado()
+	if not _servicio_estado_disponible(servicio_estado):
+		push_error("SaveSelector: el autoload /root/GameState no está disponible.")
+		_mostrar_error_carga_partidas()
+		return
 	var inicio_lista_ms := Time.get_ticks_msec()
-	await GameState.precalentar_indice_metadata_partidas()
+	# El precalentamiento es una optimización opcional: si se usa una versión
+	# anterior del servicio, la lectura normal de metadatos sigue funcionando.
+	if servicio_estado.has_method("precalentar_indice_metadata_partidas"):
+		await servicio_estado.call("precalentar_indice_metadata_partidas")
 	if not is_inside_tree():
 		return
-	await _actualizar_lista_progresiva()
+	await _actualizar_lista_progresiva(servicio_estado)
 	print("SaveSelector: lista construida → ", list_container.get_child_count(), " entradas | ", Time.get_ticks_msec() - inicio_lista_ms, " ms")
 	if is_instance_valid(_aviso_carga):
 		_aviso_carga.queue_free()
 	_aviso_carga = null
 	if is_instance_valid(_tween_carga):
 		_tween_carga.kill()
+	_tween_carga = null
 
 
 func _animar_aviso_carga() -> void:
@@ -90,14 +133,14 @@ func _animar_aviso_carga() -> void:
 	_tween_carga.tween_property(_aviso_carga, "modulate:a", 1.0, 0.42)
 
 
-func _actualizar_lista_progresiva() -> void:
+func _actualizar_lista_progresiva(servicio_estado: Node) -> void:
 	for child in list_container.get_children():
 		if child == _aviso_carga:
 			continue
 		list_container.remove_child(child)
 		if is_instance_valid(child):
 			child.queue_free()
-	var partidas := GameState.obtener_partidas()
+	var partidas: Array = servicio_estado.call("obtener_partidas")
 	print("SaveSelector: obtención de metadatos → ", partidas.size())
 	if partidas.is_empty():
 		var vacio := Label.new()
@@ -120,11 +163,15 @@ func _normalizar_geometria_raiz() -> void:
 
 
 func actualizar_lista() -> void:
+	var servicio_estado := _obtener_servicio_estado()
+	if not _servicio_estado_disponible(servicio_estado):
+		_mostrar_error_carga_partidas()
+		return
 	for child in list_container.get_children():
 		child.queue_free()
 
 	var inicio_datos_ms := Time.get_ticks_msec()
-	var partidas := GameState.obtener_partidas()
+	var partidas: Array = servicio_estado.call("obtener_partidas")
 	print("SaveSelector: obtención de metadatos → ", partidas.size(), " | ", Time.get_ticks_msec() - inicio_datos_ms, " ms")
 	var inicio_filas_ms := Time.get_ticks_msec()
 
@@ -228,13 +275,17 @@ func _formatear_tiempo_jugado(segundos: float) -> String:
 func _jugar_partida(id: String) -> void:
 	if id.is_empty() or _transicion_en_curso:
 		return
+	var servicio_estado := _obtener_servicio_estado()
+	if not _servicio_estado_disponible(servicio_estado) or not servicio_estado.has_method("iniciar_partida"):
+		_mostrar_error_carga_partidas()
+		return
 	_transicion_en_curso = true
 	_id_partida_en_carga = id
 	_mostrar_transicion_partida()
 	# Garantiza que el indicador se dibuje antes de leer y preparar el save.
 	await get_tree().process_frame
 	await get_tree().process_frame
-	if not GameState.iniciar_partida(id):
+	if not bool(servicio_estado.call("iniciar_partida", id))
 		_limpiar_transicion_partida()
 		_transicion_en_curso = false
 		visible = true
@@ -339,8 +390,12 @@ func _confirmar_borrado_partida() -> void:
 	_id_pendiente_borrar = ""
 	if id.is_empty():
 		return
+	var servicio_estado := _obtener_servicio_estado()
+	if not _servicio_estado_disponible(servicio_estado) or not servicio_estado.has_method("eliminar_partida"):
+		_mostrar_error_carga_partidas()
+		return
 
-	if GameState.eliminar_partida(id):
+	if bool(servicio_estado.call("eliminar_partida", id)):
 		actualizar_lista()
 		status_label.text = "Partida eliminada."
 	else:
@@ -348,7 +403,11 @@ func _confirmar_borrado_partida() -> void:
 
 
 func _nombre_partida(id: String) -> String:
-	for partida in GameState.obtener_partidas():
+	var servicio_estado := _obtener_servicio_estado()
+	if not _servicio_estado_disponible(servicio_estado):
+		return "Partida"
+	var partidas: Array = servicio_estado.call("obtener_partidas")
+	for partida in partidas:
 		if str(partida.get("id", "")) == id:
 			return str(partida.get("nombre", "Partida"))
 	return "Partida"
@@ -520,7 +579,12 @@ func _al_cambiar_genero_edicion(indice: int) -> void:
 func _editar_partida(id: String) -> void:
 	if id.is_empty():
 		return
-	var datos: Dictionary = GameState.obtener_datos_edicion_partida(id)
+	var servicio_estado := _obtener_servicio_estado()
+	if not _servicio_estado_disponible(servicio_estado) or not servicio_estado.has_method("obtener_datos_edicion_partida"):
+		_mostrar_error_carga_partidas()
+		return
+	var datos_variant: Variant = servicio_estado.call("obtener_datos_edicion_partida", id)
+	var datos: Dictionary = datos_variant if datos_variant is Dictionary else {}
 	if datos.is_empty():
 		_mostrar_estado_edicion("No se encontró ese mundo.")
 		return
@@ -584,6 +648,10 @@ func _indice_genero(genero: String) -> int:
 func _guardar_edicion_partida() -> void:
 	if _id_pendiente_editar.is_empty():
 		return
+	var servicio_estado := _obtener_servicio_estado()
+	if not _servicio_estado_disponible(servicio_estado) or not servicio_estado.has_method("actualizar_personaje_partida"):
+		_mostrar_error_carga_partidas()
+		return
 	var nombre_mundo := _nombre_mundo_input.text.strip_edges()
 	var nombre_personaje := _nombre_personaje_input.text.strip_edges()
 	if nombre_mundo.is_empty():
@@ -604,7 +672,7 @@ func _guardar_edicion_partida() -> void:
 		genero = "sin_genero"
 
 	var skin_path := str(_aspectos_list.get_item_metadata(seleccionados[0])) if not seleccionados.is_empty() else ""
-	if GameState.actualizar_personaje_partida(_id_pendiente_editar, nombre_mundo, nombre_personaje, genero, skin_path):
+	if bool(servicio_estado.call("actualizar_personaje_partida", _id_pendiente_editar, nombre_mundo, nombre_personaje, genero, skin_path)):
 		_id_pendiente_editar = ""
 		_salir_editor_partida()
 		actualizar_lista()
@@ -650,17 +718,22 @@ func _on_character_confirmed(
 	config: Dictionary,
 	_action: String
 ) -> void:
+	var servicio_estado := _obtener_servicio_estado()
+	if not _servicio_estado_disponible(servicio_estado) or not servicio_estado.has_method("crear_partida") or not servicio_estado.has_method("iniciar_partida"):
+		_mostrar_error_carga_partidas()
+		return
 	var nombre_partida := str(config.get("nombre_partida", "")).strip_edges()
 	var semilla := str(config.get("semilla", "")).strip_edges()
 	if nombre_partida.is_empty():
 		status_label.text = "Ponle un nombre a la partida."
 		return
 
-	var id: String = GameState.crear_partida(
+	var id: String = str(servicio_estado.call(
+		"crear_partida",
 		nombre_partida,
 		semilla,
 		config
-	)
+	))
 
 	if id.is_empty():
 		status_label.text = "No se pudo crear la partida."
@@ -668,6 +741,6 @@ func _on_character_confirmed(
 
 	visible = false
 
-	if not GameState.iniciar_partida(id):
+	if not bool(servicio_estado.call("iniciar_partida", id))
 		visible = true
 		status_label.text = "Se creó la partida, pero no pudo abrirse."
