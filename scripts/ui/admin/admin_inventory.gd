@@ -6,6 +6,7 @@ const STORY_CATALOG: Script = preload("res://scripts/ui/story/story_catalog.gd")
 const DIALOGUE_INSPECTOR: Script = preload("res://scripts/ui/admin/admin_dialogue_inspector.gd")
 const NARRATIVE_INSPECTOR_SCRIPT: Script = preload("res://scripts/ui/admin/admin_narrative_inspector.gd")
 const ADMIN_TIME_CONTROL_PANEL_SCRIPT: Script = preload("res://scripts/ui/admin/admin_time_control_panel.gd")
+const ADMIN_ADVENTURE_TRAVEL_SCRIPT: Script = preload("res://scripts/ui/admin/admin_adventure_travel_controller.gd")
 
 var _jugador: Player = null
 var _world_entity_spawner: WorldEntitySpawner = null
