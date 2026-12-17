@@ -200,6 +200,35 @@ func _registrar_huella_mueble_posada(sprite: Sprite2D, textura: Texture2D) -> vo
 	sprite.set_meta("posada_hitbox_rect", huella)
 
 
+## Registra las reglas de colocación de los muebles que se crean al construir un interior de Posada.
+## Devuelve true cuando el mueble conserva un objetivo de interacción específico de la habitación propia.
+func registrar_mueble_base_posada(
+	sprite: Sprite2D,
+	nombre: String,
+	textura: Texture2D,
+	posicion: Vector2
+) -> bool:
+	if not is_instance_valid(sprite) or textura == null:
+		return false
+
+	_registrar_huella_mueble_posada(sprite, textura)
+	sprite.set_meta("posada_mueble_ocupa_espacio", true)
+
+	var ids_editables := {
+		"CamaHabitacionPropia": "cama",
+		"ArmarioHabitacionPropia": "armario",
+		"CofreHabitacionPropia": "cofre",
+		"EscritorioHabitacionPropia": "escritorio",
+		"SillaHabitacionPropia": "silla"
+	}
+	if ids_editables.has(nombre):
+		sprite.set_meta("posada_mueble_editable", true)
+		sprite.set_meta("posada_mueble_id", str(ids_editables[nombre]))
+		sprite.set_meta("posada_posicion_base", posicion)
+
+	return nombre in ["CamaHabitacionPropia", "CofreHabitacionPropia"]
+
+
 static func obtener_rectangulo_huella_mueble(sprite: Sprite2D, cuarto: Node2D) -> Rect2:
 	if not is_instance_valid(sprite) or not is_instance_valid(cuarto):
 		return Rect2()
