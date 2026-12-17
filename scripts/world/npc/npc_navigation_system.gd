@@ -39,6 +39,7 @@ var _firma_revision_activa := false
 var _firma_revision_zona: Node2D = null
 var _firma_revision_pendientes: Array[Node] = []
 var _firma_revision_hash: int = 0
+var _debug_performance_node: Node = null
 
 
 func esta_lista() -> bool:
@@ -126,11 +127,13 @@ func _detectar_cambios_geometria(zona: Node2D, delta: float) -> bool:
 func _process(_delta: float) -> void:
 	if not _firma_revision_activa:
 		return
+	var inicio_usec := Time.get_ticks_usec()
 	if (
 		not is_instance_valid(_firma_revision_zona)
 		or _firma_revision_zona != _zona
 	):
 		_cancelar_revision_firma()
+		_registrar_medicion_firma(inicio_usec)
 		return
 
 	var procesados := 0
@@ -154,6 +157,22 @@ func _process(_delta: float) -> void:
 
 	if _firma_revision_pendientes.is_empty():
 		_finalizar_revision_firma()
+	_registrar_medicion_firma(inicio_usec)
+
+
+func _registrar_medicion_firma(inicio_usec: int) -> void:
+	if not is_instance_valid(_debug_performance_node):
+		_debug_performance_node = get_node_or_null("/root/GarliaDebug")
+	if not is_instance_valid(_debug_performance_node):
+		return
+	if not _debug_performance_node.has_method("rendimiento_acumular"):
+		return
+	var milisegundos := float(Time.get_ticks_usec() - inicio_usec) / 1000.0
+	_debug_performance_node.call(
+		"rendimiento_acumular",
+		"NPCNavigation/FirmaGeometria",
+		milisegundos
+	)
 
 
 func _iniciar_revision_firma(zona: Node2D) -> void:
