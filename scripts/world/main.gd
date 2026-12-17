@@ -1065,7 +1065,7 @@ func _poblacion_npcs() -> RefCounted:
 	_npc_population_service.call(
 		"configurar",
 		_zone_manager,
-		$Entities,
+		get_node_or_null("Entities"),
 		_player,
 		_dialogue_system,
 		_world_items,
