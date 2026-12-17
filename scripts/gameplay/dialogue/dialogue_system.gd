@@ -1299,6 +1299,7 @@ func _actualizar_boton_accion() -> void:
 		_respuestas = _crear_opciones_conversacion()
 		if OS.is_debug_build():
 			print("[Dialogue] Opciones breves preparadas para %s: %d" % [_obtener_personaje_id_actual(), _respuestas.size()])
+
 	var mostrar_respuestas := not _respuestas.is_empty() and es_ultima_linea and texto_terminado
 	if _respuestas_container != null:
 		_respuestas_container.visible = mostrar_respuestas
@@ -1307,10 +1308,7 @@ func _actualizar_boton_accion() -> void:
 			if _respuestas_container.get_child_count() == 0:
 				_crear_botones_respuesta()
 			if _respuestas_container.get_child_count() > 0:
-				if boton_accion_valido:
-					action_button.visible = false
-				if cancel_button != null and is_instance_valid(cancel_button):
-					cancel_button.visible = false
+				_ocultar_botones_accion()
 				return
 		# Un conjunto vacío o sin contenedor no puede bloquear el avance.
 		_respuestas.clear()
@@ -1318,53 +1316,45 @@ func _actualizar_boton_accion() -> void:
 		_respuestas_container.visible = false
 
 	if _cierre_breve_pendiente and es_ultima_linea and texto_terminado:
-		if boton_accion_valido:
-			action_button.visible = false
-		if cancel_button != null and is_instance_valid(cancel_button):
-			cancel_button.visible = false
+		_ocultar_botones_accion()
 		_mostrar_opcion_cerrar()
 		return
 
 	if not boton_accion_valido:
-		if cancel_button != null and is_instance_valid(cancel_button):
-			cancel_button.visible = false
+		_ocultar_botones_accion()
 		return
 
 	if _acciones.is_empty():
-		if not es_ultima_linea or not texto_terminado:
-			action_button.visible = false
-			if cancel_button != null and is_instance_valid(cancel_button):
-				cancel_button.visible = false
-			return
 		# Sin decisiones pendientes, el cierre se realiza tras un breve tiempo
 		# de lectura. Así la última frase no desaparece en el mismo fotograma.
-		action_button.visible = false
-		if cancel_button != null and is_instance_valid(cancel_button):
-			cancel_button.visible = false
+		_ocultar_botones_accion()
 		return
 
 	# La elección se presenta al terminar la conversación, no entre líneas.
 	if _indice_linea < _lineas.size() - 1:
-		action_button.visible = false
-		if cancel_button != null:
-			cancel_button.visible = false
+		_ocultar_botones_accion()
 		return
 
 	var texto_completo := _texto_completo.length()
 	if _indice_caracter < texto_completo:
-		action_button.visible = false
-		if cancel_button != null:
-			cancel_button.visible = false
+		_ocultar_botones_accion()
 		return
 
 	var accion: Dictionary = _acciones[0]
 	action_button.text = str(accion.get("texto", "Aceptar"))
 	action_button.visible = true
-	if cancel_button != null:
+	if cancel_button != null and is_instance_valid(cancel_button):
 		var tiene_segunda_opcion := _acciones.size() > 1
 		cancel_button.visible = tiene_segunda_opcion
 		if tiene_segunda_opcion:
 			cancel_button.text = str(_acciones[1].get("texto", "Cancelar"))
+
+
+func _ocultar_botones_accion() -> void:
+	if is_instance_valid(action_button):
+		action_button.visible = false
+	if is_instance_valid(cancel_button):
+		cancel_button.visible = false
 
 
 func _mostrar_cierre_dialogo() -> void:
