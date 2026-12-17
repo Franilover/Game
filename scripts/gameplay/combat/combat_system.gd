@@ -59,12 +59,17 @@ var _tiempo_desde_ataque: float = 0.0
 
 
 func configurar(nuevo_player: Player, nuevo_inventory: InventoryController = null, nuevo_world_context: WorldContext = null, nuevo_projectile_root: Node = null, nuevo_game_state: GameStateService = null, nuevo_world_items: GarliaWorldItems = null) -> void:
-	inventory = nuevo_inventory
-	world_context = nuevo_world_context
-	world_items = nuevo_world_items
-	projectile_root = nuevo_projectile_root
-	game_state = nuevo_game_state
-	configurar_jugador_activo(nuevo_player, nuevo_player.input_gate)
+	if not is_instance_valid(nuevo_player):
+		push_warning("CombatSystem: se rechazó una configuración sin jugador válido.")
+		return
+
+	inventory = nuevo_inventory if is_instance_valid(nuevo_inventory) else null
+	world_context = nuevo_world_context if is_instance_valid(nuevo_world_context) else null
+	world_items = nuevo_world_items if is_instance_valid(nuevo_world_items) else null
+	projectile_root = nuevo_projectile_root if is_instance_valid(nuevo_projectile_root) else null
+	game_state = nuevo_game_state if is_instance_valid(nuevo_game_state) else null
+	var gate: GameplayInputGate = nuevo_player.input_gate if is_instance_valid(nuevo_player.input_gate) else null
+	configurar_jugador_activo(nuevo_player, gate)
 
 
 ## Cambia el actor que ejecuta el combate sin reemplazar inventario ni dependencias.
@@ -107,7 +112,7 @@ func procesar_accion_primaria() -> bool:
 
 	# El router ya resolvió la prioridad de interacción.
 	# Aquí solo se decide la acción primaria de combate.
-	var objeto_activo: Dictionary = _enriquecer_objeto_combate(inventory.obtener_objeto_mano_activa("izquierda")) if inventory != null else {}
+	var objeto_activo: Dictionary = _enriquecer_objeto_combate(_obtener_objeto_mano_activa("izquierda"))
 	_accion_en_mano_derecha = false
 	var modo := "objeto_mano" if _es_objeto_ataque(objeto_activo) else "desarmado"
 
@@ -238,7 +243,7 @@ func _usar_pala() -> bool:
 
 
 func _consumir_durabilidad_herramienta() -> void:
-	if inventory == null:
+	if not is_instance_valid(inventory):
 		return
 	var mano := "derecha" if _accion_en_mano_derecha else "izquierda"
 	inventory.consumir_durabilidad_mano_activa(mano)
@@ -369,7 +374,7 @@ func _enriquecer_objeto_combate(objeto: Dictionary) -> Dictionary:
 
 
 func _obtener_objeto_mano_activa(mano: String) -> Dictionary:
-	if inventory == null:
+	if not is_instance_valid(inventory):
 		return {}
 	return inventory.obtener_objeto_mano_activa(mano)
 
@@ -730,7 +735,7 @@ func _normalizar_direccion_ataque(direccion: Vector2) -> Vector2:
 
 
 func _obtener_direccion_ataque() -> Vector2:
-	if player == null:
+	if not is_instance_valid(player):
 		return Vector2.DOWN
 
 	var facing_variant: Variant = player.get("facing")
