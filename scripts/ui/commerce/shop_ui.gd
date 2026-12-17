@@ -27,9 +27,6 @@ var _boton_vender: Button
 var _modo := "comprar"
 var _dia_clave := "1"
 var _jugador: Node = null
-var _jugador_fisica_previa := true
-var _jugador_input_previo := true
-var _jugador_unhandled_previo := true
 
 
 static func tienda_para_npc(npc: Node) -> Dictionary:
@@ -63,7 +60,6 @@ func configurar_vista_admin(ubicacion: String, inventario: InventoryController, 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	add_to_group("modal_ui")
-	_bloquear_jugador()
 	_construir_interfaz()
 	if not get_viewport().size_changed.is_connected(_ajustar_menu_al_viewport):
 		get_viewport().size_changed.connect(_ajustar_menu_al_viewport)
@@ -98,19 +94,6 @@ func _ajustar_menu_al_viewport() -> void:
 		if is_instance_valid(boton):
 			boton.custom_minimum_size = Vector2(76.0 if compacto else (104.0 if boton_nombre == "ShopTalkButton" else 92.0), 42.0 if compacto else 36.0)
 	MENU_LAYOUT.vigilar_panel_centrado(_panel, 12.0)
-
-
-func _bloquear_jugador() -> void:
-	if not is_instance_valid(_jugador):
-		return
-	_jugador_fisica_previa = _jugador.is_physics_processing()
-	_jugador_input_previo = _jugador.is_processing_input()
-	_jugador_unhandled_previo = _jugador.is_processing_unhandled_input()
-	_jugador.set_physics_process(false)
-	_jugador.set_process_input(false)
-	_jugador.set_process_unhandled_input(false)
-	if _jugador is CharacterBody2D:
-		(_jugador as CharacterBody2D).velocity = Vector2.ZERO
 
 
 func _construir_interfaz() -> void:
@@ -622,10 +605,6 @@ func cerrar_tienda() -> void:
 		GameState.dinero_cambiado.disconnect(_al_cambiar_dinero)
 	if GameState.existencias_edificio_cambiadas.is_connected(_al_existencias_edificio_cambiadas):
 		GameState.existencias_edificio_cambiadas.disconnect(_al_existencias_edificio_cambiadas)
-	if is_instance_valid(_jugador):
-		_jugador.set_physics_process(_jugador_fisica_previa)
-		_jugador.set_process_input(_jugador_input_previo)
-		_jugador.set_process_unhandled_input(_jugador_unhandled_previo)
 	if is_in_group("modal_ui"):
 		remove_from_group("modal_ui")
 	get_viewport().gui_release_focus()
