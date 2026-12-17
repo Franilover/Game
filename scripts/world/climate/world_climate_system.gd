@@ -75,6 +75,7 @@ var _transicion_transcurrida: float = 0.0
 var _fenomenos_activos: Dictionary = {}
 var _eventos_estacionales_activos: Dictionary = {}
 var _world_data: Node
+var _debug_performance_node: Node = null
 var _world_atmosphere: WorldAtmosphere
 var _world_context: WorldContext
 var _estados_contexto_cache: Dictionary = {}
@@ -113,8 +114,17 @@ func _al_recibir_datos_mundo() -> void:
 
 
 func _process(delta: float) -> void:
+	var inicio_usec := Time.get_ticks_usec()
 	_actualizar_transicion_clima(delta)
 	_actualizar_fenomenos(delta)
+	if not is_instance_valid(_debug_performance_node):
+		_debug_performance_node = get_node_or_null("/root/GarliaDebug")
+	if is_instance_valid(_debug_performance_node) and _debug_performance_node.has_method("rendimiento_acumular"):
+		_debug_performance_node.call(
+			"rendimiento_acumular",
+			"WorldClimate/Update",
+			float(Time.get_ticks_usec() - inicio_usec) / 1000.0
+		)
 
 
 func _al_cambiar_dia(_dia: int, _anio: int) -> void:
