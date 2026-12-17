@@ -393,3 +393,63 @@ El test de contrato se amplió para comprobar que cada consumidor conserva su es
 
 
 **Commits del bloque de cierre modal:** DonesSelector `53efad7dacebaf2f3c0700491339e0cba36a26da`; RealmMenu `ec4e417e80c3292d540f16c41fc79445a74b58d1`; BuildingServiceUI `ad3f552b7c149dd4d6aba511c90c14dc38080858` y corrección de indentación `79c6be59f27a22f6d605faf73091d4e4eec0a9ed`; Inventory `1e9219e4af031221ffd852dd14adc5a2f50c3b73`; PauseMenu `77a1dc01bf9802eb6d409002adafee82c6a256d9`; test final `28828b1a6d3f530c2b1848b84e3d253eedeecbcc`.
+
+
+## 15. Ciclo de vida y referencias liberadas — UI y gameplay (2026-12-17)
+
+### Hallazgos
+
+La revisión incremental encontró referencias y callbacks que podían sobrevivir al nodo que los originó:
+
+- MenuMotion.ocultar ocultaba la raíz si el panel ya no existía, pero omitía el callback final. Los consumidores podían quedar sin completar su limpieza.
+- MenuLayout.vigilar_panel_centrado conectaba callbacks a Viewport.size_changed y Control.resized. Al retirar una ventana del árbol, el callback del viewport seguía registrado; al reinsertarla, necesitaba volver a enlazarse.
+- GameplayInputRouter conservaba referencias a sistemas e interfaces y algunos caminos consultaban métodos sin comprobar que el objeto siguiera vivo.
+- HUD repetía búsquedas del inventario activo y algunos caminos comprobaban referencias de panel/inventario solo contra null.
+- InteractionSystem mantenía dependencias de Player, inventario, WorldItems y GameplayInputGate entre transiciones de zona.
+- CombatSystem podía recibir una configuración inválida antes de acceder a Player.input_gate; los accesos de inventario y dirección también necesitaban tolerar dependencias liberadas.
+
+### Cambios aplicados
+
+**UI y geometría**
+- MenuMotion.ocultar ejecuta el callback final aunque el panel ya sea inválido; todavía oculta la raíz cuando esta existe.
+- MenuLayout registra la limpieza en tree_exiting, desconecta las señales del viewport y del panel, conserva el margen elegido y vuelve a registrar el callback en tree_entered.
+- Se mantiene la autoridad visual en PixelUITheme; no se fragmentó su fachada ni se creó otra clase base.
+
+**Entrada y HUD**
+- GameplayInputRouter valida las referencias a interacción, combate, inventario, consola Admin, diálogo, HUD y consola de depuración antes de consultarlas.
+- HUD centraliza la búsqueda dinámica del inventario en _obtener_inventario_activo(); descarta referencias inválidas y nodos pendientes de eliminación.
+- El HUD valida los paneles de descubrimiento/ubicación y el inventario asociado antes de consultar su estado.
+
+**Interacción y combate**
+- InteractionSystem.configurar y configurar_conversaciones normalizan las dependencias recibidas. Si el jugador deja de existir, limpia el objetivo y detiene el procesamiento; si la puerta de entrada no existe, mantiene la interacción bloqueada.
+- CombatSystem.configurar rechaza un Player inválido antes de leer input_gate y sanea dependencias opcionales. Los métodos de inventario y dirección toleran referencias ya liberadas.
+- CombatTargeting.es_atacante_valido y es_objetivo_valido reciben Variant, comprueban la validez y el tipo antes de convertir a Entity. Esto evita que el runtime intente convertir un objeto previamente destruido al tipo Node/Entity antes de entrar en el validador.
+
+### Archivos principales
+
+- scripts/ui/menu_motion.gd
+- scripts/ui/menu_layout.gd
+- scripts/core/gameplay_input_router.gd
+- scripts/ui/hud/hud.gd
+- scripts/gameplay/interaction/interaction_system.gd
+- scripts/gameplay/combat/combat_system.gd
+- scripts/gameplay/combat/combat_targeting.gd
+- tests/ui/test_modal_input_contract.gd
+- tests/ui/test_menu_layout_viewport.gd
+- tests/combat/test_combat_temporal_contract.gd
+
+### Regresiones y verificación
+
+- ModalInputContract: cobertura de referencias liberadas en router, HUD e InteractionSystem, cierre con panel inexistente y conservación del bloqueo modal.
+- MenuLayoutViewportContract: retirada del panel, desconexión de Viewport.size_changed, reentrada y limpieza al liberar el panel.
+- CombatTemporalContract: inventario liberado, jugador liberado, configuración inválida y rechazo directo de referencias destruidas desde CombatTargeting.
+
+**Verificación aprobada por áreas:**
+- Garlia Fast Checks 49961760344: importación, compilación y contratos UI; incluye MenuLayoutViewportContract: PASS.
+- Garlia Fast Checks 49962492152: contratos HUD/UI; incluye ModalInputContract: PASS, UIBaseScopeCompositionContract: PASS y BuildingServiceCatalogResolution: PASS.
+- Garlia Fast Checks 49963110328: importación, compilación y CombatTemporalContract: PASS.
+- GDScript Quality terminó success en 49962492209 y 49963110346.
+
+Una ejecución anterior (49962915115) detectó una referencia destruida que llegaba a un parámetro tipado antes del validador; se corrigió ampliando la frontera de validación a Variant y añadiendo una prueba directa. No se oculta ni se ignora el error original.
+
+**Límites:** no se hizo inspección visual manual ni una sesión de juego completa interactiva. La verificación es de importación, compilación y escenas de prueba automatizadas en Godot 4.7.
