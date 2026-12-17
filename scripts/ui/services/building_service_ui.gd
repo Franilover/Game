@@ -558,7 +558,10 @@ func _panel_reparacion_forja() -> RefCounted:
 
 
 func _construir_reparacion_forja() -> void:
-	_panel_reparacion_forja().call("construir", _contenido)func _agregar_fabricacion_forja() -> void:
+	_panel_reparacion_forja().call("construir", _contenido)
+
+
+func _agregar_fabricacion_forja() -> void:
 	if not is_instance_valid(_inventario) or not is_instance_valid(_world_items):
 		return
 	var panel := CRAFTING_PANEL_SCENE.instantiate() as CraftingUI
