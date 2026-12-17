@@ -8,7 +8,7 @@ const ZONE_MANAGER_SCRIPT = preload("res://scripts/world/zone_manager.gd")
 
 
 static func resolver_posicion_entrada_jugador(jugador: Player, zone_manager: Node) -> String:
-	var tipo_zona_actual: String = str(zone_manager.obtener_tipo_actual())
+	var tipo_zona_actual: String = str(zone_manager.call("obtener_tipo_actual"))
 	if tipo_zona_actual == "hogar":
 		if zone_manager.has_method("consumir_entrada_hogar_desde_torres") and bool(zone_manager.call("consumir_entrada_hogar_desde_torres")):
 			jugador.global_position = Vector2(1100.0, 0.0)
@@ -30,11 +30,11 @@ static func resolver_posicion_entrada_jugador(jugador: Player, zone_manager: Nod
 				# coordenadas antiguas de Torres o Mundo Abierto al entrar por primera vez.
 				jugador.global_position = GameState.player_state.position
 			else:
-				var zona_hogar: Node = zone_manager.obtener_zona_actual()
+				var zona_hogar: Node = zone_manager.call("obtener_zona_actual") as Node
 				var spawn_hogar: Node2D = zona_hogar.get_node_or_null("PlayerSpawn") as Node2D if is_instance_valid(zona_hogar) else null
 				jugador.global_position = spawn_hogar.global_position if is_instance_valid(spawn_hogar) else Vector2(0, 180)
 	elif tipo_zona_actual == "historia:reserva_carmesi" or tipo_zona_actual == "historia:omnisia":
-		var zona_historia: Node = zone_manager.obtener_zona_actual()
+		var zona_historia: Node = zone_manager.call("obtener_zona_actual") as Node
 		var spawn_historia_nodo: Node2D = zona_historia.get_node_or_null("PlayerSpawn") as Node2D if is_instance_valid(zona_historia) else null
 		var spawn_historia := spawn_historia_nodo.global_position if is_instance_valid(spawn_historia_nodo) else Vector2.ZERO
 		jugador.global_position = ZONE_MANAGER_SCRIPT.resolver_posicion_reanudacion(
@@ -45,7 +45,7 @@ static func resolver_posicion_entrada_jugador(jugador: Player, zone_manager: Nod
 			spawn_historia
 		)
 	elif tipo_zona_actual == "reino_torres" or tipo_zona_actual.begins_with("reino:"):
-		var zona_actual: Node = zone_manager.obtener_zona_actual()
+		var zona_actual: Node = zone_manager.call("obtener_zona_actual") as Node
 		if tipo_zona_actual == "reino_torres" and zone_manager.has_method("consumir_retorno_hogar_a_torres") and bool(zone_manager.call("consumir_retorno_hogar_a_torres")):
 			jugador.global_position = Vector2(-1120.0, 0.0)
 			jugador.velocity = Vector2.ZERO
@@ -109,7 +109,7 @@ static func resolver_inicio_posada(jugador: Player, zone_manager: Node, tipo_zon
 		and not GameState.player_state.position_valida
 		and not bool(GameState.world_state.flags.get("posada_inicio_resuelto", false))
 	):
-		var zona_inicio_posada: Node = zone_manager.obtener_zona_actual()
+		var zona_inicio_posada: Node = zone_manager.call("obtener_zona_actual") as Node
 		if is_instance_valid(zona_inicio_posada) and zona_inicio_posada.has_method("iniciar_en_habitacion_jugador"):
 			if bool(zona_inicio_posada.call("iniciar_en_habitacion_jugador")):
 				GameState.world_state.flags["posada_inicio_resuelto"] = true
