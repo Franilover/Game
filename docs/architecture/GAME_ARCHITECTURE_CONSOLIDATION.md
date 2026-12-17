@@ -360,3 +360,33 @@ La nueva prueba comprueba el ciclo modal del router/gate y valida que tienda/edi
 
 
 **Commits del bloque modal:** Tienda `bee0738f7819fbe3ef35d68d685f9fe0bbb6412d`; BuildingServiceUI `e9f5d1360aefd60e2461e20883ef6154276255fd`; test `eb3748ebb8eeb399c154193a03f0420505d7dd33`; escena `82c28bd658dcb48f81569ff44b3740376a3c0c38`; workflow `b94ecd16c191cdd1992366e48a846473da37d064`.
+
+## 14. Modalidad durante animaciones de cierre (2026-12-17)
+
+### Problema reproducible por contrato
+
+`MenuMotion.ocultar` conserva el panel visible durante `DURACION_SALIDA` y ejecuta su callback al finalizar. Algunos consumidores retiraban antes el bloqueo modal o el estado de apertura:
+- `DonesSelectorView` y `RealmMenu` quitaban `modal_ui` antes del callback.
+- `BuildingServiceUI` quitaba `modal_ui` antes de ejecutar el fade y liberar la escena.
+- `Inventory` ponía `_abierto=false` inmediatamente, mientras `MenuMotion` todavía mantenía visible la ventana; `GameplayInputRouter` dejaba de considerarlo abierto.
+- `PauseMenu` despausaba el árbol al iniciar el fade, dejando que el gameplay recibiera entrada detrás del panel todavía visible.
+
+### Cambio
+
+- Dones, Realm y BuildingServiceUI conservan `modal_ui` hasta su callback final.
+- Inventario usa `_cerrando`; `esta_abierto()` devuelve verdadero durante la salida y se libera al finalizar el tween. Reabrir cancela el cierre pendiente.
+- PauseMenu mantiene `SceneTree.paused` hasta el callback de cierre; se evita abrir Configuración desde un panel que ya está cerrándose.
+- Las ventanas inmediatas sin transición (por ejemplo, tienda) conservan su cierre directo; no se fuerza una animación común donde no existe.
+
+### Archivos
+
+- `scripts/ui/dones/dones_selector.gd`
+- `scripts/ui/menus/realm_menu.gd`
+- `scripts/ui/services/building_service_ui.gd`
+- `scripts/ui/inventory/inventory.gd`
+- `scripts/ui/menus/pause_menu.gd`
+- `tests/ui/test_modal_input_contract.gd`
+
+### Verificación
+
+El test de contrato se amplió para comprobar que cada consumidor conserva su estado modal/pausa hasta el callback final. Estado: pendiente de Garlia Fast Checks sobre el último commit de prueba.
