@@ -38,7 +38,7 @@ var _hud_status_elapsed: float = 0.0
 var _saltus_hud_mode: bool = false
 var _modo_presentacion_override: String = ""
 var _modo_ui_aplicado: String = ""
-var _perfil_local_ui: Dictionary = {}
+var _perfiles_locales_ui: Dictionary = {}
 var _ui_mostrar_dash: bool = true
 
 var mostrar_contexto_mundo: bool = false
@@ -160,14 +160,45 @@ func establecer_modo_presentacion(modo: String) -> void:
 	aplicar_base_ui()
 
 
+## Compatibilidad para consumidores antiguos que solo gestionan un perfil.
 func establecer_perfil_local(perfil: Dictionary) -> void:
-	_perfil_local_ui = perfil.duplicate(true)
-	aplicar_base_ui()
+	registrar_perfil_local(0, perfil)
 
 
 func restablecer_perfil_local() -> void:
-	_perfil_local_ui.clear()
+	quitar_perfil_local(0)
+
+
+## Cada UIBaseScope registra su perfil con una identidad independiente.
+func registrar_perfil_local(id_scope: int, perfil: Dictionary) -> void:
+	if perfil.is_empty():
+		_perfiles_locales_ui.erase(id_scope)
+	else:
+		_perfiles_locales_ui[id_scope] = perfil.duplicate(true)
 	aplicar_base_ui()
+
+
+func quitar_perfil_local(id_scope: int) -> void:
+	if _perfiles_locales_ui.erase(id_scope):
+		aplicar_base_ui()
+
+
+func _resolver_perfiles_locales_ui() -> Dictionary:
+	var combinado: Dictionary = {}
+	for perfil_local in _perfiles_locales_ui.values():
+		if not perfil_local is Dictionary:
+			continue
+		for clave in perfil_local:
+			var valor: Variant = perfil_local[clave]
+			if typeof(valor) == TYPE_BOOL:
+				# Los scopes solo restringen visibilidad: false prevalece siempre.
+				if combinado.has(clave):
+					combinado[clave] = bool(combinado[clave]) and valor
+				else:
+					combinado[clave] = valor
+			elif not combinado.has(clave):
+				combinado[clave] = valor
+	return combinado
 
 
 func aplicar_base_ui() -> void:
@@ -178,8 +209,9 @@ func aplicar_base_ui() -> void:
 	var modo := UI_BASE_SETTINGS.obtener_modo_presentacion_actual()
 	_modo_ui_aplicado = modo
 	var perfil: Dictionary = UI_BASE_SETTINGS.obtener_perfil(modo)
-	for clave in _perfil_local_ui:
-		perfil[clave] = _perfil_local_ui[clave]
+	var perfil_local_compuesto := _resolver_perfiles_locales_ui()
+	for clave in perfil_local_compuesto:
+		perfil[clave] = perfil_local_compuesto[clave]
 	if modo == UI_BASE_SETTINGS.MODO_3D_TERROR:
 		perfil["mostrar_eterium"] = false
 		perfil["mostrar_hora"] = false
