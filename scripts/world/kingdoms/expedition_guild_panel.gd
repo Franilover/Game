@@ -348,7 +348,6 @@ func _primera_expedicion_finalizada() -> bool:
 
 
 func _solicitar_destino_viaje(destino_id: String) -> void:
-	visible = false
 	destino_viaje_solicitado.emit(destino_id)
 
 
