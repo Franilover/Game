@@ -767,10 +767,18 @@ func obtener_resumen_expedicion(destino_id: String = "") -> Dictionary:
 			var visitadas_variant: Variant = run.get("salas_visitadas", [])
 			var mejoras_variant: Variant = run.get("mejoras", [])
 			var resultado_variant: Variant = run.get("resultado", {})
+			var ruta_run_variant: Variant = run.get("ruta", [])
+			var ruta_run: Array = ruta_run_variant as Array if ruta_run_variant is Array else []
+			var salas_resueltas := 0
+			for sala_variant in ruta_run:
+				if sala_variant is Dictionary and bool((sala_variant as Dictionary).get("resuelta", false)):
+					salas_resueltas += 1
 			datos_ruta = {
 				"semilla": int(run.get("semilla", 0)),
 				"sala_actual": str(run.get("sala_actual", "")),
 				"salas_visitadas": visitadas_variant.duplicate(true) if visitadas_variant is Array else [],
+				"salas_totales": ruta_run.size(),
+				"salas_resueltas": salas_resueltas,
 				"fragmentos": int(run.get("fragmentos", 0)),
 				"mejoras": mejoras_variant.duplicate(true) if mejoras_variant is Array else [],
 				"resultado": resultado_variant.duplicate(true) if resultado_variant is Dictionary else {}
