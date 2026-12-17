@@ -58,7 +58,7 @@ func construir_preparacion_equipo(contenedor: VBoxContainer) -> void:
 			var nombre := str(objeto.get("nombre", objeto.get("item_id", objeto.get("id", "Objeto"))))
 			_agregar_texto.call(contenedor, "%s: %s" % [slot.capitalize(), nombre])
 
-	var disponibles := _obtener_resumen_inventario_expedicion()
+	var disponibles := obtener_resumen_inventario()
 	var preparados_variant: Variant = GameState.world_state.flags.get("expedicion_carga_preparada", [])
 	var preparados: Dictionary = {}
 	if preparados_variant is Array:
@@ -102,7 +102,7 @@ func construir_preparacion_equipo(contenedor: VBoxContainer) -> void:
 	contenedor.add_child(estado_carga)
 
 
-func _obtener_resumen_inventario_expedicion() -> Dictionary:
+func obtener_resumen_inventario() -> Dictionary:
 	var resultado: Dictionary = {}
 	if not is_instance_valid(_inventario) or not is_instance_valid(_world_items):
 		return resultado
