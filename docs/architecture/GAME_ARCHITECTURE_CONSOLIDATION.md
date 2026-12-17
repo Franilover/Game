@@ -687,3 +687,57 @@ El asesor de Supabase queda con 0 hallazgos críticos y estos avisos de segurida
 - La protección de contraseñas filtradas de Auth permanece desactivada. La organización Supabase del proyecto está en plan Free; la documentación de Supabase indica que esta opción está disponible en Pro o superior. No hay una opción de configuración de Auth disponible desde el conector usado en este trabajo.
 
 El aviso de search_path mutable ya no aparece: cinco funciones del bloque anterior y seis RPC runtime quedaron con `search_path` fijado. **CI aprobado:** Garlia Fast Checks `49977043287` terminó en `success` (importación, compilación y smoke tests; incluye la escena `IUMLabRpcLimits`); GDScript Quality `49977034834` terminó en `success`. No se realizó validación visual/manual de una partida en esta sesión. No se cambia la clasificación general de seguridad a “resuelta”; quedan pendientes el plan de Auth, el uso de `pg_net` y la auditoría transaccional de cada ruta SECURITY DEFINER.
+
+## 21. Afinado de RLS y snapshot ambiental v3 (2026-12-17)
+
+### Planes de inicialización RLS
+
+Se localizaron 167 políticas que ejecutaban `auth.uid()`, `auth.jwt()` o `auth.role()` por fila. Se envolvieron las funciones de contexto en subconsultas escalares para que PostgreSQL las pueda evaluar una vez por sentencia. Se aplicó también a `realtime.topic()` en las dos políticas de señales de llamada de `realtime.messages`, conservando exactamente el canal `llamadas:<uid>`.
+
+Resultado del asesor:
+- `Auth RLS Initialization Plan`: 167 → 0 avisos.
+- Las tablas siguen con RLS habilitado (632 relaciones públicas comprobadas).
+- Prueba de regresión de lectura: usuarios normales no ven `v_tramas_resumen` ni contenido editorial no publicado; sí pueden leer el libro publicado.
+- No se cambiaron las condiciones de propiedad, autenticación, administrador ni publicación.
+
+### Políticas RLS repetidas
+
+Se detectaron 84 grupos de políticas con expresiones, comando, roles y modo idénticos. Se retiraron 91 copias redundantes, conservando la copia canónica `admin_universal_all_access` cuando existía. No quedó ningún grupo idéntico.
+
+El aviso de `Multiple Permissive Policies` bajó de 1.580 a 1.418. El resto combina condiciones distintas (por ejemplo, lectura pública más acceso de administrador o lectura de filas propias). No se fusionó automáticamente porque las políticas permisivas se combinan con OR y una consolidación incorrecta puede ampliar o restringir accesos.
+
+### Índices y claves redundantes
+
+Se retiraron cuatro índices B-tree duplicados en `bioma_ecosistemas`, `criatura_drops` y `habitats`, conservando el índice de `habitats` con 233 usos observados. En `item_estructuras_fisicas` se retiró una segunda restricción UNIQUE sobre `(item_id, estructura_id)`; se conserva `item_estructuras_fisicas_item_id_estructura_id_key`. Quedó una sola restricción de unicidad para ese par.
+
+Se añadieron:
+- `idx_personajes_instancias_propietario_id`: acelera la búsqueda por propietario y soporta la relación de propiedad de instancias de personajes.
+- `idx_aventura_exploracion_ficha_id`: facilita búsquedas y la cascada de borrado por ficha; el índice compuesto anterior comenzaba por `aventura_id`.
+
+No se añadieron índices para FKs de tablas de muy pocas filas sin evidencia de carga relevante. Se mantienen pendientes 274 avisos generales de FKs no indexadas, de los cuales no todos justifican crear un índice.
+
+### Snapshot ambiental v3
+
+La media histórica observada en `pg_stat_statements` era de aproximadamente 700 ms por llamada (1.379 llamadas contabilizadas en la ventana consultada). La revisión mostró una pasada redundante: la consulta seleccionaba primero los IDs distintos de ecosistemas/hábitats desde una vista y volvía a unir la misma vista para obtener los factores. Las tablas de asignación garantizan unicidad por `(ecosistema_id, factor_id)` y `(habitat_id, factor_id)`, por lo que se puede agrupar directamente la vista una sola vez.
+
+Se eliminó ese paso redundante en `get_mundo_inicial_ambiental_v3()`. La migración:
+1. Comprueba que los bloques originales aparezcan exactamente una vez.
+2. Mide dos ejecuciones de referencia.
+3. Reescribe los dos bloques de agregación.
+4. Ejecuta el snapshot otra vez y compara el JSON completo anterior/posterior.
+5. Revierte si cambia cualquier dato/tamaño o si la candidata supera el umbral de seguridad de tiempo.
+
+La comparación pasó: JSON idéntico, misma estructura y mismo tamaño. No se cambiaron nombres de campos ni el contrato RPC. El payload actual mide aproximadamente 998.349 bytes; sus mayores secciones son `ambiente_estacional` (521 KB), `dialogos_game` (157 KB), `factores_abioticos` (138 KB) y `biomas` (83 KB). Se conserva completo porque el snapshot es la fuente de datos para inicio/offline. Un futuro recorte o carga bajo demanda debe versionar el contrato y actualizar el cliente.
+
+### Métricas y pendientes
+
+- `Auth RLS Initialization Plan`: 0.
+- `Duplicate Index`: 0.
+- Duplicados exactos de políticas: 0 grupos.
+- `Multiple Permissive Policies`: 1.418 avisos todavía; la mayoría son combinaciones distintas y requieren consolidación por dominio.
+- Índices sin uso observados: 338 inicialmente; no se borran en lote porque incluyen catálogos, índices nuevos y rutas poco frecuentes.
+- FKs sin índice: 274 inicialmente; se añadieron dos índices con caso de uso claro; el resto requiere priorizar por tamaño, cascadas y consultas.
+- El snapshot sigue siendo de ~998 KB. La optimización preservó el JSON; no se afirma todavía un porcentaje de mejora medido en latencia tras el cambio.
+- Migración: `20261217173500_optimize_world_snapshot_aggregation_and_runtime_indexes_v1.sql`.
+
+No hubo cambios de Godot en este bloque ni validación visual de partida; la comparación se realizó en PostgreSQL sobre el RPC real y su JSON completo.
