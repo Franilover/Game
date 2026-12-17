@@ -3,6 +3,27 @@ extends Node
 const NPCSchedule = preload("res://scripts/world/npc/npc_schedule_system.gd")
 const NPCNavigation = preload("res://scripts/world/npc/npc_navigation_system.gd")
 const ReinoTorresScript = preload("res://scripts/world/kingdoms/reino_torres.gd")
+const InteriorControllerScript = preload("res://scripts/world/kingdoms/torres_interior_controller.gd")
+
+
+class TorresInteriorStub extends Node2D:
+	var _jugador: Node2D = null
+	var _interior_activo := false
+	var _entrada_interior_id := ""
+	var _capa_interior: Node2D = null
+	var _camara_interior: Camera2D = null
+	var _interior_ancho_actual := 512.0
+	var _interior_alto_actual := 320.0
+	var _interior_centro_y_actual := 0.0
+
+	func _obtener_entrada_por_id(_entrada_id: String) -> Dictionary:
+		return {}
+
+	func _obtener_posicion_entrada_global(_entrada: Dictionary) -> Vector2:
+		return Vector2.ZERO
+
+	func _obtener_posada_system() -> Node:
+		return null
 
 
 func _ready() -> void:
@@ -56,6 +77,7 @@ func _ready() -> void:
 				break
 		posiciones_asignadas.append(posicion)
 
+	_comprobar_controlador_interior(errores)
 	if errores.is_empty():
 		print("NPCScheduleTorresNavigationBounds: PASS")
 		get_tree().quit(0)
@@ -64,3 +86,54 @@ func _ready() -> void:
 	for error in errores:
 		push_error("NPCScheduleTorresNavigationBounds: FAIL: " + error)
 	get_tree().quit(1)
+
+func _comprobar_controlador_interior(errores: Array[String]) -> void:
+	var torres := TorresInteriorStub.new()
+	add_child(torres)
+	var jugador := Node2D.new()
+	jugador.position = Vector2(12.0, 24.0)
+	torres.add_child(jugador)
+	torres._jugador = jugador
+	torres._interior_activo = true
+
+	var controlador := InteriorControllerScript.new() as Node
+	controlador.call("configurar", torres)
+	torres.add_child(controlador)
+	controlador.set("_posicion_exterior", Vector2(340.0, -120.0))
+
+	var npc := CharacterBody2D.new()
+	npc.collision_layer = 4
+	npc.collision_mask = 2
+	npc.add_to_group("interactable")
+	torres.add_child(npc)
+
+	controlador.call("desactivar_colision_npc_exterior", npc)
+	if npc.collision_layer != 0 or npc.collision_mask != 0:
+		errores.append("El controlador debe retirar temporalmente las colisiones de NPC exteriores.")
+	controlador.call("restaurar_colision_npc", npc)
+	if npc.collision_layer != 4 or npc.collision_mask != 2:
+		errores.append("El controlador debe restaurar las capas y máscaras originales del NPC.")
+
+	controlador.call("_ocultar_npcs_exteriores", [npc])
+	if npc.visible or npc.is_in_group("interactable"):
+		errores.append("Ocultar el exterior debe retirar visibilidad e interacción de los NPC.")
+	controlador.call("_restaurar_npcs_exteriores", [npc])
+	if not npc.visible or not npc.is_in_group("interactable"):
+		errores.append("Salir del interior debe restaurar la visibilidad y la interacción previa.")
+
+	var estado: Dictionary = controlador.call("obtener_estado_guardado")
+	var posicion_interior: Dictionary = estado.get("posicion_interior", {})
+	var posicion_exterior: Dictionary = estado.get("posicion_exterior", {})
+	if not bool(estado.get("interior_activo", false)):
+		errores.append("El estado guardado debe conservar si el jugador está dentro.")
+	if float(posicion_interior.get("x", -1.0)) != 12.0 or float(posicion_interior.get("y", -1.0)) != 24.0:
+		errores.append("El estado guardado debe conservar la posición del jugador dentro del edificio.")
+	if float(posicion_exterior.get("x", -1.0)) != 340.0 or float(posicion_exterior.get("y", -1.0)) != -120.0:
+		errores.append("El estado guardado debe conservar la posición exterior de regreso.")
+
+	npc.set_meta("rutina_en_edificio", true)
+	npc.set_meta("rutina_edificio_id", "panaderia")
+	if not ReinoTorresScript.npc_ha_llegado_a_entrada(npc, "panaderia"):
+		errores.append("El adaptador estático debe delegar la comprobación de llegada al controlador.")
+	if ReinoTorresScript.npc_ha_llegado_a_entrada(npc, "forja"):
+		errores.append("Un NPC no debe figurar como llegado a otra entrada.")
