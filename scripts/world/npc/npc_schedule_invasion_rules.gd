@@ -52,7 +52,11 @@ static func ordenar_refugios(
 			claves_agregadas[clave_comercio] = true
 
 	# El resto conserva una ruta de escape por cercanía, sin repetir destinos.
-	var resto := candidatos_refugio.duplicate(true)
+	# Un refugio sin Vector2 no es navegable y no debe salir como candidato.
+	var resto: Array[Dictionary] = []
+	for candidato in candidatos_refugio:
+		if candidato.get("posicion", null) is Vector2:
+			resto.append(candidato)
 	resto.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
 		var posicion_a: Variant = a.get("posicion", null)
 		var posicion_b: Variant = b.get("posicion", null)
