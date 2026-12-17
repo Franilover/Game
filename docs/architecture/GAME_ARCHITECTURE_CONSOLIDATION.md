@@ -516,3 +516,66 @@ La comprobación directa actual de pg_class el 2026-12-17 identifica 27 tablas p
 - No borrar APIs legacy ni reducir coordinadores grandes sin revisar consumidores estáticos/dinámicos.
 - La validación visual manual y una partida completa siguen pendientes.
 - Próximos bloques: resolver RLS por dominio con políticas comprobadas; después consolidar Posada y Reino Torres sobre servicios compartidos reales, sin imponer abstracciones donde sus reglas difieran.
+
+
+## 17. RLS administrativo y cierre de RPC de escritura (2026-12-17)
+
+### Estado anterior y alcance
+
+La consulta directa del catálogo PostgreSQL encontró 28 tablas públicas sin RLS, sin políticas y con privilegios completos concedidos a `anon` y `authenticated`. Esto incluía `TRUNCATE`, que RLS no controla. Varias tablas contienen borradores, notas internas, asignaciones y estructura narrativa; por eso no se les asignó lectura pública uniforme.
+
+### Cambio aplicado
+
+Migración versionada en el repositorio:
+
+`supabase/migrations/20261217120000_secure_public_authoring_tables_admin_rls_v1.sql`
+
+Tablas protegidas (28):
+- Energía y runas: `energia_verbos_v2`, `figuras_runicas_v1`, `formas_energia_v2`, `ramas_triple_v2`, `tipos_runas`.
+- Garumi: `garumi_arquetipo_tendencias`, `garumi_arquetipos_combate`, `garumi_dones_habilidades_asignaciones`, `garumi_dones_habilidades_catalogo`, `garumi_elemento_ventaja_reglas`, `garumi_elemento_ventajas_innatas`, `garumi_estadisticas_combate`, `garumi_estados_combate`, `garumi_evolucion_acceso`, `garumi_habilidades_por_elemento`.
+- Geografía: `geografia_geometria_entidades_v1`, `geografia_geometria_vertices_v1`, `geografia_geometrias_v1`, `geografia_mundos_v1`.
+- IUM y partículas: `iums_anim_config`, `iums_combinaciones_emergentes`, `reacciones_visuales_particulas`.
+- Trama: `trama_capitulos`, `trama_eventos`, `trama_personajes`, `trama_relaciones`, `tramas`, `tramas_tipos`.
+
+Cada tabla tiene RLS habilitado y una política única de administración para `authenticated`, con `USING` y `WITH CHECK` mediante `public.es_admin_v1()`. Esa función confirma `perfiles.rol = 'admin'` para `auth.uid()`. Se revocaron todos los privilegios directos de `anon`; `authenticated` conserva SELECT/INSERT/UPDATE/DELETE, sujetos a la política. También se retiraron `TRUNCATE`, `REFERENCES`, `TRIGGER` y `MAINTAIN` de `authenticated`. El rol `service_role` conserva su vía de servicio.
+
+### RPC de capítulos
+
+`abrir_hueco_en_parte(uuid, integer)` y `renumerar_capitulos_parte(uuid)` eran funciones `SECURITY DEFINER` que modificaban capítulos y podían ejecutarse mediante `PUBLIC`/anon sin una comprobación administrativa. Ahora:
+- Ambas comprueban `public.es_admin_v1()` en el cuerpo.
+- Tienen `search_path` fijado y referencias de tabla cualificadas.
+- `EXECUTE` fue revocado de `PUBLIC` y `anon`, y concedido explícitamente a `authenticated` y `service_role`.
+
+### Verificación posterior
+
+- 28/28 tablas con RLS.
+- 28/28 políticas administrativas.
+- 0/28 tablas con privilegios directos para `anon`.
+- 0/28 tablas con `TRUNCATE` para `authenticated`.
+- Prueba de política con JWT simulado: el perfil administrador devuelve `es_admin_v1() = true` y ve las 171 filas del conjunto de prueba; un perfil normal devuelve `false` y ve 0.
+- Ambas funciones de capítulos ya no son ejecutables por `anon`; siguen disponibles para `authenticated` y validan internamente el rol.
+- La ruta IUM inspeccionada en Game usa `IUMRepository → get_iums_disponibles`; la carga de Eterium usa `get_eterium_runtime_v1` y `especie_eterium_game`. No se cambiaron esos contratos runtime.
+
+### Riesgos de seguridad que siguen abiertos
+
+El endurecimiento de las tablas no cierra automáticamente las vistas SECURITY DEFINER. El asesor sigue detectando 12 vistas críticas, entre ellas `capitulos_con_numero`, `dones_catalogo_visible`, `v_capacidad_y_ramas_v2`, `v_garudex_fichas_v1`, `v_iums_catalogo_v1`, `v_lectura_disposicion_v2` y las vistas de trama. Deben revisarse una por una para determinar si pasan a `security_invoker`, si requieren filtros de publicación o si deben limitar su acceso.
+
+También quedan seis funciones SECURITY DEFINER ejecutables por anon (los RPC de lectura del mundo/Eterium/IUM y simulación), 44 funciones SECURITY DEFINER ejecutables por authenticated que requieren clasificar su autorización interna, protección contra contraseñas filtradas desactivada, cinco funciones con `search_path` mutable y la extensión `pg_net` en `public`. No se modificaron automáticamente porque sus contratos y consumidores todavía deben inspeccionarse.
+
+## 18. Posada — catálogo único de mobiliario (2026-12-17)
+
+### Cambio aplicado
+
+`posada_furniture_catalog.gd` ahora contiene las seis definiciones de mobiliario que antes estaban duplicadas dentro de `posada_system.gd`, incluida la cocina con sus constantes compartidas con la Forja. Expone:
+- `obtener_catalogo_muebles()`: devuelve una copia profunda para presentación/iteración.
+- `obtener_mueble(id)`: devuelve una copia de la definición o un diccionario vacío si no existe.
+
+`PosadaSystem` usa el catálogo compartido para construir la tienda, mostrar el detalle y validar el precio de compra. El inventario, los flags de partida, los precios, las interacciones y la presentación no cambian. La definición canónica ya no se mantiene en dos archivos.
+
+### Regresión añadida
+
+`tests/world/test_posada_kitchen_contract.gd` comprueba las seis definiciones, el precio de Mesa, el rechazo de IDs desconocidos y el aislamiento de copias para impedir que una pantalla modifique el catálogo compartido. El workflow del bloque debe confirmar la prueba antes de darlo por cerrado.
+
+### Límites
+
+`posada_system.gd` sigue siendo un coordinador grande; esta intervención no lo dividió por tamaño. La extracción de responsabilidades de interiores y mobiliario continúa siendo un bloque posterior que requiere inspeccionar consumidores. `ReinoTorres` y `TorresInteriorController` no fueron modificados en esta intervención.
