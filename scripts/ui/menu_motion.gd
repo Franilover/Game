@@ -48,6 +48,10 @@ static func ocultar(panel: Control, fondo: CanvasItem = null, raiz: Control = nu
 	if not is_instance_valid(panel):
 		if is_instance_valid(raiz):
 			raiz.hide()
+		# El callback puede liberar el bloqueo modal o completar la limpieza
+		# del propietario. No debe quedar omitido por una referencia ya inválida.
+		if al_finalizar.is_valid():
+			al_finalizar.call()
 		return
 	_guardar_estado_base(panel)
 	if is_instance_valid(fondo):
