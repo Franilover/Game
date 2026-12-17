@@ -13,30 +13,82 @@ static func vigilar_panel_centrado(panel: Control, margen: float = MARGEN_PANTAL
 		return
 	if not panel.has_meta("menu_base_scale"):
 		panel.set_meta("menu_base_scale", panel.scale)
+
 	var viewport := panel.get_viewport()
-	var callback: Callable
+	var callback_anterior: Callable = panel.get_meta("menu_layout_callback", Callable())
+	var viewport_anterior: Viewport = null
+	var referencia_viewport: Variant = panel.get_meta("menu_layout_viewport")
+	if referencia_viewport is WeakRef:
+		viewport_anterior = referencia_viewport.get_ref() as Viewport
+
 	var margen_anterior := float(panel.get_meta("menu_layout_margin", -1.0))
-	if panel.has_meta("menu_layout_callback") and is_equal_approx(margen_anterior, margen):
-		callback = panel.get_meta("menu_layout_callback")
-	else:
-		# PixelUITheme puede registrar primero el panel con el margen general.
-		# Una llamada explícita posterior debe poder sustituir ese margen.
-		if panel.has_meta("menu_layout_callback"):
-			var callback_anterior: Callable = panel.get_meta("menu_layout_callback")
-			if callback_anterior.is_valid():
-				if viewport.size_changed.is_connected(callback_anterior):
-					viewport.size_changed.disconnect(callback_anterior)
-				if panel.resized.is_connected(callback_anterior):
-					panel.resized.disconnect(callback_anterior)
+	var requiere_actualizar := (
+		not callback_anterior.is_valid()
+		or not is_equal_approx(margen_anterior, margen)
+		or viewport_anterior != viewport
+	)
+	var callback: Callable = callback_anterior
+
+	if requiere_actualizar:
+		if callback_anterior.is_valid():
+			if is_instance_valid(viewport_anterior) and viewport_anterior.size_changed.is_connected(callback_anterior):
+				viewport_anterior.size_changed.disconnect(callback_anterior)
+			if panel.resized.is_connected(callback_anterior):
+				panel.resized.disconnect(callback_anterior)
+
+			var limpieza_anterior: Callable = panel.get_meta("menu_layout_cleanup_callback", Callable())
+			if limpieza_anterior.is_valid() and panel.tree_exiting.is_connected(limpieza_anterior):
+				panel.tree_exiting.disconnect(limpieza_anterior)
+
 		callback = Callable(MenuLayout, "_al_redimensionar_viewport").bind(weakref(panel), margen)
 		panel.set_meta("menu_layout_callback", callback)
+		panel.set_meta("menu_layout_viewport", weakref(viewport))
 		panel.set_meta("menu_layout_margin", margen)
+
+		var limpieza := Callable(MenuLayout, "_al_salir_panel_centrado").bind(
+			weakref(panel), weakref(viewport), callback
+		)
+		panel.set_meta("menu_layout_cleanup_callback", limpieza)
+		panel.tree_exiting.connect(limpieza, CONNECT_ONE_SHOT)
+
+		if not panel.has_meta("menu_layout_reentry_callback"):
+			var reentrada := Callable(MenuLayout, "_al_entrar_panel_centrado").bind(weakref(panel))
+			panel.set_meta("menu_layout_reentry_callback", reentrada)
+			panel.tree_entered.connect(reentrada)
+
 	if not viewport.size_changed.is_connected(callback):
 		viewport.size_changed.connect(callback)
 	if not panel.resized.is_connected(callback):
 		panel.resized.connect(callback)
 	_ajustar_panel_centrado(weakref(panel), margen)
 
+
+static func _al_salir_panel_centrado(
+	referencia_panel: WeakRef,
+	referencia_viewport: WeakRef,
+	callback: Callable
+) -> void:
+	var viewport := referencia_viewport.get_ref() as Viewport
+	if is_instance_valid(viewport) and viewport.size_changed.is_connected(callback):
+		viewport.size_changed.disconnect(callback)
+
+	var panel := referencia_panel.get_ref() as Control
+	if not is_instance_valid(panel):
+		return
+	if panel.resized.is_connected(callback):
+		panel.resized.disconnect(callback)
+	if panel.get_meta("menu_layout_callback", Callable()) == callback:
+		panel.remove_meta("menu_layout_callback")
+		panel.remove_meta("menu_layout_viewport")
+		panel.remove_meta("menu_layout_cleanup_callback")
+
+
+static func _al_entrar_panel_centrado(referencia_panel: WeakRef) -> void:
+	var panel := referencia_panel.get_ref() as Control
+	if not is_instance_valid(panel) or not panel.is_inside_tree():
+		return
+	var margen := float(panel.get_meta("menu_layout_margin", MARGEN_PANTALLA))
+	vigilar_panel_centrado(panel, margen)
 
 static func _al_redimensionar_viewport(referencia: WeakRef, margen: float) -> void:
 	_ajustar_panel_centrado(referencia, margen)
