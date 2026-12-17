@@ -17,6 +17,11 @@ func _run() -> void:
 	if bool(selector.call("_servicio_estado_disponible", servicio_invalido)):
 		errores.append("Se aceptó un nodo sin obtener_partidas como GameState.")
 	servicio_invalido.free()
+	var servicio_real := get_tree().root.get_node_or_null("GameState")
+	if not bool(selector.call("_servicio_estado_disponible", servicio_real)):
+		errores.append("El autoload GameState no está disponible en el árbol principal.")
+	elif not servicio_real.has_method("precalentar_indice_metadata_partidas"):
+		errores.append("GameState no publica el método opcional de precalentamiento.")
 	# Se prueba el helper aislado: entrar al árbol ejecutaría _ready() y exigiría
 	# toda la jerarquía visual real del selector, ajena a este contrato.
 	var overlay := ColorRect.new()
