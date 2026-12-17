@@ -59,6 +59,31 @@ func _run() -> void:
 	if not panel.scale.is_equal_approx(Vector2(1.5, 1.5)):
 		_fallar("El panel no recuperó su escala de diseño en 1366x768.")
 
+	var panel_transitorio := PanelContainer.new()
+	panel_transitorio.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
+	panel_transitorio.offset_left = -120.0
+	panel_transitorio.offset_top = -80.0
+	panel_transitorio.offset_right = 120.0
+	panel_transitorio.offset_bottom = 80.0
+	viewport.add_child(panel_transitorio)
+	await get_tree().process_frame
+	MENU_LAYOUT.vigilar_panel_centrado(panel_transitorio, 20.0)
+	var callback_transitorio: Callable = panel_transitorio.get_meta("menu_layout_callback")
+	_expect(viewport.size_changed.is_connected(callback_transitorio), "El panel debe registrar el cambio de tamaño del viewport.")
+
+	viewport.remove_child(panel_transitorio)
+	await get_tree().process_frame
+	_expect(not viewport.size_changed.is_connected(callback_transitorio), "Al salir del árbol, el panel debe desconectar su callback del viewport.")
+
+	viewport.add_child(panel_transitorio)
+	await get_tree().process_frame
+	var callback_reentrada: Callable = panel_transitorio.get_meta("menu_layout_callback")
+	_expect(viewport.size_changed.is_connected(callback_reentrada), "Un panel reinsertado debe volver a registrar su ajuste automáticamente.")
+
+	panel_transitorio.queue_free()
+	await get_tree().process_frame
+	_expect(not viewport.size_changed.is_connected(callback_reentrada), "Al liberar el panel, no debe quedar un callback colgado en el viewport.")
+
 	viewport.queue_free()
 	if _failed:
 		get_tree().quit(1)
