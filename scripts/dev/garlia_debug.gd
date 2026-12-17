@@ -99,6 +99,13 @@ func obtener_rendimiento() -> Dictionary:
 		if _frame_intervalo_muestras > 0
 		else 0.0
 	)
+	var render_manager_data: Dictionary = {}
+	var proveedor_render: Dictionary = _proveedores.get("render_manager", {})
+	var render_manager: Node = proveedor_render.get("nodo") as Node
+	if is_instance_valid(render_manager) and render_manager.has_method("obtener_estado"):
+		var render_variant: Variant = render_manager.call("obtener_estado")
+		if render_variant is Dictionary:
+			render_manager_data = render_variant
 	return {
 		"fps": fps,
 		"frame_ms_aprox": snappedf(frame_ms, 0.1),
@@ -109,6 +116,7 @@ func obtener_rendimiento() -> Dictionary:
 		"frames_over_33ms": _frames_mas_33ms,
 		"frames_over_50ms": _frames_mas_50ms,
 		"slow_frame_samples": _muestras_frames_lentos.duplicate(true),
+		"render_manager": render_manager_data,
 		"process_ms": snappedf(float(Performance.get_monitor(Performance.TIME_PROCESS)) * 1000.0, 0.1),
 		"physics_ms": snappedf(float(Performance.get_monitor(Performance.TIME_PHYSICS_PROCESS)) * 1000.0, 0.1),
 		"navigation_ms": snappedf(float(Performance.get_monitor(Performance.TIME_NAVIGATION_PROCESS)) * 1000.0, 0.1),
