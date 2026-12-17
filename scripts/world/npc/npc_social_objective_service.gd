@@ -52,16 +52,16 @@ func actualizar_objetivo(npc: Creature, delta: float, minutos: int) -> bool:
 	var objetivo: Dictionary = npc.get_meta("npc_objetivo_social", {})
 	if (npc.get_meta("rutina_en_edificio", false) == true):
 		if not objetivo.is_empty():
-			_cancelar_objetivo_social_npc(npc, mind, personaje_id)
+			cancelar_objetivo(npc, mind, personaje_id)
 		return false
 	if minutos < 540 or minutos >= 1200:
 		if not objetivo.is_empty():
-			_cancelar_objetivo_social_npc(npc, mind, personaje_id)
+			cancelar_objetivo(npc, mind, personaje_id)
 		return false
 	var rutina_actual := str(npc.get_meta("rutina_actual", "")).strip_edges().to_lower()
 	if not _rutina_permite.call(rutina_actual):
 		if not objetivo.is_empty():
-			_cancelar_objetivo_social_npc(npc, mind, personaje_id)
+			cancelar_objetivo(npc, mind, personaje_id)
 		return false
 	if objetivo.is_empty():
 		if str(npc.get_meta("npc_social_siguiente_intento", "")) == str(_fecha_actual.call()):
@@ -105,22 +105,22 @@ func actualizar_objetivo(npc: Creature, delta: float, minutos: int) -> bool:
 
 	var pareja_actual := _buscar_npc_por_id_social(str(objetivo.get("objetivo_personaje", "")))
 	if not is_instance_valid(pareja_actual) or not pareja_actual.is_alive:
-		_cancelar_objetivo_social_npc(npc, mind, personaje_id)
+		cancelar_objetivo(npc, mind, personaje_id)
 		return false
 	var reserva_pareja := str(pareja_actual.get_meta("npc_objetivo_social_reservado_por", "")).to_lower()
 	if reserva_pareja.is_empty():
 		pareja_actual.set_meta("npc_objetivo_social_reservado_por", personaje_id.to_lower())
 	elif reserva_pareja != personaje_id.to_lower():
-		_cancelar_objetivo_social_npc(npc, mind, personaje_id)
+		cancelar_objetivo(npc, mind, personaje_id)
 		return false
 	if (pareja_actual.get_meta("rutina_en_edificio", false) == true) or (pareja_actual.get_meta("_conversacion_ambiental_activa", false) == true):
-		_cancelar_objetivo_social_npc(npc, mind, personaje_id)
+		cancelar_objetivo(npc, mind, personaje_id)
 		return false
 	if (pareja_actual.get_meta("rutina_en_transito", false) == true):
 		var espera := float(npc.get_meta("npc_objetivo_social_espera", 0.0)) + maxf(delta, 0.0)
 		npc.set_meta("npc_objetivo_social_espera", espera)
 		if espera >= 45.0:
-			_cancelar_objetivo_social_npc(npc, mind, personaje_id)
+			cancelar_objetivo(npc, mind, personaje_id)
 			return false
 		return true
 	npc.set_meta("npc_objetivo_social_espera", 0.0)
@@ -129,7 +129,7 @@ func actualizar_objetivo(npc: Creature, delta: float, minutos: int) -> bool:
 	if movimiento == null:
 		# No dejar el objetivo ni la reserva del compañero colgados si el NPC
 		# perdió su componente de movimiento durante una reconstrucción.
-		_cancelar_objetivo_social_npc(npc, mind, personaje_id)
+		cancelar_objetivo(npc, mind, personaje_id)
 		return false
 	var distancia := npc.global_position.distance_to(pareja_actual.global_position)
 	var ahora_ms := Time.get_ticks_msec()
@@ -158,7 +158,7 @@ func actualizar_objetivo(npc: Creature, delta: float, minutos: int) -> bool:
 				var ruta_recalculada: PackedVector2Array = _crear_ruta.call(npc.global_position, punto_recalculado) if punto_recalculado.is_finite() else PackedVector2Array()
 				if ruta_recalculada.is_empty():
 					if not _programar_reintento.call(npc, ahora_ms):
-						_cancelar_objetivo_social_npc(npc, mind, personaje_id)
+						cancelar_objetivo(npc, mind, personaje_id)
 						return false
 					npc.set_meta("rutina_en_transito", false)
 					npc.set_meta("npc_objetivo_social_en_curso", false)
@@ -174,7 +174,7 @@ func actualizar_objetivo(npc: Creature, delta: float, minutos: int) -> bool:
 		var ruta: PackedVector2Array = _crear_ruta.call(npc.global_position, punto_encuentro) if punto_encuentro.is_finite() else PackedVector2Array()
 		if ruta.is_empty():
 			if not _programar_reintento.call(npc, ahora_ms):
-				_cancelar_objetivo_social_npc(npc, mind, personaje_id)
+				cancelar_objetivo(npc, mind, personaje_id)
 				return false
 			npc.set_meta("rutina_en_transito", false)
 			return true
@@ -668,7 +668,7 @@ func _finalizar_objetivo_social_npc(
 	var movimiento := npc.get_node_or_null("CreatureMovement") as CreatureMovement
 	if movimiento != null:
 		movimiento.detener_por_rutina()
-	_liberar_reserva_objetivo_social(npc, pareja_id)
+	liberar_reserva(npc, pareja_id)
 	npc.remove_meta("npc_objetivo_social")
 	npc.remove_meta("npc_objetivo_social_tiempo")
 	npc.remove_meta("npc_objetivo_social_espera")
@@ -688,7 +688,7 @@ func _finalizar_objetivo_social_npc(
 func cancelar_objetivo(npc: Creature, mind: Node, personaje_id: String) -> void:
 	var objetivo: Dictionary = npc.get_meta("npc_objetivo_social", {})
 	var pareja_id := str(objetivo.get("objetivo_personaje", ""))
-	_liberar_reserva_objetivo_social(npc, pareja_id)
+	liberar_reserva(npc, pareja_id)
 	var movimiento := npc.get_node_or_null("CreatureMovement") as CreatureMovement
 	if movimiento != null:
 		movimiento.detener_por_rutina()
