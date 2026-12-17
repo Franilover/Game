@@ -72,7 +72,7 @@ func _ready() -> void:
 	_configurar_colisiones_terreno(raiz_escena)
 	_player.visible = true
 	_player.velocity = Vector2.ZERO
-	_last_rest_position = _player.global_position
+	_restaurar_progreso_expedicion()
 	_conectar_checkpoints()
 	_player.z_as_relative = false
 	_player.z_index = 100
@@ -89,9 +89,42 @@ func _ready() -> void:
 	# El escenario ya está serializado en expedicion_saltus.tscn.
 	# En runtime solo se inicializan sistemas de progreso y cámara.
 	_crear_grafo_sector()
+	_restaurar_habilidades_expedicion()
 	_configurar_camara()
 	print("Saltus: escena editable cargada | jugador=", _player.global_position)
 
+
+
+func _restaurar_progreso_expedicion() -> void:
+	var estado_variant: Variant = GameState.world_state.flags.get("expedicion_saltus_estado", {})
+	if not estado_variant is Dictionary:
+		_last_rest_position = _player.global_position
+		return
+	var estado := estado_variant as Dictionary
+	var punto_variant: Variant = estado.get("checkpoint_posicion", {})
+	if punto_variant is Dictionary:
+		var punto := punto_variant as Dictionary
+		_last_rest_position = Vector2(float(punto.get("x", _player.global_position.x)), float(punto.get("y", _player.global_position.y)))
+		_player.global_position = _last_rest_position
+	elif punto_variant is Vector2:
+		_last_rest_position = punto_variant
+		_player.global_position = _last_rest_position
+	else:
+		_last_rest_position = _player.global_position
+
+
+func _restaurar_habilidades_expedicion() -> void:
+	var estado_variant: Variant = GameState.world_state.flags.get("expedicion_saltus_estado", {})
+	if not estado_variant is Dictionary:
+		return
+	var estado := estado_variant as Dictionary
+	if not bool(estado.get("impulso_aereo", false)):
+		return
+	_ability_flags["impulso_aereo"] = true
+	if is_instance_valid(_player):
+		_player.unlock_air_dash()
+	if is_instance_valid(_world_graph):
+		_world_graph.unlock_connection(&"raices_copa_impulso")
 
 
 func _limpiar_vegetacion_aleatoria(raiz_escena: Node) -> void:
@@ -525,6 +558,18 @@ func _activar_descanso(cuerpo: Node2D, posicion: Vector2, checkpoint: Area2D) ->
 	if is_instance_valid(sprite_actual):
 		sprite_actual.modulate = Color(0.72, 1.0, 0.68, 1.0)
 		_animar_activacion_checkpoint(checkpoint, sprite_actual)
+	var estado_variant: Variant = GameState.world_state.flags.get("expedicion_saltus_estado", {})
+	var estado: Dictionary = (estado_variant as Dictionary).duplicate(true) if estado_variant is Dictionary else {}
+	estado["checkpoint_posicion"] = {"x": _last_rest_position.x, "y": _last_rest_position.y}
+	estado["checkpoint_id"] = "checkpoint_%d" % roundi(posicion.x)
+	GameState.world_state.flags["expedicion_saltus_estado"] = estado
+	var gestor := get_tree().get_first_node_in_group("zone_manager")
+	if is_instance_valid(gestor) and gestor.has_method("registrar_hito_expedicion"):
+		gestor.call("registrar_hito_expedicion", "saltus:checkpoint:%d" % roundi(posicion.x), {
+			"x": _last_rest_position.x,
+			"y": _last_rest_position.y
+		}, false)
+	GameState.guardar_progreso_actual("checkpoint Saltus")
 	print("Saltus: checkpoint activado en ", _last_rest_position)
 
 
@@ -532,6 +577,14 @@ func _al_recoger_nucleo(cuerpo: Node2D, hallazgo: Area2D) -> void:
 	if cuerpo != _player:
 		return
 	_ability_flags["impulso_aereo"] = true
+	var estado_variant: Variant = GameState.world_state.flags.get("expedicion_saltus_estado", {})
+	var estado: Dictionary = (estado_variant as Dictionary).duplicate(true) if estado_variant is Dictionary else {}
+	estado["impulso_aereo"] = true
+	GameState.world_state.flags["expedicion_saltus_estado"] = estado
+	var gestor := get_tree().get_first_node_in_group("zone_manager")
+	if is_instance_valid(gestor) and gestor.has_method("registrar_hito_expedicion"):
+		gestor.call("registrar_hito_expedicion", "saltus:habilidad:impulso_aereo", {}, false)
+	GameState.guardar_progreso_actual("habilidad de Saltus")
 	if is_instance_valid(_player):
 		_player.call("unlock_air_dash")
 	if is_instance_valid(_world_graph):

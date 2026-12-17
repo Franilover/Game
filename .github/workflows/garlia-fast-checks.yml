@@ -164,8 +164,9 @@ jobs:
             run_scene "res://tests/world/test_npc_building_entry_collision.tscn"
             run_scene "res://tests/persistence/test_npc_mind_core.tscn" 60
           fi
-          if $run_all || grep -qE '^(scenes/world/(kingdoms|expeditions)/|scripts/world/(kingdoms|expeditions)/|scripts/world/interiors/building_interior_style\.gd$|scripts/gameplay/interaction/world_interactable\.gd$|scripts/ui/cooking/|scripts/world/zone_manager.gd|tests/world/(test_expedition_travel_contract|test_zone_manager_torres_fallback|test_zone_spawn_resume_contract|test_posada_layout_contract|test_posada_kitchen_contract|test_torres_room_furniture_builder)\.(gd|tscn)|\.github/workflows/garlia-fast-checks\.yml$)' <<<"$changed_files"; then
+          if $run_all || grep -qE '^(scenes/world/(kingdoms|expeditions)/|scripts/world/(kingdoms|expeditions)/|scripts/world/interiors/building_interior_style\.gd$|scripts/gameplay/interaction/world_interactable\.gd$|scripts/ui/cooking/|scripts/world/zone_manager.gd|tests/world/(test_expedition_travel_contract|test_expedition_session_contract|test_zone_manager_torres_fallback|test_zone_spawn_resume_contract|test_posada_layout_contract|test_posada_kitchen_contract|test_torres_room_furniture_builder)\.(gd|tscn)|\.github/workflows/garlia-fast-checks\.yml$)' <<<"$changed_files"; then
             run_scene "res://tests/world/test_expedition_travel_contract.tscn" 60
+            run_scene "res://tests/world/test_expedition_session_contract.tscn"
             run_scene "res://tests/world/test_expedition_route_contract.tscn"
             run_scene "res://tests/world/test_zone_manager_torres_fallback.tscn" 60
             run_scene "res://tests/world/test_zone_spawn_resume_contract.tscn"

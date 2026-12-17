@@ -84,10 +84,21 @@ func _ready() -> void:
 	_jugador = get_tree().get_first_node_in_group("player") as Player
 	if is_instance_valid(_jugador):
 		_ultima_posicion_jugador = _jugador.global_position
+	var ruta_previa_variant: Variant = _estado_run.get("ruta", [])
+	var run_reanudable := ruta_previa_variant is Array and not (ruta_previa_variant as Array).is_empty()
 	_construir_ruta()
 	_dibujar_ruta()
+	var sala_guardada := str(_estado_run.get("sala_actual", "entrada")) if run_reanudable else "entrada"
+	if not _indice_sala.has(sala_guardada):
+		sala_guardada = "entrada"
+	if is_instance_valid(_jugador):
+		var sala_spawn := _obtener_sala(sala_guardada)
+		var posicion_spawn: Variant = sala_spawn.get("posicion", obtener_spawn_inicial())
+		if posicion_spawn is Vector2:
+			_jugador.global_position = posicion_spawn
+	_sala_actual_id = ""
 	_guardar_progreso_run()
-	_entrar_sala("entrada")
+	_entrar_sala(sala_guardada)
 	if is_instance_valid(generador):
 		# WorldGenerator puede terminar su inicialización antes de que esta
 		# escena alcance _ready(). En ese caso la señal ya pasó y conectarse
@@ -510,12 +521,33 @@ func _construir_ruta() -> void:
 
 	_estado_run["fragmentos"] = int(_estado_run.get("fragmentos", 0))
 	_estado_run["mejoras"] = _estado_run.get("mejoras", []) if _estado_run.get("mejoras", []) is Array else []
+	var ruta_guardada_variant: Variant = _estado_run.get("ruta", [])
+	var ruta_guardada: Array = ruta_guardada_variant as Array if ruta_guardada_variant is Array else []
+	var salas_guardadas: Dictionary = {}
+	for sala_guardada_variant in ruta_guardada:
+		if sala_guardada_variant is Dictionary:
+			var sala_guardada := sala_guardada_variant as Dictionary
+			var sala_id := str(sala_guardada.get("id", ""))
+			if not sala_id.is_empty():
+				salas_guardadas[sala_id] = sala_guardada
 	_indice_sala.clear()
 	for i in range(_salas.size()):
-		_indice_sala[str(_salas[i].get("id", ""))] = i
-		_configurar_desafio_sala(_salas[i])
-	_estado_run["ruta"] = _serializar_ruta()
-	_estado_run["salas_visitadas"] = ["entrada"]
+		var sala := _salas[i]
+		var sala_id := str(sala.get("id", ""))
+		_indice_sala[sala_id] = i
+		_configurar_desafio_sala(sala)
+		if salas_guardadas.has(sala_id):
+			var guardada: Dictionary = salas_guardadas[sala_id]
+			for campo in ["resuelta", "progreso", "patron", "ofertas_reliquia", "aparicion"]:
+				if guardada.has(campo):
+					var valor: Variant = guardada[campo]
+					sala[campo] = valor.duplicate(true) if valor is Dictionary or valor is Array else valor
+		_estado_run["ruta"] = _serializar_ruta()
+	var visitadas_variant: Variant = _estado_run.get("salas_visitadas", [])
+	var visitadas: Array = visitadas_variant.duplicate(true) if visitadas_variant is Array else []
+	if visitadas.is_empty():
+		visitadas.append("entrada")
+	_estado_run["salas_visitadas"] = visitadas
 
 
 func _crear_sala_procedural(id: String, tipo: String, posicion: Vector2) -> Dictionary:
@@ -1576,8 +1608,8 @@ func _serializar_ruta() -> Array[Dictionary]:
 func _guardar_progreso_run() -> void:
 	_estado_run["sala_actual"] = _sala_actual_id
 	_estado_run["fragmentos"] = int(_estado_run.get("fragmentos", 0))
+	_estado_run["ruta"] = _serializar_ruta()
 	GameState.world_state.flags["expedicion_abismo_estado"] = _estado_run.duplicate(true)
-
 
 func _extraer() -> void:
 	Events.abismo_objective_changed.emit("")
