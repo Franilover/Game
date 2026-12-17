@@ -495,7 +495,7 @@ func _salir_del_interior() -> void:
 	_restaurar_colisiones(self)
 	_restaurar_limites_camara()
 	_jugador.global_position = _posicion_exterior
-	for hijo: Node in _capa_interior._torres.get_children():
+	for hijo: Node in _capa_interior.get_children():
 		hijo.free()
 	_interior_activo = false
 	_entrada_interior_id = ""
@@ -620,7 +620,7 @@ func _restaurar_limites_camara() -> void:
 
 
 func _guardar_y_desactivar_colisiones(nodo: Node) -> void:
-	for hijo: Node in nodo._torres.get_children():
+	for hijo: Node in nodo.get_children():
 		if hijo == _capa_interior:
 			continue
 		if hijo is CollisionShape2D:
@@ -635,7 +635,7 @@ func _guardar_y_desactivar_colisiones(nodo: Node) -> void:
 
 
 func _restaurar_colisiones(nodo: Node) -> void:
-	for hijo: Node in nodo._torres.get_children():
+	for hijo: Node in nodo.get_children():
 		if hijo == _capa_interior:
 			continue
 		if hijo is CollisionShape2D:
@@ -647,6 +647,5 @@ func _restaurar_colisiones(nodo: Node) -> void:
 			if _estados_colision_exterior.has(poligono.get_instance_id()):
 				poligono.set_deferred("disabled", bool(_estados_colision_exterior[poligono.get_instance_id()]))
 		_restaurar_colisiones(hijo)
-
 
 
