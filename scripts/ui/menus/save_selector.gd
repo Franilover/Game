@@ -285,7 +285,7 @@ func _jugar_partida(id: String) -> void:
 	# Garantiza que el indicador se dibuje antes de leer y preparar el save.
 	await get_tree().process_frame
 	await get_tree().process_frame
-	if not bool(servicio_estado.call("iniciar_partida", id))
+	if not bool(servicio_estado.call("iniciar_partida", id)):
 		_limpiar_transicion_partida()
 		_transicion_en_curso = false
 		visible = true
