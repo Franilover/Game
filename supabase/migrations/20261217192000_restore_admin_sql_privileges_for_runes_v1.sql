@@ -1,0 +1,4 @@
+BEGIN;
+GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE public.runas TO authenticated;
+REVOKE TRUNCATE, REFERENCES, TRIGGER ON TABLE public.runas FROM authenticated;
+COMMIT;
