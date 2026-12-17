@@ -40,6 +40,7 @@ var _invasion_event_manager: KingdomInvasionEventManager = null
 var _npc_population_service: RefCounted = null
 const ZONE_MANAGER_SCRIPT = preload("res://scripts/world/zone_manager.gd")
 const ZONE_PLAYER_SPAWN_RESOLVER = preload("res://scripts/world/zone_player_spawn_resolver.gd")
+const ZONE_CUTSCENE_QUEUE_RULES = preload("res://scripts/world/world_cutscene_queue_rules.gd")
 const NPC_POPULATION_SERVICE_SCRIPT = preload("res://scripts/world/zone_npc_population_service.gd")
 const TORRES_MUSIC_PATH := "res://assets/materials/Torres Base.ogg"
 const NPC_SCHEDULE_SYSTEM_SCRIPT = preload("res://scripts/world/npc/npc_schedule_system.gd")
@@ -1733,25 +1734,11 @@ func _ejecutar_cinematica_intercambio_social(
 ## ocupado en otra escena o entrando a un interior. Se conservan hasta que
 ## el jugador llega al lugar y los participantes siguen disponibles.
 func _prioridad_cinematica(tipo: String) -> int:
-	match tipo:
-		"narrativa":
-			return 3
-		"reunion":
-			return 2
-		"acontecimiento":
-			return 1
-	return 0
+	return ZONE_CUTSCENE_QUEUE_RULES.obtener_prioridad(tipo)
 
 
 func _caducidad_cinematica_ms(tipo: String) -> int:
-	match tipo:
-		"narrativa":
-			return 180000
-		"reunion":
-			return 180000
-		"acontecimiento":
-			return 90000
-	return 0
+	return ZONE_CUTSCENE_QUEUE_RULES.obtener_caducidad_ms(tipo)
 
 
 func _encolar_cinematica_proximidad(
@@ -1763,41 +1750,21 @@ func _encolar_cinematica_proximidad(
 	etapa: int = 0,
 	duracion: float = 12.0
 ) -> void:
-	var clave_pendiente := "%s|%s|%s|%s|%d" % [
-		tipo, clave, nombre_a.to_lower(), nombre_b.to_lower(), etapa
-	]
-	for pendiente in _cinematicas_pendientes:
-		if str(pendiente.get("id", "")) == clave_pendiente:
-			return
+	var clave_pendiente := ZONE_CUTSCENE_QUEUE_RULES.crear_id_pendiente(
+		tipo, clave, nombre_a, nombre_b, etapa
+	)
+	if ZONE_CUTSCENE_QUEUE_RULES.contiene_id(_cinematicas_pendientes, clave_pendiente):
+		return
 	var creada_ms := Time.get_ticks_msec()
-	_cinematicas_pendientes.append({
-		"id": clave_pendiente,
-		"tipo": tipo,
-		"clave": clave,
-		"npc_a": nombre_a,
-		"npc_b": nombre_b,
-		"posicion": posicion_global,
-		"etapa": etapa,
-		"duracion": maxf(1.0, duracion),
-		"prioridad": _prioridad_cinematica(tipo),
-		"creada_ms": creada_ms
-	})
-	# Si la cola se llena, conserva las escenas importantes y descarta primero
-	# la petición menos prioritaria; entre iguales, la más antigua.
-	while _cinematicas_pendientes.size() > 16:
-		var indice_descartar := -1
-		var prioridad_menor := 2147483647
-		var mas_antigua := 2147483647
-		for indice in range(_cinematicas_pendientes.size()):
-			var candidata: Dictionary = _cinematicas_pendientes[indice]
-			if str(candidata.get("tipo", "")) == "narrativa":
-				continue
-			var prioridad := int(candidata.get("prioridad", 0))
-			var momento := int(candidata.get("creada_ms", 0))
-			if prioridad < prioridad_menor or (prioridad == prioridad_menor and momento < mas_antigua):
-				prioridad_menor = prioridad
-				mas_antigua = momento
-				indice_descartar = indice
+	_cinematicas_pendientes.append(ZONE_CUTSCENE_QUEUE_RULES.crear_pendiente(
+		clave_pendiente, tipo, clave, nombre_a, nombre_b,
+		posicion_global, etapa, duracion, creada_ms
+	))
+	# La cola descarta primero la escena opcional menos prioritaria y más antigua.
+	while _cinematicas_pendientes.size() > ZONE_CUTSCENE_QUEUE_RULES.LIMITE_PENDIENTES:
+		var indice_descartar := ZONE_CUTSCENE_QUEUE_RULES.obtener_indice_descartar(
+			_cinematicas_pendientes
+		)
 		if indice_descartar < 0:
 			break
 		_cinematicas_pendientes.remove_at(indice_descartar)
@@ -1891,7 +1858,7 @@ func _procesar_cinematicas_pendientes() -> void:
 
 		# La prioridad evita que una escena cotidiana tape una secuencia narrativa
 		# importante. La distancia desempata para mostrar lo que sucede cerca.
-		var puntuacion := float(int(pendiente.get("prioridad", _prioridad_cinematica(tipo)))) * 10000.0 - distancia_jugador
+		var puntuacion := ZONE_CUTSCENE_QUEUE_RULES.calcular_puntuacion(pendiente, distancia_jugador)
 		if (
 			puntuacion > mejor_puntuacion
 			or (is_equal_approx(puntuacion, mejor_puntuacion) and creada_ms < momento_mejor)
