@@ -7,6 +7,7 @@ const DIALOGUE_INSPECTOR: Script = preload("res://scripts/ui/admin/admin_dialogu
 const NARRATIVE_INSPECTOR_SCRIPT: Script = preload("res://scripts/ui/admin/admin_narrative_inspector.gd")
 const ADMIN_TIME_CONTROL_PANEL_SCRIPT: Script = preload("res://scripts/ui/admin/admin_time_control_panel.gd")
 const ADMIN_ADVENTURE_TRAVEL_SCRIPT: Script = preload("res://scripts/ui/admin/admin_adventure_travel_controller.gd")
+const ADMIN_VILLAGER_DETAIL_INSPECTOR: Script = preload("res://scripts/ui/admin/admin_villager_detail_inspector.gd")
 
 var _jugador: Player = null
 var _world_entity_spawner: WorldEntitySpawner = null
@@ -1619,104 +1620,29 @@ func _mostrar_detalle_aldeano() -> void:
 	var nombre := str(_seleccion.get("nombre", "Personaje"))
 	var personaje_id := str(_seleccion.get("id", ""))
 	var npc: Creature = _buscar_npc_aldeano(personaje_id, nombre)
-	var retrato := TextureRect.new()
-	retrato.custom_minimum_size = Vector2(120, 120)
-	retrato.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	retrato.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	retrato.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	retrato.texture = _obtener_retrato_cara_aldeano(_seleccion)
-	_detalle.add_child(retrato)
-	var titulo := Label.new()
-	titulo.text = nombre
-	titulo.add_theme_font_size_override("font_size", 18)
-	_detalle.add_child(titulo)
+	var retrato := _obtener_retrato_cara_aldeano(_seleccion)
 	var saldo_actual := _obtener_saldo_personaje(personaje_id)
 	var perfil_economico: Dictionary = SupabaseClient.obtener_perfil_economico_personaje(personaje_id) if is_instance_valid(SupabaseClient) and SupabaseClient.has_method("obtener_perfil_economico_personaje") else {}
-	if bool(perfil_economico.get("patrimonio_familiar", false)):
-		var fortuna := Label.new()
-		fortuna.text = "Fortuna familiar: acceso prácticamente ilimitado"
-		fortuna.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		_detalle.add_child(fortuna)
-	var dinero := Label.new()
-	dinero.text = "Dinero actual en esta partida: %s monedas" % _formatear_monedas(saldo_actual)
-	dinero.add_theme_font_size_override("font_size", 13)
-	_detalle.add_child(dinero)
-
-	var estado_actual := Label.new()
-	if npc != null:
-		var actividad := str(npc.datos.get("actividad_actual", npc.get_meta("rutina_actual", "Sin actividad")))
-		var ubicacion := str(npc.get_meta("rutina_ubicacion", _seleccion.get("ubicacion_clave", "Sin ubicación")))
-		estado_actual.text = "Ahora: %s\nLugar: %s" % [actividad.replace("_", " ").capitalize(), ubicacion.replace("_", " ").capitalize()]
-	else:
-		estado_actual.text = "Este personaje no está presente en la zona actual."
-	estado_actual.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_detalle.add_child(estado_actual)
-
-	_boton_accion.text = "Teletransportarme hasta " + nombre
-	_boton_accion.disabled = npc == null
-	_cantidad.visible = false
-
-	_detalle.add_child(_crear_separador_tiempo("Horario semanal"))
-	var rutinas_variant: Variant = _seleccion.get("rutinas", [])
-	var rutinas: Array = rutinas_variant if rutinas_variant is Array else []
-	if rutinas.is_empty():
-		var sin_horario := Label.new()
-		sin_horario.text = "No tiene horarios configurados."
-		_detalle.add_child(sin_horario)
-	else:
-		for rutina_variant in rutinas:
-			if not rutina_variant is Dictionary:
-				continue
-			var rutina := rutina_variant as Dictionary
-			var dias := _nombres_dias(rutina.get("dias_semana", []))
-			var actividad := str(rutina.get("actividad_clave", "Actividad")).replace("_", " ").capitalize()
-			var ubicacion := str(rutina.get("ubicacion_clave", "Sin lugar")).replace("_", " ").capitalize()
-			var horario := Label.new()
-			horario.text = "%s · %s–%s\n%s · %s" % [dias, str(rutina.get("hora_inicio", "--:--")), str(rutina.get("hora_fin", "--:--")), actividad, ubicacion]
-			horario.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-			_detalle.add_child(horario)
-	var descanso := Label.new()
-	descanso.text = "Día 5 · Descanso semanal"
-	_detalle.add_child(descanso)
-	_crear_inspector_narrativo(personaje_id)
-
-	var separador_relaciones := _crear_separador_tiempo("Relación con el jugador")
-	_detalle.add_child(separador_relaciones)
-	_campos_relacion.clear()
-	if _relationship_system == null or not is_instance_valid(_relationship_system) or not _relationship_system.has_method("obtener_relacion"):
-		var sin_sistema := Label.new()
-		sin_sistema.text = "No se encontró el sistema de relaciones."
-		_detalle.add_child(sin_sistema)
-		return
-	var relacion_variant: Variant = _relationship_system.call("obtener_relacion", personaje_id)
-	if not relacion_variant is Dictionary or (relacion_variant as Dictionary).is_empty():
-		var sin_datos := Label.new()
-		sin_datos.text = "Todavía no hay datos sociales disponibles para este personaje."
-		_detalle.add_child(sin_datos)
-		return
-	var relacion := relacion_variant as Dictionary
-	for clave in ["amistad", "confianza", "respeto", "afecto"]:
-		var campo := SpinBox.new()
-		campo.min_value = -100.0
-		campo.max_value = 100.0
-		campo.step = 0.5
-		campo.value = float(relacion.get(clave, 0.0))
-		campo.custom_minimum_size = Vector2(82, 26)
-		_campos_relacion[clave] = campo
-		var fila := HBoxContainer.new()
-		var etiqueta := Label.new()
-		etiqueta.text = clave.capitalize()
-		etiqueta.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		fila.add_child(etiqueta)
-		fila.add_child(campo)
-		_detalle.add_child(fila)
-	_boton_guardar_relacion = Button.new()
-	_boton_guardar_relacion.text = "Guardar valores"
-	_boton_guardar_relacion.custom_minimum_size = Vector2(0, 26)
-	_boton_guardar_relacion.pressed.connect(_guardar_relacion_aldeano)
-	PIXEL_UI_THEME.apply(_boton_guardar_relacion, false)
-	_detalle.add_child(_boton_guardar_relacion)
-
+	var resultado_variant: Variant = ADMIN_VILLAGER_DETAIL_INSPECTOR.renderizar(
+		_detalle,
+		_seleccion,
+		npc,
+		retrato,
+		saldo_actual,
+		perfil_economico,
+		_relationship_system,
+		_boton_accion,
+		_cantidad,
+		Callable(self, "_crear_separador_tiempo"),
+		Callable(self, "_nombres_dias"),
+		Callable(self, "_crear_inspector_narrativo"),
+		Callable(self, "_guardar_relacion_aldeano")
+	)
+	var resultado: Dictionary = resultado_variant as Dictionary if resultado_variant is Dictionary else {}
+	var campos_variant: Variant = resultado.get("campos", {})
+	_campos_relacion = campos_variant as Dictionary if campos_variant is Dictionary else {}
+	var boton_variant: Variant = resultado.get("boton", null)
+	_boton_guardar_relacion = boton_variant as Button if boton_variant is Button else null
 
 
 func _inspector_narrativo() -> RefCounted:
