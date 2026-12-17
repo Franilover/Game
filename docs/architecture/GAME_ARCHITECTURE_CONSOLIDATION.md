@@ -234,3 +234,53 @@ Una consolidación se considera cerrada solo cuando:
 - el comportamiento anterior válido se conserva o la diferencia se aprueba explícitamente;
 - las pruebas relevantes pasan;
 - documentación, registro de cambios y evidencia quedan sincronizados.
+
+
+## 11. UIFramework — auditoría de dependencias (2026-12-17)
+
+### Alcance inspeccionado
+
+- Revisión estática de los 54 scripts presentes en `scripts/ui/` de la rama.
+- Lectura de `PixelUITheme`, `UIBaseSettingsService`, `UIBaseScope`, `MenuLayout`, `MenuMotion`, documentación de bases UI y pruebas relacionadas.
+- Consumidores revisados: menús principales, pausa, muerte, reino, configuración, inventario, comercio, investigación, servicios de edificios y HUD.
+- No equivale a una búsqueda exhaustiva de referencias fuera de `scripts/ui/` ni a validación visual del juego.
+
+### Mapa de responsabilidades observado
+
+| Componente | Estado | Responsabilidad comprobada |
+|---|---|---|
+| `PixelUITheme` | EXISTENTE | Apariencia global, texturas, estilos, tipografía, estados de botones, cierre visual, refresco de tema y animación breve de interacción. |
+| `MenuLayout` | EXISTENTE | Ajuste de paneles al viewport, selectores de dos paneles, botones de sprite y configuración de scroll. |
+| `MenuMotion` | EXISTENTE / CONSUMO NO LOCALIZADO | Transiciones de apertura/cierre y animación de reposo; no se encontraron consumidores en los 54 scripts de `scripts/ui/`. No declararlo código muerto sin buscar fuera de esa carpeta. |
+| `UIBaseSettingsService` | EXISTENTE | Persistencia local de preferencias UI, selección de experiencia Original/Terror, permisos Admin y resolución contextual del HUD. |
+| `UIBaseScope` | EXISTENTE / RIESGO DE COMPOSICIÓN | Aplica perfiles locales al HUD según visibilidad de la zona y los restaura al salir. |
+
+### Consumidores localizados
+
+`MenuLayout.vigilar_panel_centrado` se usa desde pausa, inicio, configuración, inventario, comercio, muerte, reino, investigación y servicios de edificios. `PixelUITheme` también detecta automáticamente paneles centrados y registra el mismo helper.
+
+`MenuLayout.crear_selector_dos_paneles` tiene un consumidor localizado en `building_service_ui.gd`. En la carpeta inspeccionada no se localizaron consumidores de `aplicar_scroll`, `crear_boton_sprite` ni `agregar_cantidad` fuera de sus definiciones; la búsqueda global del repositorio queda pendiente.
+
+### Hallazgo corregido
+
+**Problema:** `PixelUITheme` podía registrar primero un panel con el margen predeterminado de `MenuLayout`. Una llamada posterior del menú con margen propio reutilizaba el callback anterior, por lo que el margen explícito no sustituía el valor inicial.
+
+**Cambio:** `MenuLayout.vigilar_panel_centrado` ahora detecta cambios de margen, desconecta el callback previo de las señales del viewport/panel y registra el callback con el nuevo margen.
+
+**Regresión añadida:** `tests/ui/test_menu_layout_viewport.gd` comprueba el cambio de 14 px a 40 px y la restauración a 14 px.
+
+**Commits:** `0a8e4764785c27c77f36b84a3f12280c996f826a` (código) y `690943ce4bb307df093db5b69d40e66c6b0dc530` (prueba).
+
+**Verificación:** ambos archivos se volvieron a leer desde GitHub y se confirmó la presencia del cambio. En el momento de esta anotación, las verificaciones automáticas de GDScript lint y Godot import/affected-area smoke tests seguían en ejecución; no se declara aprobado el test hasta conocer su conclusión.
+
+### Riesgos que requieren un bloque propio
+
+1. **Perfiles locales superpuestos del HUD:** `UIBaseScope` llama a `establecer_perfil_local` y `restablecer_perfil_local` sobre todos los nodos `ui_base_runtime`. El HUD conserva un único diccionario local; por tanto, scopes simultáneos pueden sobrescribirse y el primero que salga puede borrar el perfil del segundo. El comportamiento concurrente todavía necesita una prueba de regresión.
+2. **Coste de actualización de scopes:** cada `UIBaseScope` evalúa la jerarquía de visibilidad en `_process` y busca los nodos del grupo al aplicar/restaurar. Evaluar una solución basada en cambios de visibilidad/entrada-salida, sin perder compatibilidad con zonas ocultadas indirectamente.
+3. **Responsabilidades mezcladas en `PixelUITheme`:** además de estilos visuales, coordina layout de paneles y animación de hover/press. No separar todavía; primero identificar consumidores y decidir qué comportamiento pertenece a un componente común.
+4. **Responsabilidades mezcladas en `UIBaseSettingsService`:** preferencias visuales y modo de experiencia Terror comparten servicio/configuración. Revisar el límite entre preferencia de presentación y regla de experiencia antes de mover código.
+5. **`MenuMotion` y helpers parcialmente consumidos:** verificar referencias en todo el repositorio, escenas y recursos antes de retirar o consolidar funciones.
+
+### Siguiente bloque recomendado
+
+Definir un contrato de perfiles locales del HUD con identidad por scope y composición determinista (prioridad/precedencia explícita), añadir pruebas para dos scopes activos y salida en distinto orden, y reducir el sondeo por frame. Después revisar el ciclo común de ventana/cierre/foco/input/scroll y decidir si `MenuMotion` tiene consumidores fuera de `scripts/ui/`.
