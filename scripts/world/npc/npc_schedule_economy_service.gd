@@ -9,6 +9,11 @@ var _world_items: GarliaWorldItems = null
 var _obtener_fecha_actual: Callable = Callable()
 var _es_ubicacion_hogar: Callable = Callable()
 var _ultima_importacion_harina_dia := ""
+# La agenda se ejecuta cada medio segundo; salarios y perfiles económicos
+# sólo cambian por jornada, no requieren consultar GameState en cada tick.
+var _perfiles_economicos_cache: Dictionary = {}
+var _nomina_estado_por_personaje: Dictionary = {}
+var _reintento_nomina_por_personaje_ms: Dictionary = {}
 
 
 func configurar(
@@ -138,45 +143,84 @@ func registrar_compra_habitante(npc: Creature, edificio_id: String) -> void:
 func registrar_nomina_diaria_npc(npc: Creature) -> void:
 	if not is_instance_valid(npc) or not is_instance_valid(SupabaseClient):
 		return
-	var perfil := _obtener_perfil_economico_npc(npc)
-	if perfil.is_empty():
-		return
 	var personaje_id := npc.get_personaje_game_id().strip_edges()
-	if bool(perfil.get("patrimonio_familiar", false)) and not personaje_id.is_empty():
-		# Abel dispone del patrimonio de la familia real. Se inicializa una sola
-		# vez como acceso patrimonial, no como salario ni ingreso diario.
-		if GameState.obtener_cuenta_hogar(personaje_id).is_empty():
-			GameState.configurar_cuenta_hogar(personaje_id, 1000000)
 	if personaje_id.is_empty():
 		return
 	var dia := _fecha_actual()
 	if dia.is_empty():
 		return
+
+	var estado_variant: Variant = _nomina_estado_por_personaje.get(personaje_id, {})
+	var estado: Dictionary = (
+		estado_variant
+		if estado_variant is Dictionary and str((estado_variant as Dictionary).get("dia", "")) == dia
+		else {"dia": dia, "nomina": false, "bono": false, "patrimonio": false}
+	)
+	if bool(estado.get("nomina", false)) and bool(estado.get("bono", false)) and bool(estado.get("patrimonio", false)):
+		return
+
+	var ahora_ms := Time.get_ticks_msec()
+	if ahora_ms < int(_reintento_nomina_por_personaje_ms.get(personaje_id, 0)):
+		return
+	var perfil := _obtener_perfil_economico_npc(npc)
+	if perfil.is_empty():
+		# Los perfiles llegan de forma asíncrona al iniciar el juego. Reintentar
+		# después, en vez de hacer la misma consulta por cada NPC y cada frame.
+		_reintento_nomina_por_personaje_ms[personaje_id] = ahora_ms + 10000
+		_nomina_estado_por_personaje[personaje_id] = estado
+		return
+
+	if bool(perfil.get("patrimonio_familiar", false)):
+		if not bool(estado.get("patrimonio", false)):
+			if GameState.obtener_cuenta_hogar(personaje_id).is_empty():
+				GameState.configurar_cuenta_hogar(personaje_id, 1000000)
+			estado["patrimonio"] = not GameState.obtener_cuenta_hogar(personaje_id).is_empty()
+	else:
+		estado["patrimonio"] = true
+
 	var pagador_tipo := str(perfil.get("pagador_tipo", "")).strip_edges()
 	var pagador_clave := str(perfil.get("pagador_clave", "")).strip_edges()
 	var modalidad := str(perfil.get("modalidad_ingreso", ""))
-	if modalidad == "salario_fijo":
+	var fallo_ingreso := false
+
+	if not bool(estado.get("nomina", false)):
 		var salario := int(perfil.get("salario_diario", 0))
-		if salario > 0 and not pagador_tipo.is_empty() and not pagador_clave.is_empty():
+		if modalidad != "salario_fijo" or salario <= 0 or pagador_tipo.is_empty() or pagador_clave.is_empty():
+			estado["nomina"] = true
+		else:
 			var referencia_nomina := "nomina:%s:%s" % [personaje_id, dia]
 			var pago: Dictionary = GameState.pagar_salario_diario_hogar(
 				personaje_id, pagador_tipo, pagador_clave, salario,
 				"Torres", dia, referencia_nomina
 			)
+			estado["nomina"] = bool(pago.get("ok", false))
 			npc.datos["ultima_nomina"] = pago.get("nomina", {}).duplicate(true) if bool(pago.get("ok", false)) else {
 				"dia": dia, "estado": str(pago.get("error", "pago_rechazado"))
 			}
-	var bono := int(perfil.get("bono_diario", 0))
-	if bono > 0 and not pagador_tipo.is_empty() and not pagador_clave.is_empty():
-		var referencia_bono := "bono:%s:%s" % [personaje_id, dia]
-		var pago_bono: Dictionary = GameState.pagar_bono_diario_hogar(
-			personaje_id, pagador_tipo, pagador_clave, bono,
-			"Torres", dia, referencia_bono
-		)
-		npc.datos["ultimo_bono_diario"] = pago_bono.get("nomina", {}).duplicate(true) if bool(pago_bono.get("ok", false)) else {
-			"dia": dia, "estado": str(pago_bono.get("error", "bono_rechazado"))
-		}
+			fallo_ingreso = not bool(estado["nomina"])
 
+	if not bool(estado.get("bono", false)):
+		var bono := int(perfil.get("bono_diario", 0))
+		if bono <= 0 or pagador_tipo.is_empty() or pagador_clave.is_empty():
+			estado["bono"] = true
+		else:
+			var referencia_bono := "bono:%s:%s" % [personaje_id, dia]
+			var pago_bono: Dictionary = GameState.pagar_bono_diario_hogar(
+				personaje_id, pagador_tipo, pagador_clave, bono,
+				"Torres", dia, referencia_bono
+			)
+			estado["bono"] = bool(pago_bono.get("ok", false))
+			npc.datos["ultimo_bono_diario"] = pago_bono.get("nomina", {}).duplicate(true) if bool(pago_bono.get("ok", false)) else {
+				"dia": dia, "estado": str(pago_bono.get("error", "pago_rechazado"))
+			}
+			fallo_ingreso = fallo_ingreso or not bool(estado["bono"])
+
+	_nomina_estado_por_personaje[personaje_id] = estado
+	if fallo_ingreso or not bool(estado.get("patrimonio", false)):
+		# Un fallo real puede recuperarse, pero no se reintenta 30 veces por segundo.
+		_reintento_nomina_por_personaje_ms[personaje_id] = ahora_ms + 15000
+	else:
+		_reintento_nomina_por_personaje_ms.erase(personaje_id)
 
 
 func _obtener_perfil_economico_npc(npc: Creature) -> Dictionary:
@@ -185,7 +229,14 @@ func _obtener_perfil_economico_npc(npc: Creature) -> Dictionary:
 	var personaje_id := npc.get_personaje_game_id().strip_edges()
 	if personaje_id.is_empty() or not SupabaseClient.has_method("obtener_perfil_economico_personaje"):
 		return {}
-	return SupabaseClient.call("obtener_perfil_economico_personaje", personaje_id) as Dictionary
+	if _perfiles_economicos_cache.has(personaje_id):
+		return _perfiles_economicos_cache[personaje_id]
+	var perfil: Dictionary = SupabaseClient.call("obtener_perfil_economico_personaje", personaje_id)
+	# No almacenar un resultado vacío: el catálogo puede seguir cargándose
+	# después de que la escena de Torres ya esté activa.
+	if not perfil.is_empty():
+		_perfiles_economicos_cache[personaje_id] = perfil
+	return perfil
 
 
 ## Cada aldeano mantiene una reserva de dos panes: uno para la cena
