@@ -135,7 +135,7 @@ func _process(_delta: float) -> void:
 
 	var procesados := 0
 	while not _firma_revision_pendientes.is_empty() and procesados < NODOS_FIRMA_POR_FRAME:
-		var nodo := _firma_revision_pendientes.pop_back()
+		var nodo: Node = _firma_revision_pendientes.pop_back()
 		if not is_instance_valid(nodo):
 			continue
 		procesados += 1
@@ -187,9 +187,10 @@ func _finalizar_revision_firma() -> void:
 
 func _obtener_firma_colisiones(raiz: Node) -> String:
 	var partes: PackedStringArray = []
-	var pendientes: Array[Node] = [raiz]
+	var pendientes: Array[Node] = []
+	pendientes.append(raiz)
 	while not pendientes.is_empty():
-		var nodo := pendientes.pop_back()
+		var nodo: Node = pendientes.pop_back()
 		if not is_instance_valid(nodo):
 			continue
 		var cuerpo_estatico := nodo is StaticBody2D or nodo is AnimatableBody2D
