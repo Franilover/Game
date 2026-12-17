@@ -2,6 +2,7 @@ extends Node
 class_name NPCScheduleSystem
 
 const NPC_SCHEDULE_RULES = preload("res://scripts/world/npc/npc_schedule_rules.gd")
+const NPC_SCHEDULE_INVASION_RULES = preload("res://scripts/world/npc/npc_schedule_invasion_rules.gd")
 const NPC_SCHEDULE_INTERIOR_RULES = preload("res://scripts/world/npc/npc_schedule_interior_rules.gd")
 const NPC_SCHEDULE_INTERIOR_ACTIVITY_SERVICE_SCRIPT = preload("res://scripts/world/npc/npc_schedule_interior_activity_service.gd")
 const NPC_FREE_TIME_DECISION_SERVICE_SCRIPT = preload("res://scripts/world/npc/npc_free_time_decision_service.gd")
@@ -784,54 +785,15 @@ func iniciar_evacuacion_invasion(
 		npc.set_meta("invasion_refugio_entrada_id", entrada_actual)
 		return true
 	var posicion_npc_local := _zona.to_local(npc.global_position)
-	var candidatos_ordenados: Array[Dictionary] = []
-	var claves_agregadas: Dictionary = {}
-	if not hay_amenaza_interior:
-		for candidato_variant in candidatos_refugio:
-			if not candidato_variant is Dictionary:
-				continue
-			var candidato := candidato_variant as Dictionary
-			if str(candidato.get("tipo", "")) == "castillo" and posicion_npc_local.distance_to(candidato.get("posicion", Vector2.INF)) <= maxf(distancia_castillo_maxima, 0.0):
-				candidatos_ordenados.append(candidato)
-				claves_agregadas[str(candidato.get("clave", ""))] = true
-		var clave_hogar := candidatos_hogar_por_identidad(npc.get_nombre_visual())
-		for candidato_variant in candidatos_refugio:
-			if not candidato_variant is Dictionary:
-				continue
-			var candidato := candidato_variant as Dictionary
-			var clave := str(candidato.get("clave", ""))
-			if clave == clave_hogar and not claves_agregadas.has(clave):
-				candidatos_ordenados.append(candidato)
-				claves_agregadas[clave] = true
-		var comercio_mas_cercano: Dictionary = {}
-		var distancia_comercio := INF
-		for candidato_variant in candidatos_refugio:
-			if not candidato_variant is Dictionary:
-				continue
-			var candidato := candidato_variant as Dictionary
-			if str(candidato.get("tipo", "")) not in ["comercio", "tienda"]:
-				continue
-			var posicion_comercio: Variant = candidato.get("posicion", null)
-			if not posicion_comercio is Vector2:
-				continue
-			var distancia := posicion_npc_local.distance_to(posicion_comercio)
-			if distancia < distancia_comercio:
-				distancia_comercio = distancia
-				comercio_mas_cercano = candidato
-		if not comercio_mas_cercano.is_empty():
-			var clave_comercio := str(comercio_mas_cercano.get("clave", ""))
-			if not claves_agregadas.has(clave_comercio):
-				candidatos_ordenados.append(comercio_mas_cercano)
-				claves_agregadas[clave_comercio] = true
-	var resto := candidatos_refugio.duplicate(true)
-	resto.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
-		return posicion_npc_local.distance_to(a.get("posicion", Vector2.INF)) < posicion_npc_local.distance_to(b.get("posicion", Vector2.INF))
+	# El método sólo llega aquí si el administrador confirmó una amenaza
+	# cercana. Ordenar refugios es obligatorio para cualquier NPC que reaccione.
+	var clave_hogar := candidatos_hogar_por_identidad(npc.get_nombre_visual())
+	var candidatos_ordenados: Array[Dictionary] = NPC_SCHEDULE_INVASION_RULES.ordenar_refugios(
+		posicion_npc_local,
+		candidatos_refugio,
+		clave_hogar,
+		distancia_castillo_maxima
 	)
-	for candidato in resto:
-		var clave := str(candidato.get("clave", ""))
-		if not claves_agregadas.has(clave):
-			candidatos_ordenados.append(candidato)
-			claves_agregadas[clave] = true
 
 	var refugio: Dictionary = {}
 	var destino_global := Vector2.ZERO
