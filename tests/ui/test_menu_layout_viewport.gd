@@ -156,6 +156,13 @@ func _run() -> void:
 	_verificar_superficies_laboratorio()
 	_verificar_superficies_ium_lab()
 	_verificar_superficies_hud()
+	var superficie_panel := Panel.new()
+	raiz_layout.add_child(superficie_panel)
+	MENU_LAYOUT.aplicar_superficie(superficie_panel, "floating")
+	_expect(
+		str(superficie_panel.get_meta("ui_background_role", "")) == "floating",
+		"MenuLayout debe admitir superficies basadas en Panel además de PanelContainer."
+	)
 	_verificar_cierres_menus()
 
 	var boton_cerrar: Button = MENU_LAYOUT.crear_boton_cerrar(
