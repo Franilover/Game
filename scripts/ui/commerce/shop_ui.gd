@@ -158,9 +158,7 @@ func _construir_interfaz() -> void:
 	if is_instance_valid(_detalle):
 		_crear_panel_detalle_tienda()
 
-	_estado = Label.new()
-	_estado.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	columna.add_child(_estado)
+	_estado = MENU_LAYOUT.crear_mensaje_button(columna, "ShopStatus", 11)
 
 	_actualizar_balance()
 
@@ -213,7 +211,7 @@ func _actualizar_catalogo() -> void:
 	)
 	_cargar_stock_persistente()
 
-	_estado.text = ""
+	MENU_LAYOUT.actualizar_mensaje_button(_estado, "")
 	if _modo == "comprar":
 		if _productos.is_empty():
 			if str(_tienda.get("ubicacion", "")) == "panaderia":
@@ -227,7 +225,7 @@ func _actualizar_catalogo() -> void:
 		if not _productos.is_empty():
 			_seleccionar_producto(_productos[0], -1, -1)
 		if _todos_productos_agotados():
-			_mostrar_estado("La tienda agotó sus existencias de hoy.")
+			_mostrar_estado("No quedan productos")
 	else:
 		_crear_lista_venta()
 	_actualizar_balance()
@@ -285,7 +283,10 @@ func _crear_boton_producto(producto: Dictionary, indice: int = -1, precio_venta:
 		null,
 		MENU_LAYOUT.TAMANO_TARJETA_CATALOGO,
 		false,
-		false
+		false,
+		"",
+		Color("#BBA98A"),
+		_modo == "comprar" and int(_stock.get(str(producto.get("item_id", "")), 0)) <= 0
 	)
 	boton.pressed.connect(_seleccionar_producto.bind(producto.duplicate(true), indice, precio_venta))
 	_lista.add_child(boton)
@@ -303,10 +304,10 @@ func _seleccionar_producto(producto: Dictionary, indice: int, precio_venta: int)
 	var precio := precio_venta if _modo == "vender" else maxi(1, int(producto.get("precio_tienda", 1)))
 	if _modo == "comprar":
 		var stock_actual := int(_stock.get(item_id, 0))
-		_detalle_accion.text = "Comprar · %d ¤" % precio
+		MENU_LAYOUT.configurar_boton_accion_precio(_detalle_accion, "Comprar", "¤ %d" % precio)
 		_detalle_accion.disabled = stock_actual <= 0 or GameState.obtener_dinero() < precio
 	else:
-		_detalle_accion.text = "Vender · %d ¤" % precio
+		MENU_LAYOUT.configurar_boton_accion_precio(_detalle_accion, "Vender", "¤ %d" % precio)
 		_detalle_accion.disabled = indice < 0
 
 
@@ -345,7 +346,7 @@ func _seleccionar_mueble_cocina() -> void:
 	_indice_venta_seleccionado = -1
 	_detalle_icono.texture = MUEBLE_COCINA_TEXTURE
 	_detalle_nombre.text = POSADA_FURNITURE_CATALOG.COCINA_NOMBRE
-	_detalle_accion.text = "Comprar · %d ¤" % POSADA_FURNITURE_CATALOG.COCINA_PRECIO
+	MENU_LAYOUT.configurar_boton_accion_precio(_detalle_accion, "Comprar", "¤ %d" % POSADA_FURNITURE_CATALOG.COCINA_PRECIO)
 	_detalle_accion.disabled = GameState.obtener_dinero() < POSADA_FURNITURE_CATALOG.COCINA_PRECIO
 
 
@@ -588,7 +589,7 @@ func _actualizar_balance() -> void:
 
 func _mostrar_estado(mensaje: String) -> void:
 	if is_instance_valid(_estado):
-		_estado.text = mensaje
+		MENU_LAYOUT.actualizar_mensaje_button(_estado, mensaje)
 
 
 func _hablar_con_vendedor() -> void:
