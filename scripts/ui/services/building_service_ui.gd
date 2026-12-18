@@ -407,15 +407,16 @@ func _construir_afiliaciones() -> void:
 		for afiliacion in afiliaciones:
 			var tarjeta := PanelContainer.new()
 			tarjeta.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-			tarjeta.set_meta("ui_background_role", "floating")
-			PIXEL_UI_THEME.apply(tarjeta, false)
-			var superficie := PIXEL_UI_THEME.floating_surface_style()
-			if superficie != null:
-				tarjeta.add_theme_stylebox_override("panel", superficie)
+			MENU_LAYOUT.aplicar_superficie(tarjeta, "button")
 			rejilla.add_child(tarjeta)
+			var margen_tarjeta: MarginContainer = MENU_LAYOUT.crear_margen_interior(
+				tarjeta,
+				MENU_LAYOUT.MARGEN_PANEL_INTERNO,
+				"AffiliationCardMargin"
+			)
 			var columna := VBoxContainer.new()
-			columna.add_theme_constant_override("separation", 5)
-			tarjeta.add_child(columna)
+			columna.add_theme_constant_override("separation", MENU_LAYOUT.SEPARACION_TARJETAS)
+			margen_tarjeta.add_child(columna)
 			var nombre := Label.new()
 			nombre.text = str(afiliacion.get("institucion_nombre", afiliacion.get("institucion_id", "Institución")))
 			nombre.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -438,7 +439,7 @@ func _construir_afiliaciones() -> void:
 			columna.add_child(progreso)
 			if estado == "miembro" and not bool(afiliacion.get("es_principal", false)):
 				var principal := Button.new()
-				principal.text = "Establecer como principal"
+				principal.text = "Hacer principal"
 				principal.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 				principal.pressed.connect(_establecer_afiliacion_principal.bind(str(afiliacion.get("institucion_id", ""))))
 				columna.add_child(principal)
@@ -449,7 +450,7 @@ func _construir_afiliaciones() -> void:
 				principal_actual.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 				columna.add_child(principal_actual)
 			var abandonar := Button.new()
-			abandonar.text = "Retirar afiliación"
+			abandonar.text = "Retirar"
 			abandonar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			abandonar.pressed.connect(_abandonar_afiliacion.bind(str(afiliacion.get("institucion_id", ""))))
 			columna.add_child(abandonar)
@@ -561,9 +562,9 @@ func _construir_panaderia() -> void:
 				recetas_disponibles = true
 				break
 	if not recetas_disponibles:
-		_agregar_texto("No hay recetas canónicas asignadas a esta panadería todavía.")
+		_agregar_texto("Sin recetas asignadas.")
 	else:
-		_agregar_texto("Las recetas compatibles se habilitarán cuando sus ingredientes estén disponibles.")
+		_agregar_texto("Se habilitarán cuando haya ingredientes.")
 	_construir_existencias_edificio(_contenido, "panaderia")
 
 func _panel_existencias_edificio() -> RefCounted:
@@ -881,10 +882,11 @@ func _mostrar_informes_expedicion(detalle: VBoxContainer) -> void:
 	var cantidad := Label.new()
 	cantidad.text = "%d informes guardados" % informes.size()
 	cantidad.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	cantidad.visible = not informes.is_empty()
 	detalle.add_child(cantidad)
 	if informes.is_empty():
 		var vacio := Label.new()
-		vacio.text = "Los informes aparecerán aquí cuando regreses de una expedición."
+		vacio.text = "Regresa de una expedición para ver informes."
 		vacio.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		vacio.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		detalle.add_child(vacio)
@@ -940,10 +942,11 @@ func _mostrar_entradas_diario_campo(detalle: VBoxContainer) -> void:
 	var cantidad := Label.new()
 	cantidad.text = "%d evidencias registradas" % entradas.size()
 	cantidad.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	cantidad.visible = not entradas.is_empty()
 	detalle.add_child(cantidad)
 	if entradas.is_empty():
 		var vacio := Label.new()
-		vacio.text = "Todavía no has registrado hallazgos. Explora el mundo y observa las criaturas que encuentres."
+		vacio.text = "Sin hallazgos. Explora para registrar evidencias."
 		vacio.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		vacio.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		detalle.add_child(vacio)
@@ -1088,9 +1091,9 @@ func _construir_centro_expediciones() -> void:
 		var objetivo := str(resumen.get("objetivo_id", "Sin objetivo elegido"))
 		var carga_variant: Variant = resumen.get("carga_preparada", [])
 		var carga_cantidad := (carga_variant as Array).size() if carga_variant is Array else 0
-		estado_resumen.text = "Estado: %s\nObjetivo: %s\nHitos: %d · Hallazgos: %d\nEquipo planificado: %d tipos" % [estado_texto, objetivo, hitos_cantidad, hallazgos_cantidad, carga_cantidad]
+		estado_resumen.text = "%s\n%s\n%d hitos · %d hallazgos\nCarga · %d" % [estado_texto, objetivo, hitos_cantidad, hallazgos_cantidad, carga_cantidad]
 	else:
-		estado_resumen.text = "Todavía no hay expediciones registradas."
+		estado_resumen.text = "Sin expediciones registradas."
 	panel_resumen.add_child(estado_resumen)
 	_construir_preparacion_equipo_expedicion(panel_resumen)
 
@@ -1204,13 +1207,13 @@ func _mostrar_leccion_escuela(materia: String, detalle: VBoxContainer) -> void:
 	match materia:
 		"botanica":
 			_agregar_titulo_detalle(detalle, "Botánica")
-			_agregar_texto_detalle(detalle, "Siembra, riega y cosecha en el Vivero. Procesa materiales en el Herbolario.")
+			_agregar_texto_detalle(detalle, "Siembra y cosecha en Vivero; procesa en Herbolario.")
 		"oficios":
 			_agregar_titulo_detalle(detalle, "Oficios")
 			_agregar_texto_detalle(detalle, "Forja: repara herramientas. Carpintería: encarga muebles.")
 		_:
 			_agregar_titulo_detalle(detalle, "Exploración")
-			_agregar_texto_detalle(detalle, "Prepara tus Garumis y consulta rutas en el Gremio de Aventureros.")
+			_agregar_texto_detalle(detalle, "Prepara Garumis y consulta rutas en el Gremio.")
 
 func _agregar_texto_detalle(contenedor: VBoxContainer, texto: String) -> void:
 	var etiqueta := Label.new()
@@ -1333,13 +1336,16 @@ func _construir_menu_cuartel() -> void:
 func _agregar_opcion_menu_cuartel(titulo: String, descripcion: String, destino: String) -> void:
 	var panel := PanelContainer.new()
 	panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	var estilo: StyleBoxTexture = PIXEL_UI_THEME.button_surface_style()
-	if estilo != null:
-		panel.add_theme_stylebox_override("panel", estilo)
+	MENU_LAYOUT.aplicar_superficie(panel, "button")
 	_contenido.add_child(panel)
+	var margen: MarginContainer = MENU_LAYOUT.crear_margen_interior(
+		panel,
+		MENU_LAYOUT.MARGEN_PANEL_INTERNO,
+		"BarracksMenuMargin"
+	)
 	var columna := VBoxContainer.new()
-	columna.add_theme_constant_override("separation", 4)
-	panel.add_child(columna)
+	columna.add_theme_constant_override("separation", MENU_LAYOUT.SEPARACION_TARJETAS)
+	margen.add_child(columna)
 	var encabezado := Label.new()
 	encabezado.text = titulo
 	encabezado.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -1465,22 +1471,19 @@ func _construir_cuartel_entrenamiento() -> void:
 func _crear_seccion_entrenamiento(titulo: String) -> GridContainer:
 	var panel := PanelContainer.new()
 	panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	panel.set_meta("ui_background_role", "floating")
-	PIXEL_UI_THEME.apply(panel, false)
-	var superficie := PIXEL_UI_THEME.floating_surface_style()
-	if superficie != null:
-		panel.add_theme_stylebox_override("panel", superficie)
+	MENU_LAYOUT.aplicar_superficie(panel, "button")
 	_contenido.add_child(panel)
 
-	var margen := MarginContainer.new()
-	margen.add_theme_constant_override("margin_left", 10)
-	margen.add_theme_constant_override("margin_top", 8)
-	margen.add_theme_constant_override("margin_right", 10)
-	margen.add_theme_constant_override("margin_bottom", 10)
-	panel.add_child(margen)
-
+	var margen: MarginContainer = MENU_LAYOUT.crear_margen_interior(
+		panel,
+		10,
+		"TrainingSectionMargin",
+		8,
+		10,
+		10
+	)
 	var columna := VBoxContainer.new()
-	columna.add_theme_constant_override("separation", 8)
+	columna.add_theme_constant_override("separation", MENU_LAYOUT.SEPARACION_COMPONENTES)
 	columna.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	margen.add_child(columna)
 
@@ -1493,8 +1496,8 @@ func _crear_seccion_entrenamiento(titulo: String) -> GridContainer:
 	var opciones := GridContainer.new()
 	opciones.columns = 3
 	opciones.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	opciones.add_theme_constant_override("h_separation", 8)
-	opciones.add_theme_constant_override("v_separation", 6)
+	opciones.add_theme_constant_override("h_separation", MENU_LAYOUT.SEPARACION_COMPONENTES)
+	opciones.add_theme_constant_override("v_separation", MENU_LAYOUT.SEPARACION_TARJETAS)
 	columna.add_child(opciones)
 	return opciones
 
