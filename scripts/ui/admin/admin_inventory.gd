@@ -272,8 +272,9 @@ func _crear_ui() -> void:
 
 	var contenido := HBoxContainer.new()
 	_contenido_catalogo = contenido
+	contenido.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	contenido.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	contenido.add_theme_constant_override("separation", 5)
+	contenido.add_theme_constant_override("separation", 8)
 	titulo_columna.add_child(contenido)
 
 	var izquierda := VBoxContainer.new()
@@ -281,7 +282,7 @@ func _crear_ui() -> void:
 	izquierda.custom_minimum_size = Vector2(112, 0)
 	izquierda.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	izquierda.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	izquierda.size_flags_stretch_ratio = 0.22
+	izquierda.size_flags_stretch_ratio = 0.44
 	contenido.add_child(izquierda)
 
 	_retrato_dialogo_admin = TextureRect.new()
@@ -301,6 +302,9 @@ func _crear_ui() -> void:
 	var scroll := ScrollContainer.new()
 	scroll.name = "CreatureObjectListScroll"
 	MENU_LAYOUT.aplicar_scroll(scroll)
+	scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	scroll.follow_focus = false
 	izquierda.add_child(scroll)
 
@@ -314,7 +318,10 @@ func _crear_ui() -> void:
 	_panel_detalle_admin = scroll_detalle
 	scroll_detalle.name = "CreatureObjectDetailScroll"
 	MENU_LAYOUT.aplicar_scroll(scroll_detalle)
-	scroll_detalle.size_flags_stretch_ratio = 0.78
+	scroll_detalle.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	scroll_detalle.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	scroll_detalle.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	scroll_detalle.size_flags_stretch_ratio = 0.56
 	scroll_detalle.follow_focus = false
 	contenido.add_child(scroll_detalle)
 
@@ -430,10 +437,12 @@ func _cambiar_modo(modo: String) -> void:
 	var es_eventos := _modo == "eventos"
 	if is_instance_valid(_columna_lista_admin):
 		_columna_lista_admin.visible = not es_dones and not es_aventuras and not es_eventos
-		_columna_lista_admin.size_flags_stretch_ratio = 0.5 if _modo == "edificios" else 0.22
+		_columna_lista_admin.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		_columna_lista_admin.size_flags_stretch_ratio = 0.44 if _modo == "edificios" else 0.22
 	if is_instance_valid(_panel_detalle_admin):
 		_panel_detalle_admin.visible = not es_dones and not es_aventuras and not es_eventos
-		_panel_detalle_admin.size_flags_stretch_ratio = 0.5 if _modo == "edificios" else 0.78
+		_panel_detalle_admin.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		_panel_detalle_admin.size_flags_stretch_ratio = 0.56 if _modo == "edificios" else 0.78
 	if is_instance_valid(_panel_dones_admin):
 		_panel_dones_admin.visible = es_dones
 	if is_instance_valid(_panel_aventuras_admin):
@@ -744,7 +753,10 @@ func _mostrar_error_viaje_admin(mensaje: String) -> void:
 func _limpiar_lista() -> void:
 	_filas_dialogos_admin.clear()
 	_etiqueta_cantidad_dialogos_admin = null
+	# Desmontar inmediatamente los nodos viejos evita que una actualización
+	# rápida de filtros deje dos cuadrículas visibles durante el mismo frame.
 	for hijo in _lista.get_children():
+		_lista.remove_child(hijo)
 		hijo.queue_free()
 
 
@@ -824,7 +836,8 @@ func _cargar_edificios() -> void:
 		_reino_edificio_seleccionado = str(edificios_visibles[0].get("reino", "Torres"))
 	var grupo_edificios := ButtonGroup.new()
 	var cuadricula := _crear_cuadricula()
-	cuadricula.columns = 5
+	cuadricula.name = "AdminBuildingsGrid"
+	cuadricula.columns = 4
 	cuadricula.add_theme_constant_override("h_separation", 6)
 	cuadricula.add_theme_constant_override("v_separation", 6)
 	var plantilla_actual := ""
@@ -840,7 +853,7 @@ func _cargar_edificios() -> void:
 			titulo_grupo.add_theme_font_size_override("font_size", 10)
 			titulo_grupo.add_theme_color_override("font_color", Color("#E8C98F"))
 			cuadricula.add_child(titulo_grupo)
-			for _espacio in range(4):
+			for _espacio in range(3):
 				var separador_grupo := Control.new()
 				separador_grupo.custom_minimum_size = Vector2(64.0, 22.0)
 				separador_grupo.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -1015,6 +1028,11 @@ func _mostrar_detalle_edificio() -> void:
 			if not accion_variant is Dictionary:
 				continue
 			var accion := accion_variant as Dictionary
+			var servicio_accion := str(accion.get("servicio", "")).strip_edges().to_lower()
+			# Si la acción solo abre la tienda del mismo edificio, el botón
+			# "Ver tienda" ya cubre esa función. Evitar mostrarla dos veces.
+			if _edificio_tiene_tienda(_edificio_seleccionado) and servicio_accion == _edificio_seleccionado:
+				continue
 			var boton := Button.new()
 			boton.text = str(accion.get("nombre", "Abrir"))
 			boton.custom_minimum_size = Vector2(0, 28)
@@ -1562,6 +1580,7 @@ func _limpiar_detalle() -> void:
 	for hijo in _detalle.get_children():
 		if hijo == _estado or hijo == _boton_accion or hijo == _cantidad:
 			continue
+		_detalle.remove_child(hijo)
 		hijo.queue_free()
 
 
