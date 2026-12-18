@@ -543,7 +543,7 @@ func _preparar_aviso_evento_comunitario() -> void:
 	_aviso_evento_comunitario.add_theme_color_override("font_hover_color", Color("#FFFFFF"))
 	_aviso_evento_comunitario.add_theme_color_override("font_disabled_color", Color("#FFF3D6"))
 	_aviso_evento_comunitario.add_theme_color_override("font_outline_color", Color("#302014"))
-	_aviso_evento_comunitario.add_theme_constant_override("outline_size", 2)
+	_aviso_evento_comunitario.add_theme_constant_override("outline_size", 1)
 	_aviso_evento_comunitario.add_theme_font_size_override("font_size", 12)
 	add_child(_aviso_evento_comunitario)
 
