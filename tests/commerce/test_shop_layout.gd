@@ -29,6 +29,7 @@ func _ready() -> void:
 	_comprobar(is_instance_valid(rejilla) and rejilla.columns == MENU_LAYOUT.COLUMNAS_CATALOGO_SERVICIO, "Todas las tiendas deben compartir la cuadrícula y sus columnas.", errores)
 	_comprobar(is_instance_valid(detalle), "Todas las tiendas deben tener el panel de información a la derecha.", errores)
 	_comprobar(is_instance_valid(selector.get("list_panel")) and is_instance_valid(selector.get("detail_panel")), "La cuadrícula y el detalle deben usar paneles separados.", errores)
+	_comprobar((selector.get("list_panel") as Control).size_flags_horizontal == Control.SIZE_EXPAND_FILL and (selector.get("detail_panel") as Control).size_flags_horizontal == Control.SIZE_EXPAND_FILL, "La lista y el detalle deben repartirse el espacio en dos mitades equivalentes.", errores)
 
 	if not errores.is_empty():
 		for error in errores:
