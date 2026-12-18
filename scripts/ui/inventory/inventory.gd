@@ -784,7 +784,7 @@ func _crear_selector_dones_inventario() -> void:
 	var slots := HBoxContainer.new()
 	slots.name = "DonesSlots"
 	slots.alignment = BoxContainer.ALIGNMENT_CENTER
-	slots.add_theme_constant_override("separation", 4)
+	slots.add_theme_constant_override("separation", MENU_LAYOUT.SEPARACION_COMPACTA)
 	right_panel.add_child(slots)
 
 	for indice in range(1):
@@ -1219,14 +1219,14 @@ func _aplicar_fondos_inventario() -> void:
 		if contenedor == null:
 			continue
 		for margen in ["margin_left", "margin_top", "margin_right", "margin_bottom"]:
-			contenedor.add_theme_constant_override(margen, 5)
+			contenedor.add_theme_constant_override(margen, MENU_LAYOUT.MARGEN_INTERIOR_GRUPO)
 
 	if is_instance_valid(detail_block):
 		detail_block.add_theme_stylebox_override("panel", estilo_boton)
-		detail_block.add_theme_constant_override("margin_left", 7)
-		detail_block.add_theme_constant_override("margin_top", 6)
-		detail_block.add_theme_constant_override("margin_right", 7)
-		detail_block.add_theme_constant_override("margin_bottom", 6)
+		detail_block.add_theme_constant_override("margin_left", MENU_LAYOUT.MARGEN_INTERIOR_DETALLE_HORIZONTAL)
+		detail_block.add_theme_constant_override("margin_top", MENU_LAYOUT.MARGEN_INTERIOR_DETALLE_VERTICAL)
+		detail_block.add_theme_constant_override("margin_right", MENU_LAYOUT.MARGEN_INTERIOR_DETALLE_HORIZONTAL)
+		detail_block.add_theme_constant_override("margin_bottom", MENU_LAYOUT.MARGEN_INTERIOR_DETALLE_VERTICAL)
 
 	# El nombre y las etiquetas de categoría/modalidad usan la misma
 	# superficie que los botones de la interfaz.
@@ -1244,13 +1244,13 @@ func _aplicar_fondos_inventario() -> void:
 	if is_instance_valid(item_icon_frame):
 		item_icon_frame.add_theme_stylebox_override("panel", estilo_boton)
 		for margen in ["margin_left", "margin_top", "margin_right", "margin_bottom"]:
-			item_icon_frame.add_theme_constant_override(margen, 4)
+			item_icon_frame.add_theme_constant_override(margen, MENU_LAYOUT.MARGEN_INTERIOR_COMPACTO)
 	if is_instance_valid(description_panel):
 		description_panel.add_theme_stylebox_override("panel", StyleBoxEmpty.new())
 	if is_instance_valid(skin_panel):
 		skin_panel.add_theme_stylebox_override("panel", estilo_boton)
 		for margen in ["margin_left", "margin_top", "margin_right", "margin_bottom"]:
-			skin_panel.add_theme_constant_override(margen, 4)
+			skin_panel.add_theme_constant_override(margen, MENU_LAYOUT.MARGEN_INTERIOR_COMPACTO)
 
 
 func _crear_slots() -> void:
