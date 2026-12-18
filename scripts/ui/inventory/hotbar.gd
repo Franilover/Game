@@ -485,11 +485,6 @@ func _configurar_slot(
 			cantidad_objeto > 1
 		)
 
-	var nombre_objeto := str(datos.get("nombre", "Objeto"))
-	var categoria_variant: Variant = datos.get("categoria", {})
-	var categoria_texto := ""
-	if categoria_variant is Dictionary:
-		categoria_texto = str((categoria_variant as Dictionary).get("nombre", "")).strip_edges()
 
 
 func _actualizar_seleccion() -> void:
