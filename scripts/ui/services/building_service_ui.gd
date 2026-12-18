@@ -202,11 +202,8 @@ func _actualizar() -> void:
 		"herbolario_elaboracion": _construir_elaboracion_herbolario()
 		"herbolario_procesamiento": _construir_procesamiento_herbolario()
 		"herbolario": _construir_elaboracion_herbolario()
-		"biblioteca": _construir_biblioteca()
 		"centro_expediciones": _construir_centro_expediciones()
 		"taberna": _construir_taberna()
-		"escuela": _construir_escuela()
-		"clinica": _construir_clinica()
 
 	_contenido.add_child(_estado)
 	# Los textos informativos conservan contraste aunque el tema global cambie.
@@ -467,7 +464,7 @@ func _volver_de_afiliaciones() -> void:
 func _ajustar_menu_al_viewport() -> void:
 	if not is_instance_valid(_panel) or not _panel.is_inside_tree():
 		return
-	if _tipo in ["vivero", "clinica", "cuartel_armas", "cuartel_licencia", "cuartel_entrenamiento", "escuela", "taberna", "posada", "biblioteca", "archivo_personajes", "archivo_historia", "pasaje_exterior", "comercio", "casa_comercio", "carpinteria", "herbolario", "herbolario_elaboracion", "herbolario_procesamiento"]:
+	if _tipo in ["vivero", "cuartel_armas", "cuartel_licencia", "cuartel_entrenamiento", "taberna", "posada", "pasaje_exterior", "comercio", "casa_comercio", "carpinteria", "herbolario", "herbolario_elaboracion", "herbolario_procesamiento"]:
 		var viewport_size := get_viewport().get_visible_rect().size
 		_panel.custom_minimum_size = Vector2(
 			minf(MENU_LAYOUT.ANCHO_MODAL_TIENDA, maxf(MENU_LAYOUT.ANCHO_MODAL_TIENDA_MINIMO, viewport_size.x - 24.0)),
