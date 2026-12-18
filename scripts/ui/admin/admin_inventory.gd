@@ -242,7 +242,14 @@ func _crear_ui() -> void:
 	_filtros_edificios.add_child(etiqueta_menu)
 	_filtro_menu_selector = OptionButton.new()
 	_filtro_menu_selector.custom_minimum_size = Vector2(132, 26)
-	for opcion in [["Todos", "todos"], ["Con menú", "con_menu"], ["Sin menú", "sin_menu"]]:
+	for opcion in [
+		["Todos", "todos"],
+		["Con menú · Todos", "con_menu"],
+		["Tiendas", "tienda"],
+		["Dos paneles", "dos_paneles"],
+		["Personalizadas", "personalizada"],
+		["Sin menú", "sin_menu"]
+	]:
 		_filtro_menu_selector.add_item(str(opcion[0]))
 		_filtro_menu_selector.set_item_metadata(_filtro_menu_selector.item_count - 1, str(opcion[1]))
 	_filtro_menu_selector.item_selected.connect(_al_cambiar_filtro_menu)
@@ -792,10 +799,21 @@ func _cargar_edificios() -> void:
 	var edificios_visibles: Array[Dictionary] = []
 	for edificio in _edificios_admin:
 		var coincide_reino := _filtro_reino_edificios == "todos" or str(edificio.get("reino", "")) == _filtro_reino_edificios
-		var tiene_menu := _detectar_menu_edificio(edificio)
-		var coincide_menu := _filtro_menu_edificios == "todos" or (_filtro_menu_edificios == "con_menu" and tiene_menu) or (_filtro_menu_edificios == "sin_menu" and not tiene_menu)
+		var plantilla := _obtener_plantilla_edificio(edificio)
+		var coincide_menu := (
+			_filtro_menu_edificios == "todos"
+			or (_filtro_menu_edificios == "con_menu" and plantilla != "sin_menu")
+			or _filtro_menu_edificios == plantilla
+		)
 		if coincide_reino and coincide_menu:
-			edificios_visibles.append(edificio)
+			var edificio_ordenado := edificio.duplicate(true)
+			edificio_ordenado["plantilla_ui"] = plantilla
+			edificios_visibles.append(edificio_ordenado)
+	if _filtro_menu_edificios == "con_menu":
+		edificios_visibles.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+			var orden := ["tienda", "dos_paneles", "personalizada"]
+			return orden.find(str(a.get("plantilla_ui", ""))) < orden.find(str(b.get("plantilla_ui", "")))
+		)
 	var seleccion_valida := false
 	for edificio in edificios_visibles:
 		if str(edificio.get("id", "")) == _edificio_seleccionado and str(edificio.get("reino", "")) == _reino_edificio_seleccionado:
@@ -871,18 +889,31 @@ func _al_cambiar_filtro_reino(indice: int) -> void:
 
 
 func _detectar_menu_edificio(edificio: Dictionary) -> bool:
-	if _edificio_tiene_tienda(str(edificio.get("id", ""))):
-		return true
+	return _obtener_plantilla_edificio(edificio) != "sin_menu"
+
+
+func _obtener_plantilla_edificio(edificio: Dictionary) -> String:
+	var id := str(edificio.get("id", "")).strip_edges().to_lower()
+	if _edificio_tiene_tienda(id) or id in ["panaderia", "carpinteria", "herbolario"]:
+		return "tienda"
 	var acciones_variant: Variant = edificio.get("acciones", [])
-	if not acciones_variant is Array:
-		return false
-	for accion_variant in acciones_variant as Array:
-		if not accion_variant is Dictionary:
-			continue
-		var servicio := str((accion_variant as Dictionary).get("servicio", ""))
-		if _servicio_tiene_interfaz_registrada(servicio):
-			return true
-	return false
+	var tiene_interfaz := false
+	if acciones_variant is Array:
+		for accion_variant in acciones_variant as Array:
+			if not accion_variant is Dictionary:
+				continue
+			var servicio := str((accion_variant as Dictionary).get("servicio", ""))
+			if _servicio_tiene_interfaz_registrada(servicio):
+				tiene_interfaz = true
+				break
+	if not tiene_interfaz:
+		return "sin_menu"
+	if id in [
+		"forja", "horno", "vivero", "biblioteca", "centro_expediciones",
+		"clinica", "cuartel", "taberna", "escuela"
+	]:
+		return "dos_paneles"
+	return "personalizada"
 
 
 func _servicio_tiene_interfaz_registrada(servicio: String) -> bool:
