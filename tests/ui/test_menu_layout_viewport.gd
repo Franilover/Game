@@ -339,8 +339,10 @@ func _verificar_superficies_hud() -> void:
 		codigo_hud.contains('MENU_LAYOUT.aplicar_superficie(mission_panel, "floating")')
 		and codigo_hud.contains('MENU_LAYOUT.aplicar_superficie(interaction_panel, "floating")')
 		and codigo_hud.contains('MENU_LAYOUT.configurar_boton_cerrar(interaction_close, cerrar_panel_interaccion)')
-		and codigo_hud.contains('MENU_LAYOUT.configurar_boton_cerrar(mission_close, cerrar_panel_misiones)'),
-		"Misiones e interacción deben reutilizar las ventanas y cierres compartidos."
+		and codigo_hud.contains('MENU_LAYOUT.configurar_boton_cerrar(mission_close, cerrar_panel_misiones)')
+		and codigo_hud.contains('MENU_LAYOUT.aplicar_superficie(_clock_panel, "button")')
+		and codigo_hud.contains('MENU_LAYOUT.aplicar_superficie(interaction_prompt, "button")'),
+		"El HUD debe reutilizar ventanas, cierres y superficies interiores compartidas."
 	)
 	var codigo_misiones := FileAccess.get_file_as_string("res://scripts/ui/hud/hud_mission_list_presenter.gd")
 	_expect(

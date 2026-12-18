@@ -391,18 +391,14 @@ func _unhandled_input(event: InputEvent) -> void:
 func refresh_ui_theme() -> void:
 	PIXEL_UI_THEME.apply(self, true, true)
 	if is_instance_valid(interaction_prompt):
-		var interaction_style := PIXEL_UI_THEME.button_surface_style()
-		if interaction_style != null:
-			interaction_prompt.add_theme_stylebox_override("panel", interaction_style)
+		MENU_LAYOUT.aplicar_superficie(interaction_prompt, "button")
 	if is_instance_valid(_dash_recharge_indicator):
 		_dash_recharge_indicator.actualizar_texturas(
 			PIXEL_UI_THEME.theme_texture("bar_fill_stamina.png"),
 			PIXEL_UI_THEME.theme_texture("bar_frame.png")
 		)
 	if is_instance_valid(_clock_panel):
-		var clock_style := PIXEL_UI_THEME.button_surface_style()
-		if clock_style != null:
-			_clock_panel.add_theme_stylebox_override("panel", clock_style)
+		MENU_LAYOUT.aplicar_superficie(_clock_panel, "button")
 	_actualizar_estilo_huecos_manos()
 
 
@@ -1768,10 +1764,8 @@ func _preparar_reloj_calendario() -> void:
 	_clock_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	_clock_label.text = "--:--\nDía —"
 	add_child(_clock_panel)
+	MENU_LAYOUT.aplicar_superficie(_clock_panel, "button")
 	PIXEL_UI_THEME.apply(_clock_panel)
-	var fondo_reloj := PIXEL_UI_THEME.button_surface_style()
-	if fondo_reloj != null:
-		_clock_panel.add_theme_stylebox_override("panel", fondo_reloj)
 
 
 
