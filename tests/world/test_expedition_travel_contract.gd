@@ -122,6 +122,11 @@ func _run() -> void:
 		return
 	interfaz_expediciones.queue_free()
 
+	# El gestor también debe rechazar una solicitud directa mientras falte el pasaje.
+	manager.solicitar_destino_viaje("froslia")
+	if manager.obtener_tipo_actual() != "reino_torres":
+		_fail("ZoneManager permitió viajar a Froslia sin licencia y pasaje.")
+		return
 	# Simular la compra de ambos permisos antes de comprobar la transición.
 	flags_pasajes["licencia_salida_reinos"] = true
 	flags_pasajes["pasaje_reino_froslia"] = true
