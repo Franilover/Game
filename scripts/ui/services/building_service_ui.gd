@@ -829,7 +829,7 @@ func _construir_registro_pasajes() -> void:
 		var clave := str(reino.get("clave", "")).strip_edges().to_lower()
 		var nombre := str(reino.get("nombre", clave.capitalize()))
 		if clave == "torres":
-			_agregar_boton_detalle(seccion_pasajes, "%s · Reino actual" % nombre, Callable(), true)
+			_agregar_boton_detalle(seccion_pasajes, "%s · Reino actual" % nombre, Callable(self, "_noop_travel_pass"), true)
 			continue
 		if KINGDOM_TRAVEL_PASS_SERVICE.tiene_pasaje(clave):
 			_agregar_boton_detalle(seccion_pasajes, "%s · Pasaje adquirido" % nombre, Callable(), true)
@@ -874,6 +874,10 @@ func _obtener_reinos_con_pasaje() -> Array[Dictionary]:
 		agregados[clave] = true
 		reinos.append({"clave": clave, "nombre": nombre})
 	return reinos
+
+
+func _noop_travel_pass() -> void:
+	pass
 
 
 func _comprar_licencia_salida() -> void:
