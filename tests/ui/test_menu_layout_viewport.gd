@@ -395,17 +395,19 @@ func _verificar_superficies_hud() -> void:
 
 
 func _verificar_superficies_servicios() -> void:
-	var codigo_archivo := FileAccess.get_file_as_string("res://scripts/ui/services/royal_archive.gd")
+	var codigo_reino := FileAccess.get_file_as_string("res://scripts/world/kingdoms/reino_torres.gd")
 	_expect(
-		codigo_archivo.contains('MENU_LAYOUT.aplicar_superficie(_panel, "floating")')
-		and codigo_archivo.contains('MENU_LAYOUT.configurar_boton_cerrar(cerrar, Callable(self, "queue_free"))')
-		and codigo_archivo.contains('MENU_LAYOUT.aplicar_superficie(_panel_lista, "button")')
-		and codigo_archivo.contains('MENU_LAYOUT.aplicar_superficie(_panel_detalle, "button")')
-		and codigo_archivo.contains('MENU_LAYOUT.aplicar_superficie(tarjeta, "button")')
-		and codigo_archivo.contains('MENU_LAYOUT.crear_margen_interior(')
-		and not codigo_archivo.contains('cerrar.text = "Cerrar"')
-		and not codigo_archivo.contains('add_theme_stylebox_override("panel", fondo_button.duplicate())'),
-		"El Archivo Real debe usar superficies, márgenes y cierre compartidos."
+		not codigo_reino.contains("ROYAL_ARCHIVE_UI_SCRIPT")
+		and not codigo_reino.contains("royal_archive_ui"),
+		"El Archivo Real ya no debe crear ni abrir una interfaz de consulta."
+	)
+	var codigo_admin_edificios := FileAccess.get_file_as_string("res://scripts/ui/admin/admin_inventory.gd")
+	_expect(
+		codigo_admin_edificios.contains('"id":"archivo_real","nombre":"Archivo Real","sprite":"Archivo_Real.png","acciones":[]')
+		and codigo_admin_edificios.contains('"id":"biblioteca","nombre":"Biblioteca","sprite":"Biblioteca.png","acciones":[]')
+		and codigo_admin_edificios.contains('"id":"escuela","nombre":"Escuela de Oficios","sprite":"Escuela.png","acciones":[]')
+		and codigo_admin_edificios.contains('return edificio_id in ["panaderia", "forja", "casa_comercio", "taberna", "clinica"]'),
+		"Admin debe retirar las acciones de Archivo, Biblioteca y Escuela y clasificar Clínica como tienda."
 	)
 	var codigo_edificios := FileAccess.get_file_as_string("res://scripts/ui/services/building_service_ui.gd")
 	_expect(
