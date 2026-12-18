@@ -284,9 +284,8 @@ func _comprar(item_id: String) -> void:
 		return
 	var pan_de_saira := _es_pan(item_id) and str(_tienda_config.get("ubicacion", "")).strip_edges().to_lower() == "casa_comercio"
 	if pan_de_saira and not bool(_game_state.call("ajustar_existencias_edificio", "casa_comercio", item_id, -1)):
-		MENU_LAYOUT.actualizar_mensaje_button(_estado, "El pan ya no está disponible. Actualizando existencias.")
 		_cargar_stock_persistente()
-		_actualizar_lista(mensaje_error)
+		_actualizar_lista("El pan ya no está disponible. Actualizando existencias.")
 		return
 	var precio := _precio_producto(item_id)
 	var resultado: Dictionary = COMMERCE_SERVICE.ejecutar_compra(_inventario, _game_state, producto, precio)
@@ -295,7 +294,7 @@ func _comprar(item_id: String) -> void:
 			_game_state.call("ajustar_existencias_edificio", "casa_comercio", item_id, 1)
 		var mensaje_error := _mostrar_error_transaccion(str(resultado.get("error", "")))
 		_cargar_stock_persistente()
-		_actualizar_lista()
+		_actualizar_lista(mensaje_error)
 		return
 	if pan_de_saira:
 		var existencias: Dictionary = _game_state.call("obtener_existencias_edificio", "casa_comercio")
@@ -318,8 +317,8 @@ func _vender(indice: int, item_id: String, precio: int) -> void:
 	if not bool(resultado.get("ok", false)):
 		if pan_de_saira:
 			_game_state.call("ajustar_existencias_edificio", "casa_comercio", item_id, -1)
-		_mostrar_error_transaccion(str(resultado.get("error", "")))
-		_actualizar_lista()
+		var mensaje_error := _mostrar_error_transaccion(str(resultado.get("error", "")))
+		_actualizar_lista(mensaje_error)
 		return
 	if pan_de_saira:
 		var existencias: Dictionary = _game_state.call("obtener_existencias_edificio", "casa_comercio")
