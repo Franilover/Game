@@ -10,6 +10,11 @@ const TIENDAS: Dictionary = {
 		"productos": ["pan", "manzana"],
 		"actividades": ["atender"]
 	},
+	"clinica": {
+		"nombre": "Clínica",
+		"productos": ["extracto vegetal", "pétalos secos"],
+		"actividades": ["atender"]
+	},
 	"panaderia": {
 		"nombre": "Panadería",
 		"productos": ["pan"],
