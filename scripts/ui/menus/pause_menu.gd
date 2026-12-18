@@ -45,7 +45,7 @@ func _ready() -> void:
 	mundo_button.visible = false
 	configuracion_button.disabled = false
 	PIXEL_UI_THEME.apply(self)
-	MENU_LAYOUT.vigilar_panel_centrado($Panel, 12.0)
+	MENU_LAYOUT.vigilar_panel_centrado($Panel, MENU_LAYOUT.MARGEN_MODAL_SEGURIDAD)
 	get_viewport().size_changed.connect(_adaptar_panel_a_pantalla)
 	_adaptar_panel_a_pantalla()
 
@@ -177,15 +177,15 @@ func _adaptar_panel_a_pantalla() -> void:
 	var viewport_size := get_viewport_rect().size
 	if viewport_size.x <= 0.0 or viewport_size.y <= 0.0:
 		return
-	var ancho := minf(380.0, viewport_size.x - 24.0)
-	var alto := minf(380.0, viewport_size.y - 24.0)
+	var ancho := minf(MENU_LAYOUT.ANCHO_MODAL_MENU, viewport_size.x - MENU_LAYOUT.MARGEN_MODAL_SEGURIDAD * 2.0)
+	var alto := minf(MENU_LAYOUT.ALTO_MODAL_PAUSA, viewport_size.y - MENU_LAYOUT.MARGEN_MODAL_SEGURIDAD * 2.0)
 	$Panel.offset_left = -ancho * 0.5
 	$Panel.offset_right = ancho * 0.5
 	$Panel.offset_top = -alto * 0.5
 	$Panel.offset_bottom = alto * 0.5
-	var margen := 16 if viewport_size.x < 600.0 else 28
+	var margen := MENU_LAYOUT.MARGEN_MODAL_COMPACTO_HORIZONTAL if viewport_size.x < 600.0 else MENU_LAYOUT.MARGEN_MODAL_ESTANDAR_HORIZONTAL
 	$Panel/Margin.add_theme_constant_override("margin_left", margen)
 	$Panel/Margin.add_theme_constant_override("margin_right", margen)
-	$Panel/Margin.add_theme_constant_override("margin_top", 18 if viewport_size.y < 500.0 else 26)
-	$Panel/Margin.add_theme_constant_override("margin_bottom", 18 if viewport_size.y < 500.0 else 26)
-	MENU_LAYOUT.vigilar_panel_centrado($Panel, 12.0)
+	$Panel/Margin.add_theme_constant_override("margin_top", MENU_LAYOUT.MARGEN_MODAL_COMPACTO_VERTICAL if viewport_size.y < 500.0 else MENU_LAYOUT.MARGEN_MODAL_ESTANDAR_VERTICAL)
+	$Panel/Margin.add_theme_constant_override("margin_bottom", MENU_LAYOUT.MARGEN_MODAL_COMPACTO_VERTICAL if viewport_size.y < 500.0 else MENU_LAYOUT.MARGEN_MODAL_ESTANDAR_VERTICAL)
+	MENU_LAYOUT.vigilar_panel_centrado($Panel, MENU_LAYOUT.MARGEN_MODAL_SEGURIDAD)
