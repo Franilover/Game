@@ -17,6 +17,7 @@ static func crear_encabezado(
 ) -> Dictionary:
 	var encabezado := HBoxContainer.new()
 	encabezado.name = "ShopHeader"
+	encabezado.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	encabezado.add_theme_constant_override("separation", MENU_LAYOUT.SEPARACION_COMPONENTES)
 	padre.add_child(encabezado)
 
@@ -45,6 +46,7 @@ static func crear_encabezado(
 
 	var derecha := HBoxContainer.new()
 	derecha.name = "ShopHeaderRight"
+	derecha.size_flags_horizontal = Control.SIZE_SHRINK_END
 	derecha.add_theme_constant_override("separation", MENU_LAYOUT.SEPARACION_COMPONENTES)
 	encabezado.add_child(derecha)
 
