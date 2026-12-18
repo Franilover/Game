@@ -159,8 +159,13 @@ func _run() -> void:
 		push_error("InventoryOverflowUI: no pudo vaciar la pila seleccionada.")
 		get_tree().quit(1)
 		return
-	if inventory.indice_seleccionado != -1 or inventory.detail_block.visible:
+	if inventory.indice_seleccionado != -1 or not inventory.objeto_seleccionado.is_empty():
 		push_error("InventoryOverflowUI: mantuvo seleccionada una ranura vacía.")
+		get_tree().quit(1)
+		return
+	# La base del detalle permanece visible por diseño; debe quedar vacía y sin datos antiguos.
+	if not inventory.detail_block.visible or not inventory.item_name.text.is_empty() or not inventory.item_description.text.is_empty() or inventory.item_icon.visible:
+		push_error("InventoryOverflowUI: el detalle no conservó su superficie vacía tras consumir la pila.")
 		get_tree().quit(1)
 		return
 
