@@ -2,7 +2,6 @@ extends Node
 
 const MENU_LAYOUT: Script = preload("res://scripts/ui/menu_layout.gd")
 const PIXEL_UI_THEME: Script = preload("res://scripts/ui/pixel_ui_theme.gd")
-const INVENTORY_SCENE: PackedScene = preload("res://scenes/ui/inventory/inventory.tscn")
 
 var _failed := false
 
@@ -154,8 +153,8 @@ func _run() -> void:
 
 	_verificar_superficies_inventario()
 
-	raiz_layout.queue_free()
-	viewport.queue_free()
+	raiz_layout.free()
+	viewport.free()
 	if _failed:
 		get_tree().quit(1)
 		return
@@ -164,20 +163,18 @@ func _run() -> void:
 
 
 func _verificar_superficies_inventario() -> void:
-	# El ámbito auxiliar libera sus referencias antes de que la prueba cierre.
-	var inventario: Control = INVENTORY_SCENE.instantiate() as Control
-	var ventana := inventario.get_node("Window") as PanelContainer
-	var detalle := inventario.get_node("Window/Margin/Column/Tabs/Inventario/InventoryContent/LeftPanel/DetailBlock") as PanelContainer
-	var marco_icono := inventario.get_node("Window/Margin/Column/Tabs/Inventario/InventoryContent/LeftPanel/DetailBlock/DetailContent/InfoPanel/ItemIconFrame") as PanelContainer
-	var vista_personaje := inventario.get_node("Window/Margin/Column/Tabs/Inventario/InventoryContent/RightPanel/EquipmentArea/SkinPanel") as PanelContainer
-	_expect(str(ventana.get_meta("ui_background_role", "")) == "floating", "La ventana del inventario debe conservar background_flotante.")
+	# Comprueba los roles declarados sin instanciar ni retener recursos gráficos.
+	var escena: String = FileAccess.get_file_as_string("res://scenes/ui/inventory/inventory.tscn")
 	_expect(
-		str(detalle.get_meta("ui_background_role", "")) == "button"
-		and str(marco_icono.get_meta("ui_background_role", "")) == "button"
-		and str(vista_personaje.get_meta("ui_background_role", "")) == "button",
+		escena.contains('[node name="Window" type="PanelContainer" parent="." unique_id=1322938373]\nmetadata/ui_background_role = "floating"'),
+		"La ventana del inventario debe conservar background_flotante."
+	)
+	_expect(
+		escena.contains('[node name="DetailBlock" type="PanelContainer" parent="Window/Margin/Column/Tabs/Inventario/InventoryContent/LeftPanel"]\nmetadata/ui_background_role = "button"')
+		and escena.contains('[node name="ItemIconFrame" type="PanelContainer" parent="Window/Margin/Column/Tabs/Inventario/InventoryContent/LeftPanel/DetailBlock/DetailContent/InfoPanel"]\nmetadata/ui_background_role = "button"')
+		and escena.contains('[node name="SkinPanel" type="PanelContainer" parent="Window/Margin/Column/Tabs/Inventario/InventoryContent/RightPanel/EquipmentArea" unique_id=3001000004]\nmetadata/ui_background_role = "button"'),
 		"Los bloques interiores del inventario deben compartir button_normal."
 	)
-	inventario.free()
 
 
 func _verificar_ajuste(panel: Control, viewport: SubViewport, resolucion: String) -> void:
