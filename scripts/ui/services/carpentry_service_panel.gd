@@ -9,10 +9,10 @@ const MENU_LAYOUT: Script = preload("res://scripts/ui/menu_layout.gd")
 const ITEM_ICON_RESOLVER = preload("res://scripts/ui/item_icon_resolver.gd")
 
 const CATALOGO_CARPINTERIA: Array[Dictionary] = [
-	{"id":"silla", "nombre":"Silla", "madera":2, "precio":8},
-	{"id":"mesa", "nombre":"Mesa", "madera":3, "precio":12},
-	{"id":"cofre", "nombre":"Cofre", "madera":4, "precio":18},
-	{"id":"armario", "nombre":"Armario", "madera":6, "precio":25}
+	{"id":"silla", "nombre":"Silla", "madera":2},
+	{"id":"mesa", "nombre":"Mesa", "madera":3},
+	{"id":"cofre", "nombre":"Cofre", "madera":4},
+	{"id":"armario", "nombre":"Armario", "madera":6}
 ]
 
 var _inventario: InventoryController
@@ -25,6 +25,7 @@ var _contar_item: Callable
 var _consumir_item_total: Callable
 var _mostrar_estado: Callable
 var _actualizar: Callable
+var _crear_selector: Callable
 
 
 func configurar(
@@ -36,7 +37,8 @@ func configurar(
 	contar_item: Callable,
 	consumir_item_total: Callable,
 	mostrar_estado: Callable,
-	actualizar: Callable
+	actualizar: Callable,
+	crear_selector: Callable
 ) -> void:
 	_inventario = inventario
 	_world_items = world_items
@@ -47,6 +49,7 @@ func configurar(
 	_consumir_item_total = consumir_item_total
 	_mostrar_estado = mostrar_estado
 	_actualizar = actualizar
+	_crear_selector = crear_selector
 
 
 func _migrar_muebles_antiguos_a_posada() -> void:
@@ -86,15 +89,14 @@ func construir() -> void:
 		_agregar_texto.call("No se pudo acceder al inventario.")
 		return
 
-	var layout: Dictionary = MENU_LAYOUT.crear_selector_dos_paneles(
-		_contenido,
+	var layout_variant: Variant = _crear_selector.call(
 		MENU_LAYOUT.ANCHO_LISTA_SERVICIO,
-		MENU_LAYOUT.ALTO_SELECTOR_SERVICIO,
-		MENU_LAYOUT.SEPARACION_COMPONENTES,
-		MENU_LAYOUT.COLUMNAS_CATALOGO_SERVICIO,
-		MENU_LAYOUT.ANCHO_DETALLE_SERVICIO,
-		"Carpentry"
+		MENU_LAYOUT.ALTO_SELECTOR_SERVICIO
 	)
+	if not layout_variant is Dictionary:
+		_agregar_texto.call("No se pudo construir el selector de Carpintería.")
+		return
+	var layout: Dictionary = layout_variant
 	var rejilla := layout.get("list_content") as GridContainer
 	var detalle := layout.get("detail_content") as VBoxContainer
 	if not is_instance_valid(rejilla) or not is_instance_valid(detalle):
@@ -181,17 +183,15 @@ func _mostrar_detalle_mueble(
 	_mueble_seleccionado = str(definicion.get("id", ""))
 	var nombre_mueble := str(definicion.get("nombre", "Mueble"))
 	var cantidad_madera := int(definicion.get("madera", 0))
-	var precio := int(definicion.get("precio", 0))
 	vista_previa.texture = ITEM_ICON_RESOLVER.obtener_icono({"nombre": nombre_mueble})
 	nombre.text = nombre_mueble
-	coste.text = "×%d   ·   ¤ %d" % [cantidad_madera, precio]
+	coste.text = "Madera ×%d" % cantidad_madera
 
 	var item_madera_id: String = str(_obtener_item_id_catalogo.call("Madera"))
 	encargar.disabled = (
 		not is_instance_valid(_inventario)
 		or item_madera_id.is_empty()
 		or _contar_item.call(item_madera_id) < cantidad_madera
-		or GameState.obtener_dinero() < precio
 	)
 	for conexion in encargar.pressed.get_connections():
 		encargar.pressed.disconnect(conexion.callable)
@@ -207,21 +207,15 @@ func _encargar_mueble(mueble_id: String) -> void:
 	if definicion.is_empty() or not is_instance_valid(_inventario):
 		return
 	var madera := int(definicion.get("madera", 0))
-	var precio := int(definicion.get("precio", 0))
 	var item_madera_id: String = str(_obtener_item_id_catalogo.call("Madera"))
-	if madera <= 0 or precio < 0 or item_madera_id.is_empty() or _contar_item.call(item_madera_id) < madera or GameState.obtener_dinero() < precio:
-		_mostrar_estado.call("Te faltan madera o monedas.")
+	if madera <= 0 or item_madera_id.is_empty() or _contar_item.call(item_madera_id) < madera:
+		_mostrar_estado.call("Te falta madera para este encargo.")
 		return
 
-	# Los muebles encargados van directamente al almacén de la habitación,
-	# no ocupan una casilla de la mochila. La compra y los materiales se
-	# confirman antes de aumentar las existencias del panel de la Posada.
-	if not GameState.modificar_dinero(-precio):
-		_mostrar_estado.call("No se pudo cobrar el encargo.")
-		return
+	# La Carpintería trabaja mediante materiales aportados por el jugador.
+	# Los muebles terminados se guardan directamente en el almacén de la Posada.
 	if not bool(_consumir_item_total.call(item_madera_id, madera)):
-		GameState.modificar_dinero(precio)
-		_mostrar_estado.call("No se pudo consumir la madera; se revirtió el pago.")
+		_mostrar_estado.call("No se pudo consumir la madera.")
 		return
 
 	var estado_variant: Variant = GameState.world_state.flags.get("posada_estado", {})
