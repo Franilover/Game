@@ -856,18 +856,23 @@ func _obtener_reinos_con_pasaje() -> Array[Dictionary]:
 		{"clave": "froslia", "nombre": "Froslia"}
 	]
 	var agregados := {"torres": true, "froslia": true}
+	var desbloqueados: Dictionary = GameState.obtener_reinos_desbloqueados()
 	for variante in WorldData.obtener_reinos_game():
 		if not variante is Dictionary:
 			continue
 		var reino := variante as Dictionary
 		var clave := str(reino.get("clave", "")).strip_edges().to_lower()
-		if clave.is_empty() or agregados.has(clave):
+		if clave.is_empty() or agregados.has(clave) or not bool(desbloqueados.get(clave, false)):
 			continue
 		var propiedades_variant: Variant = reino.get("propiedades", {})
 		if not propiedades_variant is Dictionary:
 			continue
 		var propiedades := propiedades_variant as Dictionary
-		if str(propiedades.get("tipo_zona", "")) != "escena_fija":
+		if (
+			str(propiedades.get("tipo_zona", "")) != "escena_fija"
+			or bool(propiedades.get("usa_world_generator", false))
+			or bool(propiedades.get("generacion_procedural", false))
+		):
 			continue
 		var escena := str(propiedades.get("escena", "")).strip_edges()
 		if escena.is_empty() or not ResourceLoader.exists(escena):
