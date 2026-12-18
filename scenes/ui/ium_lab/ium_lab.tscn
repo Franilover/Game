@@ -18,6 +18,7 @@ anchor_bottom = 1.0
 color = Color(0.04, 0.025, 0.015, 0.62)
 
 [node name="Panel" type="Panel" parent="."]
+metadata/ui_background_role = "floating"
 layout_mode = 1
 anchors_preset = 8
 anchor_left = 0.5
@@ -72,7 +73,7 @@ theme_override_constants/separation = 4
 
 [node name="LabelIUMs" type="Label" parent="Panel/VBox/ContentRow/LeftCol"]
 layout_mode = 2
-text = "IUMs disponibles"
+text = "Disponibles"
 theme_override_colors/font_color = Color(0.9, 0.79, 0.58, 1)
 theme_override_font_sizes/font_size = 11
 
@@ -101,6 +102,7 @@ theme_override_colors/font_color = Color(0.9, 0.79, 0.58, 1)
 theme_override_font_sizes/font_size = 11
 
 [node name="CanvasContainer" type="Panel" parent="Panel/VBox/ContentRow/CenterCol"]
+metadata/ui_background_role = "button"
 layout_mode = 2
 size_flags_vertical = 3
 
@@ -130,7 +132,7 @@ theme_override_constants/separation = 5
 
 [node name="LabelTopologia" type="Label" parent="Panel/VBox/ContentRow/RightCol"]
 layout_mode = 2
-text = "Topología del grafo"
+text = "Topología"
 theme_override_colors/font_color = Color(0.9, 0.79, 0.58, 1)
 theme_override_font_sizes/font_size = 11
 
@@ -153,7 +155,7 @@ autowrap_mode = 3
 
 [node name="LabelHuecos" type="Label" parent="Panel/VBox/ContentRow/RightCol"]
 layout_mode = 2
-text = "IUMs por hueco"
+text = "Huecos"
 theme_override_colors/font_color = Color(0.9, 0.79, 0.58, 1)
 theme_override_font_sizes/font_size = 11
 
@@ -175,7 +177,7 @@ theme_override_constants/separation = 4
 
 [node name="LabelResultados" type="Label" parent="Panel/VBox/ContentRow/RightCol"]
 layout_mode = 2
-text = "Resultados de simulación"
+text = "Resultados"
 theme_override_colors/font_color = Color(0.9, 0.79, 0.58, 1)
 theme_override_font_sizes/font_size = 11
 

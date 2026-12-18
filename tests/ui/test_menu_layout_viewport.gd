@@ -153,6 +153,7 @@ func _run() -> void:
 
 	_verificar_superficies_inventario()
 	_verificar_superficies_laboratorio()
+	_verificar_superficies_ium_lab()
 
 
 	raiz_layout.free()
@@ -190,6 +191,21 @@ func _verificar_superficies_laboratorio() -> void:
 		escena.contains('[node name="ItemsPanel" type="PanelContainer" parent="Panel/Margin/Column/Body"]\nmetadata/ui_background_role = "button"')
 		and escena.contains('[node name="SelectionPanel" type="PanelContainer" parent="Panel/Margin/Column/Body"]\nmetadata/ui_background_role = "button"'),
 		"Las secciones de objetos y análisis deben compartir button_normal."
+	)
+
+
+
+
+func _verificar_superficies_ium_lab() -> void:
+	# Verifica las superficies declaradas en la escena sin instanciarla.
+	var escena: String = FileAccess.get_file_as_string("res://scenes/ui/ium_lab/ium_lab.tscn")
+	_expect(
+		escena.contains('[node name="Panel" type="Panel" parent="."]\nmetadata/ui_background_role = "floating"'),
+		"El simulador de IUMs debe conservar background_flotante en la ventana principal."
+	)
+	_expect(
+		escena.contains('[node name="CanvasContainer" type="Panel" parent="Panel/VBox/ContentRow/CenterCol"]\nmetadata/ui_background_role = "button"'),
+		"El canvas del simulador debe usar button_normal como sección interior."
 	)
 
 

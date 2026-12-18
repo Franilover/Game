@@ -3,6 +3,7 @@ class_name IUMLab
 
 const MAX_ENLACES_SIMULACION := 128
 const PIXEL_UI_THEME = preload("res://scripts/ui/pixel_ui_theme.gd")
+const MENU_LAYOUT = preload("res://scripts/ui/menu_layout.gd")
 
 ## IUMLab — menú del Simulador de IUMs.
 ## Se abre con [M], se cierra con [M] o [Escape].
@@ -84,6 +85,8 @@ func _estilizar_boton(boton: Button) -> void:
 
 func _aplicar_estilo_interfaz() -> void:
 	PIXEL_UI_THEME.apply(self)
+	MENU_LAYOUT.aplicar_superficie($Panel, "floating")
+	MENU_LAYOUT.aplicar_superficie($Panel/VBox/ContentRow/CenterCol/CanvasContainer, "button")
 	for control in find_children("*", "Control", true, false):
 		if control is Label:
 			(control as Label).add_theme_color_override("font_color", Color(0.82, 0.75, 0.61, 1))
