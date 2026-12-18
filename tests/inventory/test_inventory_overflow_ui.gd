@@ -31,11 +31,14 @@ func _run() -> void:
 	player.add_child(visual)
 	inventory._player = player
 	inventory.abrir()
-	await get_tree().process_frame
-	await get_tree().process_frame
-	await get_tree().process_frame
 	var preview_viewport := inventory.get_node("Window/Margin/Column/Tabs/Inventario/InventoryContent/RightPanel/EquipmentArea/SkinPanel/SkinPreview/Viewport") as SubViewport
 	var preview_root := inventory.skin_preview_root
+	# La vista se agenda con call_deferred y espera a que el SubViewport
+	# propague el layout. Esperar por el resultado evita competir con ese callback.
+	for _intento in range(8):
+		if preview_root.get_child_count() == 1:
+			break
+		await get_tree().process_frame
 	if preview_root.get_child_count() != 1:
 		push_error("InventoryOverflowUI: la primera apertura no creó la vista del personaje.")
 		get_tree().quit(1)
