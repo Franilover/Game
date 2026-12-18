@@ -71,9 +71,32 @@ func _run() -> void:
 		if child is GridContainer and (child as GridContainer).name == "AdminBuildingsGrid":
 			grids_after_refresh += 1
 	_expect(grids_after_refresh == 1, "Actualizar los filtros rápidamente no debe duplicar la cuadrícula de edificios.")
+	admin.set("_filtro_menu_edificios", "con_menu")
+	admin.call("_cargar_lista")
+	await get_tree().process_frame
+	var admin_list := admin.get("_lista") as VBoxContainer
+	var section_title := admin.find_child("AdminBuildingSectionTitle", true, false) as Label
+	_expect(section_title != null and section_title.get_parent() == admin_list, "Los títulos de plantilla deben ocupar una fila propia fuera de la cuadrícula.")
+	_expect(section_title != null and section_title.size_flags_horizontal == Control.SIZE_EXPAND_FILL, "Los títulos de plantilla deben expandirse a todo el ancho de la lista.")
+	for child in admin_list.get_children():
+		if child is GridContainer:
+			_expect((child as GridContainer).columns == 4, "Cada sección debe conservar su cuadrícula de cuatro columnas.")
+			for grid_child in child.get_children():
+				_expect(grid_child.name != "AdminBuildingSectionTitle", "Un título de sección no debe consumir una celda de edificio.")
+	admin.set("_filtro_menu_edificios", "todos")
+	admin.call("_cargar_lista")
 	admin.call("_seleccionar_edificio_admin", "taberna", "Torres")
 	await get_tree().process_frame
 	var detail_content := admin.get("_detalle") as VBoxContainer
+	var detail_sprite: TextureRect = null
+	for child in detail_content.get_children():
+		if child is TextureRect:
+			detail_sprite = child as TextureRect
+	_expect(detail_sprite != null and detail_sprite.custom_minimum_size.y <= 100.0, "El sprite del detalle de edificios debe ser compacto.")
+	var actions_grid := admin.find_child("AdminBuildingActionsGrid", true, false) as GridContainer
+	_expect(actions_grid != null and actions_grid.columns == 2, "Los accesos del detalle deben distribuirse en dos columnas.")
+	var teleport_button := admin.find_child("TeletransportarEdificioAdmin", true, false) as Button
+	_expect(teleport_button != null and teleport_button.text == "Teletransportarse UI", "El acceso de teletransporte debe formar parte de la cuadrícula compacta.")
 	var shop_button_count := 0
 	var duplicate_shop_action := false
 	for child in detail_content.get_children():
