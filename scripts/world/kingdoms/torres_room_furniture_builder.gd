@@ -22,14 +22,10 @@ static func construir(
 			_mueble(reino, cuarto, texturas, "ArmarioCastilloOeste", "armario", Vector2(-205, -125), Vector2(0.9, 0.9), 1)
 			_mueble(reino, cuarto, texturas, "ArmarioCastilloEste", "armario", Vector2(205, -125), Vector2(0.9, 0.9), 1)
 		"panaderia":
-			# Zona de producción a la izquierda y exhibición continua al fondo.
-			_mueble(reino, cuarto, texturas, "Horno", "horno", Vector2(-190, -78), Vector2(1.8, 1.8), 1)
+			# La panadería queda como local de venta y exhibición; no incluye
+			# mostrador ni una zona de producción jugable.
 			for i in range(4):
-				_mueble(reino, cuarto, texturas, "EstanteriaPan%d" % i, "estanteria_pan", Vector2(-35 + i * 66, -122), Vector2(1.35, 1.35), 1)
-			_mueble(reino, cuarto, texturas, "Mostrador", "mesa_platos", Vector2(65, -12), Vector2(1.25, 1.05), 1)
-			_mueble(reino, cuarto, texturas, "MesaAmasado", "mesa", Vector2(-35, 78), Vector2(1.2, 1), 1)
-			_mueble(reino, cuarto, texturas, "SillaPanadero", "silla_derecha", Vector2(55, 105), Vector2.ONE, 1, true)
-			_mueble(reino, cuarto, texturas, "AlmacenHarina", "armario", Vector2(-205, 65), Vector2(0.9, 0.9), 1)
+				_mueble(reino, cuarto, texturas, "EstanteriaPan%d" % i, "estanteria_pan", Vector2(-99 + i * 66, -122), Vector2(1.35, 1.35), 1)
 		"posada":
 			# Vestíbulo compacto a la izquierda, sin invadir el corredor.
 			_mueble(reino, cuarto, texturas, "MostradorRecepcion", "mesa", Vector2(-150, -112), Vector2(1.5, 0.9), 1)
