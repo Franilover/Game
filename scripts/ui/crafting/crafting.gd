@@ -30,7 +30,7 @@ var _render_recetas_pendiente: bool = false
 @onready var _detalle_ingredientes: GridContainer = $Margin/Column/AnvilRecipesPanel/AnvilRecipesMargin/AnvilRecipesContent/DetailPanel/DetailMargin/DetailColumn/RecipeVisuals/Ingredients
 @onready var _boton_craftear: Button = $Margin/Column/AnvilRecipesPanel/AnvilRecipesMargin/AnvilRecipesContent/DetailPanel/DetailMargin/DetailColumn/CraftButton
 @onready var _panel_detalle: PanelContainer = $Margin/Column/AnvilRecipesPanel/AnvilRecipesMargin/AnvilRecipesContent/DetailPanel
-@onready var _detalle_visuales: HBoxContainer = $Margin/Column/AnvilRecipesPanel/AnvilRecipesMargin/AnvilRecipesContent/DetailPanel/DetailMargin/DetailColumn/RecipeVisuals
+@onready var _detalle_visuales: VBoxContainer = $Margin/Column/AnvilRecipesPanel/AnvilRecipesMargin/AnvilRecipesContent/DetailPanel/DetailMargin/DetailColumn/RecipeVisuals
 @onready var _anvil_drop_slot: Button = $Margin/Column/AnvilTopRow/AnvilSelectorPanel/AnvilSelectorMargin/AnvilSelectorColumn/AnvilDropSlot
 @onready var _anvil_recipes_list: VBoxContainer = $Margin/Column/AnvilRecipesPanel/AnvilRecipesMargin/AnvilRecipesContent/AnvilRecipesScroll/AnvilRecipesList
 var _mineral_yunque: Dictionary = {}
@@ -58,8 +58,11 @@ func configurar(inventario: Node, world_items: GarliaWorldItems = null, estacion
 	_anvil_inventory_panel.visible = modo_yunque
 	_recipe_scroll_panel.visible = not modo_yunque
 	$Margin/Column/Content.visible = not modo_yunque
-	_panel_detalle.custom_minimum_size.x = 210.0
-	_panel_detalle.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	# Crafteo comparte las dos columnas equilibradas del Herbolario y las tiendas.
+	_recipe_scroll_panel.custom_minimum_size.x = MENU_LAYOUT.ANCHO_LISTA_SERVICIO
+	_recipe_scroll_panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_panel_detalle.custom_minimum_size.x = MENU_LAYOUT.ANCHO_DETALLE_SERVICIO
+	_panel_detalle.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_anvil_drop_slot.visible = modo_yunque
 	_detalle_visuales.visible = not modo_yunque
 	_boton_craftear.visible = not modo_yunque
@@ -573,8 +576,8 @@ func _crear_tarjeta_receta(receta: Dictionary, rejilla: GridContainer) -> void:
 		datos_icono = {"nombre": nombre_resultado}
 	var textura_resultado: Texture2D = ITEM_ICON_RESOLVER.obtener_icono(datos_icono)
 
-	var tamano_tarjeta := Vector2(100.0, 84.0) if modo_tarjeta_horno else (Vector2(76.0, 84.0) if tactil else MENU_LAYOUT.TAMANO_TARJETA_CATALOGO)
-	var mostrar_nombre := not modo_tarjeta_yunque and not modo_tarjeta_horno
+	var tamano_tarjeta := Vector2(100.0, 84.0) if modo_tarjeta_horno else MENU_LAYOUT.TAMANO_TARJETA_CATALOGO
+	var mostrar_nombre := false
 	var panel: Button = MENU_LAYOUT.crear_boton_catalogo(
 		textura_resultado,
 		nombre_resultado,
@@ -641,7 +644,7 @@ func _ajustar_columnas_recetas() -> void:
 			(rejilla_variant as GridContainer).columns = columnas_inventario
 		return
 	var tactil := DisplayServer.is_touchscreen_available() or get_viewport().get_visible_rect().size.x < 760.0
-	var ancho_tarjeta := 76.0 if tactil else MENU_LAYOUT.TAMANO_TARJETA_CATALOGO.x
+	var ancho_tarjeta := MENU_LAYOUT.TAMANO_TARJETA_CATALOGO.x
 	var separacion := MENU_LAYOUT.SEPARACION_TARJETAS
 	var ancho_minimo := 110.0 if _estacion_filtro == "horno" else ancho_tarjeta
 	var columnas := clampi(floori((ancho + separacion) / (ancho_minimo + separacion)), 2 if tactil and ancho >= 170.0 else 1, 6)
@@ -651,7 +654,7 @@ func _ajustar_columnas_recetas() -> void:
 		for tarjeta_variant in rejilla.get_children():
 			if tarjeta_variant is Button:
 				var tarjeta := tarjeta_variant as Button
-				tarjeta.custom_minimum_size = Vector2(100.0, 84.0) if _estacion_filtro == "horno" else (Vector2(76.0, 84.0) if tactil else MENU_LAYOUT.TAMANO_TARJETA_CATALOGO)
+				tarjeta.custom_minimum_size = Vector2(100.0, 84.0) if _estacion_filtro == "horno" else MENU_LAYOUT.TAMANO_TARJETA_CATALOGO
 
 
 func _seleccionar_receta(receta: Dictionary, tarjeta: Button) -> void:
@@ -683,10 +686,11 @@ func _actualizar_panel_detalle() -> void:
 	_detalle_visuales.visible = true
 	_boton_craftear.visible = true
 
-	_detalle_nombre.text = ""
 	var resultado_variant: Variant = _receta_seleccionada.get("resultado", {})
 	var resultado: Dictionary = resultado_variant as Dictionary if resultado_variant is Dictionary else {}
 	var nombre_resultado := str(resultado.get("nombre", _receta_seleccionada.get("nombre", "")))
+	_detalle_nombre.text = nombre_resultado
+	_detalle_nombre.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	var item_resultado := _buscar_item_catalogo(str(resultado.get("item_id", "")))
 	if item_resultado.is_empty():
 		item_resultado = _buscar_item_catalogo_por_nombre(nombre_resultado)
@@ -747,9 +751,9 @@ func _agregar_fila_material(requisito: Dictionary, inventario: Array[Dictionary]
 		0,
 		false,
 		null,
-		MENU_LAYOUT.TAMANO_TARJETA_CATALOGO,
+		Vector2(44.0, 48.0),
 		false,
-		true,
+		false,
 		"%d/%d" % [disponible, cantidad],
 		color_estado,
 		true
