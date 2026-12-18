@@ -79,7 +79,7 @@ func _comprobar_plantillas_compartidas(ui: BuildingServiceUI, errores: Array[Str
 	if admin == null:
 		errores.append("No se pudo cargar el clasificador de plantillas del Admin.")
 		return
-	var instancia := admin.new()
+	var instancia: Object = admin.new()
 	for caso in [
 		[{"id":"panaderia", "acciones":[]}, "tienda"],
 		[{"id":"carpinteria", "acciones":[]}, "tienda"],
