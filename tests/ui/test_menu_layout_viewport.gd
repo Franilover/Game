@@ -334,9 +334,12 @@ func _verificar_cierres_menus() -> void:
 	var codigo_edificios := FileAccess.get_file_as_string("res://scripts/ui/services/building_service_ui.gd")
 	_expect(
 		codigo_edificios.contains('MENU_LAYOUT.crear_boton_cerrar(')
-		and codigo_edificios.contains('"EncyclopediaCloseButton"')
+		and not codigo_edificios.contains('"EncyclopediaCloseButton"')
+		and not codigo_edificios.contains("func _construir_biblioteca()")
+		and not codigo_edificios.contains("func _construir_escuela()")
+		and not codigo_edificios.contains("func _construir_clinica()")
 		and not codigo_edificios.contains('cerrar.text = "×"'),
-		"Los paneles abiertos desde edificios deben reutilizar el cierre gráfico compartido."
+		"Los servicios retirados no deben conservar sus UIs y los demás deben usar el cierre compartido."
 	)
 	var codigo_configuracion := FileAccess.get_file_as_string("res://scripts/ui/menus/settings_panel.gd")
 	_expect(
