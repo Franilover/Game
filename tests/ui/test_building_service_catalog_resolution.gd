@@ -18,6 +18,7 @@ func _run() -> void:
 	_comprobar_materiales_reparacion(ui, "wood-v1", "stone-v1", errores)
 	_comprobar_catalogo_armas(ui, "wood-sword-v1", "stone-sword-v1", errores)
 	_comprobar_titulos_plantillas(ui, errores)
+	_comprobar_servicios_reactivados(errores)
 
 	# Simula la actualización del catálogo canónico: el servicio debe resolver
 	# las nuevas identidades sin conservar UUID anteriores en su código.
@@ -51,6 +52,13 @@ func _comprobar_titulos_plantillas(ui: BuildingServiceUI, errores: Array[String]
 		errores.append("Carpintería debe conservar su título en la plantilla compartida.")
 	if str(ui.call("_nombre_titulo_edificio", "cuartel_armas")) != "ARSENAL":
 		errores.append("El arsenal debe identificarse desde la barra superior.")
+
+func _comprobar_servicios_reactivados(errores: Array[String]) -> void:
+	var codigo_reino := FileAccess.get_file_as_string("res://scripts/world/kingdoms/reino_torres.gd")
+	if codigo_reino.contains("Menús desactivados temporalmente"):
+		errores.append("Los servicios existentes no deben quedar bloqueados por la antigua desactivación temporal.")
+	if codigo_reino.contains('tipo in ["pasaje_exterior", "taberna", "escuela", "biblioteca", "clinica"]'):
+		errores.append("Biblioteca, clínica, taberna y escuela deben permitir abrir sus interfaces.")
 
 
 func _cargar_catalogo_prueba(
