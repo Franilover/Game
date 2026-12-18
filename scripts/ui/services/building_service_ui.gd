@@ -79,6 +79,9 @@ func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	add_to_group("modal_ui")
 	_crear_interfaz()
+	if not get_viewport().size_changed.is_connected(_ajustar_menu_al_viewport):
+		get_viewport().size_changed.connect(_ajustar_menu_al_viewport)
+	call_deferred("_ajustar_menu_al_viewport")
 	MENU_MOTION.mostrar(_panel, _fondo)
 
 func _crear_interfaz() -> void:
@@ -462,8 +465,23 @@ func _volver_de_afiliaciones() -> void:
 	_actualizar()
 
 func _ajustar_menu_al_viewport() -> void:
-	if is_instance_valid(_panel) and _panel.is_inside_tree():
-		MENU_LAYOUT.vigilar_panel_centrado(_panel)
+	if not is_instance_valid(_panel) or not _panel.is_inside_tree():
+		return
+	if _tipo in ["vivero", "clinica", "cuartel_armas", "cuartel_licencia", "escuela", "taberna", "carpinteria", "herbolario", "herbolario_elaboracion", "herbolario_procesamiento"]:
+		var viewport_size := get_viewport().get_visible_rect().size
+		_panel.custom_minimum_size = Vector2(
+			minf(MENU_LAYOUT.ANCHO_MODAL_TIENDA, maxf(MENU_LAYOUT.ANCHO_MODAL_TIENDA_MINIMO, viewport_size.x - 24.0)),
+			minf(MENU_LAYOUT.ALTO_MODAL_TIENDA, maxf(MENU_LAYOUT.ALTO_MODAL_TIENDA_MINIMO, viewport_size.y - 24.0))
+		)
+		var margen := _panel.get_child(0) as MarginContainer if _panel.get_child_count() > 0 else null
+		if is_instance_valid(margen):
+			var compacto := viewport_size.x < 600.0
+			var espacio := MENU_LAYOUT.MARGEN_INTERIOR_COMPACTO if compacto else MENU_LAYOUT.MARGEN_PANEL_INTERNO
+			margen.add_theme_constant_override("margin_left", espacio)
+			margen.add_theme_constant_override("margin_right", espacio)
+			margen.add_theme_constant_override("margin_top", espacio)
+			margen.add_theme_constant_override("margin_bottom", espacio)
+	MENU_LAYOUT.vigilar_panel_centrado(_panel, MENU_LAYOUT.MARGEN_MODAL_SEGURIDAD)
 
 func _aplicar_fondo_seccion_boton(panel: PanelContainer) -> void:
 	MENU_LAYOUT.aplicar_superficie(panel, "button")
