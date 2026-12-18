@@ -31,8 +31,31 @@ func _ready() -> void:
 	reaparecer_button.pressed.connect(_reaparecer)
 	menu_button.pressed.connect(_volver_al_menu)
 	PIXEL_UI_THEME.apply(self)
-	MENU_LAYOUT.vigilar_panel_centrado(panel, 12.0)
+	MENU_LAYOUT.vigilar_panel_centrado(panel, MENU_LAYOUT.MARGEN_MODAL_SEGURIDAD)
+	get_viewport().size_changed.connect(_adaptar_panel_a_pantalla)
+	_adaptar_panel_a_pantalla()
 
+
+
+func _adaptar_panel_a_pantalla() -> void:
+	if not is_instance_valid(panel):
+		return
+	var viewport_size := get_viewport_rect().size
+	if viewport_size.x <= 0.0 or viewport_size.y <= 0.0:
+		return
+	var ancho := minf(MENU_LAYOUT.ANCHO_MODAL_MENU, viewport_size.x - MENU_LAYOUT.MARGEN_MODAL_SEGURIDAD * 2.0)
+	var alto := minf(MENU_LAYOUT.ALTO_MODAL_MUERTE, viewport_size.y - MENU_LAYOUT.MARGEN_MODAL_SEGURIDAD * 2.0)
+	panel.offset_left = -ancho * 0.5
+	panel.offset_right = ancho * 0.5
+	panel.offset_top = -alto * 0.5
+	panel.offset_bottom = alto * 0.5
+	var margen_horizontal := MENU_LAYOUT.MARGEN_MODAL_COMPACTO_HORIZONTAL if viewport_size.x < 600.0 else MENU_LAYOUT.MARGEN_MODAL_ESTANDAR_HORIZONTAL
+	var margen_vertical := MENU_LAYOUT.MARGEN_MODAL_COMPACTO_VERTICAL if viewport_size.y < 500.0 else MENU_LAYOUT.MARGEN_MODAL_ESTANDAR_VERTICAL
+	$Panel/Margin.add_theme_constant_override("margin_left", margen_horizontal)
+	$Panel/Margin.add_theme_constant_override("margin_right", margen_horizontal)
+	$Panel/Margin.add_theme_constant_override("margin_top", margen_vertical)
+	$Panel/Margin.add_theme_constant_override("margin_bottom", margen_vertical)
+	MENU_LAYOUT.vigilar_panel_centrado(panel, MENU_LAYOUT.MARGEN_MODAL_SEGURIDAD)
 
 
 func configurar(jugador: Node, inventario: Node) -> void:
