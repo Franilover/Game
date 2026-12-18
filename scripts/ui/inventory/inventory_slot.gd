@@ -24,9 +24,7 @@ func _ready() -> void:
 		_al_pulsar
 	)
 
-	gui_input.connect(
-		_al_input_gui
-	)
+	# El slot procesa el uso mediante pressed y el intercambio mediante drag/drop.
 
 	establecer_seleccionado(false)
 	actualizar()
@@ -36,17 +34,7 @@ func configurar(
 	nuevos_datos: Dictionary
 ) -> void:
 	datos = nuevos_datos.duplicate(true)
-	var nombre := str(datos.get("nombre", "Objeto"))
-	var descripcion := str(datos.get("descripcion", "")).strip_edges()
-	var categoria_variant: Variant = datos.get("categoria", {})
-	var categoria_texto := ""
-	if categoria_variant is Dictionary:
-		categoria_texto = str((categoria_variant as Dictionary).get("nombre", "")).strip_edges()
-	var lineas: PackedStringArray = [nombre]
-	if not categoria_texto.is_empty():
-		lineas.append("Categoría: " + categoria_texto)
-	if not descripcion.is_empty():
-		lineas.append(descripcion)
+	# La descripción se muestra en el panel de detalle, no como tooltip emergente.
 	tooltip_text = ""
 
 	actualizar()
@@ -126,12 +114,6 @@ func _al_pulsar() -> void:
 		self
 	)
 
-
-func _al_input_gui(
-	event: InputEvent
-) -> void:
-	if datos.is_empty():
-		return
 
 
 func _can_drop_data(_position: Vector2, data: Variant) -> bool:
