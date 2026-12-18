@@ -1,22 +1,30 @@
-[gd_scene load_steps=2 format=3]
+[gd_scene format=3]
 
 [node name="InteractionPanel" type="PanelContainer"]
 visible = false
 custom_minimum_size = Vector2(560, 380)
 
 [node name="Margin" type="MarginContainer" parent="."]
-theme_override_constants/margin_left = 24
-theme_override_constants/margin_top = 20
-theme_override_constants/margin_right = 24
-theme_override_constants/margin_bottom = 20
+theme_override_constants/margin_left = 8
+theme_override_constants/margin_top = 8
+theme_override_constants/margin_right = 8
+theme_override_constants/margin_bottom = 8
 
 [node name="Column" type="VBoxContainer" parent="Margin"]
-theme_override_constants/separation = 12
+theme_override_constants/separation = 8
 
-[node name="Title" type="Label" parent="Margin/Column"]
+[node name="Header" type="HBoxContainer" parent="Margin/Column"]
+theme_override_constants/separation = 8
+
+[node name="Title" type="Label" parent="Margin/Column/Header"]
+size_flags_horizontal = 3
 theme_override_colors/font_color = Color(0.93, 0.84, 0.65, 1)
-theme_override_font_sizes/font_size = 18
-horizontal_alignment = 1
+theme_override_font_sizes/font_size = 16
+vertical_alignment = 1
+
+[node name="Close" type="Button" parent="Margin/Column/Header"]
+custom_minimum_size = Vector2(32, 32)
+focus_mode = 0
 
 [node name="Body" type="Label" parent="Margin/Column"]
 custom_minimum_size = Vector2(0, 220)
@@ -24,8 +32,3 @@ size_flags_vertical = 3
 theme_override_colors/font_color = Color(0.78, 0.70, 0.57, 1)
 theme_override_font_sizes/font_size = 14
 autowrap_mode = 2
-
-[node name="Close" type="Button" parent="Margin/Column"]
-custom_minimum_size = Vector2(0, 40)
-text = "Cerrar"
-focus_mode = 0

@@ -2,6 +2,7 @@ extends Control
 class_name HUD
 
 const PIXEL_UI_THEME = preload("res://scripts/ui/pixel_ui_theme.gd")
+const MENU_LAYOUT: Script = preload("res://scripts/ui/menu_layout.gd")
 const MISSION_PANEL_SCENE: PackedScene = preload("res://scenes/ui/hud/hud_mission_panel.tscn")
 const HUD_WORLD_CONTEXT_INSPECTOR: Script = preload("res://scripts/ui/hud/hud_world_context_inspector.gd")
 const HUD_MISSION_LIST_PRESENTER: Script = preload("res://scripts/ui/hud/hud_mission_list_presenter.gd")
@@ -685,7 +686,7 @@ func _preparar_location() -> void:
 	)
 	location_panel.z_index = 0
 	location_panel.mouse_filter = Control.MOUSE_FILTER_STOP
-	PIXEL_UI_THEME.apply(location_panel, false)
+	MENU_LAYOUT.aplicar_superficie(location_panel, "floating")
 	var scroll_contexto := location_panel.get_node_or_null("Scroll") as ScrollContainer
 	if is_instance_valid(scroll_contexto):
 		scroll_contexto.offset_top = 42.0
@@ -1127,8 +1128,12 @@ func _preparar_panel_misiones() -> void:
 	mission_panel.position = Vector2(-280.0, -210.0)
 	mission_panel.size = Vector2(560.0, 420.0)
 	mission_list = mission_panel.get_node("Margin/Column/MissionList") as VBoxContainer
+	var mission_close := mission_panel.get_node_or_null("Margin/Column/Header/Close") as Button
 	add_child(mission_panel)
+	MENU_LAYOUT.aplicar_superficie(mission_panel, "floating")
 	PIXEL_UI_THEME.apply(mission_panel)
+	if is_instance_valid(mission_close):
+		MENU_LAYOUT.configurar_boton_cerrar(mission_close, cerrar_panel_misiones)
 
 
 func _limpiar_lista_misiones() -> void:
@@ -1185,12 +1190,13 @@ func _preparar_panel_interaccion() -> void:
 	interaction_panel.set_anchors_preset(Control.PRESET_CENTER)
 	interaction_panel.position = Vector2(-280.0, -190.0)
 	interaction_panel.size = Vector2(560.0, 380.0)
-	interaction_title = interaction_panel.get_node("Margin/Column/Title") as Label
+	interaction_title = interaction_panel.get_node("Margin/Column/Header/Title") as Label
 	interaction_body = interaction_panel.get_node("Margin/Column/Body") as Label
-	interaction_close = interaction_panel.get_node("Margin/Column/Close") as Button
-	interaction_close.pressed.connect(cerrar_panel_interaccion)
+	interaction_close = interaction_panel.get_node("Margin/Column/Header/Close") as Button
 	add_child(interaction_panel)
+	MENU_LAYOUT.aplicar_superficie(interaction_panel, "floating")
 	PIXEL_UI_THEME.apply(interaction_panel)
+	MENU_LAYOUT.configurar_boton_cerrar(interaction_close, cerrar_panel_interaccion)
 
 
 func mostrar_panel_interaccion(datos: Dictionary) -> void:

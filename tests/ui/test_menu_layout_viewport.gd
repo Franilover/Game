@@ -155,6 +155,7 @@ func _run() -> void:
 	_verificar_superficies_inventario()
 	_verificar_superficies_laboratorio()
 	_verificar_superficies_ium_lab()
+	_verificar_superficies_hud()
 	_verificar_cierres_menus()
 
 	var boton_cerrar: Button = MENU_LAYOUT.crear_boton_cerrar(
@@ -301,6 +302,45 @@ func _verificar_cierres_menus() -> void:
 		codigo_configuracion.contains('"SettingsCloseButton"')
 		and codigo_configuracion.contains('Callable(self, "_cerrar")'),
 		"Configuración debe usar el mismo cierre gráfico compartido."
+	)
+
+
+
+func _verificar_superficies_hud() -> void:
+	var escena_misiones := FileAccess.get_file_as_string("res://scenes/ui/hud/hud_mission_panel.tscn")
+	var escena_interaccion := FileAccess.get_file_as_string("res://scenes/ui/hud/hud_interaction_panel.tscn")
+	for escena in [escena_misiones, escena_interaccion]:
+		_expect(
+			escena.contains("theme_override_constants/margin_left = 8")
+			and escena.contains("theme_override_constants/margin_top = 8")
+			and escena.contains("theme_override_constants/margin_right = 8")
+			and escena.contains("theme_override_constants/margin_bottom = 8"),
+			"Los modales del HUD deben conservar los márgenes internos de la plantilla."
+		)
+		_expect(
+			escena.contains('[node name="Header" type="HBoxContainer" parent="Margin/Column"]')
+			and escena.contains('[node name="Close" type="Button" parent="Margin/Column/Header"]'),
+			"Los modales del HUD deben compartir encabezado compacto y cierre superior."
+		)
+	_expect(
+		not escena_interaccion.contains('text = "Cerrar"')
+		and not escena_interaccion.contains('[node name="Close" type="Button" parent="Margin/Column"]'),
+		"El panel de interacción no debe conservar un cierre de texto redundante en el pie."
+	)
+	var codigo_hud := FileAccess.get_file_as_string("res://scripts/ui/hud/hud.gd")
+	_expect(
+		codigo_hud.contains('MENU_LAYOUT.aplicar_superficie(mission_panel, "floating")')
+		and codigo_hud.contains('MENU_LAYOUT.aplicar_superficie(interaction_panel, "floating")')
+		and codigo_hud.contains('MENU_LAYOUT.configurar_boton_cerrar(interaction_close, cerrar_panel_interaccion)')
+		and codigo_hud.contains('MENU_LAYOUT.configurar_boton_cerrar(mission_close, cerrar_panel_misiones)'),
+		"Misiones e interacción deben reutilizar las ventanas y cierres compartidos."
+	)
+	var codigo_misiones := FileAccess.get_file_as_string("res://scripts/ui/hud/hud_mission_list_presenter.gd")
+	_expect(
+		codigo_misiones.contains('MENU_LAYOUT.aplicar_superficie(tarjeta, "button")')
+		and codigo_misiones.contains('MENU_LAYOUT.crear_margen_interior(')
+		and codigo_misiones.contains('MENU_LAYOUT.SEPARACION_TARJETAS'),
+		"Las tarjetas de misión deben usar button_normal y las separaciones comunes."
 	)
 
 

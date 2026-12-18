@@ -5,6 +5,7 @@ class_name HUDMissionListPresenter
 ## Sólo presenta el estado actual: no acepta ni modifica misiones.
 
 const PIXEL_UI_THEME = preload("res://scripts/ui/pixel_ui_theme.gd")
+const MENU_LAYOUT: Script = preload("res://scripts/ui/menu_layout.gd")
 
 
 static func limpiar(lista: VBoxContainer) -> void:
@@ -20,6 +21,7 @@ static func renderizar(lista: VBoxContainer, manager: MissionManagerService) -> 
 		return
 
 	limpiar(lista)
+	lista.add_theme_constant_override("separation", MENU_LAYOUT.SEPARACION_TARJETAS)
 	# El registro general contiene también misiones disponibles/no aceptadas.
 	# El panel de la tecla F representa el diario activo del jugador.
 	var misiones: Array[Dictionary] = manager.obtener_misiones_activas()
@@ -41,12 +43,12 @@ static func renderizar(lista: VBoxContainer, manager: MissionManagerService) -> 
 		tarjeta.name = "MissionCard"
 		tarjeta.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		lista.add_child(tarjeta)
-		var margen_tarjeta := MarginContainer.new()
-		margen_tarjeta.add_theme_constant_override("margin_left", 12)
-		margen_tarjeta.add_theme_constant_override("margin_top", 8)
-		margen_tarjeta.add_theme_constant_override("margin_right", 12)
-		margen_tarjeta.add_theme_constant_override("margin_bottom", 8)
-		tarjeta.add_child(margen_tarjeta)
+		MENU_LAYOUT.aplicar_superficie(tarjeta, "button")
+		var margen_tarjeta := MENU_LAYOUT.crear_margen_interior(
+			tarjeta,
+			MENU_LAYOUT.MARGEN_PANEL_INTERNO,
+			"MissionCardMargin"
+		)
 		var bloque := VBoxContainer.new()
 		bloque.add_theme_constant_override("separation", 4)
 		margen_tarjeta.add_child(bloque)
@@ -63,7 +65,7 @@ static func renderizar(lista: VBoxContainer, manager: MissionManagerService) -> 
 		var descripcion := str(mision.get("descripcion", "")).strip_edges()
 		if not descripcion.is_empty():
 			var desc_label := Label.new()
-			desc_label.text = "   " + descripcion
+			desc_label.text = descripcion
 			desc_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 			desc_label.add_theme_color_override("font_color", Color(0.70, 0.63, 0.51, 1.0))
 			desc_label.add_theme_font_size_override("font_size", 10)
@@ -79,7 +81,7 @@ static func renderizar(lista: VBoxContainer, manager: MissionManagerService) -> 
 				var objetivo_completado := bool(objetivo.get("completado", false))
 				var objetivo_indicador := "✓" if objetivo_completado else "•"
 				var objetivo_texto := str(objetivo.get("descripcion", "Objetivo"))
-				var linea := "   " + objetivo_indicador + " " + objetivo_texto
+				var linea := objetivo_indicador + " " + objetivo_texto
 				linea += "  [" + str(progreso) + "/" + str(requerido) + "]"
 				var objetivo_label := Label.new()
 				objetivo_label.text = linea
@@ -90,5 +92,5 @@ static func renderizar(lista: VBoxContainer, manager: MissionManagerService) -> 
 				)
 				objetivo_label.add_theme_font_size_override("font_size", 11)
 				bloque.add_child(objetivo_label)
-		# Las tarjetas heredan el mismo marco pixel-art que los paneles del menú.
+		# Las tarjetas ya usan el rol button; el tema aplica tipografía y estados comunes.
 		PIXEL_UI_THEME.apply(tarjeta)
