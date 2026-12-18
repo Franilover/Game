@@ -28,8 +28,8 @@ func _ready() -> void:
 	var boton_compra := compra.find_child("CommerceActionButton", true, false) as Button
 	if not is_instance_valid(boton_compra):
 		errores.append("La fila de compra debe crear su botón de acción.")
-	elif boton_compra.text != "Comprar ×1 · 12 ¤":
-		errores.append("La fila de compra debe mostrar acción y precio compartidos.")
+	elif (boton_compra.find_child("ActionLabel", true, false) as Label).text != "Comprar" or (boton_compra.find_child("PriceLabel", true, false) as Label).text != "¤ 12":
+		errores.append("La fila de compra debe mostrar la acción a la izquierda y el precio a la derecha.")
 	var compra_emitida: Array[bool] = [false]
 	compra.accion_solicitada.connect(func(_item: Dictionary, _indice: int, _precio: int) -> void:
 		compra_emitida[0] = true
@@ -46,8 +46,8 @@ func _ready() -> void:
 	var boton_venta := venta.find_child("CommerceActionButton", true, false) as Button
 	if not is_instance_valid(boton_venta):
 		errores.append("La fila de venta debe crear su botón de acción.")
-	elif boton_venta.text != "Vender ×1 · 6 ¤":
-		errores.append("La fila de venta debe reutilizar el mismo diseño y mostrar su precio.")
+	elif (boton_venta.find_child("ActionLabel", true, false) as Label).text != "Vender" or (boton_venta.find_child("PriceLabel", true, false) as Label).text != "¤ 6":
+		errores.append("La fila de venta debe reutilizar el mismo diseño y mostrar el precio a la derecha.")
 	if is_instance_valid(boton_venta) and boton_venta.custom_minimum_size.x != 126.0:
 		errores.append("Las acciones de compra y venta deben compartir el mismo tamaño.")
 
