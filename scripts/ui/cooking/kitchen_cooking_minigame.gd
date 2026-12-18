@@ -402,7 +402,7 @@ func _renderizar_seleccion() -> void:
 	var panel_lista := PanelContainer.new()
 	panel_lista.custom_minimum_size = Vector2(250.0, 0.0)
 	panel_lista.size_flags_vertical = Control.SIZE_EXPAND_FILL
-		MENU_LAYOUT.aplicar_superficie(panel_lista, "button")
+	MENU_LAYOUT.aplicar_superficie(panel_lista, "button")
 	fila.add_child(panel_lista)
 	var lista := VBoxContainer.new()
 	lista.add_theme_constant_override("separation", MENU_LAYOUT.SEPARACION_TARJETAS)
@@ -422,7 +422,7 @@ func _renderizar_seleccion() -> void:
 	var panel_detalle := PanelContainer.new()
 	panel_detalle.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	panel_detalle.size_flags_vertical = Control.SIZE_EXPAND_FILL
-		MENU_LAYOUT.aplicar_superficie(panel_detalle, "button")
+	MENU_LAYOUT.aplicar_superficie(panel_detalle, "button")
 	fila.add_child(panel_detalle)
 	var detalle := VBoxContainer.new()
 	detalle.add_theme_constant_override("separation", MENU_LAYOUT.SEPARACION_COMPONENTES)
