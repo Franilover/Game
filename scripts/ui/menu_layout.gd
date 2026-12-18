@@ -229,7 +229,6 @@ static func configurar_boton_cerrar(
 	boton.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	boton.alignment = HORIZONTAL_ALIGNMENT_CENTER
 	boton.expand_icon = true
-	boton.icon_max_width = 24
 	boton.tooltip_text = ""
 	boton.focus_mode = Control.FOCUS_NONE
 	boton.custom_minimum_size = Vector2(maxf(32.0, tamano.x), maxf(32.0, tamano.y))
