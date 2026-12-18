@@ -97,7 +97,7 @@ func _construir_interfaz() -> void:
 
 	var columna := VBoxContainer.new()
 	columna.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	columna.add_theme_constant_override("separation", 10)
+	columna.add_theme_constant_override("separation", MENU_LAYOUT.SEPARACION_SECCIONES)
 	scroll_general.add_child(columna)
 
 	var titulo_panel := _crear_seccion_button(columna, "SettingsTitlePanel", 8)
@@ -109,7 +109,7 @@ func _construir_interfaz() -> void:
 
 	var tema_panel := _crear_seccion_button(columna, "SettingsThemePanel", 8)
 	var tema_fila := HBoxContainer.new()
-	tema_fila.add_theme_constant_override("separation", 12)
+	tema_fila.add_theme_constant_override("separation", MENU_LAYOUT.SEPARACION_COLUMNAS)
 	tema_panel.add_child(tema_fila)
 	var tema_etiqueta := Label.new()
 	tema_etiqueta.text = "Tema de interfaz"
@@ -132,13 +132,13 @@ func _construir_interfaz() -> void:
 	_construir_opciones_interfaz(columna)
 
 	var volumen_panel := _crear_seccion_button(columna, "SettingsVolumePanel", 10)
-	volumen_panel.add_theme_constant_override("separation", 8)
+	volumen_panel.add_theme_constant_override("separation", MENU_LAYOUT.SEPARACION_COMPONENTES)
 	_agregar_control_volumen(volumen_panel, "Volumen general", "Master")
 	_agregar_control_volumen(volumen_panel, "Música", "Musica")
 	_agregar_control_volumen(volumen_panel, "Efectos de sonido", "Efectos")
 
 	var controles_panel := _crear_seccion_button(columna, "SettingsControlsPanel", 10)
-	controles_panel.add_theme_constant_override("separation", 6)
+	controles_panel.add_theme_constant_override("separation", MENU_LAYOUT.SEPARACION_TARJETAS)
 	var controles_titulo := Label.new()
 	controles_titulo.text = "CONTROLES"
 	controles_titulo.add_theme_font_size_override("font_size", 15)
@@ -151,7 +151,7 @@ func _construir_interfaz() -> void:
 
 	var lista := VBoxContainer.new()
 	lista.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	lista.add_theme_constant_override("separation", 5)
+	lista.add_theme_constant_override("separation", MENU_LAYOUT.SEPARACION_LISTA_COMPACTA)
 	scroll.add_child(lista)
 	_construir_lista_controles(lista)
 
@@ -160,7 +160,7 @@ func _construir_interfaz() -> void:
 func _construir_opciones_interfaz(contenedor: VBoxContainer) -> void:
 	var seccion := _crear_seccion_button(contenedor, "SettingsUIBasesPanel", 8)
 	var fila_base := HBoxContainer.new()
-	fila_base.add_theme_constant_override("separation", 10)
+	fila_base.add_theme_constant_override("separation", MENU_LAYOUT.SEPARACION_SECCIONES)
 	seccion.add_child(fila_base)
 	_ui_base_selector = OptionButton.new()
 	_ui_base_selector.name = "UIBasePresetSelector"
@@ -184,7 +184,7 @@ func _construir_opciones_interfaz(contenedor: VBoxContainer) -> void:
 		titulo_admin.add_theme_font_size_override("font_size", 15)
 		seccion_admin.add_child(titulo_admin)
 		var fila_experiencia := HBoxContainer.new()
-		fila_experiencia.add_theme_constant_override("separation", 10)
+		fila_experiencia.add_theme_constant_override("separation", MENU_LAYOUT.SEPARACION_SECCIONES)
 		seccion_admin.add_child(fila_experiencia)
 		var etiqueta_experiencia := Label.new()
 		etiqueta_experiencia.text = "Modo"
@@ -273,7 +273,7 @@ func _crear_seccion_button(contenedor: VBoxContainer, nombre: String, padding: i
 	panel.add_child(margen)
 
 	var contenido := VBoxContainer.new()
-	contenido.add_theme_constant_override("separation", 6)
+	contenido.add_theme_constant_override("separation", MENU_LAYOUT.SEPARACION_TARJETAS)
 	margen.add_child(contenido)
 	return contenido
 
@@ -310,7 +310,7 @@ func _obtener_audio_settings() -> Node:
 func _agregar_control_volumen(contenedor: VBoxContainer, titulo: String, bus: String) -> void:
 	var compacto := get_viewport().get_visible_rect().size.x < 560.0
 	var fila := HBoxContainer.new()
-	fila.add_theme_constant_override("separation", 6 if compacto else 10)
+	fila.add_theme_constant_override("separation", MENU_LAYOUT.SEPARACION_TARJETAS if compacto else MENU_LAYOUT.SEPARACION_SECCIONES)
 	fila.custom_minimum_size.y = 40.0 if DisplayServer.is_touchscreen_available() else 32.0
 	contenedor.add_child(fila)
 
@@ -353,7 +353,7 @@ func _construir_lista_controles(lista: VBoxContainer) -> void:
 	for control_info in CONTROLES:
 		var nombre := str(control_info["label"])
 		var fila := HBoxContainer.new()
-		fila.add_theme_constant_override("separation", 12)
+		fila.add_theme_constant_override("separation", MENU_LAYOUT.SEPARACION_COLUMNAS)
 		lista.add_child(fila)
 
 		var etiqueta := Label.new()
