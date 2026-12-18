@@ -59,7 +59,7 @@ func configurar_vista_admin(ubicacion: String, inventario: InventoryController, 
 		push_warning("GarliaShopUI: no existe una tienda registrada para '%s'." % clave)
 		return
 	_tienda["ubicacion"] = clave
-	_tienda["vendedor"] = "Elian" if clave == "panaderia" else "Bruna"
+	_tienda["vendedor"] = "Elian" if clave == "panaderia" else ("Tabernero" if clave == "taberna" else "Bruna")
 	_dia_clave = _obtener_dia_clave()
 
 
