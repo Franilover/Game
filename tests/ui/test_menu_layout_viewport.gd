@@ -371,6 +371,7 @@ func _verificar_superficies_hud() -> void:
 		and codigo_hud.contains('MENU_LAYOUT.aplicar_superficie(interaction_prompt, "button")')
 		and codigo_hud.contains('MENU_LAYOUT.aplicar_superficie(_garumi_mobile_menu, "floating")')
 		and codigo_hud.contains('MENU_LAYOUT.aplicar_superficie(_garumi_selector_panel, "floating")')
+		and codigo_hud.contains('add_theme_constant_override("separation", MENU_LAYOUT.SEPARACION_TARJETAS)')
 		and codigo_hud.find("PIXEL_UI_THEME.apply(self)") < codigo_hud.find('MENU_LAYOUT.aplicar_superficie(interaction_prompt, "button")')
 		and not codigo_hud.contains('var interaction_style := PIXEL_UI_THEME.button_surface_style()')
 		and not codigo_hud.contains('PIXEL_UI_THEME.apply(_garumi_mobile_menu, false)')
