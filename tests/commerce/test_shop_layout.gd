@@ -13,10 +13,11 @@ func _ready() -> void:
 	)
 	var barra := raiz.get_child(0) as HBoxContainer
 	var izquierda := barra.get_node_or_null("ShopHeaderLeft") as HBoxContainer
+	var titulo_panel := barra.get_node_or_null("ShopHeaderLeft/ShopTitlePanel") as PanelContainer
 	var derecha := barra.get_node_or_null("ShopHeaderRight") as HBoxContainer
 	_comprobar(is_instance_valid(izquierda) and is_instance_valid(derecha), "La barra debe separar el nombre a la izquierda y dinero/cierre a la derecha.", errores)
 	if is_instance_valid(izquierda) and is_instance_valid(derecha):
-		_comprobar(izquierda.get_child_count() == 1, "El nombre debe permanecer en el grupo izquierdo cuando no hay interacción con vendedor.", errores)
+		_comprobar(izquierda.get_child_count() == 2 and titulo_panel != null and str(titulo_panel.get_meta("ui_background_role", "")) == "button", "El título debe tener su propia superficie button compacta en el grupo izquierdo.", errores)
 		_comprobar(derecha.get_child_count() == 2, "El grupo derecho debe contener saldo y X.", errores)
 		if derecha.get_child_count() == 2:
 			_comprobar(derecha.get_child(0).name == "ShopBalancePanel", "El dinero debe aparecer antes del botón X.", errores)
