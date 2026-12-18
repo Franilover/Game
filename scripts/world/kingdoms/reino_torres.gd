@@ -1611,8 +1611,6 @@ func _abrir_menu_servicio_edificio(tipo: String) -> void:
 	# Acepta tanto el ID de entrada usado por el panel Admin como la clave
 	# canónica que consume BuildingServiceUI.
 	var tipo_interfaz := "consejo" if tipo.strip_edges().to_lower() == "sala_consejo" else tipo.strip_edges().to_lower()
-	if tipo_interfaz in ["biblioteca", "clinica", "taberna", "escuela"]:
-		return # Menús desactivados temporalmente.
 	if get_tree().get_first_node_in_group("building_service_ui") != null:
 		return
 	var sistema := get_tree().get_first_node_in_group("interaction_system")
@@ -1695,7 +1693,7 @@ func _agregar_estacion_edificio(padre: Node, tipo: String, texto: String, posici
 func _puede_interactuar_estacion_edificio(_jugador_objetivo: Node, tipo: String) -> bool:
 	if not _interior_activo:
 		return false
-	if tipo in ["pasaje_exterior", "taberna", "escuela", "biblioteca", "clinica"]:
+	if tipo == "pasaje_exterior":
 		return false
 	if tipo == "viaje_reinos":
 		return _entrada_interior_id == "centro_expediciones"
