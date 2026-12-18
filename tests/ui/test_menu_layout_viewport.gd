@@ -163,6 +163,7 @@ func _run() -> void:
 	_verificar_superficies_almacen_y_expediciones()
 	_verificar_superficies_configuracion()
 	_verificar_superficies_selector_guardado()
+	_verificar_superficies_modales()
 	var superficie_panel := Panel.new()
 	raiz_layout.add_child(superficie_panel)
 	MENU_LAYOUT.aplicar_superficie(superficie_panel, "floating")
@@ -545,6 +546,34 @@ func _verificar_superficies_selector_guardado() -> void:
 		and codigo_guardado.contains('datos_fila.add_theme_constant_override("separation", MENU_LAYOUT.SEPARACION_COLUMNAS)')
 		and codigo_guardado.contains('botones.add_theme_constant_override("separation", MENU_LAYOUT.SEPARACION_COMPONENTES)'),
 		"El selector de partidas debe mantener sus separaciones responsivas mediante los tokens comunes."
+	)
+
+
+func _verificar_superficies_modales() -> void:
+	var codigo_menu := FileAccess.get_file_as_string("res://scripts/ui/menu_layout.gd")
+	var codigo_pausa := FileAccess.get_file_as_string("res://scripts/ui/menus/pause_menu.gd")
+	var codigo_muerte := FileAccess.get_file_as_string("res://scripts/ui/menus/death_menu.gd")
+	_expect(
+		codigo_menu.contains("const MARGEN_MODAL_SEGURIDAD := 12")
+		and codigo_menu.contains("const MARGEN_MODAL_COMPACTO_HORIZONTAL := 16")
+		and codigo_menu.contains("const MARGEN_MODAL_ESTANDAR_HORIZONTAL := 28")
+		and codigo_menu.contains("const MARGEN_MODAL_COMPACTO_VERTICAL := 18")
+		and codigo_menu.contains("const MARGEN_MODAL_ESTANDAR_VERTICAL := 26"),
+		"Los modales deben compartir los márgenes adaptables definidos por MenuLayout."
+	)
+	_expect(
+		codigo_pausa.contains("MENU_LAYOUT.ANCHO_MODAL_MENU")
+		and codigo_pausa.contains("MENU_LAYOUT.ALTO_MODAL_PAUSA")
+		and codigo_pausa.contains("MENU_LAYOUT.MARGEN_MODAL_COMPACTO_HORIZONTAL")
+		and codigo_pausa.contains("MENU_LAYOUT.MARGEN_MODAL_ESTANDAR_VERTICAL"),
+		"El menú de pausa debe utilizar los tokens compartidos para su tamaño y márgenes."
+	)
+	_expect(
+		codigo_muerte.contains("func _adaptar_panel_a_pantalla()")
+		and codigo_muerte.contains("MENU_LAYOUT.ALTO_MODAL_MUERTE")
+		and codigo_muerte.contains("get_viewport().size_changed.connect(_adaptar_panel_a_pantalla)")
+		and codigo_muerte.contains("MENU_LAYOUT.MARGEN_MODAL_SEGURIDAD"),
+		"El menú de muerte debe adaptar su modal al viewport con la misma plantilla."
 	)
 
 
