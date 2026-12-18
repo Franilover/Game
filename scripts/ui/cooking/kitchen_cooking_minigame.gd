@@ -241,13 +241,10 @@ func _construir_interfaz() -> void:
 	MENU_LAYOUT.aplicar_superficie(panel, "floating")
 	centro.add_child(panel)
 
-	var margen := MarginContainer.new()
-	for lado in ["left", "top", "right", "bottom"]:
-		margen.add_theme_constant_override("margin_" + lado, 14)
-	panel.add_child(margen)
+	var margen := MENU_LAYOUT.crear_margen_interior(panel, MENU_LAYOUT.MARGEN_PANEL_INTERNO, "KitchenPanelMargin")
 
 	var columna := VBoxContainer.new()
-	columna.add_theme_constant_override("separation", 8)
+	columna.add_theme_constant_override("separation", MENU_LAYOUT.SEPARACION_COMPONENTES)
 	margen.add_child(columna)
 
 	var encabezado := HBoxContainer.new()
@@ -265,7 +262,7 @@ func _construir_interfaz() -> void:
 	columna.add_child(HSeparator.new())
 	_contenido = VBoxContainer.new()
 	_contenido.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	_contenido.add_theme_constant_override("separation", 8)
+	_contenido.add_theme_constant_override("separation", MENU_LAYOUT.SEPARACION_COMPONENTES)
 	columna.add_child(_contenido)
 	_estado = Label.new()
 	_estado.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -399,17 +396,16 @@ func _renderizar_seleccion() -> void:
 
 	var fila := HBoxContainer.new()
 	fila.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	fila.add_theme_constant_override("separation", 12)
+	fila.add_theme_constant_override("separation", MENU_LAYOUT.SEPARACION_COLUMNAS)
 	_contenido.add_child(fila)
 
 	var panel_lista := PanelContainer.new()
 	panel_lista.custom_minimum_size = Vector2(250.0, 0.0)
 	panel_lista.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	panel_lista.set_meta("ui_background_role", "floating")
-	PIXEL_UI_THEME.apply(panel_lista, false)
+		MENU_LAYOUT.aplicar_superficie(panel_lista, "button")
 	fila.add_child(panel_lista)
 	var lista := VBoxContainer.new()
-	lista.add_theme_constant_override("separation", 6)
+	lista.add_theme_constant_override("separation", MENU_LAYOUT.SEPARACION_TARJETAS)
 	panel_lista.add_child(lista)
 
 	for receta in _recetas:
@@ -426,11 +422,10 @@ func _renderizar_seleccion() -> void:
 	var panel_detalle := PanelContainer.new()
 	panel_detalle.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	panel_detalle.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	panel_detalle.set_meta("ui_background_role", "floating")
-	PIXEL_UI_THEME.apply(panel_detalle, false)
+		MENU_LAYOUT.aplicar_superficie(panel_detalle, "button")
 	fila.add_child(panel_detalle)
 	var detalle := VBoxContainer.new()
-	detalle.add_theme_constant_override("separation", 8)
+	detalle.add_theme_constant_override("separation", MENU_LAYOUT.SEPARACION_COMPONENTES)
 	panel_detalle.add_child(detalle)
 
 	var titulo := Label.new()
