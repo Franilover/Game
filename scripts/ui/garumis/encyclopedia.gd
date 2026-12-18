@@ -539,10 +539,10 @@ func _crear_boton_registro(nombre: String, textura: Texture2D, silueta: bool) ->
 	etiqueta.text = nombre
 	etiqueta.clip_text = true
 	etiqueta.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	etiqueta.add_theme_font_size_override("font_size", 8)
+	etiqueta.add_theme_font_size_override("font_size", 9)
 	etiqueta.add_theme_color_override("font_color", Color("#FFF3D6"))
 	etiqueta.add_theme_color_override("font_outline_color", Color("#302014"))
-	etiqueta.add_theme_constant_override("outline_size", 2)
+	etiqueta.add_theme_constant_override("outline_size", 1)
 	etiqueta.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	boton.add_child(etiqueta)
 	return boton
