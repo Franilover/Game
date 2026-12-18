@@ -227,6 +227,8 @@ func _verificar_superficies_inventario() -> void:
 		and codigo_inventario.contains("MENU_LAYOUT.MARGEN_INTERIOR_DETALLE_HORIZONTAL")
 		and codigo_inventario.contains("MENU_LAYOUT.MARGEN_INTERIOR_DETALLE_VERTICAL")
 		and codigo_inventario.contains("MENU_LAYOUT.MARGEN_INTERIOR_COMPACTO")
+		and codigo_inventario.contains("MENU_LAYOUT.MARGEN_PANEL_INTERNO")
+		and codigo_inventario.contains("MENU_LAYOUT.MARGEN_VENTANA_COMPACTA")
 		and not codigo_inventario.contains('contenedor.add_theme_constant_override(margen, 5)')
 		and not codigo_inventario.contains('detail_block.add_theme_constant_override("margin_left", 7)'),
 		"Inventario debe consumir los tokens compartidos en grupos, detalles y superficies compactas."
