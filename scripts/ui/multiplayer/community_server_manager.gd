@@ -3,6 +3,7 @@ extends Control
 signal closed
 
 const PIXEL_UI_THEME = preload("res://scripts/ui/pixel_ui_theme.gd")
+const MENU_LAYOUT = preload("res://scripts/ui/menu_layout.gd")
 
 const PROFILES_PATH := "user://garlia_community_servers.json"
 
@@ -37,6 +38,7 @@ func _build_ui() -> void:
 
 	# El panel usa márgenes relativos: se adapta a ventanas pequeñas.
 	var panel := PanelContainer.new()
+	MENU_LAYOUT.aplicar_superficie(panel, "floating")
 	panel.anchor_left = 0.06
 	panel.anchor_top = 0.055
 	panel.anchor_right = 0.94
@@ -62,15 +64,21 @@ func _build_ui() -> void:
 	heading.add_theme_constant_override("separation", 4)
 	layout.add_child(heading)
 
+	var header_row := HBoxContainer.new()
+	heading.add_child(header_row)
 	var title := Label.new()
-	title.text = "SERVIDORES DE COMUNIDAD"
-	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	title.text = "SERVIDORES LAN"
+	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	title.add_theme_font_size_override("font_size", 21)
 	title.add_theme_color_override("font_color", Color("#e8c99e"))
-	heading.add_child(title)
+	header_row.add_child(title)
+	var close_button := Button.new()
+	close_button.name = "CloseButton"
+	MENU_LAYOUT.configurar_boton_cerrar(close_button, Callable(self, "queue_free"), Vector2(36.0, 36.0))
+	header_row.add_child(close_button)
 
 	var intro := Label.new()
-	intro.text = "Crea y administra un servidor LAN desde este equipo. Para jugar por Internet necesitarás alojamiento público."
+	intro.text = "Gestiona un servidor LAN local. Para jugar por Internet necesitas alojamiento público."
 	intro.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	intro.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	intro.add_theme_color_override("font_color", Color("#b9a58d"))
@@ -80,8 +88,7 @@ func _build_ui() -> void:
 	separator.add_theme_color_override("separator", Color("#66503b"))
 	layout.add_child(separator)
 
-	# Todo el formulario y sus acciones pueden desplazarse; el botón Volver
-	# queda fuera del ScrollContainer para que nunca desaparezca bajo el borde.
+	# El formulario puede desplazarse; la cabecera y su cierre permanecen fijos.
 	var scroll := ScrollContainer.new()
 	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -161,19 +168,6 @@ func _build_ui() -> void:
 	_status.add_theme_color_override("font_color", Color("#c7ad8e"))
 	content.add_child(_status)
 
-	var footer_line := HSeparator.new()
-	footer_line.add_theme_color_override("separator", Color("#66503b"))
-	layout.add_child(footer_line)
-
-	var footer := HBoxContainer.new()
-	footer.alignment = BoxContainer.ALIGNMENT_END
-	layout.add_child(footer)
-	var back_button := Button.new()
-	back_button.text = "Volver"
-	back_button.custom_minimum_size = Vector2(130, 38)
-	back_button.pressed.connect(queue_free)
-	_style_button(back_button, false)
-	footer.add_child(back_button)
 
 
 func _style_button(button: Button, emphasized: bool) -> void:

@@ -1,6 +1,7 @@
 extends ColorRect
 
 const PIXEL_UI_THEME = preload("res://scripts/ui/pixel_ui_theme.gd")
+const MENU_LAYOUT = preload("res://scripts/ui/menu_layout.gd")
 const APPEARANCE_PREVIEW_SCENE = preload("res://scenes/ui/character_creation/character_appearance_preview.tscn")
 const APPEARANCE_OPTION_ROW_SCENE = preload("res://scenes/ui/character_creation/character_appearance_option_row.tscn")
 
@@ -34,7 +35,7 @@ var _preview_direction_label: Label
 @onready var species: OptionButton = $Panel/Margin/Column/Content/Fields/Species
 @onready var status: Label = $Panel/Margin/Column/Status
 @onready var confirm_button: Button = $Panel/Margin/Column/Buttons/Confirm
-@onready var cancel_button: Button = $Panel/Margin/Column/Buttons/Cancel
+@onready var close_button: Button = $Panel/Margin/Column/HeaderRow/CloseButton
 
 func _ready() -> void:
 	# Esta escena se instancia como hija desde start_menu y save_selector.
@@ -59,7 +60,7 @@ func _ready() -> void:
 		_update_confirm())
 	_crear_selector_reino_inicial()
 	confirm_button.pressed.connect(_on_confirm)
-	cancel_button.pressed.connect(_on_cancel)
+	MENU_LAYOUT.configurar_boton_cerrar(close_button, Callable(self, "_on_cancel"), Vector2(36.0, 36.0))
 	_crear_vista_previa()
 	# El selector de apariencia forma parte de la creación de cada partida.
 	appearance_container.visible = true

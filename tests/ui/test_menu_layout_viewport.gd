@@ -232,6 +232,29 @@ func _verificar_cierres_menus() -> void:
 		codigo_reinos.contains('MENU_LAYOUT.configurar_boton_cerrar(_boton_cerrar, Callable(self, "cerrar"))'),
 		"La X del menú de Reinos debe ejecutar su cierre modal."
 	)
+	var escena_creacion := FileAccess.get_file_as_string("res://scenes/ui/character_creation/character_creation.tscn")
+	_expect(
+		escena_creacion.contains('[node name="CloseButton" type="Button" parent="Panel/Margin/Column/HeaderRow"]')
+		and not escena_creacion.contains('[node name="Cancel" type="Button"'),
+		"La creación de personaje debe usar una X sin duplicar Cancelar."
+	)
+	var codigo_creacion := FileAccess.get_file_as_string("res://scripts/ui/character_creation/character_creation.gd")
+	_expect(
+		codigo_creacion.contains('Callable(self, "_on_cancel")'),
+		"La X de creación debe ejecutar el mismo flujo de cancelación."
+	)
+	var codigo_cocina := FileAccess.get_file_as_string("res://scripts/ui/cooking/kitchen_cooking_minigame.gd")
+	_expect(
+		codigo_cocina.contains('MENU_LAYOUT.configurar_boton_cerrar(_boton_cerrar, Callable(self, "cerrar"')
+		and not codigo_cocina.contains('salir.text = "Cerrar"'),
+		"Cocina debe compartir la X y evitar un segundo botón Cerrar al terminar."
+	)
+	var codigo_servidores := FileAccess.get_file_as_string("res://scripts/ui/multiplayer/community_server_manager.gd")
+	_expect(
+		codigo_servidores.contains('close_button.name = "CloseButton"')
+		and codigo_servidores.contains('MENU_LAYOUT.configurar_boton_cerrar'),
+		"El administrador de servidores debe usar la cabecera con X común."
+	)
 	var codigo_configuracion := FileAccess.get_file_as_string("res://scripts/ui/menus/settings_panel.gd")
 	_expect(
 		codigo_configuracion.contains('"SettingsCloseButton"')

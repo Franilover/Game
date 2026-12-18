@@ -2,6 +2,7 @@ extends CanvasLayer
 class_name KitchenCookingMinigame
 
 const PIXEL_UI_THEME = preload("res://scripts/ui/pixel_ui_theme.gd")
+const MENU_LAYOUT = preload("res://scripts/ui/menu_layout.gd")
 const ITEM_ICON_RESOLVER = preload("res://scripts/ui/item_icon_resolver.gd")
 const VUELTAS_AMASADO := TAU * 1.25
 const INTENTOS_CALOR_MAXIMOS := 5
@@ -258,10 +259,8 @@ func _construir_interfaz() -> void:
 	titulo.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	encabezado.add_child(titulo)
 	_boton_cerrar = Button.new()
-	_boton_cerrar.text = "Cerrar"
-	_boton_cerrar.custom_minimum_size = Vector2(82.0, 34.0)
-	_boton_cerrar.pressed.connect(cerrar)
-	PIXEL_UI_THEME.apply(_boton_cerrar, false)
+	_boton_cerrar.name = "CloseButton"
+	MENU_LAYOUT.configurar_boton_cerrar(_boton_cerrar, Callable(self, "cerrar"), Vector2(36.0, 36.0))
 	encabezado.add_child(_boton_cerrar)
 
 	columna.add_child(HSeparator.new())
@@ -825,12 +824,6 @@ func _mostrar_resultado(calidad: String, transaccion_ok: bool, objeto: Dictionar
 	repetir.pressed.connect(_volver_a_cocinar)
 	botones.add_child(repetir)
 	PIXEL_UI_THEME.apply(repetir, false)
-	var salir := Button.new()
-	salir.text = "Cerrar"
-	salir.custom_minimum_size = Vector2(100.0, 38.0)
-	salir.pressed.connect(cerrar)
-	botones.add_child(salir)
-	PIXEL_UI_THEME.apply(salir, false)
 	_estado.text = ""
 
 
