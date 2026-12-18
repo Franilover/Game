@@ -1049,7 +1049,7 @@ func teletransportar_admin_a_edificio(edificio_id: String, servicio: String = ""
 
 
 func _abrir_archivo_desde_admin(vista: String = "documentos_personajes") -> void:
-	if vista in ["documentos_personajes", "historia_torres"]:
+	if vista not in ["documentos_personajes", "historia_torres"]:
 		return
 	if get_tree().get_first_node_in_group("royal_archive_ui") != null:
 		return
@@ -1723,17 +1723,26 @@ func _interactuar_estacion_edificio(_jugador_objetivo: Node, tipo: String) -> vo
 
 
 func _mostrar_confirmacion_pasaje_exterior() -> void:
-	if not _pasaje_exterior_habilitado():
+	var pasaje_habilitado := _pasaje_exterior_habilitado()
+	var es_admin := GarliaAuth.es_admin()
+	# El panel Admin puede abrir el Registro para inspeccionarlo aunque el
+	# viaje exterior siga deshabilitado para la partida normal.
+	if not pasaje_habilitado and not es_admin:
 		return
 	if get_tree().get_first_node_in_group("travel_ticket_dialog") != null:
 		return
 	var dialogo := ConfirmationDialog.new()
 	dialogo.name = "PasajeMundoExterior"
 	dialogo.add_to_group("travel_ticket_dialog")
-	dialogo.title = "Viaje al mundo exterior"
-	dialogo.dialog_text = "Viajar cuesta 10 monedas.\nDeberás regresar antes de las 22:00; a esa hora volverás automáticamente a Torres.\n\n¿Deseas viajar?"
-	dialogo.ok_button_text = "Viajar"
-	dialogo.cancel_button_text = "Cancelar"
+	dialogo.title = "Registro de la Puerta"
+	if pasaje_habilitado:
+		dialogo.dialog_text = "Viajar cuesta 10 monedas.\nDeberás regresar antes de las 22:00; a esa hora volverás automáticamente a Torres.\n\n¿Deseas viajar?"
+		dialogo.ok_button_text = "Viajar"
+	else:
+		dialogo.dialog_text = "El Registro de la Puerta está disponible para inspección.\nEl pasaje al mundo exterior todavía no está habilitado."
+		dialogo.ok_button_text = "No disponible"
+	dialogo.cancel_button_text = "Cerrar"
+	dialogo.get_ok_button().disabled = not pasaje_habilitado
 	dialogo.confirmed.connect(_al_confirmar_pasaje_exterior)
 	dialogo.confirmed.connect(dialogo.queue_free)
 	dialogo.canceled.connect(dialogo.queue_free)
@@ -1749,6 +1758,8 @@ func _pasaje_exterior_habilitado() -> bool:
 
 
 func _al_confirmar_pasaje_exterior() -> void:
+	if not _pasaje_exterior_habilitado():
+		return
 	var zone_manager := get_tree().get_first_node_in_group("zone_manager")
 	if not is_instance_valid(zone_manager) or not zone_manager.has_method("iniciar_viaje_exterior"):
 		Events.notification_pushed.emit("No se pudo gestionar el pasaje.")
