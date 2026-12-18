@@ -535,6 +535,13 @@ func _verificar_superficies_estaciones() -> void:
 	var codigo_herbolario := FileAccess.get_file_as_string("res://scripts/ui/services/herbalist_station_panel.gd")
 	var codigo_carpinteria := FileAccess.get_file_as_string("res://scripts/ui/services/carpentry_service_panel.gd")
 	var codigo_plantilla_muebles := FileAccess.get_file_as_string("res://scripts/ui/furniture_menu_layout.gd")
+	var codigo_encabezado_compartido := FileAccess.get_file_as_string("res://scripts/ui/ui_header_layout.gd")
+	_expect(
+		codigo_encabezado_compartido.contains('encabezado.size_flags_horizontal = Control.SIZE_EXPAND_FILL')
+		and codigo_encabezado_compartido.contains('derecha.name = "ShopHeaderRight"')
+		and codigo_encabezado_compartido.contains('derecha.size_flags_horizontal = Control.SIZE_SHRINK_END'),
+		"El encabezado compartido debe expandirse y mantener el cierre en el extremo derecho."
+	)
 	_expect(
 		codigo_herbolario.contains("MENU_LAYOUT.ANCHO_LISTA_SERVICIO")
 		and codigo_herbolario.contains("MENU_LAYOUT.ALTO_SELECTOR_SERVICIO")
@@ -659,6 +666,9 @@ func _verificar_superficies_almacen_y_expediciones() -> void:
 		and codigo_carpinteria.contains('coste.name = "CarpentryWoodCost"')
 		and codigo_carpinteria.contains('MENU_LAYOUT.agregar_cantidad(coste, cantidad_madera)')
 		and codigo_carpinteria.contains('MENU_LAYOUT.agregar_cantidad(boton, _contar_mueble_posada(id))')
+		and codigo_carpinteria.contains('ITEM_ICON_RESOLVER.obtener_icono({"nombre": nombre_mueble})')
+		and codigo_carpinteria.contains('encargar.text = "Crear"')
+		and not codigo_carpinteria.contains('encargar.text = "+"')
 		and not codigo_carpinteria.contains('GameState.obtener_dinero()')
 		and not codigo_carpinteria.contains('GameState.modificar_dinero(')
 		and not codigo_carpinteria.contains('"precio"'),
