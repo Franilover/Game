@@ -15,17 +15,17 @@ Para ejecutar una vista previa, abre la escena y pulsa **F6** (Ejecutar escena a
 
 ## Diseños manuales de Abismo
 
-La expedición conserva su generación procedural cuando la propiedad `layout_autorado` de `ExpedicionAbismo` está vacía. Para diseñar una variante fija:
+La expedición conserva su generación procedural cuando `layout_autorado` está vacío. Para crear y revisar una variante fija sin alterar la escena jugable:
 
-1. Abre `scenes/world/expeditions/expedicion_abismo.tscn`.
-2. Selecciona `ExpedicionAbismo` y asigna a `Diseño de mazmorra > Layout Autorado` un recurso `AbismoDungeonLayout`. Puedes duplicar `resources/expeditions/abismo_layout_template.tres` para empezar.
-3. Edita `rooms`. Cada elemento `AbismoRoomPlacement` contiene ID, tipo, posición, semiextensión, módulo visual, rotación y conexiones hacia otros IDs.
-4. El nodo `DungeonLayoutPreview` dibuja las salas y enlaces en el viewport 2D mientras editas el recurso.
-5. Ejecuta la escena para probar el diseño. El mismo recurso controla la geometría y las conexiones de la mazmorra durante la partida.
+1. Abre `scenes/dev/abismo_dungeon_workbench.tscn`. Es un banco de trabajo de editor; no forma parte del juego.
+2. Duplica `resources/expeditions/abismo_layout_template.tres` en FileSystem y asigna la copia a `Diseño de mazmorra > Layout Autorado` del nodo raíz del banco.
+3. Edita la lista `rooms` del recurso. Cada sala permite configurar ID, tipo, posición, semiextensión, módulo visual, rotación y conexiones hacia otros IDs.
+4. El viewport muestra salas y enlaces; encima del diseño indica si es válido y, si hay errores, muestra los primeros problemas de validación.
+5. Guarda el recurso. Para probarlo en el juego, abre `scenes/world/expeditions/expedicion_abismo.tscn` y asigna ese mismo recurso a `Diseño de mazmorra > Layout Autorado` del nodo raíz `ExpedicionAbismo`.
 
-La validación del recurso comprueba IDs únicos, tipos y tamaños válidos, una entrada y una extracción, destinos existentes y que todas las salas sean alcanzables desde la entrada. Las conexiones son dirigidas: declara cada salida desde la sala de origen. No se modifica Supabase ni se guarda progreso de partida en el recurso.
+La validación comprueba IDs únicos, tipos y tamaños válidos, una entrada y una extracción, destinos existentes y que todas las salas sean alcanzables desde la entrada. Las conexiones son dirigidas: declara cada salida desde la sala de origen. El banco de trabajo solo expone datos y previsualización; la composición jugable sigue en `AbismoExpedition`, y la validación del recurso en `AbismoDungeonLayout`.
 
-Si `layout_autorado` no tiene un recurso asignado, se mantiene el recorrido procedural actual y su semilla. El preview solo se muestra dentro del editor y no participa en el runtime.
+Si no asignas un recurso en la expedición jugable, se conserva el recorrido procedural actual y su semilla. Un recurso manual inválido genera errores de diagnóstico y la partida vuelve al recorrido procedural para no dejar Abismo sin salas. El editor de diseño no altera Supabase ni el formato de progreso de otras partes del juego.
 
 ## Escenas individuales
 
