@@ -4,7 +4,6 @@ const SESSION_SERVICE := preload("res://scripts/world/expeditions/expedition_ses
 const REPORT_SERVICE := preload("res://scripts/world/expeditions/expedition_report_service.gd")
 const ZONE_MANAGER_SCRIPT := preload("res://scripts/world/zone_manager.gd")
 const GUILD_PANEL_SCRIPT := preload("res://scripts/world/kingdoms/expedition_guild_panel.gd")
-const BUILDING_SERVICE_UI_SCRIPT := preload("res://scripts/ui/services/building_service_ui.gd")
 
 
 func _ready() -> void:
@@ -140,24 +139,8 @@ func _run() -> void:
 		_fail("La Biblioteca no resumió misión, objetivos y hallazgos del informe.")
 		return
 
-	var flags_originales_biblioteca: Dictionary = GameState.world_state.flags.duplicate(true)
-	GameState.world_state.flags = informes_flags.duplicate(true)
-	var biblioteca := BUILDING_SERVICE_UI_SCRIPT.new() as CanvasLayer
-	biblioteca.set("_seccion_biblioteca", "expediciones")
-	add_child(biblioteca)
-	biblioteca.call("configurar", "biblioteca", null, null)
-	for _frame in range(4):
-		await get_tree().process_frame
-	var textos_biblioteca: Array[String] = []
-	for nodo in biblioteca.find_children("*", "Label", true, false):
-		textos_biblioteca.append((nodo as Label).text)
-	var texto_biblioteca := "\n".join(textos_biblioteca)
-	if not texto_biblioteca.contains("Expediciones") or not texto_biblioteca.contains("Reconocimiento del bosque") or not texto_biblioteca.contains("Objetivos: 1/2"):
-		_fail("La Biblioteca no presenta los informes históricos con el progreso de misión.")
-		return
-	biblioteca.queue_free()
-	await get_tree().process_frame
-	GameState.world_state.flags = flags_originales_biblioteca
+	# Los informes históricos se verifican a través del servicio de dominio.
+	# La antigua pantalla de Biblioteca ya no forma parte de este flujo.
 
 	var retorno := SESSION_SERVICE.consumir_retorno(flags, "bosque")
 	if not bool(retorno.get("valido", false)) or (retorno.get("posicion", Vector2.ZERO) as Vector2).distance_to(Vector2(900.0, 12.0)) > 0.01:
