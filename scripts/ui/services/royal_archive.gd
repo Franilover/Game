@@ -85,7 +85,7 @@ func _construir_interfaz() -> void:
 
 	_cuerpo = HBoxContainer.new()
 	_cuerpo.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	_cuerpo.add_theme_constant_override("separation", 10)
+	_cuerpo.add_theme_constant_override("separation", MENU_LAYOUT.SEPARACION_SECCIONES)
 	_contenido.add_child(_cuerpo)
 
 	_panel_lista = PanelContainer.new()
@@ -125,7 +125,7 @@ func _construir_interfaz() -> void:
 	_detalle = VBoxContainer.new()
 	_detalle.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_detalle.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	_detalle.add_theme_constant_override("separation", 10)
+	_detalle.add_theme_constant_override("separation", MENU_LAYOUT.SEPARACION_SECCIONES)
 	scroll_detalle.add_child(_detalle)
 
 	PIXEL_UI_THEME.apply(_contenido, false)
@@ -228,8 +228,8 @@ func _mostrar_personajes() -> void:
 	retratos.name = "PortraitGrid"
 	retratos.columns = 3
 	retratos.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	retratos.add_theme_constant_override("h_separation", 8)
-	retratos.add_theme_constant_override("v_separation", 8)
+	retratos.add_theme_constant_override("h_separation", MENU_LAYOUT.SEPARACION_COMPONENTES)
+	retratos.add_theme_constant_override("v_separation", MENU_LAYOUT.SEPARACION_COMPONENTES)
 	scroll.add_child(retratos)
 	for personaje: Dictionary in _personajes:
 		var boton := Button.new()
@@ -377,7 +377,7 @@ func _mostrar_historia() -> void:
 	var eventos_lista := VBoxContainer.new()
 	eventos_lista.name = "EventosLista"
 	eventos_lista.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	eventos_lista.add_theme_constant_override("separation", 10)
+	eventos_lista.add_theme_constant_override("separation", MENU_LAYOUT.SEPARACION_SECCIONES)
 	scroll.add_child(eventos_lista)
 	_renderizar_eventos()
 	_cargar_eventos_reino()
