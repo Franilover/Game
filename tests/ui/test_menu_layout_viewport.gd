@@ -499,6 +499,16 @@ func _verificar_superficies_almacen_y_expediciones() -> void:
 		and codigo_expediciones.contains('Vector2(68.0, 76.0)'),
 		"La preparación de expediciones debe conservar superficies, tarjetas y separaciones compartidas."
 	)
+	var codigo_crafteo := FileAccess.get_file_as_string("res://scripts/ui/crafting/crafting.gd")
+	var codigo_menu_layout := FileAccess.get_file_as_string("res://scripts/ui/menu_layout.gd")
+	_expect(
+		codigo_menu_layout.contains("const SEPARACION_INTERIOR_GRUPO := 3")
+		and codigo_crafteo.contains("MENU_LAYOUT.MARGEN_INTERIOR_GRUPO")
+		and codigo_crafteo.contains("MENU_LAYOUT.SEPARACION_INTERIOR_GRUPO")
+		and not codigo_crafteo.contains("columna.offset_left = 5")
+		and not codigo_crafteo.contains('columna.add_theme_constant_override("separation", 3)'),
+		"Los grupos de inventario del minijuego de Forja deben usar márgenes y separaciones compartidos."
+	)
 	var codigo_carpinteria := FileAccess.get_file_as_string("res://scripts/ui/services/carpentry_service_panel.gd")
 	var codigo_plantilla_muebles := FileAccess.get_file_as_string("res://scripts/ui/furniture_menu_layout.gd")
 	_expect(
