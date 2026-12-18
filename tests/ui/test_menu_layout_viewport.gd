@@ -509,13 +509,20 @@ func _verificar_superficies_estaciones() -> void:
 		codigo_cocina.contains('MENU_LAYOUT.crear_margen_interior(panel, MENU_LAYOUT.MARGEN_PANEL_INTERNO, "KitchenPanelMargin")')
 		and codigo_cocina.contains("MENU_LAYOUT.crear_selector_dos_paneles(")
 		and codigo_cocina.contains("MENU_LAYOUT.TAMANO_TARJETA_CATALOGO")
+		and codigo_cocina.contains("MENU_LAYOUT.COLUMNAS_CATALOGO_SERVICIO")
 		and codigo_cocina.contains('"KitchenRecipe"')
 		and codigo_cocina.contains("MENU_LAYOUT.SEPARACION_COMPONENTES")
-		and codigo_cocina.contains("MENU_LAYOUT.SEPARACION_COLUMNAS")
-		and codigo_cocina.contains("MENU_LAYOUT.SEPARACION_TARJETAS")
 		and not codigo_cocina.contains('panel_lista.set_meta("ui_background_role", "floating")')
 		and not codigo_cocina.contains('panel_detalle.set_meta("ui_background_role", "floating")'),
-		"Cocina debe compartir el margen base, los espacios y las superficies interiores de MenuLayout."
+		"Cocina debe compartir margen, selector, tarjetas y superficies interiores de MenuLayout."
+	)
+	var codigo_layout_cocina := FileAccess.get_file_as_string("res://scripts/ui/menu_layout.gd")
+	_expect(
+		codigo_layout_cocina.contains("distribucion.add_theme_constant_override(\\"separation\\", separacion)")
+		and codigo_layout_cocina.contains("contenido_lista.add_theme_constant_override(\\"h_separation\\", SEPARACION_TARJETAS)")
+		and codigo_layout_cocina.contains("contenido_lista.add_theme_constant_override(\\"v_separation\\", SEPARACION_TARJETAS)")
+		and codigo_layout_cocina.contains("contenido_detalle.add_theme_constant_override(\\"separation\\", SEPARACION_COMPONENTES)"),
+		"El selector compartido debe aplicar internamente las separaciones de columnas, tarjetas y detalle."
 	)
 	var codigo_minijuego_forja := FileAccess.get_file_as_string("res://scripts/ui/crafting/anvil_forging_minigame.gd")
 	_expect(
