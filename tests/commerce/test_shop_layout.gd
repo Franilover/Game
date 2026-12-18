@@ -1,0 +1,44 @@
+extends Node
+
+const SHOP_LAYOUT = preload("res://scripts/ui/commerce/shop_layout.gd")
+const MENU_LAYOUT = preload("res://scripts/ui/menu_layout.gd")
+
+
+func _ready() -> void:
+	var errores: Array[String] = []
+	var raiz := VBoxContainer.new()
+	add_child(raiz)
+	var encabezado := SHOP_LAYOUT.crear_encabezado(
+		raiz, "Panadería", "¤ 120", Callable(self, "queue_free")
+	)
+	var barra := raiz.get_child(0) as HBoxContainer
+	var izquierda := barra.get_node_or_null("ShopHeaderLeft") as HBoxContainer
+	var derecha := barra.get_node_or_null("ShopHeaderRight") as HBoxContainer
+	_comprobar(is_instance_valid(izquierda) and is_instance_valid(derecha), "La barra debe separar el nombre a la izquierda y dinero/cierre a la derecha.", errores)
+	if is_instance_valid(izquierda) and is_instance_valid(derecha):
+		_comprobar(izquierda.get_child_count() == 1, "El nombre debe permanecer en el grupo izquierdo cuando no hay interacción con vendedor.", errores)
+		_comprobar(derecha.get_child_count() == 2, "El grupo derecho debe contener saldo y X.", errores)
+		if derecha.get_child_count() == 2:
+			_comprobar(derecha.get_child(0).name == "ShopBalancePanel", "El dinero debe aparecer antes del botón X.", errores)
+			_comprobar(derecha.get_child(1).name == "ShopCloseButton", "La X debe ser el último control de la barra.", errores)
+	_comprobar((encabezado.get("balance") as Label).text == "¤ 120", "El saldo debe quedar expuesto para actualización en tiempo real.", errores)
+
+	var selector := SHOP_LAYOUT.crear_cuerpo(raiz, "ShopTemplate")
+	var rejilla := selector.get("list_content") as GridContainer
+	var detalle := selector.get("detail_content") as VBoxContainer
+	_comprobar(is_instance_valid(rejilla) and rejilla.columns == MENU_LAYOUT.COLUMNAS_CATALOGO_SERVICIO, "Todas las tiendas deben compartir la cuadrícula y sus columnas.", errores)
+	_comprobar(is_instance_valid(detalle), "Todas las tiendas deben tener el panel de información a la derecha.", errores)
+	_comprobar(is_instance_valid(selector.get("list_panel")) and is_instance_valid(selector.get("detail_panel")), "La cuadrícula y el detalle deben usar paneles separados.", errores)
+
+	if not errores.is_empty():
+		for error in errores:
+			push_error("ShopLayout: FAIL: " + error)
+		get_tree().quit(1)
+		return
+	print("ShopLayout: PASS")
+	get_tree().quit(0)
+
+
+func _comprobar(condicion: bool, mensaje: String, errores: Array[String]) -> void:
+	if not condicion:
+		errores.append(mensaje)
