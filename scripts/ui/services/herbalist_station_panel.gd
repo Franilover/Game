@@ -112,7 +112,7 @@ func construir_procesamiento() -> void:
 		_agregar_texto.call("No se pudo acceder al catálogo compartido.")
 		return
 	if not _world_items.recetas_disponibles:
-		_agregar_texto.call("Las recetas todavía se están cargando. Cierra y vuelve a abrir esta mesa en unos momentos.")
+		_agregar_texto.call("Cargando recetas. Vuelve a intentarlo en unos momentos.")
 		if _solicitar_recetas.is_valid():
 			_solicitar_recetas.call()
 		return
