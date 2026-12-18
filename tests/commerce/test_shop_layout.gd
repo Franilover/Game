@@ -30,6 +30,7 @@ func _ready() -> void:
 	_comprobar(is_instance_valid(detalle), "Todas las tiendas deben tener el panel de información a la derecha.", errores)
 	_comprobar(is_instance_valid(selector.get("list_panel")) and is_instance_valid(selector.get("detail_panel")), "La cuadrícula y el detalle deben usar paneles separados.", errores)
 	_comprobar((selector.get("list_panel") as Control).size_flags_horizontal == Control.SIZE_EXPAND_FILL and (selector.get("detail_panel") as Control).size_flags_horizontal == Control.SIZE_EXPAND_FILL, "La lista y el detalle deben repartirse el espacio en dos mitades equivalentes.", errores)
+	_comprobar(is_equal_approx((selector.get("list_panel") as Control).custom_minimum_size.x, (selector.get("detail_panel") as Control).custom_minimum_size.x), "Ambas mitades deben compartir el mismo ancho mínimo.", errores)
 
 	if not errores.is_empty():
 		for error in errores:
