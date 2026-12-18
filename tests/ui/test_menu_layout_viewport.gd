@@ -333,7 +333,7 @@ func _verificar_cierres_menus() -> void:
 	)
 	var codigo_edificios := FileAccess.get_file_as_string("res://scripts/ui/services/building_service_ui.gd")
 	_expect(
-		codigo_edificios.contains('MENU_LAYOUT.crear_boton_cerrar(')
+		codigo_edificios.contains("UI_HEADER_LAYOUT.crear_encabezado(")
 		and not codigo_edificios.contains('"EncyclopediaCloseButton"')
 		and not codigo_edificios.contains("func _construir_biblioteca()")
 		and not codigo_edificios.contains("func _construir_escuela()")
@@ -422,7 +422,7 @@ func _verificar_superficies_servicios() -> void:
 		"Los menús de edificios deben compartir margen y ritmo de separación con las demás ventanas de servicio."
 	)
 	_expect(
-		codigo_edificios.contains("MENU_LAYOUT.MARGEN_MODAL_EXTERNO")
+		codigo_edificios.contains("MENU_LAYOUT.MARGEN_PANEL_INTERNO")
 		and codigo_edificios.contains("MENU_LAYOUT.SEPARACION_SECCIONES")
 		and codigo_edificios.contains("MENU_LAYOUT.SEPARACION_COMPACTA")
 		and codigo_edificios.contains("MENU_LAYOUT.SEPARACION_COMPONENTES")
