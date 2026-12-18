@@ -44,7 +44,7 @@ static func renderizar(lista: VBoxContainer, manager: MissionManagerService) -> 
 		tarjeta.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		lista.add_child(tarjeta)
 		MENU_LAYOUT.aplicar_superficie(tarjeta, "button")
-		var margen_tarjeta := MENU_LAYOUT.crear_margen_interior(
+		var margen_tarjeta: MarginContainer = MENU_LAYOUT.crear_margen_interior(
 			tarjeta,
 			MENU_LAYOUT.MARGEN_PANEL_INTERNO,
 			"MissionCardMargin"
