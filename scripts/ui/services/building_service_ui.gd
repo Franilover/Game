@@ -455,7 +455,7 @@ func _volver_de_afiliaciones() -> void:
 func _ajustar_menu_al_viewport() -> void:
 	if not is_instance_valid(_panel) or not _panel.is_inside_tree():
 		return
-	if _tipo in ["cuartel_armas", "cuartel_licencia", "cuartel_entrenamiento", "taberna", "posada", "pasaje_exterior", "comercio", "casa_comercio", "carpinteria", "herbolario", "herbolario_elaboracion", "herbolario_procesamiento"]:
+	if _tipo in ["cuartel_armas", "cuartel_licencia", "cuartel_entrenamiento", "centro_expediciones", "taberna", "posada", "pasaje_exterior", "comercio", "casa_comercio", "carpinteria", "herbolario", "herbolario_elaboracion", "herbolario_procesamiento"]:
 		var viewport_size := get_viewport().get_visible_rect().size
 		_panel.custom_minimum_size = Vector2(
 			minf(MENU_LAYOUT.ANCHO_MODAL_TIENDA, maxf(MENU_LAYOUT.ANCHO_MODAL_TIENDA_MINIMO, viewport_size.x - 24.0)),
@@ -733,24 +733,6 @@ func _construir_centro_expediciones() -> void:
 	columnas.add_theme_constant_override("separation", 28)
 	_contenido.add_child(columnas)
 
-	var columna_reinos := VBoxContainer.new()
-	columna_reinos.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	columna_reinos.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	columna_reinos.add_theme_constant_override("separation", MENU_LAYOUT.SEPARACION_SECCIONES)
-	columnas.add_child(columna_reinos)
-	_agregar_titulo_detalle(columna_reinos, "Reinos")
-	var zone_manager_reinos := get_tree().get_first_node_in_group("zone_manager")
-	var tipo_zona_actual := str(zone_manager_reinos.get("tipo_actual")) if is_instance_valid(zone_manager_reinos) else "reino_torres"
-	var boton_torres := _agregar_boton_detalle(columna_reinos, "Torres", _emitir_solicitud_destino_viaje.bind("torres"), tipo_zona_actual == "reino_torres")
-	boton_torres.name = "ExpeditionKingdomTorres"
-	var boton_froslia := _agregar_boton_detalle(
-		columna_reinos,
-		"Froslia",
-		_emitir_solicitud_destino_viaje.bind("froslia"),
-		tipo_zona_actual == "reino:froslia" or not KINGDOM_TRAVEL_PASS_SERVICE.puede_viajar("froslia")
-	)
-	boton_froslia.name = "ExpeditionKingdomFroslia"
-
 	var columna_expediciones := VBoxContainer.new()
 	columna_expediciones.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	columna_expediciones.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -831,10 +813,24 @@ func _construir_registro_pasajes() -> void:
 		var clave := str(reino.get("clave", "")).strip_edges().to_lower()
 		var nombre := str(reino.get("nombre", clave.capitalize()))
 		if clave == "torres":
-			_agregar_boton_detalle(seccion_pasajes, "%s · Reino actual" % nombre, Callable(self, "_noop_travel_pass"), true)
+			var esta_en_torres := _reino_actual_es(clave)
+			var boton_torres := _agregar_boton_detalle(
+				seccion_pasajes,
+				"Torres · Reino actual" if esta_en_torres else "Viajar a Torres",
+				Callable(self, "_emitir_solicitud_destino_viaje").bind(clave),
+				esta_en_torres
+			)
+			boton_torres.name = "TravelToKingdom_Torres"
 			continue
 		if KINGDOM_TRAVEL_PASS_SERVICE.tiene_pasaje(clave):
-			_agregar_boton_detalle(seccion_pasajes, "%s · Pasaje adquirido" % nombre, Callable(self, "_noop_travel_pass"), true)
+			var esta_en_reino := _reino_actual_es(clave)
+			var boton_viajar := _agregar_boton_detalle(
+				seccion_pasajes,
+				"%s · Reino actual" % nombre if esta_en_reino else "Viajar a %s" % nombre,
+				Callable(self, "_emitir_solicitud_destino_viaje").bind(clave),
+				esta_en_reino
+			)
+			boton_viajar.name = "TravelToKingdom_" + clave.capitalize()
 			continue
 		var texto_boton := "%s · %d monedas" % [nombre, KINGDOM_TRAVEL_PASS_SERVICE.PRECIO_PASAJE_REINO]
 		if not KINGDOM_TRAVEL_PASS_SERVICE.tiene_licencia():
@@ -849,6 +845,17 @@ func _construir_registro_pasajes() -> void:
 	if not KINGDOM_TRAVEL_PASS_SERVICE.tiene_licencia():
 		_agregar_texto_detalle(seccion_pasajes, "Primero necesitas la licencia de salida.")
 
+
+func _reino_actual_es(clave: String) -> bool:
+	var zone_manager := get_tree().get_first_node_in_group("zone_manager")
+	if not is_instance_valid(zone_manager):
+		return clave == "torres"
+	var tipo_actual := str(zone_manager.get("tipo_actual")).strip_edges().to_lower()
+	return (clave == "torres" and tipo_actual == "reino_torres") or tipo_actual == "reino:" + clave or tipo_actual == clave
+
+func _emitir_solicitud_destino_viaje(clave: String) -> void:
+	cerrar_interfaz()
+	solicitar_destino_viaje.emit(clave)
 
 func _obtener_reinos_con_pasaje() -> Array[Dictionary]:
 	var reinos: Array[Dictionary] = [
