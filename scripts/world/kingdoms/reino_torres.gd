@@ -1041,7 +1041,7 @@ func teletransportar_admin_a_edificio(edificio_id: String, servicio: String = ""
 		"archivo_historia":
 			call_deferred("_abrir_archivo_desde_admin", "historia_torres")
 		"pasaje_exterior":
-			call_deferred("_mostrar_confirmacion_pasaje_exterior")
+			call_deferred("_abrir_menu_servicio_edificio", "pasaje_exterior")
 		"posada":
 			_obtener_posada_system().call_deferred("_mostrar_menu_posada", "principal")
 		_:
@@ -1698,7 +1698,7 @@ func _puede_interactuar_estacion_edificio(_jugador_objetivo: Node, tipo: String)
 	if not _interior_activo:
 		return false
 	if tipo == "pasaje_exterior":
-		return false
+		return _entrada_interior_id in ["registro", "pasaje_exterior"]
 	if tipo == "viaje_reinos":
 		return _entrada_interior_id == "centro_expediciones"
 	if tipo == "horno":
@@ -1716,7 +1716,7 @@ func _interactuar_estacion_edificio(_jugador_objetivo: Node, tipo: String) -> vo
 	if not _puede_interactuar_estacion_edificio(_jugador_objetivo, tipo):
 		return
 	if tipo == "pasaje_exterior":
-		_mostrar_confirmacion_pasaje_exterior()
+		_abrir_menu_servicio_edificio("pasaje_exterior")
 		return
 	if tipo == "viaje_reinos":
 		var main := get_tree().root.find_child("Main", true, false)
