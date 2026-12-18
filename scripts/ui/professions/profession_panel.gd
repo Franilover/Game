@@ -326,7 +326,11 @@ func _reconstruir_lista() -> void:
 		var afiliacion := _buscar_afiliacion(id, afiliaciones)
 		var estado := str(afiliacion.get("estado", ""))
 		var estado_corto := "Principal" if bool(afiliacion.get("es_principal", false)) else (
-			"Miembro" if estado == "miembro" else "En revisión" if estado == "postulacion" else "Disponible"
+			"Miembro" if estado == "miembro" else (
+				"En revisión" if estado == "postulacion" else (
+					"Suspendida" if estado == "suspendida" else "Disponible"
+				)
+			)
 		)
 		var boton := Button.new()
 		boton.text = str(institucion.get("nombre", "Institución")) + "\n" + estado_corto
@@ -391,13 +395,6 @@ func _construir_resumen_afiliacion(afiliacion: Dictionary) -> void:
 	var cargo := _buscar_cargo(str(afiliacion.get("rol_id", "")))
 	var rango := _buscar_rango(str(afiliacion.get("rango_id", "")))
 	var estado := str(afiliacion.get("estado", "postulacion"))
-	var principal := bool(afiliacion.get("es_principal", false))
-	var estado_label := Label.new()
-	estado_label.text = "Principal" if principal else (
-		"Miembro" if estado == "miembro" else "Postulación en revisión" if estado == "postulacion" else "Suspendida"
-	)
-	estado_label.add_theme_font_size_override("font_size", 12)
-	_contenedor_detalle.add_child(estado_label)
 	var cargo_nombre := str(cargo.get("nombre", afiliacion.get("rol_nombre", "Cargo")))
 	_contenedor_detalle.add_child(_crear_texto(cargo_nombre, 13))
 	var cargo_descripcion := str(cargo.get("descripcion", "")).strip_edges()
