@@ -24,6 +24,13 @@ func _ready() -> void:
 	_comprobar(catalogo.get("vendedor", "") == "Bruna", "El catálogo debe conservar el nombre visual del NPC.", errores)
 	_comprobar((catalogo.get("productos", []) as Array).has("pan"), "La panadería debe publicar el producto Pan.", errores)
 
+	npc.set_meta("rutina_ubicacion", "taberna")
+	var tienda_taberna := NPC_SHOP_CATALOG.tienda_para_npc(npc)
+	_comprobar(tienda_taberna.get("ubicacion", "") == "taberna", "La Taberna debe resolver como una tienda.", errores)
+	_comprobar((tienda_taberna.get("productos", []) as Array).has("pan"), "La Taberna debe ofrecer comida registrada.", errores)
+	_comprobar((tienda_taberna.get("productos", []) as Array).has("manzana"), "La Taberna debe ofrecer alimentos registrados.", errores)
+	npc.set_meta("rutina_ubicacion", "panaderia")
+
 	# La interfaz conserva su función pública, pero delega en el resolver separado.
 	var compatibilidad := SHOP_UI_SCRIPT.tienda_para_npc(npc)
 	_comprobar(compatibilidad == catalogo, "La API pública de GarliaShopUI debe devolver el mismo catálogo.", errores)
