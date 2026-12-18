@@ -239,6 +239,7 @@ jobs:
             run_scene "res://tests/ui/test_modal_input_contract.tscn"
             run_scene "res://tests/ui/test_ui_base_scope_composition.tscn"
             run_scene "res://tests/ui/test_menu_layout_viewport.tscn"
+            run_scene "res://tests/ui/test_furniture_menu_layout.tscn"
             run_scene "res://tests/ui/test_story_catalog_contract.tscn"
             run_scene "res://tests/ui/test_save_selector_presentation_contract.tscn"
             run_scene "res://tests/ui/test_offline_start_flow.tscn"
