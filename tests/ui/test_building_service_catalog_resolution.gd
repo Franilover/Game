@@ -60,7 +60,7 @@ func _comprobar_plantillas_compartidas(ui: BuildingServiceUI, errores: Array[Str
 	var codigo_tiendas := FileAccess.get_file_as_string("res://scripts/ui/commerce/shop_layout.gd")
 	if not codigo_servicios.contains('const SHOP_LAYOUT = preload("res://scripts/ui/commerce/shop_layout.gd")'):
 		errores.append("Los servicios deben usar la plantilla general de encabezado y tienda.")
-	if not codigo_servicios.contains("SHOP_LAYOUT.crear_encabezado("):
+	if not codigo_servicios.contains("SHOP_LAYOUT.crear_encabezado_general("):
 		errores.append("Todos los servicios deben construir su encabezado con la plantilla común.")
 	if not codigo_servicios.contains("SHOP_LAYOUT.crear_cuerpo("):
 		errores.append("Los selectores de edificios deben compartir las proporciones de tienda.")
