@@ -690,13 +690,11 @@ func _actualizar_estado_controles_cierre() -> void:
 		return
 	var admin_tab := get_node_or_null("Window/Margin/Column/Tabs/Admin")
 	var en_admin := is_instance_valid(admin_tab) and tabs.current_tab == tabs.get_tab_idx_from_control(admin_tab)
-	var en_crafteo := is_instance_valid(_crafting_panel) and tabs.current_tab == tabs.get_tab_idx_from_control(_crafting_panel)
-	# Admin y Crafteo tienen su propio cierre visible dentro de cada interfaz.
-	_zona_cierre_inventario.visible = not en_admin and not en_crafteo
-	if en_admin or en_crafteo:
+	# Admin conserva sus propios controles; la X compartida permanece visible
+	# en Crafteo y en el resto de pestañas para volver al Inventario principal.
+	_zona_cierre_inventario.visible = not en_admin
+	if en_admin:
 		return
-	# La salida permanece visible en todas las páginas del inventario.
-	# Admin conserva sus propios controles de cierre y se excluye arriba.
 	_boton_cerrar_inventario.visible = true
 
 

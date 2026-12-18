@@ -8,10 +8,6 @@ class InventarioPrueba:
 	extends Node
 	signal inventory_changed
 	var items: Array[Dictionary] = []
-	var crafteo_cerrado: bool = false
-
-	func cerrar_crafteo() -> void:
-		crafteo_cerrado = true
 
 	func obtener_objetos() -> Array[Dictionary]:
 		return items.duplicate(true)
@@ -69,16 +65,6 @@ func _run() -> void:
 	await get_tree().process_frame
 
 	ui.configurar(inventario, null)
-	if not is_instance_valid(ui._boton_cerrar):
-		errores.append("Crafteo debe mostrar su propio botón de salida.")
-	else:
-		if not ui._boton_cerrar.text.is_empty() or ui._boton_cerrar.icon == null:
-			errores.append("La salida de Crafteo debe usar la X gráfica compartida.")
-		if ui._boton_cerrar.custom_minimum_size != Vector2(32.0, 32.0):
-			errores.append("La X de Crafteo debe conservar el tamaño común.")
-		ui._boton_cerrar.pressed.emit()
-		if not inventario.crafteo_cerrado:
-			errores.append("La X de Crafteo no volvió a la pestaña principal.")
 	var receta_forja := {"propiedades": {"estacion": "forja", "edificio_id": "forja"}}
 	ui._estacion_filtro = "forja"
 	if not ui._requiere_minijuego_yunque({

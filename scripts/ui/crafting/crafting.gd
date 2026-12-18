@@ -18,7 +18,6 @@ var _recetas: Array[Dictionary] = []
 var _layout_refresh_queued: bool = false
 var _render_recetas_pendiente: bool = false
 @onready var _titulo_menu: Label = $Margin/Column/HeaderRow/MenuTitle
-@onready var _boton_cerrar: Button = $Margin/Column/HeaderRow/CloseButton
 @onready var _estado: Label = $Margin/Column/Status
 @onready var _anvil_top_row: HBoxContainer = $Margin/Column/AnvilTopRow
 @onready var _anvil_inventory_panel: PanelContainer = $Margin/Column/AnvilTopRow/AnvilInventoryPanel
@@ -103,7 +102,6 @@ func _ready() -> void:
 	PIXEL_UI_THEME.apply(self, false)
 	PIXEL_UI_THEME.apply(_boton_resultado, false)
 	PIXEL_UI_THEME.apply(_anvil_drop_slot, false)
-	MENU_LAYOUT.configurar_boton_cerrar(_boton_cerrar, Callable(self, "_cerrar_menu"))
 	_aplicar_estilos_superficie_tema()
 	_boton_craftear.text = "Fabricar"
 	_boton_craftear.pressed.connect(_craftear_seleccionado)
@@ -132,19 +130,6 @@ func _actualizar_titulo_menu() -> void:
 			_titulo_menu.text = "Horno"
 		_:
 			_titulo_menu.text = "Crafteo"
-
-
-func _cerrar_menu() -> void:
-	if is_instance_valid(_inventory) and _inventory.has_method("cerrar_crafteo"):
-		_inventory.call("cerrar_crafteo")
-		return
-	var tabs := get_parent() as TabContainer
-	if is_instance_valid(tabs):
-		for pagina in tabs.get_children():
-			if pagina != self and pagina is Control:
-				tabs.current_tab = tabs.get_tab_idx_from_control(pagina)
-				return
-	queue_free()
 
 
 func refresh_ui_theme() -> void:

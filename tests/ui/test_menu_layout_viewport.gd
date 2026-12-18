@@ -201,20 +201,16 @@ func _verificar_superficies_inventario() -> void:
 func _verificar_cierres_menus() -> void:
 	var escena_crafteo := FileAccess.get_file_as_string("res://scenes/ui/crafting/crafting_panel.tscn")
 	_expect(
-		escena_crafteo.contains('[node name="CloseButton" type="Button" parent="Margin/Column/HeaderRow"]'),
-		"Crafteo debe tener una X visible dentro de su propia cabecera."
-	)
-	var codigo_crafteo := FileAccess.get_file_as_string("res://scripts/ui/crafting/crafting.gd")
-	_expect(
-		codigo_crafteo.contains('MENU_LAYOUT.configurar_boton_cerrar(_boton_cerrar, Callable(self, "_cerrar_menu"))')
-		and codigo_crafteo.contains('_inventory.call("cerrar_crafteo")'),
-		"La X de Crafteo debe usar el cierre compartido y volver al inventario."
+		escena_crafteo.contains('[node name="MenuTitle" type="Label" parent="Margin/Column/HeaderRow"]')
+		and not escena_crafteo.contains('[node name="CloseButton" type="Button" parent="Margin/Column/HeaderRow"]'),
+		"Crafteo debe conservar una cabecera compacta y usar la X compartida del Inventario."
 	)
 	var codigo_inventario := FileAccess.get_file_as_string("res://scripts/ui/inventory/inventory.gd")
 	_expect(
-		codigo_inventario.contains('var en_crafteo := is_instance_valid(_crafting_panel)')
-		and codigo_inventario.contains('_zona_cierre_inventario.visible = not en_admin and not en_crafteo'),
-		"El Inventario no debe duplicar su X mientras Crafteo muestra la propia."
+		codigo_inventario.contains('_zona_cierre_inventario.visible = not en_admin')
+		and codigo_inventario.contains('_boton_cerrar_inventario.visible = true')
+		and codigo_inventario.contains('_volver_a_inventario_principal()'),
+		"La X compartida debe permanecer visible en Crafteo y volver al Inventario principal."
 	)
 	var escena_pausa := FileAccess.get_file_as_string("res://scenes/ui/menus/pause_menu.tscn")
 	_expect(
@@ -249,10 +245,6 @@ func _verificar_cierres_menus() -> void:
 		and not codigo_cocina.contains('salir.text = "Cerrar"'),
 		"Cocina debe compartir la X y evitar un segundo botón Cerrar al terminar."
 	)
-	_expect(
-		codigo_servidores.contains('Callable(self, "_cerrar")') and codigo_servidores.contains('closed.emit()'),
-		"El cierre de Servidores debe notificar al menú que lo abrió."
-	)
 	var codigo_forja := FileAccess.get_file_as_string("res://scripts/ui/crafting/anvil_forging_minigame.gd")
 	_expect(
 		codigo_forja.contains('MENU_LAYOUT.configurar_boton_cerrar(boton_cerrar, Callable(self, "_cancelar"')
@@ -260,6 +252,10 @@ func _verificar_cierres_menus() -> void:
 		"El minijuego de forja debe usar la X común y quitar el Volver duplicado."
 	)
 	var codigo_servidores := FileAccess.get_file_as_string("res://scripts/ui/multiplayer/community_server_manager.gd")
+	_expect(
+		codigo_servidores.contains('Callable(self, "_cerrar")') and codigo_servidores.contains('closed.emit()'),
+		"El cierre de Servidores debe notificar al menú que lo abrió."
+	)
 	_expect(
 		codigo_servidores.contains('close_button.name = "CloseButton"')
 		and codigo_servidores.contains('MENU_LAYOUT.configurar_boton_cerrar'),
