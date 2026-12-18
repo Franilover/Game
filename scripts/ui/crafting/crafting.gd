@@ -17,6 +17,8 @@ var _recetas: Array[Dictionary] = []
 @onready var _contenido: HBoxContainer = $Margin/Column/Content
 var _layout_refresh_queued: bool = false
 var _render_recetas_pendiente: bool = false
+@onready var _titulo_menu: Label = $Margin/Column/HeaderRow/MenuTitle
+@onready var _boton_cerrar: Button = $Margin/Column/HeaderRow/CloseButton
 @onready var _estado: Label = $Margin/Column/Status
 @onready var _anvil_top_row: HBoxContainer = $Margin/Column/AnvilTopRow
 @onready var _anvil_inventory_panel: PanelContainer = $Margin/Column/AnvilTopRow/AnvilInventoryPanel
@@ -42,6 +44,7 @@ var _estacion_filtro: String = ""
 
 func configurar(inventario: Node, world_items: GarliaWorldItems = null, estacion_filtro: String = "") -> void:
 	_estacion_filtro = estacion_filtro.strip_edges().to_lower()
+	_actualizar_titulo_menu()
 	var modo_yunque := _estacion_filtro == "forja"
 	# El panel de detalle es compartido, pero debe vivir dentro del contenedor visible
 	# de cada modo: Content para el inventario y AnvilRecipesContent para la forja.
@@ -100,6 +103,7 @@ func _ready() -> void:
 	PIXEL_UI_THEME.apply(self, false)
 	PIXEL_UI_THEME.apply(_boton_resultado, false)
 	PIXEL_UI_THEME.apply(_anvil_drop_slot, false)
+	MENU_LAYOUT.configurar_boton_cerrar(_boton_cerrar, Callable(self, "_cerrar_menu"))
 	_aplicar_estilos_superficie_tema()
 	_boton_craftear.text = "Fabricar"
 	_boton_craftear.pressed.connect(_craftear_seleccionado)
@@ -116,6 +120,31 @@ func _ready() -> void:
 	_lista_scroll.resized.connect(_programar_ajuste_columnas_recetas)
 	_programar_ajuste_columnas_recetas()
 	# Las recetas se cargan y cachean desde GarliaWorldItems.
+
+
+func _actualizar_titulo_menu() -> void:
+	if not is_instance_valid(_titulo_menu):
+		return
+	match _estacion_filtro:
+		"forja":
+			_titulo_menu.text = "Forja"
+		"horno":
+			_titulo_menu.text = "Horno"
+		_:
+			_titulo_menu.text = "Crafteo"
+
+
+func _cerrar_menu() -> void:
+	if is_instance_valid(_inventory) and _inventory.has_method("cerrar_crafteo"):
+		_inventory.call("cerrar_crafteo")
+		return
+	var tabs := get_parent() as TabContainer
+	if is_instance_valid(tabs):
+		for pagina in tabs.get_children():
+			if pagina != self and pagina is Control:
+				tabs.current_tab = tabs.get_tab_idx_from_control(pagina)
+				return
+	queue_free()
 
 
 func refresh_ui_theme() -> void:

@@ -7,7 +7,6 @@ const MENU_MOTION = preload("res://scripts/ui/menu_motion.gd")
 const START_MENU_PATH := "res://scenes/ui/menus/start_menu.tscn"
 const SETTINGS_SCENE = preload("res://scenes/ui/menus/settings_panel.tscn")
 
-@onready var volver_button: Button = $Panel/Margin/Column/VolverButton
 @onready var mundo_button: Button = $Panel/Margin/Column/MundoButton
 @onready var configuracion_button: Button = $Panel/Margin/Column/ConfiguracionButton
 @onready var menu_button: Button = $Panel/Margin/Column/MenuButton
@@ -37,7 +36,8 @@ func _ready() -> void:
 	$Overlay.visible = false
 	$Panel.visible = false
 
-	volver_button.pressed.connect(_volver)
+	var boton_cerrar := $Panel/Margin/Column/HeaderRow/CloseButton as Button
+	MENU_LAYOUT.configurar_boton_cerrar(boton_cerrar, Callable(self, "_cerrar"))
 	configuracion_button.pressed.connect(_abrir_configuracion)
 	menu_button.pressed.connect(_volver_al_menu)
 
@@ -94,7 +94,7 @@ func _abrir() -> void:
 	_cerrar_menus_contextuales_garumi()
 	MENU_MOTION.mostrar($Panel, $Overlay)
 	get_tree().paused = true
-	volver_button.grab_focus()
+	configuracion_button.grab_focus()
 
 
 func _cerrar() -> void:
@@ -146,10 +146,6 @@ func _cerrar_configuracion() -> void:
 	_settings_panel = null
 	if abierto:
 		MENU_MOTION.mostrar($Panel, $Overlay)
-
-
-func _volver() -> void:
-	_cerrar()
 
 
 func _volver_al_menu() -> void:

@@ -155,6 +155,7 @@ func _run() -> void:
 	_verificar_superficies_inventario()
 	_verificar_superficies_laboratorio()
 	_verificar_superficies_ium_lab()
+	_verificar_cierres_menus()
 
 	var boton_cerrar: Button = MENU_LAYOUT.crear_boton_cerrar(
 		raiz_layout,
@@ -194,6 +195,37 @@ func _verificar_superficies_inventario() -> void:
 		and escena.contains('[node name="ItemIconFrame" type="PanelContainer" parent="Window/Margin/Column/Tabs/Inventario/InventoryContent/LeftPanel/DetailBlock/DetailContent/InfoPanel"]\nmetadata/ui_background_role = "button"')
 		and escena.contains('[node name="SkinPanel" type="PanelContainer" parent="Window/Margin/Column/Tabs/Inventario/InventoryContent/RightPanel/EquipmentArea" unique_id=3001000004]\nmetadata/ui_background_role = "button"'),
 		"Los bloques interiores del inventario deben compartir button_normal."
+	)
+
+
+func _verificar_cierres_menus() -> void:
+	var escena_crafteo := FileAccess.get_file_as_string("res://scenes/ui/crafting/crafting_panel.tscn")
+	_expect(
+		escena_crafteo.contains('[node name="CloseButton" type="Button" parent="Margin/Column/HeaderRow"]'),
+		"Crafteo debe tener una X visible dentro de su propia cabecera."
+	)
+	var codigo_crafteo := FileAccess.get_file_as_string("res://scripts/ui/crafting/crafting.gd")
+	_expect(
+		codigo_crafteo.contains('MENU_LAYOUT.configurar_boton_cerrar(_boton_cerrar, Callable(self, "_cerrar_menu"))')
+		and codigo_crafteo.contains('_inventory.call("cerrar_crafteo")'),
+		"La X de Crafteo debe usar el cierre compartido y volver al inventario."
+	)
+	var codigo_inventario := FileAccess.get_file_as_string("res://scripts/ui/inventory/inventory.gd")
+	_expect(
+		codigo_inventario.contains('var en_crafteo := is_instance_valid(_crafting_panel)')
+		and codigo_inventario.contains('_zona_cierre_inventario.visible = not en_admin and not en_crafteo'),
+		"El Inventario no debe duplicar su X mientras Crafteo muestra la propia."
+	)
+	var escena_pausa := FileAccess.get_file_as_string("res://scenes/ui/menus/pause_menu.tscn")
+	_expect(
+		escena_pausa.contains('[node name="CloseButton" type="Button" parent="Panel/Margin/Column/HeaderRow"]'),
+		"Pausa debe usar una cabecera con cierre gráfico."
+	)
+	var codigo_configuracion := FileAccess.get_file_as_string("res://scripts/ui/menus/settings_panel.gd")
+	_expect(
+		codigo_configuracion.contains('"SettingsCloseButton"')
+		and codigo_configuracion.contains('Callable(self, "_cerrar")'),
+		"Configuración debe usar el mismo cierre gráfico compartido."
 	)
 
 

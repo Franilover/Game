@@ -75,6 +75,19 @@ func _construir_interfaz() -> void:
 	margen.add_theme_constant_override("margin_bottom", 20)
 	_panel.add_child(margen)
 
+	var boton_cerrar := MENU_LAYOUT.crear_boton_cerrar(
+		_panel,
+		Callable(self, "_cerrar"),
+		"SettingsCloseButton",
+		Vector2(36.0, 36.0)
+	)
+	boton_cerrar.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
+	boton_cerrar.offset_left = -44.0
+	boton_cerrar.offset_top = 8.0
+	boton_cerrar.offset_right = -8.0
+	boton_cerrar.offset_bottom = 44.0
+	boton_cerrar.z_index = 10
+
 	var scroll_general := ScrollContainer.new()
 	scroll_general.name = "SettingsContentScroll"
 	scroll_general.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -142,11 +155,6 @@ func _construir_interfaz() -> void:
 	scroll.add_child(lista)
 	_construir_lista_controles(lista)
 
-	var cerrar := Button.new()
-	cerrar.text = "Volver"
-	cerrar.custom_minimum_size = Vector2(0, 40)
-	cerrar.pressed.connect(_cerrar)
-	columna.add_child(cerrar)
 
 
 func _construir_opciones_interfaz(contenedor: VBoxContainer) -> void:
