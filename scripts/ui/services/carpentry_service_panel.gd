@@ -5,6 +5,7 @@ class_name CarpentryServicePanel
 ## del inventario heredado y el almacén de habitación en un único componente.
 
 const PIXEL_UI_THEME = preload("res://scripts/ui/pixel_ui_theme.gd")
+const MENU_LAYOUT: Script = preload("res://scripts/ui/menu_layout.gd")
 const ITEM_ICON_RESOLVER = preload("res://scripts/ui/item_icon_resolver.gd")
 const FURNITURE_MENU_LAYOUT = preload("res://scripts/ui/furniture_menu_layout.gd")
 
