@@ -642,7 +642,8 @@ func _panel_carpinteria() -> RefCounted:
 		Callable(self, "_contar_item"),
 		Callable(self, "_consumir_item_total"),
 		Callable(self, "_mostrar_estado"),
-		Callable(self, "_actualizar")
+		Callable(self, "_actualizar"),
+		Callable(self, "_crear_selector_edificio")
 	)
 	return _carpentry_panel
 
