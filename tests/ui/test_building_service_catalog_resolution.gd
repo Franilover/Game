@@ -17,6 +17,7 @@ func _run() -> void:
 
 	_comprobar_materiales_reparacion(ui, "wood-v1", "stone-v1", errores)
 	_comprobar_catalogo_armas(ui, "wood-sword-v1", "stone-sword-v1", errores)
+	_comprobar_titulos_plantillas(ui, errores)
 
 	# Simula la actualización del catálogo canónico: el servicio debe resolver
 	# las nuevas identidades sin conservar UUID anteriores en su código.
@@ -42,6 +43,14 @@ func _run() -> void:
 	for error in errores:
 		push_error("BuildingServiceCatalogResolution: FAIL: " + error)
 	get_tree().quit(1)
+
+func _comprobar_titulos_plantillas(ui: BuildingServiceUI, errores: Array[String]) -> void:
+	if str(ui.call("_nombre_titulo_edificio", "herbolario_elaboracion")) != "HERBOLARIO":
+		errores.append("El Herbolario debe usar el encabezado compartido.")
+	if str(ui.call("_nombre_titulo_edificio", "carpinteria")) != "CARPINTERÍA":
+		errores.append("Carpintería debe conservar su título en la plantilla compartida.")
+	if str(ui.call("_nombre_titulo_edificio", "cuartel_armas")) != "ARSENAL":
+		errores.append("El arsenal debe identificarse desde la barra superior.")
 
 
 func _cargar_catalogo_prueba(
