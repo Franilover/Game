@@ -7,7 +7,7 @@ const WORLD_INTERACTABLE_SCRIPT: Script = preload("res://scripts/gameplay/intera
 const POSADA_FURNITURE_CATALOG = preload("res://scripts/world/kingdoms/posada_furniture_catalog.gd")
 const PIXEL_UI_THEME: Script = preload("res://scripts/ui/pixel_ui_theme.gd")
 const MENU_LAYOUT: Script = preload("res://scripts/ui/menu_layout.gd")
-const FURNITURE_MENU_LAYOUT: Script = preload("res://scripts/ui/furniture_menu_layout.gd")
+const FURNITURE_MENU_LAYOUT = preload("res://scripts/ui/furniture_menu_layout.gd")
 
 const MUEBLE_CAMA: Texture2D = preload("res://assets/art/kingdom/Torres/Edificios/Muebles/cama.png")
 const MUEBLE_MESA: Texture2D = preload("res://assets/art/kingdom/Torres/Edificios/Muebles/mesa.png")
@@ -730,10 +730,10 @@ func _construir_tienda_muebles_posada() -> void:
 		var id := str(mueble.get("id", ""))
 		if id == POSADA_FURNITURE_CATALOG.COCINA_ID:
 			continue # La cocina se compra exclusivamente en la Forja.
-		var nombre := str(mueble.get("nombre", id.capitalize()))
+		var nombre: String = str(mueble.get("nombre", id.capitalize()))
 		var seleccionado := id == _posada_mueble_seleccionado
 		seleccion_valida = seleccion_valida or seleccionado
-		var boton := FURNITURE_MENU_LAYOUT.crear_boton_mueble(
+		var boton: Button = FURNITURE_MENU_LAYOUT.crear_boton_mueble(
 			_obtener_textura_mueble_posada(id),
 			nombre,
 			0,
@@ -764,7 +764,7 @@ func _mostrar_detalle_mueble_posada(detalle: VBoxContainer) -> void:
 	if definicion.is_empty():
 		return
 
-	var imagen := FURNITURE_MENU_LAYOUT.crear_superficie_detalle(detalle, Vector2(116.0, 116.0))
+	var imagen: TextureRect = FURNITURE_MENU_LAYOUT.crear_superficie_detalle(detalle, Vector2(116.0, 116.0))
 	imagen.texture = _obtener_textura_mueble_posada(_posada_mueble_seleccionado)
 	var nombre := Label.new()
 	nombre.text = str(definicion.get("nombre", "Mueble"))
@@ -1349,7 +1349,7 @@ func _actualizar_panel_muebles_posada() -> void:
 		if cantidad <= 0:
 			continue
 		cantidad_total += cantidad
-		var nombre := id.capitalize()
+		var nombre: String = id.capitalize()
 		var boton := FURNITURE_MENU_LAYOUT.crear_boton_mueble(
 			_obtener_textura_mueble_posada(id),
 			nombre,
