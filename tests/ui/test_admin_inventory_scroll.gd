@@ -56,6 +56,34 @@ func _run() -> void:
 		_expect(detail_scroll.size_flags_vertical == Control.SIZE_EXPAND_FILL, "Los detalles deben ocupar el alto disponible.")
 		_expect(detail_scroll.follow_focus == false, "El panel de detalles no debe cambiar el scroll al recibir foco.")
 
+	var admin_list_column := admin.get("_columna_lista_admin") as Control
+	_expect(admin_list_column != null and admin_list_column.size_flags_horizontal == Control.SIZE_EXPAND_FILL, "La columna izquierda de Admin debe expandirse correctamente.")
+	_expect(detail_scroll != null and detail_scroll.size_flags_horizontal == Control.SIZE_EXPAND_FILL, "La columna derecha debe expandirse junto a la lista.")
+	admin.call("_cambiar_modo", "edificios")
+	await get_tree().process_frame
+	var buildings_grid := admin.find_child("AdminBuildingsGrid", true, false) as GridContainer
+	_expect(buildings_grid != null and buildings_grid.columns == 4, "La cuadrícula de edificios debe usar cuatro columnas para no invadir el panel de detalle.")
+	admin.call("_cargar_lista")
+	admin.call("_cargar_lista")
+	await get_tree().process_frame
+	var grids_after_refresh := 0
+	for child in (admin.get("_lista") as Control).get_children():
+		if child is GridContainer and (child as GridContainer).name == "AdminBuildingsGrid":
+			grids_after_refresh += 1
+	_expect(grids_after_refresh == 1, "Actualizar los filtros rápidamente no debe duplicar la cuadrícula de edificios.")
+	admin.call("_seleccionar_edificio_admin", "taberna", "Torres")
+	await get_tree().process_frame
+	var detail_content := admin.get("_detalle") as VBoxContainer
+	var shop_button_count := 0
+	var duplicate_shop_action := false
+	for child in detail_content.get_children():
+		if child is Button:
+			if (child as Button).name == "VerTiendaAdmin":
+				shop_button_count += 1
+			elif (child as Button).text == "Tienda":
+				duplicate_shop_action = true
+	_expect(shop_button_count == 1 and not duplicate_shop_action, "Una tienda debe mostrar un solo acceso comercial, sin duplicar la acción Tienda.")
+
 	if list_scroll != null:
 		var list_parent_before: Node = list_scroll.get_parent()
 		admin.call("_seleccionar", {"nombre": "Prueba", "descripcion": "Seleccionar no debe desmontar la lista."})
