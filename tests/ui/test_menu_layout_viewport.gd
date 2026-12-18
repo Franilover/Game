@@ -484,6 +484,17 @@ func _verificar_superficies_estaciones() -> void:
 		codigo_relaciones.contains('etiqueta.add_theme_font_size_override("font_size", 9)'),
 		"Los nombres de personajes en la cuadrícula de relaciones deben conservar un tamaño legible."
 	)
+	var codigo_servicios_edificios := FileAccess.get_file_as_string("res://scripts/ui/services/building_service_ui.gd")
+	_expect(
+		codigo_servicios_edificios.contains('etiqueta.add_theme_constant_override("outline_size", 1)')
+		and not codigo_servicios_edificios.contains('etiqueta.add_theme_constant_override("outline_size", 2)'),
+		"Los textos de los servicios de edificios deben mantener contornos finos y consistentes."
+	)
+	var codigo_hud := FileAccess.get_file_as_string("res://scripts/ui/hud/hud.gd")
+	_expect(
+		codigo_hud.contains('_aviso_evento_comunitario.add_theme_constant_override("outline_size", 1)'),
+		"Los avisos del HUD deben usar el mismo grosor tipográfico que el tema compartido."
+	)
 	var codigo_tienda_layout := FileAccess.get_file_as_string("res://scripts/ui/commerce/shop_ui.gd")
 	_expect(
 		codigo_tienda_layout.contains("MENU_LAYOUT.ANCHO_MODAL_TIENDA")
