@@ -2,6 +2,7 @@ extends Node
 
 const NPC_SHOP_CATALOG = preload("res://scripts/ui/commerce/npc_shop_catalog.gd")
 const SHOP_UI_SCRIPT = preload("res://scripts/ui/commerce/shop_ui.gd")
+const ITEM_ICON_RESOLVER = preload("res://scripts/ui/item_icon_resolver.gd")
 
 
 class MockNPC extends Node:
@@ -34,6 +35,8 @@ func _ready() -> void:
 	_comprobar(tienda_clinica.get("ubicacion", "") == "clinica", "La Clínica debe resolver como una tienda.", errores)
 	_comprobar((tienda_clinica.get("productos", []) as Array).has("extracto vegetal"), "La Clínica debe ofrecer Extracto vegetal del catálogo canónico.", errores)
 	_comprobar((tienda_clinica.get("productos", []) as Array).has("pétalos secos"), "La Clínica debe ofrecer Pétalos secos del catálogo canónico.", errores)
+	_comprobar(ITEM_ICON_RESOLVER.obtener_icono({"nombre": "Extracto vegetal"}) != null, "Extracto vegetal debe tener un sprite disponible para la tienda.", errores)
+	_comprobar(ITEM_ICON_RESOLVER.obtener_icono({"nombre": "Pétalos secos"}) != null, "Pétalos secos debe reutilizar el sprite canónico de pétalo.", errores)
 	npc.set_meta("rutina_ubicacion", "panaderia")
 
 	# La interfaz conserva su función pública, pero delega en el resolver separado.
