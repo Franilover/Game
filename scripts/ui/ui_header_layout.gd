@@ -42,7 +42,7 @@ static func crear_encabezado(
 
 	MENU_LAYOUT.aplicar_superficie(saldo_panel, "button")
 	PIXEL_UI_THEME.apply(saldo_panel, false)
-	MENU_LAYOUT.configurar_boton_cerrar(cerrar, accion_cerrar, Vector2(32.0, 32.0))
+	MENU_LAYOUT.configurar_boton_cerrar(cerrar, accion_cerrar, Vector2(36.0, 36.0))
 
 	return {
 		"title": titulo,
