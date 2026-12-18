@@ -741,6 +741,8 @@ func _rellenar_huecos_materiales() -> void:
 		)
 		hueco.name = "RecipeIngredientPlaceholder"
 		hueco.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+		for icono_variant in hueco.find_children("*", "TextureRect", true, false):
+			(icono_variant as TextureRect).custom_minimum_size.y = 25.0
 		_detalle_ingredientes.add_child(hueco)
 
 
@@ -765,6 +767,8 @@ func _agregar_fila_material(requisito: Dictionary, inventario: Array[Dictionary]
 	)
 	material.name = "RecipeIngredientSlot"
 	material.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	for icono_variant in material.find_children("*", "TextureRect", true, false):
+		(icono_variant as TextureRect).custom_minimum_size.y = 25.0
 	_detalle_ingredientes.add_child(material)
 
 
