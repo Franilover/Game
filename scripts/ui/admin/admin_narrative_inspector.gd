@@ -160,10 +160,10 @@ func _mostrar_pestana_narrativa() -> void:
 
 
 func _mostrar_dialogos_admin() -> void:
-	_texto_narrativo("Diálogos registrados: %d" % _dialogos_admin.size(), true)
 	if _dialogos_admin.is_empty():
-		_texto_narrativo("No hay diálogos de este personaje en WorldData.")
+		_texto_narrativo("Sin diálogos registrados.")
 		return
+	_texto_narrativo("Diálogos · %d" % _dialogos_admin.size(), true)
 	for registro in _dialogos_admin:
 		var contenido_variant: Variant = registro.get("dialogo", {})
 		var dialogo: Dictionary = contenido_variant.duplicate(true) if contenido_variant is Dictionary else {}
@@ -196,10 +196,10 @@ func _simular_dialogo_admin(dialogo: Dictionary) -> void:
 
 
 func _mostrar_escenas_admin() -> void:
-	_texto_narrativo("Escenas registradas: %d" % _escenas_admin.size(), true)
 	if _escenas_admin.is_empty():
-		_texto_narrativo("No hay escenas narrativas registradas.")
+		_texto_narrativo("Sin escenas registradas.")
 		return
+	_texto_narrativo("Escenas · %d" % _escenas_admin.size(), true)
 	for escena in _escenas_admin:
 		_texto_narrativo(_nombre_con_inicial_mayuscula(str(escena.get("titulo", escena.get("clave", "Escena")))), true)
 		_texto_narrativo("Participantes: %s y %s\nEtapas: %s\nRequisitos: %s" % [
@@ -527,10 +527,10 @@ func _evaluar_requisitos_narrativos(registro: Dictionary, contenido: Dictionary 
 
 
 func _mostrar_eventos_admin() -> void:
-	_texto_narrativo("Eventos asociados: %d" % _eventos_admin.size(), true)
 	if _eventos_admin.is_empty():
-		_texto_narrativo("No hay acontecimientos registrados.")
+		_texto_narrativo("Sin eventos registrados.")
 		return
+	_texto_narrativo("Eventos · %d" % _eventos_admin.size(), true)
 	for evento in _eventos_admin:
 		_texto_narrativo(str(evento.get("titulo", evento.get("clave", "Evento"))), true)
 		_texto_narrativo("Tipo: %s\nParticipantes: %s y %s\nRequisitos: %s" % [

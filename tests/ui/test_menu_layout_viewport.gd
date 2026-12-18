@@ -275,6 +275,14 @@ func _verificar_cierres_menus() -> void:
 		and codigo_dialogos_admin.contains('MENU_LAYOUT.crear_margen_interior('),
 		"Las tarjetas del inspector de diálogos deben usar superficies y márgenes compartidos."
 	)
+	var codigo_narrativa_admin := FileAccess.get_file_as_string("res://scripts/ui/admin/admin_narrative_inspector.gd")
+	_expect(
+		codigo_narrativa_admin.contains('"Sin diálogos registrados."')
+		and codigo_narrativa_admin.contains('"Sin escenas registradas."')
+		and codigo_narrativa_admin.contains('"Sin eventos registrados."')
+		and not codigo_narrativa_admin.contains('No hay diálogos de este personaje en WorldData.'),
+		"Los estados vacíos del inspector narrativo deben ser directos y sin recuentos redundantes."
+	)
 	var codigo_edificios := FileAccess.get_file_as_string("res://scripts/ui/services/building_service_ui.gd")
 	_expect(
 		codigo_edificios.contains('MENU_LAYOUT.crear_boton_cerrar(')
