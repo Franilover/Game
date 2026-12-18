@@ -798,7 +798,7 @@ func _construir_registro_pasajes() -> void:
 		var comprar_licencia := Button.new()
 		comprar_licencia.name = "BuyKingdomTravelLicense"
 		MENU_LAYOUT.configurar_boton_accion_precio(comprar_licencia, "Comprar", "¤ %d" % KINGDOM_TRAVEL_PASS_SERVICE.PRECIO_LICENCIA_SALIDA)
-		comprar_licencia.custom_minimum_size = Vector2(104, 38)
+		comprar_licencia.custom_minimum_size = Vector2(180, 38)
 		comprar_licencia.disabled = GameState.obtener_dinero() < KINGDOM_TRAVEL_PASS_SERVICE.PRECIO_LICENCIA_SALIDA
 		comprar_licencia.pressed.connect(_comprar_licencia_salida)
 		fila_licencia.add_child(comprar_licencia)
