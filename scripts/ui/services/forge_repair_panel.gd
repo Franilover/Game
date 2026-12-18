@@ -69,7 +69,7 @@ func construir(contenido: VBoxContainer) -> void:
 			0,
 			indice == _herramienta_seleccionada,
 			grupo_herramientas,
-			Vector2(68.0, 76.0)
+			MENU_LAYOUT.TAMANO_TARJETA_CATALOGO
 		)
 		boton_icono.pressed.connect(seleccionar_herramienta.bind(indice))
 		rejilla.add_child(boton_icono)
