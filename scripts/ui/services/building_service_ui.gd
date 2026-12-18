@@ -785,7 +785,8 @@ func _construir_registro_pasajes() -> void:
 	columna_licencia.add_child(titulo_licencia)
 	var licencia_vigente := KINGDOM_TRAVEL_PASS_SERVICE.tiene_licencia()
 	var estado_licencia := Label.new()
-	estado_licencia.text = "Adquirida" if licencia_vigente else "%d ¤" % KINGDOM_TRAVEL_PASS_SERVICE.PRECIO_LICENCIA_SALIDA
+	estado_licencia.text = "Adquirida" if licencia_vigente else ""
+	estado_licencia.visible = licencia_vigente
 	estado_licencia.add_theme_color_override("font_color", Color("#E8C98F"))
 	columna_licencia.add_child(estado_licencia)
 	if licencia_vigente:
