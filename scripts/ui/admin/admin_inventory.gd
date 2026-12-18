@@ -293,10 +293,7 @@ func _crear_ui() -> void:
 
 	var scroll := ScrollContainer.new()
 	scroll.name = "CreatureObjectListScroll"
-	scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
-	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	MENU_LAYOUT.aplicar_scroll(scroll)
 	scroll.follow_focus = false
 	izquierda.add_child(scroll)
 
@@ -309,10 +306,7 @@ func _crear_ui() -> void:
 	var scroll_detalle := ScrollContainer.new()
 	_panel_detalle_admin = scroll_detalle
 	scroll_detalle.name = "CreatureObjectDetailScroll"
-	scroll_detalle.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
-	scroll_detalle.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	scroll_detalle.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	scroll_detalle.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	MENU_LAYOUT.aplicar_scroll(scroll_detalle)
 	scroll_detalle.size_flags_stretch_ratio = 0.78
 	scroll_detalle.follow_focus = false
 	contenido.add_child(scroll_detalle)
