@@ -29,7 +29,7 @@ offset_top = 28.0
 offset_right = 1248.0
 offset_bottom = 72.0
 
-[node name="ShopTitle" parent="Header/ShopHeaderLeft" index="0"]
+[node name="ShopTitle" parent="Header/ShopHeaderLeft/ShopTitlePanel/ShopTitleMargin" index="0"]
 text = "SERVICIO · ENCABEZADO COMPARTIDO"
 
 [node name="ShopBalance" parent="Header/ShopHeaderRight/ShopBalancePanel/ShopBalanceMargin" index="0"]
