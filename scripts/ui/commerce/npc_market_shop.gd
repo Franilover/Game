@@ -173,7 +173,9 @@ func _seleccionar_producto(item: Dictionary, indice: int, precio: int, stock: in
 	_stock_seleccionado = stock
 	_detalle_icono.texture = ITEM_ICON_RESOLVER.obtener_icono(item)
 	_detalle_nombre.text = str(item.get("nombre", "Objeto"))
-	_detalle_descripcion.text = str(item.get("descripcion", ""))
+	_detalle_descripcion.text = str(item.get("descripcion", "")).strip_edges()
+	if _modo == "comprar" and _stock_seleccionado > 0:
+		_detalle_descripcion.text += ("\n" if not _detalle_descripcion.text.is_empty() else "") + "×%d disponibles" % _stock_seleccionado
 	_detalle_accion.text = "＋ %d ¤" % _precio_seleccionado if _modo == "comprar" else "− %d ¤" % _precio_seleccionado
 	_detalle_accion.disabled = (
 		_stock_seleccionado <= 0 or _obtener_saldo() < _precio_seleccionado
