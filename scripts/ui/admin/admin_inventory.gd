@@ -836,12 +836,14 @@ func _cargar_edificios() -> void:
 			titulo_grupo.text = _nombre_plantilla_ui(plantilla)
 			titulo_grupo.custom_minimum_size = Vector2(64.0, 22.0)
 			titulo_grupo.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+			titulo_grupo.mouse_filter = Control.MOUSE_FILTER_IGNORE
 			titulo_grupo.add_theme_font_size_override("font_size", 10)
 			titulo_grupo.add_theme_color_override("font_color", Color("#E8C98F"))
 			cuadricula.add_child(titulo_grupo)
 			for _espacio in range(4):
 				var separador_grupo := Control.new()
 				separador_grupo.custom_minimum_size = Vector2(64.0, 22.0)
+				separador_grupo.mouse_filter = Control.MOUSE_FILTER_IGNORE
 				cuadricula.add_child(separador_grupo)
 		var id := str(edificio.get("id", ""))
 		var reino := str(edificio.get("reino", "Torres"))
