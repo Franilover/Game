@@ -54,10 +54,13 @@ func _comprobar_titulos_plantillas(ui: BuildingServiceUI, errores: Array[String]
 		errores.append("Carpintería debe conservar su título en la plantilla compartida.")
 	if str(ui.call("_nombre_titulo_edificio", "cuartel_armas")) != "ARSENAL":
 		errores.append("El arsenal debe identificarse desde la barra superior.")
+	if str(ui.call("_nombre_titulo_edificio", "cuartel_licencia")) != "ARSENAL":
+		errores.append("La licencia ya no debe tener una pantalla independiente del Arsenal.")
 
 func _comprobar_plantillas_compartidas(ui: BuildingServiceUI, errores: Array[String]) -> void:
 	var codigo_servicios := FileAccess.get_file_as_string("res://scripts/ui/services/building_service_ui.gd")
 	var codigo_tiendas := FileAccess.get_file_as_string("res://scripts/ui/commerce/shop_layout.gd")
+	var codigo_tienda_ui := FileAccess.get_file_as_string("res://scripts/ui/commerce/shop_ui.gd")
 	var codigo_encabezado := FileAccess.get_file_as_string("res://scripts/ui/ui_header_layout.gd")
 	if not codigo_servicios.contains('const UI_HEADER_LAYOUT = preload("res://scripts/ui/ui_header_layout.gd")'):
 		errores.append("Los servicios deben usar la plantilla general de encabezado.")
@@ -69,6 +72,12 @@ func _comprobar_plantillas_compartidas(ui: BuildingServiceUI, errores: Array[Str
 		errores.append("El encabezado común debe conservar saldo y botón de cierre al extremo derecho.")
 	if codigo_encabezado.find("ShopBalancePanel") > codigo_encabezado.find("ShopCloseButton"):
 		errores.append("El botón de cierre debe quedar después del saldo.")
+	if codigo_tienda_ui.contains("_detalle_descripcion"):
+		errores.append("La tienda no debe mostrar una descripción en la columna derecha.")
+	if not codigo_tienda_ui.contains('str(_tienda.get("nombre", "Tienda"))'):
+		errores.append("La cabecera de tienda debe mostrar el nombre del establecimiento.")
+	if codigo_tienda_ui.contains('str(_tienda.get("nombre", "Tienda")) + " · "'):
+		errores.append("El nombre del vendedor no debe aparecer junto al nombre de la tienda.")
 	var codigo_admin := FileAccess.get_file_as_string("res://scripts/ui/admin/admin_inventory.gd")
 	if not codigo_admin.contains('["Con menú", "con_menu"]'):
 		errores.append("El filtro Con menú debe agrupar los edificios por plantilla.")
@@ -111,7 +120,6 @@ func _comprobar_servicios_visibles_en_admin(errores: Array[String]) -> void:
 		'"servicio":"panaderia"',
 		'"servicio":"cuartel_armas"',
 		'"servicio":"cuartel_entrenamiento"',
-		'"servicio":"cuartel_licencia"',
 		'"servicio":"carpinteria"',
 		'"servicio":"herbolario_elaboracion"',
 		'"servicio":"herbolario_procesamiento"',
@@ -122,6 +130,21 @@ func _comprobar_servicios_visibles_en_admin(errores: Array[String]) -> void:
 			errores.append("El panel Admin debe ofrecer el acceso al servicio " + servicio + ".")
 	if not codigo_admin.contains('"cuartel_armas"') or not codigo_admin.contains('"cuartel_entrenamiento"'):
 		errores.append("El Cuartel debe exponer sus interfaces de Arsenal y entrenamiento.")
+	if codigo_admin.contains('"servicio":"cuartel_licencia"'):
+		errores.append("Admin no debe ofrecer Licencias como sección separada del Arsenal.")
+	var codigo_servicios := FileAccess.get_file_as_string("res://scripts/ui/services/building_service_ui.gd")
+	if codigo_servicios.contains("Preparar equipo") or codigo_servicios.contains("Última expedición") or codigo_servicios.contains("func _construir_misiones_expedicion"):
+		errores.append("El Centro de Expediciones no debe mostrar preparación, resumen ni misiones.")
+	var inicio_arsenal := codigo_servicios.find("func _construir_cuartel_armas()")
+	var inicio_detalle_arma := codigo_servicios.find("func _mostrar_detalle_arma(", inicio_arsenal)
+	var cuerpo_arsenal := codigo_servicios.substr(inicio_arsenal, inicio_detalle_arma - inicio_arsenal)
+	if inicio_arsenal < 0 or cuerpo_arsenal.find("if not _tiene_licencia_espadas()") < 0 or cuerpo_arsenal.find("BuySwordLicense") < 0:
+		errores.append("El Arsenal debe presentar primero la compra de licencia si no está adquirida.")
+	var inicio_entrenamiento := codigo_servicios.find("func _construir_cuartel_entrenamiento()")
+	var fin_entrenamiento := codigo_servicios.find("func _crear_seccion_entrenamiento(", inicio_entrenamiento)
+	var cuerpo_entrenamiento := codigo_servicios.substr(inicio_entrenamiento, fin_entrenamiento - inicio_entrenamiento)
+	if inicio_entrenamiento < 0 or cuerpo_entrenamiento.find("if not _tiene_licencia_espadas()") < 0:
+		errores.append("El entrenamiento debe requerir la misma licencia del Arsenal.")
 	if not codigo_admin.contains('"panaderia"'):
 		errores.append("La Panadería debe abrir su interfaz de servicio desde Admin.")
 	if not codigo_admin.contains('"horno"'):
