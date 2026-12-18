@@ -113,9 +113,10 @@ func _run() -> void:
 		await get_tree().process_frame
 	var contenido_expediciones: Node = interfaz_expediciones.get("_contenido")
 	var destinos_biomas := contenido_expediciones.find_child("BiomeDestinations", true, false) if is_instance_valid(contenido_expediciones) else null
-	var boton_froslia_expedicion := contenido_expediciones.find_child("ExpeditionKingdomFroslia", true, false) as Button if is_instance_valid(contenido_expediciones) else null
-	if boton_froslia_expedicion == null or not boton_froslia_expedicion.disabled:
-		_fail("Froslia debe permanecer desactivada en Expediciones sin licencia y pasaje.")
+	var boton_froslia_expedicion := contenido_expediciones.find_child("ExpeditionKingdomFroslia", true, false) if is_instance_valid(contenido_expediciones) else null
+	var boton_torres_expedicion := contenido_expediciones.find_child("ExpeditionKingdomTorres", true, false) if is_instance_valid(contenido_expediciones) else null
+	if boton_froslia_expedicion != null or boton_torres_expedicion != null:
+		_fail("Expediciones no debe mostrar destinos de reinos; los viajes pertenecen al Registro.")
 		return
 	if destinos_biomas == null or destinos_biomas.get_child_count() != 3:
 		_fail("El Centro de Expediciones debe mostrar Bosque y su acción de preparación mientras Marino está desactivado.")
@@ -130,7 +131,18 @@ func _run() -> void:
 	# Simular la compra de ambos permisos antes de comprobar la transición.
 	flags_pasajes["licencia_salida_reinos"] = true
 	flags_pasajes["pasaje_reino_froslia"] = true
-	# La opción Froslia debe usar el mismo contrato de viaje que el selector visual.
+	var registro_con_pasaje := BUILDING_SERVICE_UI_SCRIPT.new() as CanvasLayer
+	add_child(registro_con_pasaje)
+	registro_con_pasaje.call("configurar", "pasaje_exterior", null, null)
+	for _frame in range(3):
+		await get_tree().process_frame
+	var contenido_registro_con_pasaje: Node = registro_con_pasaje.get("_contenido")
+	var boton_viajar_froslia := contenido_registro_con_pasaje.find_child("TravelToKingdom_Froslia", true, false) as Button if is_instance_valid(contenido_registro_con_pasaje) else null
+	if boton_viajar_froslia == null or boton_viajar_froslia.disabled:
+		_fail("El Registro debe permitir viajar a Froslia cuando el pasaje está adquirido.")
+		return
+	registro_con_pasaje.queue_free()
+	# El viaje directo conserva el contrato de permisos aunque se invoque desde otro sistema.
 	zona_torres.emit_signal("destino_viaje_solicitado", "froslia")
 	for _frame in range(120):
 		if manager.obtener_tipo_actual() == "reino:froslia":
