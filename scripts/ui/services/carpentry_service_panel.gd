@@ -112,11 +112,22 @@ func construir() -> void:
 	nombre.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	nombre.add_theme_font_size_override("font_size", 13)
 	detalle.add_child(nombre)
+	var fila_coste := HBoxContainer.new()
+	fila_coste.alignment = BoxContainer.ALIGNMENT_CENTER
+	fila_coste.add_theme_constant_override("separation", MENU_LAYOUT.SEPARACION_TARJETAS)
+	detalle.add_child(fila_coste)
+	var icono_madera := TextureRect.new()
+	icono_madera.custom_minimum_size = Vector2(22.0, 22.0)
+	icono_madera.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	icono_madera.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	icono_madera.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	icono_madera.texture = ITEM_ICON_RESOLVER.obtener_icono(_world_items.buscar_item_por_nombre("Madera")) if is_instance_valid(_world_items) else null
+	fila_coste.add_child(icono_madera)
 	var coste := Label.new()
 	coste.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	coste.add_theme_font_size_override("font_size", 11)
 	coste.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	detalle.add_child(coste)
+	fila_coste.add_child(coste)
 	var encargar := Button.new()
 	encargar.text = "+"
 	encargar.custom_minimum_size = Vector2(0.0, 36.0)
@@ -173,7 +184,7 @@ func _mostrar_detalle_mueble(
 	var precio := int(definicion.get("precio", 0))
 	vista_previa.texture = ITEM_ICON_RESOLVER.obtener_icono({"nombre": nombre_mueble})
 	nombre.text = nombre_mueble
-	coste.text = "¤ %d   ·   Madera ×%d" % [precio, cantidad_madera]
+	coste.text = "×%d   ·   ¤ %d" % [cantidad_madera, precio]
 
 	var item_madera_id: String = str(_obtener_item_id_catalogo.call("Madera"))
 	encargar.disabled = (
