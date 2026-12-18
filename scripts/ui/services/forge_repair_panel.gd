@@ -167,13 +167,13 @@ func _es_herramienta_reparable(objeto: Dictionary) -> bool:
 
 func _reparar_con_material(indice: int, material_id: String) -> void:
 	if not is_instance_valid(_inventario) or material_id.is_empty() or not _puede_reparar(indice):
-		_mostrar_estado.call("La herramienta ya no necesita reparación o no es válida.")
 		_actualizar.call()
+		_mostrar_estado.call("La herramienta ya no necesita reparación o no es válida.")
 		return
 	var slot_material := int(_buscar_slot_item.call(material_id))
 	if slot_material < 0:
-		_mostrar_estado.call("No tienes el material necesario.")
 		_actualizar.call()
+		_mostrar_estado.call("No tienes el material necesario.")
 		return
 	var material_antes := _inventario.obtener_item(slot_material).duplicate(true)
 	if not _inventario.quitar_cantidad_desde_ui(slot_material, 1):
@@ -184,12 +184,12 @@ func _reparar_con_material(indice: int, material_id: String) -> void:
 		devolver["cantidad"] = 1
 		if not _inventario.agregar_objeto_desde_ui(devolver):
 			push_error("Forja: no se pudo devolver el material tras una reparación fallida.")
-		_mostrar_estado.call("No se pudo reparar; se intentó devolver el material.")
 		_actualizar.call()
+		_mostrar_estado.call("No se pudo reparar; se intentó devolver el material.")
 		return
 	_guardar_reparacion()
-	_mostrar_estado.call("Herramienta reparada por completo en el yunque.")
 	_actualizar.call()
+		_mostrar_estado.call("Herramienta reparada por completo en el yunque.")
 
 
 func _reparar_con_bruna(indice: int) -> void:
@@ -202,12 +202,12 @@ func _reparar_con_bruna(indice: int) -> void:
 		return
 	if not _reparar_herramienta(indice):
 		GameState.modificar_dinero(PRECIO_REPARACION_BRUNA)
-		_mostrar_estado.call("No se pudo reparar; se revirtió el cobro.")
 		_actualizar.call()
+		_mostrar_estado.call("No se pudo reparar; se revirtió el cobro.")
 		return
 	_guardar_reparacion()
-	_mostrar_estado.call("Bruna reparó tu herramienta por completo.")
 	_actualizar.call()
+		_mostrar_estado.call("Bruna reparó tu herramienta por completo.")
 
 
 func _puede_reparar(indice: int) -> bool:
