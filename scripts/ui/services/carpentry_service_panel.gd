@@ -140,7 +140,7 @@ func construir() -> void:
 	icono_madera.texture = ITEM_ICON_RESOLVER.obtener_icono(_world_items.buscar_item_por_nombre("Madera")) if is_instance_valid(_world_items) else null
 	coste.add_child(icono_madera)
 	var encargar := Button.new()
-	encargar.text = "+"
+	encargar.text = "Crear"
 	encargar.custom_minimum_size = Vector2(0.0, 36.0)
 	encargar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	detalle.add_child(encargar)
@@ -153,7 +153,7 @@ func construir() -> void:
 		var nombre_mueble := str(mueble.get("nombre", "Mueble"))
 		var objeto_mueble: Dictionary = _world_items.buscar_item_por_nombre(nombre_mueble) if is_instance_valid(_world_items) else {"nombre": nombre_mueble}
 		var boton: Button = MENU_LAYOUT.crear_boton_catalogo(
-			ITEM_ICON_RESOLVER.obtener_icono(objeto_mueble),
+			ITEM_ICON_RESOLVER.obtener_icono({"nombre": nombre_mueble}),
 			"",
 			0,
 			id == _mueble_seleccionado,
