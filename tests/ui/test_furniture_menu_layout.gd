@@ -1,6 +1,7 @@
 extends Node
 
 const FURNITURE_MENU_LAYOUT = preload("res://scripts/ui/furniture_menu_layout.gd")
+const MENU_LAYOUT = preload("res://scripts/ui/menu_layout.gd")
 
 
 func _ready() -> void:
@@ -10,6 +11,12 @@ func _ready() -> void:
 	add_child(raiz)
 
 	var layout: Dictionary = FURNITURE_MENU_LAYOUT.crear_selector_dos_paneles(raiz, 232.0, 270.0, 3)
+	if FURNITURE_MENU_LAYOUT.MARGEN_PANEL != MENU_LAYOUT.MARGEN_PANEL_INTERNO:
+		errores.append("La plantilla de muebles debe delegar el margen interior a MenuLayout.")
+	if FURNITURE_MENU_LAYOUT.SEPARACION_PANEL != MENU_LAYOUT.SEPARACION_COMPONENTES:
+		errores.append("La plantilla de muebles debe delegar la separación al sistema común.")
+	if FURNITURE_MENU_LAYOUT.SEPARACION_TARJETAS != MENU_LAYOUT.SEPARACION_TARJETAS:
+		errores.append("Las tarjetas de muebles deben usar la separación compartida.")
 	var lista := layout.get("list_panel") as PanelContainer
 	var detalle := layout.get("detail_panel") as PanelContainer
 	var rejilla := layout.get("list_content") as GridContainer
@@ -25,7 +32,7 @@ func _ready() -> void:
 			errores.append("El panel de detalle debe compartir la altura mínima.")
 		if rejilla.columns != 3:
 			errores.append("El catálogo debe usar una cuadrícula de tres columnas.")
-		if int(contenido_detalle.get_theme_constant("separation")) != 8:
+		if int(contenido_detalle.get_theme_constant("separation")) != MENU_LAYOUT.SEPARACION_COMPONENTES:
 			errores.append("El detalle debe conservar la separación común entre elementos.")
 		var margen_lista := lista.get_child(0) as MarginContainer
 		var margen_panel_detalle := detalle.get_child(0) as MarginContainer
@@ -36,7 +43,7 @@ func _ready() -> void:
 				for lado in ["margin_left", "margin_top", "margin_right", "margin_bottom"]:
 					if not margen.has_theme_constant_override(lado):
 						errores.append("Falta el margen interior: " + lado)
-					elif int(margen.get_theme_constant(lado)) != 8:
+					elif int(margen.get_theme_constant(lado)) != MENU_LAYOUT.MARGEN_PANEL_INTERNO:
 						errores.append("Los márgenes deben ser uniformes de ocho puntos.")
 
 	var grupo := ButtonGroup.new()
@@ -73,7 +80,7 @@ func _ready() -> void:
 		errores.append("La vista previa debe usar una superficie button.")
 	if is_instance_valid(superficie_detalle):
 		var margen_previo := superficie_detalle.get_child(0) as MarginContainer
-		if not is_instance_valid(margen_previo) or int(margen_previo.get_theme_constant("margin_left")) != 6:
+		if not is_instance_valid(margen_previo) or int(margen_previo.get_theme_constant("margin_left")) != MENU_LAYOUT.MARGEN_VISTA_PREVIA:
 			errores.append("La vista previa debe conservar su margen interior.")
 
 	if not errores.is_empty():
