@@ -9,7 +9,7 @@
 [ext_resource type="Script" path="res://scripts/world/entities/world_entity_factory.gd" id="7_world_entity_factory"]
 [ext_resource type="Script" path="res://scripts/world/entities/world_spawn_rules.gd" id="8_world_spawn_rules"]
 [ext_resource type="Script" path="res://scripts/world/expeditions/abismo_expedition.gd" id="9_abismo"]
-[ext_resource type="Script" path="res://scripts/world/expeditions/abismo_layout_preview.gd" id="10_layout_preview"]
+[ext_resource type="Script" path="res://tools/editor/abismo_layout_preview.gd" id="10_layout_preview"]
 
 [node name="ExpedicionAbismo" type="Node2D"]
 script = ExtResource("9_abismo")
