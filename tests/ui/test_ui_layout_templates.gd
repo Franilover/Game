@@ -60,7 +60,7 @@ func _run() -> void:
 
 	var status_host := Control.new()
 	host.add_child(status_host)
-	var status_label := MENU_LAYOUT.crear_mensaje_button(status_host, "StatusContract", 10)
+	var status_label: Label = MENU_LAYOUT.crear_mensaje_button(status_host, "StatusContract", 10)
 	MENU_LAYOUT.actualizar_mensaje_button(status_label, "Compraste una poción.")
 	var status_surface := status_label.get_meta("ui_message_surface") as PanelContainer
 	if status_surface == null or not status_surface.visible:
