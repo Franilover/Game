@@ -620,12 +620,16 @@ func _verificar_superficies_almacen_y_expediciones() -> void:
 	)
 	var codigo_carpinteria := FileAccess.get_file_as_string("res://scripts/ui/services/carpentry_service_panel.gd")
 	_expect(
-		codigo_carpinteria.contains('MENU_LAYOUT.crear_selector_dos_paneles(')
+		codigo_carpinteria.contains('_crear_selector.call(')
 		and codigo_carpinteria.contains('MENU_LAYOUT.crear_superficie_vista_previa(')
 		and codigo_carpinteria.contains('MENU_LAYOUT.crear_boton_catalogo(')
 		and codigo_carpinteria.contains('false,\n\t\t\tfalse')
-		and codigo_carpinteria.contains('buscar_item_por_nombre("Madera")'),
-		"La carpintería debe compartir la plantilla de catálogo del Herbolario y mostrar costes en objetos y monedas."
+		and codigo_carpinteria.contains('buscar_item_por_nombre("Madera")')
+		and codigo_carpinteria.contains('coste.text = "Madera ×%d"')
+		and not codigo_carpinteria.contains('GameState.obtener_dinero()')
+		and not codigo_carpinteria.contains('GameState.modificar_dinero(')
+		and not codigo_carpinteria.contains('"precio"'),
+		"Carpintería debe usar el selector compartido del Herbolario y cobrar únicamente materiales."
 	)
 
 
