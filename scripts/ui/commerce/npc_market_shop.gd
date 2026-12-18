@@ -286,14 +286,14 @@ func _comprar(item_id: String) -> void:
 	if pan_de_saira and not bool(_game_state.call("ajustar_existencias_edificio", "casa_comercio", item_id, -1)):
 		MENU_LAYOUT.actualizar_mensaje_button(_estado, "El pan ya no está disponible. Actualizando existencias.")
 		_cargar_stock_persistente()
-		_actualizar_lista()
+		_actualizar_lista(mensaje_error)
 		return
 	var precio := _precio_producto(item_id)
 	var resultado: Dictionary = COMMERCE_SERVICE.ejecutar_compra(_inventario, _game_state, producto, precio)
 	if not bool(resultado.get("ok", false)):
 		if pan_de_saira:
 			_game_state.call("ajustar_existencias_edificio", "casa_comercio", item_id, 1)
-		_mostrar_error_transaccion(str(resultado.get("error", "")))
+		var mensaje_error := _mostrar_error_transaccion(str(resultado.get("error", "")))
 		_cargar_stock_persistente()
 		_actualizar_lista()
 		return
@@ -482,23 +482,22 @@ func _clave_tienda() -> String:
 	return COMMERCE_SERVICE.clave_economia("torres")
 
 
-func _mostrar_error_transaccion(error: String) -> void:
+func _mostrar_error_transaccion(error: String) -> String:
 	match error:
 		"fondos_insuficientes":
-			MENU_LAYOUT.actualizar_mensaje_button(_estado, "No tienes suficientes monedas.")
+			return "No tienes suficientes monedas."
 		"inventario_lleno":
-			MENU_LAYOUT.actualizar_mensaje_button(_estado, "No tienes espacio en el inventario.")
+			return "No tienes espacio en el inventario."
 		"inventario_cambio":
-			MENU_LAYOUT.actualizar_mensaje_button(_estado, "El inventario cambió. Inténtalo otra vez.")
+			return "El inventario cambió. Inténtalo otra vez."
 		"producto_invalido":
-			MENU_LAYOUT.actualizar_mensaje_button(_estado, "El objeto ya no está disponible.")
+			return "El objeto ya no está disponible."
 		"pago_rechazado":
-			MENU_LAYOUT.actualizar_mensaje_button(_estado, "No se pudo completar la transacción.")
+			return "No se pudo completar la transacción."
 		"retiro_rechazado":
-			MENU_LAYOUT.actualizar_mensaje_button(_estado, "No se pudo retirar el objeto.")
+			return "No se pudo retirar el objeto."
 		_:
-			MENU_LAYOUT.actualizar_mensaje_button(_estado, "No se pudo completar la transacción.")
-
+			return "No se pudo completar la transacción."
 
 func _obtener_saldo() -> int:
 	return int(_game_state.call("obtener_dinero")) if is_instance_valid(_game_state) else 0
