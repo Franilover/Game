@@ -440,7 +440,8 @@ func _verificar_superficies_servicios() -> void:
 		codigo_tienda.contains('MENU_LAYOUT.aplicar_superficie(_panel, "floating")')
 		and codigo_tienda.contains('MENU_LAYOUT.crear_margen_interior(')
 		and codigo_tienda.contains("SHOP_LAYOUT.crear_encabezado(")
-		and codigo_plantilla_tienda.contains('MENU_LAYOUT.configurar_boton_cerrar(cerrar, accion_cerrar, Vector2(32.0, 32.0))')
+		and codigo_plantilla_tienda.contains("UI_HEADER_LAYOUT.crear_encabezado_general")
+		and FileAccess.get_file_as_string("res://scripts/ui/ui_header_layout.gd").contains('MENU_LAYOUT.configurar_boton_cerrar(cerrar, accion_cerrar, Vector2(32.0, 32.0))')
 		and not codigo_tienda.contains('cerrar.text = "Cerrar"'),
 		"La tienda debe conservar el cierre gráfico común desde su plantilla compartida."
 	)
@@ -451,7 +452,8 @@ func _verificar_superficies_estaciones() -> void:
 	_expect(
 		codigo_layout_catalogos.contains("const ANCHO_LISTA_SERVICIO := 220.0")
 		and codigo_layout_catalogos.contains("const ALTO_SELECTOR_SERVICIO := 260.0")
-		and codigo_layout_catalogos.contains("const ANCHO_DETALLE_SERVICIO := 210.0")
+		and codigo_layout_catalogos.contains("const ANCHO_DETALLE_SERVICIO := 220.0")
+		and codigo_layout_catalogos.contains("panel_lista.size_flags_horizontal = Control.SIZE_EXPAND_FILL")
 		and codigo_layout_catalogos.contains("const TAMANO_TARJETA_CATALOGO := Vector2(68.0, 76.0)")
 		and codigo_layout_catalogos.contains("const ANCHO_MODAL_TIENDA := 620.0"),
 		"Tiendas y estaciones deben partir de dimensiones y tarjetas centralizadas."
@@ -538,7 +540,7 @@ func _verificar_superficies_estaciones() -> void:
 		and codigo_herbolario.contains("MENU_LAYOUT.ALTO_SELECTOR_SERVICIO")
 		and codigo_herbolario.contains("MENU_LAYOUT.TAMANO_TARJETA_CATALOGO")
 		and codigo_carpinteria.contains('const MENU_LAYOUT: Script = preload("res://scripts/ui/menu_layout.gd")')
-		and codigo_carpinteria.contains("MENU_LAYOUT.COLUMNAS_CATALOGO_SERVICIO")
+		and codigo_carpinteria.contains("MENU_LAYOUT.ALTO_SELECTOR_SERVICIO")
 		and codigo_plantilla_muebles.contains("MENU_LAYOUT.ANCHO_LISTA_SERVICIO")
 		and codigo_plantilla_muebles.contains("MENU_LAYOUT.ANCHO_DETALLE_SERVICIO"),
 		"Herbolario y Carpintería deben compartir lista, detalle y tarjetas del selector de estaciones."
