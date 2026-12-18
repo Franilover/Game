@@ -39,6 +39,10 @@ func _run() -> void:
 		if preview_root.get_child_count() == 1:
 			break
 		await get_tree().process_frame
+	var visual_origen := player.get_node_or_null("Visual") as Node2D
+	var sprite_origen := visual_origen.get_node_or_null("Sprite2D") as Sprite2D if is_instance_valid(visual_origen) else null
+	var viewport_padre := preview_root.get_parent() as SubViewport
+	print("InventoryPreviewDiagnostics: visible=%s inside=%s player=%s visual=%s sprite=%s texture=%s viewport=%s generation=%d children=%d" % [str(inventory.visible), str(inventory.is_inside_tree()), str(is_instance_valid(inventory._player)), str(is_instance_valid(visual_origen)), str(is_instance_valid(sprite_origen)), str(is_instance_valid(sprite_origen) and sprite_origen.texture != null), str(is_instance_valid(viewport_padre)), inventory._preview_refresh_generation, preview_root.get_child_count()])
 	if preview_root.get_child_count() != 1:
 		push_error("InventoryOverflowUI: la primera apertura no creó la vista del personaje.")
 		get_tree().quit(1)
