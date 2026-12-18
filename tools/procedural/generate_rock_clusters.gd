@@ -30,8 +30,8 @@ func _run() -> void:
 		push_error("No se pudieron cargar las tres piedras. No se generaron resultados.")
 		return
 
-	var error := DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(OUTPUT_DIR))
-	if error != OK:
+	var directory_error: Error = DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(OUTPUT_DIR))
+	if directory_error != OK:
 		push_error("No se pudo crear la carpeta de salida: %s" % OUTPUT_DIR)
 		return
 
@@ -81,8 +81,14 @@ func _run() -> void:
 
 
 func _build_candidate(large: Image, medium: Image, small: Image, index: int) -> Dictionary:
-	var left_image: Image = medium if rng.randf() < 0.5 else small
-	var right_image: Image = small if left_image == medium else medium
+	var left_image: Image
+	var right_image: Image
+	if rng.randf() < 0.5:
+		left_image = medium
+		right_image = small
+	else:
+		left_image = small
+		right_image = medium
 	var base_center := CANVAS_SIZE.x / 2 + rng.randi_range(-5, 5)
 	var base_bottom := FLOOR_Y - rng.randi_range(1, 4)
 
