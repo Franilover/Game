@@ -462,7 +462,7 @@ func _verificar_superficies_estaciones() -> void:
 		and codigo_tienda_layout.contains("MENU_LAYOUT.MARGEN_MODAL_SEGURIDAD")
 		and codigo_tienda_layout.contains("MENU_LAYOUT.SEPARACION_COMPONENTES")
 		and codigo_tienda_layout.contains("MENU_LAYOUT.crear_selector_dos_paneles(")
-		and codigo_tienda_layout.contains("ShopDetailContent")
+		and codigo_tienda_layout.contains('"Shop"') and codigo_tienda_layout.contains('"detail_content"')
 		and codigo_tienda_layout.contains("func _seleccionar_producto(")
 		and codigo_tienda_layout.contains("func _ejecutar_accion_detalle("),
 		"La tienda debe compartir catálogo de iconos, panel de detalle y acción contextual."
