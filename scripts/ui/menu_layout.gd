@@ -239,6 +239,94 @@ static func aplicar_superficie(panel: Control, rol: String = "floating") -> void
 	PIXEL_UI_THEME.apply(panel, false)
 
 
+static func configurar_boton_accion_precio(
+	boton: Button,
+	accion: String,
+	precio_texto: String = ""
+) -> Button:
+	if not is_instance_valid(boton):
+		return null
+	for hijo in boton.get_children():
+		boton.remove_child(hijo)
+		hijo.queue_free()
+
+	boton.text = ""
+	boton.alignment = HORIZONTAL_ALIGNMENT_CENTER
+	if precio_texto.strip_edges().is_empty():
+		boton.text = accion
+		return boton
+
+	var fila := HBoxContainer.new()
+	fila.name = "ActionPriceLayout"
+	fila.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	fila.offset_left = 10.0
+	fila.offset_right = -10.0
+	fila.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	fila.add_theme_constant_override("separation", SEPARACION_COMPONENTES)
+	boton.add_child(fila)
+
+	var texto_accion := Label.new()
+	texto_accion.name = "ActionLabel"
+	texto_accion.text = accion
+	texto_accion.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	texto_accion.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	texto_accion.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	fila.add_child(texto_accion)
+
+	var texto_precio := Label.new()
+	texto_precio.name = "PriceLabel"
+	texto_precio.text = precio_texto
+	texto_precio.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	texto_precio.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	texto_precio.size_flags_horizontal = Control.SIZE_SHRINK_END
+	texto_precio.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	fila.add_child(texto_precio)
+	return boton
+
+
+static func crear_mensaje_button(padre: Control, nombre: String, tamano_fuente: int = 11) -> Label:
+	var fila := HBoxContainer.new()
+	fila.name = nombre + "Row"
+	fila.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	fila.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	fila.alignment = BoxContainer.ALIGNMENT_CENTER
+	padre.add_child(fila)
+
+	var superficie := PanelContainer.new()
+	superficie.name = nombre + "Surface"
+	superficie.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	superficie.visible = false
+	aplicar_superficie(superficie, "button")
+	fila.add_child(superficie)
+
+	var margen := MarginContainer.new()
+	margen.add_theme_constant_override("margin_left", 10)
+	margen.add_theme_constant_override("margin_top", 5)
+	margen.add_theme_constant_override("margin_right", 10)
+	margen.add_theme_constant_override("margin_bottom", 5)
+	superficie.add_child(margen)
+
+	var etiqueta := Label.new()
+	etiqueta.name = nombre + "Label"
+	etiqueta.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	etiqueta.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	etiqueta.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	etiqueta.add_theme_font_size_override("font_size", tamano_fuente)
+	etiqueta.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	margen.add_child(etiqueta)
+	etiqueta.set_meta("ui_message_surface", superficie)
+	return etiqueta
+
+
+static func actualizar_mensaje_button(etiqueta: Label, texto: String) -> void:
+	if not is_instance_valid(etiqueta):
+		return
+	etiqueta.text = texto
+	var superficie_variant: Variant = etiqueta.get_meta("ui_message_surface", null)
+	if superficie_variant is Control:
+		(superficie_variant as Control).visible = not texto.strip_edges().is_empty()
+
+
 static func configurar_boton_cerrar(
 	boton: Button,
 	accion: Callable,
