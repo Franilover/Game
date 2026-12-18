@@ -221,6 +221,17 @@ func _verificar_cierres_menus() -> void:
 		escena_pausa.contains('[node name="CloseButton" type="Button" parent="Panel/Margin/Column/HeaderRow"]'),
 		"Pausa debe usar una cabecera con cierre gráfico."
 	)
+	var escena_reinos := FileAccess.get_file_as_string("res://scenes/ui/menus/realm_menu.tscn")
+	_expect(
+		escena_reinos.contains('[node name="PanelReinos" type="PanelContainer" parent="Centro"]\\nmetadata/ui_background_role = "floating"')
+		and escena_reinos.contains('[node name="CloseButton" type="Button" parent="Centro/PanelReinos/Margen/Contenido/Cabecera"]'),
+		"El menú de Reinos debe usar superficie flotante y una X propia."
+	)
+	var codigo_reinos := FileAccess.get_file_as_string("res://scripts/ui/menus/realm_menu.gd")
+	_expect(
+		codigo_reinos.contains('MENU_LAYOUT.configurar_boton_cerrar(_boton_cerrar, Callable(self, "cerrar"))'),
+		"La X del menú de Reinos debe ejecutar su cierre modal."
+	)
 	var codigo_configuracion := FileAccess.get_file_as_string("res://scripts/ui/menus/settings_panel.gd")
 	_expect(
 		codigo_configuracion.contains('"SettingsCloseButton"')

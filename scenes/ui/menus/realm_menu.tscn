@@ -32,6 +32,7 @@ grow_vertical = 2
 mouse_filter = 1
 
 [node name="PanelReinos" type="PanelContainer" parent="Centro"]
+metadata/ui_background_role = "floating"
 custom_minimum_size = Vector2(360, 320)
 layout_mode = 2
 focus_mode = 2
@@ -49,6 +50,7 @@ theme_override_constants/separation = 10
 
 [node name="Cabecera" type="HBoxContainer" parent="Centro/PanelReinos/Margen/Contenido"]
 layout_mode = 2
+theme_override_constants/separation = 8
 
 [node name="Titulo" type="Label" parent="Centro/PanelReinos/Margen/Contenido/Cabecera"]
 layout_mode = 2
@@ -56,6 +58,11 @@ size_flags_horizontal = 3
 theme_override_colors/font_color = Color(0.91, 0.86, 0.75, 1)
 theme_override_font_sizes/font_size = 19
 text = "Viajar"
+
+[node name="CloseButton" type="Button" parent="Centro/PanelReinos/Margen/Contenido/Cabecera"]
+custom_minimum_size = Vector2(32, 32)
+layout_mode = 2
+text = "×"
 
 [node name="Separador" type="HSeparator" parent="Centro/PanelReinos/Margen/Contenido"]
 layout_mode = 2

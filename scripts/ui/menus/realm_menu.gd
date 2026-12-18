@@ -14,6 +14,7 @@ var _supabase_client: GarliaSupabaseClient
 var _game_state: GameStateService
 var _tipo_zona_actual: String = ""
 @onready var _panel: PanelContainer = $Centro/PanelReinos
+@onready var _boton_cerrar: Button = $Centro/PanelReinos/Margen/Contenido/Cabecera/CloseButton
 @onready var _lista: VBoxContainer = $Centro/PanelReinos/Margen/Contenido/DestinosScroll/Destinos
 
 
@@ -21,6 +22,8 @@ func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	PIXEL_UI_THEME.apply(self)
+	MENU_LAYOUT.aplicar_superficie(_panel, "floating")
+	MENU_LAYOUT.configurar_boton_cerrar(_boton_cerrar, Callable(self, "cerrar"))
 	MENU_LAYOUT.vigilar_panel_centrado(_panel, 16.0)
 
 
