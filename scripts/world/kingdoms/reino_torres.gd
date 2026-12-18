@@ -1556,7 +1556,7 @@ func abrir_tienda_admin(
 	if not is_instance_valid(inventario_ui) or not is_instance_valid(world_items_admin):
 		Events.notification_pushed.emit("No se pudo acceder al inventario o al catálogo de objetos.")
 		return
-	if edificio_id in ["panaderia", "forja"]:
+	if edificio_id in ["panaderia", "forja", "taberna"]:
 		if get_tree().get_first_node_in_group("modal_ui") != null:
 			return
 		var tienda_normal := GarliaShopUI.new()
