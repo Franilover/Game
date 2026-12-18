@@ -785,11 +785,11 @@ func _cargar_edificios() -> void:
 		{"reino":"Torres","id":"castillo","nombre":"Castillo de Torres","sprite":"Castillo.png","acciones":[]},
 		{"reino":"Torres","id":"panaderia","nombre":"Panadería","sprite":"Panaderia.png","acciones":[{"nombre":"Mostrador","servicio":"panaderia"}]},
 		{"reino":"Torres","id":"posada","nombre":"Posada","sprite":"Posada.png","acciones":[{"nombre":"Recepción","servicio":"posada"}]},
-		{"reino":"Torres","id":"forja","nombre":"Forja","sprite":"Forja.png","acciones":[{"nombre":"Yunque","servicio":"forja"},{"nombre":"Análisis","servicio":"laboratorio_forja"}]},
+		{"reino":"Torres","id":"forja","nombre":"Forja","sprite":"Forja.png","acciones":[{"nombre":"Yunque","servicio":"forja"}]},
 		{"reino":"Torres","id":"casa_estudio","nombre":"Estudio Oris","sprite":"Casa_de_Estudio_Oris.png","acciones":[]},
 		{"reino":"Torres","id":"carpinteria","nombre":"Carpintería","sprite":"Carpinteria.png","acciones":[{"nombre":"Carpintería","servicio":"carpinteria"}]},
 		{"reino":"Torres","id":"herbolario","nombre":"Herbolario","sprite":"Herbolario.png","acciones":[{"nombre":"Elaboración","servicio":"herbolario_elaboracion"},{"nombre":"Procesamiento","servicio":"herbolario_procesamiento"}]},
-		{"reino":"Torres","id":"vivero","nombre":"Vivero","sprite":"Vivero.png","acciones":[{"nombre":"Cultivos","servicio":"vivero"}]},
+		{"reino":"Torres","id":"vivero","nombre":"Vivero","sprite":"Vivero.png","acciones":[]},
 		{"reino":"Torres","id":"biblioteca","nombre":"Biblioteca","sprite":"Biblioteca.png","acciones":[]},
 		{"reino":"Torres","id":"archivo_real","nombre":"Archivo Real","sprite":"Archivo_Real.png","acciones":[]},
 		{"reino":"Torres","id":"centro_expediciones","nombre":"Centro de Expediciones","sprite":"Centro de Expediciones.png","acciones":[{"nombre":"Expediciones","servicio":"centro_expediciones"}]},
@@ -955,7 +955,7 @@ func _obtener_plantilla_edificio(edificio: Dictionary) -> String:
 	if not tiene_interfaz:
 		return "sin_menu"
 	if id in [
-		"forja", "horno", "vivero", "centro_expediciones",
+		"forja", "horno", "centro_expediciones",
 		"cuartel"
 	]:
 		return "dos_paneles"
@@ -966,7 +966,7 @@ func _servicio_tiene_interfaz_registrada(servicio: String) -> bool:
 	return servicio in [
 		"posada", "forja", "horno", "panaderia", "laboratorio_forja",
 		"carpinteria", "herbolario", "herbolario_elaboracion", "herbolario_procesamiento",
-		"vivero", "centro_expediciones", "cuartel", "cuartel_licencia",
+		"centro_expediciones", "cuartel", "cuartel_licencia",
 		"cuartel_armas", "cuartel_entrenamiento", "consejo", "taberna",
 		"pasaje_exterior"
 	]
