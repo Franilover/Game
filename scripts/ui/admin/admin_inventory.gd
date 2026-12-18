@@ -935,7 +935,7 @@ func _obtener_plantilla_edificio(edificio: Dictionary) -> String:
 		return "sin_menu"
 	if id in [
 		"forja", "horno", "vivero", "biblioteca", "centro_expediciones",
-		"clinica", "cuartel", "taberna", "escuela"
+		"clinica", "cuartel", "escuela"
 	]:
 		return "dos_paneles"
 	return "personalizada"
@@ -1031,7 +1031,7 @@ func _mostrar_detalle_edificio() -> void:
 
 
 func _edificio_tiene_tienda(edificio_id: String) -> bool:
-	return edificio_id in ["panaderia", "forja", "casa_comercio"]
+	return edificio_id in ["panaderia", "forja", "casa_comercio", "taberna"]
 
 
 func _abrir_tienda_edificio_admin(edificio_id: String) -> void:
