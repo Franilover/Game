@@ -7,7 +7,6 @@ class_name CarpentryServicePanel
 const PIXEL_UI_THEME = preload("res://scripts/ui/pixel_ui_theme.gd")
 const MENU_LAYOUT: Script = preload("res://scripts/ui/menu_layout.gd")
 const ITEM_ICON_RESOLVER = preload("res://scripts/ui/item_icon_resolver.gd")
-const FURNITURE_MENU_LAYOUT = preload("res://scripts/ui/furniture_menu_layout.gd")
 
 const CATALOGO_CARPINTERIA: Array[Dictionary] = [
 	{"id":"silla", "nombre":"Silla", "madera":2, "precio":8},
@@ -87,11 +86,14 @@ func construir() -> void:
 		_agregar_texto.call("No se pudo acceder al inventario.")
 		return
 
-	var layout: Dictionary = FURNITURE_MENU_LAYOUT.crear_selector_dos_paneles(
+	var layout: Dictionary = MENU_LAYOUT.crear_selector_dos_paneles(
 		_contenido,
 		MENU_LAYOUT.ANCHO_LISTA_SERVICIO,
 		MENU_LAYOUT.ALTO_SELECTOR_SERVICIO,
-		MENU_LAYOUT.COLUMNAS_CATALOGO_SERVICIO
+		MENU_LAYOUT.SEPARACION_COMPONENTES,
+		MENU_LAYOUT.COLUMNAS_CATALOGO_SERVICIO,
+		MENU_LAYOUT.ANCHO_DETALLE_SERVICIO,
+		"Carpentry"
 	)
 	var rejilla := layout.get("list_content") as GridContainer
 	var detalle := layout.get("detail_content") as VBoxContainer
@@ -99,9 +101,12 @@ func construir() -> void:
 		return
 	rejilla.name = "CarpentryFurnitureGrid"
 
-	var vista_previa: TextureRect = FURNITURE_MENU_LAYOUT.crear_superficie_detalle(
+	var vista_previa: TextureRect = MENU_LAYOUT.crear_superficie_vista_previa(
 		detalle,
-		Vector2(112.0, 112.0)
+		Vector2(112.0, 112.0),
+		"CarpentryFurniturePreviewSurface",
+		"CarpentryFurniturePreview",
+		MENU_LAYOUT.MARGEN_INTERIOR_COMPACTO
 	)
 	var nombre := Label.new()
 	nombre.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -110,6 +115,7 @@ func construir() -> void:
 	var coste := Label.new()
 	coste.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	coste.add_theme_font_size_override("font_size", 11)
+	coste.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	detalle.add_child(coste)
 	var encargar := Button.new()
 	encargar.text = "+"
@@ -123,12 +129,15 @@ func construir() -> void:
 	for mueble in CATALOGO_CARPINTERIA:
 		var id := str(mueble.get("id", ""))
 		var nombre_mueble := str(mueble.get("nombre", "Mueble"))
-		var boton: Button = FURNITURE_MENU_LAYOUT.crear_boton_mueble(
+		var boton: Button = MENU_LAYOUT.crear_boton_catalogo(
 			ITEM_ICON_RESOLVER.obtener_icono({"nombre": nombre_mueble}),
 			nombre_mueble,
 			_contar_mueble_posada(id),
 			id == _mueble_seleccionado,
-			grupo
+			grupo,
+			MENU_LAYOUT.TAMANO_TARJETA_CATALOGO,
+			false,
+			false
 		)
 		boton.pressed.connect(
 			_mostrar_detalle_mueble.bind(mueble, vista_previa, nombre, coste, encargar)
@@ -164,7 +173,7 @@ func _mostrar_detalle_mueble(
 	var precio := int(definicion.get("precio", 0))
 	vista_previa.texture = ITEM_ICON_RESOLVER.obtener_icono({"nombre": nombre_mueble})
 	nombre.text = nombre_mueble
-	coste.text = "%d ¤ · %d madera" % [precio, cantidad_madera]
+	coste.text = "¤ %d   ·   Madera ×%d" % [precio, cantidad_madera]
 
 	var item_madera_id: String = str(_obtener_item_id_catalogo.call("Madera"))
 	encargar.disabled = (
