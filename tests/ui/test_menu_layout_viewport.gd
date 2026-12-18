@@ -157,6 +157,7 @@ func _run() -> void:
 	_verificar_superficies_ium_lab()
 	_verificar_superficies_hud()
 	_verificar_superficies_servicios()
+	_verificar_superficies_mapa()
 	var superficie_panel := Panel.new()
 	raiz_layout.add_child(superficie_panel)
 	MENU_LAYOUT.aplicar_superficie(superficie_panel, "floating")
@@ -382,6 +383,18 @@ func _verificar_superficies_servicios() -> void:
 		and codigo_tienda.contains('boton.custom_minimum_size = Vector2(32.0, 32.0)')
 		and not codigo_tienda.contains('cerrar.text = "Cerrar"'),
 		"La tienda debe conservar el cierre gráfico común también en resoluciones compactas."
+	)
+
+
+func _verificar_superficies_mapa() -> void:
+	var codigo_mapa := FileAccess.get_file_as_string("res://scripts/ui/inventory/world_map.gd")
+	_expect(
+		codigo_mapa.contains('MENU_LAYOUT.crear_margen_interior(')
+		and codigo_mapa.contains('"BuildingHoverMargin"')
+		and codigo_mapa.contains('MENU_LAYOUT.SEPARACION_TARJETAS')
+		and not codigo_mapa.contains('margen.add_theme_constant_override("margin_left", 9)')
+		and not codigo_mapa.contains('margen.add_theme_constant_override("margin_top", 8)'),
+		"La ficha contextual del mapa debe heredar márgenes y separación de la plantilla común."
 	)
 
 
