@@ -53,7 +53,7 @@ static func renderizar(lista: VBoxContainer, manager: MissionManagerService) -> 
 		bloque.add_theme_constant_override("separation", 4)
 		margen_tarjeta.add_child(bloque)
 		var encabezado := Label.new()
-		var indicador := "✓" if estado == "completada" else "○"
+		var indicador := "✓" if estado == "completada" else ("●" if estado == "activa" else "○")
 		encabezado.text = indicador + "  " + titulo_texto
 		encabezado.add_theme_color_override(
 			"font_color",
