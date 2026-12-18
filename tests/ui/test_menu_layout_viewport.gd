@@ -488,6 +488,7 @@ func _verificar_superficies_estaciones() -> void:
 		codigo_herbolario.contains("MENU_LAYOUT.ANCHO_LISTA_SERVICIO")
 		and codigo_herbolario.contains("MENU_LAYOUT.ALTO_SELECTOR_SERVICIO")
 		and codigo_herbolario.contains("MENU_LAYOUT.TAMANO_TARJETA_CATALOGO")
+		and codigo_carpinteria.contains('const MENU_LAYOUT: Script = preload("res://scripts/ui/menu_layout.gd")')
 		and codigo_carpinteria.contains("MENU_LAYOUT.COLUMNAS_CATALOGO_SERVICIO")
 		and codigo_plantilla_muebles.contains("MENU_LAYOUT.ANCHO_LISTA_SERVICIO")
 		and codigo_plantilla_muebles.contains("MENU_LAYOUT.ANCHO_DETALLE_SERVICIO"),
