@@ -44,7 +44,7 @@ func construir(detalle: VBoxContainer, edificio_id: String) -> void:
 	ids_stock.sort()
 	if ids_stock.is_empty():
 		var vacio := Label.new()
-		vacio.text = "Almacén vacío"
+		vacio.text = "Vacío"
 		vacio.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		almacen.add_child(vacio)
 	else:
@@ -63,7 +63,7 @@ func construir(detalle: VBoxContainer, edificio_id: String) -> void:
 			nombre.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			fila.add_child(nombre)
 			var retirar := Button.new()
-			retirar.text = "Retirar 1"
+			retirar.text = "−1"
 			retirar.disabled = not puede_retirar_existencia(edificio_id, item_id, 1)
 			retirar.pressed.connect(retirar_existencia.bind(edificio_id, item_id))
 			fila.add_child(retirar)
@@ -119,14 +119,14 @@ func construir(detalle: VBoxContainer, edificio_id: String) -> void:
 		nombre.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		fila.add_child(nombre)
 		var depositar := Button.new()
-		depositar.text = "Guardar todo"
+		depositar.text = "＋"
 		depositar.disabled = false
 		depositar.pressed.connect(depositar_existencias.bind(edificio_id, item_id))
 		fila.add_child(depositar)
 		PIXEL_UI_THEME.apply(depositar, false)
 	if ids_mochila.is_empty():
 		var sin_materiales := Label.new()
-		sin_materiales.text = "No tienes materiales apilables para guardar."
+		sin_materiales.text = "Sin materiales"
 		sin_materiales.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		mochila.add_child(sin_materiales)
 
