@@ -91,6 +91,13 @@ func _run() -> void:
 	if list_panel == null or not is_equal_approx(list_panel.custom_minimum_size.x, 240.0):
 		errors.append("La plantilla debe respetar el ancho de catálogo configurado.")
 
+	# Algunos controles de apoyo se prueban sin agregarlos al árbol. Liberarlos
+	# explícitamente evita dejar texturas y recursos de tipografía vivos al salir
+	# del SceneTree en Godot 4.8.
+	action_button.free()
+	centered_button.free()
+	host.free()
+
 	if not errors.is_empty():
 		for error in errors:
 			push_error("UILayoutTemplates: FAIL: " + error)
