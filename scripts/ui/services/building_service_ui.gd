@@ -851,7 +851,7 @@ func _reino_actual_es(clave: String) -> bool:
 	if not is_instance_valid(zone_manager):
 		return clave == "torres"
 	var tipo_actual := str(zone_manager.get("tipo_actual")).strip_edges().to_lower()
-	return (clave == "torres" and tipo_actual == "reino_torres") or tipo_actual == "reino:" + clave or tipo_actual == clave
+	return (clave == "torres" and tipo_actual == "reino_torres") or tipo_actual == ("reino:" + clave) or tipo_actual == clave
 
 func _obtener_reinos_con_pasaje() -> Array[Dictionary]:
 	var reinos: Array[Dictionary] = [
@@ -956,7 +956,12 @@ func _emitir_solicitud_destino_viaje(clave: String) -> void:
 	# La navegación marítima queda desactivada temporalmente mientras se pule.
 	if clave == "bioma_mar":
 		return
-	if clave != "torres" and clave != "mundo_abierto" and not KINGDOM_TRAVEL_PASS_SERVICE.puede_viajar(clave):
+	var es_reino := false
+	for reino in _obtener_reinos_con_pasaje():
+		if str(reino.get("clave", "")).strip_edges().to_lower() == clave.strip_edges().to_lower():
+			es_reino = true
+			break
+	if es_reino and not KINGDOM_TRAVEL_PASS_SERVICE.puede_viajar(clave):
 		_mostrar_estado("Necesitas licencia de salida y pasaje para ese reino.")
 		return
 	cerrar_interfaz()
