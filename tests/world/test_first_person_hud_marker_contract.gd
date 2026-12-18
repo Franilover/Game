@@ -42,9 +42,9 @@ func _run() -> void:
 	valido = _verificar_texturas_tema(hud, "tema inicial") and valido
 
 	# Cambiar el tema debe refrescar las dos barras sin reconstruir el HUD.
-	var tema_original := PIXEL_UI_THEME.current_theme()
+	var tema_original: String = str(PIXEL_UI_THEME.current_theme())
 	var tema_alternativo := "Omnisia" if tema_original != "Omnisia" else "Default"
-	var cambio_tema_aplicado := PIXEL_UI_THEME.set_theme(tema_alternativo)
+	var cambio_tema_aplicado: bool = bool(PIXEL_UI_THEME.set_theme(tema_alternativo))
 	valido = _comprobar(cambio_tema_aplicado, "Debe existir un tema alternativo para probar la actualización visual.") and valido
 	if cambio_tema_aplicado:
 		hud.call("refresh_ui_theme")
