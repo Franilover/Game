@@ -1,6 +1,7 @@
 extends CanvasLayer
 ## Archivo Real: consulta de habitantes y cronología histórica desde las tablas canónicas.
 const PIXEL_UI_THEME: Script = preload("res://scripts/ui/pixel_ui_theme.gd")
+const MENU_LAYOUT: Script = preload("res://scripts/ui/menu_layout.gd")
 
 var _panel: PanelContainer
 var _contenido: VBoxContainer
@@ -56,14 +57,16 @@ func _construir_interfaz() -> void:
 	_panel.offset_bottom = -12
 	_panel.mouse_filter = Control.MOUSE_FILTER_STOP
 	raiz.add_child(_panel)
-	PIXEL_UI_THEME.apply(_panel, false)
-	var superficie_archivo: StyleBoxTexture = PIXEL_UI_THEME.button_surface_style()
-	if superficie_archivo != null:
-		_panel.add_theme_stylebox_override("panel", superficie_archivo)
+	MENU_LAYOUT.aplicar_superficie(_panel, "floating")
+	var margen_contenido: MarginContainer = MENU_LAYOUT.crear_margen_interior(
+		_panel,
+		MENU_LAYOUT.MARGEN_PANEL_INTERNO,
+		"RoyalArchiveMargin"
+	)
 
 	_contenido = VBoxContainer.new()
-	_contenido.add_theme_constant_override("separation", 8)
-	_panel.add_child(_contenido)
+	_contenido.add_theme_constant_override("separation", MENU_LAYOUT.SEPARACION_COMPONENTES)
+	margen_contenido.add_child(_contenido)
 
 	var encabezado := HBoxContainer.new()
 	_contenido.add_child(encabezado)
@@ -71,9 +74,8 @@ func _construir_interfaz() -> void:
 	espacio.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	encabezado.add_child(espacio)
 	var cerrar := Button.new()
-	cerrar.text = "Cerrar"
-	cerrar.custom_minimum_size = Vector2(88, 36)
-	cerrar.pressed.connect(queue_free)
+	cerrar.name = "RoyalArchiveCloseButton"
+	MENU_LAYOUT.configurar_boton_cerrar(cerrar, Callable(self, "queue_free"))
 	encabezado.add_child(cerrar)
 
 	_estado = Label.new()
@@ -92,12 +94,12 @@ func _construir_interfaz() -> void:
 	_panel_lista.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_panel_lista.size_flags_stretch_ratio = 0.9
 	_cuerpo.add_child(_panel_lista)
-	var margen_lista := MarginContainer.new()
-	margen_lista.add_theme_constant_override("margin_left", 10)
-	margen_lista.add_theme_constant_override("margin_top", 10)
-	margen_lista.add_theme_constant_override("margin_right", 10)
-	margen_lista.add_theme_constant_override("margin_bottom", 10)
-	_panel_lista.add_child(margen_lista)
+	MENU_LAYOUT.aplicar_superficie(_panel_lista, "button")
+	var margen_lista: MarginContainer = MENU_LAYOUT.crear_margen_interior(
+		_panel_lista,
+		MENU_LAYOUT.MARGEN_PANEL_INTERNO,
+		"RoyalArchiveListMargin"
+	)
 	_lista = VBoxContainer.new()
 	_lista.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_lista.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -110,12 +112,12 @@ func _construir_interfaz() -> void:
 	_panel_detalle.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_panel_detalle.size_flags_stretch_ratio = 1.1
 	_cuerpo.add_child(_panel_detalle)
-	var margen_detalle := MarginContainer.new()
-	margen_detalle.add_theme_constant_override("margin_left", 12)
-	margen_detalle.add_theme_constant_override("margin_top", 12)
-	margen_detalle.add_theme_constant_override("margin_right", 12)
-	margen_detalle.add_theme_constant_override("margin_bottom", 12)
-	_panel_detalle.add_child(margen_detalle)
+	MENU_LAYOUT.aplicar_superficie(_panel_detalle, "button")
+	var margen_detalle: MarginContainer = MENU_LAYOUT.crear_margen_interior(
+		_panel_detalle,
+		MENU_LAYOUT.MARGEN_PANEL_INTERNO,
+		"RoyalArchiveDetailMargin"
+	)
 	var scroll_detalle := ScrollContainer.new()
 	scroll_detalle.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	scroll_detalle.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -126,10 +128,6 @@ func _construir_interfaz() -> void:
 	_detalle.add_theme_constant_override("separation", 10)
 	scroll_detalle.add_child(_detalle)
 
-	var fondo_button: StyleBoxTexture = PIXEL_UI_THEME.button_surface_style()
-	if fondo_button != null:
-		_panel_lista.add_theme_stylebox_override("panel", fondo_button.duplicate())
-		_panel_detalle.add_theme_stylebox_override("panel", fondo_button.duplicate())
 	PIXEL_UI_THEME.apply(_contenido, false)
 
 func _cargar_catalogos() -> void:
@@ -420,21 +418,18 @@ func _renderizar_eventos() -> void:
 	for evento: Dictionary in _eventos:
 		var tarjeta := PanelContainer.new()
 		tarjeta.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		var fondo: StyleBoxTexture = PIXEL_UI_THEME.button_surface_style()
-		if fondo != null:
-			tarjeta.add_theme_stylebox_override("panel", fondo.duplicate())
+		MENU_LAYOUT.aplicar_superficie(tarjeta, "button")
 		eventos_lista.add_child(tarjeta)
-		var margen := MarginContainer.new()
-		margen.add_theme_constant_override("margin_left", 10)
-		margen.add_theme_constant_override("margin_top", 8)
-		margen.add_theme_constant_override("margin_right", 10)
-		margen.add_theme_constant_override("margin_bottom", 8)
-		tarjeta.add_child(margen)
+		var margen: MarginContainer = MENU_LAYOUT.crear_margen_interior(
+			tarjeta,
+			MENU_LAYOUT.MARGEN_PANEL_INTERNO,
+			"RoyalArchiveEventMargin"
+		)
 		var bloque := VBoxContainer.new()
-		bloque.add_theme_constant_override("separation", 5)
+		bloque.add_theme_constant_override("separation", MENU_LAYOUT.SEPARACION_TARJETAS)
 		margen.add_child(bloque)
 		var fila := HBoxContainer.new()
-		fila.add_theme_constant_override("separation", 8)
+		fila.add_theme_constant_override("separation", MENU_LAYOUT.SEPARACION_COMPONENTES)
 		bloque.add_child(fila)
 		var nombre := Label.new()
 		nombre.text = str(evento.get("titulo", "Acontecimiento"))
