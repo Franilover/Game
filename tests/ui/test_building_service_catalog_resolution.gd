@@ -138,8 +138,13 @@ func _comprobar_servicios_visibles_en_admin(errores: Array[String]) -> void:
 	var inicio_arsenal := codigo_servicios.find("func _construir_cuartel_armas()")
 	var inicio_detalle_arma := codigo_servicios.find("func _mostrar_detalle_arma(", inicio_arsenal)
 	var cuerpo_arsenal := codigo_servicios.substr(inicio_arsenal, inicio_detalle_arma - inicio_arsenal)
-	if inicio_arsenal < 0 or cuerpo_arsenal.find("if not _tiene_licencia_espadas()") < 0 or cuerpo_arsenal.find("BuySwordLicense") < 0:
+	if inicio_arsenal < 0 or cuerpo_arsenal.find("if not _tiene_licencia_espadas()") < 0 or cuerpo_arsenal.find("_mostrar_compra_licencia_cuartel()") < 0:
 		errores.append("El Arsenal debe presentar primero la compra de licencia si no está adquirida.")
+	var inicio_compra_licencia := codigo_servicios.find("func _mostrar_compra_licencia_cuartel()")
+	var fin_compra_licencia := codigo_servicios.find("func _construir_cuartel_licencia(", inicio_compra_licencia)
+	var cuerpo_compra_licencia := codigo_servicios.substr(inicio_compra_licencia, fin_compra_licencia - inicio_compra_licencia)
+	if inicio_compra_licencia < 0 or cuerpo_compra_licencia.find("BuySwordLicense") < 0:
+		errores.append("La pantalla de Arsenal debe ofrecer el botón de compra de licencia.")
 	var inicio_entrenamiento := codigo_servicios.find("func _construir_cuartel_entrenamiento()")
 	var fin_entrenamiento := codigo_servicios.find("func _crear_seccion_entrenamiento(", inicio_entrenamiento)
 	var cuerpo_entrenamiento := codigo_servicios.substr(inicio_entrenamiento, fin_entrenamiento - inicio_entrenamiento)
