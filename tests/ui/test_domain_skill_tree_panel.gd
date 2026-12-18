@@ -89,7 +89,7 @@ func _run() -> void:
 	var boton_profesiones := inventory.get_node_or_null("ProfessionFloatingButton") as Button
 	var boton_crafteo := inventory.get_node_or_null("CraftingFloatingButton") as Button
 	var barra_tabs := inventory.get_node_or_null("Window/Margin/Column/TabButtons") as Control
-	var panel_relaciones_detalle := relaciones_tab.get_node_or_null("DetailPanelRight") as PanelContainer
+	var panel_relaciones_detalle := relaciones_tab.find_child("DetailPanelRight", true, false) as PanelContainer
 	_expect(
 		is_instance_valid(panel_relaciones_detalle)
 		and str(panel_relaciones_detalle.get_meta("ui_background_role", "")) == "button",
