@@ -164,6 +164,7 @@ func _run() -> void:
 	_verificar_superficies_configuracion()
 	_verificar_superficies_selector_guardado()
 	_verificar_superficies_modales()
+	_verificar_superficies_inicio()
 	var superficie_panel := Panel.new()
 	raiz_layout.add_child(superficie_panel)
 	MENU_LAYOUT.aplicar_superficie(superficie_panel, "floating")
@@ -574,6 +575,16 @@ func _verificar_superficies_modales() -> void:
 		and codigo_muerte.contains("get_viewport().size_changed.connect(_adaptar_panel_a_pantalla)")
 		and codigo_muerte.contains("MENU_LAYOUT.MARGEN_MODAL_SEGURIDAD"),
 		"El menú de muerte debe adaptar su modal al viewport con la misma plantilla."
+	)
+
+
+func _verificar_superficies_inicio() -> void:
+	var codigo_layout := FileAccess.get_file_as_string("res://scripts/ui/menu_layout.gd")
+	var codigo_inicio := FileAccess.get_file_as_string("res://scripts/ui/menus/start_menu.gd")
+	_expect(
+		codigo_layout.contains("const MARGEN_MENU_PRINCIPAL := 16.0")
+		and codigo_inicio.contains("MENU_LAYOUT.vigilar_panel_centrado(panel, MENU_LAYOUT.MARGEN_MENU_PRINCIPAL)"),
+		"El menú de inicio y sus paneles secundarios deben usar el margen compartido."
 	)
 
 
