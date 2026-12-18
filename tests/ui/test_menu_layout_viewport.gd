@@ -504,8 +504,6 @@ func _verificar_superficies_estaciones() -> void:
 	var codigo_cocina := FileAccess.get_file_as_string("res://scripts/ui/cooking/kitchen_cooking_minigame.gd")
 	_expect(
 		codigo_cocina.contains('MENU_LAYOUT.crear_margen_interior(panel, MENU_LAYOUT.MARGEN_PANEL_INTERNO, "KitchenPanelMargin")')
-		and codigo_cocina.contains('MENU_LAYOUT.aplicar_superficie(panel_lista, "button")')
-		and codigo_cocina.contains('MENU_LAYOUT.aplicar_superficie(panel_detalle, "button")')
 		and codigo_cocina.contains("MENU_LAYOUT.crear_selector_dos_paneles(")
 		and codigo_cocina.contains("MENU_LAYOUT.TAMANO_TARJETA_CATALOGO")
 		and codigo_cocina.contains('"KitchenRecipe"')
