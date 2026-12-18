@@ -29,6 +29,11 @@ func _ready() -> void:
 	_comprobar(tienda_taberna.get("ubicacion", "") == "taberna", "La Taberna debe resolver como una tienda.", errores)
 	_comprobar((tienda_taberna.get("productos", []) as Array).has("pan"), "La Taberna debe ofrecer comida registrada.", errores)
 	_comprobar((tienda_taberna.get("productos", []) as Array).has("manzana"), "La Taberna debe ofrecer alimentos registrados.", errores)
+	npc.set_meta("rutina_ubicacion", "clinica")
+	var tienda_clinica := NPC_SHOP_CATALOG.tienda_para_npc(npc)
+	_comprobar(tienda_clinica.get("ubicacion", "") == "clinica", "La Clínica debe resolver como una tienda.", errores)
+	_comprobar((tienda_clinica.get("productos", []) as Array).has("extracto vegetal"), "La Clínica debe ofrecer Extracto vegetal del catálogo canónico.", errores)
+	_comprobar((tienda_clinica.get("productos", []) as Array).has("pétalos secos"), "La Clínica debe ofrecer Pétalos secos del catálogo canónico.", errores)
 	npc.set_meta("rutina_ubicacion", "panaderia")
 
 	# La interfaz conserva su función pública, pero delega en el resolver separado.
