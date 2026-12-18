@@ -264,7 +264,9 @@ func _crear_fila_venta(objeto: Dictionary, indice: int, grupo: ButtonGroup) -> v
 		cantidad,
 		false,
 		grupo,
-		MENU_LAYOUT.TAMANO_TARJETA_CATALOGO
+		MENU_LAYOUT.TAMANO_TARJETA_CATALOGO,
+		false,
+		false
 	)
 	boton.name = "ShopProductCard"
 	boton.pressed.connect(_seleccionar_producto.bind(objeto, indice, precio, cantidad))
