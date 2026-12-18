@@ -179,7 +179,7 @@ static func crear_selector_dos_paneles(
 		nombre_prefijo + "ListPanel",
 		Vector2(ancho_lista, alto_minimo)
 	)
-	panel_lista.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	panel_lista.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	panel_lista.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	distribucion.add_child(panel_lista)
 
