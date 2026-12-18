@@ -173,7 +173,7 @@ func mostrar_procesos_item(item_id: String, item: Dictionary, detalle: VBoxConta
 	_limpiar_detalle.call(detalle)
 	var cabecera := HBoxContainer.new()
 	cabecera.alignment = BoxContainer.ALIGNMENT_CENTER
-	cabecera.add_theme_constant_override("separation", 8)
+	cabecera.add_theme_constant_override("separation", MENU_LAYOUT.SEPARACION_COMPONENTES)
 	detalle.add_child(cabecera)
 	var icono: TextureRect = MENU_LAYOUT.crear_superficie_vista_previa(
 		cabecera,
@@ -229,7 +229,7 @@ func agregar_tarjeta_receta(receta: Dictionary, contenedor: VBoxContainer) -> vo
 	contenedor.add_child(tarjeta)
 	_aplicar_fondo.call(tarjeta)
 	var columna := VBoxContainer.new()
-	columna.add_theme_constant_override("separation", 5)
+	columna.add_theme_constant_override("separation", MENU_LAYOUT.SEPARACION_TARJETAS)
 	tarjeta.add_child(columna)
 
 	var resultado_variant: Variant = receta.get("resultado", {})
@@ -240,7 +240,7 @@ func agregar_tarjeta_receta(receta: Dictionary, contenedor: VBoxContainer) -> vo
 	var tiene_iconos := suficientes
 	var fila_visual := HBoxContainer.new()
 	fila_visual.alignment = BoxContainer.ALIGNMENT_CENTER
-	fila_visual.add_theme_constant_override("separation", 6)
+	fila_visual.add_theme_constant_override("separation", MENU_LAYOUT.SEPARACION_TARJETAS)
 	columna.add_child(fila_visual)
 
 	var salida := Button.new()
@@ -264,8 +264,8 @@ func agregar_tarjeta_receta(receta: Dictionary, contenedor: VBoxContainer) -> vo
 
 	var ingredientes := GridContainer.new()
 	ingredientes.columns = 2
-	ingredientes.add_theme_constant_override("h_separation", 4)
-	ingredientes.add_theme_constant_override("v_separation", 4)
+	ingredientes.add_theme_constant_override("h_separation", MENU_LAYOUT.SEPARACION_TARJETAS)
+	ingredientes.add_theme_constant_override("v_separation", MENU_LAYOUT.SEPARACION_TARJETAS)
 	fila_visual.add_child(ingredientes)
 	if suficientes:
 		for requisito_variant in requisitos.get("requisitos", []) as Array:
