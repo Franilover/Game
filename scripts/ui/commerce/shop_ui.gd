@@ -307,11 +307,13 @@ func _seleccionar_producto(producto: Dictionary, indice: int, precio_venta: int)
 		return
 	_detalle_icono.texture = ITEM_ICON_RESOLVER.obtener_icono(producto)
 	_detalle_nombre.text = str(producto.get("nombre", "Objeto"))
-	_detalle_descripcion.text = str(producto.get("descripcion", ""))
+	_detalle_descripcion.text = str(producto.get("descripcion", "")).strip_edges()
 	var item_id := str(producto.get("item_id", producto.get("id", "")))
 	var precio := precio_venta if _modo == "vender" else maxi(1, int(producto.get("precio_tienda", 1)))
 	if _modo == "comprar":
 		var stock_actual := int(_stock.get(item_id, 0))
+		if stock_actual > 0:
+			_detalle_descripcion.text += ("\n" if not _detalle_descripcion.text.is_empty() else "") + "×%d disponibles" % stock_actual
 		_detalle_accion.text = "＋ %d ¤" % precio
 		_detalle_accion.disabled = stock_actual <= 0 or GameState.obtener_dinero() < precio
 	else:
