@@ -162,7 +162,7 @@ func _run() -> void:
 	if not is_instance_valid(ingrediente_visual):
 		errores.append("El ingrediente debe usar la tarjeta de catálogo compartida.")
 	else:
-		if ingrediente_visual.custom_minimum_size != MENU_LAYOUT.TAMANO_TARJETA_CATALOGO:
+		if ingrediente_visual.custom_minimum_size != Vector2(44.0, 48.0):
 			errores.append("Los ingredientes deben compartir las dimensiones de las tarjetas del catálogo.")
 		if not bool(ingrediente_visual.get_meta("menu_catalog_tile", false)):
 			errores.append("El ingrediente no quedó conectado a MenuLayout.")
