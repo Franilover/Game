@@ -199,7 +199,7 @@ func _construir_interfaz() -> void:
 	var separador := HSeparator.new()
 	columna.add_child(separador)
 
-		var selector := MENU_LAYOUT.crear_selector_dos_paneles(
+	var selector := MENU_LAYOUT.crear_selector_dos_paneles(
 		columna,
 		MENU_LAYOUT.ANCHO_LISTA_SERVICIO,
 		MENU_LAYOUT.ALTO_SELECTOR_SERVICIO,
@@ -233,8 +233,6 @@ func _actualizar_catalogo() -> void:
 	_indice_venta_seleccionado = -1
 	_limpiar_detalle_tienda()
 	_productos.clear()
-	_producto_seleccionado.clear()
-	_indice_venta_seleccionado = -1
 
 	# La cocina es mobiliario de la habitación, no un item de items_game.
 	# Se ofrece como producto propio de la Forja y se guarda en el stock de la Posada.
