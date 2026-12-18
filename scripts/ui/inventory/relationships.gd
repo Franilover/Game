@@ -132,17 +132,19 @@ func _al_relacion_cambiada(personaje_id: String, relacion: Dictionary) -> void:
 
 
 func _crear_ui() -> void:
-	var margen := MarginContainer.new()
+	var margen: MarginContainer = MENU_LAYOUT.crear_margen_interior(
+		self,
+		18,
+		"RelationshipsMainMargin",
+		12,
+		18,
+		12
+	)
 	_margen_principal = margen
 	margen.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	margen.add_theme_constant_override("margin_left", 18)
-	margen.add_theme_constant_override("margin_top", 12)
-	margen.add_theme_constant_override("margin_right", 18)
-	margen.add_theme_constant_override("margin_bottom", 12)
-	add_child(margen)
 
 	var columna := VBoxContainer.new()
-	columna.add_theme_constant_override("separation", 4)
+	columna.add_theme_constant_override("separation", MENU_LAYOUT.SEPARACION_COMPONENTES)
 	margen.add_child(columna)
 
 	var contenido := BoxContainer.new()
@@ -158,7 +160,7 @@ func _crear_ui() -> void:
 	area_lista.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	area_lista.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	area_lista.size_flags_stretch_ratio = 1.35
-	area_lista.add_theme_constant_override("separation", 3)
+	area_lista.add_theme_constant_override("separation", MENU_LAYOUT.SEPARACION_COMPONENTES)
 	contenido.add_child(area_lista)
 
 	# Usar el ScrollContainer nativo, igual que las listas administrativas.
@@ -179,7 +181,7 @@ func _crear_ui() -> void:
 	lista.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	lista.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 	lista.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	lista.add_theme_constant_override("separation", 10)
+	lista.add_theme_constant_override("separation", MENU_LAYOUT.SEPARACION_TARJETAS)
 	_lista_scroll.add_child(lista)
 
 	var panel_detalle := PanelContainer.new()
@@ -520,12 +522,14 @@ func _crear_tarjeta_personaje(personaje: Dictionary, rejilla: GridContainer) -> 
 	fondo_nombre.offset_bottom = -1.0
 	fondo_nombre.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	MENU_LAYOUT.aplicar_superficie(fondo_nombre, "button")
-	var nombre_margen := MarginContainer.new()
-	nombre_margen.name = "NameMargin"
-	nombre_margen.add_theme_constant_override("margin_left", 2)
-	nombre_margen.add_theme_constant_override("margin_right", 2)
-	nombre_margen.add_theme_constant_override("margin_top", 0)
-	nombre_margen.add_theme_constant_override("margin_bottom", 0)
+	var nombre_margen: MarginContainer = MENU_LAYOUT.crear_margen_interior(
+		fondo_nombre,
+		2,
+		"NameMargin",
+		0,
+		2,
+		0
+	)
 	var etiqueta := Label.new()
 	etiqueta.name = "CharacterNameLabel"
 	etiqueta.text = nombre if conocido else "?"
@@ -536,7 +540,6 @@ func _crear_tarjeta_personaje(personaje: Dictionary, rejilla: GridContainer) -> 
 	etiqueta.add_theme_color_override("font_color", Color("#FFF3D6"))
 	etiqueta.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	nombre_margen.add_child(etiqueta)
-	fondo_nombre.add_child(nombre_margen)
 	boton.add_child(fondo_nombre)
 
 	rejilla.add_child(boton)
@@ -784,13 +787,14 @@ func _seleccionar(personaje_id: String, nombre: String) -> void:
 	panel_amistad.add_theme_stylebox_override("panel", StyleBoxEmpty.new())
 	detalle.add_child(panel_amistad)
 
-	var margen_amistad := MarginContainer.new()
-	margen_amistad.name = "FriendshipMargin"
-	margen_amistad.add_theme_constant_override("margin_left", 7)
-	margen_amistad.add_theme_constant_override("margin_top", 5)
-	margen_amistad.add_theme_constant_override("margin_right", 7)
-	margen_amistad.add_theme_constant_override("margin_bottom", 5)
-	panel_amistad.add_child(margen_amistad)
+	var margen_amistad: MarginContainer = MENU_LAYOUT.crear_margen_interior(
+		panel_amistad,
+		7,
+		"FriendshipMargin",
+		5,
+		7,
+		5
+	)
 
 	var contenido_amistad := VBoxContainer.new()
 	contenido_amistad.name = "FriendshipContent"
