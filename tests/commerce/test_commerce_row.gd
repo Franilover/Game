@@ -1,6 +1,7 @@
 extends Node
 
 const CommerceRow = preload("res://scripts/ui/commerce/commerce_row.gd")
+const MENU_LAYOUT = preload("res://scripts/ui/menu_layout.gd")
 
 
 func _ready() -> void:
@@ -15,6 +16,15 @@ func _ready() -> void:
 	compra.configurar(item, "comprar", 12, 4, -1, true)
 	add_child(compra)
 	await get_tree().process_frame
+	if str(compra.get_meta("ui_background_role", "")) != "button":
+		errores.append("La fila de compra debe usar la superficie button compartida.")
+	var margen_compra := compra.get_child(0) as MarginContainer
+	if not is_instance_valid(margen_compra):
+		errores.append("La fila debe usar el contenedor de márgenes compartido.")
+	else:
+		for lado in ["margin_left", "margin_top", "margin_right", "margin_bottom"]:
+			if int(margen_compra.get_theme_constant(lado)) != MENU_LAYOUT.MARGEN_PANEL_INTERNO:
+				errores.append("La fila de comercio debe usar ocho puntos de margen interior.")
 	var boton_compra := compra.find_child("CommerceActionButton", true, false) as Button
 	if not is_instance_valid(boton_compra):
 		errores.append("La fila de compra debe crear su botón de acción.")

@@ -1,6 +1,7 @@
 extends Node
 
 const CraftingScene: PackedScene = preload("res://scenes/ui/crafting/crafting_panel.tscn")
+const MENU_LAYOUT = preload("res://scripts/ui/menu_layout.gd")
 
 
 class InventarioPrueba:
@@ -157,6 +158,19 @@ func _run() -> void:
 		errores.append("La lista de recetas no recibió un ancho válido tras mostrar el detalle.")
 	if not _texto_contenido_etiquetas(ui._detalle_ingredientes).contains("0/2"):
 		errores.append("La receta no mostró el stock inicial del inventario.")
+	var ingrediente_visual := ui._detalle_ingredientes.find_child("RecipeIngredientSlot", true, false) as Button
+	if not is_instance_valid(ingrediente_visual):
+		errores.append("El ingrediente debe usar la tarjeta de catálogo compartida.")
+	else:
+		if ingrediente_visual.custom_minimum_size != MENU_LAYOUT.TAMANO_TARJETA_CATALOGO:
+			errores.append("Los ingredientes deben compartir las dimensiones de las tarjetas del catálogo.")
+		if not bool(ingrediente_visual.get_meta("menu_catalog_tile", false)):
+			errores.append("El ingrediente no quedó conectado a MenuLayout.")
+	var margen_detalle_crafteo := ui._panel_detalle.get_child(0) as MarginContainer
+	if str(ui._panel_detalle.get_meta("ui_background_role", "")) != "button":
+		errores.append("El detalle del crafteo debe usar la superficie button común.")
+	if is_instance_valid(margen_detalle_crafteo) and int(margen_detalle_crafteo.get_theme_constant("margin_left")) != MENU_LAYOUT.MARGEN_PANEL_INTERNO:
+		errores.append("El detalle del crafteo debe usar los márgenes compartidos.")
 
 	inventario.items = [{
 		"id": "madera",
@@ -204,6 +218,16 @@ func _run() -> void:
 	await get_tree().process_frame
 	if ui._lista.get_child_count() != 1:
 		errores.append("La lista no se actualizó al aprender la habilidad de la receta.")
+	var categorias_crafteo := ui._lista.find_children("Categoria_*", "PanelContainer", true, false)
+	if categorias_crafteo.is_empty():
+		errores.append("El crafteo debe agrupar sus recetas en superficies de categoría compartidas.")
+	else:
+		var categoria_prueba := categorias_crafteo[0] as PanelContainer
+		var margen_categoria_prueba := categoria_prueba.get_child(0) as MarginContainer
+		if str(categoria_prueba.get_meta("ui_background_role", "")) != "button":
+			errores.append("Las categorías del crafteo deben usar la superficie button.")
+		if not is_instance_valid(margen_categoria_prueba) or int(margen_categoria_prueba.get_theme_constant("margin_left")) != MENU_LAYOUT.MARGEN_PANEL_INTERNO:
+			errores.append("Las categorías del crafteo deben usar márgenes compartidos.")
 	GameState.world_state.flags = flags_originales
 
 	# Verifica el circuito real de la forja usando CraftingUI + InventoryRuntime.

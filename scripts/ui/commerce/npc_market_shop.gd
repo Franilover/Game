@@ -2,6 +2,7 @@ extends PanelContainer
 class_name NPCMarketShop
 
 const PIXEL_UI_THEME = preload("res://scripts/ui/pixel_ui_theme.gd")
+const MENU_LAYOUT = preload("res://scripts/ui/menu_layout.gd")
 const ITEM_ICON_RESOLVER = preload("res://scripts/ui/item_icon_resolver.gd")
 const COMMERCE_SERVICE = preload("res://scripts/ui/commerce/commerce_service.gd")
 const COMMERCE_ROW = preload("res://scripts/ui/commerce/commerce_row.gd")
@@ -91,7 +92,7 @@ func _crear_interfaz() -> void:
 	margen.add_theme_constant_override("margin_bottom", 8)
 	add_child(margen)
 	var contenido := VBoxContainer.new()
-	contenido.add_theme_constant_override("separation", 5)
+	contenido.add_theme_constant_override("separation", MENU_LAYOUT.SEPARACION_COMPONENTES)
 	margen.add_child(contenido)
 
 	var encabezado := HBoxContainer.new()
@@ -108,17 +109,13 @@ func _crear_interfaz() -> void:
 	PIXEL_UI_THEME.apply(cerrar, false)
 
 	var saldo_panel := PanelContainer.new()
-	saldo_panel.set_meta("ui_background_role", "button")
 	saldo_panel.size_flags_horizontal = Control.SIZE_SHRINK_END
-	var fondo_saldo := PIXEL_UI_THEME.button_surface_style()
-	if fondo_saldo != null:
-		saldo_panel.add_theme_stylebox_override("panel", fondo_saldo)
-	var saldo_margen := MarginContainer.new()
-	saldo_margen.add_theme_constant_override("margin_left", 8)
-	saldo_margen.add_theme_constant_override("margin_top", 4)
-	saldo_margen.add_theme_constant_override("margin_right", 8)
-	saldo_margen.add_theme_constant_override("margin_bottom", 4)
-	saldo_panel.add_child(saldo_margen)
+	MENU_LAYOUT.aplicar_superficie(saldo_panel, "button")
+	var saldo_margen: MarginContainer = MENU_LAYOUT.crear_margen_interior(
+		saldo_panel,
+		MENU_LAYOUT.MARGEN_PANEL_INTERNO,
+		"MarketBalanceMargin"
+	)
 	_saldo = Label.new()
 	_saldo.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	_saldo.add_theme_color_override("font_color", Color("#E8C98F"))
@@ -127,6 +124,7 @@ func _crear_interfaz() -> void:
 	contenido.add_child(saldo_panel)
 
 	var pestanas := HBoxContainer.new()
+	pestanas.add_theme_constant_override("separation", MENU_LAYOUT.SEPARACION_TARJETAS)
 	contenido.add_child(pestanas)
 	_boton_comprar = Button.new()
 	_boton_comprar.text = "Comprar"
@@ -153,7 +151,7 @@ func _crear_interfaz() -> void:
 	contenido.add_child(desplazamiento)
 	_lista = VBoxContainer.new()
 	_lista.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_lista.add_theme_constant_override("separation", 3)
+	_lista.add_theme_constant_override("separation", MENU_LAYOUT.SEPARACION_COMPONENTES)
 	desplazamiento.add_child(_lista)
 
 	_estado = Label.new()

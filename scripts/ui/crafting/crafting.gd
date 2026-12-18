@@ -3,6 +3,7 @@ extends Control
 class_name CraftingUI
 
 const PIXEL_UI_THEME = preload("res://scripts/ui/pixel_ui_theme.gd")
+const MENU_LAYOUT = preload("res://scripts/ui/menu_layout.gd")
 const ITEM_ICON_RESOLVER = preload("res://scripts/ui/item_icon_resolver.gd")
 const ANVIL_MINIGAME_SCENE: PackedScene = preload("res://scenes/ui/crafting/anvil_forging_minigame.tscn")
 const INVENTORY_SLOT_SCENE: PackedScene = preload("res://scenes/ui/inventory/inventory_slot.tscn")
@@ -124,15 +125,14 @@ func refresh_ui_theme() -> void:
 
 
 func _aplicar_estilos_superficie_tema() -> void:
-	var estilo_boton := PIXEL_UI_THEME.button_surface_style()
-	if estilo_boton == null:
-		return
 	if is_instance_valid(_panel_detalle):
-		var estilo_detalle := PIXEL_UI_THEME.floating_surface_style() if _estacion_filtro == "horno" else estilo_boton
-		if estilo_detalle != null:
-			_panel_detalle.add_theme_stylebox_override("panel", estilo_detalle)
+		MENU_LAYOUT.aplicar_superficie(_panel_detalle, "button")
+	for nombre in ["AnvilInventoryPanel", "AnvilSelectorPanel", "AnvilRecipesPanel"]:
+		var panel := find_child(nombre, true, false) as PanelContainer
+		if is_instance_valid(panel):
+			MENU_LAYOUT.aplicar_superficie(panel, "button")
 	for node in find_children("Categoria_*", "PanelContainer", true, false):
-		(node as PanelContainer).add_theme_stylebox_override("panel", estilo_boton)
+		MENU_LAYOUT.aplicar_superficie(node as PanelContainer, "button")
 
 
 func _receta_habilitada_por_habilidad(receta: Dictionary) -> bool:
@@ -276,27 +276,14 @@ func _renderizar_recetas() -> void:
 
 	for clave_variant in claves:
 		var grupo: Dictionary = grupos[clave_variant]
-		# Cada categoría tiene una única superficie de botón que agrupa
-		# visualmente su título y todas sus recetas.
-		var seccion := PanelContainer.new()
-		seccion.name = "Categoria_" + str(clave_variant)
-		seccion.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		var fondo_categoria := PIXEL_UI_THEME.floating_surface_style() if _estacion_filtro == "horno" else PIXEL_UI_THEME.button_surface_style()
-		if fondo_categoria != null:
-			seccion.add_theme_stylebox_override("panel", fondo_categoria)
-		_lista.add_child(seccion)
-
-		var margen_categoria := MarginContainer.new()
-		margen_categoria.add_theme_constant_override("margin_left", 7)
-		margen_categoria.add_theme_constant_override("margin_top", 6)
-		margen_categoria.add_theme_constant_override("margin_right", 7)
-		margen_categoria.add_theme_constant_override("margin_bottom", 6)
-		seccion.add_child(margen_categoria)
-
-		var contenido_categoria := VBoxContainer.new()
-		contenido_categoria.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		contenido_categoria.add_theme_constant_override("separation", 5)
-		margen_categoria.add_child(contenido_categoria)
+		# Categorías, interiores y separación reutilizan la plantilla común.
+		var contenido_categoria: VBoxContainer = MENU_LAYOUT.crear_superficie_contenido(
+			_lista,
+			"Categoria_" + str(clave_variant),
+			MENU_LAYOUT.MARGEN_PANEL_INTERNO,
+			MENU_LAYOUT.SEPARACION_COMPONENTES,
+			"button"
+		)
 
 		var encabezado := Label.new()
 		encabezado.name = "CategoryHeading"
@@ -313,8 +300,8 @@ func _renderizar_recetas() -> void:
 		rejilla.name = "RecipeGrid"
 		rejilla.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		rejilla.columns = 3
-		rejilla.add_theme_constant_override("h_separation", 6)
-		rejilla.add_theme_constant_override("v_separation", 6)
+		rejilla.add_theme_constant_override("h_separation", MENU_LAYOUT.SEPARACION_TARJETAS)
+		rejilla.add_theme_constant_override("v_separation", MENU_LAYOUT.SEPARACION_TARJETAS)
 		contenido_categoria.add_child(rejilla)
 		for receta_variant in grupo.get("recetas", []) as Array:
 			if receta_variant is Dictionary:
@@ -534,23 +521,9 @@ func _renderizar_recetas_yunque() -> void:
 
 
 func _crear_tarjeta_receta(receta: Dictionary, rejilla: GridContainer) -> void:
-	var panel := Button.new()
-	var modo_tarjeta_forja := _estacion_filtro in ["forja", "horno"]
 	var modo_tarjeta_yunque := _estacion_filtro == "forja"
 	var modo_tarjeta_horno := _estacion_filtro == "horno"
-	var lado_tarjeta := 76.0 if DisplayServer.is_touchscreen_available() or get_viewport().get_visible_rect().size.x < 760.0 else 64.0
-	panel.custom_minimum_size = Vector2(100.0, 84.0) if modo_tarjeta_horno else Vector2.ONE * lado_tarjeta
-	panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL if modo_tarjeta_horno else Control.SIZE_SHRINK_BEGIN
-	panel.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
-	panel.name = "CraftingRecipeButton"
-	panel.tooltip_text = ""
-	panel.text = ""
-	panel.toggle_mode = true
-	panel.pressed.connect(func() -> void:
-		_seleccionar_receta(receta, panel)
-	)
-	rejilla.add_child(panel)
-	PIXEL_UI_THEME.apply(panel, false)
+	var tactil := DisplayServer.is_touchscreen_available() or get_viewport().get_visible_rect().size.x < 760.0
 
 	var resultado_variant: Variant = receta.get("resultado", {})
 	var resultado: Dictionary = resultado_variant as Dictionary if resultado_variant is Dictionary else {}
@@ -563,70 +536,30 @@ func _crear_tarjeta_receta(receta: Dictionary, rejilla: GridContainer) -> void:
 	var datos_icono := item_resultado.duplicate(true)
 	if datos_icono.is_empty():
 		datos_icono = {"nombre": nombre_resultado}
-	var textura_resultado := ITEM_ICON_RESOLVER.obtener_icono(datos_icono)
+	var textura_resultado: Texture2D = ITEM_ICON_RESOLVER.obtener_icono(datos_icono)
 
-	if modo_tarjeta_yunque:
-		# En el yunque la cuadrícula representa cada fabricación sólo con su icono.
-		var icono_yunque := TextureRect.new()
-		icono_yunque.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-		icono_yunque.offset_left = 7.0
-		icono_yunque.offset_top = 7.0
-		icono_yunque.offset_right = -7.0
-		icono_yunque.offset_bottom = -7.0
-		icono_yunque.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-		icono_yunque.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-		icono_yunque.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-		icono_yunque.texture = textura_resultado
-		icono_yunque.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		panel.add_child(icono_yunque)
-		return
+	var tamano_tarjeta := Vector2(100.0, 84.0) if modo_tarjeta_horno else (Vector2(76.0, 84.0) if tactil else MENU_LAYOUT.TAMANO_TARJETA_CATALOGO)
+	var mostrar_nombre := not modo_tarjeta_yunque and not modo_tarjeta_horno
+	var panel: Button = MENU_LAYOUT.crear_boton_catalogo(
+		textura_resultado,
+		nombre_resultado,
+		0,
+		false,
+		null,
+		tamano_tarjeta,
+		true,
+		mostrar_nombre
+	)
+	panel.custom_minimum_size = tamano_tarjeta
+	panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL if modo_tarjeta_horno else Control.SIZE_SHRINK_BEGIN
+	panel.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	panel.name = "CraftingRecipeButton"
+	panel.pressed.connect(func() -> void:
+		_seleccionar_receta(receta, panel)
+	)
+	rejilla.add_child(panel)
 
-	if modo_tarjeta_forja:
-		var contenido_tarjeta := VBoxContainer.new()
-		contenido_tarjeta.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-		contenido_tarjeta.add_theme_constant_override("separation", 4)
-		contenido_tarjeta.alignment = BoxContainer.ALIGNMENT_CENTER
-		contenido_tarjeta.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		panel.add_child(contenido_tarjeta)
-		if textura_resultado != null:
-			var icono := TextureRect.new()
-			icono.custom_minimum_size = Vector2(0, 38 if modo_tarjeta_horno else 42)
-			icono.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-			icono.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-			icono.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-			icono.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-			icono.texture = textura_resultado
-			icono.mouse_filter = Control.MOUSE_FILTER_IGNORE
-			contenido_tarjeta.add_child(icono)
-		if modo_tarjeta_horno:
-			# La lista izquierda queda limpia: sólo muestra el objeto procesable.
-			# Los materiales requeridos se consultan en el panel de detalle.
-			pass
-		else:
-			var titulo := Label.new()
-			titulo.text = nombre_resultado
-			titulo.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-			titulo.add_theme_font_size_override("font_size", 11)
-			titulo.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-			titulo.mouse_filter = Control.MOUSE_FILTER_IGNORE
-			contenido_tarjeta.add_child(titulo)
-		return
 
-	if textura_resultado != null:
-		var icono := TextureRect.new()
-		icono.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-		var margen_icono := 6.0 if lado_tarjeta > 64.0 else 5.0
-		icono.offset_left = margen_icono
-		icono.offset_top = margen_icono
-		icono.offset_right = -margen_icono
-		icono.offset_bottom = -margen_icono
-		icono.custom_minimum_size = Vector2.ONE * (lado_tarjeta - margen_icono * 2.0)
-		icono.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-		icono.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-		icono.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		icono.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-		icono.texture = textura_resultado
-		panel.add_child(icono)
 
 
 func _resumen_materiales_receta(receta: Dictionary) -> String:
@@ -673,16 +606,17 @@ func _ajustar_columnas_recetas() -> void:
 			(rejilla_variant as GridContainer).columns = columnas_inventario
 		return
 	var tactil := DisplayServer.is_touchscreen_available() or get_viewport().get_visible_rect().size.x < 760.0
-	var lado_tarjeta := 76.0 if tactil else 64.0
-	var separacion := 6.0 if tactil else 4.0
-	var columnas := clampi(floori((ancho + separacion) / (110.0 + separacion)), 2, 6) if _estacion_filtro == "horno" else clampi(floori((ancho + separacion) / (lado_tarjeta + separacion)), 2 if tactil and ancho >= 170.0 else 1, 6)
+	var ancho_tarjeta := 76.0 if tactil else MENU_LAYOUT.TAMANO_TARJETA_CATALOGO.x
+	var separacion := MENU_LAYOUT.SEPARACION_TARJETAS
+	var ancho_minimo := 110.0 if _estacion_filtro == "horno" else ancho_tarjeta
+	var columnas := clampi(floori((ancho + separacion) / (ancho_minimo + separacion)), 2 if tactil and ancho >= 170.0 else 1, 6)
 	for rejilla_variant in _lista.find_children("RecipeGrid", "GridContainer", true, false):
 		var rejilla := rejilla_variant as GridContainer
 		rejilla.columns = columnas
 		for tarjeta_variant in rejilla.get_children():
 			if tarjeta_variant is Button:
 				var tarjeta := tarjeta_variant as Button
-				tarjeta.custom_minimum_size = Vector2(100.0, 84.0) if _estacion_filtro == "horno" else Vector2.ONE * lado_tarjeta
+				tarjeta.custom_minimum_size = Vector2(100.0, 84.0) if _estacion_filtro == "horno" else (Vector2(76.0, 84.0) if tactil else MENU_LAYOUT.TAMANO_TARJETA_CATALOGO)
 
 
 func _seleccionar_receta(receta: Dictionary, tarjeta: Button) -> void:
@@ -748,14 +682,22 @@ func _limpiar_detalle_materiales() -> void:
 
 func _rellenar_huecos_materiales() -> void:
 	while _detalle_ingredientes.get_child_count() < 4:
-		var hueco := Button.new()
-		hueco.custom_minimum_size = Vector2(48, 48)
-		hueco.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		var hueco: Button = MENU_LAYOUT.crear_boton_catalogo(
+			null,
+			"",
+			0,
+			false,
+			null,
+			MENU_LAYOUT.TAMANO_TARJETA_CATALOGO,
+			false,
+			false,
+			"",
+			Color("#BBA98A"),
+			true
+		)
+		hueco.name = "RecipeIngredientPlaceholder"
 		hueco.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
-		hueco.disabled = true
-		hueco.text = ""
 		_detalle_ingredientes.add_child(hueco)
-		PIXEL_UI_THEME.apply(hueco, false)
 
 
 func _agregar_fila_material(requisito: Dictionary, inventario: Array[Dictionary]) -> void:
@@ -763,42 +705,25 @@ func _agregar_fila_material(requisito: Dictionary, inventario: Array[Dictionary]
 	var cantidad := int(requisito.get("cantidad", 0))
 	var disponible := _obtener_cantidad_item(inventario, item_id)
 	var item := _buscar_item_catalogo(item_id)
-	var material := Button.new()
-	material.custom_minimum_size = Vector2(48, 48)
-	material.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var color_estado := Color("#91B58A") if disponible >= cantidad else Color("#D58B72")
+	var material: Button = MENU_LAYOUT.crear_boton_catalogo(
+		ITEM_ICON_RESOLVER.obtener_icono(item),
+		str(item.get("nombre", item_id)),
+		0,
+		false,
+		null,
+		MENU_LAYOUT.TAMANO_TARJETA_CATALOGO,
+		false,
+		true,
+		"%d/%d" % [disponible, cantidad],
+		color_estado,
+		true
+	)
+	material.name = "RecipeIngredientSlot"
 	material.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
-	material.text = ""
-	material.tooltip_text = ""
-	material.mouse_filter = Control.MOUSE_FILTER_STOP
 	_detalle_ingredientes.add_child(material)
-	PIXEL_UI_THEME.apply(material, false)
 
-	var contenido_material := VBoxContainer.new()
-	contenido_material.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	contenido_material.add_theme_constant_override("separation", 1)
-	contenido_material.alignment = BoxContainer.ALIGNMENT_CENTER
-	contenido_material.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	material.add_child(contenido_material)
 
-	var icono := TextureRect.new()
-	icono.custom_minimum_size = Vector2(0, 26)
-	icono.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	icono.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	icono.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	icono.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	icono.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	icono.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	icono.texture = ITEM_ICON_RESOLVER.obtener_icono(item)
-	contenido_material.add_child(icono)
-
-	if _estacion_filtro != "horno":
-		var estado := Label.new()
-		estado.text = "%d/%d" % [disponible, cantidad]
-		estado.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		estado.add_theme_font_size_override("font_size", 10)
-		estado.add_theme_color_override("font_color", Color("#91B58A") if disponible >= cantidad else Color("#D58B72"))
-		estado.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		contenido_material.add_child(estado)
 
 
 func _craftear_seleccionado() -> void:

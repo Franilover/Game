@@ -2,6 +2,7 @@ extends PanelContainer
 class_name GarliaCommerceRow
 
 const PIXEL_UI_THEME = preload("res://scripts/ui/pixel_ui_theme.gd")
+const MENU_LAYOUT = preload("res://scripts/ui/menu_layout.gd")
 const ITEM_ICON_RESOLVER = preload("res://scripts/ui/item_icon_resolver.gd")
 
 signal accion_solicitada(item: Dictionary, indice: int, precio: int)
@@ -29,29 +30,24 @@ func configurar(
 
 func _construir(modo: String, cantidad_contexto: int, accion_habilitada: bool, descripcion_contexto: String) -> void:
 	size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	set_meta("ui_background_role", "button")
-	custom_minimum_size.y = 52.0
-	var fondo := PIXEL_UI_THEME.button_surface_style()
-	if fondo != null:
-		add_theme_stylebox_override("panel", fondo)
-	PIXEL_UI_THEME.apply(self, false)
+	custom_minimum_size.y = 60.0
+	MENU_LAYOUT.aplicar_superficie(self, "button")
 
 	var viewport := get_viewport()
 	var compacto := viewport != null and viewport.get_visible_rect().size.x < 600.0
-	var margen := MarginContainer.new()
-	margen.add_theme_constant_override("margin_left", 7)
-	margen.add_theme_constant_override("margin_right", 7)
-	margen.add_theme_constant_override("margin_top", 5)
-	margen.add_theme_constant_override("margin_bottom", 5)
-	add_child(margen)
+	var margen: MarginContainer = MENU_LAYOUT.crear_margen_interior(
+		self,
+		MENU_LAYOUT.MARGEN_PANEL_INTERNO,
+		"CommerceRowMargin"
+	)
 
 	var raiz: Control = VBoxContainer.new() if compacto else HBoxContainer.new()
 	raiz.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	raiz.add_theme_constant_override("separation", 5 if compacto else 9)
+	raiz.add_theme_constant_override("separation", MENU_LAYOUT.SEPARACION_COMPONENTES)
 	margen.add_child(raiz)
 
 	var icono := TextureRect.new()
-	icono.custom_minimum_size = Vector2(38, 38)
+	icono.custom_minimum_size = Vector2(44, 44)
 	icono.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	icono.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	icono.texture = ITEM_ICON_RESOLVER.obtener_icono(_item)
@@ -73,9 +69,9 @@ func _construir(modo: String, cantidad_contexto: int, accion_habilitada: bool, d
 
 	var cantidad := Label.new()
 	if modo == "comprar":
-		cantidad.text = "Stock: ×%d" % cantidad_contexto if cantidad_contexto >= 0 else ""
+		cantidad.text = "×%d" % cantidad_contexto if cantidad_contexto >= 0 else ""
 	else:
-		cantidad.text = "En inventario: ×%d" % maxi(1, int(_item.get("cantidad", 1)))
+		cantidad.text = "×%d" % maxi(1, int(_item.get("cantidad", 1)))
 	cantidad.add_theme_color_override("font_color", Color("#BBA98A"))
 	cantidad.add_theme_font_size_override("font_size", 9)
 	datos.add_child(cantidad)

@@ -153,17 +153,13 @@ func _construir_interfaz() -> void:
 	PIXEL_UI_THEME.apply(cerrar, false)
 
 	var balance_panel := PanelContainer.new()
-	balance_panel.set_meta("ui_background_role", "button")
 	balance_panel.size_flags_horizontal = Control.SIZE_SHRINK_END
-	var fondo_balance := PIXEL_UI_THEME.button_surface_style()
-	if fondo_balance != null:
-		balance_panel.add_theme_stylebox_override("panel", fondo_balance)
-	var balance_margen := MarginContainer.new()
-	balance_margen.add_theme_constant_override("margin_left", 8)
-	balance_margen.add_theme_constant_override("margin_top", 4)
-	balance_margen.add_theme_constant_override("margin_right", 8)
-	balance_margen.add_theme_constant_override("margin_bottom", 4)
-	balance_panel.add_child(balance_margen)
+	MENU_LAYOUT.aplicar_superficie(balance_panel, "button")
+	var balance_margen: MarginContainer = MENU_LAYOUT.crear_margen_interior(
+		balance_panel,
+		MENU_LAYOUT.MARGEN_PANEL_INTERNO,
+		"ShopBalanceMargin"
+	)
 	_balance = Label.new()
 	_balance.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	balance_margen.add_child(_balance)
@@ -202,7 +198,7 @@ func _construir_interfaz() -> void:
 
 	_lista = VBoxContainer.new()
 	_lista.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_lista.add_theme_constant_override("separation", 7)
+	_lista.add_theme_constant_override("separation", MENU_LAYOUT.SEPARACION_COMPONENTES)
 	scroll.add_child(_lista)
 
 	_estado = Label.new()
@@ -290,17 +286,17 @@ func _crear_fila_mueble_cocina() -> void:
 	fila.name = "ShopKitchenFurnitureCard"
 	fila.custom_minimum_size = Vector2(0.0, 86.0)
 	fila.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	fila.set_meta("ui_background_role", "floating")
-	PIXEL_UI_THEME.apply(fila, false)
+	MENU_LAYOUT.aplicar_superficie(fila, "button")
 	_lista.add_child(fila)
 
-	var margen := MarginContainer.new()
-	for lado in ["left", "top", "right", "bottom"]:
-		margen.add_theme_constant_override("margin_" + lado, 6)
-	fila.add_child(margen)
+	var margen: MarginContainer = MENU_LAYOUT.crear_margen_interior(
+		fila,
+		MENU_LAYOUT.MARGEN_PANEL_INTERNO,
+		"KitchenFurnitureMargin"
+	)
 
 	var contenido := HBoxContainer.new()
-	contenido.add_theme_constant_override("separation", 10)
+	contenido.add_theme_constant_override("separation", MENU_LAYOUT.SEPARACION_COMPONENTES)
 	margen.add_child(contenido)
 
 	var imagen := TextureRect.new()
@@ -323,7 +319,7 @@ func _crear_fila_mueble_cocina() -> void:
 	textos.add_child(nombre)
 
 	var descripcion := Label.new()
-	descripcion.text = "Mueble para tu habitación. Permite preparar recetas cuando lo coloques."
+	descripcion.text = "Para tu habitación. Permite preparar recetas."
 	descripcion.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	descripcion.add_theme_font_size_override("font_size", 10)
 	textos.add_child(descripcion)

@@ -250,7 +250,11 @@ static func crear_boton_catalogo(
 	seleccionado: bool = false,
 	grupo: ButtonGroup = null,
 	tamano: Vector2 = TAMANO_TARJETA_CATALOGO,
-	permite_multiseleccion: bool = false
+	permite_multiseleccion: bool = false,
+	mostrar_nombre: bool = true,
+	detalle: String = "",
+	color_detalle: Color = Color("#BBA98A"),
+	deshabilitado: bool = false
 ) -> Button:
 	var boton := Button.new()
 	boton.custom_minimum_size = tamano
@@ -258,7 +262,9 @@ static func crear_boton_catalogo(
 	boton.toggle_mode = grupo != null or permite_multiseleccion
 	boton.button_group = grupo
 	boton.button_pressed = seleccionado
+	boton.disabled = deshabilitado
 	boton.text = ""
+	boton.set_meta("menu_catalog_tile", true)
 
 	var contenido := VBoxContainer.new()
 	contenido.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -281,20 +287,33 @@ static func crear_boton_catalogo(
 	icono.texture = textura
 	contenido.add_child(icono)
 
-	var etiqueta := Label.new()
-	var sufijo_cantidad := " ×%d" % cantidad if cantidad > 0 else ""
-	etiqueta.text = nombre.strip_edges() + sufijo_cantidad
-	etiqueta.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	etiqueta.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	etiqueta.autowrap_mode = TextServer.AUTOWRAP_OFF
-	etiqueta.clip_text = true
-	etiqueta.add_theme_font_size_override("font_size", 10)
-	etiqueta.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	contenido.add_child(etiqueta)
+	if mostrar_nombre:
+		var etiqueta := Label.new()
+		var sufijo_cantidad := " ×%d" % cantidad if cantidad > 0 else ""
+		etiqueta.text = nombre.strip_edges() + sufijo_cantidad
+		etiqueta.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		etiqueta.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		etiqueta.autowrap_mode = TextServer.AUTOWRAP_OFF
+		etiqueta.clip_text = true
+		etiqueta.add_theme_font_size_override("font_size", 10)
+		etiqueta.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		contenido.add_child(etiqueta)
+
+	if not detalle.strip_edges().is_empty():
+		var etiqueta_detalle := Label.new()
+		etiqueta_detalle.name = "CatalogTileDetail"
+		etiqueta_detalle.text = detalle
+		etiqueta_detalle.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		etiqueta_detalle.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		etiqueta_detalle.autowrap_mode = TextServer.AUTOWRAP_OFF
+		etiqueta_detalle.clip_text = true
+		etiqueta_detalle.add_theme_font_size_override("font_size", 9)
+		etiqueta_detalle.add_theme_color_override("font_color", color_detalle)
+		etiqueta_detalle.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		contenido.add_child(etiqueta_detalle)
 
 	PIXEL_UI_THEME.apply(boton, false)
 	return boton
-
 
 static func crear_superficie_vista_previa(
 	padre: Control,
@@ -331,14 +350,24 @@ static func _crear_panel_catalogo(nombre: String, tamano_minimo: Vector2) -> Pan
 	return panel
 
 
-static func _crear_margen_catalogo(padre: Control, cantidad: int = MARGEN_PANEL_INTERNO) -> MarginContainer:
+static func crear_margen_interior(
+	padre: Control,
+	cantidad: int = MARGEN_PANEL_INTERNO,
+	nombre: String = ""
+) -> MarginContainer:
 	var margen := MarginContainer.new()
+	if not nombre.strip_edges().is_empty():
+		margen.name = nombre
 	for lado in ["left", "top", "right", "bottom"]:
 		margen.add_theme_constant_override("margin_" + lado, cantidad)
 	margen.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	margen.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	padre.add_child(margen)
 	return margen
+
+
+static func _crear_margen_catalogo(padre: Control, cantidad: int = MARGEN_PANEL_INTERNO) -> MarginContainer:
+	return crear_margen_interior(padre, cantidad)
 
 
 static func crear_boton_sprite(

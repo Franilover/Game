@@ -28,7 +28,7 @@ theme_override_constants/margin_bottom = 8
 
 [node name="Column" type="VBoxContainer" parent="Margin"]
 layout_mode = 2
-theme_override_constants/separation = 4
+theme_override_constants/separation = 8
 
 [node name="Status" type="Label" parent="Margin/Column"]
 layout_mode = 2
@@ -50,14 +50,14 @@ size_flags_vertical = 3
 
 [node name="AnvilInventoryMargin" type="MarginContainer" parent="Margin/Column/AnvilTopRow/AnvilInventoryPanel"]
 layout_mode = 2
-theme_override_constants/margin_left = 6
-theme_override_constants/margin_top = 4
-theme_override_constants/margin_right = 6
-theme_override_constants/margin_bottom = 4
+theme_override_constants/margin_left = 8
+theme_override_constants/margin_top = 8
+theme_override_constants/margin_right = 8
+theme_override_constants/margin_bottom = 8
 
 [node name="AnvilInventoryColumn" type="VBoxContainer" parent="Margin/Column/AnvilTopRow/AnvilInventoryPanel/AnvilInventoryMargin"]
 layout_mode = 2
-theme_override_constants/separation = 3
+theme_override_constants/separation = 6
 
 [node name="AnvilInventoryScroll" type="ScrollContainer" parent="Margin/Column/AnvilTopRow/AnvilInventoryPanel/AnvilInventoryMargin/AnvilInventoryColumn"]
 layout_mode = 2
@@ -79,10 +79,10 @@ size_flags_vertical = 3
 
 [node name="AnvilSelectorMargin" type="MarginContainer" parent="Margin/Column/AnvilTopRow/AnvilSelectorPanel"]
 layout_mode = 2
-theme_override_constants/margin_left = 5
-theme_override_constants/margin_top = 5
-theme_override_constants/margin_right = 5
-theme_override_constants/margin_bottom = 5
+theme_override_constants/margin_left = 8
+theme_override_constants/margin_top = 8
+theme_override_constants/margin_right = 8
+theme_override_constants/margin_bottom = 8
 
 [node name="AnvilSelectorColumn" type="VBoxContainer" parent="Margin/Column/AnvilTopRow/AnvilSelectorPanel/AnvilSelectorMargin"]
 layout_mode = 2
@@ -107,10 +107,10 @@ size_flags_vertical = 3
 
 [node name="AnvilRecipesMargin" type="MarginContainer" parent="Margin/Column/AnvilRecipesPanel"]
 layout_mode = 2
-theme_override_constants/margin_left = 6
-theme_override_constants/margin_top = 5
-theme_override_constants/margin_right = 6
-theme_override_constants/margin_bottom = 5
+theme_override_constants/margin_left = 8
+theme_override_constants/margin_top = 8
+theme_override_constants/margin_right = 8
+theme_override_constants/margin_bottom = 8
 
 [node name="AnvilRecipesContent" type="HBoxContainer" parent="Margin/Column/AnvilRecipesPanel/AnvilRecipesMargin"]
 layout_mode = 2
@@ -158,10 +158,10 @@ size_flags_vertical = 3
 
 [node name="DetailMargin" type="MarginContainer" parent="Margin/Column/AnvilRecipesPanel/AnvilRecipesMargin/AnvilRecipesContent/DetailPanel"]
 layout_mode = 2
-theme_override_constants/margin_left = 5
-theme_override_constants/margin_top = 5
-theme_override_constants/margin_right = 5
-theme_override_constants/margin_bottom = 5
+theme_override_constants/margin_left = 8
+theme_override_constants/margin_top = 8
+theme_override_constants/margin_right = 8
+theme_override_constants/margin_bottom = 8
 
 [node name="DetailColumn" type="VBoxContainer" parent="Margin/Column/AnvilRecipesPanel/AnvilRecipesMargin/AnvilRecipesContent/DetailPanel/DetailMargin"]
 layout_mode = 2
