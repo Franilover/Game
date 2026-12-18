@@ -17,8 +17,8 @@ func _ready() -> void:
 	if not is_instance_valid(lista) or not is_instance_valid(detalle) or not is_instance_valid(rejilla) or not is_instance_valid(contenido_detalle):
 		errores.append("La plantilla debe crear sus dos paneles y sus contenidos.")
 	else:
-		if str(lista.get_meta("ui_background_role", "")) != "floating" or str(detalle.get_meta("ui_background_role", "")) != "floating":
-			errores.append("Las dos secciones deben usar background flotante.")
+		if str(lista.get_meta("ui_background_role", "")) != "button" or str(detalle.get_meta("ui_background_role", "")) != "button":
+			errores.append("Las secciones internas deben usar superficies button.")
 		if not is_equal_approx(lista.custom_minimum_size.x, 196.0) or not is_equal_approx(lista.custom_minimum_size.y, 270.0):
 			errores.append("El panel de selección debe conservar las dimensiones comunes.")
 		if not is_equal_approx(detalle.custom_minimum_size.y, 270.0):
