@@ -10,4 +10,4 @@ layout_autorado = ExtResource("2_layout")
 
 [node name="DungeonLayoutPreview" type="Node2D" parent="."]
 script = ExtResource("3_preview")
-z_index = 10000
+z_index = 1000
