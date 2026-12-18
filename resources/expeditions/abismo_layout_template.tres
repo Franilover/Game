@@ -1,0 +1,60 @@
+[gd_resource type="Resource" script_class="AbismoDungeonLayout" load_steps=8 format=3]
+
+[ext_resource type="Script" path="res://scripts/world/expeditions/abismo_dungeon_layout.gd" id="1_layout"]
+[ext_resource type="Script" path="res://scripts/world/expeditions/abismo_room_placement.gd" id="2_room"]
+
+[sub_resource type="Resource" id="Room_Entry"]
+script = ExtResource("2_room")
+room_id = &"entrada"
+room_type = "entrada"
+position = Vector2(512, 512)
+half_size = Vector2(224, 160)
+connections = PackedStringArray("combate_oeste", "tesoro_este")
+
+[sub_resource type="Resource" id="Room_Combat"]
+script = ExtResource("2_room")
+room_id = &"combate_oeste"
+room_type = "combate"
+position = Vector2(1400, 160)
+half_size = Vector2(224, 160)
+module = "flancos_ocupados"
+connections = PackedStringArray("guardian")
+
+[sub_resource type="Resource" id="Room_Treasure"]
+script = ExtResource("2_room")
+room_id = &"tesoro_este"
+room_type = "tesoro"
+position = Vector2(1400, 864)
+half_size = Vector2(224, 160)
+module = "tesoro_protegido"
+connections = PackedStringArray("guardian")
+
+[sub_resource type="Resource" id="Room_Guardian"]
+script = ExtResource("2_room")
+room_id = &"guardian"
+room_type = "descanso"
+position = Vector2(2288, 512)
+half_size = Vector2(256, 192)
+module = "refugio_amplio"
+connections = PackedStringArray("jefe")
+
+[sub_resource type="Resource" id="Room_Boss"]
+script = ExtResource("2_room")
+room_id = &"jefe"
+room_type = "jefe"
+position = Vector2(4064, 512)
+half_size = Vector2(288, 224)
+module = "arena_jefe_fragmentada"
+connections = PackedStringArray("extraccion")
+
+[sub_resource type="Resource" id="Room_Extraction"]
+script = ExtResource("2_room")
+room_id = &"extraccion"
+room_type = "extraccion"
+position = Vector2(4952, 512)
+half_size = Vector2(224, 160)
+
+[resource]
+script = ExtResource("1_layout")
+layout_id = &"abismo_layout_ejemplo"
+rooms = Array[ExtResource("2_room")]([SubResource("Room_Entry"), SubResource("Room_Combat"), SubResource("Room_Treasure"), SubResource("Room_Guardian"), SubResource("Room_Boss"), SubResource("Room_Extraction")])
