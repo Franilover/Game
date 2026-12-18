@@ -467,6 +467,12 @@ func _verificar_superficies_estaciones() -> void:
 		and not codigo_tema_tipografia.contains('add_theme_constant_override("outline_size", 2)'),
 		"El tema compartido debe evitar contornos gruesos que emborronen los textos pequeños."
 	)
+	_expect(
+		codigo_tema_tipografia.contains('tween.tween_property(boton, "modulate", tono, duracion)')
+		and codigo_tema_tipografia.contains('tween.tween_property(boton, "modulate", tono, 0.11)')
+		and not codigo_tema_tipografia.contains('tween.tween_property(boton, "scale"'),
+		"Las animaciones de botones no deben escalar texto ni iconos y provocar desenfoque."
+	)
 	var codigo_tienda_layout := FileAccess.get_file_as_string("res://scripts/ui/commerce/shop_ui.gd")
 	_expect(
 		codigo_tienda_layout.contains("MENU_LAYOUT.ANCHO_MODAL_TIENDA")
