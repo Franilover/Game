@@ -116,7 +116,7 @@ func construir() -> void:
 	inventario.add_theme_font_size_override("font_size", 11)
 	detalle.add_child(inventario)
 	var encargar := Button.new()
-	encargar.text = "Encargar"
+	encargar.text = "+"
 	encargar.custom_minimum_size = Vector2(0.0, 36.0)
 	encargar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	detalle.add_child(encargar)
@@ -169,8 +169,8 @@ func _mostrar_detalle_mueble(
 	var precio := int(definicion.get("precio", 0))
 	vista_previa.texture = ITEM_ICON_RESOLVER.obtener_icono({"nombre": nombre_mueble})
 	nombre.text = nombre_mueble
-	coste.text = "%d monedas · %d de madera" % [precio, cantidad_madera]
-	inventario.text = "En habitación: %d" % _contar_mueble_posada(_mueble_seleccionado)
+	coste.text = "%d ¤ · %d madera" % [precio, cantidad_madera]
+	inventario.text = "×%d" % _contar_mueble_posada(_mueble_seleccionado)
 
 	var item_madera_id: String = str(_obtener_item_id_catalogo.call("Madera"))
 	encargar.disabled = (
