@@ -5,6 +5,7 @@ const PIXEL_UI_THEME = preload("res://scripts/ui/pixel_ui_theme.gd")
 const MENU_LAYOUT = preload("res://scripts/ui/menu_layout.gd")
 const SHOP_LAYOUT = preload("res://scripts/ui/commerce/shop_layout.gd")
 const UI_HEADER_LAYOUT = preload("res://scripts/ui/ui_header_layout.gd")
+const KINGDOM_TRAVEL_PASS_SERVICE = preload("res://scripts/world/kingdom_travel_pass_service.gd")
 const MENU_MOTION = preload("res://scripts/ui/menu_motion.gd")
 const ITEM_ICON_RESOLVER = preload("res://scripts/ui/item_icon_resolver.gd")
 const BARRACKS_TRAINING_SCRIPT = preload("res://scripts/gameplay/barracks_training_session.gd")
@@ -196,6 +197,7 @@ func _actualizar() -> void:
 		"herbolario_procesamiento": _construir_procesamiento_herbolario()
 		"herbolario": _construir_elaboracion_herbolario()
 		"centro_expediciones": _construir_centro_expediciones()
+		"pasaje_exterior": _construir_registro_pasajes()
 		"taberna": _construir_taberna()
 
 	_contenido.add_child(_estado)
@@ -737,8 +739,15 @@ func _construir_centro_expediciones() -> void:
 	columna_reinos.add_theme_constant_override("separation", MENU_LAYOUT.SEPARACION_SECCIONES)
 	columnas.add_child(columna_reinos)
 	_agregar_titulo_detalle(columna_reinos, "Reinos")
-	_agregar_boton_detalle(columna_reinos, "Torres", _emitir_solicitud_destino_viaje.bind("torres"))
-	_agregar_boton_detalle(columna_reinos, "Froslia", _emitir_solicitud_destino_viaje.bind("froslia"))
+	var boton_torres := _agregar_boton_detalle(columna_reinos, "Torres", _emitir_solicitud_destino_viaje.bind("torres"), true)
+	boton_torres.name = "ExpeditionKingdomTorres"
+	var boton_froslia := _agregar_boton_detalle(
+		columna_reinos,
+		"Froslia",
+		_emitir_solicitud_destino_viaje.bind("froslia"),
+		not KINGDOM_TRAVEL_PASS_SERVICE.puede_viajar("froslia")
+	)
+	boton_froslia.name = "ExpeditionKingdomFroslia"
 
 	var columna_expediciones := VBoxContainer.new()
 	columna_expediciones.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -791,6 +800,98 @@ func _construir_centro_expediciones() -> void:
 	panel_resumen.add_child(estado_resumen)
 	_construir_preparacion_equipo_expedicion(panel_resumen)
 
+func _construir_registro_pasajes() -> void:
+	var seccion_licencia := VBoxContainer.new()
+	seccion_licencia.name = "TravelLicenseSection"
+	seccion_licencia.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	seccion_licencia.add_theme_constant_override("separation", MENU_LAYOUT.SEPARACION_COMPACTA)
+	_contenido.add_child(seccion_licencia)
+	_agregar_titulo_detalle(seccion_licencia, "Licencia de salida")
+	if KINGDOM_TRAVEL_PASS_SERVICE.tiene_licencia():
+		_agregar_texto_detalle(seccion_licencia, "Licencia vigente")
+	else:
+		_agregar_texto_detalle(seccion_licencia, "Autoriza comprar pasajes y viajar a otros reinos.")
+		var comprar_licencia := _agregar_boton_detalle(
+			seccion_licencia,
+			"Comprar licencia · %d monedas" % KINGDOM_TRAVEL_PASS_SERVICE.PRECIO_LICENCIA_SALIDA,
+			Callable(self, "_comprar_licencia_salida"),
+			GameState.obtener_dinero() < KINGDOM_TRAVEL_PASS_SERVICE.PRECIO_LICENCIA_SALIDA
+		)
+		comprar_licencia.name = "BuyKingdomTravelLicense"
+
+	var seccion_pasajes := VBoxContainer.new()
+	seccion_pasajes.name = "TravelPassesSection"
+	seccion_pasajes.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	seccion_pasajes.add_theme_constant_override("separation", MENU_LAYOUT.SEPARACION_COMPACTA)
+	_contenido.add_child(seccion_pasajes)
+	_agregar_titulo_detalle(seccion_pasajes, "Pasajes por reino")
+	for reino in _obtener_reinos_con_pasaje():
+		var clave := str(reino.get("clave", "")).strip_edges().to_lower()
+		var nombre := str(reino.get("nombre", clave.capitalize()))
+		if clave == "torres":
+			_agregar_boton_detalle(seccion_pasajes, "%s · Reino actual" % nombre, Callable(), true)
+			continue
+		if KINGDOM_TRAVEL_PASS_SERVICE.tiene_pasaje(clave):
+			_agregar_boton_detalle(seccion_pasajes, "%s · Pasaje adquirido" % nombre, Callable(), true)
+			continue
+		var texto_boton := "%s · %d monedas" % [nombre, KINGDOM_TRAVEL_PASS_SERVICE.PRECIO_PASAJE_REINO]
+		if not KINGDOM_TRAVEL_PASS_SERVICE.tiene_licencia():
+			texto_boton = "%s · Requiere licencia" % nombre
+		var boton_pasaje := _agregar_boton_detalle(
+			seccion_pasajes,
+			texto_boton,
+			Callable(self, "_comprar_pasaje_reino").bind(clave),
+			not KINGDOM_TRAVEL_PASS_SERVICE.tiene_licencia() or GameState.obtener_dinero() < KINGDOM_TRAVEL_PASS_SERVICE.PRECIO_PASAJE_REINO
+		)
+		boton_pasaje.name = "BuyTravelPass_" + clave.capitalize()
+	if not KINGDOM_TRAVEL_PASS_SERVICE.tiene_licencia():
+		_agregar_texto_detalle(seccion_pasajes, "Primero necesitas la licencia de salida.")
+
+
+func _obtener_reinos_con_pasaje() -> Array[Dictionary]:
+	var reinos: Array[Dictionary] = [
+		{"clave": "torres", "nombre": "Torres"},
+		{"clave": "froslia", "nombre": "Froslia"}
+	]
+	var agregados := {"torres": true, "froslia": true}
+	for variante in WorldData.obtener_reinos_game():
+		if not variante is Dictionary:
+			continue
+		var reino := variante as Dictionary
+		var clave := str(reino.get("clave", "")).strip_edges().to_lower()
+		if clave.is_empty() or agregados.has(clave):
+			continue
+		var propiedades_variant: Variant = reino.get("propiedades", {})
+		if not propiedades_variant is Dictionary:
+			continue
+		var propiedades := propiedades_variant as Dictionary
+		if str(propiedades.get("tipo_zona", "")) != "escena_fija":
+			continue
+		var escena := str(propiedades.get("escena", "")).strip_edges()
+		if escena.is_empty() or not ResourceLoader.exists(escena):
+			continue
+		var nombre := str(reino.get("nombre", propiedades.get("nombre", clave.capitalize())))
+		agregados[clave] = true
+		reinos.append({"clave": clave, "nombre": nombre})
+	return reinos
+
+
+func _comprar_licencia_salida() -> void:
+	if not KINGDOM_TRAVEL_PASS_SERVICE.comprar_licencia():
+		_mostrar_estado("No tienes suficientes monedas para la licencia.")
+		return
+	_mostrar_estado("Licencia de salida adquirida.")
+	_actualizar()
+
+
+func _comprar_pasaje_reino(reino_clave: String) -> void:
+	if not KINGDOM_TRAVEL_PASS_SERVICE.comprar_pasaje(reino_clave):
+		_mostrar_estado("No se pudo comprar el pasaje. Revisa tu licencia y monedas.")
+		return
+	_mostrar_estado("Pasaje adquirido para %s." % reino_clave.capitalize())
+	_actualizar()
+
+
 func _preparador_expedicion() -> RefCounted:
 	if not is_instance_valid(_preparacion_expedicion):
 		_preparacion_expedicion = EXPEDITION_PREPARATION_SCRIPT.new()
@@ -838,6 +939,9 @@ func _preparar_expedicion_mision(mision_id: String) -> void:
 func _emitir_solicitud_destino_viaje(destino_id: String) -> void:
 	# La navegación marítima queda desactivada temporalmente mientras se pule.
 	if destino_id == "bioma_mar":
+		return
+	if destino_id == "froslia" and not KINGDOM_TRAVEL_PASS_SERVICE.puede_viajar("froslia"):
+		_mostrar_estado("Necesitas licencia de salida y pasaje para Froslia.")
 		return
 	cerrar_interfaz()
 	solicitar_destino_viaje.emit(destino_id)
