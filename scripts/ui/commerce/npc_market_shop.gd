@@ -29,7 +29,6 @@ var _lista: GridContainer
 var _detalle: VBoxContainer
 var _detalle_icono: TextureRect
 var _detalle_nombre: Label
-var _detalle_descripcion: Label
 var _detalle_accion: Button
 var _producto_seleccionado: Dictionary = {}
 var _indice_seleccionado := -1
@@ -104,10 +103,9 @@ func _crear_interfaz() -> void:
 	margen.add_child(contenido)
 
 	var nombre_tienda := str(_tienda_config.get("nombre", "Mercado")).strip_edges()
-	var nombre_vendedor := str(_tienda_config.get("vendedor", _npc.get_nombre_visual() if is_instance_valid(_npc) else "Comerciante")).strip_edges()
 	var encabezado := SHOP_LAYOUT.crear_encabezado(
 		contenido,
-		"%s · %s" % [nombre_tienda, nombre_vendedor],
+		nombre_tienda,
 		"¤ %d" % _obtener_saldo(),
 		Callable(self, "_cerrar_tienda")
 	)
@@ -119,10 +117,7 @@ func _crear_interfaz() -> void:
 	_detalle = selector.get("detail_content") as VBoxContainer
 	_crear_panel_detalle()
 
-	_estado = Label.new()
-	_estado.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_estado.add_theme_font_size_override("font_size", 10)
-	contenido.add_child(_estado)
+	_estado = MENU_LAYOUT.crear_mensaje_button(contenido, "NPCShopStatus", 10)
 
 
 func _cerrar_tienda() -> void:
@@ -141,11 +136,6 @@ func _crear_panel_detalle() -> void:
 	_detalle_nombre.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_detalle_nombre.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_detalle.add_child(_detalle_nombre)
-	_detalle_descripcion = Label.new()
-	_detalle_descripcion.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_detalle_descripcion.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_detalle_descripcion.add_theme_font_size_override("font_size", 10)
-	_detalle.add_child(_detalle_descripcion)
 	_detalle_accion = Button.new()
 	_detalle_accion.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_detalle_accion.custom_minimum_size.y = 38.0
@@ -161,7 +151,6 @@ func _limpiar_detalle() -> void:
 	_producto_seleccionado.clear()
 	_detalle_icono.texture = null
 	_detalle_nombre.text = ""
-	_detalle_descripcion.text = ""
 	_detalle_accion.text = "—"
 	_detalle_accion.disabled = true
 
@@ -173,10 +162,8 @@ func _seleccionar_producto(item: Dictionary, indice: int, precio: int, stock: in
 	_stock_seleccionado = stock
 	_detalle_icono.texture = ITEM_ICON_RESOLVER.obtener_icono(item)
 	_detalle_nombre.text = str(item.get("nombre", "Objeto"))
-	_detalle_descripcion.text = str(item.get("descripcion", "")).strip_edges()
-	if _modo == "comprar" and _stock_seleccionado > 0:
-		_detalle_descripcion.text += ("\n" if not _detalle_descripcion.text.is_empty() else "") + "×%d disponibles" % _stock_seleccionado
-	_detalle_accion.text = "＋ %d ¤" % _precio_seleccionado if _modo == "comprar" else "− %d ¤" % _precio_seleccionado
+	var accion := "Comprar" if _modo == "comprar" else "Vender"
+	MENU_LAYOUT.configurar_boton_accion_precio(_detalle_accion, accion, "¤ %d" % _precio_seleccionado)
 	_detalle_accion.disabled = (
 		_stock_seleccionado <= 0 or _obtener_saldo() < _precio_seleccionado
 	) if _modo == "comprar" else _indice_seleccionado < 0
@@ -192,7 +179,7 @@ func _ejecutar_accion_detalle() -> void:
 		_vender(_indice_seleccionado, item_id, _precio_seleccionado)
 
 
-func _actualizar_lista() -> void:
+func _actualizar_lista(mensaje_estado: String = "") -> void:
 	if not is_instance_valid(_lista):
 		return
 	for hijo in _lista.get_children():
@@ -200,24 +187,20 @@ func _actualizar_lista() -> void:
 		hijo.queue_free()
 	_producto_seleccionado.clear()
 	_limpiar_detalle()
-	_titulo.text = "%s · %s" % [
-		str(_tienda_config.get("nombre", "Mercado")).strip_edges(),
-		str(_tienda_config.get("vendedor", _npc.get_nombre_visual() if is_instance_valid(_npc) else "Comerciante")).strip_edges()
-	]
+	_titulo.text = str(_tienda_config.get("nombre", "Mercado")).strip_edges()
 	_saldo.text = "¤ %d" % _obtener_saldo()
-	_estado.text = ""
+	MENU_LAYOUT.actualizar_mensaje_button(_estado, "")
 	var grupo := ButtonGroup.new()
 	if _modo == "comprar":
 		var disponibles := 0
 		for producto in _productos:
 			var item_id := str(producto.get("item_id", ""))
 			var cantidad := int(_stock.get(item_id, 0))
-			if cantidad <= 0:
-				continue
-			disponibles += 1
+			if cantidad > 0:
+				disponibles += 1
 			_crear_fila_producto(producto, cantidad, grupo)
 		if disponibles == 0:
-			_estado.text = "Se ha agotado la mercancía de hoy."
+			MENU_LAYOUT.actualizar_mensaje_button(_estado, "No quedan productos")
 	else:
 		var objetos: Array[Dictionary] = _inventario.runtime.state.items.duplicate(true) if is_instance_valid(_inventario) else []
 		var vendibles := 0
@@ -228,7 +211,10 @@ func _actualizar_lista() -> void:
 			vendibles += 1
 			_crear_fila_venta(objeto, indice, grupo)
 		if vendibles == 0:
-			_estado.text = "No tienes objetos que este aldeano pueda comprar."
+			MENU_LAYOUT.actualizar_mensaje_button(_estado, "No tienes objetos que este aldeano pueda comprar.")
+
+	if not mensaje_estado.strip_edges().is_empty():
+		MENU_LAYOUT.actualizar_mensaje_button(_estado, mensaje_estado)
 
 
 func _crear_fila_producto(producto: Dictionary, stock: int, grupo: ButtonGroup) -> void:
@@ -245,12 +231,15 @@ func _crear_fila_producto(producto: Dictionary, stock: int, grupo: ButtonGroup) 
 		grupo,
 		MENU_LAYOUT.TAMANO_TARJETA_CATALOGO,
 		false,
-		false
+		false,
+		"",
+		Color("#BBA98A"),
+		stock <= 0
 	)
 	boton.name = "ShopProductCard"
 	boton.pressed.connect(_seleccionar_producto.bind(item_completo, -1, precio, stock))
 	_lista.add_child(boton)
-	if _producto_seleccionado.is_empty():
+	if stock > 0 and _producto_seleccionado.is_empty():
 		boton.button_pressed = true
 		_seleccionar_producto(item_completo, -1, precio, stock)
 
@@ -316,8 +305,7 @@ func _comprar(item_id: String) -> void:
 		_stock[item_id] = cantidad_stock - 1
 	_registrar_ingreso_vendedor(precio)
 	_guardar_stock_persistente()
-	_estado.text = "Compraste %s." % str(producto.get("nombre", "el objeto"))
-	_actualizar_lista()
+	_actualizar_lista("Compraste %s." % str(producto.get("nombre", "el objeto")))
 
 
 func _vender(indice: int, item_id: String, precio: int) -> void:
@@ -339,9 +327,8 @@ func _vender(indice: int, item_id: String, precio: int) -> void:
 		_stock[item_id] = maxi(0, int(existencias.get(item_id, 0)))
 	else:
 		_stock[item_id] = mini(STOCK_MAXIMO * 2, int(_stock.get(item_id, 0)) + 1)
-	_estado.text = "Vendiste %s por %d monedas." % [str(resultado.get("item_id", "el objeto")), precio]
 	_guardar_stock_persistente()
-	_actualizar_lista()
+	_actualizar_lista("Vendiste %s." % str(resultado.get("item_id", "el objeto")))
 
 func _buscar_ultimo_item(item_id: String) -> int:
 	if not is_instance_valid(_inventario):
