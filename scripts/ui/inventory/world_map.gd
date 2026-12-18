@@ -9,6 +9,7 @@ const VIEW_TILES_X: int = 45
 const VIEW_TILES_Y: int = 24
 const EXPLORATION_RADIUS: int = 6
 const PIXEL_UI_THEME: Script = preload("res://scripts/ui/pixel_ui_theme.gd")
+const MENU_LAYOUT: Script = preload("res://scripts/ui/menu_layout.gd")
 
 var _world_context: WorldContext = null
 var _player: Node2D = null
@@ -875,16 +876,18 @@ func _crear_ficha_hover() -> void:
 	# mínimo que mantiene el título dentro del fondo.
 	_ficha_hover.custom_minimum_size = Vector2(284.0, 34.0)
 	_ficha_hover.size = _ficha_hover.custom_minimum_size
-	var margen := MarginContainer.new()
+	var margen: MarginContainer = MENU_LAYOUT.crear_margen_interior(
+		_ficha_hover,
+		9,
+		"BuildingHoverMargin",
+		8,
+		9,
+		8
+	)
 	margen.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	margen.add_theme_constant_override("margin_left", 9)
-	margen.add_theme_constant_override("margin_top", 8)
-	margen.add_theme_constant_override("margin_right", 9)
-	margen.add_theme_constant_override("margin_bottom", 8)
 	margen.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_ficha_hover.add_child(margen)
 	_ficha_hover_contenido = VBoxContainer.new()
-	_ficha_hover_contenido.add_theme_constant_override("separation", 4)
+	_ficha_hover_contenido.add_theme_constant_override("separation", MENU_LAYOUT.SEPARACION_TARJETAS)
 	_ficha_hover_contenido.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_ficha_hover_contenido.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	margen.add_child(_ficha_hover_contenido)
