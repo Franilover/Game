@@ -62,12 +62,22 @@ theme_override_constants/margin_bottom = 22
 layout_mode = 2
 theme_override_constants/separation = 12
 
-[node name="Title" type="Label" parent="Panel/Margin/Column"]
-visible = false
+[node name="HeaderRow" type="HBoxContainer" parent="Panel/Margin/Column"]
 layout_mode = 2
-theme_override_font_sizes/font_size = 28
-text = "Aventura"
-horizontal_alignment = 1
+size_flags_horizontal = 3
+theme_override_constants/separation = 8
+
+[node name="Title" type="Label" parent="Panel/Margin/Column/HeaderRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 24
+text = "Partidas"
+vertical_alignment = 1
+
+[node name="CloseButton" type="Button" parent="Panel/Margin/Column/HeaderRow"]
+custom_minimum_size = Vector2(32, 32)
+layout_mode = 2
+text = "×"
 
 [node name="Subtitle" type="Label" parent="Panel/Margin/Column"]
 visible = false
@@ -99,13 +109,7 @@ theme_override_font_sizes/font_size = 10
 text = ""
 horizontal_alignment = 1
 
-[node name="BackButton" type="Button" parent="Panel/Margin/Column"]
-custom_minimum_size = Vector2(0, 42)
-layout_mode = 2
-text = "Volver"
-
 [connection signal="pressed" from="Panel/Margin/Column/CreateButton" to="." method="_on_create_pressed"]
-[connection signal="pressed" from="Panel/Margin/Column/BackButton" to="." method="_on_back_pressed"]
 
 
 [node name="CharacterCreation" parent="." instance=ExtResource("2_character_creation")]

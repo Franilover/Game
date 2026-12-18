@@ -1,6 +1,7 @@
 extends Control
 
 const PIXEL_UI_THEME = preload("res://scripts/ui/pixel_ui_theme.gd")
+const MENU_LAYOUT = preload("res://scripts/ui/menu_layout.gd")
 const THEME_LOADING_MOTIF = preload("res://scripts/ui/theme_loading_motif.gd")
 
 @onready var list_container: VBoxContainer = $Panel/Margin/Column/Scroll/Partidas
@@ -10,9 +11,9 @@ const THEME_LOADING_MOTIF = preload("res://scripts/ui/theme_loading_motif.gd")
 @onready var panel_margin: MarginContainer = $Panel/Margin
 @onready var scroll_container: ScrollContainer = $Panel/Margin/Column/Scroll
 @onready var create_button: Button = $Panel/Margin/Column/CreateButton
-@onready var title_label: Label = $Panel/Margin/Column/Title
+@onready var title_label: Label = $Panel/Margin/Column/HeaderRow/Title
+@onready var close_button: Button = $Panel/Margin/Column/HeaderRow/CloseButton
 @onready var subtitle_label: Label = $Panel/Margin/Column/Subtitle
-@onready var back_button: Button = $Panel/Margin/Column/BackButton
 var _confirmacion_borrado: ConfirmationDialog
 var _editor_container: VBoxContainer
 var _editor_scroll: ScrollContainer
@@ -42,6 +43,7 @@ func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	_configurar_diseno_responsive()
 	PIXEL_UI_THEME.apply(self)
+	MENU_LAYOUT.configurar_boton_cerrar(close_button, Callable(self, "_cerrar_o_volver"))
 	if not get_viewport().size_changed.is_connected(_configurar_diseno_responsive):
 		get_viewport().size_changed.connect(_configurar_diseno_responsive)
 	call_deferred("_normalizar_geometria_raiz")
@@ -195,6 +197,7 @@ func _crear_fila_partida(partida: Dictionary) -> void:
 	ficha.name = "SaveSlotButton"
 	ficha.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	ficha.custom_minimum_size = Vector2(0, 68)
+	MENU_LAYOUT.aplicar_superficie(ficha, "button")
 
 	var margin := MarginContainer.new()
 	margin.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -539,12 +542,6 @@ func _construir_editor_partida() -> void:
 	guardar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	guardar.pressed.connect(_guardar_edicion_partida)
 	botones.add_child(guardar)
-	var volver := Button.new()
-	volver.text = "Volver"
-	volver.custom_minimum_size = Vector2(0, 42)
-	volver.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	volver.pressed.connect(_cancelar_edicion_partida)
-	botones.add_child(volver)
 
 	column.add_child(_editor_container)
 	column.move_child(_editor_container, 2)
@@ -598,7 +595,6 @@ func _editar_partida(id: String) -> void:
 	scroll_container.visible = false
 	create_button.visible = false
 	status_label.visible = false
-	back_button.visible = false
 	_editor_container.visible = true
 	_nombre_mundo_input.text = str(datos.get("nombre_mundo", "Partida"))
 	_semilla_label.text = str(datos.get("semilla", "—"))
@@ -698,12 +694,21 @@ func _salir_editor_partida() -> void:
 	create_button.visible = true
 	title_label.visible = false
 	subtitle_label.visible = false
-	back_button.visible = true
+	title_label.visible = true
+	title_label.text = "Partidas"
 
 
 func _on_create_pressed() -> void:
 	character_creation.z_index = 4000
 	character_creation.open("nueva_partida")
+
+
+func _cerrar_o_volver() -> void:
+	# En edición la X cancela y vuelve a la lista; desde la lista cierra el selector.
+	if _editor_container != null and _editor_container.visible:
+		_cancelar_edicion_partida()
+		return
+	_on_back_pressed()
 
 
 func _on_back_pressed() -> void:

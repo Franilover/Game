@@ -22,6 +22,14 @@ func _run() -> void:
 		errores.append("El autoload GameState no está disponible en el árbol principal.")
 	elif not servicio_real.has_method("precalentar_indice_metadata_partidas"):
 		errores.append("GameState no publica el método opcional de precalentamiento.")
+	var save_scene: String = FileAccess.get_file_as_string("res://scenes/ui/menus/save_selector.tscn")
+	if not save_scene.contains('[node name="CloseButton" type="Button" parent="Panel/Margin/Column/HeaderRow"]'):
+		errores.append("El selector de partidas debe tener una X fija en la cabecera.")
+	if save_scene.contains('[node name="BackButton" type="Button" parent="Panel/Margin/Column"]'):
+		errores.append("El selector no debe duplicar la X con otro botón Volver en la lista.")
+	var save_script: String = FileAccess.get_file_as_string("res://scripts/ui/menus/save_selector.gd")
+	if not save_script.contains('Callable(self, "_cerrar_o_volver")') or not save_script.contains('_cancelar_edicion_partida()'):
+		errores.append("La X debe volver desde edición y cerrar el selector desde la lista.")
 	# Se prueba el helper aislado: entrar al árbol ejecutaría _ready() y exigiría
 	# toda la jerarquía visual real del selector, ajena a este contrato.
 	var overlay := ColorRect.new()
