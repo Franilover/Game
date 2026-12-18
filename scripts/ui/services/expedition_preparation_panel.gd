@@ -42,9 +42,9 @@ func construir_preparacion_equipo(contenedor: VBoxContainer) -> void:
 	var separador := HSeparator.new()
 	contenedor.add_child(separador)
 	_agregar_titulo.call(contenedor, "Preparar equipo")
-	_agregar_texto.call(contenedor, "Selecciona los objetos que llevarás. Permanecen en tu inventario hasta iniciar la expedición.")
+	_agregar_texto.call(contenedor, "No se consume al preparar.")
 	if not is_instance_valid(_inventario):
-		_agregar_texto.call(contenedor, "No se pudo consultar el inventario del jugador.")
+		_agregar_texto.call(contenedor, "Inventario no disponible.")
 		return
 
 	var equipo_actual := _inventario.obtener_equipamiento()
@@ -54,7 +54,7 @@ func construir_preparacion_equipo(contenedor: VBoxContainer) -> void:
 			"ExpeditionEquippedSection"
 		)
 		var titulo_equipo := Label.new()
-		titulo_equipo.text = "Equipo equipado"
+		titulo_equipo.text = "Equipado"
 		titulo_equipo.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		panel_equipo.add_child(titulo_equipo)
 		for slot_variant in equipo_actual.keys():
@@ -89,7 +89,7 @@ func construir_preparacion_equipo(contenedor: VBoxContainer) -> void:
 		"ExpeditionLoadoutSelector"
 	)
 	var titulo_objetos := Label.new()
-	titulo_objetos.text = "Objetos disponibles"
+	titulo_objetos.text = "Disponibles"
 	titulo_objetos.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	selector.add_child(titulo_objetos)
 
@@ -107,7 +107,7 @@ func construir_preparacion_equipo(contenedor: VBoxContainer) -> void:
 	ids.sort()
 	if ids.is_empty():
 		var vacio := Label.new()
-		vacio.text = "No hay objetos disponibles en la mochila."
+		vacio.text = "Mochila vacía."
 		vacio.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		rejilla.add_child(vacio)
 	else:
@@ -132,7 +132,7 @@ func construir_preparacion_equipo(contenedor: VBoxContainer) -> void:
 
 	var boton_guardar: Button = _agregar_boton.call(
 		contenedor,
-		"Guardar preparación de equipo",
+		"Guardar",
 		Callable(self, "guardar_preparacion_equipo")
 	)
 	boton_guardar.name = "SaveExpeditionLoadout"
@@ -140,7 +140,7 @@ func construir_preparacion_equipo(contenedor: VBoxContainer) -> void:
 	estado_carga.name = "ExpeditionLoadoutState"
 	estado_carga.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	var cantidad_preparada := preparados.size()
-	estado_carga.text = "Preparación guardada: %d tipos de objeto." % cantidad_preparada if cantidad_preparada > 0 else "Aún no has guardado una preparación."
+	estado_carga.text = "Carga guardada · %d" % cantidad_preparada if cantidad_preparada > 0 else "Sin guardar"
 	contenedor.add_child(estado_carga)
 
 
@@ -213,14 +213,14 @@ func iniciar_bosque_con_preparacion() -> void:
 
 
 func construir_misiones(contenedor: VBoxContainer) -> void:
-	_agregar_titulo.call(contenedor, "Preparar según una misión")
+	_agregar_titulo.call(contenedor, "Misiones")
 	var mission_manager_variant: Variant = _obtener_mission_manager.call()
 	if not mission_manager_variant is Node:
-		_agregar_texto.call(contenedor, "No hay misiones de exploración disponibles.")
+		_agregar_texto.call(contenedor, "Sin misiones activas.")
 		return
 	var mission_manager := mission_manager_variant as Node
 	if mission_manager == null or not mission_manager.has_method("obtener_misiones_activas"):
-		_agregar_texto.call(contenedor, "No hay misiones de exploración disponibles.")
+		_agregar_texto.call(contenedor, "Sin misiones activas.")
 		return
 
 	var tipos_exploracion := [
@@ -262,11 +262,11 @@ func construir_misiones(contenedor: VBoxContainer) -> void:
 		_agregar_texto.call(contenedor, str(mision.get("nombre", "Misión")) + "\n" + "\n".join(objetivos_pendientes))
 		_agregar_boton.call(
 			contenedor,
-			"Preparar salida con esta misión",
+			"Preparar",
 			preparar_expedicion_mision.bind(mision_id)
 		)
 	if disponibles == 0:
-		_agregar_texto.call(contenedor, "Acepta una misión con objetivos de descubrimiento, avistamiento o estudio para planificarla aquí.")
+		_agregar_texto.call(contenedor, "Sin objetivos de exploración activos.")
 
 
 func preparar_expedicion_mision(mision_id: String) -> void:

@@ -5,6 +5,7 @@ class_name CreatureRiskRegistryPanel
 ## tarjetas, métricas y ficha de cada criatura de forma independiente.
 
 const PIXEL_UI_THEME = preload("res://scripts/ui/pixel_ui_theme.gd")
+const MENU_LAYOUT = preload("res://scripts/ui/menu_layout.gd")
 const RIESGO_SPRITES: Dictionary = {
 	"Aoris": "res://assets/art/creatures/Aoris.png",
 	"Cambiaformas": "res://assets/art/creatures/Cambiaformas.png",
@@ -51,11 +52,11 @@ func construir() -> void:
 func _construir_registro_riesgo() -> void:
 	var barra := HBoxContainer.new()
 	barra.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	barra.add_theme_constant_override("separation", 6)
+	barra.add_theme_constant_override("separation", MENU_LAYOUT.SEPARACION_TARJETAS)
 	add_child(barra)
 
 	var filtro := LineEdit.new()
-	filtro.placeholder_text = "Buscar especie..."
+	filtro.placeholder_text = "Buscar..."
 	filtro.clear_button_enabled = true
 	filtro.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	filtro.custom_minimum_size = Vector2(0, 34)
@@ -64,7 +65,7 @@ func _construir_registro_riesgo() -> void:
 
 	var actualizar := Button.new()
 	actualizar.text = "↻"
-	actualizar.tooltip_text = "Actualizar registro"
+	actualizar.tooltip_text = ""
 	actualizar.custom_minimum_size = Vector2(40, 34)
 	actualizar.pressed.connect(_solicitar_catalogo_riesgo)
 	barra.add_child(actualizar)
@@ -73,13 +74,13 @@ func _construir_registro_riesgo() -> void:
 	_resumen = HBoxContainer.new()
 	_resumen.name = "ResumenCatalogoRiesgo"
 	_resumen.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_resumen.add_theme_constant_override("separation", 6)
+	_resumen.add_theme_constant_override("separation", MENU_LAYOUT.SEPARACION_TARJETAS)
 	add_child(_resumen)
 
 	var columnas := HBoxContainer.new()
 	columnas.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	columnas.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	columnas.add_theme_constant_override("separation", 10)
+	columnas.add_theme_constant_override("separation", MENU_LAYOUT.SEPARACION_COMPONENTES)
 	add_child(columnas)
 
 	var panel_catalogo := PanelContainer.new()
@@ -89,12 +90,11 @@ func _construir_registro_riesgo() -> void:
 	_aplicar_fondo.call(panel_catalogo)
 	columnas.add_child(panel_catalogo)
 
-	var margen_catalogo := MarginContainer.new()
-	margen_catalogo.add_theme_constant_override("margin_left", 8)
-	margen_catalogo.add_theme_constant_override("margin_top", 8)
-	margen_catalogo.add_theme_constant_override("margin_right", 8)
-	margen_catalogo.add_theme_constant_override("margin_bottom", 8)
-	panel_catalogo.add_child(margen_catalogo)
+	var margen_catalogo: MarginContainer = MENU_LAYOUT.crear_margen_interior(
+		panel_catalogo,
+		MENU_LAYOUT.MARGEN_PANEL_INTERNO,
+		"RiskCatalogMargin"
+	)
 
 	var scroll_lista := ScrollContainer.new()
 	scroll_lista.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -105,8 +105,8 @@ func _construir_registro_riesgo() -> void:
 	_lista = GridContainer.new()
 	_lista.columns = 3
 	_lista.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_lista.add_theme_constant_override("h_separation", 7)
-	_lista.add_theme_constant_override("v_separation", 7)
+	_lista.add_theme_constant_override("h_separation", MENU_LAYOUT.SEPARACION_TARJETAS)
+	_lista.add_theme_constant_override("v_separation", MENU_LAYOUT.SEPARACION_TARJETAS)
 	scroll_lista.add_child(_lista)
 
 	var panel_detalle := PanelContainer.new()
@@ -116,16 +116,15 @@ func _construir_registro_riesgo() -> void:
 	_aplicar_fondo.call(panel_detalle)
 	columnas.add_child(panel_detalle)
 
-	var margen_detalle := MarginContainer.new()
-	margen_detalle.add_theme_constant_override("margin_left", 10)
-	margen_detalle.add_theme_constant_override("margin_top", 10)
-	margen_detalle.add_theme_constant_override("margin_right", 10)
-	margen_detalle.add_theme_constant_override("margin_bottom", 10)
-	panel_detalle.add_child(margen_detalle)
+	var margen_detalle: MarginContainer = MENU_LAYOUT.crear_margen_interior(
+		panel_detalle,
+		MENU_LAYOUT.MARGEN_PANEL_INTERNO,
+		"RiskDetailMargin"
+	)
 
 	_detalle = VBoxContainer.new()
 	_detalle.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_detalle.add_theme_constant_override("separation", 6)
+	_detalle.add_theme_constant_override("separation", MENU_LAYOUT.SEPARACION_COMPONENTES)
 	margen_detalle.add_child(_detalle)
 
 	_solicitar_catalogo_riesgo()
