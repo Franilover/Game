@@ -1607,6 +1607,8 @@ func _abrir_tienda_servicio(ubicacion: String) -> void:
 
 func _abrir_menu_servicio_edificio(tipo: String) -> void:
 	var servicio := tipo.strip_edges().to_lower()
+	if servicio == "registro":
+		servicio = "pasaje_exterior"
 	if servicio in ["biblioteca", "escuela", "archivo_personajes", "archivo_historia", "vivero"]:
 		return
 	if servicio in ["taberna", "clinica"]:
@@ -1614,7 +1616,7 @@ func _abrir_menu_servicio_edificio(tipo: String) -> void:
 		return
 	# Acepta tanto el ID de entrada usado por el panel Admin como la clave
 	# canónica que consume BuildingServiceUI.
-	var tipo_interfaz := "consejo" if tipo.strip_edges().to_lower() == "sala_consejo" else tipo.strip_edges().to_lower()
+	var tipo_interfaz := "consejo" if servicio == "sala_consejo" else servicio
 	if get_tree().get_first_node_in_group("building_service_ui") != null:
 		return
 	var sistema := get_tree().get_first_node_in_group("interaction_system")
