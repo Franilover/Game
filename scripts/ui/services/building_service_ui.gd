@@ -755,10 +755,17 @@ func _al_recetas_herbolario_cargadas(_recetas: Array) -> void:
 
 func _crear_selector_edificio(ancho_lista: float = 148.0, alto: float = 250.0) -> Dictionary:
 	var viewport_size := get_viewport().get_visible_rect().size
-	_panel.custom_minimum_size = Vector2(
-		minf(900.0, maxf(320.0, viewport_size.x - 48.0)),
-		minf(680.0, maxf(300.0, viewport_size.y - 48.0))
-	)
+	if _tipo in ["carpinteria", "herbolario", "herbolario_elaboracion", "herbolario_procesamiento"]:
+		# Estas dos estaciones usan exactamente el tamaño responsive de las tiendas.
+		_panel.custom_minimum_size = Vector2(
+			minf(MENU_LAYOUT.ANCHO_MODAL_TIENDA, maxf(MENU_LAYOUT.ANCHO_MODAL_TIENDA_MINIMO, viewport_size.x - 24.0)),
+			minf(MENU_LAYOUT.ALTO_MODAL_TIENDA, maxf(MENU_LAYOUT.ALTO_MODAL_TIENDA_MINIMO, viewport_size.y - 24.0))
+		)
+	else:
+		_panel.custom_minimum_size = Vector2(
+			minf(900.0, maxf(320.0, viewport_size.x - 48.0)),
+			minf(680.0, maxf(300.0, viewport_size.y - 48.0))
+		)
 	# Todas las interfaces de catálogo comparten la misma geometría que las tiendas.
 	return SHOP_LAYOUT.crear_cuerpo(
 		_contenido,
