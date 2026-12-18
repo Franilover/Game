@@ -111,10 +111,6 @@ func construir() -> void:
 	coste.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	coste.add_theme_font_size_override("font_size", 11)
 	detalle.add_child(coste)
-	var inventario := Label.new()
-	inventario.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	inventario.add_theme_font_size_override("font_size", 11)
-	detalle.add_child(inventario)
 	var encargar := Button.new()
 	encargar.text = "+"
 	encargar.custom_minimum_size = Vector2(0.0, 36.0)
@@ -135,7 +131,7 @@ func construir() -> void:
 			grupo
 		)
 		boton.pressed.connect(
-			_mostrar_detalle_mueble.bind(mueble, vista_previa, nombre, coste, inventario, encargar)
+			_mostrar_detalle_mueble.bind(mueble, vista_previa, nombre, coste, encargar)
 		)
 		rejilla.add_child(boton)
 		botones[id] = boton
@@ -152,7 +148,7 @@ func construir() -> void:
 		_mueble_seleccionado = str(definicion_inicial.get("id", "silla"))
 	if botones.has(_mueble_seleccionado):
 		(botones[_mueble_seleccionado] as Button).button_pressed = true
-	_mostrar_detalle_mueble(definicion_inicial, vista_previa, nombre, coste, inventario, encargar)
+	_mostrar_detalle_mueble(definicion_inicial, vista_previa, nombre, coste, encargar)
 
 
 func _mostrar_detalle_mueble(
@@ -160,7 +156,6 @@ func _mostrar_detalle_mueble(
 	vista_previa: TextureRect,
 	nombre: Label,
 	coste: Label,
-	inventario: Label,
 	encargar: Button
 ) -> void:
 	_mueble_seleccionado = str(definicion.get("id", ""))
@@ -170,7 +165,6 @@ func _mostrar_detalle_mueble(
 	vista_previa.texture = ITEM_ICON_RESOLVER.obtener_icono({"nombre": nombre_mueble})
 	nombre.text = nombre_mueble
 	coste.text = "%d ¤ · %d madera" % [precio, cantidad_madera]
-	inventario.text = "×%d" % _contar_mueble_posada(_mueble_seleccionado)
 
 	var item_madera_id: String = str(_obtener_item_id_catalogo.call("Madera"))
 	encargar.disabled = (
@@ -219,7 +213,7 @@ func _encargar_mueble(mueble_id: String) -> void:
 	GameState.world_state.flags["posada_estado"] = estado
 
 	GameState.call_deferred("_ejecutar_guardado_rapido")
-	_mostrar_estado.call("%s quedó guardado en el panel de muebles de tu habitación." % str(definicion.get("nombre", "El mueble")))
+	_mostrar_estado.call("Encargo guardado.")
 	_actualizar.call()
 
 
