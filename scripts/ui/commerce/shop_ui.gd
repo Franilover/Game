@@ -27,6 +27,7 @@ var _detalle_precio: Label
 var _detalle_stock: Label
 var _detalle_accion: Button
 var _producto_seleccionado: Dictionary = {}
+var _seleccion_cocina := false
 var _indice_venta_seleccionado := -1
 var _balance: Label
 var _estado: Label
@@ -231,6 +232,7 @@ func _actualizar_catalogo() -> void:
 		hijo.queue_free()
 	_producto_seleccionado.clear()
 	_indice_venta_seleccionado = -1
+	_seleccion_cocina = false
 	_limpiar_detalle_tienda()
 	_productos.clear()
 
@@ -336,6 +338,7 @@ func _crear_panel_detalle_tienda() -> void:
 func _limpiar_detalle_tienda() -> void:
 	if not is_instance_valid(_detalle_nombre):
 		return
+	_seleccion_cocina = false
 	_detalle_icono.texture = null
 	_detalle_nombre.text = "Selecciona un objeto"
 	_detalle_descripcion.text = ""
@@ -361,6 +364,7 @@ func _crear_boton_producto(producto: Dictionary, indice: int = -1, precio_venta:
 func _seleccionar_producto(producto: Dictionary, indice: int, precio_venta: int) -> void:
 	_producto_seleccionado = producto.duplicate(true)
 	_indice_venta_seleccionado = indice
+	_seleccion_cocina = false
 	if not is_instance_valid(_detalle_nombre):
 		return
 	_detalle_icono.texture = ITEM_ICON_RESOLVER.obtener_icono(producto)
@@ -381,6 +385,9 @@ func _seleccionar_producto(producto: Dictionary, indice: int, precio_venta: int)
 
 
 func _ejecutar_accion_detalle() -> void:
+	if _seleccion_cocina:
+		_comprar_mueble_cocina()
+		return
 	if _producto_seleccionado.is_empty():
 		return
 	if _modo == "comprar":
@@ -391,55 +398,30 @@ func _ejecutar_accion_detalle() -> void:
 
 
 func _crear_fila_mueble_cocina() -> void:
-	var fila := PanelContainer.new()
-	fila.name = "ShopKitchenFurnitureCard"
-	fila.custom_minimum_size = Vector2(0.0, 86.0)
-	fila.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	MENU_LAYOUT.aplicar_superficie(fila, "button")
-	_lista.add_child(fila)
-
-	var margen: MarginContainer = MENU_LAYOUT.crear_margen_interior(
-		fila,
-		MENU_LAYOUT.MARGEN_PANEL_INTERNO,
-		"KitchenFurnitureMargin"
+	var boton: Button = MENU_LAYOUT.crear_boton_catalogo(
+		MUEBLE_COCINA_TEXTURE,
+		POSADA_FURNITURE_CATALOG.COCINA_NOMBRE,
+		1,
+		false,
+		null,
+		MENU_LAYOUT.TAMANO_TARJETA_CATALOGO
 	)
+	boton.name = "ShopKitchenFurnitureCard"
+	boton.pressed.connect(_seleccionar_mueble_cocina)
+	_lista.add_child(boton)
 
-	var contenido := HBoxContainer.new()
-	contenido.add_theme_constant_override("separation", MENU_LAYOUT.SEPARACION_COMPONENTES)
-	margen.add_child(contenido)
 
-	var imagen := TextureRect.new()
-	imagen.texture = MUEBLE_COCINA_TEXTURE
-	imagen.custom_minimum_size = Vector2(66.0, 66.0)
-	imagen.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	imagen.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	imagen.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	contenido.add_child(imagen)
-
-	var textos := VBoxContainer.new()
-	textos.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	textos.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	textos.add_theme_constant_override("separation", 3)
-	contenido.add_child(textos)
-
-	var nombre := Label.new()
-	nombre.text = POSADA_FURNITURE_CATALOG.COCINA_NOMBRE
-	nombre.add_theme_font_size_override("font_size", 14)
-	textos.add_child(nombre)
-
-	var descripcion := Label.new()
-	descripcion.text = "Para tu habitación. Permite preparar recetas."
-	descripcion.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	descripcion.add_theme_font_size_override("font_size", 10)
-	textos.add_child(descripcion)
-
-	var comprar := Button.new()
-	comprar.text = "Comprar · %d ¤" % POSADA_FURNITURE_CATALOG.COCINA_PRECIO
-	comprar.custom_minimum_size = Vector2(142.0, 42.0)
-	comprar.disabled = GameState.obtener_dinero() < POSADA_FURNITURE_CATALOG.COCINA_PRECIO
-	comprar.pressed.connect(_comprar_mueble_cocina)
-	PIXEL_UI_THEME.apply(comprar, false)
-	contenido.add_child(comprar)
+func _seleccionar_mueble_cocina() -> void:
+	_seleccion_cocina = true
+	_producto_seleccionado.clear()
+	_indice_venta_seleccionado = -1
+	_detalle_icono.texture = MUEBLE_COCINA_TEXTURE
+	_detalle_nombre.text = POSADA_FURNITURE_CATALOG.COCINA_NOMBRE
+	_detalle_descripcion.text = "Mobiliario para tu habitación. Permite preparar recetas."
+	_detalle_precio.text = "%d ¤" % POSADA_FURNITURE_CATALOG.COCINA_PRECIO
+	_detalle_stock.text = "Disponible para encargar"
+	_detalle_accion.text = "Comprar · %d ¤" % POSADA_FURNITURE_CATALOG.COCINA_PRECIO
+	_detalle_accion.disabled = GameState.obtener_dinero() < POSADA_FURNITURE_CATALOG.COCINA_PRECIO
 
 
 func _comprar_mueble_cocina() -> void:
