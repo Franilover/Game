@@ -559,7 +559,10 @@ func _verificar_superficies_estaciones() -> void:
 	)
 	var codigo_servicio_edificio := FileAccess.get_file_as_string("res://scripts/ui/services/building_service_ui.gd")
 	_expect(
-		codigo_servicio_edificio.contains('"vivero", "cuartel_armas", "cuartel_licencia", "cuartel_entrenamiento", "taberna", "posada", "pasaje_exterior", "comercio", "casa_comercio"')
+		not codigo_servicio_edificio.contains('"vivero": _construir_vivero()')
+		and not codigo_servicio_edificio.contains("func _construir_vivero()")
+		and not codigo_servicio_edificio.contains("func _mostrar_detalle_bancal_vivero(")
+		and not codigo_servicio_edificio.contains('"vivero", "cuartel_armas", "cuartel_licencia", "cuartel_entrenamiento", "taberna", "posada", "pasaje_exterior", "comercio", "casa_comercio"')
 		and not codigo_servicio_edificio.contains('"clinica": _construir_clinica()')
 		and not codigo_servicio_edificio.contains('"biblioteca": _construir_biblioteca()')
 		and not codigo_servicio_edificio.contains('"escuela": _construir_escuela()')
