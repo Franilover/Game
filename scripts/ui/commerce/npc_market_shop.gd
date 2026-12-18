@@ -6,6 +6,7 @@ const MENU_LAYOUT = preload("res://scripts/ui/menu_layout.gd")
 const ITEM_ICON_RESOLVER = preload("res://scripts/ui/item_icon_resolver.gd")
 const COMMERCE_SERVICE = preload("res://scripts/ui/commerce/commerce_service.gd")
 const COMMERCE_ROW = preload("res://scripts/ui/commerce/commerce_row.gd")
+const SHOP_LAYOUT = preload("res://scripts/ui/commerce/shop_layout.gd")
 const MAX_PRODUCTOS := 7
 const STOCK_MINIMO := 2
 const STOCK_MAXIMO := 5
@@ -24,7 +25,16 @@ var _stock: Dictionary = {}
 var _titulo: Label
 var _saldo: Label
 var _estado: Label
-var _lista: VBoxContainer
+var _lista: GridContainer
+var _detalle: VBoxContainer
+var _detalle_icono: TextureRect
+var _detalle_nombre: Label
+var _detalle_descripcion: Label
+var _detalle_accion: Button
+var _producto_seleccionado: Dictionary = {}
+var _indice_seleccionado := -1
+var _precio_seleccionado := 1
+var _stock_seleccionado := 0
 
 
 func configurar(
@@ -84,58 +94,100 @@ func _refrescar_stock_casa_comercio() -> void:
 
 func _crear_interfaz() -> void:
 	var margen := MarginContainer.new()
-	margen.add_theme_constant_override("margin_left", 12)
-	margen.add_theme_constant_override("margin_top", 8)
-	margen.add_theme_constant_override("margin_right", 12)
-	margen.add_theme_constant_override("margin_bottom", 8)
+	margen.add_theme_constant_override("margin_left", MENU_LAYOUT.MARGEN_PANEL_INTERNO)
+	margen.add_theme_constant_override("margin_top", MENU_LAYOUT.MARGEN_PANEL_INTERNO)
+	margen.add_theme_constant_override("margin_right", MENU_LAYOUT.MARGEN_PANEL_INTERNO)
+	margen.add_theme_constant_override("margin_bottom", MENU_LAYOUT.MARGEN_PANEL_INTERNO)
 	add_child(margen)
 	var contenido := VBoxContainer.new()
 	contenido.add_theme_constant_override("separation", MENU_LAYOUT.SEPARACION_COMPONENTES)
 	margen.add_child(contenido)
 
-	var encabezado := HBoxContainer.new()
-	contenido.add_child(encabezado)
-	_titulo = Label.new()
-	_titulo.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_titulo.add_theme_font_size_override("font_size", 14)
-	encabezado.add_child(_titulo)
-	var cerrar := Button.new()
-	cerrar.text = "‹"
-	cerrar.custom_minimum_size = Vector2(32, 28)
-	cerrar.pressed.connect(func() -> void: solicitar_cierre.emit())
-	encabezado.add_child(cerrar)
-	PIXEL_UI_THEME.apply(cerrar, false)
-
-	var saldo_panel := PanelContainer.new()
-	saldo_panel.size_flags_horizontal = Control.SIZE_SHRINK_END
-	MENU_LAYOUT.aplicar_superficie(saldo_panel, "button")
-	var saldo_margen: MarginContainer = MENU_LAYOUT.crear_margen_interior(
-		saldo_panel,
-		MENU_LAYOUT.MARGEN_PANEL_INTERNO,
-		"MarketBalanceMargin"
+	var nombre_tienda := str(_tienda_config.get("nombre", "Mercado")).strip_edges()
+	var nombre_vendedor := str(_tienda_config.get("vendedor", _npc.get_nombre_visual() if is_instance_valid(_npc) else "Comerciante")).strip_edges()
+	var encabezado := SHOP_LAYOUT.crear_encabezado(
+		contenido,
+		"%s · %s" % [nombre_tienda, nombre_vendedor],
+		"¤ %d" % _obtener_saldo(),
+		Callable(self, "_cerrar_tienda")
 	)
-	_saldo = Label.new()
-	_saldo.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	_saldo.add_theme_color_override("font_color", Color("#E8C98F"))
-	_saldo.add_theme_font_size_override("font_size", 11)
-	saldo_margen.add_child(_saldo)
-	contenido.add_child(saldo_panel)
+	_titulo = encabezado.get("title") as Label
+	_saldo = encabezado.get("balance") as Label
 
-	# El puesto permite comprar; las ventas tendrán una interfaz independiente.
-
-	var desplazamiento := ScrollContainer.new()
-	desplazamiento.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	desplazamiento.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	contenido.add_child(desplazamiento)
-	_lista = VBoxContainer.new()
-	_lista.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_lista.add_theme_constant_override("separation", MENU_LAYOUT.SEPARACION_COMPONENTES)
-	desplazamiento.add_child(_lista)
+	var selector := SHOP_LAYOUT.crear_cuerpo(contenido, "NPCShop")
+	_lista = selector.get("list_content") as GridContainer
+	_detalle = selector.get("detail_content") as VBoxContainer
+	_crear_panel_detalle()
 
 	_estado = Label.new()
 	_estado.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_estado.add_theme_font_size_override("font_size", 10)
 	contenido.add_child(_estado)
+
+
+func _cerrar_tienda() -> void:
+	solicitar_cierre.emit()
+
+
+func _crear_panel_detalle() -> void:
+	if not is_instance_valid(_detalle):
+		return
+	_detalle_icono = MENU_LAYOUT.crear_superficie_vista_previa(
+		_detalle, Vector2(112.0, 112.0), "NPCShopItemPreviewSurface", "NPCShopItemPreview",
+		MENU_LAYOUT.MARGEN_INTERIOR_COMPACTO
+	)
+	_detalle_icono.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	_detalle_nombre = Label.new()
+	_detalle_nombre.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_detalle_nombre.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_detalle.add_child(_detalle_nombre)
+	_detalle_descripcion = Label.new()
+	_detalle_descripcion.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_detalle_descripcion.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_detalle_descripcion.add_theme_font_size_override("font_size", 10)
+	_detalle.add_child(_detalle_descripcion)
+	_detalle_accion = Button.new()
+	_detalle_accion.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_detalle_accion.custom_minimum_size.y = 38.0
+	_detalle_accion.pressed.connect(_ejecutar_accion_detalle)
+	_detalle.add_child(_detalle_accion)
+	PIXEL_UI_THEME.apply(_detalle_accion, false)
+	_limpiar_detalle()
+
+
+func _limpiar_detalle() -> void:
+	if not is_instance_valid(_detalle_nombre):
+		return
+	_producto_seleccionado.clear()
+	_detalle_icono.texture = null
+	_detalle_nombre.text = ""
+	_detalle_descripcion.text = ""
+	_detalle_accion.text = "—"
+	_detalle_accion.disabled = true
+
+
+func _seleccionar_producto(item: Dictionary, indice: int, precio: int, stock: int) -> void:
+	_producto_seleccionado = item.duplicate(true)
+	_indice_seleccionado = indice
+	_precio_seleccionado = maxi(1, precio)
+	_stock_seleccionado = stock
+	_detalle_icono.texture = ITEM_ICON_RESOLVER.obtener_icono(item)
+	_detalle_nombre.text = str(item.get("nombre", "Objeto"))
+	_detalle_descripcion.text = str(item.get("descripcion", ""))
+	_detalle_accion.text = "＋ %d ¤" % _precio_seleccionado if _modo == "comprar" else "− %d ¤" % _precio_seleccionado
+	_detalle_accion.disabled = (
+		_stock_seleccionado <= 0 or _obtener_saldo() < _precio_seleccionado
+	) if _modo == "comprar" else _indice_seleccionado < 0
+
+
+func _ejecutar_accion_detalle() -> void:
+	if _producto_seleccionado.is_empty():
+		return
+	var item_id := str(_producto_seleccionado.get("item_id", _producto_seleccionado.get("id", "")))
+	if _modo == "comprar":
+		_comprar(item_id)
+	else:
+		_vender(_indice_seleccionado, item_id, _precio_seleccionado)
 
 
 func _actualizar_lista() -> void:
