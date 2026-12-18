@@ -20,12 +20,18 @@ static func crear_encabezado(
 	encabezado.add_theme_constant_override("separation", MENU_LAYOUT.SEPARACION_COMPONENTES)
 	padre.add_child(encabezado)
 
+	var izquierda := HBoxContainer.new()
+	izquierda.name = "ShopHeaderLeft"
+	izquierda.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	izquierda.add_theme_constant_override("separation", MENU_LAYOUT.SEPARACION_COMPONENTES)
+	encabezado.add_child(izquierda)
+
 	var titulo := Label.new()
 	titulo.name = "ShopTitle"
 	titulo.text = titulo_texto
 	titulo.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	titulo.add_theme_font_size_override("font_size", 16)
-	encabezado.add_child(titulo)
+	izquierda.add_child(titulo)
 
 	var hablar: Button
 	if accion_hablar.is_valid():
@@ -34,14 +40,19 @@ static func crear_encabezado(
 		hablar.text = "…"
 		hablar.custom_minimum_size = Vector2(32.0, 32.0)
 		hablar.pressed.connect(accion_hablar)
-		encabezado.add_child(hablar)
+		izquierda.add_child(hablar)
 		PIXEL_UI_THEME.apply(hablar, false)
+
+	var derecha := HBoxContainer.new()
+	derecha.name = "ShopHeaderRight"
+	derecha.add_theme_constant_override("separation", MENU_LAYOUT.SEPARACION_COMPONENTES)
+	encabezado.add_child(derecha)
 
 	var saldo_panel := PanelContainer.new()
 	saldo_panel.name = "ShopBalancePanel"
 	saldo_panel.size_flags_horizontal = Control.SIZE_SHRINK_END
 	MENU_LAYOUT.aplicar_superficie(saldo_panel, "button")
-	encabezado.add_child(saldo_panel)
+	derecha.add_child(saldo_panel)
 	var saldo_margen := MENU_LAYOUT.crear_margen_interior(
 		saldo_panel, MENU_LAYOUT.MARGEN_PANEL_INTERNO, "ShopBalanceMargin"
 	)
@@ -56,7 +67,7 @@ static func crear_encabezado(
 	var cerrar := Button.new()
 	cerrar.name = "ShopCloseButton"
 	MENU_LAYOUT.configurar_boton_cerrar(cerrar, accion_cerrar, Vector2(32.0, 32.0))
-	encabezado.add_child(cerrar)
+	derecha.add_child(cerrar)
 	return {"title": titulo, "balance": saldo, "close": cerrar, "talk": hablar}
 
 
