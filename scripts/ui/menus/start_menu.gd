@@ -345,7 +345,7 @@ func _ajustar_menus_al_viewport() -> void:
 	for ruta in ["Paper", "Center", "LoginOverlay/LoginCenter/LoginPanel", "MultiplayerOverlay/MultiplayerPanel"]:
 		var panel := get_node_or_null(ruta) as Control
 		if is_instance_valid(panel):
-			MENU_LAYOUT.vigilar_panel_centrado(panel, 16.0)
+			MENU_LAYOUT.vigilar_panel_centrado(panel, MENU_LAYOUT.MARGEN_MENU_PRINCIPAL)
 
 
 func _debug_ventana_inicio() -> void:
