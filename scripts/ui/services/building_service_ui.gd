@@ -766,7 +766,7 @@ func _crear_selector_edificio(ancho_lista: float = 148.0, alto: float = 250.0) -
 		ancho_lista,
 		alto,
 		MENU_LAYOUT.COLUMNAS_CATALOGO_SERVICIO,
-		MENU_LAYOUT.ANCHO_DETALLE_SERVICIO
+		ancho_lista
 	)
 
 func _agregar_opcion_selector(lista: GridContainer, texto: String, seleccionado: bool, accion: Callable, grupo: ButtonGroup = null) -> Button:
