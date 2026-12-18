@@ -84,8 +84,10 @@ func _comprobar_plantillas_compartidas(ui: BuildingServiceUI, errores: Array[Str
 		[{"id":"panaderia", "acciones":[]}, "tienda"],
 		[{"id":"carpinteria", "acciones":[]}, "tienda"],
 		[{"id":"herbolario", "acciones":[]}, "tienda"],
-		[{"id":"biblioteca", "acciones":[{"servicio":"biblioteca"}]}, "dos_paneles"],
-		[{"id":"archivo_real", "acciones":[{"servicio":"archivo_historia"}]}, "personalizada"],
+		[{"id":"clinica", "acciones":[{"servicio":"clinica"}]}, "tienda"],
+		[{"id":"biblioteca", "acciones":[]}, "sin_menu"],
+		[{"id":"archivo_real", "acciones":[]}, "sin_menu"],
+		[{"id":"escuela", "acciones":[]}, "sin_menu"],
 		[{"id":"castillo", "acciones":[]}, "sin_menu"]
 	]:
 		var edificio: Dictionary = caso[0]
@@ -113,10 +115,8 @@ func _comprobar_servicios_visibles_en_admin(errores: Array[String]) -> void:
 		'"servicio":"carpinteria"',
 		'"servicio":"herbolario_elaboracion"',
 		'"servicio":"herbolario_procesamiento"',
-		'"servicio":"biblioteca"',
 		'"servicio":"clinica"',
-		'"servicio":"taberna"',
-		'"servicio":"escuela"'
+		'"servicio":"taberna"'
 	]:
 		if not codigo_admin.contains(servicio):
 			errores.append("El panel Admin debe ofrecer el acceso al servicio " + servicio + ".")
@@ -126,6 +126,9 @@ func _comprobar_servicios_visibles_en_admin(errores: Array[String]) -> void:
 		errores.append("La Panadería debe abrir su interfaz de servicio desde Admin.")
 	if not codigo_admin.contains('"horno"'):
 		errores.append("El registro de servicios Admin debe reconocer el horno.")
+	for servicio_retirado in ['"servicio":"biblioteca"', '"servicio":"archivo_historia"', '"servicio":"escuela"']:
+		if codigo_admin.contains(servicio_retirado):
+			errores.append("El Admin no debe ofrecer interfaces retiradas: " + servicio_retirado + ".")
 
 
 func _cargar_catalogo_prueba(
