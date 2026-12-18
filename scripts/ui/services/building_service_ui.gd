@@ -785,65 +785,86 @@ func _construir_centro_expediciones() -> void:
 	_construir_preparacion_equipo_expedicion(panel_resumen)
 
 func _construir_registro_pasajes() -> void:
-	var seccion_licencia := VBoxContainer.new()
+	# Diseño compacto: licencia arriba y destinos en una cuadrícula de tarjetas.
+	var seccion_licencia := PanelContainer.new()
 	seccion_licencia.name = "TravelLicenseSection"
 	seccion_licencia.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	seccion_licencia.add_theme_constant_override("separation", MENU_LAYOUT.SEPARACION_COMPACTA)
+	MENU_LAYOUT.aplicar_superficie(seccion_licencia, "button")
 	_contenido.add_child(seccion_licencia)
-	_agregar_titulo_detalle(seccion_licencia, "Licencia de salida")
-	if KINGDOM_TRAVEL_PASS_SERVICE.tiene_licencia():
-		_agregar_texto_detalle(seccion_licencia, "Licencia vigente")
+	var margen_licencia := MENU_LAYOUT.crear_margen_interior(
+		seccion_licencia, MENU_LAYOUT.MARGEN_PANEL_INTERNO, "TravelLicenseMargin"
+	)
+	var fila_licencia := HBoxContainer.new()
+	fila_licencia.add_theme_constant_override("separation", MENU_LAYOUT.SEPARACION_COMPONENTES)
+	fila_licencia.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	margen_licencia.add_child(fila_licencia)
+	var icono_licencia := Label.new()
+	icono_licencia.text = "⚿"
+	icono_licencia.add_theme_font_size_override("font_size", 25)
+	icono_licencia.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	fila_licencia.add_child(icono_licencia)
+	var columna_licencia := VBoxContainer.new()
+	columna_licencia.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	columna_licencia.add_theme_constant_override("separation", MENU_LAYOUT.SEPARACION_COMPACTA)
+	fila_licencia.add_child(columna_licencia)
+	var titulo_licencia := Label.new()
+	titulo_licencia.text = "Licencia de salida"
+	titulo_licencia.add_theme_font_size_override("font_size", 14)
+	columna_licencia.add_child(titulo_licencia)
+	var licencia_vigente := KINGDOM_TRAVEL_PASS_SERVICE.tiene_licencia()
+	var estado_licencia := Label.new()
+	estado_licencia.text = "Adquirida" if licencia_vigente else "%d ¤" % KINGDOM_TRAVEL_PASS_SERVICE.PRECIO_LICENCIA_SALIDA
+	estado_licencia.add_theme_color_override("font_color", Color("#E8C98F"))
+	columna_licencia.add_child(estado_licencia)
+	if licencia_vigente:
+		var marca_licencia := Label.new()
+		marca_licencia.text = "✓"
+		marca_licencia.add_theme_font_size_override("font_size", 20)
+		fila_licencia.add_child(marca_licencia)
 	else:
-		_agregar_texto_detalle(seccion_licencia, "Autoriza comprar pasajes y viajar a otros reinos.")
-		var comprar_licencia := _agregar_boton_detalle(
-			seccion_licencia,
-			"Comprar licencia · %d monedas" % KINGDOM_TRAVEL_PASS_SERVICE.PRECIO_LICENCIA_SALIDA,
-			Callable(self, "_comprar_licencia_salida"),
-			GameState.obtener_dinero() < KINGDOM_TRAVEL_PASS_SERVICE.PRECIO_LICENCIA_SALIDA
-		)
+		var comprar_licencia := Button.new()
 		comprar_licencia.name = "BuyKingdomTravelLicense"
+		comprar_licencia.text = "Comprar"
+		comprar_licencia.custom_minimum_size = Vector2(104, 38)
+		comprar_licencia.disabled = GameState.obtener_dinero() < KINGDOM_TRAVEL_PASS_SERVICE.PRECIO_LICENCIA_SALIDA
+		comprar_licencia.pressed.connect(_comprar_licencia_salida)
+		fila_licencia.add_child(comprar_licencia)
+		PIXEL_UI_THEME.apply(comprar_licencia, false)
 
-	var seccion_pasajes := VBoxContainer.new()
-	seccion_pasajes.name = "TravelPassesSection"
-	seccion_pasajes.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	seccion_pasajes.add_theme_constant_override("separation", MENU_LAYOUT.SEPARACION_COMPACTA)
-	_contenido.add_child(seccion_pasajes)
-	_agregar_titulo_detalle(seccion_pasajes, "Pasajes por reino")
+	var titulo_destinos := Label.new()
+	titulo_destinos.text = "DESTINOS"
+	titulo_destinos.add_theme_font_size_override("font_size", 12)
+	_contenido.add_child(titulo_destinos)
+	var rejilla_destinos := GridContainer.new()
+	rejilla_destinos.name = "TravelDestinationsGrid"
+	rejilla_destinos.columns = 2
+	rejilla_destinos.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	rejilla_destinos.add_theme_constant_override("h_separation", MENU_LAYOUT.SEPARACION_COMPONENTES)
+	rejilla_destinos.add_theme_constant_override("v_separation", MENU_LAYOUT.SEPARACION_COMPONENTES)
+	_contenido.add_child(rejilla_destinos)
+
 	for reino in _obtener_reinos_con_pasaje():
 		var clave := str(reino.get("clave", "")).strip_edges().to_lower()
 		var nombre := str(reino.get("nombre", clave.capitalize()))
-		if clave == "torres":
-			var esta_en_torres := _reino_actual_es(clave)
-			var boton_torres := _agregar_boton_detalle(
-				seccion_pasajes,
-				"Torres · Reino actual" if esta_en_torres else "Viajar a Torres",
-				Callable(self, "_emitir_solicitud_destino_viaje").bind(clave),
-				esta_en_torres
-			)
-			boton_torres.name = "TravelToKingdom_Torres"
-			continue
-		if KINGDOM_TRAVEL_PASS_SERVICE.tiene_pasaje(clave):
-			var esta_en_reino := _reino_actual_es(clave)
-			var boton_viajar := _agregar_boton_detalle(
-				seccion_pasajes,
-				"%s · Reino actual" % nombre if esta_en_reino else "Viajar a %s" % nombre,
-				Callable(self, "_emitir_solicitud_destino_viaje").bind(clave),
-				esta_en_reino
-			)
-			boton_viajar.name = "TravelToKingdom_" + clave.capitalize()
-			continue
-		var texto_boton := "%s · %d monedas" % [nombre, KINGDOM_TRAVEL_PASS_SERVICE.PRECIO_PASAJE_REINO]
-		if not KINGDOM_TRAVEL_PASS_SERVICE.tiene_licencia():
-			texto_boton = "%s · Requiere licencia" % nombre
-		var boton_pasaje := _agregar_boton_detalle(
-			seccion_pasajes,
-			texto_boton,
-			Callable(self, "_comprar_pasaje_reino").bind(clave),
-			not KINGDOM_TRAVEL_PASS_SERVICE.tiene_licencia() or GameState.obtener_dinero() < KINGDOM_TRAVEL_PASS_SERVICE.PRECIO_PASAJE_REINO
-		)
-		boton_pasaje.name = "BuyTravelPass_" + clave.capitalize()
-	if not KINGDOM_TRAVEL_PASS_SERVICE.tiene_licencia():
-		_agregar_texto_detalle(seccion_pasajes, "Primero necesitas la licencia de salida.")
+		var esta_en_reino := _reino_actual_es(clave)
+		var tiene_pasaje := clave == "torres" or KINGDOM_TRAVEL_PASS_SERVICE.tiene_pasaje(clave)
+		var boton := Button.new()
+		boton.custom_minimum_size = Vector2(0, 76)
+		boton.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		boton.clip_text = true
+		if tiene_pasaje:
+			boton.text = ("✓  " if esta_en_reino else "➜  ") + nombre + ("\nActual" if esta_en_reino else "\nViajar")
+			boton.disabled = esta_en_reino
+			boton.pressed.connect(_emitir_solicitud_destino_viaje.bind(clave))
+			boton.name = "TravelToKingdom_" + clave.capitalize()
+		else:
+			var precio := KINGDOM_TRAVEL_PASS_SERVICE.PRECIO_PASAJE_REINO
+			boton.text = "◇  %s\n%d ¤" % [nombre, precio]
+			boton.disabled = not licencia_vigente or GameState.obtener_dinero() < precio
+			boton.pressed.connect(_comprar_pasaje_reino.bind(clave))
+			boton.name = "BuyTravelPass_" + clave.capitalize()
+		rejilla_destinos.add_child(boton)
+		PIXEL_UI_THEME.apply(boton, false)
 
 
 func _reino_actual_es(clave: String) -> bool:
