@@ -518,10 +518,10 @@ func _verificar_superficies_estaciones() -> void:
 	)
 	var codigo_layout_cocina := FileAccess.get_file_as_string("res://scripts/ui/menu_layout.gd")
 	_expect(
-		codigo_layout_cocina.contains("distribucion.add_theme_constant_override(\\"separation\\", separacion)")
-		and codigo_layout_cocina.contains("contenido_lista.add_theme_constant_override(\\"h_separation\\", SEPARACION_TARJETAS)")
-		and codigo_layout_cocina.contains("contenido_lista.add_theme_constant_override(\\"v_separation\\", SEPARACION_TARJETAS)")
-		and codigo_layout_cocina.contains("contenido_detalle.add_theme_constant_override(\\"separation\\", SEPARACION_COMPONENTES)"),
+		codigo_layout_cocina.contains('distribucion.add_theme_constant_override("separation", separacion)')
+		and codigo_layout_cocina.contains('contenido_lista.add_theme_constant_override("h_separation", SEPARACION_TARJETAS)')
+		and codigo_layout_cocina.contains('contenido_lista.add_theme_constant_override("v_separation", SEPARACION_TARJETAS)')
+		and codigo_layout_cocina.contains('contenido_detalle.add_theme_constant_override("separation", SEPARACION_COMPONENTES)'),
 		"El selector compartido debe aplicar internamente las separaciones de columnas, tarjetas y detalle."
 	)
 	var codigo_minijuego_forja := FileAccess.get_file_as_string("res://scripts/ui/crafting/anvil_forging_minigame.gd")
