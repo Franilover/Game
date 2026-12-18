@@ -123,13 +123,13 @@ func _build_candidate(large: Image, medium: Image, small: Image, index: int) -> 
 
 
 func _score_candidate(canvas: Image, pieces: Array, bounds: Rect2i, left_overlap: float, right_overlap: float) -> float:
-	var width_ratio := float(bounds.size.x) / float(CANVAS_SIZE.x)
-	var height_ratio := float(bounds.size.y) / float(CANVAS_SIZE.y)
-	var balance := 1.0 - abs(left_overlap - right_overlap)
-	var overlap_quality := 1.0 - (abs(left_overlap - 0.23) + abs(right_overlap - 0.23))
-	var center_offset := abs((bounds.position.x + bounds.size.x * 0.5) - CANVAS_SIZE.x * 0.5) / (CANVAS_SIZE.x * 0.5)
-	var occupied := _opaque_pixel_count(canvas)
-	var fill_ratio := float(occupied) / float(maxi(1, bounds.size.x * bounds.size.y))
+	var width_ratio: float = float(bounds.size.x) / float(CANVAS_SIZE.x)
+	var height_ratio: float = float(bounds.size.y) / float(CANVAS_SIZE.y)
+	var balance: float = 1.0 - absf(left_overlap - right_overlap)
+	var overlap_quality: float = 1.0 - (absf(left_overlap - 0.23) + absf(right_overlap - 0.23))
+	var center_offset: float = absf((float(bounds.position.x) + float(bounds.size.x) * 0.5) - float(CANVAS_SIZE.x) * 0.5) / (float(CANVAS_SIZE.x) * 0.5)
+	var occupied: int = _opaque_pixel_count(canvas)
+	var fill_ratio: float = float(occupied) / float(maxi(1, bounds.size.x * bounds.size.y))
 
 	# Penaliza grupos demasiado estrechos, demasiado anchos, descentrados o densos.
 	if width_ratio < 0.28 or width_ratio > 0.88:
