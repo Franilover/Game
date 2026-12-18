@@ -1,0 +1,63 @@
+[gd_scene format=3]
+
+[node name="CatalogSelectorLayout" type="HBoxContainer"]
+custom_minimum_size = Vector2(0, 260)
+size_flags_horizontal = 3
+size_flags_vertical = 3
+theme_override_constants/separation = 8
+
+[node name="CatalogListPanel" type="PanelContainer" parent="."]
+custom_minimum_size = Vector2(220, 260)
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+metadata/ui_background_role = "button"
+
+[node name="CatalogListMargin" type="MarginContainer" parent="CatalogListPanel"]
+layout_mode = 2
+theme_override_constants/margin_left = 8
+theme_override_constants/margin_top = 8
+theme_override_constants/margin_right = 8
+theme_override_constants/margin_bottom = 8
+
+[node name="CatalogListScroll" type="ScrollContainer" parent="CatalogListPanel/CatalogListMargin"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+horizontal_scroll_mode = 0
+vertical_scroll_mode = 1
+
+[node name="CatalogGrid" type="GridContainer" parent="CatalogListPanel/CatalogListMargin/CatalogListScroll"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+columns = 3
+theme_override_constants/h_separation = 6
+theme_override_constants/v_separation = 6
+
+[node name="CatalogDetailPanel" type="PanelContainer" parent="."]
+custom_minimum_size = Vector2(220, 260)
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+metadata/ui_background_role = "button"
+
+[node name="CatalogDetailMargin" type="MarginContainer" parent="CatalogDetailPanel"]
+layout_mode = 2
+theme_override_constants/margin_left = 8
+theme_override_constants/margin_top = 8
+theme_override_constants/margin_right = 8
+theme_override_constants/margin_bottom = 8
+
+[node name="CatalogDetailScroll" type="ScrollContainer" parent="CatalogDetailPanel/CatalogDetailMargin"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+horizontal_scroll_mode = 0
+vertical_scroll_mode = 1
+
+[node name="CatalogDetailContent" type="VBoxContainer" parent="CatalogDetailPanel/CatalogDetailMargin/CatalogDetailScroll"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+theme_override_constants/separation = 8
