@@ -651,6 +651,22 @@ func _verificar_superficies_almacen_y_expediciones() -> void:
 		and codigo_expediciones.contains('Vector2(68.0, 76.0)'),
 		"La preparación de expediciones debe conservar superficies, tarjetas y separaciones compartidas."
 	)
+	var codigo_registro_pasajes := FileAccess.get_file_as_string("res://scripts/ui/services/building_service_ui.gd")
+	var codigo_servicio_pasajes := FileAccess.get_file_as_string("res://scripts/world/kingdom_travel_pass_service.gd")
+	var codigo_zone_manager_pasajes := FileAccess.get_file_as_string("res://scripts/world/zone_manager.gd")
+	var codigo_main_pasajes := FileAccess.get_file_as_string("res://scripts/world/main.gd")
+	var codigo_menu_reinos_pasajes := FileAccess.get_file_as_string("res://scripts/ui/menus/realm_menu.gd")
+	_expect(
+		codigo_registro_pasajes.contains('"pasaje_exterior": _construir_registro_pasajes()')
+		and codigo_registro_pasajes.contains('func _obtener_reinos_con_pasaje()')
+		and codigo_registro_pasajes.contains('not KINGDOM_TRAVEL_PASS_SERVICE.puede_viajar("froslia")')
+		and codigo_servicio_pasajes.contains('const PRECIO_LICENCIA_SALIDA := 50')
+		and codigo_servicio_pasajes.contains('const PRECIO_PASAJE_REINO := 10')
+		and codigo_zone_manager_pasajes.contains('KINGDOM_TRAVEL_PASS_SERVICE.puede_viajar("froslia")')
+		and codigo_main_pasajes.contains('KINGDOM_TRAVEL_PASS_SERVICE.puede_viajar("froslia")')
+		and codigo_menu_reinos_pasajes.contains('categoria == "REINO" and clave_normalizada != "torres"'),
+		"El Registro debe vender licencia y pasajes, y bloquear los viajes a reinos sin permisos."
+	)
 	var codigo_crafteo := FileAccess.get_file_as_string("res://scripts/ui/crafting/crafting.gd")
 	var codigo_menu_layout := FileAccess.get_file_as_string("res://scripts/ui/menu_layout.gd")
 	_expect(
