@@ -3,6 +3,7 @@ class_name BuildingServiceUI
 
 const PIXEL_UI_THEME = preload("res://scripts/ui/pixel_ui_theme.gd")
 const MENU_LAYOUT = preload("res://scripts/ui/menu_layout.gd")
+const SHOP_LAYOUT = preload("res://scripts/ui/commerce/shop_layout.gd")
 const MENU_MOTION = preload("res://scripts/ui/menu_motion.gd")
 const ITEM_ICON_RESOLVER = preload("res://scripts/ui/item_icon_resolver.gd")
 const BARRACKS_TRAINING_SCRIPT = preload("res://scripts/gameplay/barracks_training_session.gd")
@@ -114,16 +115,18 @@ func _crear_interfaz() -> void:
 	_barra_superior = HBoxContainer.new()
 	_barra_superior.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_barra_superior.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
-	_barra_superior.alignment = BoxContainer.ALIGNMENT_BEGIN
 	columna_principal.add_child(_barra_superior)
 
-	_titulo_superior = Label.new()
-	_titulo_superior.name = "BuildingHeaderTitle"
-	_titulo_superior.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_titulo_superior.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	_titulo_superior.add_theme_font_size_override("font_size", 16)
-	_barra_superior.add_child(_titulo_superior)
+	var encabezado := SHOP_LAYOUT.crear_encabezado(
+		_barra_superior,
+		"",
+		"¤ %d" % GameState.obtener_dinero(),
+		Callable(self, "cerrar_interfaz")
+	)
+	_titulo_superior = encabezado.get("title") as Label
+	_saldo_superior = encabezado.get("balance") as Label
 
+	# Las pestañas específicas de Forja viven dentro del mismo encabezado común.
 	_tab_reparacion_forja = Button.new()
 	_tab_reparacion_forja.text = "Reparación"
 	_tab_reparacion_forja.custom_minimum_size = Vector2(0, 32)
@@ -132,6 +135,7 @@ func _crear_interfaz() -> void:
 	_tab_reparacion_forja.toggle_mode = true
 	_tab_reparacion_forja.pressed.connect(_seleccionar_seccion_forja.bind("reparacion"))
 	_barra_superior.add_child(_tab_reparacion_forja)
+	_barra_superior.move_child(_tab_reparacion_forja, 1)
 	PIXEL_UI_THEME.apply(_tab_reparacion_forja, false)
 
 	_tab_fabricacion_forja = Button.new()
@@ -142,28 +146,8 @@ func _crear_interfaz() -> void:
 	_tab_fabricacion_forja.toggle_mode = true
 	_tab_fabricacion_forja.pressed.connect(_seleccionar_seccion_forja.bind("fabricacion"))
 	_barra_superior.add_child(_tab_fabricacion_forja)
+	_barra_superior.move_child(_tab_fabricacion_forja, 2)
 	PIXEL_UI_THEME.apply(_tab_fabricacion_forja, false)
-
-	var saldo_panel := PanelContainer.new()
-	MENU_LAYOUT.aplicar_superficie(saldo_panel, "button")
-	var saldo_margen: MarginContainer = MENU_LAYOUT.crear_margen_interior(
-		saldo_panel,
-		8,
-		"BuildingBalanceMargin",
-		4,
-		8,
-		4
-	)
-	_saldo_superior = Label.new()
-	_saldo_superior.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	saldo_margen.add_child(_saldo_superior)
-	_barra_superior.add_child(saldo_panel)
-
-	MENU_LAYOUT.crear_boton_cerrar(
-		_barra_superior,
-		Callable(self, "cerrar_interfaz"),
-		"BuildingCloseButton"
-	)
 
 	var scroll_contenido := ScrollContainer.new()
 	var alto_viewport: float = get_viewport().get_visible_rect().size.y
@@ -189,31 +173,9 @@ func _actualizar() -> void:
 	_estado.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_estado.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 
-	if _tipo not in ["forja", "horno", "panaderia", "carpinteria", "vivero", "herbolario_elaboracion", "herbolario_procesamiento", "herbolario", "centro_expediciones", "cuartel_armas"]:
-		var titulo := Label.new()
-		titulo.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		titulo.add_theme_font_size_override("font_size", 18)
-		match _tipo:
-			"cuartel": titulo.text = "CUARTEL"
-			"consejo": titulo.text = "CONSEJO"
-			"afiliaciones": titulo.text = "AFILIACIONES"
-			"cuartel_licencia": titulo.text = "LICENCIAS"
-			"cuartel_armas": titulo.text = "ARSENAL"
-			"cuartel_entrenamiento": titulo.text = "ENTRENAMIENTO"
-			"carpinteria": titulo.text = "CARPINTERÍA"
-			"vivero": titulo.text = "VIVERO"
-			"herbolario_elaboracion": titulo.text = "ELABORACIÓN"
-			"herbolario_procesamiento": titulo.text = "PROCESAMIENTO"
-			"herbolario": titulo.text = "HERBOLARIO"
-			"biblioteca": titulo.text = "BIBLIOTECA"
-			"taberna": titulo.text = "TABERNA"
-			"escuela": titulo.text = "ESCUELA"
-			"clinica": titulo.text = "CLÍNICA"
-			_: titulo.text = "EDIFICIO"
-		_contenido.add_child(titulo)
 
 	_titulo_superior.text = _nombre_titulo_edificio(_tipo)
-	_titulo_superior.visible = _tipo in ["forja", "horno", "panaderia", "carpinteria", "herbolario", "herbolario_elaboracion", "herbolario_procesamiento", "cuartel_armas"]
+	_titulo_superior.visible = true
 	if _tipo == "horno":
 		if not is_instance_valid(_titulo_horno_superior):
 			_titulo_horno_superior = Label.new()
@@ -227,10 +189,10 @@ func _actualizar() -> void:
 		_titulo_horno_superior.visible = true
 	elif is_instance_valid(_titulo_horno_superior):
 		_titulo_horno_superior.visible = false
-	_saldo_superior.visible = _tipo not in ["vivero", "consejo", "afiliaciones", "herbolario", "herbolario_elaboracion", "herbolario_procesamiento"]
+	_saldo_superior.visible = _tipo not in ["vivero", "consejo", "afiliaciones", "carpinteria", "herbolario", "herbolario_elaboracion", "herbolario_procesamiento"]
 	_tab_reparacion_forja.visible = _tipo == "forja"
 	_tab_fabricacion_forja.visible = _tipo == "forja"
-	_saldo_superior.text = "%d" % GameState.obtener_dinero()
+	_saldo_superior.text = "¤ %d" % GameState.obtener_dinero()
 
 	match _tipo:
 		"cuartel": _construir_menu_cuartel()
@@ -269,8 +231,19 @@ func _nombre_titulo_edificio(tipo: String) -> String:
 		"panaderia": return "PANADERÍA"
 		"carpinteria": return "CARPINTERÍA"
 		"herbolario", "herbolario_elaboracion", "herbolario_procesamiento": return "HERBOLARIO"
+		"cuartel": return "CUARTEL"
+		"cuartel_licencia": return "LICENCIAS"
 		"cuartel_armas": return "ARSENAL"
-		_: return ""
+		"cuartel_entrenamiento": return "ENTRENAMIENTO"
+		"vivero": return "VIVERO"
+		"consejo": return "CONSEJO"
+		"afiliaciones": return "AFILIACIONES"
+		"biblioteca": return "BIBLIOTECA"
+		"centro_expediciones": return "EXPEDICIONES"
+		"taberna": return "TABERNA"
+		"escuela": return "ESCUELA"
+		"clinica": return "CLÍNICA"
+		_: return "EDIFICIO"
 
 func _abrir_afiliaciones() -> void:
 	if _tipo == "afiliaciones":
@@ -791,10 +764,15 @@ func _crear_selector_edificio(ancho_lista: float = 148.0, alto: float = 250.0) -
 		minf(900.0, maxf(320.0, viewport_size.x - 48.0)),
 		minf(680.0, maxf(300.0, viewport_size.y - 48.0))
 	)
-	var layout := MENU_LAYOUT.crear_selector_dos_paneles(_contenido, ancho_lista, alto, MENU_LAYOUT.SEPARACION_COMPONENTES)
-	_aplicar_fondo_seccion_boton(layout["list_panel"] as PanelContainer)
-	_aplicar_fondo_seccion_boton(layout["detail_panel"] as PanelContainer)
-	return layout
+	# Todas las interfaces de catálogo comparten la misma geometría que las tiendas.
+	return SHOP_LAYOUT.crear_cuerpo(
+		_contenido,
+		"Building",
+		ancho_lista,
+		alto,
+		MENU_LAYOUT.COLUMNAS_CATALOGO_SERVICIO,
+		MENU_LAYOUT.ANCHO_DETALLE_SERVICIO
+	)
 
 func _agregar_opcion_selector(lista: GridContainer, texto: String, seleccionado: bool, accion: Callable, grupo: ButtonGroup = null) -> Button:
 	var boton := Button.new()
