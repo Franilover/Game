@@ -659,12 +659,15 @@ func _verificar_superficies_almacen_y_expediciones() -> void:
 	_expect(
 		codigo_registro_pasajes.contains('"pasaje_exterior": _construir_registro_pasajes()')
 		and codigo_registro_pasajes.contains('func _obtener_reinos_con_pasaje()')
-		and codigo_registro_pasajes.contains('not KINGDOM_TRAVEL_PASS_SERVICE.puede_viajar("froslia")')
+		and codigo_registro_pasajes.contains('func _emitir_solicitud_destino_viaje(clave: String)')
+		and codigo_registro_pasajes.contains('TravelToKingdom_')
+		and codigo_registro_pasajes.contains('"centro_expediciones", "taberna", "posada", "pasaje_exterior"')
+		and not codigo_registro_pasajes.contains('"ExpeditionKingdomFroslia"')
 		and codigo_servicio_pasajes.contains('const PRECIO_LICENCIA_SALIDA := 50')
 		and codigo_servicio_pasajes.contains('const PRECIO_PASAJE_REINO := 10')
 		and codigo_zone_manager_pasajes.contains('KINGDOM_TRAVEL_PASS_SERVICE.puede_viajar("froslia")')
 		and codigo_main_pasajes.contains('KINGDOM_TRAVEL_PASS_SERVICE.puede_viajar("froslia")')
-		and codigo_menu_reinos_pasajes.contains('categoria == "REINO" and clave_normalizada != "torres"'),
+		and not codigo_menu_reinos_pasajes.contains('_agregar_destino(clave, nombre, "REINO", es_actual)'),
 		"El Registro debe vender licencia y pasajes, y bloquear los viajes a reinos sin permisos."
 	)
 	var codigo_crafteo := FileAccess.get_file_as_string("res://scripts/ui/crafting/crafting.gd")
