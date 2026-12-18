@@ -6,6 +6,7 @@ signal destino_solicitado(clave: String)
 const PIXEL_UI_THEME = preload("res://scripts/ui/pixel_ui_theme.gd")
 const MENU_LAYOUT = preload("res://scripts/ui/menu_layout.gd")
 const MENU_MOTION = preload("res://scripts/ui/menu_motion.gd")
+const KINGDOM_TRAVEL_PASS_SERVICE = preload("res://scripts/world/kingdom_travel_pass_service.gd")
 const COLOR_TEXTO := Color(0.91, 0.86, 0.75, 1.0)
 const COLOR_SECUNDARIO := Color(0.68, 0.61, 0.51, 1.0)
 
@@ -127,7 +128,8 @@ func _agregar_destino(clave: String, nombre: String, categoria: String, actual: 
 	boton.text = nombre
 	boton.custom_minimum_size = Vector2(0.0, 42.0)
 	boton.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	boton.disabled = actual
+	var requiere_pasaje := clave.strip_edges().to_lower() == "froslia" and not KINGDOM_TRAVEL_PASS_SERVICE.puede_viajar("froslia")
+	boton.disabled = actual or requiere_pasaje
 	boton.focus_mode = Control.FOCUS_ALL
 	boton.tooltip_text = ""
 	_estilizar_boton(boton, actual)
