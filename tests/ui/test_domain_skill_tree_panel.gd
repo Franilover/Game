@@ -1,6 +1,7 @@
 extends Node
 
 const PANEL_SCRIPT = preload("res://scripts/ui/progression/domain_skill_tree_panel.gd")
+const MENU_LAYOUT = preload("res://scripts/ui/menu_layout.gd")
 const INVENTORY_SCENE = preload("res://scenes/ui/inventory/inventory.tscn")
 
 var _failed := false
@@ -129,6 +130,26 @@ func _run() -> void:
 	var lista_profesiones: VBoxContainer = profesiones_tab.get("_contenedor_lista")
 	var detalle_profesiones: VBoxContainer = profesiones_tab.get("_contenedor_detalle")
 	_expect(lista_profesiones.get_child_count() == 1, "El panel debe mostrar las instituciones del catálogo.")
+	var panel_lista_profesiones := lista_profesiones.get_parent().get_parent().get_parent() as PanelContainer
+	var panel_detalle_profesiones := detalle_profesiones.get_parent().get_parent().get_parent() as PanelContainer
+	var margen_lista_profesiones := lista_profesiones.get_parent().get_parent() as MarginContainer
+	var margen_detalle_profesiones := detalle_profesiones.get_parent().get_parent() as MarginContainer
+	_expect(
+		str(panel_lista_profesiones.get_meta("ui_background_role", "")) == "button"
+		and str(panel_detalle_profesiones.get_meta("ui_background_role", "")) == "button",
+		"Lista y detalle de Profesiones deben compartir button_normal."
+	)
+	for margen_profesiones in [margen_lista_profesiones, margen_detalle_profesiones]:
+		for lado in ["margin_left", "margin_top", "margin_right", "margin_bottom"]:
+			_expect(
+				int(margen_profesiones.get_theme_constant(lado)) == MENU_LAYOUT.MARGEN_PANEL_INTERNO,
+				"Los dos paneles de Profesiones deben compartir márgenes de ocho puntos."
+			)
+	var tarjeta_cargo := detalle_profesiones.find_child("ProfessionRoleCard", true, false) as PanelContainer
+	_expect(
+		is_instance_valid(tarjeta_cargo) and str(tarjeta_cargo.get_meta("ui_background_role", "")) == "button",
+		"Las tarjetas de cargos deben usar la superficie interior button."
+	)
 	_expect(_contiene_texto(detalle_profesiones, "Comerciante"), "El detalle debe mostrar el cargo disponible.")
 	_expect(_contiene_texto(detalle_profesiones, "Beneficios"), "El detalle debe reservar una sección para beneficios.")
 	_expect(_contiene_texto(detalle_profesiones, "Acceso a beneficios de prueba."), "Los beneficios deben proceder del catálogo.")

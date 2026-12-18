@@ -2,6 +2,7 @@ extends Control
 class_name ProfessionPanel
 
 const PIXEL_UI_THEME = preload("res://scripts/ui/pixel_ui_theme.gd")
+const MENU_LAYOUT = preload("res://scripts/ui/menu_layout.gd")
 const BUNDLED_SNAPSHOT_PATH := "res://data/offline_profession_social_snapshot.json"
 const USER_CACHE_PATH := "user://cache/profession_catalog.json"
 const ICONOS_INSTITUCIONES := {
@@ -67,38 +68,46 @@ func _construir_interfaz() -> void:
 	add_child(raiz)
 
 	var panel_lista := PanelContainer.new()
-	panel_lista.set_meta("ui_background_role", "floating")
+	MENU_LAYOUT.aplicar_superficie(panel_lista, "button")
 	panel_lista.custom_minimum_size = Vector2(190, 0)
 	panel_lista.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	panel_lista.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	PIXEL_UI_THEME.apply(panel_lista, false)
 	raiz.add_child(panel_lista)
 
+	var margen_lista: MarginContainer = MENU_LAYOUT.crear_margen_interior(
+		panel_lista,
+		MENU_LAYOUT.MARGEN_PANEL_INTERNO,
+		"ProfessionListMargin"
+	)
 	var scroll_lista := ScrollContainer.new()
 	scroll_lista.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	scroll_lista.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	scroll_lista.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	panel_lista.add_child(scroll_lista)
+	margen_lista.add_child(scroll_lista)
 	_contenedor_lista = VBoxContainer.new()
 	_contenedor_lista.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_contenedor_lista.add_theme_constant_override("separation", 5)
+	_contenedor_lista.add_theme_constant_override("separation", MENU_LAYOUT.SEPARACION_TARJETAS)
 	scroll_lista.add_child(_contenedor_lista)
 
 	var panel_detalle := PanelContainer.new()
-	panel_detalle.set_meta("ui_background_role", "floating")
+	MENU_LAYOUT.aplicar_superficie(panel_detalle, "button")
 	panel_detalle.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	panel_detalle.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	PIXEL_UI_THEME.apply(panel_detalle, false)
 	raiz.add_child(panel_detalle)
 
+	var margen_detalle: MarginContainer = MENU_LAYOUT.crear_margen_interior(
+		panel_detalle,
+		MENU_LAYOUT.MARGEN_PANEL_INTERNO,
+		"ProfessionDetailMargin"
+	)
 	var scroll_detalle := ScrollContainer.new()
 	scroll_detalle.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	scroll_detalle.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	scroll_detalle.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	panel_detalle.add_child(scroll_detalle)
+	margen_detalle.add_child(scroll_detalle)
 	_contenedor_detalle = VBoxContainer.new()
 	_contenedor_detalle.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_contenedor_detalle.add_theme_constant_override("separation", 7)
+	_contenedor_detalle.add_theme_constant_override("separation", MENU_LAYOUT.SEPARACION_COMPONENTES)
 	scroll_detalle.add_child(_contenedor_detalle)
 
 	_mensaje = Label.new()
@@ -384,7 +393,7 @@ func _construir_resumen_afiliacion(afiliacion: Dictionary) -> void:
 	var estado := str(afiliacion.get("estado", "postulacion"))
 	var principal := bool(afiliacion.get("es_principal", false))
 	var estado_label := Label.new()
-	estado_label.text = "Afiliación principal" if principal else (
+	estado_label.text = "Principal" if principal else (
 		"Miembro" if estado == "miembro" else "Postulación en revisión" if estado == "postulacion" else "Suspendida"
 	)
 	estado_label.add_theme_font_size_override("font_size", 12)
@@ -406,7 +415,7 @@ func _construir_resumen_afiliacion(afiliacion: Dictionary) -> void:
 		_contenedor_detalle.add_child(acciones)
 		if not principal:
 			var principal_boton := Button.new()
-			principal_boton.text = "Establecer principal"
+			principal_boton.text = "Hacer principal"
 			principal_boton.pressed.connect(_establecer_principal.bind(str(afiliacion.get("institucion_id", ""))))
 			PIXEL_UI_THEME.apply(principal_boton, false)
 			acciones.add_child(principal_boton)
@@ -417,7 +426,7 @@ func _construir_resumen_afiliacion(afiliacion: Dictionary) -> void:
 		acciones.add_child(abandonar)
 	elif estado == "postulacion":
 		var retirar := Button.new()
-		retirar.text = "Retirar postulación"
+		retirar.text = "Retirar"
 		retirar.pressed.connect(_abandonar.bind(str(afiliacion.get("institucion_id", ""))))
 		PIXEL_UI_THEME.apply(retirar, false)
 		_contenedor_detalle.add_child(retirar)
@@ -434,12 +443,17 @@ func _construir_opciones_cargos(institucion: Dictionary) -> void:
 			continue
 		encontrados += 1
 		var cargo_panel := PanelContainer.new()
-		cargo_panel.set_meta("ui_background_role", "floating")
-		PIXEL_UI_THEME.apply(cargo_panel, false)
+		cargo_panel.name = "ProfessionRoleCard"
+		MENU_LAYOUT.aplicar_superficie(cargo_panel, "button")
 		_contenedor_detalle.add_child(cargo_panel)
+		var margen_cargo: MarginContainer = MENU_LAYOUT.crear_margen_interior(
+			cargo_panel,
+			MENU_LAYOUT.MARGEN_PANEL_INTERNO,
+			"ProfessionRoleMargin"
+		)
 		var columna := VBoxContainer.new()
-		columna.add_theme_constant_override("separation", 4)
-		cargo_panel.add_child(columna)
+		columna.add_theme_constant_override("separation", MENU_LAYOUT.SEPARACION_TARJETAS)
+		margen_cargo.add_child(columna)
 		columna.add_child(_crear_texto(str(cargo.get("nombre", "Cargo")), 13))
 		var descripcion := str(cargo.get("descripcion", "")).strip_edges()
 		if not descripcion.is_empty():
@@ -461,7 +475,7 @@ func _construir_beneficios(cargo: Dictionary, destino: VBoxContainer = null) -> 
 	var beneficios: Array = beneficios_variant as Array if beneficios_variant is Array else []
 	contenedor.add_child(_crear_texto("Beneficios", 11))
 	if beneficios.is_empty():
-		contenedor.add_child(_crear_texto("Aún no hay beneficios definidos para este cargo.", 9))
+		contenedor.add_child(_crear_texto("Sin beneficios definidos.", 9))
 		return
 	for beneficio in beneficios:
 		if beneficio is Dictionary:
