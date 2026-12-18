@@ -9,7 +9,7 @@ func _ready() -> void:
 	raiz.size = Vector2(800.0, 600.0)
 	add_child(raiz)
 
-	var layout: Dictionary = FURNITURE_MENU_LAYOUT.crear_selector_dos_paneles(raiz, 196.0, 270.0, 3)
+	var layout: Dictionary = FURNITURE_MENU_LAYOUT.crear_selector_dos_paneles(raiz, 232.0, 270.0, 3)
 	var lista := layout.get("list_panel") as PanelContainer
 	var detalle := layout.get("detail_panel") as PanelContainer
 	var rejilla := layout.get("list_content") as GridContainer
@@ -19,7 +19,7 @@ func _ready() -> void:
 	else:
 		if str(lista.get_meta("ui_background_role", "")) != "button" or str(detalle.get_meta("ui_background_role", "")) != "button":
 			errores.append("Las secciones internas deben usar superficies button.")
-		if not is_equal_approx(lista.custom_minimum_size.x, 196.0) or not is_equal_approx(lista.custom_minimum_size.y, 270.0):
+		if not is_equal_approx(lista.custom_minimum_size.x, 232.0) or not is_equal_approx(lista.custom_minimum_size.y, 270.0):
 			errores.append("El panel de selección debe conservar las dimensiones comunes.")
 		if not is_equal_approx(detalle.custom_minimum_size.y, 270.0):
 			errores.append("El panel de detalle debe compartir la altura mínima.")
