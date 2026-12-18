@@ -1607,7 +1607,7 @@ func _abrir_tienda_servicio(ubicacion: String) -> void:
 
 func _abrir_menu_servicio_edificio(tipo: String) -> void:
 	var servicio := tipo.strip_edges().to_lower()
-	if servicio in ["biblioteca", "escuela", "archivo_personajes", "archivo_historia"]:
+	if servicio in ["biblioteca", "escuela", "archivo_personajes", "archivo_historia", "vivero"]:
 		return
 	if servicio in ["taberna", "clinica"]:
 		_abrir_tienda_servicio(servicio)
