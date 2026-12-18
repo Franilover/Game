@@ -1,0 +1,13 @@
+[gd_scene load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://tools/editor/abismo_dungeon_workbench.gd" id="1_workbench"]
+[ext_resource type="Resource" path="res://resources/expeditions/abismo_layout_template.tres" id="2_layout"]
+[ext_resource type="Script" path="res://tools/editor/abismo_layout_preview.gd" id="3_preview"]
+
+[node name="AbismoDungeonWorkbench" type="Node2D"]
+script = ExtResource("1_workbench")
+layout_autorado = ExtResource("2_layout")
+
+[node name="DungeonLayoutPreview" type="Node2D" parent="."]
+script = ExtResource("3_preview")
+z_index = 10000
