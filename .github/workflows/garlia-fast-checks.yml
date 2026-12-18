@@ -105,6 +105,12 @@ jobs:
             echo "::endgroup::"
           }
 
+          # Validate the scene-backed shared layout templates independently of
+          # the larger UI regression group.
+          if $run_all || grep -qE '^(scenes/ui/components/|scripts/ui/(menu_layout|ui_header_layout)\\.gd$|scripts/dev/ui_layout_templates_preview\\.gd$|tests/ui/test_ui_layout_templates\\.(gd|tscn)$|\\.github/workflows/garlia-fast-checks\\.yml$)' <<<"$changed_files"; then
+            run_scene "res://tests/ui/test_ui_layout_templates.tscn"
+          fi
+
           if $run_all || grep -qE '^(scripts/(infrastructure/dones_repository.gd|gameplay/dones/)|tests/dones/)' <<<"$changed_files"; then
             run_scene "res://tests/dones/test_dones_runtime.tscn"
           fi
