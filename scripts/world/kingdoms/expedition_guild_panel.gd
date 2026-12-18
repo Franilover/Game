@@ -241,6 +241,23 @@ static func nombre_destino_expedicion(destino: String) -> String:
 	return "Expedición"
 
 
+static func _texto_estado_mision(estado: String) -> String:
+	match estado.strip_edges().to_lower():
+		"activa", "active":
+			return "Activa"
+		"completada", "completado", "completed":
+			return "Completada"
+		"pausada", "paused":
+			return "En pausa"
+		"fallida", "failed":
+			return "Fallida"
+		"disponible", "available":
+			return "Disponible"
+		"no_disponible", "unavailable":
+			return "No disponible"
+	return "Sin estado"
+
+
 static func _texto_estado_expedicion(estado: String) -> String:
 	match estado:
 		"pausada": return "En pausa"
@@ -269,7 +286,8 @@ static func formatear_detalle_expedicion(destino: String, resumen: Dictionary) -
 		var nombre_mision := str(mision.get("nombre", mision.get("id", "Misión"))).strip_edges()
 		if not nombre_mision.is_empty():
 			lineas.append("")
-			lineas.append("Misión · " + nombre_mision)
+			var estado_mision := _texto_estado_mision(str(mision.get("estado", "")))
+			lineas.append("Misión: %s · %s" % [nombre_mision, estado_mision])
 		var objetivos_variant: Variant = mision.get("objetivos", [])
 		var objetivos: Array = objetivos_variant as Array if objetivos_variant is Array else []
 		if not objetivos.is_empty():
@@ -277,7 +295,7 @@ static func formatear_detalle_expedicion(destino: String, resumen: Dictionary) -
 			for objetivo_variant in objetivos:
 				if objetivo_variant is Dictionary and bool((objetivo_variant as Dictionary).get("completado", false)):
 					completados += 1
-			lineas.append("Objetivos · %d/%d" % [completados, objetivos.size()])
+			lineas.append("Objetivos de misión: %d/%d" % [completados, objetivos.size()])
 
 	var hitos_variant: Variant = resumen.get("hitos", [])
 	var hitos: Array = hitos_variant as Array if hitos_variant is Array else []
