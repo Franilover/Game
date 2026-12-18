@@ -66,12 +66,9 @@ func configurar(inventario: InventoryController, estacion_id: String = "examen")
 
 
 func _aplicar_estilo_laboratorio() -> void:
-	PIXEL_UI_THEME.apply(_panel)
-	var fondo_button := PIXEL_UI_THEME.button_surface_style()
-	if fondo_button != null:
-		_panel.add_theme_stylebox_override("panel", fondo_button)
-		_panel_items.add_theme_stylebox_override("panel", fondo_button.duplicate())
-		_panel_seleccion.add_theme_stylebox_override("panel", fondo_button.duplicate())
+	MENU_LAYOUT.aplicar_superficie(_panel, "floating")
+	MENU_LAYOUT.aplicar_superficie(_panel_items, "button")
+	MENU_LAYOUT.aplicar_superficie(_panel_seleccion, "button")
 
 
 func _cargar_objetos() -> void:

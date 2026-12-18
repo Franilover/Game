@@ -152,6 +152,8 @@ func _run() -> void:
 	)
 
 	_verificar_superficies_inventario()
+	_verificar_superficies_laboratorio()
+
 
 	raiz_layout.free()
 	viewport.free()
@@ -175,6 +177,22 @@ func _verificar_superficies_inventario() -> void:
 		and escena.contains('[node name="SkinPanel" type="PanelContainer" parent="Window/Margin/Column/Tabs/Inventario/InventoryContent/RightPanel/EquipmentArea" unique_id=3001000004]\nmetadata/ui_background_role = "button"'),
 		"Los bloques interiores del inventario deben compartir button_normal."
 	)
+
+
+func _verificar_superficies_laboratorio() -> void:
+	# La escena se lee como texto para comprobar roles sin instanciar recursos.
+	var escena: String = FileAccess.get_file_as_string("res://scenes/ui/research_lab/research_lab.tscn")
+	_expect(
+		escena.contains('[node name="Panel" type="PanelContainer" parent="."]\nmetadata/ui_background_role = "floating"'),
+		"El laboratorio de investigación debe conservar background_flotante como ventana exterior."
+	)
+	_expect(
+		escena.contains('[node name="ItemsPanel" type="PanelContainer" parent="Panel/Margin/Column/Body"]\nmetadata/ui_background_role = "button"')
+		and escena.contains('[node name="SelectionPanel" type="PanelContainer" parent="Panel/Margin/Column/Body"]\nmetadata/ui_background_role = "button"'),
+		"Las secciones de objetos y análisis deben compartir button_normal."
+	)
+
+
 
 
 func _verificar_ajuste(panel: Control, viewport: SubViewport, resolucion: String) -> void:
