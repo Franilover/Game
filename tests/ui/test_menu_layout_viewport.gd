@@ -161,6 +161,7 @@ func _run() -> void:
 	_verificar_superficies_relaciones()
 	_verificar_superficies_estaciones()
 	_verificar_superficies_almacen_y_expediciones()
+	_verificar_superficies_configuracion()
 	var superficie_panel := Panel.new()
 	raiz_layout.add_child(superficie_panel)
 	MENU_LAYOUT.aplicar_superficie(superficie_panel, "floating")
@@ -518,6 +519,19 @@ func _verificar_superficies_almacen_y_expediciones() -> void:
 		and codigo_plantilla_muebles.contains('MENU_LAYOUT.MARGEN_VISTA_PREVIA')
 		and codigo_plantilla_muebles.contains('MENU_LAYOUT.crear_selector_dos_paneles('),
 		"La carpintería debe conservar su distribución especializada delegando estructura y márgenes en MenuLayout."
+	)
+
+
+func _verificar_superficies_configuracion() -> void:
+	var codigo_configuracion := FileAccess.get_file_as_string("res://scripts/ui/menus/settings_panel.gd")
+	_expect(
+		codigo_configuracion.contains('columna.add_theme_constant_override("separation", MENU_LAYOUT.SEPARACION_SECCIONES)')
+		and codigo_configuracion.contains('tema_fila.add_theme_constant_override("separation", MENU_LAYOUT.SEPARACION_COLUMNAS)')
+		and codigo_configuracion.contains('volumen_panel.add_theme_constant_override("separation", MENU_LAYOUT.SEPARACION_COMPONENTES)')
+		and codigo_configuracion.contains('controles_panel.add_theme_constant_override("separation", MENU_LAYOUT.SEPARACION_TARJETAS)')
+		and codigo_configuracion.contains('lista.add_theme_constant_override("separation", MENU_LAYOUT.SEPARACION_LISTA_COMPACTA)')
+		and codigo_configuracion.contains('MENU_LAYOUT.SEPARACION_TARJETAS if compacto else MENU_LAYOUT.SEPARACION_SECCIONES'),
+		"Configuración debe utilizar los tokens comunes para secciones, columnas y listas."
 	)
 
 
