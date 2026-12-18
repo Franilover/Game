@@ -74,3 +74,18 @@ jobs:
           run_scene "res://tests/ui/test_offline_profession_social_catalogs.tscn"
           run_scene "res://tests/persistence/test_npc_mind_core.tscn"
           echo "Godot48MainSocialSmokeTests: PASS"
+
+      - name: Run Abismo dungeon layout resource test
+        shell: bash
+        run: |
+          set -euo pipefail
+          output="$(timeout 45s godot --headless --path . --script res://tests/world/test_abismo_dungeon_layout.gd 2>&1)" || { printf '%s\\n' "$output"; exit 1; }
+          printf '%s\\n' "$output"
+          if grep -E '(^| )ERROR:|SCRIPT ERROR:|AbismoDungeonLayout: ' <<<"$output"; then
+            echo "Abismo dungeon layout test reported errors."
+            exit 1
+          fi
+          if ! grep -q 'AbismoDungeonLayout: PASS' <<<"$output"; then
+            echo "Abismo dungeon layout test did not report PASS."
+            exit 1
+          fi
