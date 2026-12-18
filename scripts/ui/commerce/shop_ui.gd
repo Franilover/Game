@@ -85,14 +85,19 @@ func _ajustar_menu_al_viewport() -> void:
 	var margen := _panel.get_child(0) as MarginContainer if _panel.get_child_count() > 0 else null
 	if is_instance_valid(margen):
 		var horizontal := 8 if compacto else 16
+		var vertical := 8 if compacto else 12
 		margen.add_theme_constant_override("margin_left", horizontal)
 		margen.add_theme_constant_override("margin_right", horizontal)
-		margen.add_theme_constant_override("margin_top", 8 if compacto else 12)
-		margen.add_theme_constant_override("margin_bottom", 8 if compacto else 12)
+		margen.add_theme_constant_override("margin_top", vertical)
+		margen.add_theme_constant_override("margin_bottom", vertical)
 	for boton_nombre in ["ShopTalkButton", "ShopCloseButton"]:
 		var boton := _panel.find_child(boton_nombre, true, false) as Button
-		if is_instance_valid(boton):
-			boton.custom_minimum_size = Vector2(76.0 if compacto else (104.0 if boton_nombre == "ShopTalkButton" else 92.0), 42.0 if compacto else 36.0)
+		if not is_instance_valid(boton):
+			continue
+		if boton_nombre == "ShopCloseButton":
+			boton.custom_minimum_size = Vector2(32.0, 32.0)
+		else:
+			boton.custom_minimum_size = Vector2(76.0 if compacto else 104.0, 42.0 if compacto else 36.0)
 	MENU_LAYOUT.vigilar_panel_centrado(_panel, 12.0)
 
 
@@ -111,16 +116,17 @@ func _construir_interfaz() -> void:
 	_panel.custom_minimum_size = Vector2(620.0, 420.0)
 	_panel.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	_panel.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	_panel.set_meta("ui_background_role", "floating")
 	centro.add_child(_panel)
-	PIXEL_UI_THEME.apply(_panel, false)
+	MENU_LAYOUT.aplicar_superficie(_panel, "floating")
 
-	var margen := MarginContainer.new()
-	margen.add_theme_constant_override("margin_left", 16)
-	margen.add_theme_constant_override("margin_top", 12)
-	margen.add_theme_constant_override("margin_right", 16)
-	margen.add_theme_constant_override("margin_bottom", 12)
-	_panel.add_child(margen)
+	var margen: MarginContainer = MENU_LAYOUT.crear_margen_interior(
+		_panel,
+		16,
+		"ShopContentMargin",
+		12,
+		16,
+		12
+	)
 
 	var columna := VBoxContainer.new()
 	columna.add_theme_constant_override("separation", 8)
@@ -146,11 +152,8 @@ func _construir_interfaz() -> void:
 
 	var cerrar := Button.new()
 	cerrar.name = "ShopCloseButton"
-	cerrar.text = "Cerrar"
-	cerrar.custom_minimum_size = Vector2(92.0, 36.0)
-	cerrar.pressed.connect(cerrar_tienda)
+	MENU_LAYOUT.configurar_boton_cerrar(cerrar, Callable(self, "cerrar_tienda"))
 	encabezado.add_child(cerrar)
-	PIXEL_UI_THEME.apply(cerrar, false)
 
 	var balance_panel := PanelContainer.new()
 	balance_panel.size_flags_horizontal = Control.SIZE_SHRINK_END
