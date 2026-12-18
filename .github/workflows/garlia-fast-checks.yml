@@ -85,14 +85,9 @@ jobs:
             local scene="$1"
             local timeout_seconds="${2:-45}"
             local allowed_error_pattern="${3:-}"
-            local verbose="${4:-false}"
-            local godot_args=(--headless)
-            if [[ "$verbose" == "true" ]]; then
-              godot_args+=(--verbose)
-            fi
             echo "::group::${scene}"
             local output
-            output="$(timeout "${timeout_seconds}s" godot "${godot_args[@]}" --path . "${scene}" 2>&1)" || { printf '%s\n' "$output"; exit 1; }
+            output="$(timeout "${timeout_seconds}s" godot --headless --path . "${scene}" 2>&1)" || { printf '%s\n' "$output"; exit 1; }
             printf '%s\n' "$output"
             local error_lines
             error_lines="$(grep -E '(^| )ERROR:|SCRIPT ERROR:|: FAIL:' <<<"$output" || true)"
@@ -136,7 +131,7 @@ jobs:
             run_scene "res://tests/inventory/test_inventory_crafting_transaction.tscn"
             run_scene "res://tests/inventory/test_inventory_equipment_transaction.tscn"
             run_scene "res://tests/inventory/test_inventory_exemplar_contract.tscn"
-            run_scene "res://tests/inventory/test_inventory_overflow_ui.tscn" 45 "" true
+            run_scene "res://tests/inventory/test_inventory_overflow_ui.tscn"
             run_scene "res://tests/inventory/test_inventory_container_contract.tscn"
           fi
           if $run_all || grep -qE '^(scripts/infrastructure/save_file_repository.gd|scripts/core/game_state.gd|scripts/state/|scripts/characters/player.gd|scripts/creatures/creature.gd|scripts/gameplay/player/player_exploration_controller.gd|tests/persistence/|tests/world/test_discovery_state_contract\.)' <<<"$changed_files"; then
