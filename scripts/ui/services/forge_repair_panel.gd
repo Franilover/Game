@@ -137,7 +137,7 @@ func construir(contenido: VBoxContainer) -> void:
 	PIXEL_UI_THEME.apply(boton_yunque, false)
 
 	var boton_bruna := Button.new()
-	MENU_LAYOUT.configurar_boton_accion_precio(boton_bruna, "Reparar con Bruna", "¤ %d" % PRECIO_REPARACION_BRUNA)
+	MENU_LAYOUT.configurar_boton_accion_precio(boton_bruna, "Bruna", "¤ %d" % PRECIO_REPARACION_BRUNA)
 	boton_bruna.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	boton_bruna.disabled = GameState.obtener_dinero() < PRECIO_REPARACION_BRUNA
 	boton_bruna.pressed.connect(_reparar_con_bruna.bind(_herramienta_seleccionada))
