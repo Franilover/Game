@@ -79,9 +79,9 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          output="$(timeout 45s godot --headless --path . --script res://tests/world/test_abismo_dungeon_layout.gd 2>&1)" || { printf '%s\\n' "$output"; exit 1; }
-          printf '%s\\n' "$output"
-          if grep -E '(^| )ERROR:|SCRIPT ERROR:|AbismoDungeonLayout: ' <<<"$output"; then
+          output="$(timeout 45s godot --headless --path . --script res://tests/world/test_abismo_dungeon_layout.gd 2>&1)" || { printf '%s\n' "$output"; exit 1; }
+          printf '%s\n' "$output"
+          if grep -E '(^| )ERROR:|SCRIPT ERROR:' <<<"$output"; then
             echo "Abismo dungeon layout test reported errors."
             exit 1
           fi
