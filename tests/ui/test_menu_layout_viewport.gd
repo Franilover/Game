@@ -471,6 +471,9 @@ func _verificar_superficies_estaciones() -> void:
 	_expect(
 		codigo_reparacion.contains("MENU_LAYOUT.crear_selector_dos_paneles(")
 		and codigo_reparacion.contains("MENU_LAYOUT.COLUMNAS_CATALOGO_SERVICIO")
+		and codigo_reparacion.contains("MENU_LAYOUT.crear_superficie_vista_previa(")
+		and codigo_reparacion.contains("ForgeRepairPreviewSurface")
+		and codigo_reparacion.contains("texto_durabilidad.text")
 		and codigo_reparacion.contains("var detalle := layout.get(\"detail_content\") as VBoxContainer"),
 		"La reparación de la Forja debe separar selección visual y detalle de la herramienta."
 	)
