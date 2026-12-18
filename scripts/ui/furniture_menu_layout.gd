@@ -27,7 +27,7 @@ static func aplicar_superficie(panel: PanelContainer, rol: String = "floating") 
 
 static func crear_selector_dos_paneles(
 	padre: Control,
-	ancho_lista: float = 196.0,
+	ancho_lista: float = 232.0,
 	alto_minimo: float = 270.0,
 	columnas: int = COLUMNAS_MUEBLES
 ) -> Dictionary:
