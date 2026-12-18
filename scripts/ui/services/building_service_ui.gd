@@ -230,6 +230,11 @@ func _nombre_titulo_edificio(tipo: String) -> String:
 		"taberna": return "TABERNA"
 		"escuela": return "ESCUELA"
 		"clinica": return "CLÍNICA"
+		"posada": return "POSADA"
+		"archivo_personajes", "archivo_historia": return "ARCHIVO REAL"
+		"pasaje_exterior": return "REGISTRO DE LA PUERTA"
+		"consejo": return "CONSEJO"
+		"afiliaciones": return "AFILIACIONES"
 		_: return "EDIFICIO"
 
 func _abrir_afiliaciones() -> void:
