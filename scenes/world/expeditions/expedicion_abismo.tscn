@@ -1,4 +1,4 @@
-[gd_scene load_steps=9 format=3]
+[gd_scene load_steps=10 format=3]
 
 [ext_resource type="Script" path="res://scripts/world/world_generator.gd" id="1_world_generator"]
 [ext_resource type="Script" path="res://scripts/world/world_terrain.gd" id="2_world_terrain"]
@@ -9,6 +9,7 @@
 [ext_resource type="Script" path="res://scripts/world/entities/world_entity_factory.gd" id="7_world_entity_factory"]
 [ext_resource type="Script" path="res://scripts/world/entities/world_spawn_rules.gd" id="8_world_spawn_rules"]
 [ext_resource type="Script" path="res://scripts/world/expeditions/abismo_expedition.gd" id="9_abismo"]
+[ext_resource type="Script" path="res://scripts/world/expeditions/abismo_layout_preview.gd" id="10_layout_preview"]
 
 [node name="ExpedicionAbismo" type="Node2D"]
 script = ExtResource("9_abismo")
@@ -43,3 +44,7 @@ script = ExtResource("8_world_spawn_rules")
 
 [node name="WorldEntitySpawner" type="Node" parent="WorldGenerator"]
 script = ExtResource("5_world_spawner")
+
+[node name="DungeonLayoutPreview" type="Node2D" parent="."]
+script = ExtResource("10_layout_preview")
+z_index = 10000
