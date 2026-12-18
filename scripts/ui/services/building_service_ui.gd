@@ -1137,56 +1137,6 @@ func _seleccionar_arma(item_id: String) -> void:
 	_arma_seleccionada = item_id
 	_actualizar()
 
-func _mostrar_detalle_arma(detalle: VBoxContainer, armas: Array[Dictionary]) -> void:
-	_limpiar_detalle(detalle)
-	var definicion: Dictionary = {}
-	for arma in armas:
-		if str(arma.get("id", "")) == _arma_seleccionada:
-			definicion = arma
-			break
-	if definicion.is_empty():
-		return
-	var objeto: Dictionary = _world_items.buscar_item_por_id(_arma_seleccionada) if is_instance_valid(_world_items) else {"nombre": str(definicion.get("nombre", ""))}
-	var icono := TextureRect.new()
-	icono.texture = ITEM_ICON_RESOLVER.obtener_icono(objeto)
-	icono.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	icono.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	icono.custom_minimum_size = Vector2(0, 150)
-	detalle.add_child(icono)
-	_agregar_titulo_detalle(detalle, str(definicion.get("nombre", "Arma")))
-	var precio := int(definicion.get("precio", 0))
-	var info := Label.new()
-	info.text = "%d monedas" % precio
-	info.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	detalle.add_child(info)
-	var tiene_licencia := _tiene_licencia_espadas()
-	if not tiene_licencia:
-		_agregar_texto_detalle_bloqueado(detalle, "Requiere licencia de espadas.")
-	else:
-		_agregar_boton_detalle(
-			detalle,
-			"Comprar",
-			Callable(self, "_comprar_arma").bind(_arma_seleccionada, precio),
-			GameState.obtener_dinero() < precio or not is_instance_valid(_world_items) or not is_instance_valid(_inventario)
-		)
-
-func _construir_cuartel_entrenamiento() -> void:
-	if not is_instance_valid(_jugador):
-		_agregar_texto("Jugador no disponible.")
-		return
-
-	var combate := _crear_seccion_entrenamiento("COMBATE")
-	_agregar_opcion_entrenamiento(combate, "Zlish", _iniciar_entrenamiento_zlish)
-	_agregar_opcion_entrenamiento(combate, "Flaxis", _iniciar_entrenamiento_criatura.bind("flaxis"))
-	_agregar_opcion_entrenamiento(combate, "Dramarias", _iniciar_entrenamiento_criatura.bind("dramarias"))
-	_agregar_opcion_entrenamiento(combate, "Maniquí", _iniciar_entrenamiento_manqui)
-	_agregar_opcion_entrenamiento(combate, "Oleadas", _iniciar_entrenamiento_oleadas)
-
-	var agilidad := _crear_seccion_entrenamiento("AGILIDAD")
-	_agregar_opcion_entrenamiento(agilidad, "Básico", _iniciar_parkour.bind("basico"))
-	_agregar_opcion_entrenamiento(agilidad, "Técnico", _iniciar_parkour.bind("tecnico"))
-	_agregar_opcion_entrenamiento(agilidad, "Avanzado", _iniciar_parkour.bind("avanzado"))
-
 func _crear_seccion_entrenamiento(titulo: String) -> GridContainer:
 	var panel := PanelContainer.new()
 	panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
