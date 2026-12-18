@@ -28,11 +28,11 @@ func _ready() -> void:
 		if int(contenido_detalle.get_theme_constant("separation")) != 8:
 			errores.append("El detalle debe conservar la separación común entre elementos.")
 		var margen_lista := lista.get_child(0) as MarginContainer
-		var margen_detalle := detalle.get_child(0) as MarginContainer
-		if not is_instance_valid(margen_lista) or not is_instance_valid(margen_detalle):
+		var margen_panel_detalle := detalle.get_child(0) as MarginContainer
+		if not is_instance_valid(margen_lista) or not is_instance_valid(margen_panel_detalle):
 			errores.append("Cada panel debe tener su propio margen interior.")
 		else:
-			for margen in [margen_lista, margen_detalle]:
+			for margen in [margen_lista, margen_panel_detalle]:
 				for lado in ["margin_left", "margin_top", "margin_right", "margin_bottom"]:
 					if not margen.has_theme_constant_override(lado):
 						errores.append("Falta el margen interior: " + lado)
@@ -67,8 +67,8 @@ func _ready() -> void:
 			errores.append("La etiqueta debe mostrar el nombre y la cantidad sin texto redundante.")
 
 	var detalle_imagen: TextureRect = FURNITURE_MENU_LAYOUT.crear_superficie_detalle(raiz, Vector2(112.0, 112.0))
-	var margen_detalle := detalle_imagen.get_parent() as MarginContainer
-	var superficie_detalle := margen_detalle.get_parent() as PanelContainer if is_instance_valid(margen_detalle) else null
+	var margen_previa := detalle_imagen.get_parent() as MarginContainer
+	var superficie_detalle := margen_previa.get_parent() as PanelContainer if is_instance_valid(margen_previa) else null
 	if not is_instance_valid(superficie_detalle) or str(superficie_detalle.get_meta("ui_background_role", "")) != "button":
 		errores.append("La vista previa debe usar una superficie button.")
 	if is_instance_valid(superficie_detalle):
