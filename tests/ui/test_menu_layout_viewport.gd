@@ -156,7 +156,7 @@ func _run() -> void:
 	_verificar_superficies_laboratorio()
 	_verificar_superficies_ium_lab()
 
-	var boton_cerrar := MENU_LAYOUT.crear_boton_cerrar(
+	var boton_cerrar: Button = MENU_LAYOUT.crear_boton_cerrar(
 		raiz_layout,
 		Callable(self, "_registrar_cierre_prueba"),
 		"LayoutContractClose"
