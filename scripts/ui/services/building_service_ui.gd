@@ -100,19 +100,14 @@ func _crear_interfaz() -> void:
 	centro.add_child(_panel)
 	MENU_LAYOUT.aplicar_superficie(_panel, "floating")
 
-	var margen := MarginContainer.new()
-	margen.add_theme_constant_override("margin_left", 14)
-	margen.add_theme_constant_override("margin_top", 12)
-	margen.add_theme_constant_override("margin_right", 14)
-	margen.add_theme_constant_override("margin_bottom", 12)
-	_panel.add_child(margen)
+	var margen := MENU_LAYOUT.crear_margen_interior(_panel, MENU_LAYOUT.MARGEN_PANEL_INTERNO, "BuildingServiceMainMargin")
 
 	# MarginContainer admite un único hijo. La columna organiza la barra
 	# superior y el área desplazable sin solaparlas.
 	var columna_principal := VBoxContainer.new()
 	columna_principal.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	columna_principal.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	columna_principal.add_theme_constant_override("separation", 8)
+	columna_principal.add_theme_constant_override("separation", MENU_LAYOUT.SEPARACION_COMPONENTES)
 	margen.add_child(columna_principal)
 
 	_barra_superior = HBoxContainer.new()
@@ -172,7 +167,7 @@ func _crear_interfaz() -> void:
 	columna_principal.add_child(scroll_contenido)
 
 	_contenido = VBoxContainer.new()
-	_contenido.add_theme_constant_override("separation", 7)
+	_contenido.add_theme_constant_override("separation", MENU_LAYOUT.SEPARACION_COMPONENTES)
 	_contenido.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_contenido.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	scroll_contenido.add_child(_contenido)
