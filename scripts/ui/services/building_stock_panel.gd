@@ -58,7 +58,7 @@ func construir(detalle: VBoxContainer, edificio_id: String) -> void:
 			if objeto.is_empty() or int(objeto.get("max_stack", 1)) <= 1:
 				continue
 			var fila := HBoxContainer.new()
-			fila.add_theme_constant_override("separation", 6)
+			fila.add_theme_constant_override("separation", MENU_LAYOUT.SEPARACION_TARJETAS)
 			almacen.add_child(fila)
 			var nombre := Label.new()
 			nombre.text = "%s · %d" % [str(objeto.get("nombre", item_id)), cantidad]
@@ -118,7 +118,7 @@ func construir(detalle: VBoxContainer, edificio_id: String) -> void:
 		if cantidad_total <= 0:
 			continue
 		var fila := HBoxContainer.new()
-		fila.add_theme_constant_override("separation", 6)
+		fila.add_theme_constant_override("separation", MENU_LAYOUT.SEPARACION_TARJETAS)
 		mochila.add_child(fila)
 		var nombre := Label.new()
 		nombre.text = "%s · %d" % [str(grupo.get("nombre", item_id)), cantidad_total]
