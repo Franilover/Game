@@ -1,6 +1,7 @@
 extends Node
 
 const HUD_SCRIPT: Script = preload("res://scripts/world/first_person/first_person_3d_hud.gd")
+const PIXEL_UI_THEME: Script = preload("res://scripts/ui/pixel_ui_theme.gd")
 
 
 func _ready() -> void:
@@ -38,6 +39,21 @@ func _run() -> void:
 	add_child(hud)
 	hud.set_process(false)
 	hud.call("configurar", camara, jugador)
+	valido = _verificar_texturas_tema(hud, "tema inicial") and valido
+
+	# Cambiar el tema debe refrescar las dos barras sin reconstruir el HUD.
+	var tema_original := PIXEL_UI_THEME.current_theme()
+	var tema_alternativo := "Froslia" if tema_original != "Froslia" else "Default"
+	var cambio_tema_aplicado := PIXEL_UI_THEME.set_theme(tema_alternativo)
+	valido = _comprobar(cambio_tema_aplicado, "Debe existir un tema alternativo para probar la actualización visual.") and valido
+	if cambio_tema_aplicado:
+		hud.call("refresh_ui_theme")
+		valido = _verificar_texturas_tema(hud, "tema alternativo") and valido
+	# La prueba no debe dejar alterada la preferencia guardada del jugador.
+	PIXEL_UI_THEME.set_theme(tema_original)
+	hud.call("refresh_ui_theme")
+	valido = _verificar_texturas_tema(hud, "tema restaurado") and valido
+
 	hud.call("_actualizar_lista_marcadores")
 	var marcadores: Dictionary = hud.get("_marcadores")
 	valido = _comprobar(
@@ -85,6 +101,26 @@ func _run() -> void:
 	if valido:
 		print("FirstPersonHUDMarkerContract: PASS")
 	get_tree().quit(0 if valido else 1)
+
+
+
+
+func _verificar_texturas_tema(hud: Node, contexto: String) -> bool:
+	var valido := true
+	var relleno_esperado: Texture2D = PIXEL_UI_THEME.theme_texture("bar_fill_stamina.png")
+	var marco_esperado: Texture2D = PIXEL_UI_THEME.theme_texture("bar_frame.png")
+	for nombre_barra in ["_dash_barra", "_stamina_barra"]:
+		var barra := hud.get(nombre_barra) as Control
+		var relleno := barra.get_node_or_null("Relleno") as TextureRect if is_instance_valid(barra) else null
+		var marco := barra.get_node_or_null("Marco") as TextureRect if is_instance_valid(barra) else null
+		valido = _comprobar(
+			is_instance_valid(relleno)
+			and is_instance_valid(marco)
+			and relleno.texture == relleno_esperado
+			and marco.texture == marco_esperado,
+			"Las texturas de " + nombre_barra + " deben seguir el tema activo (" + contexto + ")."
+		) and valido
+	return valido
 
 
 func _comprobar(condicion: bool, mensaje: String) -> bool:
