@@ -20,6 +20,7 @@ const REINO_FROSLIA_ESCENA_PATH := "res://scenes/world/kingdoms/reino_froslia.ts
 const FIRST_PERSON_SESSION_SCRIPT: Script = preload("res://scripts/world/first_person/first_person_exploration_session.gd")
 const EXPEDITION_SESSION_SERVICE: Script = preload("res://scripts/world/expeditions/expedition_session_service.gd")
 const EXPEDITION_REPORT_SERVICE: Script = preload("res://scripts/world/expeditions/expedition_report_service.gd")
+const KINGDOM_TRAVEL_PASS_SERVICE: Script = preload("res://scripts/world/kingdom_travel_pass_service.gd")
 
 const TIPO_REINO_TORRES := "reino_torres"
 const TIPO_MUNDO_ABIERTO := "mundo_abierto"
@@ -1042,6 +1043,9 @@ func _al_solicitar_destino_viaje(destino_id: String) -> void:
 			if tipo_actual != TIPO_REINO_TORRES:
 				entrar_reino("torres")
 		"froslia":
+			if not KINGDOM_TRAVEL_PASS_SERVICE.puede_viajar("froslia"):
+				Events.notification_pushed.emit("Necesitas una licencia de salida y un pasaje para Froslia.")
+				return
 			if tipo_actual != "reino:froslia":
 				entrar_reino("froslia")
 		"mundo_abierto":
