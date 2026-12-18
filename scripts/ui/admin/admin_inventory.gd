@@ -794,7 +794,7 @@ func _cargar_edificios() -> void:
 		{"reino":"Torres","id":"archivo_real","nombre":"Archivo Real","sprite":"Archivo_Real.png","acciones":[]},
 		{"reino":"Torres","id":"centro_expediciones","nombre":"Centro de Expediciones","sprite":"Centro de Expediciones.png","acciones":[{"nombre":"Expediciones","servicio":"centro_expediciones"}]},
 		{"reino":"Torres","id":"clinica","nombre":"Clínica","sprite":"Clinica.png","acciones":[{"nombre":"Tienda","servicio":"clinica"}]},
-		{"reino":"Torres","id":"cuartel","nombre":"Cuartel de la Guardia","sprite":"Cuartel_de_la_Guardia.png","acciones":[{"nombre":"Arsenal","servicio":"cuartel_armas"},{"nombre":"Entrenamiento","servicio":"cuartel_entrenamiento"},{"nombre":"Licencias","servicio":"cuartel_licencia"}]},
+		{"reino":"Torres","id":"cuartel","nombre":"Cuartel de la Guardia","sprite":"Cuartel_de_la_Guardia.png","acciones":[{"nombre":"Arsenal","servicio":"cuartel_armas"},{"nombre":"Entrenamiento","servicio":"cuartel_entrenamiento"}]},
 		{"reino":"Torres","id":"casa_comercio","nombre":"Casa de Comercio","sprite":"Casa_de_Comercio.png","acciones":[]},
 		{"reino":"Torres","id":"taberna","nombre":"Taberna","sprite":"Taberna.png","acciones":[{"nombre":"Tienda","servicio":"taberna"}]},
 		{"reino":"Torres","id":"escuela","nombre":"Escuela de Oficios","sprite":"Escuela.png","acciones":[]},
@@ -806,7 +806,7 @@ func _cargar_edificios() -> void:
 		{"reino":"Torres","id":"corrales","nombre":"Corrales","sprite":"Corrales.png","acciones":[]},
 		{"reino":"Froslia","id":"centro_expediciones","nombre":"Centro de Expediciones","sprite":"Centro de Expediciones.png","acciones":[{"nombre":"Expediciones","servicio":"centro_expediciones"}]},
 		{"reino":"Froslia","id":"escuela","nombre":"Escuela","sprite":"Escuela.png","acciones":[]},
-		{"reino":"Froslia","id":"cuartel","nombre":"Cuartel de la Guardia","sprite":"Cuartel_de_la_Guardia.png","acciones":[{"nombre":"Licencias","servicio":"cuartel"}]}
+		{"reino":"Froslia","id":"cuartel","nombre":"Cuartel de la Guardia","sprite":"Cuartel_de_la_Guardia.png","acciones":[{"nombre":"Arsenal","servicio":"cuartel_armas"},{"nombre":"Entrenamiento","servicio":"cuartel_entrenamiento"}]}
 	]
 	var edificios_visibles: Array[Dictionary] = []
 	for edificio in _edificios_admin:
