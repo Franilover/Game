@@ -117,7 +117,7 @@ func construir_procesamiento() -> void:
 			_solicitar_recetas.call()
 		return
 
-	var layout_variant: Variant = _crear_selector.call(220.0, 260.0)
+	var layout_variant: Variant = _crear_selector.call(MENU_LAYOUT.ANCHO_LISTA_SERVICIO, MENU_LAYOUT.ALTO_SELECTOR_SERVICIO)
 	if not layout_variant is Dictionary:
 		_agregar_texto.call("No se pudo construir la mesa del Herbolario.")
 		return
@@ -151,7 +151,7 @@ func construir_procesamiento() -> void:
 				int(_contar_item.call(item_id)),
 				false,
 				null,
-				Vector2(68.0, 76.0)
+				MENU_LAYOUT.TAMANO_TARJETA_CATALOGO
 			)
 			boton.pressed.connect(mostrar_procesos_item.bind(item_id, item_catalogo, detalle))
 			lista.add_child(boton)
