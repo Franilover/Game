@@ -764,7 +764,7 @@ func _cargar_lista() -> void:
 func _cargar_edificios() -> void:
 	_edificios_admin = [
 		{"reino":"Torres","id":"castillo","nombre":"Castillo de Torres","sprite":"Castillo.png","acciones":[]},
-		{"reino":"Torres","id":"panaderia","nombre":"Panadería","sprite":"Panaderia.png","acciones":[]},
+		{"reino":"Torres","id":"panaderia","nombre":"Panadería","sprite":"Panaderia.png","acciones":[{"nombre":"Mostrador y producción","servicio":"panaderia"}]},
 		{"reino":"Torres","id":"posada","nombre":"Posada","sprite":"Posada.png","acciones":[{"nombre":"Recepción y estancia","servicio":"posada"}]},
 		{"reino":"Torres","id":"forja","nombre":"Forja","sprite":"Forja.png","acciones":[{"nombre":"Yunque · Reparar herramientas","servicio":"forja"},{"nombre":"Mesa de análisis","servicio":"laboratorio_forja"}]},
 		{"reino":"Torres","id":"casa_estudio","nombre":"Estudio Oris","sprite":"Casa_de_Estudio_Oris.png","acciones":[]},
@@ -775,7 +775,7 @@ func _cargar_edificios() -> void:
 		{"reino":"Torres","id":"archivo_real","nombre":"Archivo Real","sprite":"Archivo_Real.png","acciones":[{"nombre":"Documentos de personajes","servicio":"archivo_personajes"},{"nombre":"Historia de Torres","servicio":"archivo_historia"}]},
 		{"reino":"Torres","id":"centro_expediciones","nombre":"Centro de Expediciones","sprite":"Centro de Expediciones.png","acciones":[{"nombre":"Mesa de expediciones","servicio":"centro_expediciones"}]},
 		{"reino":"Torres","id":"clinica","nombre":"Clínica","sprite":"Clinica.png","acciones":[{"nombre":"Tratamientos","servicio":"clinica"}]},
-		{"reino":"Torres","id":"cuartel","nombre":"Cuartel de la Guardia","sprite":"Cuartel_de_la_Guardia.png","acciones":[{"nombre":"Licencias y entrenamiento","servicio":"cuartel"}]},
+		{"reino":"Torres","id":"cuartel","nombre":"Cuartel de la Guardia","sprite":"Cuartel_de_la_Guardia.png","acciones":[{"nombre":"Arsenal","servicio":"cuartel_armas"},{"nombre":"Entrenamiento","servicio":"cuartel_entrenamiento"},{"nombre":"Licencias","servicio":"cuartel_licencia"}]},
 		{"reino":"Torres","id":"casa_comercio","nombre":"Casa de Comercio","sprite":"Casa_de_Comercio.png","acciones":[]},
 		{"reino":"Torres","id":"taberna","nombre":"Taberna","sprite":"Taberna.png","acciones":[{"nombre":"Sala común","servicio":"taberna"}]},
 		{"reino":"Torres","id":"escuela","nombre":"Escuela de Oficios","sprite":"Escuela.png","acciones":[{"nombre":"Consultar lecciones","servicio":"escuela"}]},
@@ -887,10 +887,12 @@ func _detectar_menu_edificio(edificio: Dictionary) -> bool:
 
 func _servicio_tiene_interfaz_registrada(servicio: String) -> bool:
 	return servicio in [
-		"posada", "forja", "laboratorio_forja", "carpinteria", "herbolario_elaboracion",
-		"herbolario_procesamiento", "vivero", "biblioteca", "archivo_personajes",
-		"archivo_historia", "centro_expediciones", "clinica", "cuartel", "taberna",
-		"escuela", "pasaje_exterior"
+		"posada", "forja", "horno", "panaderia", "laboratorio_forja",
+		"carpinteria", "herbolario", "herbolario_elaboracion", "herbolario_procesamiento",
+		"vivero", "biblioteca", "archivo_personajes", "archivo_historia",
+		"centro_expediciones", "clinica", "cuartel", "cuartel_licencia",
+		"cuartel_armas", "cuartel_entrenamiento", "consejo", "taberna", "escuela",
+		"pasaje_exterior"
 	]
 
 
