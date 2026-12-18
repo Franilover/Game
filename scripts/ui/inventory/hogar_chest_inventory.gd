@@ -103,6 +103,10 @@ func _crear_interfaz() -> void:
 	var panel_jugador := VBoxContainer.new()
 	panel_jugador.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	margen_jugador.add_child(panel_jugador)
+	var icono_inventario := Label.new()
+	icono_inventario.text = "▤"
+	icono_inventario.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	panel_jugador.add_child(icono_inventario)
 	var scroll_jugador := ScrollContainer.new()
 	scroll_jugador.name = "ScrollJugador"
 	scroll_jugador.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -131,6 +135,10 @@ func _crear_interfaz() -> void:
 	var panel_cofre := VBoxContainer.new()
 	panel_cofre.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	margen_cofre.add_child(panel_cofre)
+	var icono_cofre := Label.new()
+	icono_cofre.text = "▣"
+	icono_cofre.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	panel_cofre.add_child(icono_cofre)
 	var rejilla_cofre := GridContainer.new()
 	rejilla_cofre.name = "GridCofre"
 	rejilla_cofre.columns = 8
