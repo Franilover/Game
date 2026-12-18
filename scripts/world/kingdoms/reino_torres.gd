@@ -36,6 +36,7 @@ const POSICIONES_NPC_INTERIOR: Array[Vector2] = TORRES_INTERIOR_CONTROLLER_SCRIP
 const RESEARCH_LAB_UI_SCENE: PackedScene = preload("res://scenes/ui/research_lab/research_lab.tscn")
 const ROYAL_ARCHIVE_UI_SCRIPT: Script = preload("res://scripts/ui/services/royal_archive.gd")
 const BUILDING_SERVICE_UI_SCRIPT: Script = preload("res://scripts/ui/services/building_service_ui.gd")
+const SHOP_UI_SCRIPT: Script = preload("res://scripts/ui/commerce/shop_ui.gd")
 const EXPEDITION_GUILD_PANEL_SCRIPT: Script = preload("res://scripts/world/kingdoms/expedition_guild_panel.gd")
 const TAMANO_PIXEL_MUNDO := 8.0
 const BUILDING_INTERIOR_STYLE_SCRIPT: Script = preload("res://scripts/world/interiors/building_interior_style.gd")
@@ -1607,7 +1608,29 @@ func abrir_tienda_admin(
 	capa.add_child(tienda_mercado)
 
 
+func _abrir_tienda_taberna() -> void:
+	if get_tree().get_first_node_in_group("modal_ui") != null:
+		return
+	var sistema := get_tree().get_first_node_in_group("interaction_system")
+	if not is_instance_valid(sistema):
+		Events.notification_pushed.emit("No se pudo acceder al sistema de comercio.")
+		return
+	var inventario := sistema.get("inventory") as InventoryController
+	var world_items := sistema.get("world_items") as GarliaWorldItems
+	if not is_instance_valid(inventario) or not is_instance_valid(world_items):
+		Events.notification_pushed.emit("No se pudo cargar el inventario o el catálogo.")
+		return
+	var tienda := SHOP_UI_SCRIPT.new() as CanvasLayer
+	if not is_instance_valid(tienda):
+		return
+	tienda.configurar_vista_admin("taberna", inventario, world_items, _jugador)
+	get_tree().root.add_child(tienda)
+
+
 func _abrir_menu_servicio_edificio(tipo: String) -> void:
+	if tipo.strip_edges().to_lower() == "taberna":
+		_abrir_tienda_taberna()
+		return
 	# Acepta tanto el ID de entrada usado por el panel Admin como la clave
 	# canónica que consume BuildingServiceUI.
 	var tipo_interfaz := "consejo" if tipo.strip_edges().to_lower() == "sala_consejo" else tipo.strip_edges().to_lower()
