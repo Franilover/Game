@@ -146,8 +146,6 @@ func _construir_interfaz() -> void:
 
 	# La tienda ofrece compras; las ventas se gestionarán desde otra interfaz.
 
-	var separador := HSeparator.new()
-	columna.add_child(separador)
 
 	var selector := SHOP_LAYOUT.crear_cuerpo(
 		columna,
@@ -293,7 +291,9 @@ func _crear_boton_producto(producto: Dictionary, indice: int = -1, precio_venta:
 		int(producto.get("cantidad", 1)) if _modo == "vender" else int(_stock.get(str(producto.get("item_id", "")), 0)),
 		false,
 		null,
-		MENU_LAYOUT.TAMANO_TARJETA_CATALOGO
+		MENU_LAYOUT.TAMANO_TARJETA_CATALOGO,
+		false,
+		false
 	)
 	boton.pressed.connect(_seleccionar_producto.bind(producto.duplicate(true), indice, precio_venta))
 	_lista.add_child(boton)
@@ -341,7 +341,9 @@ func _crear_fila_mueble_cocina() -> void:
 		1,
 		false,
 		null,
-		MENU_LAYOUT.TAMANO_TARJETA_CATALOGO
+		MENU_LAYOUT.TAMANO_TARJETA_CATALOGO,
+		false,
+		false
 	)
 	boton.name = "ShopKitchenFurnitureCard"
 	boton.pressed.connect(_seleccionar_mueble_cocina)
