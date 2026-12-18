@@ -43,7 +43,7 @@ func _ready() -> void:
 	var imagen := Image.create(8, 8, false, Image.FORMAT_RGBA8)
 	imagen.fill(Color.WHITE)
 	var textura := ImageTexture.create_from_image(imagen)
-	var boton := FURNITURE_MENU_LAYOUT.crear_boton_mueble(
+	var boton: Button = FURNITURE_MENU_LAYOUT.crear_boton_mueble(
 		textura,
 		"Mesa",
 		2,
@@ -66,8 +66,9 @@ func _ready() -> void:
 		if not is_instance_valid(etiqueta) or etiqueta.text != "Mesa ×2":
 			errores.append("La etiqueta debe mostrar el nombre y la cantidad sin texto redundante.")
 
-	var detalle_imagen := FURNITURE_MENU_LAYOUT.crear_superficie_detalle(raiz, Vector2(112.0, 112.0))
-	var superficie_detalle := detalle_imagen.get_parent() as PanelContainer
+	var detalle_imagen: TextureRect = FURNITURE_MENU_LAYOUT.crear_superficie_detalle(raiz, Vector2(112.0, 112.0))
+	var margen_detalle := detalle_imagen.get_parent() as MarginContainer
+	var superficie_detalle := margen_detalle.get_parent() as PanelContainer if is_instance_valid(margen_detalle) else null
 	if not is_instance_valid(superficie_detalle) or str(superficie_detalle.get_meta("ui_background_role", "")) != "button":
 		errores.append("La vista previa debe usar una superficie button.")
 	if is_instance_valid(superficie_detalle):
