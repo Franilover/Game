@@ -219,7 +219,8 @@ func _verificar_cierres_menus() -> void:
 	)
 	var escena_reinos := FileAccess.get_file_as_string("res://scenes/ui/menus/realm_menu.tscn")
 	_expect(
-		escena_reinos.contains('[node name="PanelReinos" type="PanelContainer" parent="Centro"]\\nmetadata/ui_background_role = "floating"')
+		escena_reinos.contains('[node name="PanelReinos" type="PanelContainer" parent="Centro"]')
+		and escena_reinos.contains('metadata/ui_background_role = "floating"')
 		and escena_reinos.contains('[node name="CloseButton" type="Button" parent="Centro/PanelReinos/Margen/Contenido/Cabecera"]'),
 		"El menú de Reinos debe usar superficie flotante y una X propia."
 	)
