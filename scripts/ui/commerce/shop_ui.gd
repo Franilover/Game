@@ -79,13 +79,13 @@ func _ajustar_menu_al_viewport() -> void:
 	var viewport_size := get_viewport().get_visible_rect().size
 	var compacto := viewport_size.x < 600.0
 	_panel.custom_minimum_size = Vector2(
-		minf(620.0, maxf(280.0, viewport_size.x - 24.0)),
-		minf(420.0, maxf(260.0, viewport_size.y - 24.0))
+		minf(MENU_LAYOUT.ANCHO_MODAL_TIENDA, maxf(MENU_LAYOUT.ANCHO_MODAL_TIENDA_MINIMO, viewport_size.x - 24.0)),
+		minf(MENU_LAYOUT.ALTO_MODAL_TIENDA, maxf(MENU_LAYOUT.ALTO_MODAL_TIENDA_MINIMO, viewport_size.y - 24.0))
 	)
 	var margen := _panel.get_child(0) as MarginContainer if _panel.get_child_count() > 0 else null
 	if is_instance_valid(margen):
-		var horizontal := 8 if compacto else 16
-		var vertical := 8 if compacto else 12
+		var horizontal := MENU_LAYOUT.MARGEN_INTERIOR_COMPACTO if compacto else MENU_LAYOUT.MARGEN_PANEL_INTERNO
+		var vertical := MENU_LAYOUT.MARGEN_INTERIOR_COMPACTO if compacto else MENU_LAYOUT.MARGEN_PANEL_INTERNO
 		margen.add_theme_constant_override("margin_left", horizontal)
 		margen.add_theme_constant_override("margin_right", horizontal)
 		margen.add_theme_constant_override("margin_top", vertical)
@@ -98,7 +98,7 @@ func _ajustar_menu_al_viewport() -> void:
 			boton.custom_minimum_size = Vector2(32.0, 32.0)
 		else:
 			boton.custom_minimum_size = Vector2(76.0 if compacto else 104.0, 42.0 if compacto else 36.0)
-	MENU_LAYOUT.vigilar_panel_centrado(_panel, 12.0)
+	MENU_LAYOUT.vigilar_panel_centrado(_panel, MENU_LAYOUT.MARGEN_MODAL_SEGURIDAD)
 
 
 func _construir_interfaz() -> void:
@@ -113,7 +113,7 @@ func _construir_interfaz() -> void:
 	fondo.add_child(centro)
 
 	_panel = PanelContainer.new()
-	_panel.custom_minimum_size = Vector2(620.0, 420.0)
+	_panel.custom_minimum_size = Vector2(MENU_LAYOUT.ANCHO_MODAL_TIENDA, MENU_LAYOUT.ALTO_MODAL_TIENDA)
 	_panel.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	_panel.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	centro.add_child(_panel)
@@ -121,15 +121,12 @@ func _construir_interfaz() -> void:
 
 	var margen: MarginContainer = MENU_LAYOUT.crear_margen_interior(
 		_panel,
-		16,
-		"ShopContentMargin",
-		12,
-		16,
-		12
+		MENU_LAYOUT.MARGEN_PANEL_INTERNO,
+		"ShopContentMargin"
 	)
 
 	var columna := VBoxContainer.new()
-	columna.add_theme_constant_override("separation", 8)
+	columna.add_theme_constant_override("separation", MENU_LAYOUT.SEPARACION_COMPONENTES)
 	margen.add_child(columna)
 
 	var encabezado := HBoxContainer.new()
@@ -170,7 +167,7 @@ func _construir_interfaz() -> void:
 	PIXEL_UI_THEME.apply(balance_panel, false)
 
 	var pestanas := HBoxContainer.new()
-	pestanas.add_theme_constant_override("separation", 6)
+	pestanas.add_theme_constant_override("separation", MENU_LAYOUT.SEPARACION_TARJETAS)
 	columna.add_child(pestanas)
 	_boton_comprar = Button.new()
 	_boton_comprar.text = "Comprar"
