@@ -103,6 +103,7 @@ func _ready() -> void:
 	PIXEL_UI_THEME.apply(_boton_resultado, false)
 	PIXEL_UI_THEME.apply(_anvil_drop_slot, false)
 	_aplicar_estilos_superficie_tema()
+	_aplicar_espaciado_compartido()
 	_boton_craftear.text = "Fabricar"
 	_boton_craftear.pressed.connect(_craftear_seleccionado)
 	if _anvil_drop_slot.has_signal("objeto_recibido"):
@@ -136,6 +137,26 @@ func refresh_ui_theme() -> void:
 	PIXEL_UI_THEME.apply(self, false, true)
 	PIXEL_UI_THEME.apply(_anvil_drop_slot, false, true)
 	_aplicar_estilos_superficie_tema()
+	_aplicar_espaciado_compartido()
+
+
+func _aplicar_espaciado_compartido() -> void:
+	for nombre in ["AnvilInventoryMargin", "AnvilSelectorMargin", "AnvilRecipesMargin", "DetailMargin"]:
+		var margen := find_child(nombre, true, false) as MarginContainer
+		if not is_instance_valid(margen):
+			continue
+		for lado in ["margin_left", "margin_top", "margin_right", "margin_bottom"]:
+			margen.add_theme_constant_override(lado, MENU_LAYOUT.MARGEN_PANEL_INTERNO)
+	for nombre in ["AnvilRecipesContent", "Content", "AnvilTopRow"]:
+		var fila := find_child(nombre, true, false) as BoxContainer
+		if is_instance_valid(fila):
+			fila.add_theme_constant_override("separation", MENU_LAYOUT.SEPARACION_COMPONENTES)
+	var secciones := find_child("AnvilInventorySections", true, false) as BoxContainer
+	if is_instance_valid(secciones):
+		secciones.add_theme_constant_override("separation", MENU_LAYOUT.SEPARACION_TARJETAS)
+	var columna_detalle := find_child("DetailColumn", true, false) as BoxContainer
+	if is_instance_valid(columna_detalle):
+		columna_detalle.add_theme_constant_override("separation", MENU_LAYOUT.SEPARACION_COMPACTA)
 
 
 func _aplicar_estilos_superficie_tema() -> void:
