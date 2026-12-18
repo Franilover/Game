@@ -96,15 +96,16 @@ func _run() -> void:
 	var actions_grid := admin.find_child("AdminBuildingActionsGrid", true, false) as GridContainer
 	_expect(actions_grid != null and actions_grid.columns == 2, "Los accesos del detalle deben distribuirse en dos columnas.")
 	var teleport_button := admin.find_child("TeletransportarEdificioAdmin", true, false) as Button
-	_expect(teleport_button != null and teleport_button.text == "Teletransportarse UI", "El acceso de teletransporte debe formar parte de la cuadrícula compacta.")
+	_expect(teleport_button != null and teleport_button.text == "Teletransporte", "El acceso de teletransporte debe formar parte de la cuadrícula compacta.")
 	var shop_button_count := 0
 	var duplicate_shop_action := false
-	for child in detail_content.get_children():
-		if child is Button:
-			if (child as Button).name == "VerTiendaAdmin":
-				shop_button_count += 1
-			elif (child as Button).text == "Tienda":
-				duplicate_shop_action = true
+	if actions_grid != null:
+		for child in actions_grid.get_children():
+			if child is Button:
+				if (child as Button).name == "VerTiendaAdmin":
+					shop_button_count += 1
+				elif (child as Button).text == "Tienda":
+					duplicate_shop_action = true
 	_expect(shop_button_count == 1 and not duplicate_shop_action, "Una tienda debe mostrar un solo acceso comercial, sin duplicar la acción Tienda.")
 
 	if list_scroll != null:
