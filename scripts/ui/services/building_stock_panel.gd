@@ -5,6 +5,7 @@ class_name BuildingStockPanel
 ## Los cambios de stock y de inventario conservan la ruta de reversión original.
 
 const PIXEL_UI_THEME = preload("res://scripts/ui/pixel_ui_theme.gd")
+const MENU_LAYOUT = preload("res://scripts/ui/menu_layout.gd")
 
 var _inventario: InventoryController
 var _world_items: GarliaWorldItems
@@ -28,13 +29,15 @@ func configurar(
 func construir(detalle: VBoxContainer, edificio_id: String) -> void:
 	if not is_instance_valid(_inventario) or not is_instance_valid(_world_items):
 		return
-	var separador := HSeparator.new()
-	detalle.add_child(separador)
-	_agregar_titulo.call(detalle, "Existencias")
-	var descripcion := Label.new()
-	descripcion.text = "Materiales almacenados en este edificio"
-	descripcion.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	detalle.add_child(descripcion)
+
+	var almacen := MENU_LAYOUT.crear_superficie_contenido(
+		detalle,
+		"BuildingStockStoredSection"
+	)
+	var titulo_almacen := Label.new()
+	titulo_almacen.text = "Existencias"
+	titulo_almacen.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	almacen.add_child(titulo_almacen)
 
 	var stock := GameState.obtener_existencias_edificio(edificio_id)
 	var ids_stock: Array[String] = []
@@ -45,7 +48,7 @@ func construir(detalle: VBoxContainer, edificio_id: String) -> void:
 		var vacio := Label.new()
 		vacio.text = "Almacén vacío"
 		vacio.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		detalle.add_child(vacio)
+		almacen.add_child(vacio)
 	else:
 		for item_id in ids_stock:
 			var cantidad := int(stock.get(item_id, 0))
@@ -56,7 +59,7 @@ func construir(detalle: VBoxContainer, edificio_id: String) -> void:
 				continue
 			var fila := HBoxContainer.new()
 			fila.add_theme_constant_override("separation", 6)
-			detalle.add_child(fila)
+			almacen.add_child(fila)
 			var nombre := Label.new()
 			nombre.text = "%s · %d" % [str(objeto.get("nombre", item_id)), cantidad]
 			nombre.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -68,10 +71,15 @@ func construir(detalle: VBoxContainer, edificio_id: String) -> void:
 			fila.add_child(retirar)
 			PIXEL_UI_THEME.apply(retirar, false)
 
+	var mochila := MENU_LAYOUT.crear_superficie_contenido(
+		detalle,
+		"BuildingStockInventorySection"
+	)
 	var titulo_mochila := Label.new()
-	titulo_mochila.text = "Materiales en tu inventario"
+	titulo_mochila.text = "Tu mochila"
 	titulo_mochila.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	detalle.add_child(titulo_mochila)
+	mochila.add_child(titulo_mochila)
+
 	# Agrupa pilas separadas del mismo material para evitar filas duplicadas.
 	var materiales_mochila: Dictionary = {}
 	for indice in range(_inventario.runtime.state.items.size()):
@@ -111,7 +119,7 @@ func construir(detalle: VBoxContainer, edificio_id: String) -> void:
 			continue
 		var fila := HBoxContainer.new()
 		fila.add_theme_constant_override("separation", 6)
-		detalle.add_child(fila)
+		mochila.add_child(fila)
 		var nombre := Label.new()
 		nombre.text = "%s · %d" % [str(grupo.get("nombre", item_id)), cantidad_total]
 		nombre.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -126,7 +134,7 @@ func construir(detalle: VBoxContainer, edificio_id: String) -> void:
 		var sin_materiales := Label.new()
 		sin_materiales.text = "No tienes materiales apilables para guardar."
 		sin_materiales.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		detalle.add_child(sin_materiales)
+		mochila.add_child(sin_materiales)
 
 
 func depositar_existencias(edificio_id: String, item_id: String) -> void:

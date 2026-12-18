@@ -84,6 +84,58 @@ func _run() -> void:
 	await get_tree().process_frame
 	_expect(not viewport.size_changed.is_connected(callback_reentrada), "Al liberar el panel, no debe quedar un callback colgado en el viewport.")
 
+	var raiz_layout := Control.new()
+	add_child(raiz_layout)
+	var selector := MENU_LAYOUT.crear_selector_dos_paneles(raiz_layout, 164.0, 220.0, 8)
+	var panel_lista := selector.get("list_panel") as PanelContainer
+	var panel_detalle := selector.get("detail_panel") as PanelContainer
+	var contenido_lista := selector.get("list_content") as GridContainer
+	var margen_lista := selector.get("list_margin") as MarginContainer
+	var margen_detalle := selector.get("detail_margin") as MarginContainer
+	_expect(is_instance_valid(panel_lista) and is_instance_valid(panel_detalle), "El selector genérico debe crear paneles de lista y detalle.")
+	_expect(
+		str(panel_lista.get_meta("ui_background_role", "")) == "button"
+		and str(panel_detalle.get_meta("ui_background_role", "")) == "button",
+		"Los dos paneles del selector deben usar la superficie button."
+	)
+	_expect(is_instance_valid(margen_lista) and is_instance_valid(margen_detalle), "Cada panel del selector debe tener un margen interior propio.")
+	if is_instance_valid(margen_lista) and is_instance_valid(margen_detalle):
+		for margen_selector in [margen_lista, margen_detalle]:
+			for lado in ["margin_left", "margin_top", "margin_right", "margin_bottom"]:
+				_expect(
+					margen_selector.has_theme_constant_override(lado)
+					and int(margen_selector.get_theme_constant(lado)) == MENU_LAYOUT.MARGEN_PANEL_INTERNO,
+					"Los márgenes del selector deben compartir ocho puntos."
+				)
+	_expect(is_instance_valid(contenido_lista) and contenido_lista.columns == 3, "El selector debe iniciar con tres columnas y ser configurable.")
+
+	var imagen_tarjeta := Image.create(8, 8, false, Image.FORMAT_RGBA8)
+	imagen_tarjeta.fill(Color.WHITE)
+	var textura_tarjeta := ImageTexture.create_from_image(imagen_tarjeta)
+	var grupo_tarjetas := ButtonGroup.new()
+	var tarjeta: Button = MENU_LAYOUT.crear_boton_catalogo(
+		textura_tarjeta,
+		"Madera",
+		4,
+		true,
+		grupo_tarjetas
+	)
+	raiz_layout.add_child(tarjeta)
+	var contenido_tarjeta := tarjeta.get_child(0) as VBoxContainer
+	_expect(tarjeta.toggle_mode and tarjeta.button_pressed and tarjeta.button_group == grupo_tarjetas, "La tarjeta genérica debe conservar selección exclusiva.")
+	_expect(is_instance_valid(contenido_tarjeta) and contenido_tarjeta.get_child_count() == 2, "La tarjeta genérica debe mostrar icono y nombre.")
+	if is_instance_valid(contenido_tarjeta) and contenido_tarjeta.get_child_count() == 2:
+		var etiqueta_tarjeta := contenido_tarjeta.get_child(1) as Label
+		_expect(etiqueta_tarjeta.text == "Madera ×4", "La tarjeta debe mostrar nombre y cantidad sin etiquetas redundantes.")
+
+	var contenido_seccion := MENU_LAYOUT.crear_superficie_contenido(raiz_layout, "LayoutContractSection")
+	var panel_seccion := contenido_seccion.get_parent().get_parent() as PanelContainer
+	_expect(
+		is_instance_valid(panel_seccion) and str(panel_seccion.get_meta("ui_background_role", "")) == "button",
+		"Las secciones reutilizables deben usar el fondo de botón."
+	)
+
+	raiz_layout.queue_free()
 	viewport.queue_free()
 	if _failed:
 		get_tree().quit(1)

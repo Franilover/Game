@@ -484,12 +484,7 @@ func _ajustar_menu_al_viewport() -> void:
 		MENU_LAYOUT.vigilar_panel_centrado(_panel)
 
 func _aplicar_fondo_seccion_boton(panel: PanelContainer) -> void:
-	if not is_instance_valid(panel):
-		return
-	PIXEL_UI_THEME.apply(panel, false)
-	var superficie := PIXEL_UI_THEME.floating_surface_style()
-	if superficie != null:
-		panel.add_theme_stylebox_override("panel", superficie)
+	MENU_LAYOUT.aplicar_superficie(panel, "button")
 
 func _construir_horno() -> void:
 	if not is_instance_valid(_inventario) or not is_instance_valid(_world_items):

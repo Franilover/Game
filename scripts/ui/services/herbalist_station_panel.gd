@@ -75,12 +75,16 @@ func construir_elaboracion() -> void:
 		var resultado_variant: Variant = receta.get("resultado", {})
 		var resultado: Dictionary = resultado_variant if resultado_variant is Dictionary else {}
 		var item: Dictionary = _world_items.buscar_item_por_id(str(resultado.get("item_id", "")))
-		var boton := MENU_LAYOUT.crear_boton_sprite(ITEM_ICON_RESOLVER.obtener_icono(item), seleccionado, Vector2(58, 58))
-		boton.button_group = grupo
-		boton.tooltip_text = str(receta.get("nombre", item.get("nombre", "Fórmula")))
+		var boton: Button = MENU_LAYOUT.crear_boton_catalogo(
+			ITEM_ICON_RESOLVER.obtener_icono(item),
+			str(receta.get("nombre", item.get("nombre", "Fórmula"))),
+			0,
+			seleccionado,
+			grupo,
+			Vector2(68.0, 76.0)
+		)
 		boton.pressed.connect(seleccionar_receta.bind(id))
 		lista.add_child(boton)
-		PIXEL_UI_THEME.apply(boton, false)
 	if not seleccion_valida:
 		_receta_seleccionada = str(recetas[0].get("id", recetas[0].get("nombre", "")))
 	mostrar_detalle_receta_elaboracion(detalle)
@@ -141,9 +145,14 @@ func construir_procesamiento() -> void:
 			if seleccion_inicial.is_empty():
 				seleccion_inicial = item_catalogo
 				id_inicial = item_id
-			var boton := MENU_LAYOUT.crear_boton_sprite(ITEM_ICON_RESOLVER.obtener_icono(item_catalogo))
-			PIXEL_UI_THEME.apply(boton, false)
-			MENU_LAYOUT.agregar_cantidad(boton, int(_contar_item.call(item_id)))
+			var boton: Button = MENU_LAYOUT.crear_boton_catalogo(
+				ITEM_ICON_RESOLVER.obtener_icono(item_catalogo),
+				str(item_catalogo.get("nombre", item_id)),
+				int(_contar_item.call(item_id)),
+				false,
+				null,
+				Vector2(68.0, 76.0)
+			)
 			boton.pressed.connect(mostrar_procesos_item.bind(item_id, item_catalogo, detalle))
 			lista.add_child(boton)
 
@@ -166,24 +175,14 @@ func mostrar_procesos_item(item_id: String, item: Dictionary, detalle: VBoxConta
 	cabecera.alignment = BoxContainer.ALIGNMENT_CENTER
 	cabecera.add_theme_constant_override("separation", 8)
 	detalle.add_child(cabecera)
-	var marco_icono := Button.new()
-	marco_icono.custom_minimum_size = Vector2(76, 76)
-	marco_icono.text = ""
-	marco_icono.disabled = true
-	cabecera.add_child(marco_icono)
-	PIXEL_UI_THEME.apply(marco_icono, false)
-	var icono := TextureRect.new()
-	icono.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	icono.offset_left = 6
-	icono.offset_top = 6
-	icono.offset_right = -6
-	icono.offset_bottom = -6
-	icono.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	icono.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	icono.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	icono.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var icono: TextureRect = MENU_LAYOUT.crear_superficie_vista_previa(
+		cabecera,
+		Vector2(76.0, 76.0),
+		"HerbalistItemPreviewSurface",
+		"HerbalistItemPreview",
+		6
+	)
 	icono.texture = ITEM_ICON_RESOLVER.obtener_icono(item)
-	marco_icono.add_child(icono)
 	var encabezado := VBoxContainer.new()
 	encabezado.alignment = BoxContainer.ALIGNMENT_CENTER
 	cabecera.add_child(encabezado)

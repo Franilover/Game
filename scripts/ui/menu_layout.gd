@@ -4,8 +4,15 @@ class_name MenuLayout
 # Base reutilizable para las interfaces del juego.
 # Mantiene los paneles dentro del viewport y estandariza selectores con sprites.
 
+const PIXEL_UI_THEME: Script = preload("res://scripts/ui/pixel_ui_theme.gd")
+
 const MARGEN_PANTALLA: float = 14.0
 const TAMANO_ICONO_SELECTOR: Vector2 = Vector2(48.0, 48.0)
+const MARGEN_PANEL_INTERNO := 8
+const SEPARACION_COMPONENTES := 8
+const SEPARACION_TARJETAS := 6
+const TAMANO_TARJETA_CATALOGO := Vector2(68.0, 76.0)
+const ALTO_ICONO_CATALOGO := 44.0
 
 
 static func vigilar_panel_centrado(panel: Control, margen: float = MARGEN_PANTALLA) -> void:
@@ -118,50 +125,70 @@ static func crear_selector_dos_paneles(
 	padre: Control,
 	ancho_lista: float = 164.0,
 	alto_minimo: float = 220.0,
-	separacion: int = 8
+	separacion: int = SEPARACION_COMPONENTES,
+	columnas: int = 3,
+	ancho_detalle: float = 0.0,
+	prefijo: String = "Catalog"
 ) -> Dictionary:
+	if not is_instance_valid(padre):
+		return {}
+
+	var nombre_prefijo := prefijo.strip_edges()
+	if nombre_prefijo.is_empty():
+		nombre_prefijo = "Catalog"
+
 	var distribucion := HBoxContainer.new()
+	distribucion.name = nombre_prefijo + "SelectorLayout"
 	distribucion.add_theme_constant_override("separation", separacion)
 	distribucion.custom_minimum_size = Vector2(0.0, alto_minimo)
 	distribucion.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	# El alto indicado es el mínimo; el selector crece hasta ocupar el
-	# espacio interior que le ofrece el menú flotante.
 	distribucion.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	padre.add_child(distribucion)
 
-	var panel_lista := PanelContainer.new()
-	panel_lista.custom_minimum_size = Vector2(ancho_lista, alto_minimo)
+	var panel_lista := _crear_panel_catalogo(
+		nombre_prefijo + "ListPanel",
+		Vector2(ancho_lista, alto_minimo)
+	)
+	panel_lista.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	panel_lista.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	distribucion.add_child(panel_lista)
 
+	var margen_lista := _crear_margen_catalogo(panel_lista)
 	var scroll_lista := ScrollContainer.new()
+	scroll_lista.name = nombre_prefijo + "ListScroll"
 	scroll_lista.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	scroll_lista.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	scroll_lista.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	panel_lista.add_child(scroll_lista)
+	margen_lista.add_child(scroll_lista)
 
 	var contenido_lista := GridContainer.new()
-	contenido_lista.columns = 3
-	contenido_lista.add_theme_constant_override("h_separation", 4)
-	contenido_lista.add_theme_constant_override("v_separation", 4)
+	contenido_lista.name = nombre_prefijo + "Grid"
+	contenido_lista.columns = maxi(1, columnas)
+	contenido_lista.add_theme_constant_override("h_separation", SEPARACION_TARJETAS)
+	contenido_lista.add_theme_constant_override("v_separation", SEPARACION_TARJETAS)
 	contenido_lista.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	contenido_lista.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	scroll_lista.add_child(contenido_lista)
 
-	var panel_detalle := PanelContainer.new()
+	var panel_detalle := _crear_panel_catalogo(
+		nombre_prefijo + "DetailPanel",
+		Vector2(ancho_detalle, alto_minimo)
+	)
 	panel_detalle.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	panel_detalle.custom_minimum_size.y = alto_minimo
 	panel_detalle.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	distribucion.add_child(panel_detalle)
 
+	var margen_detalle := _crear_margen_catalogo(panel_detalle)
 	var scroll_detalle := ScrollContainer.new()
+	scroll_detalle.name = nombre_prefijo + "DetailScroll"
 	scroll_detalle.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	scroll_detalle.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	scroll_detalle.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	panel_detalle.add_child(scroll_detalle)
+	margen_detalle.add_child(scroll_detalle)
 
 	var contenido_detalle := VBoxContainer.new()
-	contenido_detalle.add_theme_constant_override("separation", 6)
+	contenido_detalle.name = nombre_prefijo + "DetailContent"
+	contenido_detalle.add_theme_constant_override("separation", SEPARACION_COMPONENTES)
 	contenido_detalle.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	contenido_detalle.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	scroll_detalle.add_child(contenido_detalle)
@@ -169,12 +196,149 @@ static func crear_selector_dos_paneles(
 	return {
 		"container": distribucion,
 		"list_panel": panel_lista,
+		"list_margin": margen_lista,
 		"list_scroll": scroll_lista,
 		"list_content": contenido_lista,
 		"detail_panel": panel_detalle,
+		"detail_margin": margen_detalle,
 		"detail_scroll": scroll_detalle,
 		"detail_content": contenido_detalle
 	}
+
+
+static func aplicar_superficie(panel: PanelContainer, rol: String = "floating") -> void:
+	if not is_instance_valid(panel):
+		return
+	var rol_normalizado := rol.strip_edges().to_lower()
+	if rol_normalizado not in ["fixed", "floating", "button"]:
+		rol_normalizado = "floating"
+	panel.set_meta("ui_background_role", rol_normalizado)
+	PIXEL_UI_THEME.apply(panel, false)
+
+
+static func crear_superficie_contenido(
+	padre: Control,
+	nombre: String,
+	margen: int = MARGEN_PANEL_INTERNO,
+	separacion: int = SEPARACION_COMPONENTES,
+	rol: String = "button",
+	tamano_minimo: Vector2 = Vector2.ZERO
+) -> VBoxContainer:
+	if not is_instance_valid(padre):
+		return VBoxContainer.new()
+	var panel := PanelContainer.new()
+	panel.name = nombre
+	panel.custom_minimum_size = tamano_minimo
+	panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	aplicar_superficie(panel, rol)
+	padre.add_child(panel)
+
+	var contenedor_margen := _crear_margen_catalogo(panel, margen)
+	var contenido := VBoxContainer.new()
+	contenido.name = nombre + "Content"
+	contenido.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	contenido.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	contenido.add_theme_constant_override("separation", separacion)
+	contenedor_margen.add_child(contenido)
+	return contenido
+
+
+static func crear_boton_catalogo(
+	textura: Texture2D,
+	nombre: String,
+	cantidad: int = 0,
+	seleccionado: bool = false,
+	grupo: ButtonGroup = null,
+	tamano: Vector2 = TAMANO_TARJETA_CATALOGO,
+	permite_multiseleccion: bool = false
+) -> Button:
+	var boton := Button.new()
+	boton.custom_minimum_size = tamano
+	boton.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	boton.toggle_mode = grupo != null or permite_multiseleccion
+	boton.button_group = grupo
+	boton.button_pressed = seleccionado
+	boton.text = ""
+
+	var contenido := VBoxContainer.new()
+	contenido.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	contenido.offset_left = 3.0
+	contenido.offset_top = 3.0
+	contenido.offset_right = -3.0
+	contenido.offset_bottom = -3.0
+	contenido.alignment = BoxContainer.ALIGNMENT_CENTER
+	contenido.add_theme_constant_override("separation", 2)
+	contenido.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	boton.add_child(contenido)
+
+	var icono := TextureRect.new()
+	icono.custom_minimum_size = Vector2(0.0, ALTO_ICONO_CATALOGO)
+	icono.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	icono.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	icono.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	icono.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	icono.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	icono.texture = textura
+	contenido.add_child(icono)
+
+	var etiqueta := Label.new()
+	var sufijo_cantidad := " ×%d" % cantidad if cantidad > 0 else ""
+	etiqueta.text = nombre.strip_edges() + sufijo_cantidad
+	etiqueta.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	etiqueta.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	etiqueta.autowrap_mode = TextServer.AUTOWRAP_OFF
+	etiqueta.clip_text = true
+	etiqueta.add_theme_font_size_override("font_size", 10)
+	etiqueta.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	contenido.add_child(etiqueta)
+
+	PIXEL_UI_THEME.apply(boton, false)
+	return boton
+
+
+static func crear_superficie_vista_previa(
+	padre: Control,
+	tamano: Vector2 = Vector2(108.0, 108.0),
+	nombre_marco: String = "CatalogPreviewSurface",
+	nombre_imagen: String = "CatalogPreview",
+	margen: int = 6
+) -> TextureRect:
+	var marco := PanelContainer.new()
+	marco.name = nombre_marco
+	marco.custom_minimum_size = tamano
+	marco.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	aplicar_superficie(marco, "button")
+	padre.add_child(marco)
+
+	var contenedor_margen := _crear_margen_catalogo(marco, margen)
+	var imagen := TextureRect.new()
+	imagen.name = nombre_imagen
+	imagen.custom_minimum_size = tamano - Vector2(float(margen * 2), float(margen * 2))
+	imagen.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	imagen.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	imagen.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	imagen.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	imagen.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	contenedor_margen.add_child(imagen)
+	return imagen
+
+
+static func _crear_panel_catalogo(nombre: String, tamano_minimo: Vector2) -> PanelContainer:
+	var panel := PanelContainer.new()
+	panel.name = nombre
+	panel.custom_minimum_size = tamano_minimo
+	aplicar_superficie(panel, "button")
+	return panel
+
+
+static func _crear_margen_catalogo(padre: Control, cantidad: int = MARGEN_PANEL_INTERNO) -> MarginContainer:
+	var margen := MarginContainer.new()
+	for lado in ["left", "top", "right", "bottom"]:
+		margen.add_theme_constant_override("margin_" + lado, cantidad)
+	margen.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	margen.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	padre.add_child(margen)
+	return margen
 
 
 static func crear_boton_sprite(

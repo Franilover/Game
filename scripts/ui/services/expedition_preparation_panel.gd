@@ -6,6 +6,9 @@ class_name ExpeditionPreparationPanel
 
 var _inventario: InventoryController
 var _world_items: GarliaWorldItems
+const MENU_LAYOUT = preload("res://scripts/ui/menu_layout.gd")
+const ITEM_ICON_RESOLVER = preload("res://scripts/ui/item_icon_resolver.gd")
+
 var _seleccion: Dictionary = {}
 var _agregar_titulo: Callable
 var _agregar_texto: Callable
@@ -39,14 +42,21 @@ func construir_preparacion_equipo(contenedor: VBoxContainer) -> void:
 	var separador := HSeparator.new()
 	contenedor.add_child(separador)
 	_agregar_titulo.call(contenedor, "Preparar equipo")
-	_agregar_texto.call(contenedor, "Marca los objetos de tu inventario que planeas llevar. La selección se valida al guardarla; los objetos permanecen en tu inventario.")
+	_agregar_texto.call(contenedor, "Selecciona los objetos que llevarás. Permanecen en tu inventario hasta iniciar la expedición.")
 	if not is_instance_valid(_inventario):
 		_agregar_texto.call(contenedor, "No se pudo consultar el inventario del jugador.")
 		return
 
 	var equipo_actual := _inventario.obtener_equipamiento()
 	if not equipo_actual.is_empty():
-		_agregar_texto.call(contenedor, "Equipo equipado")
+		var panel_equipo := MENU_LAYOUT.crear_superficie_contenido(
+			contenedor,
+			"ExpeditionEquippedSection"
+		)
+		var titulo_equipo := Label.new()
+		titulo_equipo.text = "Equipo equipado"
+		titulo_equipo.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		panel_equipo.add_child(titulo_equipo)
 		for slot_variant in equipo_actual.keys():
 			var slot := str(slot_variant)
 			var objeto_variant: Variant = equipo_actual.get(slot_variant, {})
@@ -56,7 +66,10 @@ func construir_preparacion_equipo(contenedor: VBoxContainer) -> void:
 			if objeto.is_empty():
 				continue
 			var nombre := str(objeto.get("nombre", objeto.get("item_id", objeto.get("id", "Objeto"))))
-			_agregar_texto.call(contenedor, "%s: %s" % [slot.capitalize(), nombre])
+			var linea := Label.new()
+			linea.text = "%s · %s" % [slot.capitalize(), nombre]
+			linea.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			panel_equipo.add_child(linea)
 
 	var disponibles := obtener_resumen_inventario()
 	var preparados_variant: Variant = GameState.world_state.flags.get("expedicion_carga_preparada", [])
@@ -70,24 +83,53 @@ func construir_preparacion_equipo(contenedor: VBoxContainer) -> void:
 			if not item_id.is_empty():
 				preparados[item_id] = int(entrada.get("cantidad", 0))
 	_seleccion.clear()
+
+	var selector := MENU_LAYOUT.crear_superficie_contenido(
+		contenedor,
+		"ExpeditionLoadoutSelector"
+	)
+	var titulo_objetos := Label.new()
+	titulo_objetos.text = "Objetos disponibles"
+	titulo_objetos.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	selector.add_child(titulo_objetos)
+
+	var rejilla := GridContainer.new()
+	rejilla.name = "ExpeditionLoadoutGrid"
+	rejilla.columns = 3
+	rejilla.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	rejilla.add_theme_constant_override("h_separation", MENU_LAYOUT.SEPARACION_TARJETAS)
+	rejilla.add_theme_constant_override("v_separation", MENU_LAYOUT.SEPARACION_TARJETAS)
+	selector.add_child(rejilla)
+
 	var ids: Array[String] = []
 	for clave in disponibles.keys():
 		ids.append(str(clave))
 	ids.sort()
 	if ids.is_empty():
-		_agregar_texto.call(contenedor, "No hay objetos disponibles en la mochila.")
+		var vacio := Label.new()
+		vacio.text = "No hay objetos disponibles en la mochila."
+		vacio.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		rejilla.add_child(vacio)
 	else:
-		_agregar_texto.call(contenedor, "Objetos disponibles")
 		for item_id in ids:
 			var datos: Dictionary = disponibles[item_id]
 			var cantidad := int(datos.get("cantidad", 0))
-			var check := CheckBox.new()
-			check.text = "%s · %d" % [str(datos.get("nombre", item_id)), cantidad]
-			check.button_pressed = preparados.has(item_id) and int(preparados[item_id]) > 0
-			check.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			var seleccionado := preparados.has(item_id) and int(preparados[item_id]) > 0
+			var item_catalogo := _world_items.buscar_item_por_id(item_id) if is_instance_valid(_world_items) else {}
+			var textura: Texture2D = ITEM_ICON_RESOLVER.obtener_icono(item_catalogo)
+			var check: Button = MENU_LAYOUT.crear_boton_catalogo(
+				textura,
+				str(datos.get("nombre", item_id)),
+				cantidad,
+				seleccionado,
+				null,
+				Vector2(68.0, 76.0),
+				true
+			)
 			check.toggled.connect(_al_cambiar_seleccion.bind(item_id))
-			contenedor.add_child(check)
-			_seleccion[item_id] = check.button_pressed
+			rejilla.add_child(check)
+			_seleccion[item_id] = seleccionado
+
 	var boton_guardar: Button = _agregar_boton.call(
 		contenedor,
 		"Guardar preparación de equipo",
@@ -100,6 +142,8 @@ func construir_preparacion_equipo(contenedor: VBoxContainer) -> void:
 	var cantidad_preparada := preparados.size()
 	estado_carga.text = "Preparación guardada: %d tipos de objeto." % cantidad_preparada if cantidad_preparada > 0 else "Aún no has guardado una preparación."
 	contenedor.add_child(estado_carga)
+
+
 
 
 func obtener_resumen_inventario() -> Dictionary:

@@ -7,6 +7,7 @@ class_name ForgeRepairPanel
 
 const PIXEL_UI_THEME = preload("res://scripts/ui/pixel_ui_theme.gd")
 const ITEM_ICON_RESOLVER = preload("res://scripts/ui/item_icon_resolver.gd")
+const MENU_LAYOUT = preload("res://scripts/ui/menu_layout.gd")
 
 const PRECIO_REPARACION_BRUNA := 15
 
@@ -54,24 +55,24 @@ func construir(contenido: VBoxContainer) -> void:
 	var rejilla := GridContainer.new()
 	rejilla.columns = 5
 	rejilla.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	rejilla.add_theme_constant_override("h_separation", 6)
-	rejilla.add_theme_constant_override("v_separation", 6)
+	rejilla.add_theme_constant_override("h_separation", MENU_LAYOUT.SEPARACION_TARJETAS)
+	rejilla.add_theme_constant_override("v_separation", MENU_LAYOUT.SEPARACION_TARJETAS)
 	contenido.add_child(rejilla)
 
+	var grupo_herramientas := ButtonGroup.new()
 	for indice in indices:
 		var objeto: Dictionary = _inventario.runtime.state.items[indice]
-		var boton_icono := Button.new()
-		boton_icono.custom_minimum_size = Vector2(64, 64)
-		boton_icono.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		boton_icono.icon = ITEM_ICON_RESOLVER.obtener_icono(objeto)
-		boton_icono.expand_icon = true
-		boton_icono.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		boton_icono.vertical_icon_alignment = VERTICAL_ALIGNMENT_CENTER
-		boton_icono.toggle_mode = true
-		boton_icono.button_pressed = indice == _herramienta_seleccionada
+		var nombre := str(objeto.get("nombre", objeto.get("item_id", "Herramienta")))
+		var boton_icono: Button = MENU_LAYOUT.crear_boton_catalogo(
+			ITEM_ICON_RESOLVER.obtener_icono(objeto),
+			nombre,
+			0,
+			indice == _herramienta_seleccionada,
+			grupo_herramientas,
+			Vector2(68.0, 76.0)
+		)
 		boton_icono.pressed.connect(seleccionar_herramienta.bind(indice))
 		rejilla.add_child(boton_icono)
-		PIXEL_UI_THEME.apply(boton_icono, false)
 
 	var herramienta: Dictionary = _inventario.runtime.state.items[_herramienta_seleccionada]
 	var propiedades: Dictionary = herramienta.get("propiedades_game", {})
