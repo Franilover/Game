@@ -255,10 +255,7 @@ func _ready() -> void:
 	_crear_indicador_recarga_dash()
 	PIXEL_UI_THEME.apply(self)
 	if is_instance_valid(interaction_prompt):
-		# El aviso contextual usa la misma textura de fondo que los botones del juego.
-		var interaction_style := PIXEL_UI_THEME.button_surface_style()
-		if interaction_style != null:
-			interaction_prompt.add_theme_stylebox_override("panel", interaction_style)
+		MENU_LAYOUT.aplicar_superficie(interaction_prompt, "button")
 	_crear_selector_manos()
 	_crear_huecos_manos()
 	_preparar_location()
@@ -1861,7 +1858,7 @@ func _preparar_menu_garumis_movil() -> void:
 	_garumi_mobile_menu.visible = false
 	_garumi_mobile_menu.set_anchors_preset(Control.PRESET_TOP_LEFT)
 	_garumi_mobile_menu.mouse_filter = Control.MOUSE_FILTER_STOP
-	PIXEL_UI_THEME.apply(_garumi_mobile_menu, false)
+	MENU_LAYOUT.aplicar_superficie(_garumi_mobile_menu, "floating")
 	var contenido := VBoxContainer.new()
 	contenido.add_theme_constant_override("separation", 6)
 	_garumi_mobile_menu.add_child(contenido)
@@ -1991,7 +1988,7 @@ func _preparar_panel_garumis_vinculados() -> void:
 	_garumi_selector_panel.offset_right = 166.0
 	_garumi_selector_panel.offset_top = 72.0
 	_garumi_selector_panel.offset_bottom = 126.0
-	PIXEL_UI_THEME.apply(_garumi_selector_panel, false)
+	MENU_LAYOUT.aplicar_superficie(_garumi_selector_panel, "floating")
 	_garumi_selector_lista = HBoxContainer.new()
 	_garumi_selector_lista.alignment = BoxContainer.ALIGNMENT_CENTER
 	_garumi_selector_lista.add_theme_constant_override("separation", 5)
