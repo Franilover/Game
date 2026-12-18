@@ -107,6 +107,7 @@ func _run() -> void:
 	var crafteo_tab := inventory.get_node_or_null("Window/Margin/Column/Tabs/Crafteo") as Control
 	var boton_profesiones := inventory.get_node_or_null("ProfessionFloatingButton") as Button
 	var boton_crafteo := inventory.get_node_or_null("CraftingFloatingButton") as Button
+	var boton_cerrar_inventario := inventory.get_node_or_null("InventoryCloseHotspot/InventoryCloseButton") as TextureButton
 	var barra_tabs := inventory.get_node_or_null("Window/Margin/Column/TabButtons") as Control
 	var panel_relaciones_detalle := relaciones_tab.find_child("DetailPanelRight", true, false) as PanelContainer
 	_expect(
@@ -131,6 +132,19 @@ func _run() -> void:
 		boton_crafteo.pressed.emit()
 		_expect(tabs.current_tab == tabs.get_tab_idx_from_control(crafteo_tab), "El botón flotante debe abrir la página Crafteo.")
 		_expect(not boton_crafteo.visible, "El acceso flotante debe ocultarse fuera de Inventario.")
+		inventory.visible = true
+		inventory.set("_abierto", true)
+		inventory.call("_actualizar_estado_controles_cierre")
+		_expect(
+			is_instance_valid(boton_cerrar_inventario) and boton_cerrar_inventario.visible,
+			"La X de salida debe permanecer visible mientras Crafteo esté abierto."
+		)
+		if is_instance_valid(boton_cerrar_inventario):
+			boton_cerrar_inventario.pressed.emit()
+			_expect(
+				tabs.current_tab == tabs.get_tab_idx_from_control(inventario_tab),
+				"La X de Crafteo debe regresar al inventario principal."
+			)
 		_expect(is_instance_valid(boton_profesiones) and not boton_profesiones.visible, "El acceso a Profesiones debe ocultarse fuera de Inventario.")
 	tabs.current_tab = tabs.get_tab_idx_from_control(inventario_tab)
 	await get_tree().process_frame

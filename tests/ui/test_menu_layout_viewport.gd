@@ -4,6 +4,7 @@ const MENU_LAYOUT: Script = preload("res://scripts/ui/menu_layout.gd")
 const PIXEL_UI_THEME: Script = preload("res://scripts/ui/pixel_ui_theme.gd")
 
 var _failed := false
+var _accion_cierre_prueba := false
 
 
 func _ready() -> void:
@@ -155,6 +156,22 @@ func _run() -> void:
 	_verificar_superficies_laboratorio()
 	_verificar_superficies_ium_lab()
 
+	var boton_cerrar := MENU_LAYOUT.crear_boton_cerrar(
+		raiz_layout,
+		Callable(self, "_registrar_cierre_prueba"),
+		"LayoutContractClose"
+	)
+	_expect(
+		is_instance_valid(boton_cerrar)
+		and boton_cerrar.text.is_empty()
+		and boton_cerrar.icon != null
+		and boton_cerrar.tooltip_text.is_empty()
+		and boton_cerrar.custom_minimum_size == Vector2(32.0, 32.0),
+		"El cierre compartido debe usar la X gráfica y dimensiones comunes."
+	)
+	if is_instance_valid(boton_cerrar):
+		boton_cerrar.pressed.emit()
+	_expect(_accion_cierre_prueba, "El cierre compartido debe conservar su acción conectada.")
 
 	raiz_layout.free()
 	viewport.free()
@@ -178,6 +195,10 @@ func _verificar_superficies_inventario() -> void:
 		and escena.contains('[node name="SkinPanel" type="PanelContainer" parent="Window/Margin/Column/Tabs/Inventario/InventoryContent/RightPanel/EquipmentArea" unique_id=3001000004]\nmetadata/ui_background_role = "button"'),
 		"Los bloques interiores del inventario deben compartir button_normal."
 	)
+
+
+func _registrar_cierre_prueba() -> void:
+	_accion_cierre_prueba = true
 
 
 func _verificar_superficies_laboratorio() -> void:

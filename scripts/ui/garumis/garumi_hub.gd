@@ -76,12 +76,11 @@ func _crear_interfaz() -> void:
 	titulo.add_theme_color_override("font_color", TEXTO)
 	titulo.add_theme_font_size_override("font_size", 14)
 	encabezado.add_child(titulo)
-	var cerrar := Button.new()
-	cerrar.text = "×"
-	cerrar.custom_minimum_size = Vector2(28, 26)
-	cerrar.pressed.connect(queue_free)
-	PIXEL_UI_THEME.apply(cerrar, false)
-	encabezado.add_child(cerrar)
+	MENU_LAYOUT.crear_boton_cerrar(
+		encabezado,
+		Callable(self, "queue_free"),
+		"GarumiHubCloseButton"
+	)
 	var body := HBoxContainer.new()
 	body.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	body.add_theme_constant_override("separation", 5)

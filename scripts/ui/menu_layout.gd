@@ -216,6 +216,40 @@ static func aplicar_superficie(panel: PanelContainer, rol: String = "floating") 
 	PIXEL_UI_THEME.apply(panel, false)
 
 
+static func configurar_boton_cerrar(
+	boton: Button,
+	accion: Callable,
+	tamano: Vector2 = Vector2(32.0, 32.0)
+) -> Button:
+	if not is_instance_valid(boton):
+		return null
+	boton.text = "×"
+	boton.tooltip_text = ""
+	boton.focus_mode = Control.FOCUS_NONE
+	boton.custom_minimum_size = Vector2(maxf(32.0, tamano.x), maxf(32.0, tamano.y))
+	boton.size_flags_horizontal = Control.SIZE_SHRINK_END
+	boton.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	if accion.is_valid() and not boton.pressed.is_connected(accion):
+		boton.pressed.connect(accion)
+	PIXEL_UI_THEME.apply(boton, false)
+	return boton
+
+
+static func crear_boton_cerrar(
+	padre: Control,
+	accion: Callable,
+	nombre: String = "CloseButton",
+	tamano: Vector2 = Vector2(32.0, 32.0)
+) -> Button:
+	if not is_instance_valid(padre):
+		return null
+	var boton := Button.new()
+	boton.name = nombre
+	configurar_boton_cerrar(boton, accion, tamano)
+	padre.add_child(boton)
+	return boton
+
+
 static func crear_superficie_contenido(
 	padre: Control,
 	nombre: String,

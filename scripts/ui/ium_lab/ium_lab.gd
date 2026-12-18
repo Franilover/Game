@@ -56,7 +56,7 @@ func _ready() -> void:
 	add_child(_temporizador_simulacion)
 	_temporizador_simulacion.timeout.connect(_al_timeout_simulacion)
 	_btn_limpiar.pressed.connect(_limpiar_canvas)
-	_btn_cerrar.pressed.connect(_cerrar)
+	MENU_LAYOUT.configurar_boton_cerrar(_btn_cerrar, Callable(self, "_cerrar"))
 	_btn_aplicar_topologia.pressed.connect(_aplicar_topologia_seleccionada)
 	_selector_topologia.item_selected.connect(_al_selector_topologia_cambiado)
 	_configurar_selector_topologia()

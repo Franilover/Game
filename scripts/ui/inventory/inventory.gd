@@ -344,8 +344,8 @@ func _crear_acceso_crafteo() -> void:
 	if is_instance_valid(_crafting_panel):
 		return
 	# Crafteo es una página real del mismo TabContainer que Profesiones.
-	# La barra superior permanece visible y el contenido ocupa exactamente
-	# el área de una pestaña; no necesita overlay, marco extra ni botón X.
+	# Crafteo comparte el cierre contextual del inventario: la X persistente
+	# devuelve a la página principal sin duplicar una segunda ventana modal.
 	_crafting_button = Button.new()
 	_crafting_button.name = "CraftingFloatingButton"
 	_crafting_button.text = ""
@@ -694,10 +694,10 @@ func _actualizar_estado_controles_cierre() -> void:
 	_zona_cierre_inventario.visible = not en_admin
 	if en_admin:
 		return
-	# Igual que en Admin: los controles aparecen solo al acercar el cursor
-	# a la esquina superior derecha. El margen evita parpadeos al entrar.
+	# En la página principal la X aparece al acercar el cursor a la esquina.
+	# En submenús permanece visible para que siempre exista una salida clara.
 	var cursor_dentro := _zona_cierre_inventario.get_global_rect().grow(4.0).has_point(get_global_mouse_position())
-	_boton_cerrar_inventario.visible = cursor_dentro
+	_boton_cerrar_inventario.visible = _es_submenu_inventario_activo() or cursor_dentro
 
 
 func _process(_delta: float) -> void:

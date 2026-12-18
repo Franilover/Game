@@ -24,7 +24,7 @@ func _ready() -> void:
 	layer = 90
 	add_to_group("modal_ui")
 	add_to_group("research_lab_ui")
-	_boton_cerrar.pressed.connect(queue_free)
+	MENU_LAYOUT.configurar_boton_cerrar(_boton_cerrar, Callable(self, "queue_free"))
 	_boton_analizar.pressed.connect(_analizar_objeto)
 	_boton_analizar.disabled = true
 	_boton_analizar.text = "Inspeccionar" if _estacion_id == "forja_inspeccion" else "Analizar"

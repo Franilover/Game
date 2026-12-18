@@ -157,12 +157,11 @@ func _crear_interfaz() -> void:
 	saldo_margen.add_child(_saldo_superior)
 	_barra_superior.add_child(saldo_panel)
 
-	var cerrar_superior := Button.new()
-	cerrar_superior.text = "×"
-	cerrar_superior.custom_minimum_size = Vector2(32, 32)
-	cerrar_superior.pressed.connect(cerrar_interfaz)
-	_barra_superior.add_child(cerrar_superior)
-	PIXEL_UI_THEME.apply(cerrar_superior, false)
+	MENU_LAYOUT.crear_boton_cerrar(
+		_barra_superior,
+		Callable(self, "cerrar_interfaz"),
+		"BuildingCloseButton"
+	)
 
 	var scroll_contenido := ScrollContainer.new()
 	var alto_viewport: float = get_viewport().get_visible_rect().size.y
