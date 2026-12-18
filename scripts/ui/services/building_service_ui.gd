@@ -34,7 +34,6 @@ var _barra_superior: HBoxContainer
 var _tipo_anterior_afiliaciones := ""
 var _saldo_superior: Label
 var _titulo_superior: Label
-var _titulo_horno_superior: Label
 var _tab_reparacion_forja: Button
 var _tab_fabricacion_forja: Button
 var _seccion_forja := "fabricacion"
@@ -176,19 +175,7 @@ func _actualizar() -> void:
 
 	_titulo_superior.text = _nombre_titulo_edificio(_tipo)
 	_titulo_superior.visible = true
-	if _tipo == "horno":
-		if not is_instance_valid(_titulo_horno_superior):
-			_titulo_horno_superior = Label.new()
-			_titulo_horno_superior.text = "HORNO"
-			_titulo_horno_superior.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-			_titulo_horno_superior.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-			_titulo_horno_superior.add_theme_font_size_override("font_size", 18)
-			_titulo_horno_superior.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-			_barra_superior.add_child(_titulo_horno_superior)
-			_barra_superior.move_child(_titulo_horno_superior, 0)
-		_titulo_horno_superior.visible = true
-	elif is_instance_valid(_titulo_horno_superior):
-		_titulo_horno_superior.visible = false
+
 	_saldo_superior.visible = _tipo not in ["vivero", "consejo", "afiliaciones", "carpinteria", "herbolario", "herbolario_elaboracion", "herbolario_procesamiento"]
 	_tab_reparacion_forja.visible = _tipo == "forja"
 	_tab_fabricacion_forja.visible = _tipo == "forja"
