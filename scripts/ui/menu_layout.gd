@@ -242,7 +242,7 @@ static func aplicar_superficie(panel: Control, rol: String = "floating") -> void
 static func configurar_boton_cerrar(
 	boton: Button,
 	accion: Callable,
-	tamano: Vector2 = Vector2(32.0, 32.0)
+	tamano: Vector2 = Vector2(36.0, 36.0)
 ) -> Button:
 	if not is_instance_valid(boton):
 		return null
@@ -253,7 +253,7 @@ static func configurar_boton_cerrar(
 	boton.expand_icon = true
 	boton.tooltip_text = ""
 	boton.focus_mode = Control.FOCUS_NONE
-	boton.custom_minimum_size = Vector2(maxf(32.0, tamano.x), maxf(32.0, tamano.y))
+	boton.custom_minimum_size = Vector2(maxf(36.0, tamano.x), maxf(36.0, tamano.y))
 	boton.size_flags_horizontal = Control.SIZE_SHRINK_END
 	boton.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	if accion.is_valid() and not boton.pressed.is_connected(accion):
