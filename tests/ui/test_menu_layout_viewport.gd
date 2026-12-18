@@ -506,7 +506,10 @@ func _verificar_superficies_estaciones() -> void:
 		and codigo_tienda_layout.contains('"Shop"') and codigo_tienda_layout.contains('"detail_content"')
 		and FileAccess.get_file_as_string("res://scripts/ui/commerce/npc_market_shop.gd").contains("SHOP_LAYOUT.crear_cuerpo(")
 		and codigo_tienda_layout.contains("func _seleccionar_producto(")
-		and codigo_tienda_layout.contains("func _ejecutar_accion_detalle("),
+		and codigo_tienda_layout.contains("func _ejecutar_accion_detalle(")
+		and not codigo_tienda_layout.contains("HSeparator.new()")
+		and codigo_tienda_layout.contains("MENU_LAYOUT.TAMANO_TARJETA_CATALOGO,\n\t\tfalse,\n\t\tfalse")
+		and FileAccess.get_file_as_string("res://scripts/ui/commerce/npc_market_shop.gd").contains("MENU_LAYOUT.TAMANO_TARJETA_CATALOGO,\n\t\tfalse,\n\t\tfalse"),
 		"La tienda debe compartir catálogo de iconos, panel de detalle y acción contextual."
 	)
 	var codigo_reparacion := FileAccess.get_file_as_string("res://scripts/ui/services/forge_repair_panel.gd")
