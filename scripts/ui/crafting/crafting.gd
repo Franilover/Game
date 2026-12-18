@@ -59,9 +59,16 @@ func configurar(inventario: Node, world_items: GarliaWorldItems = null, estacion
 	_recipe_scroll_panel.visible = not modo_yunque
 	$Margin/Column/Content.visible = not modo_yunque
 	# Crafteo comparte las dos columnas equilibradas del Herbolario y las tiendas.
-	_recipe_scroll_panel.custom_minimum_size.x = MENU_LAYOUT.ANCHO_LISTA_SERVICIO
+	_contenido.custom_minimum_size.y = MENU_LAYOUT.ALTO_SELECTOR_SERVICIO
+	_recipe_scroll_panel.custom_minimum_size = Vector2(
+		MENU_LAYOUT.ANCHO_LISTA_SERVICIO,
+		MENU_LAYOUT.ALTO_SELECTOR_SERVICIO
+	)
 	_recipe_scroll_panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_panel_detalle.custom_minimum_size.x = MENU_LAYOUT.ANCHO_DETALLE_SERVICIO
+	_panel_detalle.custom_minimum_size = Vector2(
+		MENU_LAYOUT.ANCHO_DETALLE_SERVICIO,
+		MENU_LAYOUT.ALTO_SELECTOR_SERVICIO
+	)
 	_panel_detalle.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_anvil_drop_slot.visible = modo_yunque
 	_detalle_visuales.visible = not modo_yunque
