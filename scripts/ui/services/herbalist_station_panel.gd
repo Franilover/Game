@@ -158,13 +158,10 @@ func construir_procesamiento() -> void:
 
 	if vistos.is_empty():
 		var vacio := Label.new()
-		vacio.text = "No tienes materiales botánicos."
-		vacio.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		vacio.text = "Sin materiales"
+		vacio.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		vacio.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		lista.add_child(vacio)
-		var instruccion := Label.new()
-		instruccion.text = "Sin materiales."
-		instruccion.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		detalle.add_child(instruccion)
 	else:
 		mostrar_procesos_item(id_inicial, seleccion_inicial, detalle)
 
@@ -202,7 +199,7 @@ func mostrar_procesos_item(item_id: String, item: Dictionary, detalle: VBoxConta
 		agregar_tarjeta_receta(receta, detalle)
 	if procesos == 0:
 		var sin_procesos := Label.new()
-		sin_procesos.text = "Sin procesos disponibles."
+		sin_procesos.text = "—"
 		sin_procesos.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		detalle.add_child(sin_procesos)
 
