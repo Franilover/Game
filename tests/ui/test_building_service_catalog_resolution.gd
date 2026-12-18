@@ -58,14 +58,17 @@ func _comprobar_titulos_plantillas(ui: BuildingServiceUI, errores: Array[String]
 func _comprobar_plantillas_compartidas(ui: BuildingServiceUI, errores: Array[String]) -> void:
 	var codigo_servicios := FileAccess.get_file_as_string("res://scripts/ui/services/building_service_ui.gd")
 	var codigo_tiendas := FileAccess.get_file_as_string("res://scripts/ui/commerce/shop_layout.gd")
-	if not codigo_servicios.contains('const SHOP_LAYOUT = preload("res://scripts/ui/commerce/shop_layout.gd")'):
-		errores.append("Los servicios deben usar la plantilla general de encabezado y tienda.")
-	if not codigo_servicios.contains("SHOP_LAYOUT.crear_encabezado_general("):
+	var codigo_encabezado := FileAccess.get_file_as_string("res://scripts/ui/ui_header_layout.gd")
+	if not codigo_servicios.contains('const UI_HEADER_LAYOUT = preload("res://scripts/ui/ui_header_layout.gd")'):
+		errores.append("Los servicios deben usar la plantilla general de encabezado.")
+	if not codigo_servicios.contains("UI_HEADER_LAYOUT.crear_encabezado("):
 		errores.append("Todos los servicios deben construir su encabezado con la plantilla común.")
 	if not codigo_servicios.contains("SHOP_LAYOUT.crear_cuerpo("):
 		errores.append("Los selectores de edificios deben compartir las proporciones de tienda.")
-	if not codigo_tiendas.contains("ShopCloseButton"):
-		errores.append("El encabezado común debe conservar el botón de cierre al extremo derecho.")
+	if not codigo_encabezado.contains("ShopCloseButton") or not codigo_encabezado.contains("ShopBalancePanel"):
+		errores.append("El encabezado común debe conservar saldo y botón de cierre al extremo derecho.")
+	if codigo_encabezado.find("ShopBalancePanel") > codigo_encabezado.find("ShopCloseButton"):
+		errores.append("El botón de cierre debe quedar después del saldo.")
 	var admin := load("res://scripts/ui/admin/admin_inventory.gd") as Script
 	if admin == null:
 		errores.append("No se pudo cargar el clasificador de plantillas del Admin.")
