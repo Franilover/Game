@@ -6,7 +6,6 @@ signal destino_solicitado(clave: String)
 const PIXEL_UI_THEME = preload("res://scripts/ui/pixel_ui_theme.gd")
 const MENU_LAYOUT = preload("res://scripts/ui/menu_layout.gd")
 const MENU_MOTION = preload("res://scripts/ui/menu_motion.gd")
-const KINGDOM_TRAVEL_PASS_SERVICE = preload("res://scripts/world/kingdom_travel_pass_service.gd")
 const COLOR_TEXTO := Color(0.91, 0.86, 0.75, 1.0)
 const COLOR_SECUNDARIO := Color(0.68, 0.61, 0.51, 1.0)
 
@@ -75,47 +74,7 @@ func _reconstruir_destinos() -> void:
 	for hijo in _lista.get_children():
 		hijo.queue_free()
 
-	var desbloqueados: Dictionary = {}
-	if is_instance_valid(_game_state) and _game_state.has_method("obtener_reinos_desbloqueados"):
-		desbloqueados = _game_state.call("obtener_reinos_desbloqueados")
-
-	var agregados: Dictionary = {}
-	if is_instance_valid(_supabase_client):
-		for variante in _supabase_client.obtener_reinos_game():
-			if not variante is Dictionary:
-				continue
-			var reino := variante as Dictionary
-			var clave := str(reino.get("clave", "")).strip_edges().to_lower()
-			# La escena local de Froslia tiene ruta y nombre propios; no tomar
-			# una posible entrada remota de Geplital como destino de viaje.
-			if clave == "froslia" or clave.is_empty() or agregados.has(clave) or not bool(desbloqueados.get(clave, false)):
-				continue
-			var propiedades_variant: Variant = reino.get("propiedades", {})
-			if not propiedades_variant is Dictionary:
-				continue
-			var propiedades := propiedades_variant as Dictionary
-			var escena := str(propiedades.get("escena", "")).strip_edges()
-			if escena.is_empty() or not ResourceLoader.exists(escena):
-				continue
-			var nombre := str(propiedades.get("nombre", propiedades.get("titulo", clave.capitalize()))).strip_edges()
-			if nombre.is_empty():
-				nombre = clave.capitalize()
-			var es_actual := (clave == "torres" and _tipo_zona_actual == "reino_torres") or clave == _tipo_zona_actual or ("reino:" + clave) == _tipo_zona_actual
-			_agregar_destino(clave, nombre, "REINO", es_actual)
-			agregados[clave] = true
-
-	# Torres siempre aparece desbloqueado por defecto, incluso si su catálogo remoto
-	# todavía no terminó de cargar; la transición valida la configuración real.
-	if not agregados.has("torres") and bool(desbloqueados.get("torres", true)):
-		_agregar_destino("torres", "Torres", "REINO", _tipo_zona_actual == "reino_torres")
-		agregados["torres"] = true
-
-	# Froslia es una escena local jugable y su viaje no depende de que el
-	# catálogo remoto la marque como activa.
-	if not agregados.has("froslia"):
-		_agregar_destino("froslia", "Froslia", "REINO", _tipo_zona_actual == "reino:froslia")
-		agregados["froslia"] = true
-
+	# Los viajes entre reinos se gestionan exclusivamente desde el Registro de la Puerta.
 	_agregar_destino("mundo_abierto", "Mundo Abierto", "EXPLORACIÓN", _tipo_zona_actual == "mundo_abierto")
 	# Hogar usa una escena y un guardado local; no se ofrece dentro del mundo
 	# global multijugador para evitar mezclar parcelas entre jugadores.
