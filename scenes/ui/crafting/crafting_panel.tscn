@@ -163,9 +163,9 @@ theme_override_constants/separation = 8
 
 [node name="DetailPanel" type="PanelContainer" parent="Margin/Column/AnvilRecipesPanel/AnvilRecipesMargin/AnvilRecipesContent"]
 	metadata/ui_background_role = "priority"
-custom_minimum_size = Vector2(210, 0)
+custom_minimum_size = Vector2(220, 0)
 layout_mode = 2
-size_flags_horizontal = 0
+size_flags_horizontal = 3
 size_flags_vertical = 3
 
 [node name="DetailMargin" type="MarginContainer" parent="Margin/Column/AnvilRecipesPanel/AnvilRecipesMargin/AnvilRecipesContent/DetailPanel"]
@@ -179,22 +179,23 @@ theme_override_constants/margin_bottom = 8
 layout_mode = 2
 theme_override_constants/separation = 4
 
-[node name="RecipeName" type="Label" parent="Margin/Column/AnvilRecipesPanel/AnvilRecipesMargin/AnvilRecipesContent/DetailPanel/DetailMargin/DetailColumn"]
-visible = false
-layout_mode = 2
-text = ""
-
-[node name="RecipeVisuals" type="HBoxContainer" parent="Margin/Column/AnvilRecipesPanel/AnvilRecipesMargin/AnvilRecipesContent/DetailPanel/DetailMargin/DetailColumn"]
+[node name="RecipeVisuals" type="VBoxContainer" parent="Margin/Column/AnvilRecipesPanel/AnvilRecipesMargin/AnvilRecipesContent/DetailPanel/DetailMargin/DetailColumn"]
 layout_mode = 2
 size_flags_horizontal = 3
 size_flags_vertical = 0
-theme_override_constants/separation = 5
+theme_override_constants/separation = 6
 
 [node name="OutputButton" type="Button" parent="Margin/Column/AnvilRecipesPanel/AnvilRecipesMargin/AnvilRecipesContent/DetailPanel/DetailMargin/DetailColumn/RecipeVisuals"]
 custom_minimum_size = Vector2(76, 76)
 layout_mode = 2
 size_flags_vertical = 0
 text = ""
+
+[node name="RecipeName" type="Label" parent="Margin/Column/AnvilRecipesPanel/AnvilRecipesMargin/AnvilRecipesContent/DetailPanel/DetailMargin/DetailColumn/RecipeVisuals"]
+layout_mode = 2
+size_flags_horizontal = 3
+text = ""
+horizontal_alignment = 1
 
 [node name="RecipeIcon" type="TextureRect" parent="Margin/Column/AnvilRecipesPanel/AnvilRecipesMargin/AnvilRecipesContent/DetailPanel/DetailMargin/DetailColumn/RecipeVisuals/OutputButton"]
 layout_mode = 1
@@ -214,9 +215,9 @@ mouse_filter = 2
 
 [node name="Ingredients" type="GridContainer" parent="Margin/Column/AnvilRecipesPanel/AnvilRecipesMargin/AnvilRecipesContent/DetailPanel/DetailMargin/DetailColumn/RecipeVisuals"]
 layout_mode = 2
-size_flags_horizontal = 0
+size_flags_horizontal = 3
 size_flags_vertical = 0
-columns = 2
+columns = 4
 theme_override_constants/h_separation = 4
 theme_override_constants/v_separation = 4
 
