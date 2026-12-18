@@ -4,6 +4,7 @@ on:
   push:
     branches: ["work/design-and-architecture"]
     paths:
+      - "assets/**"
       - "scripts/**"
       - "scenes/**"
       - "tests/**"
