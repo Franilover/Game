@@ -52,6 +52,25 @@ func _run() -> void:
 	_expect(GameState.obtener_catalogo_habilidades_dominios().size() == 10, "GameState debe exponer las habilidades recibidas por WorldData.")
 	var botones_dominios := panel.get("_botones_dominios") as HBoxContainer
 	var lista_nodos := panel.get("_lista_nodos") as VBoxContainer
+	var panel_dominios := botones_dominios.get_parent().get_parent() as PanelContainer
+	var margen_dominios := botones_dominios.get_parent() as MarginContainer
+	var panel_lista := lista_nodos.get_parent().get_parent().get_parent() as PanelContainer
+	var margen_lista := lista_nodos.get_parent().get_parent() as MarginContainer
+	var estado_skill := panel.get("_estado") as Label
+	var panel_detalle := estado_skill.get_parent().get_parent().get_parent() as PanelContainer
+	var margen_detalle := estado_skill.get_parent().get_parent() as MarginContainer
+	for superficie in [panel_dominios, panel_lista, panel_detalle]:
+		_expect(
+			str(superficie.get_meta("ui_background_role", "")) == "button",
+			"Los paneles del árbol de habilidades deben compartir button_normal."
+		)
+	for margen in [margen_dominios, margen_lista, margen_detalle]:
+		for lado in ["margin_left", "margin_top", "margin_right", "margin_bottom"]:
+			_expect(
+				margen.has_theme_constant_override(lado)
+				and int(margen.get_theme_constant(lado)) == MENU_LAYOUT.MARGEN_PANEL_INTERNO,
+				"Los paneles del árbol deben compartir márgenes de ocho puntos."
+			)
 	_expect(botones_dominios != null and botones_dominios.get_child_count() == 5, "Deben aparecer las cinco ramas acordadas.")
 	_expect(lista_nodos != null and lista_nodos.get_child_count() == 2, "Cada rama debe listar sus habilidades sin mezclar dominios.")
 	if botones_dominios != null and botones_dominios.get_child_count() == 5:

@@ -2,6 +2,7 @@ extends Control
 class_name DomainSkillTreePanel
 
 const PIXEL_UI_THEME = preload("res://scripts/ui/pixel_ui_theme.gd")
+const MENU_LAYOUT = preload("res://scripts/ui/menu_layout.gd")
 const SKILL_EFFECTS = preload("res://scripts/gameplay/progression/domain_skill_tree_effect_service.gd")
 
 var _catalogo: Array[Dictionary] = []
@@ -51,10 +52,15 @@ func _construir_interfaz() -> void:
 	_botones_dominios.add_theme_constant_override("separation", 4)
 	_botones_dominios.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	var panel_dominios := PanelContainer.new()
-	panel_dominios.set_meta("ui_background_role", "floating")
+	MENU_LAYOUT.aplicar_superficie(panel_dominios, "button")
 	panel_dominios.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	panel_dominios.add_child(_botones_dominios)
 	raiz.add_child(panel_dominios)
+	var margen_dominios: MarginContainer = MENU_LAYOUT.crear_margen_interior(
+		panel_dominios,
+		MENU_LAYOUT.MARGEN_PANEL_INTERNO,
+		"SkillDomainsMargin"
+	)
+	margen_dominios.add_child(_botones_dominios)
 
 	_mensaje = Label.new()
 	_mensaje.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -75,12 +81,17 @@ func _construir_interfaz() -> void:
 	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	var panel_lista := PanelContainer.new()
-	panel_lista.set_meta("ui_background_role", "floating")
+	MENU_LAYOUT.aplicar_superficie(panel_lista, "button")
 	panel_lista.custom_minimum_size = Vector2(205, 0)
 	panel_lista.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	panel_lista.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	panel_lista.add_child(scroll)
 	contenido.add_child(panel_lista)
+	var margen_lista: MarginContainer = MENU_LAYOUT.crear_margen_interior(
+		panel_lista,
+		MENU_LAYOUT.MARGEN_PANEL_INTERNO,
+		"SkillListMargin"
+	)
+	margen_lista.add_child(scroll)
 
 	_lista_nodos = VBoxContainer.new()
 	_lista_nodos.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -90,13 +101,18 @@ func _construir_interfaz() -> void:
 	var detalle := VBoxContainer.new()
 	detalle.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	detalle.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	detalle.add_theme_constant_override("separation", 5)
+	detalle.add_theme_constant_override("separation", MENU_LAYOUT.SEPARACION_COMPONENTES)
 	var panel_detalle := PanelContainer.new()
-	panel_detalle.set_meta("ui_background_role", "floating")
+	MENU_LAYOUT.aplicar_superficie(panel_detalle, "button")
 	panel_detalle.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	panel_detalle.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	panel_detalle.add_child(detalle)
 	contenido.add_child(panel_detalle)
+	var margen_detalle: MarginContainer = MENU_LAYOUT.crear_margen_interior(
+		panel_detalle,
+		MENU_LAYOUT.MARGEN_PANEL_INTERNO,
+		"SkillDetailMargin"
+	)
+	margen_detalle.add_child(detalle)
 
 	_titulo = Label.new()
 	_titulo.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
