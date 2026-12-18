@@ -438,6 +438,10 @@ func _al_solicitar_destino_reino(clave: String) -> void:
 			_zone_manager.entrar_reino("froslia")
 		return
 
+	if clave_normalizada != "mundo_abierto" and not KINGDOM_TRAVEL_PASS_SERVICE.puede_viajar(clave_normalizada):
+		Events.notification_pushed.emit("Necesitas una licencia de salida y un pasaje para viajar a ese reino.")
+		return
+
 	if GarliaWorldNetwork.es_cliente_en_mundo_global():
 		GarliaWorldNetwork.enviar_solicitud_viaje(clave_normalizada)
 		return
