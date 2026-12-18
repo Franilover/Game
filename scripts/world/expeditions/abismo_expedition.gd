@@ -25,6 +25,9 @@ const HONGO_LUMINOSO_ALTO: Texture2D = preload("res://assets/art/props/Fungi/Hon
 const HONGO_LUMINOSO_MEDIANO: Texture2D = preload("res://assets/art/props/Fungi/Hongo_Luminoso_Mediano.png")
 const HONGO_LUMINOSO_PEQUENO: Texture2D = preload("res://assets/art/props/Fungi/Hongo_Luminoso_Pequeño.png")
 
+@export_group("Diseño de mazmorra")
+@export var layout_autorado: AbismoDungeonLayout
+
 const MEJORAS: Array[Dictionary] = [
 	{"id": "manto", "nombre": "Manto", "descripcion": "Reduce el daño de las anomalías."},
 	{"id": "eco", "nombre": "Eco", "descripcion": "Recupera reserva al superar salas."},
@@ -122,6 +125,7 @@ func _construir_terreno_mazmorra() -> void:
 	# El Abismo utiliza exclusivamente el atlas de Montaña. Las celdas
 	# que no forman parte de salas o pasillos quedan transparentes.
 	var celdas: Dictionary = {}
+	var conexiones_procesadas: Dictionary = {}
 	for sala in _salas:
 		var centro: Vector2 = sala.get("posicion", Vector2.ZERO)
 		var centro_celda := Vector2i(roundi(centro.x / 32.0), roundi(centro.y / 32.0))
@@ -139,11 +143,17 @@ func _construir_terreno_mazmorra() -> void:
 		for destino_variant in sala.get("salidas", []):
 			var destino_id := str(destino_variant)
 			var indice_destino := int(_indice_sala.get(destino_id, -1))
-			# Cada conexión física se construye una sola vez. Dibujar también
-			# el recorrido inverso creaba un segundo pasillo en diagonal que
-			# podía atravesar otras salas.
-			if indice_origen < 0 or indice_destino < 0 or indice_origen >= indice_destino:
+			# Cada conexión física se construye una sola vez, incluso si
+			# el diseñador creó enlaces que apuntan hacia una sala anterior.
+			if indice_origen < 0 or indice_destino < 0:
 				continue
+			var clave_conexion := "%d:%d" % [
+				mini(indice_origen, indice_destino),
+				maxi(indice_origen, indice_destino)
+			]
+			if conexiones_procesadas.has(clave_conexion):
+				continue
+			conexiones_procesadas[clave_conexion] = true
 			var destino_sala := _obtener_sala(destino_id)
 			if destino_sala.is_empty():
 				continue
@@ -483,36 +493,47 @@ func obtener_spawn_inicial() -> Vector2:
 
 
 func _construir_ruta() -> void:
-	# El recorrido se genera por capas. Cada capa define el ritmo de la
-	# expedición, mientras que cantidad, carriles, desafíos y conexiones
-	# cambian con la semilla de esta partida.
 	var capas: Array = []
-	var entrada := _crear_sala_procedural("entrada", "entrada", Vector2(512.0, 512.0))
-	capas.append([entrada])
+	if is_instance_valid(layout_autorado) and not layout_autorado.rooms.is_empty():
+		var errores_layout := layout_autorado.get_validation_errors()
+		if not errores_layout.is_empty():
+			for error_layout in errores_layout:
+				push_error("Abismo: diseño manual inválido: " + error_layout)
+			return
+		# El orden del recurso es el orden estable de las salas para la partida.
+		# Sus conexiones y geometría se conservan sin volver a sortearlas.
+		for definicion in layout_autorado.rooms:
+			capas.append([_crear_sala_desde_layout(definicion)])
+	else:
+		# Sin un recurso asignado, Abismo mantiene su recorrido procedural.
+		# Cada capa define el ritmo; carriles, desafíos y conexiones cambian
+		# con la semilla de esta partida.
+		var entrada := _crear_sala_procedural("entrada", "entrada", Vector2(512.0, 512.0))
+		capas.append([entrada])
 
-	var desafios := ["combate", "emboscada", "nido", "trampa", "mecanismo", "sello", "altar", "anomalia", "reliquia"]
-	var retos_iniciales := _crear_capa_procedural(1, _rng.randi_range(PROCEDURAL_MIN_BRANCH_ROOMS, PROCEDURAL_MAX_BRANCH_ROOMS), desafios, 1400.0)
-	capas.append(retos_iniciales)
+		var desafios := ["combate", "emboscada", "nido", "trampa", "mecanismo", "sello", "altar", "anomalia", "reliquia"]
+		var retos_iniciales := _crear_capa_procedural(1, _rng.randi_range(PROCEDURAL_MIN_BRANCH_ROOMS, PROCEDURAL_MAX_BRANCH_ROOMS), desafios, 1400.0)
+		capas.append(retos_iniciales)
 
-	var recompensas := _crear_capa_procedural(2, 2, ["tesoro", "descanso", "altar", "reliquia"], 2288.0)
-	capas.append(recompensas)
+		var recompensas := _crear_capa_procedural(2, 2, ["tesoro", "descanso", "altar", "reliquia"], 2288.0)
+		capas.append(recompensas)
 
-	var comerciante := _crear_sala_procedural("comerciante", "comerciante", Vector2(3176.0, 512.0))
-	capas.append([comerciante])
+		var comerciante := _crear_sala_procedural("comerciante", "comerciante", Vector2(3176.0, 512.0))
+		capas.append([comerciante])
 
-	var retos_finales := _crear_capa_procedural(4, _rng.randi_range(PROCEDURAL_MIN_BRANCH_ROOMS, PROCEDURAL_MAX_BRANCH_ROOMS), desafios, 4064.0)
-	capas.append(retos_finales)
+		var retos_finales := _crear_capa_procedural(4, _rng.randi_range(PROCEDURAL_MIN_BRANCH_ROOMS, PROCEDURAL_MAX_BRANCH_ROOMS), desafios, 4064.0)
+		capas.append(retos_finales)
 
-	var jefe := _crear_sala_procedural("jefe", "jefe", Vector2(4952.0, 512.0))
-	capas.append([jefe])
+		var jefe := _crear_sala_procedural("jefe", "jefe", Vector2(4952.0, 512.0))
+		capas.append([jefe])
 
-	var extraccion := _crear_sala_procedural("extraccion", "extraccion", Vector2(5840.0, 512.0))
-	capas.append([extraccion])
+		var extraccion := _crear_sala_procedural("extraccion", "extraccion", Vector2(5840.0, 512.0))
+		capas.append([extraccion])
 
-	# Las conexiones se calculan por proximidad entre carriles. Todas las
-	# salas de una capa quedan alcanzables y el grafo siempre progresa.
-	for indice_capa in range(capas.size() - 1):
-		_conectar_capas_procedurales(capas[indice_capa], capas[indice_capa + 1])
+		# El generador conecta capas consecutivas; el trazado físico sigue
+		# trabajando con las mismas salidas que usa un diseño manual.
+		for indice_capa in range(capas.size() - 1):
+			_conectar_capas_procedurales(capas[indice_capa], capas[indice_capa + 1])
 
 	_salas.clear()
 	for capa in capas:
@@ -561,6 +582,26 @@ func _crear_sala_procedural(id: String, tipo: String, posicion: Vector2) -> Dict
 		"modulo": _elegir_modulo_sala(tipo),
 		"rotacion_modulo": _rng.randi_range(0, 3),
 		"salidas": [],
+		"resuelta": tipo == "entrada"
+	}
+
+
+func _crear_sala_desde_layout(definicion: AbismoRoomPlacement) -> Dictionary:
+	var tipo := definicion.room_type
+	var modulo := definicion.module.strip_edges()
+	if modulo.is_empty():
+		modulo = _elegir_modulo_sala(tipo)
+	var salidas: Array[String] = []
+	for destino in definicion.connections:
+		salidas.append(String(destino))
+	return {
+		"id": String(definicion.room_id),
+		"tipo": tipo,
+		"posicion": definicion.position,
+		"semiextension": definicion.half_size,
+		"modulo": modulo,
+		"rotacion_modulo": clampi(definicion.module_rotation, 0, 3),
+		"salidas": salidas,
 		"resuelta": tipo == "entrada"
 	}
 
