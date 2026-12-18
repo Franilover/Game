@@ -216,7 +216,9 @@ func _verificar_superficies_inventario() -> void:
 		and codigo_layout.contains("const MARGEN_INTERIOR_DETALLE_HORIZONTAL := 7")
 		and codigo_layout.contains("const MARGEN_INTERIOR_DETALLE_VERTICAL := 6")
 		and codigo_layout.contains("const SEPARACION_COMPACTA := 4")
-		and codigo_layout.contains("const SEPARACION_COLUMNAS := 12"),
+		and codigo_layout.contains("const SEPARACION_COLUMNAS := 12")
+		and codigo_layout.contains("const SEPARACION_SECCIONES := 10")
+		and codigo_layout.contains("const MARGEN_MODAL_EXTERNO := 18"),
 		"MenuLayout debe concentrar los tokens de espaciado compacto sin cambiar sus medidas."
 	)
 	_expect(
@@ -405,6 +407,23 @@ func _verificar_superficies_servicios() -> void:
 		and not codigo_edificios.contains('margen.add_theme_constant_override("margin_left", 14)')
 		and not codigo_edificios.contains('_contenido.add_theme_constant_override("separation", 7)'),
 		"Los menús de edificios deben compartir margen y ritmo de separación con las demás ventanas de servicio."
+	)
+	_expect(
+		codigo_edificios.contains("MENU_LAYOUT.MARGEN_MODAL_EXTERNO")
+		and codigo_edificios.contains("MENU_LAYOUT.SEPARACION_SECCIONES")
+		and codigo_edificios.contains("MENU_LAYOUT.SEPARACION_COMPACTA")
+		and codigo_edificios.contains("MENU_LAYOUT.SEPARACION_COMPONENTES")
+		and not codigo_edificios.contains('margen.add_theme_constant_override("margin_left", 18)')
+		and not codigo_edificios.contains('columna_reinos.add_theme_constant_override("separation", 10)'),
+		"Los paneles secundarios de edificios deben usar márgenes y separaciones compartidos."
+	)
+	var codigo_archivo := FileAccess.get_file_as_string("res://scripts/ui/services/royal_archive.gd")
+	_expect(
+		codigo_archivo.contains("MENU_LAYOUT.SEPARACION_SECCIONES")
+		and codigo_archivo.contains("MENU_LAYOUT.SEPARACION_COMPONENTES")
+		and not codigo_archivo.contains('_cuerpo.add_theme_constant_override("separation", 10)')
+		and not codigo_archivo.contains('retratos.add_theme_constant_override("h_separation", 8)'),
+		"El Archivo Real debe compartir el ritmo de secciones y cuadrículas."
 	)
 
 	var codigo_tienda := FileAccess.get_file_as_string("res://scripts/ui/commerce/shop_ui.gd")
