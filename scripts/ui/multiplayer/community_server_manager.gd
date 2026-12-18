@@ -74,7 +74,7 @@ func _build_ui() -> void:
 	header_row.add_child(title)
 	var close_button := Button.new()
 	close_button.name = "CloseButton"
-	MENU_LAYOUT.configurar_boton_cerrar(close_button, Callable(self, "_cerrar"), Vector2(36.0, 36.0))
+	MENU_LAYOUT.configurar_boton_cerrar(close_button, Callable(self, "_cerrar"))
 	header_row.add_child(close_button)
 
 	var intro := Label.new()

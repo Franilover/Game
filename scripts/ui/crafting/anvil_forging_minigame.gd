@@ -150,9 +150,8 @@ func _construir_interfaz() -> void:
 	panel.custom_minimum_size = Vector2(minf(920.0, get_viewport_rect().size.x - 18.0), minf(540.0, get_viewport_rect().size.y - 12.0))
 	panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	panel.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	panel.set_meta("ui_background_role", "floating")
+	MENU_LAYOUT.aplicar_superficie(panel, "floating")
 	centro.add_child(panel)
-	PIXEL_UI_THEME.apply(panel, false)
 
 	var margen := MarginContainer.new()
 	for lado in ["left", "top", "right", "bottom"]:
@@ -175,7 +174,7 @@ func _construir_interfaz() -> void:
 	encabezado.add_child(titulo)
 	var boton_cerrar := Button.new()
 	boton_cerrar.name = "CloseButton"
-	MENU_LAYOUT.configurar_boton_cerrar(boton_cerrar, Callable(self, "_cancelar"), Vector2(36.0, 36.0))
+	MENU_LAYOUT.configurar_boton_cerrar(boton_cerrar, Callable(self, "_cancelar"))
 	encabezado.add_child(boton_cerrar)
 
 	var subtitulo := Label.new()

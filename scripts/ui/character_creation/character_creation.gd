@@ -60,7 +60,7 @@ func _ready() -> void:
 		_update_confirm())
 	_crear_selector_reino_inicial()
 	confirm_button.pressed.connect(_on_confirm)
-	MENU_LAYOUT.configurar_boton_cerrar(close_button, Callable(self, "_on_cancel"), Vector2(36.0, 36.0))
+	MENU_LAYOUT.configurar_boton_cerrar(close_button, Callable(self, "_on_cancel"))
 	_crear_vista_previa()
 	# El selector de apariencia forma parte de la creación de cada partida.
 	appearance_container.visible = true

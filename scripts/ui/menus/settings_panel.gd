@@ -79,13 +79,13 @@ func _construir_interfaz() -> void:
 		_panel,
 		Callable(self, "_cerrar"),
 		"SettingsCloseButton",
-		Vector2(36.0, 36.0)
+		Vector2(32.0, 32.0)
 	)
 	boton_cerrar.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
-	boton_cerrar.offset_left = -44.0
+	boton_cerrar.offset_left = -40.0
 	boton_cerrar.offset_top = 8.0
 	boton_cerrar.offset_right = -8.0
-	boton_cerrar.offset_bottom = 44.0
+	boton_cerrar.offset_bottom = 40.0
 	boton_cerrar.z_index = 10
 
 	var scroll_general := ScrollContainer.new()

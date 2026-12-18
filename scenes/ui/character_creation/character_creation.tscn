@@ -52,7 +52,7 @@ text = "Crear partida"
 vertical_alignment = 1
 
 [node name="CloseButton" type="Button" parent="Panel/Margin/Column/HeaderRow"]
-custom_minimum_size = Vector2(36, 36)
+custom_minimum_size = Vector2(32, 32)
 layout_mode = 2
 text = "×"
 
