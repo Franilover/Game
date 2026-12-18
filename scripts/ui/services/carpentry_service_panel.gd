@@ -189,7 +189,7 @@ func _mostrar_detalle_mueble(
 	definicion: Dictionary,
 	vista_previa: TextureRect,
 	nombre: Label,
-	coste: Label,
+	coste: Button,
 	encargar: Button
 ) -> void:
 	_mueble_seleccionado = str(definicion.get("id", ""))
@@ -197,7 +197,9 @@ func _mostrar_detalle_mueble(
 	var cantidad_madera := int(definicion.get("madera", 0))
 	vista_previa.texture = ITEM_ICON_RESOLVER.obtener_icono({"nombre": nombre_mueble})
 	nombre.text = nombre_mueble
-	coste.text = "Madera ×%d" % cantidad_madera
+	for cantidad_anterior in coste.find_children("*", "Label", true, false):
+		cantidad_anterior.queue_free()
+	MENU_LAYOUT.agregar_cantidad(coste, cantidad_madera)
 
 	var item_madera_id: String = str(_obtener_item_id_catalogo.call("Madera"))
 	encargar.disabled = (
