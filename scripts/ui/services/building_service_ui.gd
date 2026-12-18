@@ -42,7 +42,6 @@ var _cerrando := false
 var _arma_seleccionada := ""
 var _herbalist_panel: RefCounted = null
 var _building_stock_panel: RefCounted = null
-var _bancal_seleccionado := "BancalOeste"
 var _preparacion_expedicion: RefCounted = null
 var _carpentry_panel: RefCounted = null
 var _forge_repair_panel: RefCounted = null
@@ -193,7 +192,6 @@ func _actualizar() -> void:
 		"cuartel_licencia": _construir_cuartel_licencia()
 		"cuartel_armas": _construir_cuartel_armas()
 		"cuartel_entrenamiento": _construir_cuartel_entrenamiento()
-		"vivero": _construir_vivero()
 		"herbolario_elaboracion": _construir_elaboracion_herbolario()
 		"herbolario_procesamiento": _construir_procesamiento_herbolario()
 		"herbolario": _construir_elaboracion_herbolario()
@@ -220,7 +218,6 @@ func _nombre_titulo_edificio(tipo: String) -> String:
 		"cuartel_licencia": return "LICENCIAS"
 		"cuartel_armas": return "ARSENAL"
 		"cuartel_entrenamiento": return "ENTRENAMIENTO"
-		"vivero": return "VIVERO"
 		"consejo": return "CONSEJO"
 		"afiliaciones": return "AFILIACIONES"
 		"centro_expediciones": return "EXPEDICIONES"
@@ -456,7 +453,7 @@ func _volver_de_afiliaciones() -> void:
 func _ajustar_menu_al_viewport() -> void:
 	if not is_instance_valid(_panel) or not _panel.is_inside_tree():
 		return
-	if _tipo in ["vivero", "cuartel_armas", "cuartel_licencia", "cuartel_entrenamiento", "taberna", "posada", "pasaje_exterior", "comercio", "casa_comercio", "carpinteria", "herbolario", "herbolario_elaboracion", "herbolario_procesamiento"]:
+	if _tipo in ["cuartel_armas", "cuartel_licencia", "cuartel_entrenamiento", "taberna", "posada", "pasaje_exterior", "comercio", "casa_comercio", "carpinteria", "herbolario", "herbolario_elaboracion", "herbolario_procesamiento"]:
 		var viewport_size := get_viewport().get_visible_rect().size
 		_panel.custom_minimum_size = Vector2(
 			minf(MENU_LAYOUT.ANCHO_MODAL_TIENDA, maxf(MENU_LAYOUT.ANCHO_MODAL_TIENDA_MINIMO, viewport_size.x - 24.0)),
@@ -624,99 +621,6 @@ func _panel_carpinteria() -> RefCounted:
 
 func _construir_carpinteria() -> void:
 	_panel_carpinteria().call("construir")
-
-func _construir_vivero() -> void:
-	_panel.custom_minimum_size = Vector2(430, 0)
-	var nombres := ["BancalOeste", "BancalCentro", "BancalEste", "BancalSurOeste", "BancalSurCentro"]
-	var layout := _crear_selector_edificio(184.0, 268.0)
-	var lista := layout["list_content"] as GridContainer
-	var detalle := layout["detail_content"] as VBoxContainer
-
-	var estados_variant: Variant = GameState.world_state.flags.get("vivero_bancales", {})
-	var estados: Dictionary = estados_variant if estados_variant is Dictionary else {}
-	var grupo_bancales := ButtonGroup.new()
-	for nombre in nombres:
-		var boton := Button.new()
-		boton.custom_minimum_size = Vector2(52, 52)
-		boton.toggle_mode = true
-		boton.button_group = grupo_bancales
-		boton.button_pressed = nombre == _bancal_seleccionado
-		boton.text = str(nombres.find(nombre) + 1)
-		boton.tooltip_text = nombre.replace("Bancal", "Bancal ")
-		boton.pressed.connect(_seleccionar_bancal_vivero.bind(nombre, detalle))
-		lista.add_child(boton)
-		PIXEL_UI_THEME.apply(boton, false)
-
-	if not nombres.has(_bancal_seleccionado):
-		_bancal_seleccionado = nombres[0]
-	_mostrar_detalle_bancal_vivero(_bancal_seleccionado, detalle)
-
-func _seleccionar_bancal_vivero(nombre: String, detalle: VBoxContainer) -> void:
-	_bancal_seleccionado = nombre
-	_mostrar_detalle_bancal_vivero(nombre, detalle)
-
-func _mostrar_detalle_bancal_vivero(nombre: String, detalle: VBoxContainer) -> void:
-	for hijo in detalle.get_children():
-		hijo.queue_free()
-	var estados_variant: Variant = GameState.world_state.flags.get("vivero_bancales", {})
-	var estados: Dictionary = estados_variant if estados_variant is Dictionary else {}
-	var registro: Variant = estados.get(nombre, {})
-	var cultivo: Dictionary = registro if registro is Dictionary else {}
-	var ocupado := not cultivo.is_empty() and str(cultivo.get("nombre", "")).strip_edges() != ""
-	var humedo := bool(cultivo.get("humedo", false)) if not cultivo.is_empty() else bool(registro)
-
-	if ocupado:
-		var icono := TextureRect.new()
-		icono.custom_minimum_size = Vector2(0, 104)
-		icono.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-		icono.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-		icono.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-		var ruta_sprite := str(cultivo.get("sprite", ""))
-		if not ruta_sprite.is_empty() and ResourceLoader.exists(ruta_sprite):
-			icono.texture = load(ruta_sprite) as Texture2D
-		if icono.texture == null:
-			var item_id := str(cultivo.get("item_cosecha_id", cultivo.get("semilla_item_id", "")))
-			var objeto: Dictionary = _world_items.buscar_item_por_id(item_id) if is_instance_valid(_world_items) and not item_id.is_empty() else {}
-			if objeto.is_empty():
-				objeto = {"nombre": str(cultivo.get("nombre", ""))}
-			icono.texture = ITEM_ICON_RESOLVER.obtener_icono(objeto)
-		detalle.add_child(icono)
-
-	if ocupado:
-		var titulo := Label.new()
-		titulo.text = str(cultivo.get("nombre", ""))
-		titulo.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		titulo.add_theme_font_size_override("font_size", 17)
-		detalle.add_child(titulo)
-
-	var estado := Label.new()
-	estado.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	estado.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	if ocupado:
-		var riegos := int(cultivo.get("riegos", 0))
-		if _cultivo_esta_maduro(cultivo):
-			estado.text = "Lista"
-		elif humedo:
-			estado.text = "Húmeda · %d/2" % riegos
-		else:
-			estado.text = "Necesita agua · %d/2" % riegos
-	else:
-		estado.text = "Húmeda" if humedo else "Vacía"
-	detalle.add_child(estado)
-
-func _cultivo_esta_maduro(cultivo: Dictionary) -> bool:
-	var reloj := get_tree().root.get_node_or_null("Main/Systems/WorldAtmosphere")
-	if not is_instance_valid(reloj) or not reloj.has_method("obtener_tiempo"):
-		return false
-	var tiempo: Variant = reloj.call("obtener_tiempo")
-	if not tiempo is Dictionary:
-		return false
-	var datos := tiempo as Dictionary
-	if not bool(datos.get("calendario_cargado", true)):
-		return false
-	var dia_actual := int(datos.get("anio", 0)) * 1000 + int(datos.get("dia", 1))
-	var dias := dia_actual - int(cultivo.get("dia_plantado", dia_actual))
-	return dias >= 2 and int(cultivo.get("riegos", 0)) >= 2
 
 func _herbalist_station_panel() -> RefCounted:
 	if not is_instance_valid(_herbalist_panel):
