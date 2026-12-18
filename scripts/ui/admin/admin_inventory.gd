@@ -244,7 +244,7 @@ func _crear_ui() -> void:
 	_filtro_menu_selector.custom_minimum_size = Vector2(132, 26)
 	for opcion in [
 		["Todos", "todos"],
-		["Con menú · Todos", "con_menu"],
+		["Con menú · Agrupados", "con_menu"],
 		["Tiendas", "tienda"],
 		["Dos paneles", "dos_paneles"],
 		["Personalizadas", "personalizada"],
@@ -827,7 +827,22 @@ func _cargar_edificios() -> void:
 	cuadricula.columns = 5
 	cuadricula.add_theme_constant_override("h_separation", 6)
 	cuadricula.add_theme_constant_override("v_separation", 6)
+	var plantilla_actual := ""
 	for edificio in edificios_visibles:
+		var plantilla := str(edificio.get("plantilla_ui", _obtener_plantilla_edificio(edificio)))
+		if _filtro_menu_edificios == "con_menu" and plantilla != plantilla_actual:
+			plantilla_actual = plantilla
+			var titulo_grupo := Label.new()
+			titulo_grupo.text = _nombre_plantilla_ui(plantilla)
+			titulo_grupo.custom_minimum_size = Vector2(64.0, 22.0)
+			titulo_grupo.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+			titulo_grupo.add_theme_font_size_override("font_size", 10)
+			titulo_grupo.add_theme_color_override("font_color", Color("#E8C98F"))
+			cuadricula.add_child(titulo_grupo)
+			for _espacio in range(4):
+				var separador_grupo := Control.new()
+				separador_grupo.custom_minimum_size = Vector2(64.0, 22.0)
+				cuadricula.add_child(separador_grupo)
 		var id := str(edificio.get("id", ""))
 		var reino := str(edificio.get("reino", "Torres"))
 		var sprite_ruta := _ruta_sprite_edificio(edificio)
@@ -886,6 +901,14 @@ func _al_cambiar_filtro_reino(indice: int) -> void:
 	_filtro_reino_edificios = str(_filtro_reino_selector.get_item_metadata(indice))
 	_cargar_lista()
 	_mostrar_detalle()
+
+
+func _nombre_plantilla_ui(plantilla: String) -> String:
+	match plantilla:
+		"tienda": return "TIENDAS"
+		"dos_paneles": return "DOS PANELES"
+		"personalizada": return "PERSONALIZADAS"
+		_: return "SIN MENÚ"
 
 
 func _detectar_menu_edificio(edificio: Dictionary) -> bool:
