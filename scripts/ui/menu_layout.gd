@@ -21,6 +21,7 @@ const SEPARACION_SECCIONES := 10
 const SEPARACION_COLUMNAS := 12
 const SEPARACION_TARJETAS := 6
 const SEPARACION_COMPACTA := 4
+const SEPARACION_INTERIOR_GRUPO := 3
 const CLOSE_BUTTON_TEXTURE: Texture2D = preload("res://assets/art/UI/Menus/Default/X Button.png")
 const TAMANO_TARJETA_CATALOGO := Vector2(68.0, 76.0)
 const ALTO_ICONO_CATALOGO := 44.0
