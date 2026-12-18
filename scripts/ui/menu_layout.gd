@@ -363,7 +363,7 @@ static func crear_boton_catalogo(
 		etiqueta.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		etiqueta.autowrap_mode = TextServer.AUTOWRAP_OFF
 		etiqueta.clip_text = true
-		etiqueta.add_theme_font_size_override("font_size", 10)
+		etiqueta.add_theme_font_size_override("font_size", 11)
 		etiqueta.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		contenido.add_child(etiqueta)
 
@@ -375,7 +375,7 @@ static func crear_boton_catalogo(
 		etiqueta_detalle.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		etiqueta_detalle.autowrap_mode = TextServer.AUTOWRAP_OFF
 		etiqueta_detalle.clip_text = true
-		etiqueta_detalle.add_theme_font_size_override("font_size", 9)
+		etiqueta_detalle.add_theme_font_size_override("font_size", 10)
 		etiqueta_detalle.add_theme_color_override("font_color", color_detalle)
 		etiqueta_detalle.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		contenido.add_child(etiqueta_detalle)
@@ -474,7 +474,7 @@ static func agregar_cantidad(boton: Button, cantidad: int) -> void:
 	etiqueta.add_theme_font_size_override("font_size", 10)
 	etiqueta.add_theme_color_override("font_color", Color("#FFF3D6"))
 	etiqueta.add_theme_color_override("font_outline_color", Color("#302014"))
-	etiqueta.add_theme_constant_override("outline_size", 3)
+	etiqueta.add_theme_constant_override("outline_size", 1)
 	etiqueta.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	etiqueta.offset_left = 3.0
 	etiqueta.offset_top = 2.0
