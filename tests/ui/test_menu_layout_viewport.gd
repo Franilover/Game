@@ -460,8 +460,19 @@ func _verificar_superficies_estaciones() -> void:
 		codigo_tienda_layout.contains("MENU_LAYOUT.ANCHO_MODAL_TIENDA")
 		and codigo_tienda_layout.contains("MENU_LAYOUT.MARGEN_INTERIOR_COMPACTO")
 		and codigo_tienda_layout.contains("MENU_LAYOUT.MARGEN_MODAL_SEGURIDAD")
-		and codigo_tienda_layout.contains("MENU_LAYOUT.SEPARACION_COMPONENTES"),
-		"La tienda debe consumir los mismos tokens de margen, seguridad y separación que las estaciones."
+		and codigo_tienda_layout.contains("MENU_LAYOUT.SEPARACION_COMPONENTES")
+		and codigo_tienda_layout.contains("MENU_LAYOUT.crear_selector_dos_paneles(")
+		and codigo_tienda_layout.contains("ShopDetailContent")
+		and codigo_tienda_layout.contains("func _seleccionar_producto(")
+		and codigo_tienda_layout.contains("func _ejecutar_accion_detalle("),
+		"La tienda debe compartir catálogo de iconos, panel de detalle y acción contextual."
+	)
+	var codigo_reparacion := FileAccess.get_file_as_string("res://scripts/ui/services/forge_repair_panel.gd")
+	_expect(
+		codigo_reparacion.contains("MENU_LAYOUT.crear_selector_dos_paneles(")
+		and codigo_reparacion.contains("MENU_LAYOUT.COLUMNAS_CATALOGO_SERVICIO")
+		and codigo_reparacion.contains("var detalle := layout.get(\"detail_content\") as VBoxContainer"),
+		"La reparación de la Forja debe separar selección visual y detalle de la herramienta."
 	)
 	var codigo_forja := FileAccess.get_file_as_string("res://scripts/ui/services/forge_repair_panel.gd")
 	_expect(
