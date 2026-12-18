@@ -88,8 +88,7 @@ func _agregar_destino(clave: String, nombre: String, categoria: String, actual: 
 	boton.custom_minimum_size = Vector2(0.0, 42.0)
 	boton.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	var clave_normalizada := clave.strip_edges().to_lower()
-	var requiere_pasaje := categoria == "REINO" and clave_normalizada != "torres" and not KINGDOM_TRAVEL_PASS_SERVICE.puede_viajar(clave_normalizada)
-	boton.disabled = actual or requiere_pasaje
+	boton.disabled = actual
 	boton.focus_mode = Control.FOCUS_ALL
 	boton.tooltip_text = ""
 	_estilizar_boton(boton, actual)
