@@ -11,6 +11,7 @@ const TAMANO_ICONO_SELECTOR: Vector2 = Vector2(48.0, 48.0)
 const MARGEN_PANEL_INTERNO := 8
 const SEPARACION_COMPONENTES := 8
 const SEPARACION_TARJETAS := 6
+const CLOSE_BUTTON_TEXTURE: Texture2D = preload("res://assets/art/UI/Menus/Default/X Button.png")
 const TAMANO_TARJETA_CATALOGO := Vector2(68.0, 76.0)
 const ALTO_ICONO_CATALOGO := 44.0
 
@@ -223,7 +224,12 @@ static func configurar_boton_cerrar(
 ) -> Button:
 	if not is_instance_valid(boton):
 		return null
-	boton.text = "×"
+	boton.text = ""
+	boton.icon = CLOSE_BUTTON_TEXTURE
+	boton.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	boton.alignment = HORIZONTAL_ALIGNMENT_CENTER
+	boton.expand_icon = true
+	boton.icon_max_width = 24
 	boton.tooltip_text = ""
 	boton.focus_mode = Control.FOCUS_NONE
 	boton.custom_minimum_size = Vector2(maxf(32.0, tamano.x), maxf(32.0, tamano.y))
