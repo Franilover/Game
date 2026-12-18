@@ -623,16 +623,21 @@ func _mostrar_menu_posada(vista: String = "principal") -> void:
 	var panel_estado := PanelContainer.new()
 	panel_estado.name = "EstadoPosada"
 	panel_estado.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	var fondo_estado: StyleBoxTexture = PIXEL_UI_THEME.button_surface_style()
-	if fondo_estado != null:
-		panel_estado.add_theme_stylebox_override("panel", fondo_estado)
+	FURNITURE_MENU_LAYOUT.aplicar_superficie(panel_estado, "button")
 	_menu_posada_contenido.add_child(panel_estado)
+
+	var margen_estado := MarginContainer.new()
+	margen_estado.add_theme_constant_override("margin_left", 8)
+	margen_estado.add_theme_constant_override("margin_top", 8)
+	margen_estado.add_theme_constant_override("margin_right", 8)
+	margen_estado.add_theme_constant_override("margin_bottom", 8)
+	panel_estado.add_child(margen_estado)
 
 	_menu_posada_estado = Label.new()
 	_menu_posada_estado.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_menu_posada_estado.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_menu_posada_estado.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	panel_estado.add_child(_menu_posada_estado)
+	margen_estado.add_child(_menu_posada_estado)
 
 	var estado := _obtener_estado_posada()
 	var es_propietario_permanente := bool(estado.get("habitacion_propia", false))
@@ -976,18 +981,32 @@ func _crear_panel_inventario_muebles_posada(raiz: Control) -> void:
 	columna.add_theme_constant_override("separation", 8)
 	margen.add_child(columna)
 
+	var encabezado := PanelContainer.new()
+	encabezado.name = "FurnitureEditorHeader"
+	FURNITURE_MENU_LAYOUT.aplicar_superficie(encabezado, "button")
+	columna.add_child(encabezado)
+	var margen_encabezado := MarginContainer.new()
+	margen_encabezado.add_theme_constant_override("margin_left", 6)
+	margen_encabezado.add_theme_constant_override("margin_top", 6)
+	margen_encabezado.add_theme_constant_override("margin_right", 6)
+	margen_encabezado.add_theme_constant_override("margin_bottom", 6)
+	encabezado.add_child(margen_encabezado)
+	var contenido_encabezado := VBoxContainer.new()
+	contenido_encabezado.add_theme_constant_override("separation", 2)
+	margen_encabezado.add_child(contenido_encabezado)
+
 	var titulo := Label.new()
 	titulo.text = "Muebles"
 	titulo.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	titulo.add_theme_font_size_override("font_size", 14)
-	columna.add_child(titulo)
+	contenido_encabezado.add_child(titulo)
 
 	var ayuda := Label.new()
-	ayuda.text = "Selecciona para colocar · clic derecho: guardar"
+	ayuda.text = "Clic: colocar · derecho: guardar"
 	ayuda.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	ayuda.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	ayuda.add_theme_font_size_override("font_size", 10)
-	columna.add_child(ayuda)
+	contenido_encabezado.add_child(ayuda)
 
 	var scroll := ScrollContainer.new()
 	scroll.custom_minimum_size = Vector2(0.0, 320.0)
