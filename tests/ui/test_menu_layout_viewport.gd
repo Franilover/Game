@@ -160,6 +160,7 @@ func _run() -> void:
 	_verificar_superficies_mapa()
 	_verificar_superficies_relaciones()
 	_verificar_superficies_estaciones()
+	_verificar_superficies_almacen_y_expediciones()
 	var superficie_panel := Panel.new()
 	raiz_layout.add_child(superficie_panel)
 	MENU_LAYOUT.aplicar_superficie(superficie_panel, "floating")
@@ -475,6 +476,38 @@ func _verificar_superficies_estaciones() -> void:
 		and codigo_minijuego_forja.contains("fila_progreso.add_theme_constant_override(\"separation\", MENU_LAYOUT.SEPARACION_TARJETAS)")
 		and codigo_minijuego_forja.contains("fila_inferior.add_theme_constant_override(\"separation\", MENU_LAYOUT.SEPARACION_COLUMNAS)"),
 		"El minijuego de Forja debe compartir la estructura de márgenes y separaciones de Cocina."
+	)
+
+
+func _verificar_superficies_almacen_y_expediciones() -> void:
+	var codigo_almacen := FileAccess.get_file_as_string("res://scripts/ui/services/building_stock_panel.gd")
+	_expect(
+		codigo_almacen.contains('"BuildingStockStoredSection"')
+		and codigo_almacen.contains('"BuildingStockInventorySection"')
+		and codigo_almacen.contains('MENU_LAYOUT.SEPARACION_TARJETAS')
+		and codigo_almacen.contains('PIXEL_UI_THEME.apply(retirar, false)')
+		and codigo_almacen.contains('PIXEL_UI_THEME.apply(depositar, false)'),
+		"El almacén debe mantener sus dos superficies y acciones con el espaciado y tema comunes."
+	)
+	var codigo_expediciones := FileAccess.get_file_as_string("res://scripts/ui/services/expedition_preparation_panel.gd")
+	_expect(
+		codigo_expediciones.contains('"ExpeditionEquippedSection"')
+		and codigo_expediciones.contains('"ExpeditionLoadoutSelector"')
+		and codigo_expediciones.contains('MENU_LAYOUT.crear_superficie_contenido(')
+		and codigo_expediciones.contains('MENU_LAYOUT.SEPARACION_TARJETAS')
+		and codigo_expediciones.contains('MENU_LAYOUT.crear_boton_catalogo(')
+		and codigo_expediciones.contains('Vector2(68.0, 76.0)'),
+		"La preparación de expediciones debe conservar superficies, tarjetas y separaciones compartidas."
+	)
+	var codigo_carpinteria := FileAccess.get_file_as_string("res://scripts/ui/services/carpentry_service_panel.gd")
+	var codigo_plantilla_muebles := FileAccess.get_file_as_string("res://scripts/ui/furniture_menu_layout.gd")
+	_expect(
+		codigo_carpinteria.contains('FURNITURE_MENU_LAYOUT.crear_selector_dos_paneles(')
+		and codigo_carpinteria.contains('FURNITURE_MENU_LAYOUT.crear_superficie_detalle(')
+		and codigo_carpinteria.contains('FURNITURE_MENU_LAYOUT.crear_boton_mueble(')
+		and codigo_plantilla_muebles.contains('MENU_LAYOUT.MARGEN_VISTA_PREVIA')
+		and codigo_plantilla_muebles.contains('MENU_LAYOUT.crear_selector_dos_paneles('),
+		"La carpintería debe conservar su distribución especializada delegando estructura y márgenes en MenuLayout."
 	)
 
 
