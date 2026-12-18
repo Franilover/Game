@@ -783,30 +783,30 @@ func _cargar_lista() -> void:
 func _cargar_edificios() -> void:
 	_edificios_admin = [
 		{"reino":"Torres","id":"castillo","nombre":"Castillo de Torres","sprite":"Castillo.png","acciones":[]},
-		{"reino":"Torres","id":"panaderia","nombre":"Panadería","sprite":"Panaderia.png","acciones":[{"nombre":"Mostrador y producción","servicio":"panaderia"}]},
-		{"reino":"Torres","id":"posada","nombre":"Posada","sprite":"Posada.png","acciones":[{"nombre":"Recepción y estancia","servicio":"posada"}]},
-		{"reino":"Torres","id":"forja","nombre":"Forja","sprite":"Forja.png","acciones":[{"nombre":"Yunque · Reparar herramientas","servicio":"forja"},{"nombre":"Mesa de análisis","servicio":"laboratorio_forja"}]},
+		{"reino":"Torres","id":"panaderia","nombre":"Panadería","sprite":"Panaderia.png","acciones":[{"nombre":"Mostrador","servicio":"panaderia"}]},
+		{"reino":"Torres","id":"posada","nombre":"Posada","sprite":"Posada.png","acciones":[{"nombre":"Recepción","servicio":"posada"}]},
+		{"reino":"Torres","id":"forja","nombre":"Forja","sprite":"Forja.png","acciones":[{"nombre":"Yunque","servicio":"forja"},{"nombre":"Análisis","servicio":"laboratorio_forja"}]},
 		{"reino":"Torres","id":"casa_estudio","nombre":"Estudio Oris","sprite":"Casa_de_Estudio_Oris.png","acciones":[]},
-		{"reino":"Torres","id":"carpinteria","nombre":"Carpintería","sprite":"Carpinteria.png","acciones":[{"nombre":"Banco de carpintería · Encargar muebles","servicio":"carpinteria"}]},
-		{"reino":"Torres","id":"herbolario","nombre":"Herbolario","sprite":"Herbolario.png","acciones":[{"nombre":"Mesa de elaboración · Infusiones y remedios","servicio":"herbolario_elaboracion"},{"nombre":"Mesa de procesamiento · Secar y triturar","servicio":"herbolario_procesamiento"}]},
-		{"reino":"Torres","id":"vivero","nombre":"Vivero","sprite":"Vivero.png","acciones":[{"nombre":"Bancales · Cultivos y riego","servicio":"vivero"}]},
+		{"reino":"Torres","id":"carpinteria","nombre":"Carpintería","sprite":"Carpinteria.png","acciones":[{"nombre":"Carpintería","servicio":"carpinteria"}]},
+		{"reino":"Torres","id":"herbolario","nombre":"Herbolario","sprite":"Herbolario.png","acciones":[{"nombre":"Elaboración","servicio":"herbolario_elaboracion"},{"nombre":"Procesamiento","servicio":"herbolario_procesamiento"}]},
+		{"reino":"Torres","id":"vivero","nombre":"Vivero","sprite":"Vivero.png","acciones":[{"nombre":"Cultivos","servicio":"vivero"}]},
 		{"reino":"Torres","id":"biblioteca","nombre":"Biblioteca","sprite":"Biblioteca.png","acciones":[]},
 		{"reino":"Torres","id":"archivo_real","nombre":"Archivo Real","sprite":"Archivo_Real.png","acciones":[]},
-		{"reino":"Torres","id":"centro_expediciones","nombre":"Centro de Expediciones","sprite":"Centro de Expediciones.png","acciones":[{"nombre":"Mesa de expediciones","servicio":"centro_expediciones"}]},
+		{"reino":"Torres","id":"centro_expediciones","nombre":"Centro de Expediciones","sprite":"Centro de Expediciones.png","acciones":[{"nombre":"Expediciones","servicio":"centro_expediciones"}]},
 		{"reino":"Torres","id":"clinica","nombre":"Clínica","sprite":"Clinica.png","acciones":[{"nombre":"Tienda","servicio":"clinica"}]},
 		{"reino":"Torres","id":"cuartel","nombre":"Cuartel de la Guardia","sprite":"Cuartel_de_la_Guardia.png","acciones":[{"nombre":"Arsenal","servicio":"cuartel_armas"},{"nombre":"Entrenamiento","servicio":"cuartel_entrenamiento"},{"nombre":"Licencias","servicio":"cuartel_licencia"}]},
 		{"reino":"Torres","id":"casa_comercio","nombre":"Casa de Comercio","sprite":"Casa_de_Comercio.png","acciones":[]},
 		{"reino":"Torres","id":"taberna","nombre":"Taberna","sprite":"Taberna.png","acciones":[{"nombre":"Tienda","servicio":"taberna"}]},
 		{"reino":"Torres","id":"escuela","nombre":"Escuela de Oficios","sprite":"Escuela.png","acciones":[]},
-		{"reino":"Torres","id":"registro","nombre":"Registro de la Puerta","sprite":"Registro_de_la_Puerta.png","acciones":[{"nombre":"Solicitar pasaje al exterior","servicio":"pasaje_exterior"}]},
+		{"reino":"Torres","id":"registro","nombre":"Registro de la Puerta","sprite":"Registro_de_la_Puerta.png","acciones":[{"nombre":"Pasaje exterior","servicio":"pasaje_exterior"}]},
 		{"reino":"Torres","id":"sala_consejo","nombre":"Sala del Consejo","sprite":"Sala_del_Consejo.png","acciones":[]},
 		{"reino":"Torres","id":"reparaciones","nombre":"Taller de Reparaciones","sprite":"Taller_de_Reparaciones.png","acciones":[]},
 		{"reino":"Torres","id":"granero","nombre":"Granero","sprite":"Granero.png","acciones":[]},
 		{"reino":"Torres","id":"molino","nombre":"Molino","sprite":"Molino.png","acciones":[]},
 		{"reino":"Torres","id":"corrales","nombre":"Corrales","sprite":"Corrales.png","acciones":[]},
-		{"reino":"Froslia","id":"centro_expediciones","nombre":"Centro de Expediciones","sprite":"Centro de Expediciones.png","acciones":[{"nombre":"Mesa de expediciones","servicio":"centro_expediciones"}]},
+		{"reino":"Froslia","id":"centro_expediciones","nombre":"Centro de Expediciones","sprite":"Centro de Expediciones.png","acciones":[{"nombre":"Expediciones","servicio":"centro_expediciones"}]},
 		{"reino":"Froslia","id":"escuela","nombre":"Escuela","sprite":"Escuela.png","acciones":[]},
-		{"reino":"Froslia","id":"cuartel","nombre":"Cuartel de la Guardia","sprite":"Cuartel_de_la_Guardia.png","acciones":[{"nombre":"Licencias y entrenamiento","servicio":"cuartel"}]}
+		{"reino":"Froslia","id":"cuartel","nombre":"Cuartel de la Guardia","sprite":"Cuartel_de_la_Guardia.png","acciones":[{"nombre":"Licencias","servicio":"cuartel"}]}
 	]
 	var edificios_visibles: Array[Dictionary] = []
 	for edificio in _edificios_admin:
@@ -1024,7 +1024,7 @@ func _mostrar_detalle_edificio() -> void:
 	_detalle.add_child(acciones_grid)
 	var teletransporte := Button.new()
 	teletransporte.name = "TeletransportarEdificioAdmin"
-	teletransporte.text = "Teletransportarse UI"
+	teletransporte.text = "Teletransporte"
 	teletransporte.custom_minimum_size = Vector2(0, 26)
 	teletransporte.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	teletransporte.pressed.connect(_teletransportar_a_edificio_admin.bind(_edificio_seleccionado, ""))
