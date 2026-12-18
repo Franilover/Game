@@ -87,7 +87,7 @@ func _construir(modo: String, cantidad_contexto: int, accion_habilitada: bool, d
 
 	_boton_accion = Button.new()
 	_boton_accion.name = "CommerceActionButton"
-	_boton_accion.text = "%s ×1 · %d ¤" % ["Comprar" if modo == "comprar" else "Vender", _precio]
+	MENU_LAYOUT.configurar_boton_accion_precio(_boton_accion, "Comprar" if modo == "comprar" else "Vender", "¤ %d" % _precio)
 	_boton_accion.custom_minimum_size = Vector2(126 if not compacto else 0, 38)
 	_boton_accion.size_flags_horizontal = Control.SIZE_EXPAND_FILL if compacto else Control.SIZE_SHRINK_END
 	_boton_accion.disabled = not accion_habilitada
