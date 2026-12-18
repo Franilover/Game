@@ -237,16 +237,13 @@ func agregar_tarjeta_receta(receta: Dictionary, contenedor: VBoxContainer) -> vo
 	var requisitos := _obtener_requisitos_receta_estacion(receta)
 	var suficientes := bool(requisitos.get("valida", false))
 	var tiene_iconos := suficientes
-	var fila_visual := HBoxContainer.new()
-	fila_visual.alignment = BoxContainer.ALIGNMENT_CENTER
-	fila_visual.add_theme_constant_override("separation", MENU_LAYOUT.SEPARACION_TARJETAS)
-	columna.add_child(fila_visual)
-
+	# Producto terminado arriba.
 	var salida := Button.new()
 	salida.custom_minimum_size = Vector2(68, 68)
+	salida.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	salida.text = ""
 	salida.disabled = true
-	fila_visual.add_child(salida)
+	columna.add_child(salida)
 	PIXEL_UI_THEME.apply(salida, false)
 	var icono_salida := TextureRect.new()
 	icono_salida.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -261,11 +258,26 @@ func agregar_tarjeta_receta(receta: Dictionary, contenedor: VBoxContainer) -> vo
 	icono_salida.texture = ITEM_ICON_RESOLVER.obtener_icono(item_resultado)
 	salida.add_child(icono_salida)
 
-	var ingredientes := GridContainer.new()
-	ingredientes.columns = 2
-	ingredientes.add_theme_constant_override("h_separation", MENU_LAYOUT.SEPARACION_TARJETAS)
-	ingredientes.add_theme_constant_override("v_separation", MENU_LAYOUT.SEPARACION_TARJETAS)
-	fila_visual.add_child(ingredientes)
+	var titulo := Label.new()
+	titulo.text = str(receta.get("nombre", item_resultado.get("nombre", "Producto")))
+	titulo.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	titulo.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	columna.add_child(titulo)
+
+	# Ingredientes en una sola fila debajo del nombre del producto.
+	var scroll_ingredientes := ScrollContainer.new()
+	scroll_ingredientes.name = "RecipeIngredientsScroll"
+	scroll_ingredientes.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	scroll_ingredientes.custom_minimum_size = Vector2(0.0, 50.0)
+	scroll_ingredientes.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
+	scroll_ingredientes.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	columna.add_child(scroll_ingredientes)
+	var ingredientes := HBoxContainer.new()
+	ingredientes.name = "RecipeIngredientsRow"
+	ingredientes.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	ingredientes.alignment = BoxContainer.ALIGNMENT_CENTER
+	ingredientes.add_theme_constant_override("separation", MENU_LAYOUT.SEPARACION_TARJETAS)
+	scroll_ingredientes.add_child(ingredientes)
 	if suficientes:
 		for requisito_variant in requisitos.get("requisitos", []) as Array:
 			var requisito := requisito_variant as Dictionary
@@ -274,7 +286,7 @@ func agregar_tarjeta_receta(receta: Dictionary, contenedor: VBoxContainer) -> vo
 			var item_ingrediente: Dictionary = _world_items.buscar_item_por_id(ingrediente_id)
 			var disponible: int = int(_contar_item.call(ingrediente_id))
 			var slot := Button.new()
-			slot.custom_minimum_size = Vector2(48, 48)
+			slot.custom_minimum_size = Vector2(44.0, 48.0)
 			slot.text = ""
 			slot.disabled = true
 			ingredientes.add_child(slot)
@@ -285,7 +297,7 @@ func agregar_tarjeta_receta(receta: Dictionary, contenedor: VBoxContainer) -> vo
 			contenido_slot.mouse_filter = Control.MOUSE_FILTER_IGNORE
 			slot.add_child(contenido_slot)
 			var icono := TextureRect.new()
-			icono.custom_minimum_size = Vector2(0, 27)
+			icono.custom_minimum_size = Vector2(0.0, 25.0)
 			icono.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			icono.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 			icono.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
@@ -306,13 +318,9 @@ func agregar_tarjeta_receta(receta: Dictionary, contenedor: VBoxContainer) -> vo
 	else:
 		var invalido := Label.new()
 		invalido.text = "—"
+		invalido.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		ingredientes.add_child(invalido)
 
-	var titulo := Label.new()
-	titulo.text = str(receta.get("nombre", item_resultado.get("nombre", "Producto")))
-	titulo.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	titulo.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	columna.add_child(titulo)
 	var boton := Button.new()
 	boton.text = "Procesar"
 	boton.size_flags_horizontal = Control.SIZE_EXPAND_FILL
