@@ -33,6 +33,7 @@ var _contenido: VBoxContainer
 var _barra_superior: HBoxContainer
 var _tipo_anterior_afiliaciones := ""
 var _saldo_superior: Label
+var _panel_saldo_superior: Control
 var _titulo_superior: Label
 var _tab_reparacion_forja: Button
 var _tab_fabricacion_forja: Button
@@ -124,6 +125,7 @@ func _crear_interfaz() -> void:
 	)
 	_titulo_superior = encabezado.get("title") as Label
 	_saldo_superior = encabezado.get("balance") as Label
+	_panel_saldo_superior = encabezado.get("balance_panel") as Control
 
 	# Las pestañas específicas de Forja viven dentro del mismo encabezado común.
 	_tab_reparacion_forja = Button.new()
@@ -176,7 +178,7 @@ func _actualizar() -> void:
 	_titulo_superior.text = _nombre_titulo_edificio(_tipo)
 	_titulo_superior.visible = true
 
-	_saldo_superior.visible = _tipo not in ["vivero", "consejo", "afiliaciones", "carpinteria", "herbolario", "herbolario_elaboracion", "herbolario_procesamiento"]
+	_panel_saldo_superior.visible = _tipo not in ["vivero", "consejo", "afiliaciones", "carpinteria", "herbolario", "herbolario_elaboracion", "herbolario_procesamiento"]
 	_tab_reparacion_forja.visible = _tipo == "forja"
 	_tab_fabricacion_forja.visible = _tipo == "forja"
 	_saldo_superior.text = "¤ %d" % GameState.obtener_dinero()
