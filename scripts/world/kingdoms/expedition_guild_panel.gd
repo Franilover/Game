@@ -337,7 +337,7 @@ static func formatear_detalle_expedicion(destino: String, resumen: Dictionary) -
 		lineas.append("Progreso")
 		lineas.append(" · ".join(progreso))
 
-	return "\\n".join(lineas)
+	return "\n".join(lineas)
 
 func _primera_expedicion_finalizada() -> bool:
 	var zone_manager := get_tree().get_first_node_in_group("zone_manager")
