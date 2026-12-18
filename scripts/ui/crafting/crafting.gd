@@ -353,11 +353,11 @@ func _renderizar_inventario_yunque() -> void:
 		_anvil_inventory_sections.add_child(marco)
 		var columna := VBoxContainer.new()
 		columna.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-		columna.offset_left = 5
-		columna.offset_top = 5
-		columna.offset_right = -5
-		columna.offset_bottom = -5
-		columna.add_theme_constant_override("separation", 3)
+		columna.offset_left = MENU_LAYOUT.MARGEN_INTERIOR_GRUPO
+		columna.offset_top = MENU_LAYOUT.MARGEN_INTERIOR_GRUPO
+		columna.offset_right = -MENU_LAYOUT.MARGEN_INTERIOR_GRUPO
+		columna.offset_bottom = -MENU_LAYOUT.MARGEN_INTERIOR_GRUPO
+		columna.add_theme_constant_override("separation", MENU_LAYOUT.SEPARACION_INTERIOR_GRUPO)
 		columna.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		marco.add_child(columna)
 		var titulo := Label.new()
