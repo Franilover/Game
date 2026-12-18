@@ -82,7 +82,7 @@ func _reconstruir_destinos() -> void:
 		_agregar_destino("hogar", "Hogar", "PROPIEDAD PRIVADA", _tipo_zona_actual == "hogar")
 
 
-func _agregar_destino(clave: String, nombre: String, categoria: String, actual: bool) -> void:
+func _agregar_destino(clave: String, nombre: String, _categoria: String, actual: bool) -> void:
 	var boton := Button.new()
 	boton.text = nombre
 	boton.custom_minimum_size = Vector2(0.0, 42.0)
