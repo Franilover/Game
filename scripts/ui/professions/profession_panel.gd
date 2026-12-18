@@ -395,6 +395,7 @@ func _construir_resumen_afiliacion(afiliacion: Dictionary) -> void:
 	var cargo := _buscar_cargo(str(afiliacion.get("rol_id", "")))
 	var rango := _buscar_rango(str(afiliacion.get("rango_id", "")))
 	var estado := str(afiliacion.get("estado", "postulacion"))
+	var principal := bool(afiliacion.get("es_principal", false))
 	var cargo_nombre := str(cargo.get("nombre", afiliacion.get("rol_nombre", "Cargo")))
 	_contenedor_detalle.add_child(_crear_texto(cargo_nombre, 13))
 	var cargo_descripcion := str(cargo.get("descripcion", "")).strip_edges()
