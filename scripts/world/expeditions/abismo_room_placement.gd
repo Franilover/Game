@@ -1,6 +1,6 @@
 @tool
-extends Resource
 class_name AbismoRoomPlacement
+extends Resource
 
 const VALID_ROOM_TYPES: Array[String] = [
 	"entrada",
