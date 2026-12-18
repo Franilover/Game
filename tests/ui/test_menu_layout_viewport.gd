@@ -86,7 +86,7 @@ func _run() -> void:
 
 	var raiz_layout := Control.new()
 	add_child(raiz_layout)
-	var selector := MENU_LAYOUT.crear_selector_dos_paneles(raiz_layout, 164.0, 220.0, 8)
+	var selector: Dictionary = MENU_LAYOUT.crear_selector_dos_paneles(raiz_layout, 164.0, 220.0, 8)
 	var panel_lista := selector.get("list_panel") as PanelContainer
 	var panel_detalle := selector.get("detail_panel") as PanelContainer
 	var contenido_lista := selector.get("list_content") as GridContainer
@@ -128,7 +128,7 @@ func _run() -> void:
 		var etiqueta_tarjeta := contenido_tarjeta.get_child(1) as Label
 		_expect(etiqueta_tarjeta.text == "Madera ×4", "La tarjeta debe mostrar nombre y cantidad sin etiquetas redundantes.")
 
-	var contenido_seccion := MENU_LAYOUT.crear_superficie_contenido(raiz_layout, "LayoutContractSection")
+	var contenido_seccion: VBoxContainer = MENU_LAYOUT.crear_superficie_contenido(raiz_layout, "LayoutContractSection")
 	var panel_seccion := contenido_seccion.get_parent().get_parent() as PanelContainer
 	_expect(
 		is_instance_valid(panel_seccion) and str(panel_seccion.get_meta("ui_background_role", "")) == "button",
