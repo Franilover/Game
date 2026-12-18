@@ -115,21 +115,30 @@ func construir() -> void:
 	nombre.add_theme_font_size_override("font_size", 13)
 	detalle.add_child(nombre)
 	var fila_coste := HBoxContainer.new()
+	fila_coste.name = "CarpentryMaterialRow"
 	fila_coste.alignment = BoxContainer.ALIGNMENT_CENTER
 	fila_coste.add_theme_constant_override("separation", MENU_LAYOUT.SEPARACION_TARJETAS)
 	detalle.add_child(fila_coste)
+	# El coste se representa sólo con el sprite del material y su cantidad.
+	var coste := Button.new()
+	coste.name = "CarpentryWoodCost"
+	coste.custom_minimum_size = Vector2(54.0, 54.0)
+	coste.text = ""
+	coste.disabled = true
+	fila_coste.add_child(coste)
+	PIXEL_UI_THEME.apply(coste, false)
 	var icono_madera := TextureRect.new()
-	icono_madera.custom_minimum_size = Vector2(22.0, 22.0)
+	icono_madera.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	icono_madera.offset_left = 7.0
+	icono_madera.offset_top = 7.0
+	icono_madera.offset_right = -7.0
+	icono_madera.offset_bottom = -7.0
 	icono_madera.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	icono_madera.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	icono_madera.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	icono_madera.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	icono_madera.texture = ITEM_ICON_RESOLVER.obtener_icono(_world_items.buscar_item_por_nombre("Madera")) if is_instance_valid(_world_items) else null
-	fila_coste.add_child(icono_madera)
-	var coste := Label.new()
-	coste.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	coste.add_theme_font_size_override("font_size", 11)
-	coste.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	fila_coste.add_child(coste)
+	coste.add_child(icono_madera)
 	var encargar := Button.new()
 	encargar.text = "+"
 	encargar.custom_minimum_size = Vector2(0.0, 36.0)
@@ -142,16 +151,19 @@ func construir() -> void:
 	for mueble in CATALOGO_CARPINTERIA:
 		var id := str(mueble.get("id", ""))
 		var nombre_mueble := str(mueble.get("nombre", "Mueble"))
+		var objeto_mueble: Dictionary = _world_items.buscar_item_por_nombre(nombre_mueble) if is_instance_valid(_world_items) else {"nombre": nombre_mueble}
 		var boton: Button = MENU_LAYOUT.crear_boton_catalogo(
-			ITEM_ICON_RESOLVER.obtener_icono({"nombre": nombre_mueble}),
-			nombre_mueble,
-			_contar_mueble_posada(id),
+			ITEM_ICON_RESOLVER.obtener_icono(objeto_mueble),
+			"",
+			0,
 			id == _mueble_seleccionado,
 			grupo,
 			MENU_LAYOUT.TAMANO_TARJETA_CATALOGO,
 			false,
 			false
 		)
+		boton.tooltip_text = ""
+		MENU_LAYOUT.agregar_cantidad(boton, _contar_mueble_posada(id))
 		boton.pressed.connect(
 			_mostrar_detalle_mueble.bind(mueble, vista_previa, nombre, coste, encargar)
 		)
