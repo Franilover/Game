@@ -43,7 +43,7 @@ func _run() -> void:
 
 	# Cambiar el tema debe refrescar las dos barras sin reconstruir el HUD.
 	var tema_original := PIXEL_UI_THEME.current_theme()
-	var tema_alternativo := "Froslia" if tema_original != "Froslia" else "Default"
+	var tema_alternativo := "Omnisia" if tema_original != "Omnisia" else "Default"
 	var cambio_tema_aplicado := PIXEL_UI_THEME.set_theme(tema_alternativo)
 	valido = _comprobar(cambio_tema_aplicado, "Debe existir un tema alternativo para probar la actualización visual.") and valido
 	if cambio_tema_aplicado:
@@ -110,9 +110,12 @@ func _verificar_texturas_tema(hud: Node, contexto: String) -> bool:
 	var relleno_esperado: Texture2D = PIXEL_UI_THEME.theme_texture("bar_fill_stamina.png")
 	var marco_esperado: Texture2D = PIXEL_UI_THEME.theme_texture("bar_frame.png")
 	for nombre_barra in ["_dash_barra", "_stamina_barra"]:
-		var barra := hud.get(nombre_barra) as Control
-		var relleno := barra.get_node_or_null("Relleno") as TextureRect if is_instance_valid(barra) else null
-		var marco := barra.get_node_or_null("Marco") as TextureRect if is_instance_valid(barra) else null
+		var barra: Control = hud.get(nombre_barra) as Control
+		var relleno: TextureRect = null
+		var marco: TextureRect = null
+		if is_instance_valid(barra):
+			relleno = barra.get_node_or_null("Relleno") as TextureRect
+			marco = barra.get_node_or_null("Marco") as TextureRect
 		valido = _comprobar(
 			is_instance_valid(relleno)
 			and is_instance_valid(marco)
