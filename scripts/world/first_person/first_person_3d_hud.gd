@@ -2,6 +2,7 @@ extends CanvasLayer
 class_name FirstPerson3DHUD
 
 const UI_BASE_SETTINGS = preload("res://scripts/ui/base/ui_base_settings.gd")
+const PIXEL_UI_THEME = preload("res://scripts/ui/pixel_ui_theme.gd")
 const TEXTURED_PROGRESS_BAR = preload("res://scripts/ui/textured_progress_bar.gd")
 
 ## Marcadores de proximidad y estado del dash en una capa 2D fija a la pantalla.
@@ -81,8 +82,8 @@ func _crear_indicador_dash() -> void:
 	_dash_barra = TEXTURED_PROGRESS_BAR.new()
 	_dash_barra.name = "DashRecarga"
 	_dash_barra.configurar(
-		preload("res://assets/art/UI/Menus/Default/bar_fill_stamina.png"),
-		preload("res://assets/art/UI/Menus/Default/bar_frame.png"),
+		PIXEL_UI_THEME.theme_texture("bar_fill_stamina.png"),
+		PIXEL_UI_THEME.theme_texture("bar_frame.png"),
 		Vector2(108.0, 12.0)
 	)
 	_dash_barra.set_anchors_preset(Control.PRESET_TOP_LEFT)
@@ -101,8 +102,8 @@ func _crear_indicador_stamina() -> void:
 	_stamina_barra = TEXTURED_PROGRESS_BAR.new()
 	_stamina_barra.name = "EnergiaTerror"
 	_stamina_barra.configurar(
-		preload("res://assets/art/UI/Menus/Default/bar_fill_stamina.png"),
-		preload("res://assets/art/UI/Menus/Default/bar_frame.png"),
+		PIXEL_UI_THEME.theme_texture("bar_fill_stamina.png"),
+		PIXEL_UI_THEME.theme_texture("bar_frame.png"),
 		Vector2(160.0, 12.0)
 	)
 	_stamina_barra.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
@@ -116,6 +117,15 @@ func _crear_indicador_stamina() -> void:
 	_stamina_barra.offset_bottom = -12.0
 	_stamina_barra.visible = false
 	_raiz.add_child(_stamina_barra)
+
+
+func refresh_ui_theme() -> void:
+	var textura_relleno: Texture2D = PIXEL_UI_THEME.theme_texture("bar_fill_stamina.png")
+	var textura_marco: Texture2D = PIXEL_UI_THEME.theme_texture("bar_frame.png")
+	if is_instance_valid(_dash_barra):
+		_dash_barra.actualizar_texturas(textura_relleno, textura_marco)
+	if is_instance_valid(_stamina_barra):
+		_stamina_barra.actualizar_texturas(textura_relleno, textura_marco)
 
 
 func actualizar_energia(actual: float, maximo: float) -> void:
