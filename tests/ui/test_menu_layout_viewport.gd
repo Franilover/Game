@@ -417,12 +417,12 @@ func _verificar_superficies_servicios() -> void:
 		and not codigo_edificios.contains('columna_reinos.add_theme_constant_override("separation", 10)'),
 		"Los paneles secundarios de edificios deben usar márgenes y separaciones compartidos."
 	)
-	var codigo_archivo := FileAccess.get_file_as_string("res://scripts/ui/services/royal_archive.gd")
+	var codigo_archivo_layout := FileAccess.get_file_as_string("res://scripts/ui/services/royal_archive.gd")
 	_expect(
-		codigo_archivo.contains("MENU_LAYOUT.SEPARACION_SECCIONES")
-		and codigo_archivo.contains("MENU_LAYOUT.SEPARACION_COMPONENTES")
-		and not codigo_archivo.contains('_cuerpo.add_theme_constant_override("separation", 10)')
-		and not codigo_archivo.contains('retratos.add_theme_constant_override("h_separation", 8)'),
+		codigo_archivo_layout.contains("MENU_LAYOUT.SEPARACION_SECCIONES")
+		and codigo_archivo_layout.contains("MENU_LAYOUT.SEPARACION_COMPONENTES")
+		and not codigo_archivo_layout.contains('_cuerpo.add_theme_constant_override("separation", 10)')
+		and not codigo_archivo_layout.contains('retratos.add_theme_constant_override("h_separation", 8)'),
 		"El Archivo Real debe compartir el ritmo de secciones y cuadrículas."
 	)
 
