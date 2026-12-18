@@ -1,6 +1,6 @@
 @tool
-extends Resource
 class_name AbismoDungeonLayout
+extends Resource
 
 @export var layout_id: StringName = &""
 @export var rooms: Array[AbismoRoomPlacement] = []
@@ -62,7 +62,10 @@ func get_validation_errors() -> PackedStringArray:
 				continue
 			destinations_seen[destination_id] = true
 			if not rooms_by_id.has(destination_id):
-				errors.append("La conexión de %s apunta a una sala inexistente: %s." % [room.room_id, destination_id])
+				errors.append(
+					"La conexión de %s apunta a una sala inexistente: %s."
+					% [room.room_id, destination_id]
+				)
 
 	if entry_ids.size() == 1:
 		var visited: Dictionary = {}
