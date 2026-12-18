@@ -1,0 +1,50 @@
+[gd_scene format=3]
+
+[node name="ShopHeader" type="HBoxContainer"]
+size_flags_horizontal = 3
+theme_override_constants/separation = 8
+
+[node name="ShopHeaderLeft" type="HBoxContainer" parent="."]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 8
+
+[node name="ShopTitle" type="Label" parent="ShopHeaderLeft"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 16
+text = "Tienda"
+
+[node name="ShopTalkButton" type="Button" parent="ShopHeaderLeft"]
+visible = false
+custom_minimum_size = Vector2(32, 32)
+layout_mode = 2
+text = "…"
+
+[node name="ShopHeaderRight" type="HBoxContainer" parent="."]
+layout_mode = 2
+size_flags_horizontal = 4
+theme_override_constants/separation = 8
+
+[node name="ShopBalancePanel" type="PanelContainer" parent="ShopHeaderRight"]
+metadata/ui_background_role = "button"
+layout_mode = 2
+size_flags_horizontal = 4
+
+[node name="ShopBalanceMargin" type="MarginContainer" parent="ShopHeaderRight/ShopBalancePanel"]
+layout_mode = 2
+theme_override_constants/margin_left = 8
+theme_override_constants/margin_top = 8
+theme_override_constants/margin_right = 8
+theme_override_constants/margin_bottom = 8
+
+[node name="ShopBalance" type="Label" parent="ShopHeaderRight/ShopBalancePanel/ShopBalanceMargin"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.91, 0.79, 0.56, 1)
+horizontal_alignment = 2
+
+[node name="ShopCloseButton" type="Button" parent="ShopHeaderRight"]
+custom_minimum_size = Vector2(32, 32)
+layout_mode = 2
+size_flags_horizontal = 4
+text = ""
