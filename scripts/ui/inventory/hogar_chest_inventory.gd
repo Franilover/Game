@@ -3,6 +3,7 @@ extends CanvasLayer
 
 const SLOT_SCENE: PackedScene = preload("res://scenes/ui/inventory/inventory_slot.tscn")
 const PIXEL_UI_THEME = preload("res://scripts/ui/pixel_ui_theme.gd")
+const MENU_LAYOUT = preload("res://scripts/ui/menu_layout.gd")
 
 var _interior: Node = null
 var _contenedor: Node = null
@@ -85,16 +86,16 @@ func _crear_interfaz() -> void:
 	columna.add_child(paneles)
 
 	var fondo_jugador := PanelContainer.new()
+	fondo_jugador.name = "FondoJugador"
 	fondo_jugador.set_meta("ui_background_role", "button")
 	fondo_jugador.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	fondo_jugador.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	paneles.add_child(fondo_jugador)
-	var margen_jugador := MarginContainer.new()
-	margen_jugador.add_theme_constant_override("margin_left", 7)
-	margen_jugador.add_theme_constant_override("margin_right", 7)
-	margen_jugador.add_theme_constant_override("margin_top", 7)
-	margen_jugador.add_theme_constant_override("margin_bottom", 7)
-	fondo_jugador.add_child(margen_jugador)
+	var margen_jugador: MarginContainer = MENU_LAYOUT.crear_margen_interior(
+		fondo_jugador,
+		7,
+		"MargenJugador"
+	)
 	var panel_jugador := VBoxContainer.new()
 	panel_jugador.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	margen_jugador.add_child(panel_jugador)
@@ -116,16 +117,16 @@ func _crear_interfaz() -> void:
 	scroll_jugador.add_child(rejilla_jugador)
 
 	var fondo_cofre := PanelContainer.new()
+	fondo_cofre.name = "FondoCofre"
 	fondo_cofre.set_meta("ui_background_role", "button")
 	fondo_cofre.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	fondo_cofre.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	paneles.add_child(fondo_cofre)
-	var margen_cofre := MarginContainer.new()
-	margen_cofre.add_theme_constant_override("margin_left", 7)
-	margen_cofre.add_theme_constant_override("margin_right", 7)
-	margen_cofre.add_theme_constant_override("margin_top", 7)
-	margen_cofre.add_theme_constant_override("margin_bottom", 7)
-	fondo_cofre.add_child(margen_cofre)
+	var margen_cofre: MarginContainer = MENU_LAYOUT.crear_margen_interior(
+		fondo_cofre,
+		7,
+		"MargenCofre"
+	)
 	var panel_cofre := VBoxContainer.new()
 	panel_cofre.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	margen_cofre.add_child(panel_cofre)
@@ -143,11 +144,6 @@ func _crear_interfaz() -> void:
 	_crear_slots(rejilla_cofre, "cofre", 32, _slots_cofre)
 
 	PIXEL_UI_THEME.apply(_panel)
-	for fondo in [fondo_jugador, fondo_cofre]:
-		PIXEL_UI_THEME.apply(fondo)
-		var estilo_button := PIXEL_UI_THEME.button_surface_style()
-		if estilo_button != null:
-			fondo.add_theme_stylebox_override("panel", estilo_button)
 
 
 func _crear_slots(

@@ -3,6 +3,7 @@ extends Node
 const ChestScript = preload("res://scripts/ui/inventory/hogar_chest_inventory.gd")
 const WorldItemScript = preload("res://scripts/world/entities/world_item.gd")
 const RuntimeScript = preload("res://scripts/gameplay/inventory/inventory_runtime.gd")
+const MENU_LAYOUT = preload("res://scripts/ui/menu_layout.gd")
 
 
 class InventarioPrueba:
@@ -143,6 +144,25 @@ func _run() -> void:
 		errores.append("El cofre no mostró todos los slots del inventario ampliado.")
 	if cofre_ui.find_child("ScrollJugador", true, false) == null:
 		errores.append("La lista ampliada del jugador no tiene desplazamiento.")
+	var fondo_jugador_ui := cofre_ui.find_child("FondoJugador", true, false) as PanelContainer
+	var fondo_cofre_ui := cofre_ui.find_child("FondoCofre", true, false) as PanelContainer
+	if not is_instance_valid(fondo_jugador_ui) or not is_instance_valid(fondo_cofre_ui):
+		errores.append("Los dos paneles de transferencia deben conservar sus superficies.")
+	else:
+		if str(fondo_jugador_ui.get_meta("ui_background_role", "")) != "button":
+			errores.append("El panel del inventario debe conservar la superficie button.")
+		if str(fondo_cofre_ui.get_meta("ui_background_role", "")) != "button":
+			errores.append("El panel del cofre debe conservar la superficie button.")
+	for nombre_margen in ["MargenJugador", "MargenCofre"]:
+		var margen_ui := cofre_ui.find_child(nombre_margen, true, false) as MarginContainer
+		if not is_instance_valid(margen_ui):
+			errores.append("Falta el margen compartido " + nombre_margen + ".")
+		else:
+			for lado in ["margin_left", "margin_top", "margin_right", "margin_bottom"]:
+				if int(margen_ui.get_theme_constant(lado)) != 7:
+					errores.append("El cofre debe conservar sus siete puntos de margen interior.")
+	if not cofre_ui._slots_jugador.is_empty() and cofre_ui._slots_jugador[0].custom_minimum_size != Vector2(36, 36):
+		errores.append("La unificación no debe cambiar el tamaño de los slots del cofre.")
 	if cofre_ui._slots_jugador.size() > 29 and cofre_ui._slots_cofre.size() > 0:
 		cofre_ui._al_pulsar_slot(cofre_ui._slots_jugador[29])
 		cofre_ui._al_pulsar_slot(cofre_ui._slots_cofre[0])
