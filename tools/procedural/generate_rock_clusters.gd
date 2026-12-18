@@ -219,7 +219,16 @@ func _clean_previous_outputs() -> void:
 	var file_name := directory.get_next()
 	while file_name != "":
 		if not directory.current_is_dir():
-			if file_name.begins_with("mineral_") or file_name.begins_with("roca_") or file_name.begins_with("piedra_") or file_name == "informe_generacion.txt":
+			var es_resultado_propio := (
+				file_name.begins_with("roca_variante_")
+				or file_name in [
+					"piedra_grande_base.png",
+					"piedra_mediana_base.png",
+					"piedra_pequena_base.png",
+					"informe_generacion.txt"
+				]
+			)
+			if es_resultado_propio:
 				var remove_error := directory.remove(file_name)
 				if remove_error != OK:
 					push_warning("No se pudo retirar el resultado anterior: %s" % file_name)
