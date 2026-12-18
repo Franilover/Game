@@ -23,7 +23,6 @@ var _lista: GridContainer
 var _detalle: VBoxContainer
 var _detalle_icono: TextureRect
 var _detalle_nombre: Label
-var _detalle_descripcion: Label
 var _detalle_accion: Button
 var _producto_seleccionado: Dictionary = {}
 var _seleccion_cocina := false
@@ -101,7 +100,7 @@ func _ajustar_menu_al_viewport() -> void:
 		if not is_instance_valid(boton):
 			continue
 		if boton_nombre == "ShopCloseButton":
-			boton.custom_minimum_size = Vector2(32.0, 32.0)
+			boton.custom_minimum_size = Vector2(36.0, 36.0)
 		else:
 			boton.custom_minimum_size = Vector2(36.0, 36.0)
 	MENU_LAYOUT.vigilar_panel_centrado(_panel, MENU_LAYOUT.MARGEN_MODAL_SEGURIDAD)
@@ -137,7 +136,7 @@ func _construir_interfaz() -> void:
 
 	var encabezado := SHOP_LAYOUT.crear_encabezado(
 		columna,
-		str(_tienda.get("nombre", "Tienda")) + " · " + str(_tienda.get("vendedor", "Comerciante")),
+		str(_tienda.get("nombre", "Tienda")),
 		"¤ %d" % GameState.obtener_dinero(),
 		Callable(self, "cerrar_tienda"),
 		Callable(self, "_hablar_con_vendedor") if is_instance_valid(_vendedor) else Callable()
@@ -259,11 +258,6 @@ func _crear_panel_detalle_tienda() -> void:
 	_detalle_nombre.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_detalle_nombre.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_detalle.add_child(_detalle_nombre)
-	_detalle_descripcion = Label.new()
-	_detalle_descripcion.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_detalle_descripcion.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_detalle_descripcion.add_theme_font_size_override("font_size", 10)
-	_detalle.add_child(_detalle_descripcion)
 	_detalle_accion = Button.new()
 	_detalle_accion.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_detalle_accion.custom_minimum_size.y = 38.0
@@ -279,7 +273,6 @@ func _limpiar_detalle_tienda() -> void:
 	_seleccion_cocina = false
 	_detalle_icono.texture = null
 	_detalle_nombre.text = ""
-	_detalle_descripcion.text = ""
 	_detalle_accion.text = "—"
 	_detalle_accion.disabled = true
 
@@ -307,17 +300,15 @@ func _seleccionar_producto(producto: Dictionary, indice: int, precio_venta: int)
 		return
 	_detalle_icono.texture = ITEM_ICON_RESOLVER.obtener_icono(producto)
 	_detalle_nombre.text = str(producto.get("nombre", "Objeto"))
-	_detalle_descripcion.text = str(producto.get("descripcion", "")).strip_edges()
 	var item_id := str(producto.get("item_id", producto.get("id", "")))
 	var precio := precio_venta if _modo == "vender" else maxi(1, int(producto.get("precio_tienda", 1)))
 	if _modo == "comprar":
 		var stock_actual := int(_stock.get(item_id, 0))
 		if stock_actual > 0:
-			_detalle_descripcion.text += ("\n" if not _detalle_descripcion.text.is_empty() else "") + "×%d disponibles" % stock_actual
-		_detalle_accion.text = "＋ %d ¤" % precio
+		_detalle_accion.text = "Comprar · %d ¤" % precio
 		_detalle_accion.disabled = stock_actual <= 0 or GameState.obtener_dinero() < precio
 	else:
-		_detalle_accion.text = "− %d ¤" % precio
+		_detalle_accion.text = "Vender · %d ¤" % precio
 		_detalle_accion.disabled = indice < 0
 
 
@@ -356,8 +347,7 @@ func _seleccionar_mueble_cocina() -> void:
 	_indice_venta_seleccionado = -1
 	_detalle_icono.texture = MUEBLE_COCINA_TEXTURE
 	_detalle_nombre.text = POSADA_FURNITURE_CATALOG.COCINA_NOMBRE
-	_detalle_descripcion.text = ""
-	_detalle_accion.text = "＋ %d ¤" % POSADA_FURNITURE_CATALOG.COCINA_PRECIO
+	_detalle_accion.text = "Comprar · %d ¤" % POSADA_FURNITURE_CATALOG.COCINA_PRECIO
 	_detalle_accion.disabled = GameState.obtener_dinero() < POSADA_FURNITURE_CATALOG.COCINA_PRECIO
 
 
