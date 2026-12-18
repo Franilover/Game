@@ -165,10 +165,7 @@ func _actualizar() -> void:
 		return
 	for hijo in _contenido.get_children():
 		hijo.queue_free()
-	_estado = Label.new()
-	_estado.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_estado.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-
+	_estado = MENU_LAYOUT.crear_mensaje_button(_contenido, "BuildingServiceStatus", 11)
 
 	_titulo_superior.text = _nombre_titulo_edificio(_tipo)
 	_titulo_superior.visible = true
@@ -196,7 +193,11 @@ func _actualizar() -> void:
 		"pasaje_exterior": _construir_registro_pasajes()
 		"taberna": _construir_taberna()
 
-	_contenido.add_child(_estado)
+	var superficie_estado_variant: Variant = _estado.get_meta("ui_message_surface", null)
+	if superficie_estado_variant is Control:
+		var fila_estado := (superficie_estado_variant as Control).get_parent()
+		if is_instance_valid(fila_estado):
+			_contenido.move_child(fila_estado, _contenido.get_child_count() - 1)
 	# Los textos informativos conservan contraste aunque el tema global cambie.
 	for nodo in _contenido.find_children("*", "Label", true, false):
 		var etiqueta := nodo as Label
@@ -711,13 +712,19 @@ func _agregar_titulo_detalle(detalle: VBoxContainer, texto: String) -> void:
 	titulo.add_theme_font_size_override("font_size", 16)
 	detalle.add_child(titulo)
 
-func _agregar_boton_detalle(detalle: VBoxContainer, texto: String, accion: Callable, deshabilitado: bool = false) -> Button:
+func _agregar_boton_detalle(
+	detalle: VBoxContainer,
+	texto: String,
+	accion: Callable,
+	deshabilitado: bool = false,
+	precio_texto: String = ""
+) -> Button:
 	var boton := Button.new()
-	boton.text = texto
 	boton.custom_minimum_size = Vector2(0.0, 38.0)
 	boton.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	boton.disabled = deshabilitado
 	boton.pressed.connect(accion)
+	MENU_LAYOUT.configurar_boton_accion_precio(boton, texto, precio_texto)
 	detalle.add_child(boton)
 	PIXEL_UI_THEME.apply(boton, false)
 	return boton
@@ -789,7 +796,7 @@ func _construir_registro_pasajes() -> void:
 	else:
 		var comprar_licencia := Button.new()
 		comprar_licencia.name = "BuyKingdomTravelLicense"
-		comprar_licencia.text = "Comprar"
+		MENU_LAYOUT.configurar_boton_accion_precio(comprar_licencia, "Comprar", "¤ %d" % KINGDOM_TRAVEL_PASS_SERVICE.PRECIO_LICENCIA_SALIDA)
 		comprar_licencia.custom_minimum_size = Vector2(104, 38)
 		comprar_licencia.disabled = GameState.obtener_dinero() < KINGDOM_TRAVEL_PASS_SERVICE.PRECIO_LICENCIA_SALIDA
 		comprar_licencia.pressed.connect(_comprar_licencia_salida)
@@ -824,7 +831,7 @@ func _construir_registro_pasajes() -> void:
 			boton.name = "TravelToKingdom_" + clave.capitalize()
 		else:
 			var precio := KINGDOM_TRAVEL_PASS_SERVICE.PRECIO_PASAJE_REINO
-			boton.text = "◇  %s\n%d ¤" % [nombre, precio]
+			MENU_LAYOUT.configurar_boton_accion_precio(boton, "Comprar " + nombre, "¤ %d" % precio)
 			boton.disabled = not licencia_vigente or GameState.obtener_dinero() < precio
 			boton.pressed.connect(_comprar_pasaje_reino.bind(clave))
 			boton.name = "BuyTravelPass_" + clave.capitalize()
@@ -1021,9 +1028,10 @@ func _mostrar_compra_licencia_cuartel() -> void:
 	_agregar_texto("Necesitas esta licencia para acceder al Arsenal y al entrenamiento.")
 	var comprar := _agregar_boton_detalle(
 		_contenido,
-		"Comprar licencia · %d monedas" % PRECIO_LICENCIA_ESPADA,
+		"Comprar licencia",
 		_solicitar_licencia,
-		GameState.obtener_dinero() < PRECIO_LICENCIA_ESPADA
+		GameState.obtener_dinero() < PRECIO_LICENCIA_ESPADA,
+		"¤ %d" % PRECIO_LICENCIA_ESPADA
 	)
 	comprar.name = "BuySwordLicense"
 
@@ -1100,9 +1108,10 @@ func _mostrar_detalle_arma(detalle: VBoxContainer, armas: Array[Dictionary]) -> 
 	var precio := int(definicion.get("precio", 0))
 	_agregar_boton_detalle(
 		detalle,
-		"Comprar · %d monedas" % precio,
+		"Comprar",
 		Callable(self, "_comprar_arma").bind(_arma_seleccionada, precio),
-		GameState.obtener_dinero() < precio or not is_instance_valid(_world_items) or not is_instance_valid(_inventario)
+		GameState.obtener_dinero() < precio or not is_instance_valid(_world_items) or not is_instance_valid(_inventario),
+		"¤ %d" % precio
 	)
 
 
@@ -1342,7 +1351,7 @@ func _agregar_texto(texto: String) -> void:
 
 func _mostrar_estado(texto: String) -> void:
 	if is_instance_valid(_estado):
-		_estado.text = texto
+		MENU_LAYOUT.actualizar_mensaje_button(_estado, texto)
 		Events.notification_pushed.emit(texto)
 
 func cerrar_interfaz() -> void:
@@ -1366,7 +1375,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 
 func _construir_registro_riesgo() -> void:
-	_estado.visible = false
+	MENU_LAYOUT.actualizar_mensaje_button(_estado, "")
 	var panel: Control = CREATURE_RISK_PANEL_SCRIPT.new()
 	panel.call("configurar", Callable(self, "_aplicar_fondo_seccion_boton"))
 	panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
