@@ -29,8 +29,6 @@ var _seleccion_cocina := false
 var _indice_venta_seleccionado := -1
 var _balance: Label
 var _estado: Label
-var _boton_comprar: Button
-var _boton_vender: Button
 var _modo := "comprar"
 var _dia_clave := "1"
 var _jugador: Node = null
@@ -173,27 +171,7 @@ func _construir_interfaz() -> void:
 	columna.add_child(balance_panel)
 	PIXEL_UI_THEME.apply(balance_panel, false)
 
-	var pestanas := HBoxContainer.new()
-	pestanas.add_theme_constant_override("separation", MENU_LAYOUT.SEPARACION_TARJETAS)
-	columna.add_child(pestanas)
-	_boton_comprar = Button.new()
-	_boton_comprar.text = "＋"
-	_boton_comprar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_boton_comprar.pressed.connect(func() -> void:
-		_modo = "comprar"
-		_actualizar_catalogo()
-	)
-	pestanas.add_child(_boton_comprar)
-	PIXEL_UI_THEME.apply(_boton_comprar, false)
-	_boton_vender = Button.new()
-	_boton_vender.text = "−"
-	_boton_vender.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_boton_vender.pressed.connect(func() -> void:
-		_modo = "vender"
-		_actualizar_catalogo()
-	)
-	pestanas.add_child(_boton_vender)
-	PIXEL_UI_THEME.apply(_boton_vender, false)
+	# La tienda ofrece compras; las ventas se gestionarán desde otra interfaz.
 
 	var separador := HSeparator.new()
 	columna.add_child(separador)
@@ -268,8 +246,6 @@ func _actualizar_catalogo() -> void:
 	_cargar_stock_persistente()
 
 	_estado.text = ""
-	_boton_comprar.disabled = _modo == "comprar"
-	_boton_vender.disabled = _modo == "vender"
 	if _modo == "comprar":
 		if _productos.is_empty():
 			if str(_tienda.get("ubicacion", "")) == "panaderia":
