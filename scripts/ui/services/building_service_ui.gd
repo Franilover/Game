@@ -739,13 +739,15 @@ func _construir_centro_expediciones() -> void:
 	columna_reinos.add_theme_constant_override("separation", MENU_LAYOUT.SEPARACION_SECCIONES)
 	columnas.add_child(columna_reinos)
 	_agregar_titulo_detalle(columna_reinos, "Reinos")
-	var boton_torres := _agregar_boton_detalle(columna_reinos, "Torres", _emitir_solicitud_destino_viaje.bind("torres"), true)
+	var zone_manager_reinos := get_tree().get_first_node_in_group("zone_manager")
+	var tipo_zona_actual := str(zone_manager_reinos.get("tipo_actual")) if is_instance_valid(zone_manager_reinos) else "reino_torres"
+	var boton_torres := _agregar_boton_detalle(columna_reinos, "Torres", _emitir_solicitud_destino_viaje.bind("torres"), tipo_zona_actual == "reino_torres")
 	boton_torres.name = "ExpeditionKingdomTorres"
 	var boton_froslia := _agregar_boton_detalle(
 		columna_reinos,
 		"Froslia",
 		_emitir_solicitud_destino_viaje.bind("froslia"),
-		not KINGDOM_TRAVEL_PASS_SERVICE.puede_viajar("froslia")
+		tipo_zona_actual == "reino:froslia" or not KINGDOM_TRAVEL_PASS_SERVICE.puede_viajar("froslia")
 	)
 	boton_froslia.name = "ExpeditionKingdomFroslia"
 
@@ -832,7 +834,7 @@ func _construir_registro_pasajes() -> void:
 			_agregar_boton_detalle(seccion_pasajes, "%s · Reino actual" % nombre, Callable(self, "_noop_travel_pass"), true)
 			continue
 		if KINGDOM_TRAVEL_PASS_SERVICE.tiene_pasaje(clave):
-			_agregar_boton_detalle(seccion_pasajes, "%s · Pasaje adquirido" % nombre, Callable(), true)
+			_agregar_boton_detalle(seccion_pasajes, "%s · Pasaje adquirido" % nombre, Callable(self, "_noop_travel_pass"), true)
 			continue
 		var texto_boton := "%s · %d monedas" % [nombre, KINGDOM_TRAVEL_PASS_SERVICE.PRECIO_PASAJE_REINO]
 		if not KINGDOM_TRAVEL_PASS_SERVICE.tiene_licencia():
