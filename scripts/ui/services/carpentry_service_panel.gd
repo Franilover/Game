@@ -88,7 +88,7 @@ func construir() -> void:
 
 	var layout: Dictionary = FURNITURE_MENU_LAYOUT.crear_selector_dos_paneles(
 		_contenido,
-		196.0,
+		232.0,
 		270.0,
 		3
 	)
