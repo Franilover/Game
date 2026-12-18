@@ -87,6 +87,9 @@ func _run() -> void:
 		_fail("Biomas se añadió por error al selector de viajes de Torres.")
 		return
 
+	var flags_pasajes: Dictionary = GameState.world_state.flags
+	flags_pasajes.erase("licencia_salida_reinos")
+	flags_pasajes.erase("pasaje_reino_froslia")
 	var interfaz_expediciones := BUILDING_SERVICE_UI_SCRIPT.new() as CanvasLayer
 	if not is_instance_valid(interfaz_expediciones):
 		_fail("No se pudo crear el menú del Centro de Expediciones.")
@@ -97,11 +100,18 @@ func _run() -> void:
 		await get_tree().process_frame
 	var contenido_expediciones: Node = interfaz_expediciones.get("_contenido")
 	var destinos_biomas := contenido_expediciones.find_child("BiomeDestinations", true, false) if is_instance_valid(contenido_expediciones) else null
+	var boton_froslia_expedicion := contenido_expediciones.find_child("ExpeditionKingdomFroslia", true, false) as Button if is_instance_valid(contenido_expediciones) else null
+	if boton_froslia_expedicion == null or not boton_froslia_expedicion.disabled:
+		_fail("Froslia debe permanecer desactivada en Expediciones sin licencia y pasaje.")
+		return
 	if destinos_biomas == null or destinos_biomas.get_child_count() != 3:
 		_fail("El Centro de Expediciones debe mostrar Bosque y su acción de preparación mientras Marino está desactivado.")
 		return
 	interfaz_expediciones.queue_free()
 
+	# Simular la compra de ambos permisos antes de comprobar la transición.
+	flags_pasajes["licencia_salida_reinos"] = true
+	flags_pasajes["pasaje_reino_froslia"] = true
 	# La opción Froslia debe usar el mismo contrato de viaje que el selector visual.
 	zona_torres.emit_signal("destino_viaje_solicitado", "froslia")
 	for _frame in range(120):
