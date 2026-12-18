@@ -132,6 +132,7 @@ func _run() -> void:
 		boton_crafteo.pressed.emit()
 		_expect(tabs.current_tab == tabs.get_tab_idx_from_control(crafteo_tab), "El botón flotante debe abrir la página Crafteo.")
 		_expect(not boton_crafteo.visible, "El acceso flotante debe ocultarse fuera de Inventario.")
+		_expect(is_instance_valid(boton_profesiones) and not boton_profesiones.visible, "El acceso a Profesiones debe ocultarse fuera de Inventario.")
 		inventory.visible = true
 		inventory.set("_abierto", true)
 		inventory.call("_actualizar_estado_controles_cierre")
@@ -145,7 +146,10 @@ func _run() -> void:
 				tabs.current_tab == tabs.get_tab_idx_from_control(inventario_tab),
 				"La X de Crafteo debe regresar al inventario principal."
 			)
-		_expect(is_instance_valid(boton_profesiones) and not boton_profesiones.visible, "El acceso a Profesiones debe ocultarse fuera de Inventario.")
+			_expect(
+				is_instance_valid(boton_profesiones) and boton_profesiones.visible,
+				"Al volver al inventario, el acceso a Profesiones debe reaparecer."
+			)
 	tabs.current_tab = tabs.get_tab_idx_from_control(inventario_tab)
 	await get_tree().process_frame
 	_expect(is_instance_valid(boton_crafteo) and boton_crafteo.visible and is_instance_valid(boton_profesiones) and boton_profesiones.visible, "Ambos accesos deben regresar al mostrarse Inventario.")
