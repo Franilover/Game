@@ -554,8 +554,9 @@ func _verificar_superficies_estaciones() -> void:
 	)
 	var codigo_servicio_edificio := FileAccess.get_file_as_string("res://scripts/ui/services/building_service_ui.gd")
 	_expect(
-		codigo_servicio_edificio.contains('if _tipo in ["carpinteria", "herbolario", "herbolario_elaboracion", "herbolario_procesamiento"]')
+		codigo_servicio_edificio.contains('"vivero", "clinica", "cuartel_armas", "cuartel_licencia", "escuela", "taberna"')
 		and codigo_servicio_edificio.contains("MENU_LAYOUT.ANCHO_MODAL_TIENDA")
+		and codigo_servicio_edificio.contains('get_viewport().size_changed.connect(_ajustar_menu_al_viewport)')
 		and codigo_servicio_edificio.contains("MENU_LAYOUT.ALTO_MODAL_TIENDA"),
 		"Herbolario y Carpintería deben tener el mismo tamaño responsive que las tiendas."
 	)
