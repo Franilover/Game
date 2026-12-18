@@ -69,6 +69,12 @@ func _comprobar_plantillas_compartidas(ui: BuildingServiceUI, errores: Array[Str
 		errores.append("El encabezado común debe conservar saldo y botón de cierre al extremo derecho.")
 	if codigo_encabezado.find("ShopBalancePanel") > codigo_encabezado.find("ShopCloseButton"):
 		errores.append("El botón de cierre debe quedar después del saldo.")
+	var codigo_admin := FileAccess.get_file_as_string("res://scripts/ui/admin/admin_inventory.gd")
+	if not codigo_admin.contains('["Con menú", "con_menu"]'):
+		errores.append("El filtro Con menú debe agrupar los edificios por plantilla.")
+	for grupo in ["TIENDAS", "DOS PANELES", "PERSONALIZADAS"]:
+		if not codigo_admin.contains(grupo):
+			errores.append("Falta el grupo visual de plantilla " + grupo + " en Admin.")
 	var admin := load("res://scripts/ui/admin/admin_inventory.gd") as Script
 	if admin == null:
 		errores.append("No se pudo cargar el clasificador de plantillas del Admin.")
