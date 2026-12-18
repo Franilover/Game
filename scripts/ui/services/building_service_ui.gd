@@ -1259,6 +1259,9 @@ func _iniciar_sesion_especial(metodo: String, error_texto: String) -> void:
 	cerrar_interfaz()
 
 func _solicitar_licencia() -> void:
+	if _tiene_licencia_espadas():
+		_actualizar()
+		return
 	if not GameState.modificar_dinero(-PRECIO_LICENCIA_ESPADA):
 		_mostrar_estado("No tienes suficientes monedas.")
 		return
@@ -1266,27 +1269,6 @@ func _solicitar_licencia() -> void:
 	GameState.call_deferred("_ejecutar_guardado_rapido")
 	_mostrar_estado("Licencia de espadas concedida y guardada en esta partida.")
 	_actualizar()
-
-func _agregar_boton_arma(nombre: String, item_id: String, precio: int) -> void:
-	var fila := HBoxContainer.new()
-	_contenido.add_child(fila)
-	var etiqueta := Label.new()
-	etiqueta.text = "%s · %d monedas" % [nombre, precio]
-	etiqueta.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	fila.add_child(etiqueta)
-	var boton := Button.new()
-	boton.text = "Comprar"
-	boton.disabled = GameState.obtener_dinero() < precio or not is_instance_valid(_world_items)
-	boton.pressed.connect(_comprar_arma.bind(item_id, precio))
-	fila.add_child(boton)
-	PIXEL_UI_THEME.apply(boton, false)
-
-func _agregar_texto_detalle_bloqueado(detalle: VBoxContainer, texto: String) -> void:
-	var etiqueta := Label.new()
-	etiqueta.text = texto
-	etiqueta.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	etiqueta.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	detalle.add_child(etiqueta)
 
 func _comprar_arma(item_id: String, precio: int) -> void:
 	if not _tiene_licencia_espadas() or not is_instance_valid(_world_items) or not is_instance_valid(_inventario):
