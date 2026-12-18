@@ -193,7 +193,7 @@ func _agregar_fila(contenedor: GridContainer, registro: Dictionary, estado_regis
 		etiqueta_origen.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 		etiqueta_origen.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		etiqueta_origen.clip_text = true
-				etiqueta_origen.add_theme_font_size_override("font_size", 8)
+		etiqueta_origen.add_theme_font_size_override("font_size", 8)
 		etiqueta_origen.add_theme_color_override("font_color", SECUNDARIO)
 		celda.add_child(etiqueta_origen)
 
