@@ -25,8 +25,6 @@ var _titulo: Label
 var _saldo: Label
 var _estado: Label
 var _lista: VBoxContainer
-var _boton_comprar: Button
-var _boton_vender: Button
 
 
 func configurar(
@@ -123,27 +121,7 @@ func _crear_interfaz() -> void:
 	saldo_margen.add_child(_saldo)
 	contenido.add_child(saldo_panel)
 
-	var pestanas := HBoxContainer.new()
-	pestanas.add_theme_constant_override("separation", MENU_LAYOUT.SEPARACION_TARJETAS)
-	contenido.add_child(pestanas)
-	_boton_comprar = Button.new()
-	_boton_comprar.text = "＋"
-	_boton_comprar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_boton_comprar.pressed.connect(func() -> void:
-		_modo = "comprar"
-		_actualizar_lista()
-	)
-	pestanas.add_child(_boton_comprar)
-	PIXEL_UI_THEME.apply(_boton_comprar, false)
-	_boton_vender = Button.new()
-	_boton_vender.text = "−"
-	_boton_vender.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_boton_vender.pressed.connect(func() -> void:
-		_modo = "vender"
-		_actualizar_lista()
-	)
-	pestanas.add_child(_boton_vender)
-	PIXEL_UI_THEME.apply(_boton_vender, false)
+	# El puesto permite comprar; las ventas tendrán una interfaz independiente.
 
 	var desplazamiento := ScrollContainer.new()
 	desplazamiento.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -170,8 +148,6 @@ func _actualizar_lista() -> void:
 	var nombre_vendedor := str(_tienda_config.get("vendedor", _npc.get_nombre_visual() if is_instance_valid(_npc) else "Comerciante")).strip_edges()
 	_titulo.text = "%s · %s" % [nombre_tienda, nombre_vendedor]
 	_saldo.text = "¤ %d" % _obtener_saldo()
-	_boton_comprar.disabled = _modo == "comprar"
-	_boton_vender.disabled = _modo == "vender"
 	_estado.text = ""
 	if _modo == "comprar":
 		var disponibles := 0
