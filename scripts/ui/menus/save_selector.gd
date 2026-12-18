@@ -209,7 +209,7 @@ func _crear_fila_partida(partida: Dictionary) -> void:
 	ficha.add_child(margin)
 
 	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 6 if get_viewport_rect().size.x < 560.0 else 10)
+	row.add_theme_constant_override("separation", MENU_LAYOUT.SEPARACION_TARJETAS if get_viewport_rect().size.x < 560.0 else MENU_LAYOUT.SEPARACION_SECCIONES)
 	row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	margin.add_child(row)
@@ -323,7 +323,7 @@ func _mostrar_transicion_partida() -> void:
 	centro.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	overlay.add_child(centro)
 	var contenido := VBoxContainer.new()
-	contenido.add_theme_constant_override("separation", 12)
+	contenido.add_theme_constant_override("separation", MENU_LAYOUT.SEPARACION_COLUMNAS)
 	contenido.alignment = BoxContainer.ALIGNMENT_CENTER
 	centro.add_child(contenido)
 
@@ -425,9 +425,9 @@ func _configurar_diseno_responsive() -> void:
 	panel_margin.add_theme_constant_override("margin_right", margen_horizontal)
 	panel_margin.add_theme_constant_override("margin_top", margen_vertical)
 	panel_margin.add_theme_constant_override("margin_bottom", margen_vertical)
-	column.add_theme_constant_override("separation", 8 if compacto else 12)
+	column.add_theme_constant_override("separation", MENU_LAYOUT.SEPARACION_COMPONENTES if compacto else MENU_LAYOUT.SEPARACION_COLUMNAS)
 	if _editor_container != null:
-		_editor_container.add_theme_constant_override("separation", 6 if compacto else 8)
+		_editor_container.add_theme_constant_override("separation", MENU_LAYOUT.SEPARACION_TARJETAS if compacto else MENU_LAYOUT.SEPARACION_COMPONENTES)
 		if _aspectos_list != null:
 			var ancho_util := maxf(180.0, viewport_size.x - margen_horizontal * 2.0 - 80.0)
 			_aspectos_list.max_columns = clampi(int(ancho_util / 76.0), 2, 8)
@@ -442,7 +442,7 @@ func _construir_editor_partida() -> void:
 	_editor_container.name = "WorldEditor"
 	_editor_container.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_editor_container.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_editor_container.add_theme_constant_override("separation", 8)
+	_editor_container.add_theme_constant_override("separation", MENU_LAYOUT.SEPARACION_COMPONENTES)
 
 	_editor_scroll = ScrollContainer.new()
 	_editor_scroll.name = "EditorScroll"
@@ -454,7 +454,7 @@ func _construir_editor_partida() -> void:
 	_editor_form = VBoxContainer.new()
 	_editor_form.name = "EditorFields"
 	_editor_form.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_editor_form.add_theme_constant_override("separation", 8)
+	_editor_form.add_theme_constant_override("separation", MENU_LAYOUT.SEPARACION_COMPONENTES)
 	_editor_scroll.add_child(_editor_form)
 
 	var label_mundo := Label.new()
@@ -494,7 +494,7 @@ func _construir_editor_partida() -> void:
 	_editor_form.add_child(_genero_libre_input)
 
 	var datos_fila := HBoxContainer.new()
-	datos_fila.add_theme_constant_override("separation", 12)
+	datos_fila.add_theme_constant_override("separation", MENU_LAYOUT.SEPARACION_COLUMNAS)
 	_editor_form.add_child(datos_fila)
 	var columna_semilla := VBoxContainer.new()
 	columna_semilla.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -534,7 +534,7 @@ func _construir_editor_partida() -> void:
 	_cargar_aspectos_edicion()
 
 	var botones := HBoxContainer.new()
-	botones.add_theme_constant_override("separation", 8)
+	botones.add_theme_constant_override("separation", MENU_LAYOUT.SEPARACION_COMPONENTES)
 	_editor_container.add_child(botones)
 	var guardar := Button.new()
 	guardar.text = "Guardar"
