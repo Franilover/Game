@@ -1380,9 +1380,7 @@ func _puede_interactuar_estacion_archivo(_jugador: Node, _estacion_id: String) -
 	return false
 
 
-func _interactuar_estacion_archivo(_jugador: Node, estacion_id: String) -> void:
-	if not _puede_interactuar_estacion_archivo(_jugador, estacion_id):
-		return
+func _interactuar_estacion_archivo(_jugador: Node, _estacion_id: String) -> void:
 	# El Archivo Real conserva sus salas, pero ya no ofrece una interfaz de consulta.
 	return
 
