@@ -435,13 +435,14 @@ func _verificar_superficies_servicios() -> void:
 	)
 
 	var codigo_tienda := FileAccess.get_file_as_string("res://scripts/ui/commerce/shop_ui.gd")
+	var codigo_plantilla_tienda := FileAccess.get_file_as_string("res://scripts/ui/commerce/shop_layout.gd")
 	_expect(
 		codigo_tienda.contains('MENU_LAYOUT.aplicar_superficie(_panel, "floating")')
 		and codigo_tienda.contains('MENU_LAYOUT.crear_margen_interior(')
-		and codigo_tienda.contains('MENU_LAYOUT.configurar_boton_cerrar(cerrar, Callable(self, "cerrar_tienda"))')
-		and codigo_tienda.contains('boton.custom_minimum_size = Vector2(32.0, 32.0)')
+		and codigo_tienda.contains("SHOP_LAYOUT.crear_encabezado(")
+		and codigo_plantilla_tienda.contains('MENU_LAYOUT.configurar_boton_cerrar(cerrar, accion_cerrar, Vector2(32.0, 32.0))')
 		and not codigo_tienda.contains('cerrar.text = "Cerrar"'),
-		"La tienda debe conservar el cierre gráfico común también en resoluciones compactas."
+		"La tienda debe conservar el cierre gráfico común desde su plantilla compartida."
 	)
 
 
@@ -618,14 +619,13 @@ func _verificar_superficies_almacen_y_expediciones() -> void:
 		"Crafteo debe aplicar los márgenes y separaciones compartidos a sus paneles de receta y materiales."
 	)
 	var codigo_carpinteria := FileAccess.get_file_as_string("res://scripts/ui/services/carpentry_service_panel.gd")
-	var codigo_plantilla_muebles := FileAccess.get_file_as_string("res://scripts/ui/furniture_menu_layout.gd")
 	_expect(
-		codigo_carpinteria.contains('FURNITURE_MENU_LAYOUT.crear_selector_dos_paneles(')
-		and codigo_carpinteria.contains('FURNITURE_MENU_LAYOUT.crear_superficie_detalle(')
-		and codigo_carpinteria.contains('FURNITURE_MENU_LAYOUT.crear_boton_mueble(')
-		and codigo_plantilla_muebles.contains('MENU_LAYOUT.MARGEN_VISTA_PREVIA')
-		and codigo_plantilla_muebles.contains('MENU_LAYOUT.crear_selector_dos_paneles('),
-		"La carpintería debe conservar su distribución especializada delegando estructura y márgenes en MenuLayout."
+		codigo_carpinteria.contains('MENU_LAYOUT.crear_selector_dos_paneles(')
+		and codigo_carpinteria.contains('MENU_LAYOUT.crear_superficie_vista_previa(')
+		and codigo_carpinteria.contains('MENU_LAYOUT.crear_boton_catalogo(')
+		and codigo_carpinteria.contains('false,\n\t\t\tfalse')
+		and codigo_carpinteria.contains('buscar_item_por_nombre("Madera")'),
+		"La carpintería debe compartir la plantilla de catálogo del Herbolario y mostrar costes en objetos y monedas."
 	)
 
 
