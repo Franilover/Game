@@ -230,6 +230,8 @@ func _actualizar_catalogo() -> void:
 		return
 	for hijo in _lista.get_children():
 		hijo.queue_free()
+	_producto_seleccionado.clear()
+	_indice_venta_seleccionado = -1
 	_limpiar_detalle_tienda()
 	_productos.clear()
 	_producto_seleccionado.clear()
@@ -281,6 +283,8 @@ func _actualizar_catalogo() -> void:
 		for producto in _productos:
 			producto["precio_tienda"] = _precio_dinamico(producto)
 			_crear_boton_producto(producto)
+		if not _productos.is_empty():
+			_seleccionar_producto(_productos[0], -1, -1)
 		if _todos_productos_agotados():
 			_mostrar_estado("La tienda agotó sus existencias de hoy.")
 	else:
@@ -528,6 +532,10 @@ func _crear_lista_venta() -> void:
 		_crear_boton_producto(objeto, indice, precio)
 	if cantidad_vendible == 0:
 		_mostrar_estado("No tienes objetos que esta tienda pueda comprar.")
+	elif _lista.get_child_count() > 0:
+		var primer_boton := _lista.get_child(0) as Button
+		if is_instance_valid(primer_boton):
+			primer_boton.pressed.emit()
 
 func _vender_producto(indice: int, item_id: String, precio: int) -> void:
 	var existencias_reservadas := false
