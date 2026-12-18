@@ -262,6 +262,26 @@ func _verificar_cierres_menus() -> void:
 		and codigo_servidores.contains('MENU_LAYOUT.configurar_boton_cerrar'),
 		"El administrador de servidores debe usar la cabecera con X común."
 	)
+	var codigo_editor_admin := FileAccess.get_file_as_string("res://scripts/ui/admin/admin_player_editor.gd")
+	_expect(
+		codigo_editor_admin.contains('MENU_LAYOUT.aplicar_superficie(panel, "floating")')
+		and codigo_editor_admin.contains('MENU_LAYOUT.crear_boton_cerrar(encabezado, Callable(self, "_cerrar")')
+		and not codigo_editor_admin.contains('cancelar.text = "Cancelar"'),
+		"El editor administrativo debe compartir ventana flotante y X, sin un Cancelar duplicado."
+	)
+	var codigo_dialogos_admin := FileAccess.get_file_as_string("res://scripts/ui/admin/admin_dialogue_inspector.gd")
+	_expect(
+		codigo_dialogos_admin.contains('MENU_LAYOUT.aplicar_superficie(panel, "button")')
+		and codigo_dialogos_admin.contains('MENU_LAYOUT.crear_margen_interior('),
+		"Las tarjetas del inspector de diálogos deben usar superficies y márgenes compartidos."
+	)
+	var codigo_edificios := FileAccess.get_file_as_string("res://scripts/ui/services/building_service_ui.gd")
+	_expect(
+		codigo_edificios.contains('MENU_LAYOUT.crear_boton_cerrar(')
+		and codigo_edificios.contains('"EncyclopediaCloseButton"')
+		and not codigo_edificios.contains('cerrar.text = "×"'),
+		"Los paneles abiertos desde edificios deben reutilizar el cierre gráfico compartido."
+	)
 	var codigo_configuracion := FileAccess.get_file_as_string("res://scripts/ui/menus/settings_panel.gd")
 	_expect(
 		codigo_configuracion.contains('"SettingsCloseButton"')

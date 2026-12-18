@@ -2,6 +2,7 @@ extends Control
 class_name AdminPlayerEditor
 
 const PIXEL_UI_THEME: Script = preload("res://scripts/ui/pixel_ui_theme.gd")
+const MENU_LAYOUT: Script = preload("res://scripts/ui/menu_layout.gd")
 
 var jugador: Player
 var _species: OptionButton
@@ -49,6 +50,7 @@ func _crear_ui() -> void:
 	add_child(fondo)
 
 	var panel := PanelContainer.new()
+	MENU_LAYOUT.aplicar_superficie(panel, "floating")
 	panel.custom_minimum_size = Vector2(880, 0)
 	panel.set_anchors_preset(Control.PRESET_CENTER)
 	panel.position = Vector2(-440, -210)
@@ -66,11 +68,16 @@ func _crear_ui() -> void:
 	columna.add_theme_constant_override("separation", 10)
 	margen.add_child(columna)
 
+	var encabezado := HBoxContainer.new()
+	encabezado.add_theme_constant_override("separation", MENU_LAYOUT.SEPARACION_COMPONENTES)
+	columna.add_child(encabezado)
 	var titulo := Label.new()
 	titulo.text = "Editar jugador"
+	titulo.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	titulo.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	titulo.add_theme_font_size_override("font_size", 24)
-	titulo.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	columna.add_child(titulo)
+	encabezado.add_child(titulo)
+	MENU_LAYOUT.crear_boton_cerrar(encabezado, Callable(self, "_cerrar"), "AdminPlayerEditorCloseButton")
 
 	var contenido := HBoxContainer.new()
 	contenido.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -159,12 +166,6 @@ func _crear_ui() -> void:
 	var botones := HBoxContainer.new()
 	botones.alignment = BoxContainer.ALIGNMENT_END
 	botones.add_theme_constant_override("separation", 10)
-
-	var cancelar := Button.new()
-	cancelar.text = "Cancelar"
-	cancelar.custom_minimum_size = Vector2(130, 42)
-	cancelar.pressed.connect(_cerrar)
-	botones.add_child(cancelar)
 
 	var guardar := Button.new()
 	guardar.text = "Guardar"

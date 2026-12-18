@@ -15,6 +15,15 @@ func _run() -> void:
 	await get_tree().process_frame
 
 	var list_scroll := admin.find_child("CreatureObjectListScroll", true, false) as ScrollContainer
+	var close_button := admin.find_child("AdminCloseButton", true, false) as TextureButton
+	_expect(close_button != null, "Admin debe conservar un cierre gráfico propio.")
+	if close_button != null:
+		_expect(
+			close_button.custom_minimum_size == Vector2(32.0, 32.0)
+			and close_button.size == Vector2(32.0, 32.0)
+			and close_button.texture_normal != null,
+			"La X de Admin debe usar el recurso gráfico compartido y el tamaño común de 32 px."
+		)
 	var detail_scroll := admin.find_child("CreatureObjectDetailScroll", true, false) as ScrollContainer
 	_expect(list_scroll != null, "La lista de criaturas/objetos debe estar dentro de un ScrollContainer.")
 	_expect(detail_scroll != null, "El panel de detalles debe tener desplazamiento vertical.")

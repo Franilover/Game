@@ -194,7 +194,7 @@ func _crear_ui() -> void:
 
 	_boton_cerrar_admin = TextureButton.new()
 	_boton_cerrar_admin.name = "AdminCloseButton"
-	_boton_cerrar_admin.custom_minimum_size = Vector2(30, 30)
+	_boton_cerrar_admin.custom_minimum_size = Vector2(32, 32)
 	_boton_cerrar_admin.ignore_texture_size = true
 	_boton_cerrar_admin.stretch_mode = TextureButton.STRETCH_KEEP_ASPECT_CENTERED
 	_boton_cerrar_admin.texture_normal = preload("res://assets/art/UI/Menus/Default/X Button.png")
@@ -203,14 +203,14 @@ func _crear_ui() -> void:
 	_boton_cerrar_admin.focus_mode = Control.FOCUS_NONE
 	_boton_cerrar_admin.set_meta("ui_disable_hover_animation", true)
 	_boton_cerrar_admin.visible = false
-	_boton_cerrar_admin.position = Vector2(0, 4)
-	_boton_cerrar_admin.size = Vector2(30, 30)
+	_boton_cerrar_admin.position = Vector2(0, 3)
+	_boton_cerrar_admin.size = Vector2(32, 32)
 	_boton_cerrar_admin.pressed.connect(_cerrar_panel_admin)
 	_zona_accesos_superiores.add_child(_boton_cerrar_admin)
 
 	_boton_selector_secciones = TextureButton.new()
 	_boton_selector_secciones.name = "AdminSectionsDropdownButton"
-	_boton_selector_secciones.custom_minimum_size = Vector2(30, 30)
+	_boton_selector_secciones.custom_minimum_size = Vector2(32, 32)
 	_boton_selector_secciones.ignore_texture_size = true
 	_boton_selector_secciones.stretch_mode = TextureButton.STRETCH_KEEP_ASPECT_CENTERED
 	_boton_selector_secciones.texture_normal = preload("res://assets/art/UI/Menus/Default/Boton de Dropdown.png")
@@ -218,7 +218,7 @@ func _crear_ui() -> void:
 	_boton_selector_secciones.set_meta("ui_disable_hover_animation", true)
 	_boton_selector_secciones.visible = false
 	_boton_selector_secciones.position = Vector2(38, 4)
-	_boton_selector_secciones.size = Vector2(30, 30)
+	_boton_selector_secciones.size = Vector2(32, 32)
 	_boton_selector_secciones.pressed.connect(_abrir_menu_desde_boton_admin)
 	_zona_accesos_superiores.add_child(_boton_selector_secciones)
 

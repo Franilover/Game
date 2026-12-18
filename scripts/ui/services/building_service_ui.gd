@@ -98,8 +98,7 @@ func _crear_interfaz() -> void:
 	_panel.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	_panel.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	centro.add_child(_panel)
-	_panel.set_meta("ui_background_role", "floating")
-	PIXEL_UI_THEME.apply(_panel, false)
+	MENU_LAYOUT.aplicar_superficie(_panel, "floating")
 
 	var margen := MarginContainer.new()
 	margen.add_theme_constant_override("margin_left", 14)
@@ -1013,12 +1012,11 @@ func _abrir_enciclopedia(modo: String = "criaturas") -> void:
 	barra_superior.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	barra_superior.alignment = BoxContainer.ALIGNMENT_END
 	columna.add_child(barra_superior)
-	var cerrar := Button.new()
-	cerrar.text = "×"
-	cerrar.custom_minimum_size = Vector2(32, 32)
-	cerrar.pressed.connect(capa.queue_free)
-	barra_superior.add_child(cerrar)
-	PIXEL_UI_THEME.apply(cerrar, false)
+	MENU_LAYOUT.crear_boton_cerrar(
+		barra_superior,
+		Callable(capa, "queue_free"),
+		"EncyclopediaCloseButton"
+	)
 	var enciclopedia := ENCYCLOPEDIA_UI_SCRIPT.new() as Control
 	enciclopedia.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	enciclopedia.size_flags_vertical = Control.SIZE_EXPAND_FILL

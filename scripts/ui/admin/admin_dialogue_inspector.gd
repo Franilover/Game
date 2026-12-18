@@ -1,6 +1,8 @@
 extends RefCounted
 class_name AdminDialogueInspector
 
+const MENU_LAYOUT = preload("res://scripts/ui/menu_layout.gd")
+
 ## Presenta el catálogo narrativo de un personaje sin acoplar el renderizado
 ## recursivo al controlador del inventario administrativo.
 static func renderizar(detalle: VBoxContainer, nombre: String, registros: Array[Dictionary]) -> void:
@@ -103,12 +105,16 @@ static func _crear_seccion_dialogo(padre: Control, texto: String, detalle: Strin
 static func _crear_tarjeta_dialogo(padre: Control, titulo_texto: String, subtitulo: String = "") -> VBoxContainer:
 	var panel := PanelContainer.new()
 	panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	MENU_LAYOUT.aplicar_superficie(panel, "button")
 	padre.add_child(panel)
-	var margen := MarginContainer.new()
-	margen.add_theme_constant_override("margin_left", 6)
-	margen.add_theme_constant_override("margin_right", 6)
-	margen.add_theme_constant_override("margin_top", 4)
-	margen.add_theme_constant_override("margin_bottom", 4)
+	var margen := MENU_LAYOUT.crear_margen_interior(
+		panel,
+		6,
+		"DialogueCardMargin",
+		4,
+		4,
+		4
+	)
 	panel.add_child(margen)
 	var tarjeta := VBoxContainer.new()
 	tarjeta.add_theme_constant_override("separation", 3)
