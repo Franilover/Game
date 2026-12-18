@@ -545,12 +545,27 @@ func _verificar_superficies_estaciones() -> void:
 		and codigo_plantilla_muebles.contains("MENU_LAYOUT.ANCHO_DETALLE_SERVICIO"),
 		"Herbolario y Carpintería deben compartir lista, detalle y tarjetas del selector de estaciones."
 	)
+	var codigo_servicio_edificio := FileAccess.get_file_as_string("res://scripts/ui/services/building_service_ui.gd")
 	_expect(
-		codigo_herbolario.contains('cabecera.add_theme_constant_override("separation", MENU_LAYOUT.SEPARACION_COMPONENTES)')
-		and codigo_herbolario.contains('columna.add_theme_constant_override("separation", MENU_LAYOUT.SEPARACION_TARJETAS)')
-		and codigo_herbolario.contains('fila_visual.add_theme_constant_override("separation", MENU_LAYOUT.SEPARACION_TARJETAS)')
-		and codigo_herbolario.contains('MENU_LAYOUT.SEPARACION_TARJETAS'),
-		"Las tarjetas y requisitos del Herbolario deben compartir el ritmo visual de MenuLayout."
+		codigo_servicio_edificio.contains('if _tipo in ["carpinteria", "herbolario", "herbolario_elaboracion", "herbolario_procesamiento"]')
+		and codigo_servicio_edificio.contains("MENU_LAYOUT.ANCHO_MODAL_TIENDA")
+		and codigo_servicio_edificio.contains("MENU_LAYOUT.ALTO_MODAL_TIENDA"),
+		"Herbolario y Carpintería deben tener el mismo tamaño responsive que las tiendas."
+	)
+	_expect(
+		codigo_herbolario.contains('ingredientes.name = "RecipeIngredientsRow"')
+		and codigo_herbolario.contains('scroll_ingredientes.name = "RecipeIngredientsScroll"')
+		and codigo_herbolario.find('columna.add_child(titulo)') < codigo_herbolario.find('columna.add_child(scroll_ingredientes)')
+		and codigo_herbolario.find('columna.add_child(scroll_ingredientes)') < codigo_herbolario.find('boton.text = "Procesar"')
+		and codigo_herbolario.contains('ingredientes.alignment = BoxContainer.ALIGNMENT_CENTER')
+		and codigo_herbolario.contains('columna.add_theme_constant_override("separation", MENU_LAYOUT.SEPARACION_TARJETAS)'),
+		"Los ingredientes del Herbolario deben aparecer en una sola fila debajo del nombre."
+	)
+	_expect(
+		codigo_carpinteria.find('detalle.add_child(nombre)') < codigo_carpinteria.find('detalle.add_child(fila_coste)')
+		and codigo_carpinteria.contains('fila_coste.add_child(icono_madera)')
+		and codigo_carpinteria.contains('fila_coste.add_child(coste)'),
+		"Los materiales de Carpintería deben aparecer en una fila debajo del nombre del mueble."
 	)
 	var codigo_cocina := FileAccess.get_file_as_string("res://scripts/ui/cooking/kitchen_cooking_minigame.gd")
 	_expect(
