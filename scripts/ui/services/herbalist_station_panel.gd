@@ -81,7 +81,9 @@ func construir_elaboracion() -> void:
 			0,
 			seleccionado,
 			grupo,
-			MENU_LAYOUT.TAMANO_TARJETA_CATALOGO
+			MENU_LAYOUT.TAMANO_TARJETA_CATALOGO,
+			false,
+			false
 		)
 		boton.pressed.connect(seleccionar_receta.bind(id))
 		lista.add_child(boton)
