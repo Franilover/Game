@@ -32,6 +32,7 @@ var _contenido: VBoxContainer
 var _barra_superior: HBoxContainer
 var _tipo_anterior_afiliaciones := ""
 var _saldo_superior: Label
+var _titulo_superior: Label
 var _titulo_horno_superior: Label
 var _tab_reparacion_forja: Button
 var _tab_fabricacion_forja: Button
@@ -116,6 +117,13 @@ func _crear_interfaz() -> void:
 	_barra_superior.alignment = BoxContainer.ALIGNMENT_BEGIN
 	columna_principal.add_child(_barra_superior)
 
+	_titulo_superior = Label.new()
+	_titulo_superior.name = "BuildingHeaderTitle"
+	_titulo_superior.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_titulo_superior.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_titulo_superior.add_theme_font_size_override("font_size", 16)
+	_barra_superior.add_child(_titulo_superior)
+
 	_tab_reparacion_forja = Button.new()
 	_tab_reparacion_forja.text = "Reparación"
 	_tab_reparacion_forja.custom_minimum_size = Vector2(0, 32)
@@ -181,7 +189,7 @@ func _actualizar() -> void:
 	_estado.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_estado.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 
-	if _tipo not in ["forja", "horno", "panaderia", "carpinteria", "vivero", "herbolario_elaboracion", "herbolario_procesamiento", "herbolario", "centro_expediciones"]:
+	if _tipo not in ["forja", "horno", "panaderia", "carpinteria", "vivero", "herbolario_elaboracion", "herbolario_procesamiento", "herbolario", "centro_expediciones", "cuartel_armas"]:
 		var titulo := Label.new()
 		titulo.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		titulo.add_theme_font_size_override("font_size", 18)
@@ -204,6 +212,8 @@ func _actualizar() -> void:
 			_: titulo.text = "EDIFICIO"
 		_contenido.add_child(titulo)
 
+	_titulo_superior.text = _nombre_titulo_edificio(_tipo)
+	_titulo_superior.visible = _tipo in ["forja", "horno", "panaderia", "carpinteria", "herbolario", "herbolario_elaboracion", "herbolario_procesamiento", "cuartel_armas"]
 	if _tipo == "horno":
 		if not is_instance_valid(_titulo_horno_superior):
 			_titulo_horno_superior = Label.new()
@@ -217,7 +227,7 @@ func _actualizar() -> void:
 		_titulo_horno_superior.visible = true
 	elif is_instance_valid(_titulo_horno_superior):
 		_titulo_horno_superior.visible = false
-	_saldo_superior.visible = _tipo not in ["vivero", "consejo", "afiliaciones"]
+	_saldo_superior.visible = _tipo not in ["vivero", "consejo", "afiliaciones", "herbolario", "herbolario_elaboracion", "herbolario_procesamiento"]
 	_tab_reparacion_forja.visible = _tipo == "forja"
 	_tab_fabricacion_forja.visible = _tipo == "forja"
 	_saldo_superior.text = "%d" % GameState.obtener_dinero()
@@ -251,6 +261,16 @@ func _actualizar() -> void:
 		etiqueta.add_theme_color_override("font_outline_color", Color("#302014"))
 		etiqueta.add_theme_constant_override("outline_size", 1)
 	call_deferred("_ajustar_menu_al_viewport")
+
+func _nombre_titulo_edificio(tipo: String) -> String:
+	match tipo:
+		"forja": return "FORJA"
+		"horno": return "HORNO"
+		"panaderia": return "PANADERÍA"
+		"carpinteria": return "CARPINTERÍA"
+		"herbolario", "herbolario_elaboracion", "herbolario_procesamiento": return "HERBOLARIO"
+		"cuartel_armas": return "ARSENAL"
+		_: return ""
 
 func _abrir_afiliaciones() -> void:
 	if _tipo == "afiliaciones":
@@ -1377,10 +1397,13 @@ func _construir_cuartel_licencia() -> void:
 	PIXEL_UI_THEME.apply(solicitar, false)
 
 func _construir_cuartel_armas() -> void:
-	var layout := _crear_selector_edificio(220.0, 260.0)
+	var layout := _crear_selector_edificio(
+		MENU_LAYOUT.ANCHO_LISTA_SERVICIO,
+		MENU_LAYOUT.ALTO_SELECTOR_SERVICIO
+	)
 	var lista := layout["list_content"] as GridContainer
 	var detalle := layout["detail_content"] as VBoxContainer
-	lista.columns = 2
+	lista.columns = MENU_LAYOUT.COLUMNAS_CATALOGO_SERVICIO
 	var grupo := ButtonGroup.new()
 	var armas := _obtener_catalogo_armas_cuartel()
 	if armas.is_empty():
@@ -1389,23 +1412,30 @@ func _construir_cuartel_armas() -> void:
 		aviso.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		detalle.add_child(aviso)
 		return
-
 	var seleccion_valida := false
 	for arma in armas:
 		var item_id := str(arma.get("id", ""))
 		var seleccionado := item_id == _arma_seleccionada
 		seleccion_valida = seleccion_valida or seleccionado
 		var objeto_icono := _world_items.buscar_item_por_id(item_id) if is_instance_valid(_world_items) else {"nombre": str(arma.get("nombre", ""))}
-		var boton := MENU_LAYOUT.crear_boton_sprite(ITEM_ICON_RESOLVER.obtener_icono(objeto_icono), seleccionado, Vector2(64, 64))
-		boton.button_group = grupo
+		var boton := MENU_LAYOUT.crear_boton_catalogo(
+			ITEM_ICON_RESOLVER.obtener_icono(objeto_icono),
+			str(arma.get("nombre", "Arma")),
+			1,
+			seleccionado,
+			grupo,
+			MENU_LAYOUT.TAMANO_TARJETA_CATALOGO,
+			false,
+			false
+		)
 		boton.pressed.connect(_seleccionar_arma.bind(item_id))
 		lista.add_child(boton)
-		PIXEL_UI_THEME.apply(boton, false)
 	if not seleccion_valida:
 		_arma_seleccionada = str(armas[0].get("id", ""))
 		if lista.get_child_count() > 0:
 			(lista.get_child(0) as Button).button_pressed = true
 	_mostrar_detalle_arma(detalle, armas)
+
 func _seleccionar_arma(item_id: String) -> void:
 	_arma_seleccionada = item_id
 	_actualizar()
