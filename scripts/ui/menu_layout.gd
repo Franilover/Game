@@ -8,6 +8,7 @@ const PIXEL_UI_THEME: Script = preload("res://scripts/ui/pixel_ui_theme.gd")
 
 const MARGEN_PANTALLA: float = 14.0
 const MARGEN_MODAL_EXTERNO := 18
+const MARGEN_VISTA_PREVIA := 6
 const MARGEN_VENTANA_COMPACTA := 6
 const TAMANO_ICONO_SELECTOR: Vector2 = Vector2(48.0, 48.0)
 const MARGEN_PANEL_INTERNO := 8
