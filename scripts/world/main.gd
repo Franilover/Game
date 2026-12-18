@@ -40,6 +40,7 @@ var _invasion_event_manager: KingdomInvasionEventManager = null
 var _npc_population_service: RefCounted = null
 var _coordinador_cinematicas: RefCounted = null
 const ZONE_MANAGER_SCRIPT = preload("res://scripts/world/zone_manager.gd")
+const KINGDOM_TRAVEL_PASS_SERVICE = preload("res://scripts/world/kingdom_travel_pass_service.gd")
 const ZONE_PLAYER_SPAWN_RESOLVER = preload("res://scripts/world/zone_player_spawn_resolver.gd")
 const ZONE_SOCIAL_CUTSCENE_SCRIPT = preload("res://scripts/world/zone_social_cutscene_coordinator.gd")
 const NPC_POPULATION_SERVICE_SCRIPT = preload("res://scripts/world/zone_npc_population_service.gd")
@@ -428,6 +429,9 @@ func _al_solicitar_destino_reino(clave: String) -> void:
 		return
 
 	if clave_normalizada in ["froslia", "reino:froslia"]:
+		if not KINGDOM_TRAVEL_PASS_SERVICE.puede_viajar("froslia"):
+			Events.notification_pushed.emit("Necesitas una licencia de salida y un pasaje para Froslia.")
+			return
 		if GarliaWorldNetwork.es_cliente_en_mundo_global():
 			GarliaWorldNetwork.enviar_solicitud_viaje("froslia")
 		else:
