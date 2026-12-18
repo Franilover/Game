@@ -558,6 +558,19 @@ func _verificar_superficies_estaciones() -> void:
 		"Herbolario y Carpintería deben compartir lista, detalle y tarjetas del selector de estaciones."
 	)
 	var codigo_servicio_edificio := FileAccess.get_file_as_string("res://scripts/ui/services/building_service_ui.gd")
+	var codigo_admin_edificios := FileAccess.get_file_as_string("res://scripts/ui/admin/admin_inventory.gd")
+	var codigo_reino_torres := FileAccess.get_file_as_string("res://scripts/world/kingdoms/reino_torres.gd")
+	_expect(
+		codigo_admin_edificios.contains('{"nombre":"Yunque","servicio":"forja"}')
+		and not codigo_admin_edificios.contains('"nombre":"Análisis"')
+		and not codigo_admin_edificios.contains('"nombre":"Cultivos","servicio":"vivero"')
+		and not codigo_admin_edificios.contains('"laboratorio_forja"')
+		and codigo_admin_edificios.contains('"id":"vivero","nombre":"Vivero","sprite":"Vivero.png","acciones":[]')
+		and not codigo_servicio_edificio.contains("func _construir_vivero()")
+		and not codigo_servicio_edificio.contains("func _mostrar_detalle_bancal_vivero(")
+		and codigo_reino_torres.contains('"archivo_personajes", "archivo_historia", "vivero"'),
+		"Admin debe conservar solo Yunque en Forja y Vivero debe quedar sin interfaz de cultivos ni acceso de servicio."
+	)
 	_expect(
 		not codigo_servicio_edificio.contains('"vivero": _construir_vivero()')
 		and not codigo_servicio_edificio.contains("func _construir_vivero()")
