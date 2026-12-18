@@ -177,7 +177,7 @@ theme_override_constants/margin_bottom = 8
 
 [node name="DetailColumn" type="VBoxContainer" parent="Margin/Column/AnvilRecipesPanel/AnvilRecipesMargin/AnvilRecipesContent/DetailPanel/DetailMargin"]
 layout_mode = 2
-theme_override_constants/separation = 4
+theme_override_constants/separation = 6
 
 [node name="RecipeVisuals" type="VBoxContainer" parent="Margin/Column/AnvilRecipesPanel/AnvilRecipesMargin/AnvilRecipesContent/DetailPanel/DetailMargin/DetailColumn"]
 layout_mode = 2
@@ -186,7 +186,7 @@ size_flags_vertical = 0
 theme_override_constants/separation = 6
 
 [node name="OutputButton" type="Button" parent="Margin/Column/AnvilRecipesPanel/AnvilRecipesMargin/AnvilRecipesContent/DetailPanel/DetailMargin/DetailColumn/RecipeVisuals"]
-custom_minimum_size = Vector2(76, 76)
+custom_minimum_size = Vector2(68, 68)
 layout_mode = 2
 size_flags_vertical = 0
 text = ""
@@ -222,7 +222,7 @@ theme_override_constants/h_separation = 4
 theme_override_constants/v_separation = 4
 
 [node name="CraftButton" type="Button" parent="Margin/Column/AnvilRecipesPanel/AnvilRecipesMargin/AnvilRecipesContent/DetailPanel/DetailMargin/DetailColumn"]
-custom_minimum_size = Vector2(0, 26)
+custom_minimum_size = Vector2(0, 36)
 layout_mode = 2
 disabled = true
 text = "Craftear"
