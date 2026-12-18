@@ -714,7 +714,7 @@ func _obtener_textura_mueble_posada(mueble_id: String) -> Texture2D:
 func _construir_tienda_muebles_posada() -> void:
 	var layout: Dictionary = FURNITURE_MENU_LAYOUT.crear_selector_dos_paneles(
 		_menu_posada_contenido,
-		196.0,
+		232.0,
 		270.0,
 		3
 	)
@@ -961,8 +961,8 @@ func _crear_panel_inventario_muebles_posada(raiz: Control) -> void:
 	_posada_editor_panel.set_anchors_and_offsets_preset(Control.PRESET_CENTER_LEFT)
 	_posada_editor_panel.offset_left = 18.0
 	_posada_editor_panel.offset_right = 264.0
-	_posada_editor_panel.offset_top = -210.0
-	_posada_editor_panel.offset_bottom = 210.0
+	_posada_editor_panel.offset_top = -160.0
+	_posada_editor_panel.offset_bottom = 160.0
 	_posada_editor_panel.mouse_filter = Control.MOUSE_FILTER_STOP
 	_posada_editor_panel.visible = false
 	FURNITURE_MENU_LAYOUT.aplicar_superficie(_posada_editor_panel, "floating")
@@ -1009,7 +1009,7 @@ func _crear_panel_inventario_muebles_posada(raiz: Control) -> void:
 	contenido_encabezado.add_child(ayuda)
 
 	var scroll := ScrollContainer.new()
-	scroll.custom_minimum_size = Vector2(0.0, 320.0)
+	scroll.custom_minimum_size = Vector2(0.0, 220.0)
 	scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
