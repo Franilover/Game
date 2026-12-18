@@ -116,7 +116,7 @@ func _crear_interfaz() -> void:
 	_barra_superior.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 	columna_principal.add_child(_barra_superior)
 
-	var encabezado := SHOP_LAYOUT.crear_encabezado(
+	var encabezado := SHOP_LAYOUT.crear_encabezado_general(
 		_barra_superior,
 		"",
 		"¤ %d" % GameState.obtener_dinero(),
