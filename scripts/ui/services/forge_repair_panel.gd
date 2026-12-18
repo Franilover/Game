@@ -70,12 +70,10 @@ func construir(contenido: VBoxContainer) -> void:
 	if not indices.has(_herramienta_seleccionada):
 		_herramienta_seleccionada = indices[0]
 
-	var rejilla := GridContainer.new()
+	var rejilla := lista
 	rejilla.columns = MENU_LAYOUT.COLUMNAS_CATALOGO_SERVICIO
-	rejilla.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	rejilla.add_theme_constant_override("h_separation", MENU_LAYOUT.SEPARACION_TARJETAS)
 	rejilla.add_theme_constant_override("v_separation", MENU_LAYOUT.SEPARACION_TARJETAS)
-	lista.add_child(rejilla)
 
 	var grupo_herramientas := ButtonGroup.new()
 	for indice in indices:
