@@ -872,7 +872,9 @@ func _obtener_reinos_con_pasaje() -> Array[Dictionary]:
 		var escena := str(propiedades.get("escena", "")).strip_edges()
 		if escena.is_empty() or not ResourceLoader.exists(escena):
 			continue
-		var nombre := str(reino.get("nombre", propiedades.get("nombre", clave.capitalize())))
+		var nombre := str(reino.get("nombre", propiedades.get("nombre", clave.capitalize()))).strip_edges()
+		if nombre.is_empty():
+			nombre = clave.capitalize()
 		agregados[clave] = true
 		reinos.append({"clave": clave, "nombre": nombre})
 	return reinos
@@ -886,16 +888,16 @@ func _comprar_licencia_salida() -> void:
 	if not KINGDOM_TRAVEL_PASS_SERVICE.comprar_licencia():
 		_mostrar_estado("No tienes suficientes monedas para la licencia.")
 		return
-	_mostrar_estado("Licencia de salida adquirida.")
 	_actualizar()
+	_mostrar_estado("Licencia de salida adquirida.")
 
 
 func _comprar_pasaje_reino(reino_clave: String) -> void:
 	if not KINGDOM_TRAVEL_PASS_SERVICE.comprar_pasaje(reino_clave):
 		_mostrar_estado("No se pudo comprar el pasaje. Revisa tu licencia y monedas.")
 		return
-	_mostrar_estado("Pasaje adquirido para %s." % reino_clave.capitalize())
 	_actualizar()
+	_mostrar_estado("Pasaje adquirido para %s." % reino_clave.capitalize())
 
 
 func _preparador_expedicion() -> RefCounted:
