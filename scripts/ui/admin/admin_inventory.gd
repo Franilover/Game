@@ -778,14 +778,14 @@ func _cargar_edificios() -> void:
 		{"reino":"Torres","id":"carpinteria","nombre":"Carpintería","sprite":"Carpinteria.png","acciones":[{"nombre":"Banco de carpintería · Encargar muebles","servicio":"carpinteria"}]},
 		{"reino":"Torres","id":"herbolario","nombre":"Herbolario","sprite":"Herbolario.png","acciones":[{"nombre":"Mesa de elaboración · Infusiones y remedios","servicio":"herbolario_elaboracion"},{"nombre":"Mesa de procesamiento · Secar y triturar","servicio":"herbolario_procesamiento"}]},
 		{"reino":"Torres","id":"vivero","nombre":"Vivero","sprite":"Vivero.png","acciones":[{"nombre":"Bancales · Cultivos y riego","servicio":"vivero"}]},
-		{"reino":"Torres","id":"biblioteca","nombre":"Biblioteca","sprite":"Biblioteca.png","acciones":[{"nombre":"Consultar biblioteca","servicio":"biblioteca"}]},
-		{"reino":"Torres","id":"archivo_real","nombre":"Archivo Real","sprite":"Archivo_Real.png","acciones":[{"nombre":"Documentos de personajes","servicio":"archivo_personajes"},{"nombre":"Historia de Torres","servicio":"archivo_historia"}]},
+		{"reino":"Torres","id":"biblioteca","nombre":"Biblioteca","sprite":"Biblioteca.png","acciones":[]},
+		{"reino":"Torres","id":"archivo_real","nombre":"Archivo Real","sprite":"Archivo_Real.png","acciones":[]},
 		{"reino":"Torres","id":"centro_expediciones","nombre":"Centro de Expediciones","sprite":"Centro de Expediciones.png","acciones":[{"nombre":"Mesa de expediciones","servicio":"centro_expediciones"}]},
-		{"reino":"Torres","id":"clinica","nombre":"Clínica","sprite":"Clinica.png","acciones":[{"nombre":"Tratamientos","servicio":"clinica"}]},
+		{"reino":"Torres","id":"clinica","nombre":"Clínica","sprite":"Clinica.png","acciones":[{"nombre":"Tienda","servicio":"clinica"}]},
 		{"reino":"Torres","id":"cuartel","nombre":"Cuartel de la Guardia","sprite":"Cuartel_de_la_Guardia.png","acciones":[{"nombre":"Arsenal","servicio":"cuartel_armas"},{"nombre":"Entrenamiento","servicio":"cuartel_entrenamiento"},{"nombre":"Licencias","servicio":"cuartel_licencia"}]},
 		{"reino":"Torres","id":"casa_comercio","nombre":"Casa de Comercio","sprite":"Casa_de_Comercio.png","acciones":[]},
 		{"reino":"Torres","id":"taberna","nombre":"Taberna","sprite":"Taberna.png","acciones":[{"nombre":"Tienda","servicio":"taberna"}]},
-		{"reino":"Torres","id":"escuela","nombre":"Escuela de Oficios","sprite":"Escuela.png","acciones":[{"nombre":"Consultar lecciones","servicio":"escuela"}]},
+		{"reino":"Torres","id":"escuela","nombre":"Escuela de Oficios","sprite":"Escuela.png","acciones":[]},
 		{"reino":"Torres","id":"registro","nombre":"Registro de la Puerta","sprite":"Registro_de_la_Puerta.png","acciones":[{"nombre":"Solicitar pasaje al exterior","servicio":"pasaje_exterior"}]},
 		{"reino":"Torres","id":"sala_consejo","nombre":"Sala del Consejo","sprite":"Sala_del_Consejo.png","acciones":[]},
 		{"reino":"Torres","id":"reparaciones","nombre":"Taller de Reparaciones","sprite":"Taller_de_Reparaciones.png","acciones":[]},
@@ -793,7 +793,7 @@ func _cargar_edificios() -> void:
 		{"reino":"Torres","id":"molino","nombre":"Molino","sprite":"Molino.png","acciones":[]},
 		{"reino":"Torres","id":"corrales","nombre":"Corrales","sprite":"Corrales.png","acciones":[]},
 		{"reino":"Froslia","id":"centro_expediciones","nombre":"Centro de Expediciones","sprite":"Centro de Expediciones.png","acciones":[{"nombre":"Mesa de expediciones","servicio":"centro_expediciones"}]},
-		{"reino":"Froslia","id":"escuela","nombre":"Escuela","sprite":"Escuela.png","acciones":[{"nombre":"Consultar lecciones","servicio":"escuela"}]},
+		{"reino":"Froslia","id":"escuela","nombre":"Escuela","sprite":"Escuela.png","acciones":[]},
 		{"reino":"Froslia","id":"cuartel","nombre":"Cuartel de la Guardia","sprite":"Cuartel_de_la_Guardia.png","acciones":[{"nombre":"Licencias y entrenamiento","servicio":"cuartel"}]}
 	]
 	var edificios_visibles: Array[Dictionary] = []
@@ -934,8 +934,8 @@ func _obtener_plantilla_edificio(edificio: Dictionary) -> String:
 	if not tiene_interfaz:
 		return "sin_menu"
 	if id in [
-		"forja", "horno", "vivero", "biblioteca", "centro_expediciones",
-		"clinica", "cuartel", "escuela"
+		"forja", "horno", "vivero", "centro_expediciones",
+		"cuartel"
 	]:
 		return "dos_paneles"
 	return "personalizada"
@@ -945,9 +945,8 @@ func _servicio_tiene_interfaz_registrada(servicio: String) -> bool:
 	return servicio in [
 		"posada", "forja", "horno", "panaderia", "laboratorio_forja",
 		"carpinteria", "herbolario", "herbolario_elaboracion", "herbolario_procesamiento",
-		"vivero", "biblioteca", "archivo_personajes", "archivo_historia",
-		"centro_expediciones", "clinica", "cuartel", "cuartel_licencia",
-		"cuartel_armas", "cuartel_entrenamiento", "consejo", "taberna", "escuela",
+		"vivero", "centro_expediciones", "cuartel", "cuartel_licencia",
+		"cuartel_armas", "cuartel_entrenamiento", "consejo", "taberna",
 		"pasaje_exterior"
 	]
 
@@ -1031,7 +1030,7 @@ func _mostrar_detalle_edificio() -> void:
 
 
 func _edificio_tiene_tienda(edificio_id: String) -> bool:
-	return edificio_id in ["panaderia", "forja", "casa_comercio", "taberna"]
+	return edificio_id in ["panaderia", "forja", "casa_comercio", "taberna", "clinica"]
 
 
 func _abrir_tienda_edificio_admin(edificio_id: String) -> void:
