@@ -102,8 +102,8 @@ func _crear_interfaz() -> void:
 	_titulo.add_theme_font_size_override("font_size", 14)
 	encabezado.add_child(_titulo)
 	var cerrar := Button.new()
-	cerrar.text = "Volver"
-	cerrar.custom_minimum_size = Vector2(76, 28)
+	cerrar.text = "‹"
+	cerrar.custom_minimum_size = Vector2(32, 28)
 	cerrar.pressed.connect(func() -> void: solicitar_cierre.emit())
 	encabezado.add_child(cerrar)
 	PIXEL_UI_THEME.apply(cerrar, false)
@@ -127,7 +127,7 @@ func _crear_interfaz() -> void:
 	pestanas.add_theme_constant_override("separation", MENU_LAYOUT.SEPARACION_TARJETAS)
 	contenido.add_child(pestanas)
 	_boton_comprar = Button.new()
-	_boton_comprar.text = "Comprar"
+	_boton_comprar.text = "＋"
 	_boton_comprar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_boton_comprar.pressed.connect(func() -> void:
 		_modo = "comprar"
@@ -136,7 +136,7 @@ func _crear_interfaz() -> void:
 	pestanas.add_child(_boton_comprar)
 	PIXEL_UI_THEME.apply(_boton_comprar, false)
 	_boton_vender = Button.new()
-	_boton_vender.text = "Vender"
+	_boton_vender.text = "−"
 	_boton_vender.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_boton_vender.pressed.connect(func() -> void:
 		_modo = "vender"
