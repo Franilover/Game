@@ -5,6 +5,7 @@ const PIXEL_UI_THEME = preload("res://scripts/ui/pixel_ui_theme.gd")
 const MENU_LAYOUT = preload("res://scripts/ui/menu_layout.gd")
 const ITEM_ICON_RESOLVER = preload("res://scripts/ui/item_icon_resolver.gd")
 const COMMERCE_SERVICE = preload("res://scripts/ui/commerce/commerce_service.gd")
+const SHOP_LAYOUT = preload("res://scripts/ui/commerce/shop_layout.gd")
 const NPC_SHOP_CATALOG = preload("res://scripts/ui/commerce/npc_shop_catalog.gd")
 const POSADA_FURNITURE_CATALOG = preload("res://scripts/world/kingdoms/posada_furniture_catalog.gd")
 const MUEBLE_COCINA_TEXTURE: Texture2D = preload("res://assets/art/kingdom/Torres/Edificios/Muebles/Cocina.png")
@@ -134,49 +135,21 @@ func _construir_interfaz() -> void:
 	columna.add_theme_constant_override("separation", MENU_LAYOUT.SEPARACION_COMPONENTES)
 	margen.add_child(columna)
 
-	var encabezado := HBoxContainer.new()
-	columna.add_child(encabezado)
-
-	var titulo := Label.new()
-	titulo.text = "%s · %s" % [str(_tienda.get("nombre", "Tienda")), str(_tienda.get("vendedor", "Comerciante"))]
-	titulo.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	titulo.add_theme_font_size_override("font_size", 18)
-	encabezado.add_child(titulo)
-
-	var hablar := Button.new()
-	hablar.name = "ShopTalkButton"
-	hablar.visible = is_instance_valid(_vendedor)
-	hablar.text = "…"
-	hablar.custom_minimum_size = Vector2(36.0, 36.0)
-	hablar.pressed.connect(_hablar_con_vendedor)
-	encabezado.add_child(hablar)
-	PIXEL_UI_THEME.apply(hablar, false)
-
-	var cerrar := Button.new()
-	cerrar.name = "ShopCloseButton"
-	MENU_LAYOUT.configurar_boton_cerrar(cerrar, Callable(self, "cerrar_tienda"))
-	encabezado.add_child(cerrar)
-
-	var balance_panel := PanelContainer.new()
-	balance_panel.size_flags_horizontal = Control.SIZE_SHRINK_END
-	MENU_LAYOUT.aplicar_superficie(balance_panel, "button")
-	var balance_margen: MarginContainer = MENU_LAYOUT.crear_margen_interior(
-		balance_panel,
-		MENU_LAYOUT.MARGEN_PANEL_INTERNO,
-		"ShopBalanceMargin"
+	var encabezado := SHOP_LAYOUT.crear_encabezado(
+		columna,
+		str(_tienda.get("nombre", "Tienda")) + " · " + str(_tienda.get("vendedor", "Comerciante")),
+		"¤ %d" % GameState.obtener_dinero(),
+		Callable(self, "cerrar_tienda"),
+		Callable(self, "_hablar_con_vendedor") if is_instance_valid(_vendedor) else Callable()
 	)
-	_balance = Label.new()
-	_balance.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	balance_margen.add_child(_balance)
-	columna.add_child(balance_panel)
-	PIXEL_UI_THEME.apply(balance_panel, false)
+	_balance = encabezado.get("balance") as Label
 
 	# La tienda ofrece compras; las ventas se gestionarán desde otra interfaz.
 
 	var separador := HSeparator.new()
 	columna.add_child(separador)
 
-	var selector := MENU_LAYOUT.crear_selector_dos_paneles(
+	var selector := SHOP_LAYOUT.crear_cuerpo(
 		columna,
 		MENU_LAYOUT.ANCHO_LISTA_SERVICIO,
 		MENU_LAYOUT.ALTO_SELECTOR_SERVICIO,
