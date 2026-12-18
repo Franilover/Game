@@ -1,8 +1,6 @@
 extends Node
 
 const INVENTORY_SCENE: PackedScene = preload("res://scenes/ui/inventory/inventory.tscn")
-const PREVIEW_TEXTURE: Texture2D = preload("res://assets/art/kingdom/Torres/Personajes/Sprite-0004.png")
-
 
 func _ready() -> void:
 	call_deferred("_run")
@@ -20,12 +18,17 @@ func _run() -> void:
 
 	# La primera apertura debe esperar a que el SubViewport y sus contenedores
 	# terminen de resolver el layout antes de centrar la vista del personaje.
+	var preview_texture := load("res://assets/art/kingdom/Torres/Personajes/Sprite-0004.png") as Texture2D
+	if preview_texture == null:
+		push_error("InventoryOverflowUI: no se pudo cargar la textura de prueba.")
+		get_tree().quit(1)
+		return
 	var player := Player.new()
 	var visual := Node2D.new()
 	visual.name = "Visual"
 	var sprite := Sprite2D.new()
 	sprite.name = "Sprite2D"
-	sprite.texture = PREVIEW_TEXTURE
+	sprite.texture = preview_texture
 	sprite.position = Vector2(-2.0, -22.0)
 	visual.add_child(sprite)
 	player.add_child(visual)
@@ -50,6 +53,9 @@ func _run() -> void:
 		push_error("InventoryOverflowUI: la vista del personaje no quedó centrada en la primera apertura.")
 		get_tree().quit(1)
 		return
+	preview_sprite.texture = null
+	sprite.texture = null
+	preview_texture = null
 	inventory.cerrar()
 	player.free()
 
