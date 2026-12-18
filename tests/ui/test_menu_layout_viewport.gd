@@ -215,7 +215,8 @@ func _verificar_superficies_inventario() -> void:
 		and codigo_layout.contains("const MARGEN_INTERIOR_GRUPO := 5")
 		and codigo_layout.contains("const MARGEN_INTERIOR_DETALLE_HORIZONTAL := 7")
 		and codigo_layout.contains("const MARGEN_INTERIOR_DETALLE_VERTICAL := 6")
-		and codigo_layout.contains("const SEPARACION_COMPACTA := 4"),
+		and codigo_layout.contains("const SEPARACION_COMPACTA := 4")
+		and codigo_layout.contains("const SEPARACION_COLUMNAS := 12"),
 		"MenuLayout debe concentrar los tokens de espaciado compacto sin cambiar sus medidas."
 	)
 	_expect(
@@ -423,6 +424,26 @@ func _verificar_superficies_estaciones() -> void:
 		and codigo_herbolario.contains('fila_visual.add_theme_constant_override("separation", MENU_LAYOUT.SEPARACION_TARJETAS)')
 		and codigo_herbolario.contains('MENU_LAYOUT.SEPARACION_TARJETAS'),
 		"Las tarjetas y requisitos del Herbolario deben compartir el ritmo visual de MenuLayout."
+	)
+	var codigo_cocina := FileAccess.get_file_as_string("res://scripts/ui/cooking/kitchen_cooking_minigame.gd")
+	_expect(
+		codigo_cocina.contains('MENU_LAYOUT.crear_margen_interior(panel, MENU_LAYOUT.MARGEN_PANEL_INTERNO, "KitchenPanelMargin")')
+		and codigo_cocina.contains('MENU_LAYOUT.aplicar_superficie(panel_lista, "button")')
+		and codigo_cocina.contains('MENU_LAYOUT.aplicar_superficie(panel_detalle, "button")')
+		and codigo_cocina.contains("MENU_LAYOUT.SEPARACION_COMPONENTES")
+		and codigo_cocina.contains("MENU_LAYOUT.SEPARACION_COLUMNAS")
+		and codigo_cocina.contains("MENU_LAYOUT.SEPARACION_TARJETAS")
+		and not codigo_cocina.contains('panel_lista.set_meta("ui_background_role", "floating")')
+		and not codigo_cocina.contains('panel_detalle.set_meta("ui_background_role", "floating")'),
+		"Cocina debe compartir el margen base, los espacios y las superficies interiores de MenuLayout."
+	)
+	var codigo_minijuego_forja := FileAccess.get_file_as_string("res://scripts/ui/crafting/anvil_forging_minigame.gd")
+	_expect(
+		codigo_minijuego_forja.contains('MENU_LAYOUT.crear_margen_interior(panel, MENU_LAYOUT.MARGEN_PANEL_INTERNO, "AnvilPanelMargin")')
+		and codigo_minijuego_forja.contains("columna.add_theme_constant_override(\"separation\", MENU_LAYOUT.SEPARACION_COMPONENTES)")
+		and codigo_minijuego_forja.contains("fila_progreso.add_theme_constant_override(\"separation\", MENU_LAYOUT.SEPARACION_TARJETAS)")
+		and codigo_minijuego_forja.contains("fila_inferior.add_theme_constant_override(\"separation\", MENU_LAYOUT.SEPARACION_COLUMNAS)"),
+		"El minijuego de Forja debe compartir la estructura de márgenes y separaciones de Cocina."
 	)
 
 
