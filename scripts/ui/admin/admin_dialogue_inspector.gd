@@ -115,7 +115,6 @@ static func _crear_tarjeta_dialogo(padre: Control, titulo_texto: String, subtitu
 		4,
 		4
 	)
-	panel.add_child(margen)
 	var tarjeta := VBoxContainer.new()
 	tarjeta.add_theme_constant_override("separation", 3)
 	margen.add_child(tarjeta)

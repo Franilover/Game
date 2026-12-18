@@ -269,13 +269,16 @@ func _verificar_cierres_menus() -> void:
 		and codigo_editor_admin.contains('"AdminPlayerStatsSurface"')
 		and codigo_editor_admin.contains('"AdminPlayerPermissionsSurface"')
 		and codigo_editor_admin.contains("MENU_LAYOUT.crear_margen_interior(")
+		and not codigo_editor_admin.contains("superficie_atributos.add_child(margen_atributos)")
+		and not codigo_editor_admin.contains("superficie_permisos.add_child(margen_permisos)")
 		and not codigo_editor_admin.contains('cancelar.text = "Cancelar"'),
 		"El editor administrativo debe compartir ventana flotante y X, sin un Cancelar duplicado."
 	)
 	var codigo_dialogos_admin := FileAccess.get_file_as_string("res://scripts/ui/admin/admin_dialogue_inspector.gd")
 	_expect(
 		codigo_dialogos_admin.contains('MENU_LAYOUT.aplicar_superficie(panel, "button")')
-		and codigo_dialogos_admin.contains('MENU_LAYOUT.crear_margen_interior('),
+		and codigo_dialogos_admin.contains('MENU_LAYOUT.crear_margen_interior(')
+		and not codigo_dialogos_admin.contains("panel.add_child(margen)"),
 		"Las tarjetas del inspector de diálogos deben usar superficies y márgenes compartidos."
 	)
 	var codigo_narrativa_admin := FileAccess.get_file_as_string("res://scripts/ui/admin/admin_narrative_inspector.gd")

@@ -109,7 +109,6 @@ func _crear_interfaz() -> void:
 	MENU_LAYOUT.aplicar_superficie(_panel_lista, "button")
 	_columnas.add_child(_panel_lista)
 	var margen_lista: MarginContainer = MENU_LAYOUT.crear_margen_interior(_panel_lista, MENU_LAYOUT.MARGEN_PANEL_INTERNO, "DonesListMargin")
-	_panel_lista.add_child(margen_lista)
 
 	_columna_lista = VBoxContainer.new()
 	_columna_lista.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -155,7 +154,6 @@ func _crear_interfaz() -> void:
 	MENU_LAYOUT.aplicar_superficie(_panel_detalle, "button")
 	_columnas.add_child(_panel_detalle)
 	var margen_detalle: MarginContainer = MENU_LAYOUT.crear_margen_interior(_panel_detalle, MENU_LAYOUT.MARGEN_PANEL_INTERNO, "DonesDetailMargin")
-	_panel_detalle.add_child(margen_detalle)
 
 	_columna_detalle = VBoxContainer.new()
 	_columna_detalle.size_flags_horizontal = Control.SIZE_EXPAND_FILL

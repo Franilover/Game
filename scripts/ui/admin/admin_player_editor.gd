@@ -91,7 +91,6 @@ func _crear_ui() -> void:
 	MENU_LAYOUT.aplicar_superficie(superficie_atributos, "button")
 	contenido.add_child(superficie_atributos)
 	var margen_atributos: MarginContainer = MENU_LAYOUT.crear_margen_interior(superficie_atributos, MENU_LAYOUT.MARGEN_PANEL_INTERNO, "AdminPlayerStatsMargin")
-	superficie_atributos.add_child(margen_atributos)
 
 	var scroll_izquierda := ScrollContainer.new()
 	scroll_izquierda.custom_minimum_size = Vector2(390, 0)
@@ -138,7 +137,6 @@ func _crear_ui() -> void:
 	MENU_LAYOUT.aplicar_superficie(superficie_permisos, "button")
 	contenido.add_child(superficie_permisos)
 	var margen_permisos: MarginContainer = MENU_LAYOUT.crear_margen_interior(superficie_permisos, MENU_LAYOUT.MARGEN_PANEL_INTERNO, "AdminPlayerPermissionsMargin")
-	superficie_permisos.add_child(margen_permisos)
 
 	var scroll_derecha := ScrollContainer.new()
 	scroll_derecha.custom_minimum_size = Vector2(390, 0)
