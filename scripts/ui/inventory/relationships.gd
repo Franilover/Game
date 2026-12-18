@@ -536,7 +536,7 @@ func _crear_tarjeta_personaje(personaje: Dictionary, rejilla: GridContainer) -> 
 	etiqueta.clip_text = true
 	etiqueta.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	etiqueta.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	etiqueta.add_theme_font_size_override("font_size", 8)
+	etiqueta.add_theme_font_size_override("font_size", 9)
 	etiqueta.add_theme_color_override("font_color", Color("#FFF3D6"))
 	etiqueta.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	nombre_margen.add_child(etiqueta)
