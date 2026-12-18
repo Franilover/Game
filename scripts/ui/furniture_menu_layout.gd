@@ -9,7 +9,7 @@ const MENU_LAYOUT: Script = preload("res://scripts/ui/menu_layout.gd")
 const MARGEN_PANEL := MENU_LAYOUT.MARGEN_PANEL_INTERNO
 const SEPARACION_PANEL := MENU_LAYOUT.SEPARACION_COMPONENTES
 const SEPARACION_TARJETAS := MENU_LAYOUT.SEPARACION_TARJETAS
-const COLUMNAS_MUEBLES := 3
+const COLUMNAS_MUEBLES := MENU_LAYOUT.COLUMNAS_CATALOGO_SERVICIO
 const TAMANO_TARJETA := MENU_LAYOUT.TAMANO_TARJETA_CATALOGO
 const ALTO_ICONO := MENU_LAYOUT.ALTO_ICONO_CATALOGO
 
@@ -20,8 +20,8 @@ static func aplicar_superficie(panel: PanelContainer, rol: String = "floating") 
 
 static func crear_selector_dos_paneles(
 	padre: Control,
-	ancho_lista: float = 232.0,
-	alto_minimo: float = 270.0,
+	ancho_lista: float = MENU_LAYOUT.ANCHO_LISTA_SERVICIO,
+	alto_minimo: float = MENU_LAYOUT.ALTO_SELECTOR_SERVICIO,
 	columnas: int = COLUMNAS_MUEBLES
 ) -> Dictionary:
 	return MENU_LAYOUT.crear_selector_dos_paneles(
@@ -30,7 +30,7 @@ static func crear_selector_dos_paneles(
 		alto_minimo,
 		SEPARACION_PANEL,
 		columnas,
-		210.0,
+		MENU_LAYOUT.ANCHO_DETALLE_SERVICIO,
 		"Furniture"
 	)
 
