@@ -397,6 +397,15 @@ func _verificar_superficies_servicios() -> void:
 		and not codigo_archivo.contains('add_theme_stylebox_override("panel", fondo_button.duplicate())'),
 		"El Archivo Real debe usar superficies, márgenes y cierre compartidos."
 	)
+	var codigo_edificios := FileAccess.get_file_as_string("res://scripts/ui/services/building_service_ui.gd")
+	_expect(
+		codigo_edificios.contains('MENU_LAYOUT.crear_margen_interior(_panel, MENU_LAYOUT.MARGEN_PANEL_INTERNO, "BuildingServiceMainMargin")')
+		and codigo_edificios.contains('columna_principal.add_theme_constant_override("separation", MENU_LAYOUT.SEPARACION_COMPONENTES)')
+		and codigo_edificios.contains('_contenido.add_theme_constant_override("separation", MENU_LAYOUT.SEPARACION_COMPONENTES)')
+		and not codigo_edificios.contains('margen.add_theme_constant_override("margin_left", 14)')
+		and not codigo_edificios.contains('_contenido.add_theme_constant_override("separation", 7)'),
+		"Los menús de edificios deben compartir margen y ritmo de separación con las demás ventanas de servicio."
+	)
 
 	var codigo_tienda := FileAccess.get_file_as_string("res://scripts/ui/commerce/shop_ui.gd")
 	_expect(
