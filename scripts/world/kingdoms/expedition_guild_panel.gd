@@ -250,45 +250,16 @@ static func _texto_estado_expedicion(estado: String) -> String:
 
 static func formatear_detalle_expedicion(destino: String, resumen: Dictionary) -> String:
 	var lineas: Array[String] = []
-	lineas.append("Estado: " + _texto_estado_expedicion(str(resumen.get("estado_ciclo", ""))))
+	lineas.append(_texto_estado_expedicion(str(resumen.get("estado_ciclo", ""))))
 
 	var fecha_inicio := int(resumen.get("fecha_inicio_unix", 0))
 	if fecha_inicio > 0:
 		var fecha := Time.get_datetime_dict_from_unix_time(fecha_inicio)
-		lineas.append("Inicio: %02d/%02d/%04d" % [
+		lineas.append("%02d/%02d/%04d" % [
 			int(fecha.get("day", 0)),
 			int(fecha.get("month", 0)),
 			int(fecha.get("year", 0))
 		])
-	lineas.append("Reanudaciones: %d" % int(resumen.get("cantidad_reanudaciones", 0)))
-
-	var objetivo := str(resumen.get("objetivo_id", "")).strip_edges()
-	if not objetivo.is_empty():
-		lineas.append("Objetivo: " + objetivo)
-
-	var carga_variant: Variant = resumen.get("carga_preparada", [])
-	var carga: Array = carga_variant as Array if carga_variant is Array else []
-	if not carga.is_empty():
-		var elementos_carga: Array[String] = []
-		for entrada_variant in carga:
-			if not entrada_variant is Dictionary:
-				continue
-			var entrada := entrada_variant as Dictionary
-			var item_id := str(entrada.get("item_id", "")).strip_edges()
-			if item_id.is_empty():
-				continue
-			elementos_carga.append("%s ×%d" % [item_id, int(entrada.get("cantidad", 0))])
-		if not elementos_carga.is_empty():
-			lineas.append("Carga: " + ", ".join(elementos_carga))
-
-	var hitos_variant: Variant = resumen.get("hitos", [])
-	var hitos: Array = hitos_variant as Array if hitos_variant is Array else []
-	if not hitos.is_empty():
-		lineas.append("Hitos registrados: %d" % hitos.size())
-	var hallazgos_variant: Variant = resumen.get("hallazgos", [])
-	var hallazgos: Array = hallazgos_variant as Array if hallazgos_variant is Array else []
-	if not hallazgos.is_empty():
-		lineas.append("Hallazgos: %d" % hallazgos.size())
 
 	var informe_variant: Variant = resumen.get("informe", {})
 	var informe: Dictionary = informe_variant as Dictionary if informe_variant is Dictionary else {}
@@ -296,17 +267,27 @@ static func formatear_detalle_expedicion(destino: String, resumen: Dictionary) -
 	var mision: Dictionary = mision_variant as Dictionary if mision_variant is Dictionary else {}
 	if not mision.is_empty():
 		var nombre_mision := str(mision.get("nombre", mision.get("id", "Misión"))).strip_edges()
-		var estado_mision := str(mision.get("estado", "no_disponible"))
-		var estado_mision_texto := "Completada" if estado_mision == "completada" else "Activa" if estado_mision == "activa" else "No disponible"
-		lineas.append("Misión: %s · %s" % [nombre_mision, estado_mision_texto])
-		var objetivos_mision_variant: Variant = mision.get("objetivos", [])
-		var objetivos_mision: Array = objetivos_mision_variant as Array if objetivos_mision_variant is Array else []
-		if not objetivos_mision.is_empty():
-			var objetivos_completados := 0
-			for objetivo_variant in objetivos_mision:
+		if not nombre_mision.is_empty():
+			lineas.append("")
+			lineas.append("Misión · " + nombre_mision)
+		var objetivos_variant: Variant = mision.get("objetivos", [])
+		var objetivos: Array = objetivos_variant as Array if objetivos_variant is Array else []
+		if not objetivos.is_empty():
+			var completados := 0
+			for objetivo_variant in objetivos:
 				if objetivo_variant is Dictionary and bool((objetivo_variant as Dictionary).get("completado", false)):
-					objetivos_completados += 1
-			lineas.append("Objetivos de misión: %d/%d" % [objetivos_completados, objetivos_mision.size()])
+					completados += 1
+			lineas.append("Objetivos · %d/%d" % [completados, objetivos.size()])
+
+	var hitos_variant: Variant = resumen.get("hitos", [])
+	var hitos: Array = hitos_variant as Array if hitos_variant is Array else []
+	var hallazgos_variant: Variant = resumen.get("hallazgos", [])
+	var hallazgos: Array = hallazgos_variant as Array if hallazgos_variant is Array else []
+	var progreso: Array[String] = []
+	if not hitos.is_empty():
+		progreso.append("%d hitos" % hitos.size())
+	if not hallazgos.is_empty():
+		progreso.append("%d hallazgos" % hallazgos.size())
 
 	var datos_variant: Variant = resumen.get("datos_ruta", {})
 	var datos: Dictionary = datos_variant as Dictionary if datos_variant is Dictionary else {}
@@ -315,7 +296,7 @@ static func formatear_detalle_expedicion(destino: String, resumen: Dictionary) -
 			var ruta_variant: Variant = resumen.get("ruta", {})
 			var ruta: Dictionary = ruta_variant as Dictionary if ruta_variant is Dictionary else {}
 			if ruta.has("completada"):
-				lineas.append("Ruta principal: %s" % ("completada" if bool(ruta.get("completada", false)) else "en progreso"))
+				progreso.append("ruta completada" if bool(ruta.get("completada", false)) else "ruta en curso")
 			var coleccionables_variant: Variant = resumen.get("coleccionables", {})
 			var coleccionables: Dictionary = coleccionables_variant as Dictionary if coleccionables_variant is Dictionary else {}
 			var requeridos_variant: Variant = coleccionables.get("requeridos", [])
@@ -323,40 +304,40 @@ static func formatear_detalle_expedicion(destino: String, resumen: Dictionary) -
 			var requeridos: Array = requeridos_variant as Array if requeridos_variant is Array else []
 			var recogidos: Array = recogidos_variant as Array if recogidos_variant is Array else []
 			if not requeridos.is_empty():
-				lineas.append("Coleccionables: %d/%d" % [recogidos.size(), requeridos.size()])
+				progreso.append("recolección %d/%d" % [recogidos.size(), requeridos.size()])
 		"saltus":
+			if not progreso.is_empty():
+				lineas.append("")
 			var checkpoint_variant: Variant = datos.get("checkpoint_posicion", {})
 			if checkpoint_variant is Dictionary and not (checkpoint_variant as Dictionary).is_empty():
-				lineas.append("Punto de control registrado")
-			lineas.append("Impulso aéreo: %s" % ("obtenido" if bool(datos.get("impulso_aereo", false)) else "no obtenido"))
+				progreso.append("punto de control")
+			if bool(datos.get("impulso_aereo", false)):
+				progreso.append("impulso aéreo obtenido")
 		"abismo":
 			var sala_actual := str(datos.get("sala_actual", "")).strip_edges()
 			if not sala_actual.is_empty():
-				lineas.append("Sala actual: " + sala_actual)
+				progreso.append("sala actual: " + sala_actual)
 			var visitadas_variant: Variant = datos.get("salas_visitadas", [])
 			var visitadas: Array = visitadas_variant as Array if visitadas_variant is Array else []
-			lineas.append("Salas visitadas: %d" % visitadas.size())
 			var total_salas := int(datos.get("salas_totales", 0))
 			if total_salas > 0:
-				lineas.append("Salas resueltas: %d/%d" % [int(datos.get("salas_resueltas", 0)), total_salas])
-			lineas.append("Fragmentos: %d" % int(datos.get("fragmentos", 0)))
+				progreso.append("salas resueltas %d/%d" % [int(datos.get("salas_resueltas", 0)), total_salas])
+			elif not visitadas.is_empty():
+				progreso.append("%d salas visitadas" % visitadas.size())
+			var fragmentos := int(datos.get("fragmentos", 0))
+			if fragmentos > 0:
+				progreso.append("%d fragmentos" % fragmentos)
 			var mejoras_variant: Variant = datos.get("mejoras", [])
 			var mejoras: Array = mejoras_variant as Array if mejoras_variant is Array else []
 			if not mejoras.is_empty():
-				var nombres_mejoras: Array[String] = []
-				var nombres_por_id := {
-					"manto": "Manto", "eco": "Eco", "fortuna": "Fortuna",
-					"brasa": "Brasa", "reserva": "Reserva", "vigor": "Vigor"
-				}
-				for mejora_variant in mejoras:
-					var mejora_id := str(mejora_variant)
-					nombres_mejoras.append(str(nombres_por_id.get(mejora_id, mejora_id)))
-				lineas.append("Mejoras: " + ", ".join(nombres_mejoras))
+				progreso.append("%d mejoras" % mejoras.size())
 
-	if lineas.size() == 2 and hitos.is_empty() and hallazgos.is_empty():
-		lineas.append("Sin progreso adicional registrado.")
-	return "\n".join(lineas)
+	if not progreso.is_empty():
+		lineas.append("")
+		lineas.append("Progreso")
+		lineas.append(" · ".join(progreso))
 
+	return "\\n".join(lineas)
 
 func _primera_expedicion_finalizada() -> bool:
 	var zone_manager := get_tree().get_first_node_in_group("zone_manager")
