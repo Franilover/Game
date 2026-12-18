@@ -853,10 +853,6 @@ func _reino_actual_es(clave: String) -> bool:
 	var tipo_actual := str(zone_manager.get("tipo_actual")).strip_edges().to_lower()
 	return (clave == "torres" and tipo_actual == "reino_torres") or tipo_actual == "reino:" + clave or tipo_actual == clave
 
-func _emitir_solicitud_destino_viaje(clave: String) -> void:
-	cerrar_interfaz()
-	solicitar_destino_viaje.emit(clave)
-
 func _obtener_reinos_con_pasaje() -> Array[Dictionary]:
 	var reinos: Array[Dictionary] = [
 		{"clave": "torres", "nombre": "Torres"},
@@ -956,15 +952,15 @@ func _construir_misiones_expedicion(contenedor: VBoxContainer) -> void:
 func _preparar_expedicion_mision(mision_id: String) -> void:
 	_preparador_expedicion().call("preparar_expedicion_mision", mision_id)
 
-func _emitir_solicitud_destino_viaje(destino_id: String) -> void:
+func _emitir_solicitud_destino_viaje(clave: String) -> void:
 	# La navegación marítima queda desactivada temporalmente mientras se pule.
-	if destino_id == "bioma_mar":
+	if clave == "bioma_mar":
 		return
-	if destino_id == "froslia" and not KINGDOM_TRAVEL_PASS_SERVICE.puede_viajar("froslia"):
-		_mostrar_estado("Necesitas licencia de salida y pasaje para Froslia.")
+	if clave != "torres" and clave != "mundo_abierto" and not KINGDOM_TRAVEL_PASS_SERVICE.puede_viajar(clave):
+		_mostrar_estado("Necesitas licencia de salida y pasaje para ese reino.")
 		return
 	cerrar_interfaz()
-	solicitar_destino_viaje.emit(destino_id)
+	solicitar_destino_viaje.emit(clave)
 
 func _construir_taberna() -> void:
 
