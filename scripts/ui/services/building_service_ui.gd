@@ -467,7 +467,7 @@ func _volver_de_afiliaciones() -> void:
 func _ajustar_menu_al_viewport() -> void:
 	if not is_instance_valid(_panel) or not _panel.is_inside_tree():
 		return
-	if _tipo in ["vivero", "clinica", "cuartel_armas", "cuartel_licencia", "escuela", "taberna", "carpinteria", "herbolario", "herbolario_elaboracion", "herbolario_procesamiento"]:
+	if _tipo in ["vivero", "clinica", "cuartel_armas", "cuartel_licencia", "cuartel_entrenamiento", "escuela", "taberna", "posada", "biblioteca", "carpinteria", "herbolario", "herbolario_elaboracion", "herbolario_procesamiento"]:
 		var viewport_size := get_viewport().get_visible_rect().size
 		_panel.custom_minimum_size = Vector2(
 			minf(MENU_LAYOUT.ANCHO_MODAL_TIENDA, maxf(MENU_LAYOUT.ANCHO_MODAL_TIENDA_MINIMO, viewport_size.x - 24.0)),
