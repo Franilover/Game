@@ -72,8 +72,19 @@ func _comprobar_plantillas_compartidas(ui: BuildingServiceUI, errores: Array[Str
 		errores.append("El encabezado común debe conservar saldo y botón de cierre al extremo derecho.")
 	if codigo_encabezado.find("ShopBalancePanel") > codigo_encabezado.find("ShopCloseButton"):
 		errores.append("El botón de cierre debe quedar después del saldo.")
+	if not codigo_encabezado.contains('get_node("ShopHeaderLeft/ShopTitlePanel")'):
+		errores.append("El encabezado debe aplicar fondo button solo al título.")
 	if codigo_tienda_ui.contains("_detalle_descripcion"):
 		errores.append("La tienda no debe mostrar una descripción en la columna derecha.")
+	if not codigo_tienda_ui.contains('configurar_boton_accion_precio(_detalle_accion, "Comprar"'):
+		errores.append("El botón de compra debe separar acción y precio.")
+	var codigo_mercado_npc := FileAccess.get_file_as_string("res://scripts/ui/commerce/npc_market_shop.gd")
+	if codigo_mercado_npc.contains("_detalle_descripcion") or codigo_mercado_npc.contains('"%s · %s"'):
+		errores.append("El mercado de NPC debe compartir título limpio y detalle sin descripción.")
+	if not codigo_mercado_npc.contains('stock <= 0') or not codigo_mercado_npc.contains('"No quedan productos"'):
+		errores.append("Los productos agotados deben quedar deshabilitados y mostrar el mensaje común.")
+	if not codigo_mercado_npc.contains("configurar_boton_accion_precio(_detalle_accion"):
+		errores.append("El mercado de NPC debe alinear Comprar y su precio.")
 	if not codigo_tienda_ui.contains('str(_tienda.get("nombre", "Tienda"))'):
 		errores.append("La cabecera de tienda debe mostrar el nombre del establecimiento.")
 	if codigo_tienda_ui.contains('str(_tienda.get("nombre", "Tienda")) + " · "'):
