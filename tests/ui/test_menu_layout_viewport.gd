@@ -440,7 +440,7 @@ func _verificar_superficies_servicios() -> void:
 		codigo_tienda.contains('MENU_LAYOUT.aplicar_superficie(_panel, "floating")')
 		and codigo_tienda.contains('MENU_LAYOUT.crear_margen_interior(')
 		and codigo_tienda.contains("SHOP_LAYOUT.crear_encabezado(")
-		and codigo_plantilla_tienda.contains("UI_HEADER_LAYOUT.crear_encabezado_general")
+		and codigo_plantilla_tienda.contains("UI_HEADER_LAYOUT.crear_encabezado(")
 		and FileAccess.get_file_as_string("res://scripts/ui/ui_header_layout.gd").contains('MENU_LAYOUT.configurar_boton_cerrar(cerrar, accion_cerrar, Vector2(32.0, 32.0))')
 		and not codigo_tienda.contains('cerrar.text = "Cerrar"'),
 		"La tienda debe conservar el cierre gráfico común desde su plantilla compartida."
