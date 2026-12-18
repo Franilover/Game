@@ -494,18 +494,23 @@ func obtener_spawn_inicial() -> Vector2:
 
 func _construir_ruta() -> void:
 	var capas: Array = []
-	if is_instance_valid(layout_autorado) and not layout_autorado.rooms.is_empty():
+	var usar_layout_autorado := is_instance_valid(layout_autorado) and not layout_autorado.rooms.is_empty()
+	if usar_layout_autorado:
 		var errores_layout := layout_autorado.get_validation_errors()
 		if not errores_layout.is_empty():
 			for error_layout in errores_layout:
 				push_error("Abismo: diseño manual inválido: " + error_layout)
-			return
+			# Un diseño incompleto no debe dejar la expedición sin salas.
+			# Conservamos el recorrido procedural como alternativa segura.
+			usar_layout_autorado = false
+
+	if usar_layout_autorado:
 		# El orden del recurso es el orden estable de las salas para la partida.
 		# Sus conexiones y geometría se conservan sin volver a sortearlas.
 		for definicion in layout_autorado.rooms:
 			capas.append([_crear_sala_desde_layout(definicion)])
 	else:
-		# Sin un recurso asignado, Abismo mantiene su recorrido procedural.
+		# Sin un recurso válido, Abismo mantiene su recorrido procedural.
 		# Cada capa define el ritmo; carriles, desafíos y conexiones cambian
 		# con la semilla de esta partida.
 		var entrada := _crear_sala_procedural("entrada", "entrada", Vector2(512.0, 512.0))
