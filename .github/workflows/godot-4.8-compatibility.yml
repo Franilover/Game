@@ -89,3 +89,18 @@ jobs:
             echo "Abismo dungeon layout test did not report PASS."
             exit 1
           fi
+
+      - name: Run shared UI layout template test
+        shell: bash
+        run: |
+          set -euo pipefail
+          output="$(timeout 45s godot --headless --path . res://tests/ui/test_ui_layout_templates.tscn 2>&1)" || { printf '%s\\n' "$output"; exit 1; }
+          printf '%s\\n' "$output"
+          if grep -E '(^| )ERROR:|SCRIPT ERROR:|UILayoutTemplates: FAIL:' <<<"$output"; then
+            echo "Shared UI layout template test reported errors."
+            exit 1
+          fi
+          if ! grep -q 'UILayoutTemplates: PASS' <<<"$output"; then
+            echo "Shared UI layout template test did not report PASS."
+            exit 1
+          fi
