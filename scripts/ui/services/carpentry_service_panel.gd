@@ -151,7 +151,6 @@ func construir() -> void:
 	for mueble in CATALOGO_CARPINTERIA:
 		var id := str(mueble.get("id", ""))
 		var nombre_mueble := str(mueble.get("nombre", "Mueble"))
-		var objeto_mueble: Dictionary = _world_items.buscar_item_por_nombre(nombre_mueble) if is_instance_valid(_world_items) else {"nombre": nombre_mueble}
 		var boton: Button = MENU_LAYOUT.crear_boton_catalogo(
 			ITEM_ICON_RESOLVER.obtener_icono({"nombre": nombre_mueble}),
 			"",
