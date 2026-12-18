@@ -446,6 +446,23 @@ func _verificar_superficies_servicios() -> void:
 
 
 func _verificar_superficies_estaciones() -> void:
+	var codigo_layout_catalogos := FileAccess.get_file_as_string("res://scripts/ui/menu_layout.gd")
+	_expect(
+		codigo_layout_catalogos.contains("const ANCHO_LISTA_SERVICIO := 220.0")
+		and codigo_layout_catalogos.contains("const ALTO_SELECTOR_SERVICIO := 260.0")
+		and codigo_layout_catalogos.contains("const ANCHO_DETALLE_SERVICIO := 210.0")
+		and codigo_layout_catalogos.contains("const TAMANO_TARJETA_CATALOGO := Vector2(68.0, 76.0)")
+		and codigo_layout_catalogos.contains("const ANCHO_MODAL_TIENDA := 620.0"),
+		"Tiendas y estaciones deben partir de dimensiones y tarjetas centralizadas."
+	)
+	var codigo_tienda_layout := FileAccess.get_file_as_string("res://scripts/ui/commerce/shop_ui.gd")
+	_expect(
+		codigo_tienda_layout.contains("MENU_LAYOUT.ANCHO_MODAL_TIENDA")
+		and codigo_tienda_layout.contains("MENU_LAYOUT.MARGEN_INTERIOR_COMPACTO")
+		and codigo_tienda_layout.contains("MENU_LAYOUT.MARGEN_MODAL_SEGURIDAD")
+		and codigo_tienda_layout.contains("MENU_LAYOUT.SEPARACION_COMPONENTES"),
+		"La tienda debe consumir los mismos tokens de margen, seguridad y separación que las estaciones."
+	)
 	var codigo_forja := FileAccess.get_file_as_string("res://scripts/ui/services/forge_repair_panel.gd")
 	_expect(
 		codigo_forja.contains('MENU_LAYOUT.SEPARACION_COMPONENTES')
@@ -454,6 +471,17 @@ func _verificar_superficies_estaciones() -> void:
 		"La Forja debe usar las separaciones compartidas en su fila de acciones."
 	)
 	var codigo_herbolario := FileAccess.get_file_as_string("res://scripts/ui/services/herbalist_station_panel.gd")
+	var codigo_carpinteria := FileAccess.get_file_as_string("res://scripts/ui/services/carpentry_service_panel.gd")
+	var codigo_plantilla_muebles := FileAccess.get_file_as_string("res://scripts/ui/furniture_menu_layout.gd")
+	_expect(
+		codigo_herbolario.contains("MENU_LAYOUT.ANCHO_LISTA_SERVICIO")
+		and codigo_herbolario.contains("MENU_LAYOUT.ALTO_SELECTOR_SERVICIO")
+		and codigo_herbolario.contains("MENU_LAYOUT.TAMANO_TARJETA_CATALOGO")
+		and codigo_carpinteria.contains("MENU_LAYOUT.COLUMNAS_CATALOGO_SERVICIO")
+		and codigo_plantilla_muebles.contains("MENU_LAYOUT.ANCHO_LISTA_SERVICIO")
+		and codigo_plantilla_muebles.contains("MENU_LAYOUT.ANCHO_DETALLE_SERVICIO"),
+		"Herbolario y Carpintería deben compartir lista, detalle y tarjetas del selector de estaciones."
+	)
 	_expect(
 		codigo_herbolario.contains('cabecera.add_theme_constant_override("separation", MENU_LAYOUT.SEPARACION_COMPONENTES)')
 		and codigo_herbolario.contains('columna.add_theme_constant_override("separation", MENU_LAYOUT.SEPARACION_TARJETAS)')
@@ -512,6 +540,14 @@ func _verificar_superficies_almacen_y_expediciones() -> void:
 		and not codigo_crafteo.contains("columna.offset_left = 5")
 		and not codigo_crafteo.contains('columna.add_theme_constant_override("separation", 3)'),
 		"Los grupos de inventario del minijuego de Forja deben usar márgenes y separaciones compartidos."
+	)
+	var codigo_crafteo_layout := FileAccess.get_file_as_string("res://scripts/ui/crafting/crafting.gd")
+	_expect(
+		codigo_crafteo_layout.contains("func _aplicar_espaciado_compartido()")
+		and codigo_crafteo_layout.contains("MENU_LAYOUT.MARGEN_PANEL_INTERNO")
+		and codigo_crafteo_layout.contains("MENU_LAYOUT.SEPARACION_COMPONENTES")
+		and codigo_crafteo_layout.contains("MENU_LAYOUT.SEPARACION_TARJETAS"),
+		"Crafteo debe aplicar los márgenes y separaciones compartidos a sus paneles de receta y materiales."
 	)
 	var codigo_carpinteria := FileAccess.get_file_as_string("res://scripts/ui/services/carpentry_service_panel.gd")
 	var codigo_plantilla_muebles := FileAccess.get_file_as_string("res://scripts/ui/furniture_menu_layout.gd")
