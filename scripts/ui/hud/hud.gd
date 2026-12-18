@@ -1860,7 +1860,7 @@ func _preparar_menu_garumis_movil() -> void:
 	_garumi_mobile_menu.mouse_filter = Control.MOUSE_FILTER_STOP
 	MENU_LAYOUT.aplicar_superficie(_garumi_mobile_menu, "floating")
 	var contenido := VBoxContainer.new()
-	contenido.add_theme_constant_override("separation", 6)
+	contenido.add_theme_constant_override("separation", MENU_LAYOUT.SEPARACION_TARJETAS)
 	_garumi_mobile_menu.add_child(contenido)
 	var titulo_habilidades := Label.new()
 	titulo_habilidades.text = "Habilidades"
@@ -1868,7 +1868,7 @@ func _preparar_menu_garumis_movil() -> void:
 	contenido.add_child(titulo_habilidades)
 	var fila_habilidades := HBoxContainer.new()
 	fila_habilidades.alignment = BoxContainer.ALIGNMENT_CENTER
-	fila_habilidades.add_theme_constant_override("separation", 6)
+	fila_habilidades.add_theme_constant_override("separation", MENU_LAYOUT.SEPARACION_TARJETAS)
 	contenido.add_child(fila_habilidades)
 	for i in range(3):
 		var boton := Button.new()
@@ -1884,7 +1884,7 @@ func _preparar_menu_garumis_movil() -> void:
 	contenido.add_child(titulo_garumis_vinculados)
 	_garumi_mobile_companions = HBoxContainer.new()
 	_garumi_mobile_companions.alignment = BoxContainer.ALIGNMENT_CENTER
-	_garumi_mobile_companions.add_theme_constant_override("separation", 6)
+	_garumi_mobile_companions.add_theme_constant_override("separation", MENU_LAYOUT.SEPARACION_TARJETAS)
 	contenido.add_child(_garumi_mobile_companions)
 	add_child(_garumi_mobile_menu)
 	_actualizar_menu_garumis_movil()
