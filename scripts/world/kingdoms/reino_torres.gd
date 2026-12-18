@@ -1726,59 +1726,6 @@ func _interactuar_estacion_edificio(_jugador_objetivo: Node, tipo: String) -> vo
 	_abrir_menu_servicio_edificio(tipo)
 
 
-func _mostrar_confirmacion_pasaje_exterior() -> void:
-	var pasaje_habilitado := _pasaje_exterior_habilitado()
-	var es_admin := GarliaAuth.es_admin()
-	# El panel Admin puede abrir el Registro para inspeccionarlo aunque el
-	# viaje exterior siga deshabilitado para la partida normal.
-	if not pasaje_habilitado and not es_admin:
-		return
-	if get_tree().get_first_node_in_group("travel_ticket_dialog") != null:
-		return
-	var dialogo := ConfirmationDialog.new()
-	dialogo.name = "PasajeMundoExterior"
-	dialogo.add_to_group("travel_ticket_dialog")
-	dialogo.title = "Registro de la Puerta"
-	if pasaje_habilitado:
-		dialogo.dialog_text = "Viajar cuesta 10 monedas.\nDeberás regresar antes de las 22:00; a esa hora volverás automáticamente a Torres.\n\n¿Deseas viajar?"
-		dialogo.ok_button_text = "Viajar"
-	else:
-		dialogo.dialog_text = "El Registro de la Puerta está disponible para inspección.\nEl pasaje al mundo exterior todavía no está habilitado."
-		dialogo.ok_button_text = "No disponible"
-	dialogo.cancel_button_text = "Cerrar"
-	dialogo.get_ok_button().disabled = not pasaje_habilitado
-	dialogo.confirmed.connect(_al_confirmar_pasaje_exterior)
-	dialogo.confirmed.connect(dialogo.queue_free)
-	dialogo.canceled.connect(dialogo.queue_free)
-	get_tree().root.add_child(dialogo)
-	PIXEL_UI_THEME.apply(dialogo, false)
-	PIXEL_UI_THEME.apply(dialogo.get_ok_button(), false)
-	PIXEL_UI_THEME.apply(dialogo.get_cancel_button(), false)
-	dialogo.popup_centered()
-
-
-func _pasaje_exterior_habilitado() -> bool:
-	return false
-
-
-func _al_confirmar_pasaje_exterior() -> void:
-	if not _pasaje_exterior_habilitado():
-		return
-	var zone_manager := get_tree().get_first_node_in_group("zone_manager")
-	if not is_instance_valid(zone_manager) or not zone_manager.has_method("iniciar_viaje_exterior"):
-		Events.notification_pushed.emit("No se pudo gestionar el pasaje.")
-		return
-	if not GameState.modificar_dinero(-10):
-		Events.notification_pushed.emit("No tienes suficientes monedas. El pasaje cuesta 10.")
-		return
-	var resultado: Variant = await zone_manager.call("iniciar_viaje_exterior")
-	if bool(resultado):
-		Events.notification_pushed.emit("Pasaje comprado por 10 monedas. Regresarás a Torres a las 22:00.")
-	else:
-		GameState.modificar_dinero(10)
-		Events.notification_pushed.emit("No se pudo iniciar el viaje. Se devolvieron las 10 monedas.")
-
-
 func _agregar_colision_muro(padre: Node, nombre: String, posicion: Vector2, tamano: Vector2) -> void:
 	var cuerpo := StaticBody2D.new()
 	cuerpo.name = nombre
