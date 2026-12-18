@@ -6,6 +6,7 @@ class_name CarpentryServicePanel
 
 const PIXEL_UI_THEME = preload("res://scripts/ui/pixel_ui_theme.gd")
 const ITEM_ICON_RESOLVER = preload("res://scripts/ui/item_icon_resolver.gd")
+const FURNITURE_MENU_LAYOUT = preload("res://scripts/ui/furniture_menu_layout.gd")
 
 const CATALOGO_CARPINTERIA: Array[Dictionary] = [
 	{"id":"silla", "nombre":"Silla", "madera":2, "precio":8},
@@ -85,192 +86,98 @@ func construir() -> void:
 		_agregar_texto.call("No se pudo acceder al inventario.")
 		return
 
-	# Distribución compartida con Crafteo nuevo: catálogo a la izquierda
-	# y detalle fijo a la derecha, sin desplazar las columnas al seleccionar.
-	var contenido := HBoxContainer.new()
-	contenido.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	contenido.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	contenido.add_theme_constant_override("separation", 8)
-	_contenido.add_child(contenido)
-
-	var scroll := ScrollContainer.new()
-	scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	contenido.add_child(scroll)
-
-	var rejilla := GridContainer.new()
+	var layout: Dictionary = FURNITURE_MENU_LAYOUT.crear_selector_dos_paneles(
+		_contenido,
+		196.0,
+		270.0,
+		3
+	)
+	var rejilla := layout.get("list_content") as GridContainer
+	var detalle := layout.get("detail_content") as VBoxContainer
+	if not is_instance_valid(rejilla) or not is_instance_valid(detalle):
+		return
 	rejilla.name = "CarpentryFurnitureGrid"
-	rejilla.columns = 3
-	rejilla.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	rejilla.add_theme_constant_override("h_separation", 6)
-	rejilla.add_theme_constant_override("v_separation", 6)
-	scroll.add_child(rejilla)
 
-	var detalle_panel := PanelContainer.new()
-	detalle_panel.custom_minimum_size = Vector2(210, 0)
-	detalle_panel.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
-	detalle_panel.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	contenido.add_child(detalle_panel)
-	detalle_panel.add_theme_stylebox_override("panel", PIXEL_UI_THEME.button_surface_style())
-
-	var margen := MarginContainer.new()
-	margen.add_theme_constant_override("margin_left", 6)
-	margen.add_theme_constant_override("margin_top", 6)
-	margen.add_theme_constant_override("margin_right", 6)
-	margen.add_theme_constant_override("margin_bottom", 6)
-	detalle_panel.add_child(margen)
-	var columna := VBoxContainer.new()
-	columna.add_theme_constant_override("separation", 5)
-	margen.add_child(columna)
-
-	var visuales := HBoxContainer.new()
-	visuales.alignment = BoxContainer.ALIGNMENT_CENTER
-	visuales.add_theme_constant_override("separation", 5)
-	columna.add_child(visuales)
-
-	var salida := Button.new()
-	salida.custom_minimum_size = Vector2(76, 76)
-	salida.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
-	salida.text = ""
-	salida.disabled = true
-	visuales.add_child(salida)
-	PIXEL_UI_THEME.apply(salida, false)
-	var icono_salida := TextureRect.new()
-	icono_salida.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	icono_salida.offset_left = 6
-	icono_salida.offset_top = 6
-	icono_salida.offset_right = -6
-	icono_salida.offset_bottom = -6
-	icono_salida.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	icono_salida.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	icono_salida.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	icono_salida.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	salida.add_child(icono_salida)
-
-	var materiales := GridContainer.new()
-	materiales.columns = 2
-	materiales.add_theme_constant_override("h_separation", 4)
-	materiales.add_theme_constant_override("v_separation", 4)
-	visuales.add_child(materiales)
-
+	var vista_previa := FURNITURE_MENU_LAYOUT.crear_superficie_detalle(
+		detalle,
+		Vector2(112.0, 112.0)
+	)
 	var nombre := Label.new()
 	nombre.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	nombre.add_theme_font_size_override("font_size", 13)
-	columna.add_child(nombre)
-	var precio := Label.new()
-	precio.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	columna.add_child(precio)
+	detalle.add_child(nombre)
+	var coste := Label.new()
+	coste.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	coste.add_theme_font_size_override("font_size", 11)
+	detalle.add_child(coste)
 	var inventario := Label.new()
 	inventario.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	columna.add_child(inventario)
+	inventario.add_theme_font_size_override("font_size", 11)
+	detalle.add_child(inventario)
 	var encargar := Button.new()
 	encargar.text = "Encargar"
+	encargar.custom_minimum_size = Vector2(0.0, 36.0)
 	encargar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	columna.add_child(encargar)
+	detalle.add_child(encargar)
 	PIXEL_UI_THEME.apply(encargar, false)
 
 	var grupo := ButtonGroup.new()
 	var botones: Dictionary = {}
 	for mueble in CATALOGO_CARPINTERIA:
 		var id := str(mueble.get("id", ""))
-		var seleccionado := id == _mueble_seleccionado
-		var tarjeta := Button.new()
-		tarjeta.custom_minimum_size = Vector2(64, 64)
-		tarjeta.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		tarjeta.toggle_mode = true
-		tarjeta.button_group = grupo
-		tarjeta.button_pressed = seleccionado
-		tarjeta.text = ""
-		tarjeta.tooltip_text = str(mueble.get("nombre", "Mueble"))
-		var icono := TextureRect.new()
-		icono.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-		icono.offset_left = 6
-		icono.offset_top = 6
-		icono.offset_right = -6
-		icono.offset_bottom = -6
-		icono.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-		icono.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-		icono.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-		icono.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		icono.texture = ITEM_ICON_RESOLVER.obtener_icono({"nombre": str(mueble.get("nombre", ""))})
-		tarjeta.add_child(icono)
-		tarjeta.pressed.connect(_mostrar_detalle_mueble.bind(mueble, icono_salida, nombre, precio, inventario, materiales, encargar))
-		rejilla.add_child(tarjeta)
-		PIXEL_UI_THEME.apply(tarjeta, false)
-		botones[id] = tarjeta
+		var nombre_mueble := str(mueble.get("nombre", "Mueble"))
+		var boton := FURNITURE_MENU_LAYOUT.crear_boton_mueble(
+			ITEM_ICON_RESOLVER.obtener_icono({"nombre": nombre_mueble}),
+			nombre_mueble,
+			_contar_mueble_posada(id),
+			id == _mueble_seleccionado,
+			grupo
+		)
+		boton.pressed.connect(
+			_mostrar_detalle_mueble.bind(mueble, vista_previa, nombre, coste, inventario, encargar)
+		)
+		rejilla.add_child(boton)
+		botones[id] = boton
 
-	if not CATALOGO_CARPINTERIA.is_empty():
-		var definicion_inicial: Dictionary = {}
-		for mueble in CATALOGO_CARPINTERIA:
-			if str(mueble.get("id", "")) == _mueble_seleccionado:
-				definicion_inicial = mueble
-				break
-		if definicion_inicial.is_empty():
-			definicion_inicial = CATALOGO_CARPINTERIA[0]
-			_mueble_seleccionado = str(definicion_inicial.get("id", "silla"))
-		if botones.has(_mueble_seleccionado):
-			(botones[_mueble_seleccionado] as Button).button_pressed = true
-		_mostrar_detalle_mueble(definicion_inicial, icono_salida, nombre, precio, inventario, materiales, encargar)
+	if CATALOGO_CARPINTERIA.is_empty():
+		return
+	var definicion_inicial: Dictionary = {}
+	for mueble in CATALOGO_CARPINTERIA:
+		if str(mueble.get("id", "")) == _mueble_seleccionado:
+			definicion_inicial = mueble
+			break
+	if definicion_inicial.is_empty():
+		definicion_inicial = CATALOGO_CARPINTERIA[0]
+		_mueble_seleccionado = str(definicion_inicial.get("id", "silla"))
+	if botones.has(_mueble_seleccionado):
+		(botones[_mueble_seleccionado] as Button).button_pressed = true
+	_mostrar_detalle_mueble(definicion_inicial, vista_previa, nombre, coste, inventario, encargar)
 
 
 func _mostrar_detalle_mueble(
 	definicion: Dictionary,
-	icono_salida: TextureRect,
+	vista_previa: TextureRect,
 	nombre: Label,
-	precio: Label,
+	coste: Label,
 	inventario: Label,
-	materiales: GridContainer,
 	encargar: Button
 ) -> void:
 	_mueble_seleccionado = str(definicion.get("id", ""))
-	icono_salida.texture = ITEM_ICON_RESOLVER.obtener_icono({"nombre": str(definicion.get("nombre", ""))})
-	nombre.text = str(definicion.get("nombre", "Mueble"))
+	var nombre_mueble := str(definicion.get("nombre", "Mueble"))
 	var cantidad_madera := int(definicion.get("madera", 0))
-	var costo := int(definicion.get("precio", 0))
-	precio.text = "%d monedas" % costo
-	inventario.text = "En tu habitación: %d" % _contar_mueble_posada(_mueble_seleccionado)
+	var precio := int(definicion.get("precio", 0))
+	vista_previa.texture = ITEM_ICON_RESOLVER.obtener_icono({"nombre": nombre_mueble})
+	nombre.text = nombre_mueble
+	coste.text = "%d monedas · %d madera" % [precio, cantidad_madera]
+	inventario.text = "En habitación: %d" % _contar_mueble_posada(_mueble_seleccionado)
 
-	for hijo in materiales.get_children():
-		materiales.remove_child(hijo)
-		hijo.queue_free()
 	var item_madera_id: String = str(_obtener_item_id_catalogo.call("Madera"))
-	var madera: Dictionary = _world_items.buscar_item_por_id(item_madera_id) if not item_madera_id.is_empty() else {"nombre": "Madera"}
-	var boton_material := Button.new()
-	boton_material.custom_minimum_size = Vector2(48, 48)
-	boton_material.text = ""
-	boton_material.disabled = true
-	materiales.add_child(boton_material)
-	PIXEL_UI_THEME.apply(boton_material, false)
-	var contenido_material := VBoxContainer.new()
-	contenido_material.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	contenido_material.alignment = BoxContainer.ALIGNMENT_CENTER
-	contenido_material.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	boton_material.add_child(contenido_material)
-	var icono_material := TextureRect.new()
-	icono_material.custom_minimum_size = Vector2(0, 26)
-	icono_material.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	icono_material.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	icono_material.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	icono_material.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	icono_material.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	icono_material.texture = ITEM_ICON_RESOLVER.obtener_icono(madera)
-	contenido_material.add_child(icono_material)
-	var cantidad := Label.new()
-	cantidad.text = str(cantidad_madera)
-	cantidad.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	cantidad.add_theme_font_size_override("font_size", 10)
-	cantidad.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	contenido_material.add_child(cantidad)
-	for _i in range(3):
-		var hueco := Button.new()
-		hueco.custom_minimum_size = Vector2(48, 48)
-		hueco.text = ""
-		hueco.disabled = true
-		materiales.add_child(hueco)
-		PIXEL_UI_THEME.apply(hueco, false)
-
-	encargar.disabled = not is_instance_valid(_inventario) or item_madera_id.is_empty() or _contar_item.call(item_madera_id) < cantidad_madera or GameState.obtener_dinero() < costo
+	encargar.disabled = (
+		not is_instance_valid(_inventario)
+		or item_madera_id.is_empty()
+		or _contar_item.call(item_madera_id) < cantidad_madera
+		or GameState.obtener_dinero() < precio
+	)
 	for conexion in encargar.pressed.get_connections():
 		encargar.pressed.disconnect(conexion.callable)
 	encargar.pressed.connect(_encargar_mueble.bind(_mueble_seleccionado))
