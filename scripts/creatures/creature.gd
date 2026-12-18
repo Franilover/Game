@@ -1727,7 +1727,10 @@ func interact(
 	var tienda := _obtener_tienda_npc()
 	if not tienda.is_empty() and is_instance_valid(_world_items_dependency):
 		var shop_script := SHARED_ASSET_LIBRARY.obtener_recurso(SHOP_UI_PATH) as Script
-		var inventario := get_tree().get_first_node_in_group("inventory") as GarliaInventory
+		var inventario_ui := get_tree().get_first_node_in_group("inventory") as GarliaInventory
+		var inventario: InventoryController = null
+		if is_instance_valid(inventario_ui):
+			inventario = inventario_ui.get("inventory_controller") as InventoryController
 		var interfaz: CanvasLayer = null
 		if shop_script != null:
 			interfaz = shop_script.new() as CanvasLayer
