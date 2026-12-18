@@ -158,6 +158,7 @@ func _run() -> void:
 	_verificar_superficies_hud()
 	_verificar_superficies_servicios()
 	_verificar_superficies_mapa()
+	_verificar_superficies_relaciones()
 	var superficie_panel := Panel.new()
 	raiz_layout.add_child(superficie_panel)
 	MENU_LAYOUT.aplicar_superficie(superficie_panel, "floating")
@@ -383,6 +384,20 @@ func _verificar_superficies_servicios() -> void:
 		and codigo_tienda.contains('boton.custom_minimum_size = Vector2(32.0, 32.0)')
 		and not codigo_tienda.contains('cerrar.text = "Cerrar"'),
 		"La tienda debe conservar el cierre gráfico común también en resoluciones compactas."
+	)
+
+
+func _verificar_superficies_relaciones() -> void:
+	var codigo_relaciones := FileAccess.get_file_as_string("res://scripts/ui/inventory/relationships.gd")
+	_expect(
+		codigo_relaciones.contains('MENU_LAYOUT.crear_margen_interior(\n\t\tself,')
+		and codigo_relaciones.contains('"RelationshipsMainMargin"')
+		and codigo_relaciones.contains('"NameMargin"')
+		and codigo_relaciones.contains('"FriendshipMargin"')
+		and codigo_relaciones.contains('MENU_LAYOUT.SEPARACION_TARJETAS')
+		and not codigo_relaciones.contains('margen.add_theme_constant_override("margin_left", 18)')
+		and not codigo_relaciones.contains('margen_amistad.add_theme_constant_override("margin_left", 7)'),
+		"Relaciones debe centralizar márgenes y separaciones con MenuLayout."
 	)
 
 
