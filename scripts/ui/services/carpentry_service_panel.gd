@@ -88,9 +88,9 @@ func construir() -> void:
 
 	var layout: Dictionary = FURNITURE_MENU_LAYOUT.crear_selector_dos_paneles(
 		_contenido,
-		232.0,
-		270.0,
-		3
+		MENU_LAYOUT.ANCHO_LISTA_SERVICIO,
+		MENU_LAYOUT.ALTO_SELECTOR_SERVICIO,
+		MENU_LAYOUT.COLUMNAS_CATALOGO_SERVICIO
 	)
 	var rejilla := layout.get("list_content") as GridContainer
 	var detalle := layout.get("detail_content") as VBoxContainer
