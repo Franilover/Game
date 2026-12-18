@@ -176,7 +176,7 @@ func _actualizar() -> void:
 	_titulo_superior.text = _nombre_titulo_edificio(_tipo)
 	_titulo_superior.visible = true
 
-	_panel_saldo_superior.visible = _tipo not in ["vivero", "consejo", "afiliaciones", "carpinteria", "herbolario", "herbolario_elaboracion", "herbolario_procesamiento"]
+	_panel_saldo_superior.visible = _tipo not in ["consejo", "afiliaciones", "carpinteria", "herbolario", "herbolario_elaboracion", "herbolario_procesamiento"]
 	_tab_reparacion_forja.visible = _tipo == "forja"
 	_tab_fabricacion_forja.visible = _tipo == "forja"
 	_saldo_superior.text = "¤ %d" % GameState.obtener_dinero()
