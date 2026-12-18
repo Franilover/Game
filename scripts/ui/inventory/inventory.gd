@@ -2426,10 +2426,10 @@ func _configurar_layout_inventario() -> void:
 		# parte de escala natural para evitar reducir todavía más los botones.
 		ventana.set_meta("menu_base_scale", Vector2.ONE)
 		ventana.scale = Vector2.ONE
-		$Window/Margin.add_theme_constant_override("margin_left", 8)
-		$Window/Margin.add_theme_constant_override("margin_right", 8)
-		$Window/Margin.add_theme_constant_override("margin_top", 6)
-		$Window/Margin.add_theme_constant_override("margin_bottom", 6)
+		$Window/Margin.add_theme_constant_override("margin_left", MENU_LAYOUT.MARGEN_PANEL_INTERNO)
+		$Window/Margin.add_theme_constant_override("margin_right", MENU_LAYOUT.MARGEN_PANEL_INTERNO)
+		$Window/Margin.add_theme_constant_override("margin_top", MENU_LAYOUT.MARGEN_VENTANA_COMPACTA)
+		$Window/Margin.add_theme_constant_override("margin_bottom", MENU_LAYOUT.MARGEN_VENTANA_COMPACTA)
 	else:
 		ventana.set_meta("menu_base_scale", Vector2(1.5, 1.5))
 		ventana.scale = Vector2(1.5, 1.5)
