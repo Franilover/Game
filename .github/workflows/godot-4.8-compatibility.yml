@@ -50,3 +50,27 @@ jobs:
             exit 1
           fi
           echo "Godot48ScriptCompilation: PASS"
+
+      - name: Run Main and social smoke tests
+        shell: bash
+        run: |
+          set -euo pipefail
+          run_scene() {
+            local scene="$1"
+            local output
+            echo "::group::${scene}"
+            output="$(timeout 60s godot --headless --path . "${scene}" 2>&1)" || { printf '%s\\n' "$output"; exit 1; }
+            printf '%s\\n' "$output"
+            if grep -E '(^| )ERROR:|SCRIPT ERROR:|: FAIL:' <<<"$output"; then
+              echo "Smoke test reported unexpected errors: ${scene}"
+              exit 1
+            fi
+            echo "::endgroup::"
+          }
+          run_scene "res://tests/world/test_local_npc_catalog.tscn"
+          run_scene "res://tests/dialogue/test_dialogue_social_continuity.tscn"
+          run_scene "res://tests/dialogue/test_dialogue_social_service.tscn"
+          run_scene "res://tests/dialogue/test_dialogue_social_policy_resolver.tscn"
+          run_scene "res://tests/ui/test_offline_profession_social_catalogs.tscn"
+          run_scene "res://tests/persistence/test_npc_mind_core.tscn"
+          echo "Godot48MainSocialSmokeTests: PASS"
