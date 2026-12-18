@@ -196,11 +196,15 @@ func _actualizar_lista() -> void:
 	for hijo in _lista.get_children():
 		_lista.remove_child(hijo)
 		hijo.queue_free()
-	var nombre_tienda := str(_tienda_config.get("nombre", "Mercado")).strip_edges()
-	var nombre_vendedor := str(_tienda_config.get("vendedor", _npc.get_nombre_visual() if is_instance_valid(_npc) else "Comerciante")).strip_edges()
-	_titulo.text = "%s · %s" % [nombre_tienda, nombre_vendedor]
+	_producto_seleccionado.clear()
+	_limpiar_detalle()
+	_titulo.text = "%s · %s" % [
+		str(_tienda_config.get("nombre", "Mercado")).strip_edges(),
+		str(_tienda_config.get("vendedor", _npc.get_nombre_visual() if is_instance_valid(_npc) else "Comerciante")).strip_edges()
+	]
 	_saldo.text = "¤ %d" % _obtener_saldo()
 	_estado.text = ""
+	var grupo := ButtonGroup.new()
 	if _modo == "comprar":
 		var disponibles := 0
 		for producto in _productos:
@@ -209,7 +213,7 @@ func _actualizar_lista() -> void:
 			if cantidad <= 0:
 				continue
 			disponibles += 1
-			_crear_fila_producto(producto, cantidad)
+			_crear_fila_producto(producto, cantidad, grupo)
 		if disponibles == 0:
 			_estado.text = "Se ha agotado la mercancía de hoy."
 	else:
@@ -220,32 +224,50 @@ func _actualizar_lista() -> void:
 			if objeto.is_empty() or not _es_comerciable(objeto):
 				continue
 			vendibles += 1
-			_crear_fila_venta(objeto, indice)
+			_crear_fila_venta(objeto, indice, grupo)
 		if vendibles == 0:
 			_estado.text = "No tienes objetos que este aldeano pueda comprar."
 
 
-func _crear_fila_producto(producto: Dictionary, stock: int) -> void:
+func _crear_fila_producto(producto: Dictionary, stock: int, grupo: ButtonGroup) -> void:
 	var item_id := str(producto.get("item_id", ""))
 	var item_completo := _world_items.buscar_item_por_id(item_id) if is_instance_valid(_world_items) else producto.duplicate(true)
 	if item_completo.is_empty():
 		item_completo = producto.duplicate(true)
 	var precio := _precio_producto(item_id)
-	var fila = COMMERCE_ROW.new()
-	fila.name = "ShopProductCard"
-	fila.configurar(item_completo, "comprar", precio, stock, -1, _obtener_saldo() >= precio)
-	fila.accion_solicitada.connect(_al_accion_fila.bind("comprar"))
-	_lista.add_child(fila)
+	var boton := MENU_LAYOUT.crear_boton_catalogo(
+		ITEM_ICON_RESOLVER.obtener_icono(item_completo),
+		str(item_completo.get("nombre", "Objeto")),
+		stock,
+		false,
+		grupo,
+		MENU_LAYOUT.TAMANO_TARJETA_CATALOGO
+	)
+	boton.name = "ShopProductCard"
+	boton.pressed.connect(_seleccionar_producto.bind(item_completo, -1, precio, stock))
+	_lista.add_child(boton)
+	if _producto_seleccionado.is_empty():
+		boton.button_pressed = true
+		_seleccionar_producto(item_completo, -1, precio, stock)
 
 
-func _crear_fila_venta(objeto: Dictionary, indice: int) -> void:
-	var item_id := str(objeto.get("item_id", objeto.get("id", "")))
+func _crear_fila_venta(objeto: Dictionary, indice: int, grupo: ButtonGroup) -> void:
 	var precio := COMMERCE_SERVICE.calcular_precio_venta(_precio_base(objeto))
-	var fila = COMMERCE_ROW.new()
-	fila.name = "ShopProductCard"
-	fila.configurar(objeto, "vender", precio, int(objeto.get("cantidad", 1)), indice)
-	fila.accion_solicitada.connect(_al_accion_fila.bind("vender"))
-	_lista.add_child(fila)
+	var cantidad := maxi(1, int(objeto.get("cantidad", 1)))
+	var boton := MENU_LAYOUT.crear_boton_catalogo(
+		ITEM_ICON_RESOLVER.obtener_icono(objeto),
+		str(objeto.get("nombre", "Objeto")),
+		cantidad,
+		false,
+		grupo,
+		MENU_LAYOUT.TAMANO_TARJETA_CATALOGO
+	)
+	boton.name = "ShopProductCard"
+	boton.pressed.connect(_seleccionar_producto.bind(objeto, indice, precio, cantidad))
+	_lista.add_child(boton)
+	if _producto_seleccionado.is_empty():
+		boton.button_pressed = true
+		_seleccionar_producto(objeto, indice, precio, cantidad)
 
 
 func _al_accion_fila(item: Dictionary, indice: int, precio: int, modo: String) -> void:
