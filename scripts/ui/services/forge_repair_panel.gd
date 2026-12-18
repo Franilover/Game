@@ -189,13 +189,13 @@ func _reparar_con_material(indice: int, material_id: String) -> void:
 		return
 	_guardar_reparacion()
 	_actualizar.call()
-		_mostrar_estado.call("Herramienta reparada por completo en el yunque.")
+	_mostrar_estado.call("Herramienta reparada por completo en el yunque.")
 
 
 func _reparar_con_bruna(indice: int) -> void:
 	if not _puede_reparar(indice):
-		_mostrar_estado.call("La herramienta ya no necesita reparación o no es válida.")
 		_actualizar.call()
+		_mostrar_estado.call("La herramienta ya no necesita reparación o no es válida.")
 		return
 	if not GameState.modificar_dinero(-PRECIO_REPARACION_BRUNA):
 		_mostrar_estado.call("No tienes suficientes monedas.")
@@ -207,7 +207,7 @@ func _reparar_con_bruna(indice: int) -> void:
 		return
 	_guardar_reparacion()
 	_actualizar.call()
-		_mostrar_estado.call("Bruna reparó tu herramienta por completo.")
+	_mostrar_estado.call("Bruna reparó tu herramienta por completo.")
 
 
 func _puede_reparar(indice: int) -> bool:
