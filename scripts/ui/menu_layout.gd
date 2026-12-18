@@ -5,6 +5,7 @@ class_name MenuLayout
 # Mantiene los paneles dentro del viewport y estandariza selectores con sprites.
 
 const PIXEL_UI_THEME: Script = preload("res://scripts/ui/pixel_ui_theme.gd")
+const TWO_PANEL_CATALOG_SCENE: PackedScene = preload("res://scenes/ui/components/two_panel_catalog.tscn")
 
 const MARGEN_PANTALLA: float = 14.0
 const MARGEN_MODAL_EXTERNO := 18
@@ -167,62 +168,55 @@ static func crear_selector_dos_paneles(
 	if nombre_prefijo.is_empty():
 		nombre_prefijo = "Catalog"
 
-	var distribucion := HBoxContainer.new()
+	# La escena define la geometría editable; este método solo aplica los
+	# valores variables y devuelve referencias para que cada servicio
+	# conecte su catálogo y su detalle sin reconstruir la estructura.
+	var distribucion := TWO_PANEL_CATALOG_SCENE.instantiate() as HBoxContainer
+	if not is_instance_valid(distribucion):
+		push_error("MenuLayout: no se pudo instanciar el selector de dos paneles.")
+		return {}
 	distribucion.name = nombre_prefijo + "SelectorLayout"
-	distribucion.add_theme_constant_override("separation", separacion)
 	distribucion.custom_minimum_size = Vector2(0.0, alto_minimo)
 	distribucion.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	distribucion.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	distribucion.add_theme_constant_override("separation", separacion)
 	padre.add_child(distribucion)
 
-	var panel_lista := _crear_panel_catalogo(
-		nombre_prefijo + "ListPanel",
-		Vector2(ancho_lista, alto_minimo)
-	)
+	var panel_lista := distribucion.get_node("CatalogListPanel") as PanelContainer
+	var margen_lista := panel_lista.get_node("CatalogListMargin") as MarginContainer
+	var scroll_lista := margen_lista.get_node("CatalogListScroll") as ScrollContainer
+	var contenido_lista := scroll_lista.get_node("CatalogGrid") as GridContainer
+	var panel_detalle := distribucion.get_node("CatalogDetailPanel") as PanelContainer
+	var margen_detalle := panel_detalle.get_node("CatalogDetailMargin") as MarginContainer
+	var scroll_detalle := margen_detalle.get_node("CatalogDetailScroll") as ScrollContainer
+	var contenido_detalle := scroll_detalle.get_node("CatalogDetailContent") as VBoxContainer
+
+	panel_lista.name = nombre_prefijo + "ListPanel"
+	panel_lista.custom_minimum_size = Vector2(ancho_lista, alto_minimo)
 	panel_lista.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	panel_lista.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	distribucion.add_child(panel_lista)
-
-	var margen_lista := _crear_margen_catalogo(panel_lista)
-	var scroll_lista := ScrollContainer.new()
+	margen_lista.name = "MarginContainer"
 	scroll_lista.name = nombre_prefijo + "ListScroll"
-	scroll_lista.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	scroll_lista.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	scroll_lista.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	margen_lista.add_child(scroll_lista)
-
-	var contenido_lista := GridContainer.new()
 	contenido_lista.name = nombre_prefijo + "Grid"
 	contenido_lista.columns = maxi(1, columnas)
 	contenido_lista.add_theme_constant_override("h_separation", SEPARACION_TARJETAS)
 	contenido_lista.add_theme_constant_override("v_separation", SEPARACION_TARJETAS)
 	contenido_lista.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	contenido_lista.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	scroll_lista.add_child(contenido_lista)
 
-	var panel_detalle := _crear_panel_catalogo(
-		nombre_prefijo + "DetailPanel",
-		Vector2(ancho_detalle, alto_minimo)
-	)
+	panel_detalle.name = nombre_prefijo + "DetailPanel"
+	panel_detalle.custom_minimum_size = Vector2(ancho_detalle, alto_minimo)
 	panel_detalle.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	panel_detalle.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	distribucion.add_child(panel_detalle)
-
-	var margen_detalle := _crear_margen_catalogo(panel_detalle)
-	var scroll_detalle := ScrollContainer.new()
+	margen_detalle.name = "MarginContainer"
 	scroll_detalle.name = nombre_prefijo + "DetailScroll"
-	scroll_detalle.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	scroll_detalle.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	scroll_detalle.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	margen_detalle.add_child(scroll_detalle)
-
-	var contenido_detalle := VBoxContainer.new()
 	contenido_detalle.name = nombre_prefijo + "DetailContent"
 	contenido_detalle.add_theme_constant_override("separation", SEPARACION_COMPONENTES)
 	contenido_detalle.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	contenido_detalle.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	scroll_detalle.add_child(contenido_detalle)
 
+	aplicar_superficie(panel_lista, "button")
+	aplicar_superficie(panel_detalle, "button")
 	return {
 		"container": distribucion,
 		"list_panel": panel_lista,
@@ -234,7 +228,6 @@ static func crear_selector_dos_paneles(
 		"detail_scroll": scroll_detalle,
 		"detail_content": contenido_detalle
 	}
-
 
 static func aplicar_superficie(panel: Control, rol: String = "floating") -> void:
 	if not is_instance_valid(panel) or not (panel is Panel or panel is PanelContainer):
