@@ -90,6 +90,19 @@ func _run() -> void:
 	var flags_pasajes: Dictionary = GameState.world_state.flags
 	flags_pasajes.erase("licencia_salida_reinos")
 	flags_pasajes.erase("pasaje_reino_froslia")
+	var interfaz_registro := BUILDING_SERVICE_UI_SCRIPT.new() as CanvasLayer
+	add_child(interfaz_registro)
+	interfaz_registro.call("configurar", "pasaje_exterior", null, null)
+	for _frame in range(3):
+		await get_tree().process_frame
+	var contenido_registro: Node = interfaz_registro.get("_contenido")
+	var boton_licencia := contenido_registro.find_child("BuyKingdomTravelLicense", true, false) as Button if is_instance_valid(contenido_registro) else null
+	var boton_pasaje_froslia := contenido_registro.find_child("BuyTravelPass_Froslia", true, false) as Button if is_instance_valid(contenido_registro) else null
+	if boton_licencia == null or boton_pasaje_froslia == null or not boton_pasaje_froslia.disabled:
+		_fail("El Registro debe ofrecer la licencia y mantener bloqueada la compra de Froslia sin licencia.")
+		return
+	interfaz_registro.queue_free()
+
 	var interfaz_expediciones := BUILDING_SERVICE_UI_SCRIPT.new() as CanvasLayer
 	if not is_instance_valid(interfaz_expediciones):
 		_fail("No se pudo crear el menú del Centro de Expediciones.")
