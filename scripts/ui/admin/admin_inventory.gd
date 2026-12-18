@@ -964,7 +964,7 @@ func _obtener_plantilla_edificio(edificio: Dictionary) -> String:
 
 func _servicio_tiene_interfaz_registrada(servicio: String) -> bool:
 	return servicio in [
-		"posada", "forja", "horno", "panaderia", "laboratorio_forja",
+		"posada", "forja", "horno", "panaderia",
 		"carpinteria", "herbolario", "herbolario_elaboracion", "herbolario_procesamiento",
 		"centro_expediciones", "cuartel", "cuartel_licencia",
 		"cuartel_armas", "cuartel_entrenamiento", "consejo", "taberna",
