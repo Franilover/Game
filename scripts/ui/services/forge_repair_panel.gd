@@ -89,7 +89,7 @@ func construir(contenido: VBoxContainer) -> void:
 	PIXEL_UI_THEME.apply(barra, false)
 
 	var acciones := HBoxContainer.new()
-	acciones.add_theme_constant_override("separation", 6)
+	acciones.add_theme_constant_override("separation", MENU_LAYOUT.SEPARACION_COMPONENTES)
 	acciones.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	contenido.add_child(acciones)
 
