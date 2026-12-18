@@ -33,6 +33,20 @@ func construir(contenido: VBoxContainer) -> void:
 	if not is_instance_valid(_inventario):
 		return
 
+	var layout := MENU_LAYOUT.crear_selector_dos_paneles(
+		contenido,
+		MENU_LAYOUT.ANCHO_LISTA_SERVICIO,
+		MENU_LAYOUT.ALTO_SELECTOR_SERVICIO,
+		MENU_LAYOUT.SEPARACION_COMPONENTES,
+		MENU_LAYOUT.COLUMNAS_CATALOGO_SERVICIO,
+		MENU_LAYOUT.ANCHO_DETALLE_SERVICIO,
+		"ForgeRepair"
+	)
+	var lista := layout.get("list_content") as GridContainer
+	var detalle := layout.get("detail_content") as VBoxContainer
+	if not is_instance_valid(lista) or not is_instance_valid(detalle):
+		return
+
 	var indices: Array[int] = []
 	for indice in range(_inventario.runtime.state.items.size()):
 		var objeto: Dictionary = _inventario.runtime.state.items[indice]
@@ -46,18 +60,22 @@ func construir(contenido: VBoxContainer) -> void:
 		vacio.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		vacio.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		vacio.size_flags_vertical = Control.SIZE_EXPAND_FILL
-		contenido.add_child(vacio)
+		lista.add_child(vacio)
+		var instruccion := Label.new()
+		instruccion.text = "Selecciona una herramienta para ver su reparación."
+		instruccion.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		detalle.add_child(instruccion)
 		return
 
 	if not indices.has(_herramienta_seleccionada):
 		_herramienta_seleccionada = indices[0]
 
 	var rejilla := GridContainer.new()
-	rejilla.columns = 5
+	rejilla.columns = MENU_LAYOUT.COLUMNAS_CATALOGO_SERVICIO
 	rejilla.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	rejilla.add_theme_constant_override("h_separation", MENU_LAYOUT.SEPARACION_TARJETAS)
 	rejilla.add_theme_constant_override("v_separation", MENU_LAYOUT.SEPARACION_TARJETAS)
-	contenido.add_child(rejilla)
+	lista.add_child(rejilla)
 
 	var grupo_herramientas := ButtonGroup.new()
 	for indice in indices:
@@ -85,13 +103,13 @@ func construir(contenido: VBoxContainer) -> void:
 	barra.value = actual
 	barra.show_percentage = false
 	barra.custom_minimum_size = Vector2(0, 12)
-	contenido.add_child(barra)
+	detalle.add_child(barra)
 	PIXEL_UI_THEME.apply(barra, false)
 
 	var acciones := HBoxContainer.new()
 	acciones.add_theme_constant_override("separation", MENU_LAYOUT.SEPARACION_COMPONENTES)
 	acciones.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	contenido.add_child(acciones)
+	detalle.add_child(acciones)
 
 	var material_id := str(_obtener_material_reparacion.call(herramienta))
 	var boton_yunque := Button.new()
