@@ -5,6 +5,11 @@ class_name NpcShopCatalog
 ## métodos estáticos sobre un recurso GDScript cargado dinámicamente.
 
 const TIENDAS: Dictionary = {
+	"taberna": {
+		"nombre": "Taberna",
+		"productos": ["pan", "manzana"],
+		"actividades": ["atender"]
+	},
 	"panaderia": {
 		"nombre": "Panadería",
 		"productos": ["pan"],
