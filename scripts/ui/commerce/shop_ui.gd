@@ -278,7 +278,7 @@ func _limpiar_detalle_tienda() -> void:
 	_seleccion_cocina = false
 	_detalle_icono.texture = null
 	_detalle_nombre.text = ""
-	_detalle_accion.text = "—"
+	MENU_LAYOUT.configurar_boton_accion_precio(_detalle_accion, "—")
 	_detalle_accion.disabled = true
 
 
