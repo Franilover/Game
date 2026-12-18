@@ -249,6 +249,16 @@ func _verificar_cierres_menus() -> void:
 		and not codigo_cocina.contains('salir.text = "Cerrar"'),
 		"Cocina debe compartir la X y evitar un segundo botón Cerrar al terminar."
 	)
+	_expect(
+		codigo_servidores.contains('Callable(self, "_cerrar")') and codigo_servidores.contains('closed.emit()'),
+		"El cierre de Servidores debe notificar al menú que lo abrió."
+	)
+	var codigo_forja := FileAccess.get_file_as_string("res://scripts/ui/crafting/anvil_forging_minigame.gd")
+	_expect(
+		codigo_forja.contains('MENU_LAYOUT.configurar_boton_cerrar(boton_cerrar, Callable(self, "_cancelar"')
+		and not codigo_forja.contains('volver.text = "Volver"'),
+		"El minijuego de forja debe usar la X común y quitar el Volver duplicado."
+	)
 	var codigo_servidores := FileAccess.get_file_as_string("res://scripts/ui/multiplayer/community_server_manager.gd")
 	_expect(
 		codigo_servidores.contains('close_button.name = "CloseButton"')

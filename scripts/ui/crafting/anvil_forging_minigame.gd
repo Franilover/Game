@@ -5,6 +5,7 @@ signal resuelto(calidad: String, precision: int, temperatura: float)
 signal cancelado
 
 const PIXEL_UI_THEME = preload("res://scripts/ui/pixel_ui_theme.gd")
+const MENU_LAYOUT = preload("res://scripts/ui/menu_layout.gd")
 const YUNQUE_TEXTURE: Texture2D = preload("res://assets/art/kingdom/Torres/Edificios/Muebles/Yunque.png")
 const MARTILLO_TEXTURE: Texture2D = preload("res://assets/art/items/Herramientas/Martillo Forja.png")
 
@@ -162,12 +163,20 @@ func _construir_interfaz() -> void:
 	columna.add_theme_constant_override("separation", 5)
 	margen.add_child(columna)
 
+	var encabezado := HBoxContainer.new()
+	encabezado.add_theme_constant_override("separation", MENU_LAYOUT.SEPARACION_COMPONENTES)
+	columna.add_child(encabezado)
 	var titulo := Label.new()
 	titulo.text = "FORJA · " + _nombre_pieza.to_upper()
-	titulo.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	titulo.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	titulo.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	titulo.add_theme_font_size_override("font_size", 15)
 	titulo.add_theme_color_override("font_color", Color("#E6D0A6"))
-	columna.add_child(titulo)
+	encabezado.add_child(titulo)
+	var boton_cerrar := Button.new()
+	boton_cerrar.name = "CloseButton"
+	MENU_LAYOUT.configurar_boton_cerrar(boton_cerrar, Callable(self, "_cancelar"), Vector2(36.0, 36.0))
+	encabezado.add_child(boton_cerrar)
 
 	var subtitulo := Label.new()
 	subtitulo.text = "1. MIRA LA ZONA MARCADA   ·   2. MANTÉN CLIC Y ARRASTRA SOBRE EL METAL"
@@ -191,7 +200,7 @@ func _construir_interfaz() -> void:
 	escenario.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	escenario.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	escenario.custom_minimum_size = Vector2(0, 300)
-	PIXEL_UI_THEME.apply(escenario, false)
+	MENU_LAYOUT.aplicar_superficie(escenario, "button")
 	columna.add_child(escenario)
 
 	var escenario_columna := VBoxContainer.new()
@@ -290,12 +299,6 @@ func _construir_interfaz() -> void:
 	_barra_temperatura.custom_minimum_size = Vector2(145, 12)
 	bloque_calor.add_child(_barra_temperatura)
 
-	var volver := Button.new()
-	volver.text = "Volver"
-	volver.custom_minimum_size = Vector2(84, 30)
-	PIXEL_UI_THEME.apply(volver, false)
-	volver.pressed.connect(_cancelar)
-	fila_inferior.add_child(volver)
 
 
 func _input(evento: InputEvent) -> void:

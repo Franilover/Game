@@ -74,7 +74,7 @@ func _build_ui() -> void:
 	header_row.add_child(title)
 	var close_button := Button.new()
 	close_button.name = "CloseButton"
-	MENU_LAYOUT.configurar_boton_cerrar(close_button, Callable(self, "queue_free"), Vector2(36.0, 36.0))
+	MENU_LAYOUT.configurar_boton_cerrar(close_button, Callable(self, "_cerrar"), Vector2(36.0, 36.0))
 	header_row.add_child(close_button)
 
 	var intro := Label.new()
@@ -180,8 +180,15 @@ func _style_button(button: Button, emphasized: bool) -> void:
 
 func _input(event: InputEvent) -> void:
 	if event.is_action_pressed("ui_cancel"):
-		queue_free()
+		_cerrar()
 		get_viewport().set_input_as_handled()
+
+
+func _cerrar() -> void:
+	if is_queued_for_deletion():
+		return
+	closed.emit()
+	queue_free()
 
 
 func _add_line(parent: VBoxContainer, hint: String) -> LineEdit:
