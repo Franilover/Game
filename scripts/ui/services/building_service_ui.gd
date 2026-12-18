@@ -186,20 +186,20 @@ func _actualizar() -> void:
 		titulo.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		titulo.add_theme_font_size_override("font_size", 18)
 		match _tipo:
-			"cuartel": titulo.text = "CUARTEL DE LA GUARDIA"
-			"consejo": titulo.text = "SALA DEL CONSEJO"
+			"cuartel": titulo.text = "CUARTEL"
+			"consejo": titulo.text = "CONSEJO"
 			"afiliaciones": titulo.text = "AFILIACIONES"
 			"cuartel_licencia": titulo.text = "LICENCIAS"
 			"cuartel_armas": titulo.text = "ARSENAL"
 			"cuartel_entrenamiento": titulo.text = "ENTRENAMIENTO"
 			"carpinteria": titulo.text = "CARPINTERÍA"
 			"vivero": titulo.text = "VIVERO"
-			"herbolario_elaboracion": titulo.text = "ELABORACIÓN BOTÁNICA"
-			"herbolario_procesamiento": titulo.text = "PROCESAMIENTO BOTÁNICO"
+			"herbolario_elaboracion": titulo.text = "ELABORACIÓN"
+			"herbolario_procesamiento": titulo.text = "PROCESAMIENTO"
 			"herbolario": titulo.text = "HERBOLARIO"
 			"biblioteca": titulo.text = "BIBLIOTECA"
 			"taberna": titulo.text = "TABERNA"
-			"escuela": titulo.text = "ESCUELA DE OFICIOS"
+			"escuela": titulo.text = "ESCUELA"
 			"clinica": titulo.text = "CLÍNICA"
 			_: titulo.text = "EDIFICIO"
 		_contenido.add_child(titulo)
