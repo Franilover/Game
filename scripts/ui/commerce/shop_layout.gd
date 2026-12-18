@@ -68,7 +68,7 @@ static func crear_encabezado_general(
 	cerrar.name = "ShopCloseButton"
 	MENU_LAYOUT.configurar_boton_cerrar(cerrar, accion_cerrar, Vector2(32.0, 32.0))
 	derecha.add_child(cerrar)
-	return {"title": titulo, "balance": saldo, "close": cerrar, "talk": hablar}
+	return {"title": titulo, "balance": saldo, "balance_panel": saldo_panel, "close": cerrar, "talk": hablar}
 
 
 # Alias de compatibilidad para las tiendas existentes.
