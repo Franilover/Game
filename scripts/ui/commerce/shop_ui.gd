@@ -23,8 +23,6 @@ var _detalle: VBoxContainer
 var _detalle_icono: TextureRect
 var _detalle_nombre: Label
 var _detalle_descripcion: Label
-var _detalle_precio: Label
-var _detalle_stock: Label
 var _detalle_accion: Button
 var _producto_seleccionado: Dictionary = {}
 var _seleccion_cocina := false
@@ -320,12 +318,6 @@ func _crear_panel_detalle_tienda() -> void:
 	_detalle_descripcion.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_detalle_descripcion.add_theme_font_size_override("font_size", 10)
 	_detalle.add_child(_detalle_descripcion)
-	_detalle_precio = Label.new()
-	_detalle_precio.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_detalle.add_child(_detalle_precio)
-	_detalle_stock = Label.new()
-	_detalle_stock.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_detalle.add_child(_detalle_stock)
 	_detalle_accion = Button.new()
 	_detalle_accion.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_detalle_accion.custom_minimum_size.y = 38.0
@@ -342,8 +334,6 @@ func _limpiar_detalle_tienda() -> void:
 	_detalle_icono.texture = null
 	_detalle_nombre.text = ""
 	_detalle_descripcion.text = ""
-	_detalle_precio.text = ""
-	_detalle_stock.text = ""
 	_detalle_accion.text = "—"
 	_detalle_accion.disabled = true
 
@@ -372,14 +362,11 @@ func _seleccionar_producto(producto: Dictionary, indice: int, precio_venta: int)
 	_detalle_descripcion.text = str(producto.get("descripcion", ""))
 	var item_id := str(producto.get("item_id", producto.get("id", "")))
 	var precio := precio_venta if _modo == "vender" else maxi(1, int(producto.get("precio_tienda", 1)))
-	_detalle_precio.text = "%d ¤" % precio
 	if _modo == "comprar":
 		var stock_actual := int(_stock.get(item_id, 0))
-		_detalle_stock.text = "×%d" % stock_actual
 		_detalle_accion.text = "＋ %d ¤" % precio
 		_detalle_accion.disabled = stock_actual <= 0 or GameState.obtener_dinero() < precio
 	else:
-		_detalle_stock.text = "×%d" % maxi(1, int(producto.get("cantidad", 1)))
 		_detalle_accion.text = "− %d ¤" % precio
 		_detalle_accion.disabled = indice < 0
 
@@ -418,8 +405,6 @@ func _seleccionar_mueble_cocina() -> void:
 	_detalle_icono.texture = MUEBLE_COCINA_TEXTURE
 	_detalle_nombre.text = POSADA_FURNITURE_CATALOG.COCINA_NOMBRE
 	_detalle_descripcion.text = ""
-	_detalle_precio.text = "%d ¤" % POSADA_FURNITURE_CATALOG.COCINA_PRECIO
-	_detalle_stock.text = ""
 	_detalle_accion.text = "＋ %d ¤" % POSADA_FURNITURE_CATALOG.COCINA_PRECIO
 	_detalle_accion.disabled = GameState.obtener_dinero() < POSADA_FURNITURE_CATALOG.COCINA_PRECIO
 
