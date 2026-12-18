@@ -3,6 +3,7 @@ extends SceneTree
 const LayoutScript = preload("res://scripts/world/expeditions/abismo_dungeon_layout.gd")
 const RoomScript = preload("res://scripts/world/expeditions/abismo_room_placement.gd")
 const TEMPLATE_PATH := "res://resources/expeditions/abismo_layout_template.tres"
+const WORKBENCH_SCENE_PATH := "res://scenes/dev/abismo_dungeon_workbench.tscn"
 
 
 func _initialize() -> void:
@@ -55,6 +56,21 @@ func _run() -> void:
 		errors.append("No se pudo cargar el recurso de diseño de ejemplo.")
 	elif not template.get_validation_errors().is_empty():
 		errors.append("El recurso de ejemplo debe ser un diseño válido.")
+
+	var workbench_scene := load(WORKBENCH_SCENE_PATH) as PackedScene
+	if workbench_scene == null:
+		errors.append("No se pudo cargar el banco de trabajo del editor.")
+	else:
+		var workbench := workbench_scene.instantiate()
+		var workbench_layout := workbench.get("layout_autorado") as AbismoDungeonLayout
+		if workbench_layout == null:
+			errors.append("El banco de trabajo no tiene un diseño asignado.")
+		elif workbench_layout.get_validation_errors().size() > 0:
+			errors.append("El diseño inicial del banco de trabajo debe ser válido.")
+		var preview := workbench.get_node_or_null("DungeonLayoutPreview")
+		if preview == null or preview.get_script() == null:
+			errors.append("El banco de trabajo debe incluir la previsualización del mapa.")
+		workbench.free()
 
 	if not errors.is_empty():
 		for error in errors:
