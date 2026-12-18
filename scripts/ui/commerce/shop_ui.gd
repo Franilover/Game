@@ -304,7 +304,6 @@ func _seleccionar_producto(producto: Dictionary, indice: int, precio_venta: int)
 	var precio := precio_venta if _modo == "vender" else maxi(1, int(producto.get("precio_tienda", 1)))
 	if _modo == "comprar":
 		var stock_actual := int(_stock.get(item_id, 0))
-		if stock_actual > 0:
 		_detalle_accion.text = "Comprar · %d ¤" % precio
 		_detalle_accion.disabled = stock_actual <= 0 or GameState.obtener_dinero() < precio
 	else:
