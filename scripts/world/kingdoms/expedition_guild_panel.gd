@@ -277,6 +277,9 @@ static func formatear_detalle_expedicion(destino: String, resumen: Dictionary) -
 			int(fecha.get("month", 0)),
 			int(fecha.get("year", 0))
 		])
+	var reanudaciones := maxi(0, int(resumen.get("cantidad_reanudaciones", 0)))
+	if reanudaciones > 0:
+		lineas.append("Reanudaciones: %d" % reanudaciones)
 
 	var informe_variant: Variant = resumen.get("informe", {})
 	var informe: Dictionary = informe_variant as Dictionary if informe_variant is Dictionary else {}
@@ -339,7 +342,9 @@ static func formatear_detalle_expedicion(destino: String, resumen: Dictionary) -
 			var visitadas: Array = visitadas_variant as Array if visitadas_variant is Array else []
 			var total_salas := int(datos.get("salas_totales", 0))
 			if total_salas > 0:
-				progreso.append("salas resueltas %d/%d" % [int(datos.get("salas_resueltas", 0)), total_salas])
+				progreso.append(
+					"Salas resueltas: %d/%d" % [int(datos.get("salas_resueltas", 0)), total_salas]
+				)
 			elif not visitadas.is_empty():
 				progreso.append("%d salas visitadas" % visitadas.size())
 			var fragmentos := int(datos.get("fragmentos", 0))
@@ -347,8 +352,13 @@ static func formatear_detalle_expedicion(destino: String, resumen: Dictionary) -
 				progreso.append("%d fragmentos" % fragmentos)
 			var mejoras_variant: Variant = datos.get("mejoras", [])
 			var mejoras: Array = mejoras_variant as Array if mejoras_variant is Array else []
-			if not mejoras.is_empty():
-				progreso.append("%d mejoras" % mejoras.size())
+			var nombres_mejoras: Array[String] = []
+			for mejora_variant in mejoras:
+				var nombre_mejora := str(mejora_variant).strip_edges()
+				if not nombre_mejora.is_empty():
+					nombres_mejoras.append(nombre_mejora.capitalize())
+			if not nombres_mejoras.is_empty():
+				progreso.append(", ".join(nombres_mejoras))
 
 	if not progreso.is_empty():
 		lineas.append("")
