@@ -208,6 +208,26 @@ func _verificar_superficies_inventario() -> void:
 		and escena.contains('[node name="SkinPanel" type="PanelContainer" parent="Window/Margin/Column/Tabs/Inventario/InventoryContent/RightPanel/EquipmentArea" unique_id=3001000004]\nmetadata/ui_background_role = "button"'),
 		"Los bloques interiores del inventario deben compartir button_normal."
 	)
+	var codigo_inventario := FileAccess.get_file_as_string("res://scripts/ui/inventory/inventory.gd")
+	var codigo_layout := FileAccess.get_file_as_string("res://scripts/ui/menu_layout.gd")
+	_expect(
+		codigo_layout.contains("const MARGEN_INTERIOR_COMPACTO := 4")
+		and codigo_layout.contains("const MARGEN_INTERIOR_GRUPO := 5")
+		and codigo_layout.contains("const MARGEN_INTERIOR_DETALLE_HORIZONTAL := 7")
+		and codigo_layout.contains("const MARGEN_INTERIOR_DETALLE_VERTICAL := 6")
+		and codigo_layout.contains("const SEPARACION_COMPACTA := 4"),
+		"MenuLayout debe concentrar los tokens de espaciado compacto sin cambiar sus medidas."
+	)
+	_expect(
+		codigo_inventario.contains("MENU_LAYOUT.SEPARACION_COMPACTA")
+		and codigo_inventario.contains("MENU_LAYOUT.MARGEN_INTERIOR_GRUPO")
+		and codigo_inventario.contains("MENU_LAYOUT.MARGEN_INTERIOR_DETALLE_HORIZONTAL")
+		and codigo_inventario.contains("MENU_LAYOUT.MARGEN_INTERIOR_DETALLE_VERTICAL")
+		and codigo_inventario.contains("MENU_LAYOUT.MARGEN_INTERIOR_COMPACTO")
+		and not codigo_inventario.contains('contenedor.add_theme_constant_override(margen, 5)')
+		and not codigo_inventario.contains('detail_block.add_theme_constant_override("margin_left", 7)'),
+		"Inventario debe consumir los tokens compartidos en grupos, detalles y superficies compactas."
+	)
 
 
 func _verificar_cierres_menus() -> void:
