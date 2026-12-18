@@ -28,9 +28,6 @@ var _margen_principal: MarginContainer
 func _ready() -> void:
 	_crear_ui()
 	PIXEL_UI_THEME.apply(self, false)
-	var panel_detalle := get_node_or_null("DetailPanelRight") as PanelContainer
-	if is_instance_valid(panel_detalle):
-		MENU_LAYOUT.aplicar_superficie(panel_detalle, "button")
 
 	# La pestaña puede abrirse antes de que WorldData termine de recibir
 	# personajes_game desde Supabase. Escuchar ambos eventos evita dejar
@@ -192,6 +189,7 @@ func _crear_ui() -> void:
 	panel_detalle.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	panel_detalle.size_flags_stretch_ratio = 0.8
 	panel_detalle.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	MENU_LAYOUT.aplicar_superficie(panel_detalle, "button")
 	contenido.add_child(panel_detalle)
 
 	var margen_detalle: MarginContainer = MENU_LAYOUT.crear_margen_interior(
