@@ -368,8 +368,8 @@ func _construir_opciones_postulacion() -> void:
 	var rejilla := GridContainer.new()
 	rejilla.columns = 2
 	rejilla.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	rejilla.add_theme_constant_override("h_separation", 8)
-	rejilla.add_theme_constant_override("v_separation", 8)
+	rejilla.add_theme_constant_override("h_separation", MENU_LAYOUT.SEPARACION_COMPONENTES)
+	rejilla.add_theme_constant_override("v_separation", MENU_LAYOUT.SEPARACION_COMPONENTES)
 	_contenido.add_child(rejilla)
 	for cargo in cargos_disponibles:
 		var boton := Button.new()
@@ -770,7 +770,7 @@ func _crear_selector_edificio(ancho_lista: float = 148.0, alto: float = 250.0) -
 		minf(900.0, maxf(320.0, viewport_size.x - 48.0)),
 		minf(680.0, maxf(300.0, viewport_size.y - 48.0))
 	)
-	var layout := MENU_LAYOUT.crear_selector_dos_paneles(_contenido, ancho_lista, alto, 8)
+	var layout := MENU_LAYOUT.crear_selector_dos_paneles(_contenido, ancho_lista, alto, MENU_LAYOUT.SEPARACION_COMPONENTES)
 	_aplicar_fondo_seccion_boton(layout["list_panel"] as PanelContainer)
 	_aplicar_fondo_seccion_boton(layout["detail_panel"] as PanelContainer)
 	return layout
@@ -996,10 +996,10 @@ func _abrir_enciclopedia(modo: String = "criaturas") -> void:
 	capa.add_child(fondo)
 	var margen := MarginContainer.new()
 	margen.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	margen.add_theme_constant_override("margin_left", 18)
-	margen.add_theme_constant_override("margin_top", 18)
-	margen.add_theme_constant_override("margin_right", 18)
-	margen.add_theme_constant_override("margin_bottom", 18)
+	margen.add_theme_constant_override("margin_left", MENU_LAYOUT.MARGEN_MODAL_EXTERNO)
+	margen.add_theme_constant_override("margin_top", MENU_LAYOUT.MARGEN_MODAL_EXTERNO)
+	margen.add_theme_constant_override("margin_right", MENU_LAYOUT.MARGEN_MODAL_EXTERNO)
+	margen.add_theme_constant_override("margin_bottom", MENU_LAYOUT.MARGEN_MODAL_EXTERNO)
 	fondo.add_child(margen)
 	var columna := VBoxContainer.new()
 	margen.add_child(columna)
@@ -1032,7 +1032,7 @@ func _construir_centro_expediciones() -> void:
 	var columna_reinos := VBoxContainer.new()
 	columna_reinos.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	columna_reinos.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	columna_reinos.add_theme_constant_override("separation", 10)
+	columna_reinos.add_theme_constant_override("separation", MENU_LAYOUT.SEPARACION_SECCIONES)
 	columnas.add_child(columna_reinos)
 	_agregar_titulo_detalle(columna_reinos, "Reinos")
 	_agregar_boton_detalle(columna_reinos, "Torres", _emitir_solicitud_destino_viaje.bind("torres"))
@@ -1041,7 +1041,7 @@ func _construir_centro_expediciones() -> void:
 	var columna_expediciones := VBoxContainer.new()
 	columna_expediciones.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	columna_expediciones.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	columna_expediciones.add_theme_constant_override("separation", 10)
+	columna_expediciones.add_theme_constant_override("separation", MENU_LAYOUT.SEPARACION_SECCIONES)
 	columnas.add_child(columna_expediciones)
 	_agregar_titulo_detalle(columna_expediciones, "Expediciones")
 	_agregar_boton_detalle(columna_expediciones, "Mundo abierto", _emitir_solicitud_destino_viaje.bind("mundo_abierto"))
@@ -1054,7 +1054,7 @@ func _construir_centro_expediciones() -> void:
 	columna_biomas.name = "BiomeDestinations"
 	columna_biomas.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	columna_biomas.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	columna_biomas.add_theme_constant_override("separation", 10)
+	columna_biomas.add_theme_constant_override("separation", MENU_LAYOUT.SEPARACION_SECCIONES)
 	columnas.add_child(columna_biomas)
 	_agregar_titulo_detalle(columna_biomas, "Biomas")
 	_agregar_boton_detalle(columna_biomas, "Bosque", _emitir_solicitud_destino_viaje.bind("bioma_bosque"))
@@ -1063,7 +1063,7 @@ func _construir_centro_expediciones() -> void:
 	var panel_resumen := VBoxContainer.new()
 	panel_resumen.name = "ExpeditionSummary"
 	panel_resumen.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	panel_resumen.add_theme_constant_override("separation", 4)
+	panel_resumen.add_theme_constant_override("separation", MENU_LAYOUT.SEPARACION_COMPACTA)
 	_contenido.add_child(panel_resumen)
 	_agregar_titulo_detalle(panel_resumen, "Última expedición")
 	var estado_resumen := Label.new()
