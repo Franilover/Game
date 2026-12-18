@@ -481,7 +481,7 @@ func _actualizar_panel_economia_admin() -> void:
 		hijo.queue_free()
 	var titulo := Label.new()
 	titulo.text = "ECONOMÍA DE LA PARTIDA"
-	titulo.add_theme_font_size_override("font_size", 16)
+	titulo.add_theme_font_size_override("font_size", 12)
 	_panel_economia_admin.add_child(titulo)
 	var cuentas: Dictionary = {}
 	var flags: Dictionary = GameState.world_state.flags
@@ -835,29 +835,27 @@ func _cargar_edificios() -> void:
 		_edificio_seleccionado = str(edificios_visibles[0].get("id", ""))
 		_reino_edificio_seleccionado = str(edificios_visibles[0].get("reino", "Torres"))
 	var grupo_edificios := ButtonGroup.new()
-	var cuadricula := _crear_cuadricula()
-	cuadricula.name = "AdminBuildingsGrid"
-	cuadricula.columns = 4
-	cuadricula.add_theme_constant_override("h_separation", 6)
-	cuadricula.add_theme_constant_override("v_separation", 6)
+	var cuadricula: GridContainer = null
 	var plantilla_actual := ""
 	for edificio in edificios_visibles:
 		var plantilla := str(edificio.get("plantilla_ui", _obtener_plantilla_edificio(edificio)))
 		if _filtro_menu_edificios == "con_menu" and plantilla != plantilla_actual:
 			plantilla_actual = plantilla
 			var titulo_grupo := Label.new()
+			titulo_grupo.name = "AdminBuildingSectionTitle"
 			titulo_grupo.text = _nombre_plantilla_ui(plantilla)
-			titulo_grupo.custom_minimum_size = Vector2(64.0, 22.0)
+			titulo_grupo.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			titulo_grupo.custom_minimum_size = Vector2(0.0, 22.0)
 			titulo_grupo.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 			titulo_grupo.mouse_filter = Control.MOUSE_FILTER_IGNORE
 			titulo_grupo.add_theme_font_size_override("font_size", 10)
 			titulo_grupo.add_theme_color_override("font_color", Color("#E8C98F"))
-			cuadricula.add_child(titulo_grupo)
-			for _espacio in range(3):
-				var separador_grupo := Control.new()
-				separador_grupo.custom_minimum_size = Vector2(64.0, 22.0)
-				separador_grupo.mouse_filter = Control.MOUSE_FILTER_IGNORE
-				cuadricula.add_child(separador_grupo)
+			_lista.add_child(titulo_grupo)
+			cuadricula = _crear_cuadricula_edificios()
+			_lista.add_child(cuadricula)
+		elif cuadricula == null:
+			cuadricula = _crear_cuadricula_edificios()
+			_lista.add_child(cuadricula)
 		var id := str(edificio.get("id", ""))
 		var reino := str(edificio.get("reino", "Torres"))
 		var sprite_ruta := _ruta_sprite_edificio(edificio)
@@ -894,6 +892,16 @@ func _cargar_edificios() -> void:
 		aviso.text = "No hay edificios que coincidan con estos filtros."
 		aviso.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		_lista.add_child(aviso)
+
+
+func _crear_cuadricula_edificios() -> GridContainer:
+	var cuadricula := GridContainer.new()
+	cuadricula.name = "AdminBuildingsGrid"
+	cuadricula.columns = 4
+	cuadricula.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	cuadricula.add_theme_constant_override("h_separation", 6)
+	cuadricula.add_theme_constant_override("v_separation", 6)
+	return cuadricula
 
 
 func _seleccionar_edificio_admin(edificio_id: String, reino: String) -> void:
@@ -986,7 +994,7 @@ func _mostrar_detalle_edificio() -> void:
 	var ruta := _ruta_sprite_edificio(edificio)
 	var textura := load(ruta) as Texture2D
 	var imagen := TextureRect.new()
-	imagen.custom_minimum_size = Vector2(0, 172)
+	imagen.custom_minimum_size = Vector2(0, 96)
 	imagen.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	imagen.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	imagen.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
@@ -1001,27 +1009,36 @@ func _mostrar_detalle_edificio() -> void:
 	var estado_menu := Label.new()
 	estado_menu.text = "Interfaz disponible" if _detectar_menu_edificio(edificio) else "Sin interfaz registrada"
 	estado_menu.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	estado_menu.add_theme_font_size_override("font_size", 11)
+	estado_menu.add_theme_font_size_override("font_size", 9)
 	_detalle.add_child(estado_menu)
+	var subtitulo := Label.new()
+	subtitulo.text = "Accesos"
+	subtitulo.add_theme_font_size_override("font_size", 10)
+	_detalle.add_child(subtitulo)
+	var acciones_grid := GridContainer.new()
+	acciones_grid.name = "AdminBuildingActionsGrid"
+	acciones_grid.columns = 2
+	acciones_grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	acciones_grid.add_theme_constant_override("h_separation", 5)
+	acciones_grid.add_theme_constant_override("v_separation", 5)
+	_detalle.add_child(acciones_grid)
 	var teletransporte := Button.new()
-	teletransporte.text = "Teletransportarme"
-	teletransporte.custom_minimum_size = Vector2(0, 30)
+	teletransporte.name = "TeletransportarEdificioAdmin"
+	teletransporte.text = "Teletransportarse UI"
+	teletransporte.custom_minimum_size = Vector2(0, 26)
+	teletransporte.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	teletransporte.pressed.connect(_teletransportar_a_edificio_admin.bind(_edificio_seleccionado, ""))
 	PIXEL_UI_THEME.apply(teletransporte, false)
-	_detalle.add_child(teletransporte)
+	acciones_grid.add_child(teletransporte)
 	if _edificio_tiene_tienda(_edificio_seleccionado):
 		var ver_tienda := Button.new()
 		ver_tienda.name = "VerTiendaAdmin"
 		ver_tienda.text = "Ver tienda"
-		ver_tienda.custom_minimum_size = Vector2(0, 32)
+		ver_tienda.custom_minimum_size = Vector2(0, 26)
 		ver_tienda.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		ver_tienda.pressed.connect(_abrir_tienda_edificio_admin.bind(_edificio_seleccionado))
 		PIXEL_UI_THEME.apply(ver_tienda, false)
-		_detalle.add_child(ver_tienda)
-	var subtitulo := Label.new()
-	subtitulo.text = "Muebles y funciones"
-	subtitulo.add_theme_font_size_override("font_size", 12)
-	_detalle.add_child(subtitulo)
+		acciones_grid.add_child(ver_tienda)
 	var acciones_variant: Variant = edificio.get("acciones", [])
 	if acciones_variant is Array:
 		for accion_variant in acciones_variant as Array:
@@ -1035,14 +1052,14 @@ func _mostrar_detalle_edificio() -> void:
 				continue
 			var boton := Button.new()
 			boton.text = str(accion.get("nombre", "Abrir"))
-			boton.custom_minimum_size = Vector2(0, 28)
+			boton.custom_minimum_size = Vector2(0, 26)
 			boton.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			boton.pressed.connect(_teletransportar_a_edificio_admin.bind(_edificio_seleccionado, str(accion.get("servicio", ""))))
 			PIXEL_UI_THEME.apply(boton, false)
-			_detalle.add_child(boton)
-	if (acciones_variant as Array).is_empty():
+			acciones_grid.add_child(boton)
+	if (acciones_variant as Array).is_empty() and not _edificio_tiene_tienda(_edificio_seleccionado):
 		var vacio := Label.new()
-		vacio.text = "Sin funciones interactivas registradas."
+		vacio.text = "Sin funciones adicionales."
 		vacio.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		_detalle.add_child(vacio)
 
