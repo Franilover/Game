@@ -159,6 +159,7 @@ func _run() -> void:
 	_verificar_superficies_servicios()
 	_verificar_superficies_mapa()
 	_verificar_superficies_relaciones()
+	_verificar_superficies_estaciones()
 	var superficie_panel := Panel.new()
 	raiz_layout.add_child(superficie_panel)
 	MENU_LAYOUT.aplicar_superficie(superficie_panel, "floating")
@@ -384,6 +385,24 @@ func _verificar_superficies_servicios() -> void:
 		and codigo_tienda.contains('boton.custom_minimum_size = Vector2(32.0, 32.0)')
 		and not codigo_tienda.contains('cerrar.text = "Cerrar"'),
 		"La tienda debe conservar el cierre gráfico común también en resoluciones compactas."
+	)
+
+
+func _verificar_superficies_estaciones() -> void:
+	var codigo_forja := FileAccess.get_file_as_string("res://scripts/ui/services/forge_repair_panel.gd")
+	_expect(
+		codigo_forja.contains('MENU_LAYOUT.SEPARACION_COMPONENTES')
+		and codigo_forja.contains('MENU_LAYOUT.SEPARACION_TARJETAS')
+		and not codigo_forja.contains('acciones.add_theme_constant_override("separation", 6)'),
+		"La Forja debe usar las separaciones compartidas en su fila de acciones."
+	)
+	var codigo_herbolario := FileAccess.get_file_as_string("res://scripts/ui/services/herbalist_station_panel.gd")
+	_expect(
+		codigo_herbolario.contains('cabecera.add_theme_constant_override("separation", MENU_LAYOUT.SEPARACION_COMPONENTES)')
+		and codigo_herbolario.contains('columna.add_theme_constant_override("separation", MENU_LAYOUT.SEPARACION_TARJETAS)')
+		and codigo_herbolario.contains('fila_visual.add_theme_constant_override("separation", MENU_LAYOUT.SEPARACION_TARJETAS)')
+		and codigo_herbolario.contains('MENU_LAYOUT.SEPARACION_TARJETAS'),
+		"Las tarjetas y requisitos del Herbolario deben compartir el ritmo visual de MenuLayout."
 	)
 
 
