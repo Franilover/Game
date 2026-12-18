@@ -168,7 +168,7 @@ func _mostrar_detalle_mueble(
 	var precio := int(definicion.get("precio", 0))
 	vista_previa.texture = ITEM_ICON_RESOLVER.obtener_icono({"nombre": nombre_mueble})
 	nombre.text = nombre_mueble
-	coste.text = "%d monedas · %d madera" % [precio, cantidad_madera]
+	coste.text = "%d monedas · %d de madera" % [precio, cantidad_madera]
 	inventario.text = "En habitación: %d" % _contar_mueble_posada(_mueble_seleccionado)
 
 	var item_madera_id: String = str(_obtener_item_id_catalogo.call("Madera"))
