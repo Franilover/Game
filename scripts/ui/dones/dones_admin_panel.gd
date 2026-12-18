@@ -2,6 +2,7 @@ extends Control
 class_name DonesAdminPanel
 
 const PIXEL_UI_THEME: Script = preload("res://scripts/ui/pixel_ui_theme.gd")
+const MENU_LAYOUT: Script = preload("res://scripts/ui/menu_layout.gd")
 
 var _system: DonesSystemService
 var _repository: DonesRepositoryService
@@ -19,6 +20,8 @@ var _es_admin: bool = false
 var _boton_nuevo: Button
 var _boton_categoria: Button
 var _columnas: BoxContainer
+var _panel_lista: PanelContainer
+var _panel_detalle: PanelContainer
 var _columna_lista: VBoxContainer
 var _columna_detalle: VBoxContainer
 var _scroll_lista: ScrollContainer
@@ -98,13 +101,21 @@ func _crear_interfaz() -> void:
 	_columnas.add_theme_constant_override("separation", 8)
 	layout.add_child(_columnas)
 
+	_panel_lista = PanelContainer.new()
+	_panel_lista.name = "DonesListSurface"
+	_panel_lista.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_panel_lista.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_panel_lista.size_flags_stretch_ratio = 0.34
+	MENU_LAYOUT.aplicar_superficie(_panel_lista, "button")
+	_columnas.add_child(_panel_lista)
+	var margen_lista: MarginContainer = MENU_LAYOUT.crear_margen_interior(_panel_lista, MENU_LAYOUT.MARGEN_PANEL_INTERNO, "DonesListMargin")
+	_panel_lista.add_child(margen_lista)
+
 	_columna_lista = VBoxContainer.new()
-	_columna_lista.custom_minimum_size = Vector2(150, 0)
 	_columna_lista.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_columna_lista.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	_columna_lista.size_flags_stretch_ratio = 0.34
-	_columna_lista.add_theme_constant_override("separation", 4)
-	_columnas.add_child(_columna_lista)
+	_columna_lista.add_theme_constant_override("separation", MENU_LAYOUT.SEPARACION_TARJETAS)
+	margen_lista.add_child(_columna_lista)
 
 	var titulo_lista := _crear_etiqueta("CATÁLOGO")
 	titulo_lista.add_theme_color_override("font_color", Color("#D8C39D"))
@@ -136,12 +147,21 @@ func _crear_interfaz() -> void:
 	_separador_columnas = VSeparator.new()
 	_columnas.add_child(_separador_columnas)
 
+	_panel_detalle = PanelContainer.new()
+	_panel_detalle.name = "DonesDetailSurface"
+	_panel_detalle.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_panel_detalle.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_panel_detalle.size_flags_stretch_ratio = 0.66
+	MENU_LAYOUT.aplicar_superficie(_panel_detalle, "button")
+	_columnas.add_child(_panel_detalle)
+	var margen_detalle: MarginContainer = MENU_LAYOUT.crear_margen_interior(_panel_detalle, MENU_LAYOUT.MARGEN_PANEL_INTERNO, "DonesDetailMargin")
+	_panel_detalle.add_child(margen_detalle)
+
 	_columna_detalle = VBoxContainer.new()
 	_columna_detalle.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_columna_detalle.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	_columna_detalle.size_flags_stretch_ratio = 0.66
-	_columna_detalle.add_theme_constant_override("separation", 4)
-	_columnas.add_child(_columna_detalle)
+	_columna_detalle.add_theme_constant_override("separation", MENU_LAYOUT.SEPARACION_TARJETAS)
+	margen_detalle.add_child(_columna_detalle)
 
 	var titulo_detalle := _crear_etiqueta("DETALLE")
 	titulo_detalle.add_theme_color_override("font_color", Color("#D8C39D"))
@@ -184,13 +204,13 @@ func _ajustar_distribucion() -> void:
 	_encabezado.vertical = compacto
 	_separador_columnas.visible = not compacto
 	if compacto:
-		_columna_lista.custom_minimum_size = Vector2(0, 118)
-		_columna_lista.size_flags_stretch_ratio = 0.32
-		_columna_detalle.size_flags_stretch_ratio = 0.68
+		_panel_lista.custom_minimum_size = Vector2(0, 118)
+		_panel_lista.size_flags_stretch_ratio = 0.32
+		_panel_detalle.size_flags_stretch_ratio = 0.68
 	else:
-		_columna_lista.custom_minimum_size = Vector2(150, 0)
-		_columna_lista.size_flags_stretch_ratio = 0.34
-		_columna_detalle.size_flags_stretch_ratio = 0.66
+		_panel_lista.custom_minimum_size = Vector2(150, 0)
+		_panel_lista.size_flags_stretch_ratio = 0.34
+		_panel_detalle.size_flags_stretch_ratio = 0.66
 	_scroll_lista.custom_minimum_size = Vector2(0, 0)
 	_scroll_detalle.custom_minimum_size = Vector2(0, 0)
 

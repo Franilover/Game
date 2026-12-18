@@ -18,6 +18,14 @@ func _run() -> void:
 
 	var columns := panel.find_child("DonesColumns", true, false) as BoxContainer
 	var list_scroll := panel.find_child("DonesCatalogScroll", true, false) as ScrollContainer
+	var list_surface := panel.find_child("DonesListSurface", true, false) as PanelContainer
+	var detail_surface := panel.find_child("DonesDetailSurface", true, false) as PanelContainer
+	_expect(list_surface != null, "El catálogo debe tener una superficie button_normal propia.")
+	_expect(detail_surface != null, "El detalle debe tener una superficie button_normal propia.")
+	if list_surface != null:
+		_expect(str(list_surface.get_meta("ui_background_role", "")) == "button", "El catálogo debe usar la superficie button.")
+	if detail_surface != null:
+		_expect(str(detail_surface.get_meta("ui_background_role", "")) == "button", "El detalle debe usar la superficie button.")
 	var detail_scroll := panel.find_child("DonesDetailScroll", true, false) as ScrollContainer
 	_expect(columns != null, "El catálogo y el detalle deben compartir un contenedor adaptable.")
 	_expect(list_scroll != null, "El catálogo debe tener desplazamiento vertical.")
