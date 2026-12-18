@@ -394,39 +394,35 @@ func _renderizar_seleccion() -> void:
 		_estado.text = "Las recetas se sincronizan desde el catálogo local y Supabase."
 		return
 
-	var fila := HBoxContainer.new()
-	fila.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	fila.add_theme_constant_override("separation", MENU_LAYOUT.SEPARACION_COLUMNAS)
-	_contenido.add_child(fila)
-
-	var panel_lista := PanelContainer.new()
-	panel_lista.custom_minimum_size = Vector2(250.0, 0.0)
-	panel_lista.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	MENU_LAYOUT.aplicar_superficie(panel_lista, "button")
-	fila.add_child(panel_lista)
-	var lista := VBoxContainer.new()
-	lista.add_theme_constant_override("separation", MENU_LAYOUT.SEPARACION_TARJETAS)
-	panel_lista.add_child(lista)
-
+	var selector := MENU_LAYOUT.crear_selector_dos_paneles(
+		_contenido,
+		MENU_LAYOUT.ANCHO_LISTA_SERVICIO,
+		MENU_LAYOUT.ALTO_SELECTOR_SERVICIO,
+		MENU_LAYOUT.SEPARACION_COMPONENTES,
+		MENU_LAYOUT.COLUMNAS_CATALOGO_SERVICIO,
+		MENU_LAYOUT.ANCHO_DETALLE_SERVICIO,
+		"KitchenRecipe"
+	)
+	var lista := selector.get("list_content") as GridContainer
+	var detalle := selector.get("detail_content") as VBoxContainer
+	if not is_instance_valid(lista) or not is_instance_valid(detalle):
+		return
+	var grupo_recetas := ButtonGroup.new()
 	for receta in _recetas:
 		var id := str(receta.get("id", ""))
-		var boton := Button.new()
-		boton.text = str(receta.get("nombre", "Receta"))
-		boton.custom_minimum_size = Vector2(220.0, 46.0)
-		boton.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		boton.disabled = id == _receta_id_seleccionada
+		var resultado_variant: Variant = receta.get("resultado", {})
+		var resultado_receta: Dictionary = resultado_variant as Dictionary if resultado_variant is Dictionary else {}
+		var objeto_resultado := _buscar_item(str(resultado_receta.get("item_id", "")))
+		var boton: Button = MENU_LAYOUT.crear_boton_catalogo(
+			ITEM_ICON_RESOLVER.obtener_icono(objeto_resultado),
+			str(receta.get("nombre", "Receta")),
+			maxi(1, int(resultado_receta.get("cantidad", 1))),
+			id == _receta_id_seleccionada,
+			grupo_recetas,
+			MENU_LAYOUT.TAMANO_TARJETA_CATALOGO
+		)
 		boton.pressed.connect(_seleccionar_receta.bind(id))
 		lista.add_child(boton)
-		PIXEL_UI_THEME.apply(boton, false)
-
-	var panel_detalle := PanelContainer.new()
-	panel_detalle.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	panel_detalle.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	MENU_LAYOUT.aplicar_superficie(panel_detalle, "button")
-	fila.add_child(panel_detalle)
-	var detalle := VBoxContainer.new()
-	detalle.add_theme_constant_override("separation", MENU_LAYOUT.SEPARACION_COMPONENTES)
-	panel_detalle.add_child(detalle)
 
 	var titulo := Label.new()
 	titulo.text = str(_receta_seleccionada.get("nombre", "Receta"))
