@@ -24,6 +24,22 @@ func _run() -> void:
 			and close_button.texture_normal != null,
 			"La X de Admin debe usar el recurso gráfico compartido y el tamaño común de 32 px."
 		)
+	var dones_panel := admin.find_child("DonesAdminPanel", true, false) as Control
+	var dones_list_surface := admin.find_child("DonesListSurface", true, false) as PanelContainer
+	var dones_detail_surface := admin.find_child("DonesDetailSurface", true, false) as PanelContainer
+	var dones_list_margin := admin.find_child("DonesListMargin", true, false) as MarginContainer
+	var dones_detail_margin := admin.find_child("DonesDetailMargin", true, false) as MarginContainer
+	_expect(dones_panel != null, "Admin debe conservar el panel de Dones.")
+	_expect(dones_list_surface != null and dones_detail_surface != null, "El catálogo y detalle de Dones deben usar superficies separadas.")
+	_expect(
+		is_instance_valid(dones_list_surface)
+		and is_instance_valid(dones_detail_surface)
+		and is_instance_valid(dones_list_margin)
+		and is_instance_valid(dones_detail_margin)
+		and dones_list_margin.get_parent() == dones_list_surface
+		and dones_detail_margin.get_parent() == dones_detail_surface,
+		"Los márgenes de Dones deben quedar anidados una sola vez dentro de sus superficies."
+	)
 	var detail_scroll := admin.find_child("CreatureObjectDetailScroll", true, false) as ScrollContainer
 	_expect(list_scroll != null, "La lista de criaturas/objetos debe estar dentro de un ScrollContainer.")
 	_expect(detail_scroll != null, "El panel de detalles debe tener desplazamiento vertical.")
