@@ -187,7 +187,7 @@ func _run() -> void:
 	})
 	if bool(requisitos_invalidos.get("valida", false)):
 		errors.append("La mesa botánica aceptó una cantidad de ingrediente no positiva.")
-	herbalist_ui.free()
+	# HerbalistStationPanel es RefCounted y se libera automáticamente al salir del test.
 
 	runtime.establecer_items(only_exemplar)
 	var before_exemplar := runtime.state.items.duplicate(true)
