@@ -153,13 +153,10 @@ func _construir_interfaz() -> void:
 	MENU_LAYOUT.aplicar_superficie(panel, "floating")
 	centro.add_child(panel)
 
-	var margen := MarginContainer.new()
-	for lado in ["left", "top", "right", "bottom"]:
-		margen.add_theme_constant_override("margin_" + lado, 9)
-	panel.add_child(margen)
+	var margen := MENU_LAYOUT.crear_margen_interior(panel, MENU_LAYOUT.MARGEN_PANEL_INTERNO, "AnvilPanelMargin")
 
 	var columna := VBoxContainer.new()
-	columna.add_theme_constant_override("separation", 5)
+	columna.add_theme_constant_override("separation", MENU_LAYOUT.SEPARACION_COMPONENTES)
 	margen.add_child(columna)
 
 	var encabezado := HBoxContainer.new()
@@ -186,7 +183,7 @@ func _construir_interfaz() -> void:
 
 	var fila_progreso := HBoxContainer.new()
 	fila_progreso.alignment = BoxContainer.ALIGNMENT_CENTER
-	fila_progreso.add_theme_constant_override("separation", 6)
+	fila_progreso.add_theme_constant_override("separation", MENU_LAYOUT.SEPARACION_TARJETAS)
 	columna.add_child(fila_progreso)
 	for i in range(SECUENCIA_ZONAS.size()):
 		var indicador := ColorRect.new()
@@ -250,7 +247,7 @@ func _construir_interfaz() -> void:
 	_zona_interaccion.add_child(_imagen_martillo)
 
 	var fila_inferior := HBoxContainer.new()
-	fila_inferior.add_theme_constant_override("separation", 12)
+	fila_inferior.add_theme_constant_override("separation", MENU_LAYOUT.SEPARACION_COLUMNAS)
 	fila_inferior.custom_minimum_size = Vector2(0, 58)
 	columna.add_child(fila_inferior)
 
