@@ -57,6 +57,11 @@ func _run() -> void:
 	sprite.texture = null
 	preview_texture = null
 	inventory.cerrar()
+	# Player.new() se crea fuera del árbol para usar únicamente su sprite.
+	# Su GameplayInputGate queda sin padre porque _ready() no llega a ejecutarse.
+	if is_instance_valid(player.input_gate) and player.input_gate.get_parent() == null:
+		player.input_gate.free()
+	player.input_gate = null
 	player.free()
 
 	var items: Array = []
