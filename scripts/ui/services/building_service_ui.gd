@@ -9,7 +9,6 @@ const MENU_MOTION = preload("res://scripts/ui/menu_motion.gd")
 const ITEM_ICON_RESOLVER = preload("res://scripts/ui/item_icon_resolver.gd")
 const BARRACKS_TRAINING_SCRIPT = preload("res://scripts/gameplay/barracks_training_session.gd")
 const BARRACKS_PARKOUR_SESSION_SCRIPT = preload("res://scripts/gameplay/barracks_parkour_session.gd")
-const ENCYCLOPEDIA_UI_SCRIPT = preload("res://scripts/ui/garumis/encyclopedia.gd")
 const EXPEDITION_PREPARATION_SCRIPT = preload("res://scripts/ui/services/expedition_preparation_panel.gd")
 const EXPEDITION_REPORT_SERVICE = preload("res://scripts/world/expeditions/expedition_report_service.gd")
 const HERBALIST_STATION_PANEL_SCRIPT = preload("res://scripts/ui/services/herbalist_station_panel.gd")
@@ -22,8 +21,6 @@ const CRAFTING_PANEL_SCENE: PackedScene = preload("res://scenes/ui/crafting/craf
 const PRECIO_LICENCIA_ESPADA := 50
 const PRECIO_ESPADA_MADERA := 30
 const PRECIO_ESPADA_PIEDRA := 60
-const PRECIO_CLINICA_BASICA := 12
-const PRECIO_CLINICA_COMPLETA := 25
 
 var _tipo := ""
 var _inventario: InventoryController
@@ -46,8 +43,6 @@ var _arma_seleccionada := ""
 var _herbalist_panel: RefCounted = null
 var _building_stock_panel: RefCounted = null
 var _bancal_seleccionado := "BancalOeste"
-var _seccion_biblioteca := "criaturas"
-var _seccion_clinica := "basico"
 var _preparacion_expedicion: RefCounted = null
 var _carpentry_panel: RefCounted = null
 var _forge_repair_panel: RefCounted = null
@@ -228,11 +223,8 @@ func _nombre_titulo_edificio(tipo: String) -> String:
 		"vivero": return "VIVERO"
 		"consejo": return "CONSEJO"
 		"afiliaciones": return "AFILIACIONES"
-		"biblioteca": return "BIBLIOTECA"
 		"centro_expediciones": return "EXPEDICIONES"
 		"taberna": return "TABERNA"
-		"escuela": return "ESCUELA"
-		"clinica": return "CLÍNICA"
 		"posada": return "POSADA"
 		"archivo_personajes", "archivo_historia": return "ARCHIVO REAL"
 		"pasaje_exterior": return "REGISTRO DE LA PUERTA"
@@ -828,216 +820,6 @@ func _agregar_boton_detalle(detalle: VBoxContainer, texto: String, accion: Calla
 	PIXEL_UI_THEME.apply(boton, false)
 	return boton
 
-func _construir_biblioteca() -> void:
-
-	var layout := _crear_selector_edificio(142.0, 270.0)
-	var lista := layout["list_content"] as GridContainer
-	lista.columns = 1
-	var grupo_selector := ButtonGroup.new()
-	var detalle := layout["detail_content"] as VBoxContainer
-	var categorias := [
-		{"id":"criaturas", "nombre":"Criaturas", "descripcion":"Especies y seres que has encontrado."},
-		{"id":"garumis", "nombre":"Garumis", "descripcion":"Linajes, especies y registros del Garudex."},
-		{"id":"biomas", "nombre":"Biomas", "descripcion":"Regiones naturales registradas."},
-		{"id":"ecosistemas", "nombre":"Ecosistemas", "descripcion":"Comunidades y relaciones ambientales."},
-		{"id":"habitats", "nombre":"Hábitats", "descripcion":"Lugares donde viven las criaturas."},
-		{"id":"diario", "nombre":"Diario de campo", "descripcion":"Evidencias y observaciones de tus expediciones."},
-		{"id":"expediciones", "nombre":"Expediciones", "descripcion":"Informes de tus salidas, objetivos y hallazgos."}
-	]
-	for categoria in categorias:
-		var id := str(categoria.get("id", ""))
-		var cantidad := _contar_descubrimientos(id)
-		var texto_boton := str(categoria.get("nombre", id)) if id == "garumis" else "%s\n%d" % [str(categoria.get("nombre", id)), cantidad]
-		var boton := _agregar_opcion_selector(lista, texto_boton, id == _seccion_biblioteca, _seleccionar_seccion_biblioteca.bind(id, detalle), grupo_selector)
-		boton.custom_minimum_size = Vector2(0.0, 58.0)
-	_mostrar_detalle_biblioteca(_seccion_biblioteca, detalle)
-
-func _contar_descubrimientos(categoria: String) -> int:
-	if categoria == "diario":
-		return GameState.obtener_diario_campo().size()
-	if categoria == "expediciones":
-		return EXPEDITION_REPORT_SERVICE.obtener_informes(GameState.world_state.flags).size()
-	var registros: Dictionary = GameState.obtener_descubrimientos_mundo()
-	var valor: Variant = registros.get(categoria, {})
-	if valor is Dictionary:
-		return (valor as Dictionary).size()
-	if valor is Array:
-		return (valor as Array).size()
-	return 0
-
-func _seleccionar_seccion_biblioteca(id: String, detalle: VBoxContainer) -> void:
-	_seccion_biblioteca = id
-	_mostrar_detalle_biblioteca(id, detalle)
-
-func _mostrar_detalle_biblioteca(id: String, detalle: VBoxContainer) -> void:
-	_limpiar_detalle(detalle)
-	var nombres := {"criaturas":"Criaturas", "garumis":"Garumis", "biomas":"Biomas", "ecosistemas":"Ecosistemas", "habitats":"Hábitats", "diario":"Diario de campo", "expediciones":"Expediciones"}
-
-	_agregar_titulo_detalle(detalle, str(nombres.get(id, "Archivo")))
-	if id == "diario":
-		_mostrar_entradas_diario_campo(detalle)
-		return
-	if id == "expediciones":
-		_mostrar_informes_expedicion(detalle)
-		return
-	var cantidad := Label.new()
-	cantidad.text = "Catálogo de linajes y especies" if id == "garumis" else "%d registros descubiertos" % _contar_descubrimientos(id)
-	cantidad.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	detalle.add_child(cantidad)
-	_agregar_boton_detalle(detalle, "Abrir Garudex" if id == "garumis" else "Abrir enciclopedia", _abrir_enciclopedia.bind(id))
-
-func _mostrar_informes_expedicion(detalle: VBoxContainer) -> void:
-	var informes: Array[Dictionary] = EXPEDITION_REPORT_SERVICE.obtener_informes(GameState.world_state.flags)
-	var cantidad := Label.new()
-	cantidad.text = "%d informes guardados" % informes.size()
-	cantidad.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	cantidad.visible = not informes.is_empty()
-	detalle.add_child(cantidad)
-	if informes.is_empty():
-		var vacio := Label.new()
-		vacio.text = "Regresa de una expedición para ver informes."
-		vacio.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		vacio.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		detalle.add_child(vacio)
-		return
-
-	var destinos := {"bosque": "Bosque", "saltus": "Saltus", "abismo": "Abismo", "mar": "Marino"}
-	for informe in informes:
-		var destino := str(informe.get("destino_id", ""))
-		var estado := str(informe.get("estado_ciclo", ""))
-		var estado_texto := "Completada" if estado == "completada" else "En pausa" if estado == "pausada" else "En curso"
-		var registro := VBoxContainer.new()
-		registro.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		registro.add_theme_constant_override("separation", 2)
-
-		var titulo := Label.new()
-		titulo.text = "%s · %s" % [str(destinos.get(destino, "Expedición")), estado_texto]
-		titulo.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		titulo.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		registro.add_child(titulo)
-
-		var resumen := Label.new()
-		resumen.text = EXPEDITION_REPORT_SERVICE.formatear_resumen_biblioteca(informe)
-		resumen.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		resumen.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		registro.add_child(resumen)
-
-		var hallazgos_variant: Variant = informe.get("hallazgos", [])
-		var hallazgos: Array = hallazgos_variant as Array if hallazgos_variant is Array else []
-		if not hallazgos.is_empty():
-			var muestras: Array[String] = []
-			for hallazgo_variant in hallazgos.slice(0, 3):
-				if not hallazgo_variant is Dictionary:
-					continue
-				var hallazgo := hallazgo_variant as Dictionary
-				muestras.append("%s: %s" % [
-					str(hallazgo.get("tipo", "Hallazgo")),
-					str(hallazgo.get("id", ""))
-				])
-			if hallazgos.size() > muestras.size():
-				muestras.append("+%d más" % (hallazgos.size() - muestras.size()))
-			var detalle_hallazgos := Label.new()
-			detalle_hallazgos.text = " · ".join(muestras)
-			detalle_hallazgos.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-			detalle_hallazgos.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-			registro.add_child(detalle_hallazgos)
-
-		detalle.add_child(registro)
-		detalle.add_child(HSeparator.new())
-
-
-func _mostrar_entradas_diario_campo(detalle: VBoxContainer) -> void:
-	var entradas: Array[Dictionary] = GameState.obtener_diario_campo()
-	var cantidad := Label.new()
-	cantidad.text = "%d evidencias registradas" % entradas.size()
-	cantidad.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	cantidad.visible = not entradas.is_empty()
-	detalle.add_child(cantidad)
-	if entradas.is_empty():
-		var vacio := Label.new()
-		vacio.text = "Sin hallazgos. Explora para registrar evidencias."
-		vacio.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		vacio.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		detalle.add_child(vacio)
-		return
-
-	var nombres_tipo := {
-		"bioma": "Bioma descubierto",
-		"ecosistema": "Ecosistema descubierto",
-		"habitat": "Hábitat descubierto",
-		"criatura": "Criatura avistada",
-		"estudio_criatura": "Estudio de criatura"
-	}
-	for entrada in entradas:
-		var tipo := str(entrada.get("tipo", "hallazgo"))
-		var identidad := str(entrada.get("id", ""))
-		var tile_variant: Variant = entrada.get("tile", {})
-		var tile: Dictionary = tile_variant if tile_variant is Dictionary else {}
-		var posicion := Vector2i(int(tile.get("x", 0)), int(tile.get("y", 0)))
-		var zona := str(entrada.get("zona_tipo", ""))
-		var origen := str(entrada.get("origen", ""))
-		var fecha := str(entrada.get("registrado_en", ""))
-		var registro := VBoxContainer.new()
-		registro.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		registro.add_theme_constant_override("separation", 2)
-		var titulo := Label.new()
-		titulo.text = "%s: %s" % [str(nombres_tipo.get(tipo, "Hallazgo")), identidad]
-		titulo.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		titulo.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		registro.add_child(titulo)
-		var contexto := Label.new()
-		contexto.text = "Zona: %s  ·  Tile: %d, %d" % [zona if not zona.is_empty() else "Sin especificar", posicion.x, posicion.y]
-		contexto.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		contexto.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		registro.add_child(contexto)
-		var evidencia := Label.new()
-		evidencia.text = "Evidencia: %s  ·  %s" % [origen if not origen.is_empty() else "Exploración", fecha]
-		evidencia.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		evidencia.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		registro.add_child(evidencia)
-		detalle.add_child(registro)
-		var separador := HSeparator.new()
-		detalle.add_child(separador)
-
-func _abrir_enciclopedia(modo: String = "criaturas") -> void:
-	if get_tree().get_first_node_in_group("encyclopedia_modal") != null:
-		return
-	var capa := CanvasLayer.new()
-	capa.name = "BibliotecaEnciclopedia"
-	capa.layer = 90
-	capa.add_to_group("encyclopedia_modal")
-	var fondo := ColorRect.new()
-	fondo.color = Color(0.025, 0.02, 0.015, 0.88)
-	fondo.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	capa.add_child(fondo)
-	var margen := MarginContainer.new()
-	margen.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	margen.add_theme_constant_override("margin_left", MENU_LAYOUT.MARGEN_MODAL_EXTERNO)
-	margen.add_theme_constant_override("margin_top", MENU_LAYOUT.MARGEN_MODAL_EXTERNO)
-	margen.add_theme_constant_override("margin_right", MENU_LAYOUT.MARGEN_MODAL_EXTERNO)
-	margen.add_theme_constant_override("margin_bottom", MENU_LAYOUT.MARGEN_MODAL_EXTERNO)
-	fondo.add_child(margen)
-	var columna := VBoxContainer.new()
-	margen.add_child(columna)
-	var barra_superior := HBoxContainer.new()
-	barra_superior.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	barra_superior.alignment = BoxContainer.ALIGNMENT_END
-	columna.add_child(barra_superior)
-	MENU_LAYOUT.crear_boton_cerrar(
-		barra_superior,
-		Callable(capa, "queue_free"),
-		"EncyclopediaCloseButton"
-	)
-	var enciclopedia := ENCYCLOPEDIA_UI_SCRIPT.new() as Control
-	enciclopedia.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	enciclopedia.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	columna.add_child(enciclopedia)
-	get_tree().root.add_child(capa)
-	if modo == "garumis":
-		enciclopedia.call("configurar_como_garudex")
-	else:
-		enciclopedia.call("configurar_modo_biblioteca", modo)
-
 func _construir_centro_expediciones() -> void:
 	var columnas := HBoxContainer.new()
 	columnas.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -1193,118 +975,11 @@ func _mostrar_detalle_taberna(seccion: String, detalle: VBoxContainer) -> void:
 	else:
 		_agregar_titulo_detalle(detalle, "Sala común")
 
-func _construir_escuela() -> void:
-
-	var layout := _crear_selector_edificio(142.0, 260.0)
-	var lista := layout["list_content"] as GridContainer
-	lista.columns = 1
-	var grupo := ButtonGroup.new()
-	var detalle := layout["detail_content"] as VBoxContainer
-	var materias := [
-		{"id":"exploracion", "nombre":"Exploración"},
-		{"id":"botanica", "nombre":"Botánica"},
-		{"id":"oficios", "nombre":"Oficios"}
-	]
-	for materia in materias:
-		_agregar_opcion_selector(lista, str(materia.nombre), materia.id == "exploracion", _mostrar_leccion_escuela.bind(str(materia.id), detalle), grupo)
-	_mostrar_leccion_escuela("exploracion", detalle)
-
-func _mostrar_leccion_escuela(materia: String, detalle: VBoxContainer) -> void:
-	_limpiar_detalle(detalle)
-
-	match materia:
-		"botanica":
-			_agregar_titulo_detalle(detalle, "Botánica")
-			_agregar_texto_detalle(detalle, "Siembra y cosecha en Vivero; procesa en Herbolario.")
-		"oficios":
-			_agregar_titulo_detalle(detalle, "Oficios")
-			_agregar_texto_detalle(detalle, "Forja: repara herramientas. Carpintería: encarga muebles.")
-		_:
-			_agregar_titulo_detalle(detalle, "Exploración")
-			_agregar_texto_detalle(detalle, "Prepara Garumis y consulta rutas en el Gremio.")
-
 func _agregar_texto_detalle(contenedor: VBoxContainer, texto: String) -> void:
 	var etiqueta := Label.new()
 	etiqueta.text = texto
 	etiqueta.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	contenedor.add_child(etiqueta)
-
-func _construir_clinica() -> void:
-
-	var layout := _crear_selector_edificio(150.0, 250.0)
-	var lista := layout["list_content"] as GridContainer
-	lista.columns = 1
-	var grupo_selector := ButtonGroup.new()
-	var detalle := layout["detail_content"] as VBoxContainer
-	_agregar_opcion_selector(lista, "Tratamiento", _seccion_clinica == "basico", _seleccionar_tratamiento_clinica.bind("basico", detalle), grupo_selector)
-	_agregar_opcion_selector(lista, "Recuperación", _seccion_clinica == "completo", _seleccionar_tratamiento_clinica.bind("completo", detalle), grupo_selector)
-	_mostrar_detalle_clinica(_seccion_clinica, detalle)
-
-func _seleccionar_tratamiento_clinica(tipo: String, detalle: VBoxContainer) -> void:
-	_seccion_clinica = tipo
-	_mostrar_detalle_clinica(tipo, detalle)
-
-func _mostrar_detalle_clinica(tipo: String, detalle: VBoxContainer) -> void:
-	_limpiar_detalle(detalle)
-	_agregar_titulo_detalle(detalle, "Estado de salud")
-	if not is_instance_valid(_jugador) or not bool(_jugador.get("is_alive")):
-		var sin_jugador := Label.new()
-		sin_jugador.text = "No se encontró un paciente disponible."
-		detalle.add_child(sin_jugador)
-		return
-	var vida := int(_jugador.get("health"))
-	var vida_maxima := maxi(1, int(_jugador.get("max_health")))
-	var mana := int(_jugador.get("mana"))
-	var mana_maximo := maxi(1, int(_jugador.get("max_mana")))
-	var estado := Label.new()
-	estado.text = "Salud · %d / %d\nEterium · %d / %d" % [vida, vida_maxima, mana, mana_maximo]
-	estado.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	detalle.add_child(estado)
-	var salud := ProgressBar.new()
-	salud.min_value = 0
-	salud.max_value = vida_maxima
-	salud.value = vida
-	salud.show_percentage = false
-	detalle.add_child(salud)
-	PIXEL_UI_THEME.apply(salud, false)
-	var eterium := ProgressBar.new()
-	eterium.min_value = 0
-	eterium.max_value = mana_maximo
-	eterium.value = mana
-	eterium.show_percentage = false
-	detalle.add_child(eterium)
-	PIXEL_UI_THEME.apply(eterium, false)
-	var costo := PRECIO_CLINICA_BASICA
-	var necesita_salud := vida < vida_maxima
-	var necesita_eterium := mana < mana_maximo
-	if tipo == "completo":
-		costo = PRECIO_CLINICA_COMPLETA
-		_agregar_boton_detalle(detalle, "Completa · %d" % costo, _aplicar_tratamiento_clinica.bind(true), not (necesita_salud or necesita_eterium) or GameState.obtener_dinero() < costo)
-	else:
-		_agregar_boton_detalle(detalle, "Salud · %d" % costo, _aplicar_tratamiento_clinica.bind(false), not necesita_salud or GameState.obtener_dinero() < costo)
-
-func _aplicar_tratamiento_clinica(completo: bool) -> void:
-	if not is_instance_valid(_jugador) or not bool(_jugador.get("is_alive")):
-		_mostrar_estado("No hay un paciente disponible.")
-		return
-	var vida := int(_jugador.get("health"))
-	var vida_maxima := maxi(1, int(_jugador.get("max_health")))
-	var mana := int(_jugador.get("mana"))
-	var mana_maximo := maxi(1, int(_jugador.get("max_mana")))
-	var costo := PRECIO_CLINICA_COMPLETA if completo else PRECIO_CLINICA_BASICA
-	if vida >= vida_maxima and (not completo or mana >= mana_maximo):
-		_mostrar_estado("No necesitas tratamiento.")
-		return
-	if GameState.obtener_dinero() < costo or not GameState.modificar_dinero(-costo):
-		_mostrar_estado("No tienes suficientes monedas.")
-		return
-	if vida < vida_maxima and _jugador.has_method("heal"):
-		_jugador.call("heal", vida_maxima if completo else maxi(1, ceili(float(vida_maxima - vida) * 0.5)))
-	if completo and mana < mana_maximo and _jugador.has_method("restaurar_eterium"):
-		_jugador.call("restaurar_eterium", mana_maximo - mana)
-	GameState.call_deferred("_ejecutar_guardado_rapido")
-	_mostrar_estado("Tratamiento completado. Ya puedes volver a la aventura.")
-	_actualizar()
 
 func _emitir_solicitud_expedicion_saltus() -> void:
 	cerrar_interfaz()
