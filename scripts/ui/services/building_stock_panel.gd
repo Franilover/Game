@@ -9,7 +9,6 @@ const MENU_LAYOUT = preload("res://scripts/ui/menu_layout.gd")
 
 var _inventario: InventoryController
 var _world_items: GarliaWorldItems
-var _agregar_titulo: Callable
 var _mostrar_estado: Callable
 var _actualizar: Callable
 
@@ -21,7 +20,6 @@ func configurar(
 ) -> void:
 	_inventario = inventario
 	_world_items = world_items
-	_agregar_titulo = callbacks.get("agregar_titulo", Callable())
 	_mostrar_estado = callbacks.get("mostrar_estado", Callable())
 	_actualizar = callbacks.get("actualizar", Callable())
 
@@ -99,13 +97,9 @@ func construir(detalle: VBoxContainer, edificio_id: String) -> void:
 			materiales_mochila[item_id] = {
 				"nombre": str(objeto_jugador.get("nombre", canonico.get("nombre", item_id))),
 				"cantidad": 0,
-				"indices": []
 			}
 		var grupo: Dictionary = materiales_mochila[item_id]
 		grupo["cantidad"] = int(grupo.get("cantidad", 0)) + cantidad_pila
-		var indices: Array = grupo.get("indices", [])
-		indices.append(indice)
-		grupo["indices"] = indices
 		materiales_mochila[item_id] = grupo
 
 	var ids_mochila: Array[String] = []

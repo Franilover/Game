@@ -574,7 +574,6 @@ func _panel_existencias_edificio() -> RefCounted:
 			_inventario,
 			_world_items,
 			{
-				"agregar_titulo": Callable(self, "_agregar_titulo_detalle"),
 				"mostrar_estado": Callable(self, "_mostrar_estado"),
 				"actualizar": Callable(self, "_actualizar")
 			}
