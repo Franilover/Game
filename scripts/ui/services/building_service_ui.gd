@@ -10,8 +10,6 @@ const MENU_MOTION = preload("res://scripts/ui/menu_motion.gd")
 const ITEM_ICON_RESOLVER = preload("res://scripts/ui/item_icon_resolver.gd")
 const BARRACKS_TRAINING_SCRIPT = preload("res://scripts/gameplay/barracks_training_session.gd")
 const BARRACKS_PARKOUR_SESSION_SCRIPT = preload("res://scripts/gameplay/barracks_parkour_session.gd")
-const EXPEDITION_PREPARATION_SCRIPT = preload("res://scripts/ui/services/expedition_preparation_panel.gd")
-const EXPEDITION_REPORT_SERVICE = preload("res://scripts/world/expeditions/expedition_report_service.gd")
 const HERBALIST_STATION_PANEL_SCRIPT = preload("res://scripts/ui/services/herbalist_station_panel.gd")
 const BUILDING_STOCK_PANEL_SCRIPT = preload("res://scripts/ui/services/building_stock_panel.gd")
 const CREATURE_RISK_PANEL_SCRIPT = preload("res://scripts/ui/services/creature_risk_registry_panel.gd")
@@ -43,7 +41,6 @@ var _cerrando := false
 var _arma_seleccionada := ""
 var _herbalist_panel: RefCounted = null
 var _building_stock_panel: RefCounted = null
-var _preparacion_expedicion: RefCounted = null
 var _carpentry_panel: RefCounted = null
 var _forge_repair_panel: RefCounted = null
 var _catalogo_instituciones: Array[Dictionary] = []
@@ -64,7 +61,6 @@ func configurar(tipo: String, inventario: InventoryController, world_items: Garl
 	_inventario = inventario
 	_world_items = world_items
 	_jugador = jugador
-	_preparacion_expedicion = null
 	_carpentry_panel = null
 	_herbalist_panel = null
 	_building_stock_panel = null
@@ -217,7 +213,7 @@ func _nombre_titulo_edificio(tipo: String) -> String:
 		"carpinteria": return "CARPINTERÍA"
 		"herbolario", "herbolario_elaboracion", "herbolario_procesamiento": return "HERBOLARIO"
 		"cuartel": return "CUARTEL"
-		"cuartel_licencia": return "LICENCIAS"
+		"cuartel_licencia": return "ARSENAL"
 		"cuartel_armas": return "ARSENAL"
 		"cuartel_entrenamiento": return "ENTRENAMIENTO"
 		"consejo": return "CONSEJO"
@@ -730,7 +726,7 @@ func _construir_centro_expediciones() -> void:
 	var columnas := HBoxContainer.new()
 	columnas.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	columnas.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	columnas.add_theme_constant_override("separation", 28)
+	columnas.add_theme_constant_override("separation", MENU_LAYOUT.SEPARACION_COLUMNAS)
 	_contenido.add_child(columnas)
 
 	var columna_expediciones := VBoxContainer.new()
@@ -743,7 +739,6 @@ func _construir_centro_expediciones() -> void:
 	_agregar_boton_detalle(columna_expediciones, "Saltus", _emitir_solicitud_expedicion_saltus)
 	_agregar_boton_detalle(columna_expediciones, "Expedición al Abismo", _emitir_solicitud_expedicion_abismo)
 	_agregar_boton_detalle(columna_expediciones, "Desconocido (3D)", _emitir_solicitud_exploracion_3d)
-	_construir_misiones_expedicion(columna_expediciones)
 
 	var columna_biomas := VBoxContainer.new()
 	columna_biomas.name = "BiomeDestinations"
@@ -753,36 +748,6 @@ func _construir_centro_expediciones() -> void:
 	columnas.add_child(columna_biomas)
 	_agregar_titulo_detalle(columna_biomas, "Biomas")
 	_agregar_boton_detalle(columna_biomas, "Bosque", _emitir_solicitud_destino_viaje.bind("bioma_bosque"))
-	_agregar_boton_detalle(columna_biomas, "Iniciar Bosque con la preparación", _iniciar_bosque_con_preparacion)
-
-	var panel_resumen := VBoxContainer.new()
-	panel_resumen.name = "ExpeditionSummary"
-	panel_resumen.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	panel_resumen.add_theme_constant_override("separation", MENU_LAYOUT.SEPARACION_COMPACTA)
-	_contenido.add_child(panel_resumen)
-	_agregar_titulo_detalle(panel_resumen, "Última expedición")
-	var estado_resumen := Label.new()
-	estado_resumen.name = "ExpeditionSummaryState"
-	estado_resumen.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	estado_resumen.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	var manager := get_tree().get_first_node_in_group("zone_manager")
-	var resumen_variant: Variant = manager.call("obtener_resumen_expedicion") if is_instance_valid(manager) and manager.has_method("obtener_resumen_expedicion") else {}
-	if resumen_variant is Dictionary and not (resumen_variant as Dictionary).is_empty():
-		var resumen := resumen_variant as Dictionary
-		var ciclo := str(resumen.get("estado_ciclo", ""))
-		var estado_texto := "En curso" if ciclo == "en_curso" else "En pausa" if ciclo == "pausada" else "Completada" if ciclo == "completada" else "Sin estado"
-		var hitos_variant: Variant = resumen.get("hitos", [])
-		var hallazgos_variant: Variant = resumen.get("hallazgos", [])
-		var hitos_cantidad := (hitos_variant as Array).size() if hitos_variant is Array else 0
-		var hallazgos_cantidad := (hallazgos_variant as Array).size() if hallazgos_variant is Array else 0
-		var objetivo := str(resumen.get("objetivo_id", "Sin objetivo elegido"))
-		var carga_variant: Variant = resumen.get("carga_preparada", [])
-		var carga_cantidad := (carga_variant as Array).size() if carga_variant is Array else 0
-		estado_resumen.text = "%s\n%s\n%d hitos · %d hallazgos\nCarga · %d" % [estado_texto, objetivo, hitos_cantidad, hallazgos_cantidad, carga_cantidad]
-	else:
-		estado_resumen.text = "Sin expediciones registradas."
-	panel_resumen.add_child(estado_resumen)
-	_construir_preparacion_equipo_expedicion(panel_resumen)
 
 func _construir_registro_pasajes() -> void:
 	# Diseño compacto: licencia arriba y destinos en una cuadrícula de tarjetas.
@@ -929,50 +894,6 @@ func _comprar_pasaje_reino(reino_clave: String) -> void:
 	_mostrar_estado("Pasaje adquirido para %s." % reino_clave.capitalize())
 
 
-func _preparador_expedicion() -> RefCounted:
-	if not is_instance_valid(_preparacion_expedicion):
-		_preparacion_expedicion = EXPEDITION_PREPARATION_SCRIPT.new()
-		_preparacion_expedicion.call(
-			"configurar",
-			_inventario,
-			_world_items,
-			Callable(self, "_agregar_titulo_detalle"),
-			Callable(self, "_agregar_texto_detalle"),
-			Callable(self, "_agregar_boton_detalle"),
-			Callable(self, "_obtener_zone_manager_expedicion"),
-			Callable(self, "_obtener_mission_manager_expedicion"),
-			Callable(self, "_emitir_solicitud_destino_viaje")
-		)
-	return _preparacion_expedicion
-
-func _obtener_zone_manager_expedicion() -> Node:
-	return get_tree().get_first_node_in_group("zone_manager")
-
-func _obtener_mission_manager_expedicion() -> Node:
-	return get_tree().root.get_node_or_null("MissionManager")
-
-func _construir_preparacion_equipo_expedicion(contenedor: VBoxContainer) -> void:
-	_preparador_expedicion().call("construir_preparacion_equipo", contenedor)
-
-func _obtener_resumen_inventario_expedicion() -> Dictionary:
-	var resumen_variant: Variant = _preparador_expedicion().call("obtener_resumen_inventario")
-	return resumen_variant as Dictionary if resumen_variant is Dictionary else {}
-
-func _al_cambiar_seleccion_equipo_expedicion(marcado: bool, item_id: String) -> void:
-	_preparador_expedicion().call("_al_cambiar_seleccion", marcado, item_id)
-
-func _guardar_preparacion_equipo_expedicion() -> bool:
-	return bool(_preparador_expedicion().call("guardar_preparacion_equipo"))
-
-func _iniciar_bosque_con_preparacion() -> void:
-	_preparador_expedicion().call("iniciar_bosque_con_preparacion")
-
-func _construir_misiones_expedicion(contenedor: VBoxContainer) -> void:
-	_preparador_expedicion().call("construir_misiones", contenedor)
-
-func _preparar_expedicion_mision(mision_id: String) -> void:
-	_preparador_expedicion().call("preparar_expedicion_mision", mision_id)
-
 func _emitir_solicitud_destino_viaje(clave: String) -> void:
 	# La navegación marítima queda desactivada temporalmente mientras se pule.
 	if clave == "bioma_mar":
@@ -1049,24 +970,20 @@ func _primera_expedicion_finalizada() -> bool:
 		return false
 	return bool(zone_manager.call("_primera_expedicion_finalizada"))
 
+func _tiene_licencia_espadas() -> bool:
+	return bool(GameState.world_state.flags.get("licencia_espadas", false))
+
+
 func _construir_menu_cuartel() -> void:
-	_agregar_opcion_menu_cuartel(
-		"Licencias",
-		"",
-		"cuartel_licencia"
-	)
-	_agregar_opcion_menu_cuartel(
-		"Arsenal",
-		"",
-		"cuartel_armas"
-	)
+	_agregar_opcion_menu_cuartel("Arsenal", "cuartel_armas")
 	_agregar_opcion_menu_cuartel(
 		"Entrenamiento",
-		"",
-		"cuartel_entrenamiento"
+		"cuartel_entrenamiento",
+		not _tiene_licencia_espadas()
 	)
 
-func _agregar_opcion_menu_cuartel(titulo: String, descripcion: String, destino: String) -> void:
+
+func _agregar_opcion_menu_cuartel(titulo: String, destino: String, bloqueada: bool = false) -> void:
 	var panel := PanelContainer.new()
 	panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	MENU_LAYOUT.aplicar_superficie(panel, "button")
@@ -1079,45 +996,54 @@ func _agregar_opcion_menu_cuartel(titulo: String, descripcion: String, destino: 
 	var columna := VBoxContainer.new()
 	columna.add_theme_constant_override("separation", MENU_LAYOUT.SEPARACION_TARJETAS)
 	margen.add_child(columna)
+
 	var encabezado := Label.new()
 	encabezado.text = titulo
 	encabezado.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	encabezado.add_theme_font_size_override("font_size", 14)
 	columna.add_child(encabezado)
-	if not descripcion.is_empty():
-		var detalle := Label.new()
-		detalle.text = descripcion
-		detalle.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		detalle.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		columna.add_child(detalle)
+
 	var boton := Button.new()
-	boton.text = "Abrir"
+	boton.text = "Requiere licencia" if bloqueada else "Abrir"
+	boton.disabled = bloqueada
 	boton.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	boton.pressed.connect(_abrir_seccion_cuartel.bind(destino))
 	columna.add_child(boton)
 	PIXEL_UI_THEME.apply(boton, false)
 
+
 func _abrir_seccion_cuartel(destino: String) -> void:
 	_tipo = destino
 	_actualizar()
+
 
 func _volver_menu_cuartel() -> void:
 	_tipo = "cuartel"
 	_actualizar()
 
+
+func _mostrar_compra_licencia_cuartel() -> void:
+	_agregar_titulo_detalle(_contenido, "Licencia de espadas")
+	_agregar_texto("Necesitas esta licencia para acceder al Arsenal y al entrenamiento.")
+	var comprar := _agregar_boton_detalle(
+		_contenido,
+		"Comprar licencia · %d monedas" % PRECIO_LICENCIA_ESPADA,
+		_solicitar_licencia,
+		GameState.obtener_dinero() < PRECIO_LICENCIA_ESPADA
+	)
+	comprar.name = "BuySwordLicense"
+
+
 func _construir_cuartel_licencia() -> void:
-	var licencia := bool(GameState.world_state.flags.get("licencia_espadas", false))
-	if licencia:
-		_agregar_texto("Licencia concedida.")
-		return
-	var solicitar := Button.new()
-	solicitar.text = "Solicitar licencia · %d monedas" % PRECIO_LICENCIA_ESPADA
-	solicitar.disabled = GameState.obtener_dinero() < PRECIO_LICENCIA_ESPADA
-	solicitar.pressed.connect(_solicitar_licencia)
-	_contenido.add_child(solicitar)
-	PIXEL_UI_THEME.apply(solicitar, false)
+	# Compatibilidad con entradas antiguas: la licencia ahora forma parte del Arsenal.
+	_construir_cuartel_armas()
+
 
 func _construir_cuartel_armas() -> void:
+	if not _tiene_licencia_espadas():
+		_mostrar_compra_licencia_cuartel()
+		return
+
 	var layout := _crear_selector_edificio(
 		MENU_LAYOUT.ANCHO_LISTA_SERVICIO,
 		MENU_LAYOUT.ALTO_SELECTOR_SERVICIO
@@ -1157,6 +1083,56 @@ func _construir_cuartel_armas() -> void:
 			(lista.get_child(0) as Button).button_pressed = true
 	_mostrar_detalle_arma(detalle, armas)
 
+
+func _mostrar_detalle_arma(detalle: VBoxContainer, armas: Array[Dictionary]) -> void:
+	_limpiar_detalle(detalle)
+	if not _tiene_licencia_espadas():
+		return
+	var definicion: Dictionary = {}
+	for arma in armas:
+		if str(arma.get("id", "")) == _arma_seleccionada:
+			definicion = arma
+			break
+	if definicion.is_empty():
+		return
+	var objeto: Dictionary = _world_items.buscar_item_por_id(_arma_seleccionada) if is_instance_valid(_world_items) else {"nombre": str(definicion.get("nombre", ""))}
+	var icono := TextureRect.new()
+	icono.texture = ITEM_ICON_RESOLVER.obtener_icono(objeto)
+	icono.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	icono.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	icono.custom_minimum_size = Vector2(0, 150)
+	detalle.add_child(icono)
+	_agregar_titulo_detalle(detalle, str(definicion.get("nombre", "Arma")))
+	var precio := int(definicion.get("precio", 0))
+	_agregar_boton_detalle(
+		detalle,
+		"Comprar · %d monedas" % precio,
+		Callable(self, "_comprar_arma").bind(_arma_seleccionada, precio),
+		GameState.obtener_dinero() < precio or not is_instance_valid(_world_items) or not is_instance_valid(_inventario)
+	)
+
+
+func _construir_cuartel_entrenamiento() -> void:
+	if not _tiene_licencia_espadas():
+		_mostrar_compra_licencia_cuartel()
+		return
+	if not is_instance_valid(_jugador):
+		_agregar_texto("Jugador no disponible.")
+		return
+
+	var combate := _crear_seccion_entrenamiento("COMBATE")
+	_agregar_opcion_entrenamiento(combate, "Zlish", _iniciar_entrenamiento_zlish)
+	_agregar_opcion_entrenamiento(combate, "Flaxis", _iniciar_entrenamiento_criatura.bind("flaxis"))
+	_agregar_opcion_entrenamiento(combate, "Dramarias", _iniciar_entrenamiento_criatura.bind("dramarias"))
+	_agregar_opcion_entrenamiento(combate, "Maniquí", _iniciar_entrenamiento_manqui)
+	_agregar_opcion_entrenamiento(combate, "Oleadas", _iniciar_entrenamiento_oleadas)
+
+	var agilidad := _crear_seccion_entrenamiento("AGILIDAD")
+	_agregar_opcion_entrenamiento(agilidad, "Básico", _iniciar_parkour.bind("basico"))
+	_agregar_opcion_entrenamiento(agilidad, "Técnico", _iniciar_parkour.bind("tecnico"))
+	_agregar_opcion_entrenamiento(agilidad, "Avanzado", _iniciar_parkour.bind("avanzado"))
+
+
 func _seleccionar_arma(item_id: String) -> void:
 	_arma_seleccionada = item_id
 	_actualizar()
@@ -1183,7 +1159,7 @@ func _mostrar_detalle_arma(detalle: VBoxContainer, armas: Array[Dictionary]) -> 
 	info.text = "%d monedas" % precio
 	info.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	detalle.add_child(info)
-	var tiene_licencia := bool(GameState.world_state.flags.get("licencia_espadas", false))
+	var tiene_licencia := _tiene_licencia_espadas()
 	if not tiene_licencia:
 		_agregar_texto_detalle_bloqueado(detalle, "Requiere licencia de espadas.")
 	else:
@@ -1363,7 +1339,7 @@ func _agregar_texto_detalle_bloqueado(detalle: VBoxContainer, texto: String) -> 
 	detalle.add_child(etiqueta)
 
 func _comprar_arma(item_id: String, precio: int) -> void:
-	if not bool(GameState.world_state.flags.get("licencia_espadas", false)) or not is_instance_valid(_world_items) or not is_instance_valid(_inventario):
+	if not _tiene_licencia_espadas() or not is_instance_valid(_world_items) or not is_instance_valid(_inventario):
 		return
 	var objeto := _world_items.buscar_item_por_id(item_id)
 	if objeto.is_empty():
