@@ -243,7 +243,9 @@ func _crear_fila_producto(producto: Dictionary, stock: int, grupo: ButtonGroup) 
 		stock,
 		false,
 		grupo,
-		MENU_LAYOUT.TAMANO_TARJETA_CATALOGO
+		MENU_LAYOUT.TAMANO_TARJETA_CATALOGO,
+		false,
+		false
 	)
 	boton.name = "ShopProductCard"
 	boton.pressed.connect(_seleccionar_producto.bind(item_completo, -1, precio, stock))
