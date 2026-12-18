@@ -169,5 +169,7 @@ func _run() -> void:
 		get_tree().quit(1)
 		return
 
+	inventory.queue_free()
+	await get_tree().process_frame
 	print("InventoryOverflowUI: PASS")
 	get_tree().quit(0)
