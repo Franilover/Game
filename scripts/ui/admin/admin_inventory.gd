@@ -237,14 +237,14 @@ func _crear_ui() -> void:
 	titulo_columna.add_child(_filtros_edificios)
 
 	var etiqueta_menu := Label.new()
-	etiqueta_menu.text = "Menú"
+	etiqueta_menu.text = "Plantilla"
 	etiqueta_menu.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	_filtros_edificios.add_child(etiqueta_menu)
 	_filtro_menu_selector = OptionButton.new()
-	_filtro_menu_selector.custom_minimum_size = Vector2(132, 26)
+	_filtro_menu_selector.custom_minimum_size = Vector2(150, 26)
 	for opcion in [
 		["Todos", "todos"],
-		["Con menú · Agrupados", "con_menu"],
+		["Con menú", "con_menu"],
 		["Tiendas", "tienda"],
 		["Dos paneles", "dos_paneles"],
 		["Personalizadas", "personalizada"],
