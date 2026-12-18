@@ -7,6 +7,7 @@ const WORLD_INTERACTABLE_SCRIPT: Script = preload("res://scripts/gameplay/intera
 const POSADA_FURNITURE_CATALOG = preload("res://scripts/world/kingdoms/posada_furniture_catalog.gd")
 const PIXEL_UI_THEME: Script = preload("res://scripts/ui/pixel_ui_theme.gd")
 const MENU_LAYOUT: Script = preload("res://scripts/ui/menu_layout.gd")
+const FURNITURE_MENU_LAYOUT: Script = preload("res://scripts/ui/furniture_menu_layout.gd")
 
 const MUEBLE_CAMA: Texture2D = preload("res://assets/art/kingdom/Torres/Edificios/Muebles/cama.png")
 const MUEBLE_MESA: Texture2D = preload("res://assets/art/kingdom/Torres/Edificios/Muebles/mesa.png")
@@ -94,7 +95,7 @@ var _posada_mueble_seleccionado := "mesa"
 var _posada_editor_layer: CanvasLayer = null
 var _posada_editor_boton: Button = null
 var _posada_editor_panel: PanelContainer = null
-var _posada_editor_lista: VBoxContainer = null
+var _posada_editor_lista: GridContainer = null
 var _posada_editor_activo := false
 var _posada_editor_mueble: Sprite2D = null
 var _posada_editor_arrastrando := false
@@ -706,9 +707,17 @@ func _obtener_textura_mueble_posada(mueble_id: String) -> Texture2D:
 
 
 func _construir_tienda_muebles_posada() -> void:
-	var layout: Dictionary = MENU_LAYOUT.crear_selector_dos_paneles(_menu_posada_contenido, 176.0, 270.0, 8)
-	var lista := layout["list_content"] as GridContainer
-	var detalle := layout["detail_content"] as VBoxContainer
+	var layout: Dictionary = FURNITURE_MENU_LAYOUT.crear_selector_dos_paneles(
+		_menu_posada_contenido,
+		196.0,
+		270.0,
+		3
+	)
+	var lista := layout.get("list_content") as GridContainer
+	var detalle := layout.get("detail_content") as VBoxContainer
+	if not is_instance_valid(lista) or not is_instance_valid(detalle):
+		return
+
 	var grupo := ButtonGroup.new()
 	var seleccion_valida := false
 	var catalogo_muebles := POSADA_FURNITURE_CATALOG.obtener_catalogo_muebles()
@@ -716,19 +725,25 @@ func _construir_tienda_muebles_posada() -> void:
 		var id := str(mueble.get("id", ""))
 		if id == POSADA_FURNITURE_CATALOG.COCINA_ID:
 			continue # La cocina se compra exclusivamente en la Forja.
+		var nombre := str(mueble.get("nombre", id.capitalize()))
 		var seleccionado := id == _posada_mueble_seleccionado
 		seleccion_valida = seleccion_valida or seleccionado
-		var boton: Button = MENU_LAYOUT.crear_boton_sprite(_obtener_textura_mueble_posada(id), seleccionado, Vector2(58, 58))
-		boton.button_group = grupo
+		var boton := FURNITURE_MENU_LAYOUT.crear_boton_mueble(
+			_obtener_textura_mueble_posada(id),
+			nombre,
+			0,
+			seleccionado,
+			grupo
+		)
 		boton.pressed.connect(_seleccionar_mueble_posada.bind(id))
 		lista.add_child(boton)
-		PIXEL_UI_THEME.apply(boton, false)
-	var fondo_seccion: StyleBoxTexture = PIXEL_UI_THEME.floating_surface_style()
-	if fondo_seccion != null:
-		(layout["list_panel"] as PanelContainer).add_theme_stylebox_override("panel", fondo_seccion.duplicate())
-		(layout["detail_panel"] as PanelContainer).add_theme_stylebox_override("panel", fondo_seccion.duplicate())
-	if not seleccion_valida and not catalogo_muebles.is_empty():
-		_posada_mueble_seleccionado = str(catalogo_muebles[0].get("id", "mesa"))
+
+	if not seleccion_valida:
+		for mueble: Dictionary in catalogo_muebles:
+			var id := str(mueble.get("id", ""))
+			if id != POSADA_FURNITURE_CATALOG.COCINA_ID:
+				_posada_mueble_seleccionado = id
+				break
 	_mostrar_detalle_mueble_posada(detalle)
 
 
@@ -743,24 +758,27 @@ func _mostrar_detalle_mueble_posada(detalle: VBoxContainer) -> void:
 	var definicion := POSADA_FURNITURE_CATALOG.obtener_mueble(_posada_mueble_seleccionado)
 	if definicion.is_empty():
 		return
-	var imagen := TextureRect.new()
+
+	var imagen := FURNITURE_MENU_LAYOUT.crear_superficie_detalle(detalle, Vector2(116.0, 116.0))
 	imagen.texture = _obtener_textura_mueble_posada(_posada_mueble_seleccionado)
-	imagen.custom_minimum_size = Vector2(0, 148)
-	imagen.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	imagen.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	detalle.add_child(imagen)
 	var nombre := Label.new()
 	nombre.text = str(definicion.get("nombre", "Mueble"))
 	nombre.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	nombre.add_theme_font_size_override("font_size", 13)
 	detalle.add_child(nombre)
-	var estado := _obtener_estado_posada()
+
 	var info := Label.new()
-	info.text = "%d monedas\nEn propiedad: %d" % [int(definicion.get("precio", 0)), _obtener_stock_mueble_posada(_posada_mueble_seleccionado)]
+	info.text = "%d monedas · En habitación: %d" % [
+		int(definicion.get("precio", 0)),
+		_obtener_stock_mueble_posada(_posada_mueble_seleccionado)
+	]
 	info.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	info.add_theme_font_size_override("font_size", 11)
 	detalle.add_child(info)
+
 	var comprar := Button.new()
 	comprar.text = "Comprar"
-	comprar.custom_minimum_size = Vector2(0, 36)
+	comprar.custom_minimum_size = Vector2(0.0, 36.0)
 	comprar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	comprar.disabled = GameState.obtener_dinero() < int(definicion.get("precio", 0))
 	comprar.pressed.connect(_comprar_mueble_posada.bind(_posada_mueble_seleccionado))
@@ -937,40 +955,53 @@ func _crear_panel_inventario_muebles_posada(raiz: Control) -> void:
 	_posada_editor_panel.name = "InventarioMueblesPosada"
 	_posada_editor_panel.set_anchors_and_offsets_preset(Control.PRESET_CENTER_LEFT)
 	_posada_editor_panel.offset_left = 18.0
-	_posada_editor_panel.offset_right = 218.0
-	_posada_editor_panel.offset_top = -190.0
-	_posada_editor_panel.offset_bottom = 190.0
+	_posada_editor_panel.offset_right = 264.0
+	_posada_editor_panel.offset_top = -210.0
+	_posada_editor_panel.offset_bottom = 210.0
 	_posada_editor_panel.mouse_filter = Control.MOUSE_FILTER_STOP
 	_posada_editor_panel.visible = false
-	_posada_editor_panel.set_meta("ui_background_role", "floating")
-	PIXEL_UI_THEME.apply(_posada_editor_panel, false)
+	FURNITURE_MENU_LAYOUT.aplicar_superficie(_posada_editor_panel, "floating")
 	raiz.add_child(_posada_editor_panel)
+
 	var margen := MarginContainer.new()
 	margen.add_theme_constant_override("margin_left", 8)
 	margen.add_theme_constant_override("margin_top", 8)
 	margen.add_theme_constant_override("margin_right", 8)
 	margen.add_theme_constant_override("margin_bottom", 8)
 	_posada_editor_panel.add_child(margen)
+
 	var columna := VBoxContainer.new()
-	columna.add_theme_constant_override("separation", 6)
+	columna.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	columna.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	columna.add_theme_constant_override("separation", 8)
 	margen.add_child(columna)
+
 	var titulo := Label.new()
-	titulo.text = "Muebles guardados"
+	titulo.text = "Muebles"
 	titulo.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	titulo.add_theme_font_size_override("font_size", 14)
 	columna.add_child(titulo)
+
 	var ayuda := Label.new()
-	ayuda.text = "Clic para colocar · clic derecho para guardar"
+	ayuda.text = "Selecciona para colocar · clic derecho: guardar"
 	ayuda.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	ayuda.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	ayuda.add_theme_font_size_override("font_size", 10)
 	columna.add_child(ayuda)
+
 	var scroll := ScrollContainer.new()
+	scroll.custom_minimum_size = Vector2(0.0, 320.0)
+	scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	columna.add_child(scroll)
-	_posada_editor_lista = VBoxContainer.new()
+
+	_posada_editor_lista = GridContainer.new()
+	_posada_editor_lista.name = "FurnitureInventoryGrid"
+	_posada_editor_lista.columns = 3
 	_posada_editor_lista.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_posada_editor_lista.add_theme_constant_override("separation", 5)
+	_posada_editor_lista.add_theme_constant_override("h_separation", 6)
+	_posada_editor_lista.add_theme_constant_override("v_separation", 6)
 	scroll.add_child(_posada_editor_lista)
 	_actualizar_panel_muebles_posada()
 
@@ -1299,19 +1330,20 @@ func _actualizar_panel_muebles_posada() -> void:
 		if cantidad <= 0:
 			continue
 		cantidad_total += cantidad
-		var boton := Button.new()
-		boton.text = "%s  ×%d" % [id.capitalize(), cantidad]
-		boton.icon = _obtener_textura_mueble_posada(id)
-		boton.icon_alignment = HORIZONTAL_ALIGNMENT_LEFT
-		boton.expand_icon = true
-		boton.custom_minimum_size = Vector2(176.0, 44.0)
-		boton.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		var nombre := id.capitalize()
+		var boton := FURNITURE_MENU_LAYOUT.crear_boton_mueble(
+			_obtener_textura_mueble_posada(id),
+			nombre,
+			cantidad,
+			false,
+			null,
+			Vector2(68.0, 76.0)
+		)
 		boton.pressed.connect(_colocar_mueble_desde_panel.bind(id))
 		_posada_editor_lista.add_child(boton)
-		PIXEL_UI_THEME.apply(boton, false)
 	if cantidad_total == 0:
 		var vacio := Label.new()
-		vacio.text = "No tienes muebles guardados."
+		vacio.text = "Sin muebles"
 		vacio.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		vacio.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		_posada_editor_lista.add_child(vacio)
