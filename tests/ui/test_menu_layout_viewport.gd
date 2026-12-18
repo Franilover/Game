@@ -473,6 +473,17 @@ func _verificar_superficies_estaciones() -> void:
 		and not codigo_tema_tipografia.contains('tween.tween_property(boton, "scale"'),
 		"Las animaciones de botones no deben escalar texto ni iconos y provocar desenfoque."
 	)
+	var codigo_enciclopedia := FileAccess.get_file_as_string("res://scripts/ui/garumis/encyclopedia.gd")
+	_expect(
+		codigo_enciclopedia.contains('etiqueta.add_theme_font_size_override("font_size", 9)')
+		and codigo_enciclopedia.contains('etiqueta.add_theme_constant_override("outline_size", 1)'),
+		"Las etiquetas de las tarjetas de Garumis deben ser legibles y usar contornos finos."
+	)
+	var codigo_relaciones := FileAccess.get_file_as_string("res://scripts/ui/inventory/relationships.gd")
+	_expect(
+		codigo_relaciones.contains('etiqueta.add_theme_font_size_override("font_size", 9)'),
+		"Los nombres de personajes en la cuadrícula de relaciones deben conservar un tamaño legible."
+	)
 	var codigo_tienda_layout := FileAccess.get_file_as_string("res://scripts/ui/commerce/shop_ui.gd")
 	_expect(
 		codigo_tienda_layout.contains("MENU_LAYOUT.ANCHO_MODAL_TIENDA")
