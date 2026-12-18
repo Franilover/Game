@@ -281,7 +281,7 @@ static func _apply_control(control: Control, use_pixel_titles: bool = true, forc
 	# El borde oscuro mejora el contraste sin cambiar la tipografía ni los sprites.
 	if control is Label or control is RichTextLabel or control is CheckBox or control is OptionButton or control is LineEdit or control is TextEdit:
 		control.add_theme_color_override("font_outline_color", Color("#302014"))
-		control.add_theme_constant_override("outline_size", 2)
+		control.add_theme_constant_override("outline_size", 1)
 
 	# El foco de teclado no debe dibujar el contorno blanco predeterminado de Godot.
 	# Los estados normal, hover y pressed ya tienen el diseño visual propio del juego.
@@ -336,7 +336,7 @@ static func _apply_control(control: Control, use_pixel_titles: bool = true, forc
 		control.add_theme_color_override("font_pressed_color", Color("#F2DDB8"))
 		control.add_theme_color_override("font_disabled_color", Color("#D0C3A8"))
 		control.add_theme_color_override("font_outline_color", Color("#302014"))
-		control.add_theme_constant_override("outline_size", 2)
+		control.add_theme_constant_override("outline_size", 1)
 
 	if control is Panel or control is PanelContainer:
 		var background_role := _background_role_for(control)
