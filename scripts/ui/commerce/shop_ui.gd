@@ -222,8 +222,16 @@ func _actualizar_catalogo() -> void:
 		for producto in _productos:
 			producto["precio_tienda"] = _precio_dinamico(producto)
 			_crear_boton_producto(producto)
-		if not _productos.is_empty():
-			_seleccionar_producto(_productos[0], -1, -1)
+		var producto_inicial: Dictionary = {}
+		for producto in _productos:
+			var item_id := str(producto.get("item_id", producto.get("id", "")))
+			if int(_stock.get(item_id, 0)) > 0:
+				producto_inicial = producto
+				break
+		if producto_inicial.is_empty() and not _productos.is_empty():
+			producto_inicial = _productos[0]
+		if not producto_inicial.is_empty():
+			_seleccionar_producto(producto_inicial, -1, -1)
 		if _todos_productos_agotados():
 			_mostrar_estado("No quedan productos")
 	else:
