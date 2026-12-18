@@ -151,12 +151,11 @@ func _construir_interfaz() -> void:
 
 	var selector := SHOP_LAYOUT.crear_cuerpo(
 		columna,
+		"Shop",
 		MENU_LAYOUT.ANCHO_LISTA_SERVICIO,
 		MENU_LAYOUT.ALTO_SELECTOR_SERVICIO,
-		MENU_LAYOUT.SEPARACION_COMPONENTES,
 		MENU_LAYOUT.COLUMNAS_CATALOGO_SERVICIO,
-		MENU_LAYOUT.ANCHO_DETALLE_SERVICIO,
-		"Shop"
+		MENU_LAYOUT.ANCHO_DETALLE_SERVICIO
 	)
 	_lista = selector.get("list_content") as GridContainer
 	_detalle = selector.get("detail_content") as VBoxContainer
