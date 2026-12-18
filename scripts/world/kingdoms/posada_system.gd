@@ -1350,7 +1350,7 @@ func _actualizar_panel_muebles_posada() -> void:
 			continue
 		cantidad_total += cantidad
 		var nombre: String = id.capitalize()
-		var boton := FURNITURE_MENU_LAYOUT.crear_boton_mueble(
+		var boton: Button = FURNITURE_MENU_LAYOUT.crear_boton_mueble(
 			_obtener_textura_mueble_posada(id),
 			nombre,
 			cantidad,
