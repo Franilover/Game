@@ -5,7 +5,6 @@ const PIXEL_UI_THEME = preload("res://scripts/ui/pixel_ui_theme.gd")
 const MENU_LAYOUT = preload("res://scripts/ui/menu_layout.gd")
 const ITEM_ICON_RESOLVER = preload("res://scripts/ui/item_icon_resolver.gd")
 const COMMERCE_SERVICE = preload("res://scripts/ui/commerce/commerce_service.gd")
-const COMMERCE_ROW = preload("res://scripts/ui/commerce/commerce_row.gd")
 const NPC_SHOP_CATALOG = preload("res://scripts/ui/commerce/npc_shop_catalog.gd")
 const POSADA_FURNITURE_CATALOG = preload("res://scripts/world/kingdoms/posada_furniture_catalog.gd")
 const MUEBLE_COCINA_TEXTURE: Texture2D = preload("res://assets/art/kingdom/Torres/Edificios/Muebles/Cocina.png")
@@ -460,22 +459,6 @@ func _comprar_mueble_cocina() -> void:
 	Events.notification_pushed.emit("Compraste la cocina para tu habitación.")
 
 
-func _crear_fila_producto(producto: Dictionary) -> void:
-	var precio := maxi(1, int(producto.get("precio_tienda", 1)))
-	var fila = COMMERCE_ROW.new()
-	fila.name = "ShopProductCard"
-	var stock_actual := int(_stock.get(str(producto.get("item_id", "")), 0))
-	fila.configurar(producto, "comprar", precio, stock_actual, -1, stock_actual > 0 and GameState.obtener_dinero() >= precio)
-	fila.accion_solicitada.connect(_al_accion_fila.bind("comprar"))
-	_lista.add_child(fila)
-
-
-func _al_accion_fila(item: Dictionary, indice: int, precio: int, modo: String) -> void:
-	if modo == "comprar":
-		_comprar_producto(item)
-	else:
-		_vender_producto(indice, str(item.get("item_id", item.get("id", ""))), precio)
-
 func _obtener_precio(item: Dictionary) -> int:
 	return COMMERCE_SERVICE.precio_base_catalogo(item, 10)
 
@@ -530,7 +513,6 @@ func _crear_lista_venta() -> void:
 		if objeto.is_empty() or not _es_comerciable(objeto) or not _producto_aceptado_por_tienda(objeto):
 			continue
 		cantidad_vendible += 1
-		var item_id := str(objeto.get("item_id", objeto.get("id", "")))
 		var precio := _precio_venta(objeto)
 		if primer_objeto.is_empty():
 			primer_objeto = objeto.duplicate(true)
