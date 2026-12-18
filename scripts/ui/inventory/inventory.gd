@@ -694,10 +694,9 @@ func _actualizar_estado_controles_cierre() -> void:
 	_zona_cierre_inventario.visible = not en_admin
 	if en_admin:
 		return
-	# En la página principal la X aparece al acercar el cursor a la esquina.
-	# En submenús permanece visible para que siempre exista una salida clara.
-	var cursor_dentro := _zona_cierre_inventario.get_global_rect().grow(4.0).has_point(get_global_mouse_position())
-	_boton_cerrar_inventario.visible = _es_submenu_inventario_activo() or cursor_dentro
+	# La salida permanece visible en todas las páginas del inventario.
+	# Admin conserva sus propios controles de cierre y se excluye arriba.
+	_boton_cerrar_inventario.visible = true
 
 
 func _process(_delta: float) -> void:

@@ -147,6 +147,10 @@ func _run() -> void:
 				"La X de Crafteo debe regresar al inventario principal."
 			)
 			_expect(
+				is_instance_valid(boton_cerrar_inventario) and boton_cerrar_inventario.visible,
+				"La X debe seguir visible al volver al inventario principal."
+			)
+			_expect(
 				is_instance_valid(boton_profesiones) and boton_profesiones.visible,
 				"Al volver al inventario, el acceso a Profesiones debe reaparecer."
 			)
