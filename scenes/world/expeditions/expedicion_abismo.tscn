@@ -47,4 +47,4 @@ script = ExtResource("5_world_spawner")
 
 [node name="DungeonLayoutPreview" type="Node2D" parent="."]
 script = ExtResource("10_layout_preview")
-z_index = 10000
+z_index = 1000
