@@ -119,7 +119,8 @@ jobs:
             run_scene "res://tests/economy/test_household_economy_service.tscn"
             echo "Regional and household economy contracts passed: ledger flows, grouped consumption, household wallets, atomic purchases, idempotency, stock, funds and persistence."
           fi
-          if $run_all || grep -qE '^(scripts/ui/commerce/|scripts/creatures/creature\.gd$|tests/commerce/|\.github/workflows/garlia-fast-checks\.yml$)' <<<"$changed_files"; then
+          if $run_all || grep -qE '^(scripts/ui/commerce/|scripts/ui/(menu_layout|ui_header_layout)\.gd$|scenes/ui/components/shop_header\.tscn$|scripts/creatures/creature\.gd$|tests/commerce/|\.github/workflows/garlia-fast-checks\.yml$)' <<<"$changed_files"; then
+            run_scene "res://tests/commerce/test_shop_layout.tscn"
             run_scene "res://tests/commerce/test_commerce_service.tscn"
             run_scene "res://tests/commerce/test_commerce_transactions.tscn"
             run_scene "res://tests/commerce/test_npc_shop_catalog.tscn"
