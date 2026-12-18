@@ -1271,8 +1271,8 @@ func _solicitar_licencia() -> void:
 		return
 	GameState.world_state.flags["licencia_espadas"] = true
 	GameState.call_deferred("_ejecutar_guardado_rapido")
-	_mostrar_estado("Licencia de espadas concedida y guardada en esta partida.")
 	_actualizar()
+	_mostrar_estado("Licencia de espadas concedida y guardada en esta partida.")
 
 func _comprar_arma(item_id: String, precio: int) -> void:
 	if not _tiene_licencia_espadas() or not is_instance_valid(_world_items) or not is_instance_valid(_inventario):
@@ -1292,8 +1292,8 @@ func _comprar_arma(item_id: String, precio: int) -> void:
 	# La compra modifica inventario y dinero de la partida local.
 	# Guardamos ambos inmediatamente para que el arma no se pierda al salir.
 	GameState.call_deferred("_ejecutar_guardado_rapido")
-	_mostrar_estado("Compraste %s." % str(objeto.get("nombre", "el arma")))
 	_actualizar()
+	_mostrar_estado("Compraste %s." % str(objeto.get("nombre", "el arma")))
 
 func _contar_item(item_id: String) -> int:
 	if not is_instance_valid(_inventario):
