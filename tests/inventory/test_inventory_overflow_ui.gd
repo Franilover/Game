@@ -27,6 +27,7 @@ func _run() -> void:
 	var imagen := Image.create(32, 64, false, Image.FORMAT_RGBA8)
 	imagen.fill(Color.WHITE)
 	sprite.texture = ImageTexture.create_from_image(imagen)
+	imagen = null
 	sprite.position = Vector2(-2.0, -22.0)
 	visual.add_child(sprite)
 	player.add_child(visual)
@@ -51,6 +52,10 @@ func _run() -> void:
 		push_error("InventoryOverflowUI: la vista del personaje no quedó centrada en la primera apertura.")
 		get_tree().quit(1)
 		return
+	# La vista duplicada y el jugador de prueba comparten la textura temporal.
+	# Liberar ambas referencias evita dejar recursos vivos al cerrar el contrato.
+	preview_sprite.texture = null
+	sprite.texture = null
 	inventory.cerrar()
 	player.free()
 
