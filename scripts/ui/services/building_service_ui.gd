@@ -964,12 +964,6 @@ func _emitir_solicitud_exploracion_3d() -> void:
 	cerrar_interfaz()
 	solicitar_exploracion_3d.emit()
 
-func _primera_expedicion_finalizada() -> bool:
-	var zone_manager := get_tree().get_first_node_in_group("zone_manager")
-	if not is_instance_valid(zone_manager) or not zone_manager.has_method("_primera_expedicion_finalizada"):
-		return false
-	return bool(zone_manager.call("_primera_expedicion_finalizada"))
-
 func _tiene_licencia_espadas() -> bool:
 	return bool(GameState.world_state.flags.get("licencia_espadas", false))
 
