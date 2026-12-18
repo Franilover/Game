@@ -99,15 +99,12 @@ func _comprobar_panaderia(texturas: Dictionary, errores: Array[String]) -> void:
 	var reino := RoomBuilderStub.new()
 	var cuarto := Node2D.new()
 	BUILDER.construir(cuarto, "panaderia", reino, texturas)
-	for nombre in ["Horno", "EstanteriaPan0", "EstanteriaPan3", "Mostrador", "MesaAmasado", "SillaPanadero", "AlmacenHarina"]:
+	for nombre in ["EstanteriaPan0", "EstanteriaPan1", "EstanteriaPan2", "EstanteriaPan3"]:
 		if not reino.muebles.has(nombre):
-			errores.append("La panadería perdió el mueble %s." % nombre)
-	var horno := cuarto.get_node_or_null("Horno") as Sprite2D
-	if is_instance_valid(horno):
-		if horno.position != Vector2(-190.0, -78.0) or horno.scale != Vector2(1.8, 1.8):
-			errores.append("El horno de la panadería cambió de posición o escala.")
-	else:
-		errores.append("La panadería no creó el horno.")
+			errores.append("La panadería perdió la estantería de exhibición %s." % nombre)
+	for nombre in ["Horno", "Mostrador", "MesaAmasado", "SillaPanadero", "AlmacenHarina"]:
+		if reino.muebles.has(nombre):
+			errores.append("La panadería todavía contiene el elemento retirado %s." % nombre)
 	cuarto.free()
 	reino.free()
 
