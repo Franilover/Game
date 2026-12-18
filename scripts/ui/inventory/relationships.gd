@@ -3,6 +3,7 @@ extends Control
 class_name RelationshipsUI
 
 const PIXEL_UI_THEME: Script = preload("res://scripts/ui/pixel_ui_theme.gd")
+const MENU_LAYOUT: Script = preload("res://scripts/ui/menu_layout.gd")
 
 const TAMANO_RETRATO := Vector2(64.0, 72.0)
 const SEPARACION_RETRATOS := 8
@@ -29,7 +30,7 @@ func _ready() -> void:
 	PIXEL_UI_THEME.apply(self, false)
 	var panel_detalle := get_node_or_null("DetailPanelRight") as PanelContainer
 	if is_instance_valid(panel_detalle):
-		panel_detalle.add_theme_stylebox_override("panel", PIXEL_UI_THEME.button_surface_style())
+		MENU_LAYOUT.aplicar_superficie(panel_detalle, "button")
 
 	# La pestaña puede abrirse antes de que WorldData termine de recibir
 	# personajes_game desde Supabase. Escuchar ambos eventos evita dejar
@@ -193,13 +194,11 @@ func _crear_ui() -> void:
 	panel_detalle.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	contenido.add_child(panel_detalle)
 
-	var margen_detalle := MarginContainer.new()
-	margen_detalle.name = "DetailPanelMargin"
-	margen_detalle.add_theme_constant_override("margin_left", 7)
-	margen_detalle.add_theme_constant_override("margin_top", 7)
-	margen_detalle.add_theme_constant_override("margin_right", 7)
-	margen_detalle.add_theme_constant_override("margin_bottom", 7)
-	panel_detalle.add_child(margen_detalle)
+	var margen_detalle: MarginContainer = MENU_LAYOUT.crear_margen_interior(
+		panel_detalle,
+		7,
+		"DetailPanelMargin"
+	)
 
 	detalle = VBoxContainer.new()
 	detalle.name = "DetailContent"
@@ -305,17 +304,17 @@ func _actualizar() -> void:
 		var seccion := PanelContainer.new()
 		seccion.name = "Kingdom_" + clave_reino
 		seccion.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		var fondo_reino: StyleBox = PIXEL_UI_THEME.button_surface_style()
-		if fondo_reino != null:
-			seccion.add_theme_stylebox_override("panel", fondo_reino)
+		MENU_LAYOUT.aplicar_superficie(seccion, "button")
 		lista.add_child(seccion)
 
-		var margen_reino := MarginContainer.new()
-		margen_reino.add_theme_constant_override("margin_left", 8)
-		margen_reino.add_theme_constant_override("margin_top", 6)
-		margen_reino.add_theme_constant_override("margin_right", 8)
-		margen_reino.add_theme_constant_override("margin_bottom", 7)
-		seccion.add_child(margen_reino)
+		var margen_reino: MarginContainer = MENU_LAYOUT.crear_margen_interior(
+			seccion,
+			8,
+			"KingdomGroupMargin",
+			6,
+			8,
+			7
+		)
 
 		var contenido_reino := VBoxContainer.new()
 		contenido_reino.add_theme_constant_override("separation", 6)
@@ -522,7 +521,7 @@ func _crear_tarjeta_personaje(personaje: Dictionary, rejilla: GridContainer) -> 
 	fondo_nombre.offset_top = -16.0
 	fondo_nombre.offset_bottom = -1.0
 	fondo_nombre.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	fondo_nombre.add_theme_stylebox_override("panel", PIXEL_UI_THEME.button_surface_style())
+	MENU_LAYOUT.aplicar_superficie(fondo_nombre, "button")
 	var nombre_margen := MarginContainer.new()
 	nombre_margen.name = "NameMargin"
 	nombre_margen.add_theme_constant_override("margin_left", 2)
@@ -684,7 +683,7 @@ func _seleccionar(personaje_id: String, nombre: String) -> void:
 	marco_retrato.custom_minimum_size = Vector2(0.0, 112.0)
 	marco_retrato.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	marco_retrato.size_flags_stretch_ratio = 1.0
-	marco_retrato.add_theme_stylebox_override("panel", PIXEL_UI_THEME.button_surface_style())
+	MENU_LAYOUT.aplicar_superficie(marco_retrato, "button")
 	fila_imagenes.add_child(marco_retrato)
 
 	var retrato_cara := TextureRect.new()
@@ -713,7 +712,7 @@ func _seleccionar(personaje_id: String, nombre: String) -> void:
 	marco_mapa.custom_minimum_size = Vector2(0.0, 112.0)
 	marco_mapa.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	marco_mapa.size_flags_stretch_ratio = 1.0
-	marco_mapa.add_theme_stylebox_override("panel", PIXEL_UI_THEME.button_surface_style())
+	MENU_LAYOUT.aplicar_superficie(marco_mapa, "button")
 	fila_imagenes.add_child(marco_mapa)
 
 	var sprite_mapa := TextureRect.new()

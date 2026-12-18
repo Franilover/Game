@@ -83,11 +83,18 @@ func _run() -> void:
 	var tabs := inventory.get_node("Window/Margin/Column/Tabs") as TabContainer
 	var inventario_tab := inventory.get_node("Window/Margin/Column/Tabs/Inventario") as Control
 	var profesiones_tab := inventory.get_node("Window/Margin/Column/Tabs/Profesiones") as Control
+	var relaciones_tab := inventory.get_node("Window/Margin/Column/Tabs/Relaciones") as Control
 	var notas_tab := inventory.get_node("Window/Margin/Column/Tabs/Notas") as Control
 	var crafteo_tab := inventory.get_node_or_null("Window/Margin/Column/Tabs/Crafteo") as Control
 	var boton_profesiones := inventory.get_node_or_null("ProfessionFloatingButton") as Button
 	var boton_crafteo := inventory.get_node_or_null("CraftingFloatingButton") as Button
 	var barra_tabs := inventory.get_node_or_null("Window/Margin/Column/TabButtons") as Control
+	var panel_relaciones_detalle := relaciones_tab.get_node_or_null("DetailPanelRight") as PanelContainer
+	_expect(
+		is_instance_valid(panel_relaciones_detalle)
+		and str(panel_relaciones_detalle.get_meta("ui_background_role", "")) == "button",
+		"El detalle de Relaciones debe reutilizar button_normal."
+	)
 	_expect(is_instance_valid(boton_profesiones), "Profesiones debe disponer de su botón flotante.")
 	_expect(is_instance_valid(boton_crafteo), "Crafteo debe disponer de su botón flotante.")
 	_expect(is_instance_valid(crafteo_tab), "Crafteo debe integrarse como página del TabContainer.")

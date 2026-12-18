@@ -143,15 +143,15 @@ func _crear_interfaz() -> void:
 	PIXEL_UI_THEME.apply(_tab_fabricacion_forja, false)
 
 	var saldo_panel := PanelContainer.new()
-	var fondo_saldo := PIXEL_UI_THEME.button_surface_style()
-	if fondo_saldo != null:
-		saldo_panel.add_theme_stylebox_override("panel", fondo_saldo)
-	var saldo_margen := MarginContainer.new()
-	saldo_margen.add_theme_constant_override("margin_left", 8)
-	saldo_margen.add_theme_constant_override("margin_top", 4)
-	saldo_margen.add_theme_constant_override("margin_right", 8)
-	saldo_margen.add_theme_constant_override("margin_bottom", 4)
-	saldo_panel.add_child(saldo_margen)
+	MENU_LAYOUT.aplicar_superficie(saldo_panel, "button")
+	var saldo_margen: MarginContainer = MENU_LAYOUT.crear_margen_interior(
+		saldo_panel,
+		8,
+		"BuildingBalanceMargin",
+		4,
+		8,
+		4
+	)
 	_saldo_superior = Label.new()
 	_saldo_superior.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	saldo_margen.add_child(_saldo_superior)
@@ -401,8 +401,8 @@ func _construir_afiliaciones() -> void:
 		var rejilla := GridContainer.new()
 		rejilla.columns = 2
 		rejilla.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		rejilla.add_theme_constant_override("h_separation", 8)
-		rejilla.add_theme_constant_override("v_separation", 8)
+		rejilla.add_theme_constant_override("h_separation", MENU_LAYOUT.SEPARACION_COMPONENTES)
+		rejilla.add_theme_constant_override("v_separation", MENU_LAYOUT.SEPARACION_COMPONENTES)
 		_contenido.add_child(rejilla)
 		for afiliacion in afiliaciones:
 			var tarjeta := PanelContainer.new()
