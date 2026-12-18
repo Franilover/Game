@@ -8,7 +8,7 @@ const MENU_LAYOUT = preload("res://scripts/ui/menu_layout.gd")
 const PIXEL_UI_THEME = preload("res://scripts/ui/pixel_ui_theme.gd")
 
 
-static func crear_encabezado(
+static func crear_encabezado_general(
 	padre: Control,
 	titulo_texto: String,
 	saldo_texto: String,
@@ -69,6 +69,23 @@ static func crear_encabezado(
 	MENU_LAYOUT.configurar_boton_cerrar(cerrar, accion_cerrar, Vector2(32.0, 32.0))
 	derecha.add_child(cerrar)
 	return {"title": titulo, "balance": saldo, "close": cerrar, "talk": hablar}
+
+
+# Alias de compatibilidad para las tiendas existentes.
+static func crear_encabezado(
+	padre: Control,
+	titulo_texto: String,
+	saldo_texto: String,
+	accion_cerrar: Callable,
+	accion_hablar: Callable = Callable()
+) -> Dictionary:
+	return crear_encabezado_general(
+		padre,
+		titulo_texto,
+		saldo_texto,
+		accion_cerrar,
+		accion_hablar
+	)
 
 
 static func crear_cuerpo(
