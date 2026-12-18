@@ -692,7 +692,6 @@ func _salir_editor_partida() -> void:
 		_editor_container.visible = false
 	scroll_container.visible = true
 	create_button.visible = true
-	title_label.visible = false
 	subtitle_label.visible = false
 	title_label.visible = true
 	title_label.text = "Partidas"
