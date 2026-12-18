@@ -98,7 +98,7 @@ func construir() -> void:
 		return
 	rejilla.name = "CarpentryFurnitureGrid"
 
-	var vista_previa := FURNITURE_MENU_LAYOUT.crear_superficie_detalle(
+	var vista_previa: TextureRect = FURNITURE_MENU_LAYOUT.crear_superficie_detalle(
 		detalle,
 		Vector2(112.0, 112.0)
 	)
@@ -126,7 +126,7 @@ func construir() -> void:
 	for mueble in CATALOGO_CARPINTERIA:
 		var id := str(mueble.get("id", ""))
 		var nombre_mueble := str(mueble.get("nombre", "Mueble"))
-		var boton := FURNITURE_MENU_LAYOUT.crear_boton_mueble(
+		var boton: Button = FURNITURE_MENU_LAYOUT.crear_boton_mueble(
 			ITEM_ICON_RESOLVER.obtener_icono({"nombre": nombre_mueble}),
 			nombre_mueble,
 			_contar_mueble_posada(id),
