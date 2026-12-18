@@ -184,7 +184,7 @@ func _run() -> void:
 		and boton_cerrar.text.is_empty()
 		and boton_cerrar.icon != null
 		and boton_cerrar.tooltip_text.is_empty()
-		and boton_cerrar.custom_minimum_size == Vector2(32.0, 32.0),
+		and boton_cerrar.custom_minimum_size == Vector2(36.0, 36.0),
 		"El cierre compartido debe usar la X gráfica y dimensiones comunes."
 	)
 	if is_instance_valid(boton_cerrar):
@@ -446,7 +446,7 @@ func _verificar_superficies_servicios() -> void:
 		and codigo_tienda.contains('MENU_LAYOUT.crear_margen_interior(')
 		and codigo_tienda.contains("SHOP_LAYOUT.crear_encabezado(")
 		and codigo_plantilla_tienda.contains("UI_HEADER_LAYOUT.crear_encabezado(")
-		and FileAccess.get_file_as_string("res://scripts/ui/ui_header_layout.gd").contains('MENU_LAYOUT.configurar_boton_cerrar(cerrar, accion_cerrar, Vector2(32.0, 32.0))')
+		and FileAccess.get_file_as_string("res://scripts/ui/ui_header_layout.gd").contains('MENU_LAYOUT.configurar_boton_cerrar(cerrar, accion_cerrar, Vector2(36.0, 36.0))')
 		and not codigo_tienda.contains('cerrar.text = "Cerrar"'),
 		"La tienda debe conservar el cierre gráfico común desde su plantilla compartida."
 	)
@@ -541,11 +541,13 @@ func _verificar_superficies_estaciones() -> void:
 	var codigo_carpinteria := FileAccess.get_file_as_string("res://scripts/ui/services/carpentry_service_panel.gd")
 	var codigo_plantilla_muebles := FileAccess.get_file_as_string("res://scripts/ui/furniture_menu_layout.gd")
 	var codigo_encabezado_compartido := FileAccess.get_file_as_string("res://scripts/ui/ui_header_layout.gd")
+	var escena_encabezado_compartido := FileAccess.get_file_as_string("res://scenes/ui/components/shop_header.tscn")
 	_expect(
-		codigo_encabezado_compartido.contains('encabezado.size_flags_horizontal = Control.SIZE_EXPAND_FILL')
-		and codigo_encabezado_compartido.contains('derecha.name = "ShopHeaderRight"')
-		and codigo_encabezado_compartido.contains('derecha.size_flags_horizontal = Control.SIZE_SHRINK_END'),
-		"El encabezado compartido debe expandirse y mantener el cierre en el extremo derecho."
+		codigo_encabezado_compartido.contains("HEADER_SCENE.instantiate()")
+		and escena_encabezado_compartido.contains('[node name="ShopHeader" type="HBoxContainer"]')
+		and escena_encabezado_compartido.contains('[node name="ShopHeaderRight" type="HBoxContainer" parent="."]')
+		and escena_encabezado_compartido.contains('[node name="ShopCloseButton" type="Button" parent="ShopHeaderRight"]'),
+		"El encabezado compartido debe proceder de su escena editable y mantener el cierre al extremo derecho."
 	)
 	_expect(
 		codigo_herbolario.contains("MENU_LAYOUT.ANCHO_LISTA_SERVICIO")
