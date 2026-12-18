@@ -1104,7 +1104,7 @@ func _cargar_aldeanos() -> void:
 		seccion.name = "Kingdom_" + clave_reino
 		seccion.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		seccion.add_theme_stylebox_override("panel", PIXEL_UI_THEME.button_surface_style())
-		var margen := MENU_LAYOUT.crear_margen_interior(
+		var margen: MarginContainer = MENU_LAYOUT.crear_margen_interior(
 			seccion,
 			8,
 			"KingdomMargin",

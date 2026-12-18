@@ -128,7 +128,7 @@ func _run() -> void:
 		var etiqueta_tarjeta := contenido_tarjeta.get_child(1) as Label
 		_expect(etiqueta_tarjeta.text == "Madera ×4", "La tarjeta debe mostrar nombre y cantidad sin etiquetas redundantes.")
 
-	var margen_personalizado := MENU_LAYOUT.crear_margen_interior(
+	var margen_personalizado: MarginContainer = MENU_LAYOUT.crear_margen_interior(
 		raiz_layout,
 		10,
 		"CustomSideMargin",

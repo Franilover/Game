@@ -60,7 +60,7 @@ func _crear_interfaz() -> void:
 	_panel.mouse_filter = Control.MOUSE_FILTER_STOP
 	raiz.add_child(_panel)
 
-	var margen := MENU_LAYOUT.crear_margen_interior(
+	var margen: MarginContainer = MENU_LAYOUT.crear_margen_interior(
 		_panel,
 		10,
 		"MargenCofrePrincipal",
