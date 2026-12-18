@@ -455,6 +455,18 @@ func _verificar_superficies_estaciones() -> void:
 		and codigo_layout_catalogos.contains("const ANCHO_MODAL_TIENDA := 620.0"),
 		"Tiendas y estaciones deben partir de dimensiones y tarjetas centralizadas."
 	)
+	_expect(
+		codigo_layout_catalogos.contains('etiqueta.add_theme_font_size_override("font_size", 11)')
+		and codigo_layout_catalogos.contains('etiqueta_detalle.add_theme_font_size_override("font_size", 10)')
+		and codigo_layout_catalogos.contains('etiqueta.add_theme_constant_override("outline_size", 1)'),
+		"Las tarjetas de catálogo deben mantener tamaños de texto legibles y contornos finos."
+	)
+	var codigo_tema_tipografia := FileAccess.get_file_as_string("res://scripts/ui/pixel_ui_theme.gd")
+	_expect(
+		codigo_tema_tipografia.contains('add_theme_constant_override("outline_size", 1)')
+		and not codigo_tema_tipografia.contains('add_theme_constant_override("outline_size", 2)'),
+		"El tema compartido debe evitar contornos gruesos que emborronen los textos pequeños."
+	)
 	var codigo_tienda_layout := FileAccess.get_file_as_string("res://scripts/ui/commerce/shop_ui.gd")
 	_expect(
 		codigo_tienda_layout.contains("MENU_LAYOUT.ANCHO_MODAL_TIENDA")
