@@ -19,7 +19,16 @@ var _tienda: Dictionary = {}
 var _productos: Array[Dictionary] = []
 var _stock: Dictionary = {}
 var _panel: PanelContainer
-var _lista: VBoxContainer
+var _lista: GridContainer
+var _detalle: VBoxContainer
+var _detalle_icono: TextureRect
+var _detalle_nombre: Label
+var _detalle_descripcion: Label
+var _detalle_precio: Label
+var _detalle_stock: Label
+var _detalle_accion: Button
+var _producto_seleccionado: Dictionary = {}
+var _indice_venta_seleccionado := -1
 var _balance: Label
 var _estado: Label
 var _boton_comprar: Button
@@ -191,15 +200,19 @@ func _construir_interfaz() -> void:
 	var separador := HSeparator.new()
 	columna.add_child(separador)
 
-	var scroll := ScrollContainer.new()
-	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	columna.add_child(scroll)
-
-	_lista = VBoxContainer.new()
-	_lista.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_lista.add_theme_constant_override("separation", MENU_LAYOUT.SEPARACION_COMPONENTES)
-	scroll.add_child(_lista)
+		var selector := MENU_LAYOUT.crear_selector_dos_paneles(
+		columna,
+		MENU_LAYOUT.ANCHO_LISTA_SERVICIO,
+		MENU_LAYOUT.ALTO_SELECTOR_SERVICIO,
+		MENU_LAYOUT.SEPARACION_COMPONENTES,
+		MENU_LAYOUT.COLUMNAS_CATALOGO_SERVICIO,
+		MENU_LAYOUT.ANCHO_DETALLE_SERVICIO,
+		"Shop"
+	)
+	_lista = selector.get("list_content") as GridContainer
+	_detalle = selector.get("detail_content") as VBoxContainer
+	if is_instance_valid(_detalle):
+		_crear_panel_detalle_tienda()
 
 	_estado = Label.new()
 	_estado.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -217,7 +230,10 @@ func _actualizar_catalogo() -> void:
 		return
 	for hijo in _lista.get_children():
 		hijo.queue_free()
+	_limpiar_detalle_tienda()
 	_productos.clear()
+	_producto_seleccionado.clear()
+	_indice_venta_seleccionado = -1
 
 	# La cocina es mobiliario de la habitación, no un item de items_game.
 	# Se ofrece como producto propio de la Forja y se guarda en el stock de la Posada.
@@ -264,7 +280,7 @@ func _actualizar_catalogo() -> void:
 			return
 		for producto in _productos:
 			producto["precio_tienda"] = _precio_dinamico(producto)
-			_crear_fila_producto(producto)
+			_crear_boton_producto(producto)
 		if _todos_productos_agotados():
 			_mostrar_estado("La tienda agotó sus existencias de hoy.")
 	else:
@@ -279,6 +295,98 @@ func _todos_productos_agotados() -> bool:
 		if int(_stock.get(str(producto.get("item_id", "")), 0)) > 0:
 			return false
 	return true
+
+
+func _crear_panel_detalle_tienda() -> void:
+	if not is_instance_valid(_detalle):
+		return
+	_detalle_icono = MENU_LAYOUT.crear_superficie_vista_previa(
+		_detalle,
+		Vector2(112.0, 112.0),
+		"ShopItemPreviewSurface",
+		"ShopItemPreview",
+		MENU_LAYOUT.MARGEN_INTERIOR_COMPACTO
+	)
+	_detalle_icono.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	_detalle_nombre = Label.new()
+	_detalle_nombre.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_detalle_nombre.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_detalle.add_child(_detalle_nombre)
+	_detalle_descripcion = Label.new()
+	_detalle_descripcion.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_detalle_descripcion.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_detalle_descripcion.add_theme_font_size_override("font_size", 10)
+	_detalle.add_child(_detalle_descripcion)
+	_detalle_precio = Label.new()
+	_detalle_precio.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_detalle.add_child(_detalle_precio)
+	_detalle_stock = Label.new()
+	_detalle_stock.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_detalle.add_child(_detalle_stock)
+	_detalle_accion = Button.new()
+	_detalle_accion.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_detalle_accion.custom_minimum_size.y = 38.0
+	_detalle_accion.pressed.connect(_ejecutar_accion_detalle)
+	_detalle.add_child(_detalle_accion)
+	PIXEL_UI_THEME.apply(_detalle_accion, false)
+	_limpiar_detalle_tienda()
+
+
+func _limpiar_detalle_tienda() -> void:
+	if not is_instance_valid(_detalle_nombre):
+		return
+	_detalle_icono.texture = null
+	_detalle_nombre.text = "Selecciona un objeto"
+	_detalle_descripcion.text = ""
+	_detalle_precio.text = ""
+	_detalle_stock.text = ""
+	_detalle_accion.text = "—"
+	_detalle_accion.disabled = true
+
+
+func _crear_boton_producto(producto: Dictionary, indice: int = -1, precio_venta: int = -1) -> void:
+	var boton: Button = MENU_LAYOUT.crear_boton_catalogo(
+		ITEM_ICON_RESOLVER.obtener_icono(producto),
+		str(producto.get("nombre", "Objeto")),
+		int(producto.get("cantidad", 1)) if _modo == "vender" else int(_stock.get(str(producto.get("item_id", "")), 0)),
+		false,
+		null,
+		MENU_LAYOUT.TAMANO_TARJETA_CATALOGO
+	)
+	boton.pressed.connect(_seleccionar_producto.bind(producto.duplicate(true), indice, precio_venta))
+	_lista.add_child(boton)
+
+
+func _seleccionar_producto(producto: Dictionary, indice: int, precio_venta: int) -> void:
+	_producto_seleccionado = producto.duplicate(true)
+	_indice_venta_seleccionado = indice
+	if not is_instance_valid(_detalle_nombre):
+		return
+	_detalle_icono.texture = ITEM_ICON_RESOLVER.obtener_icono(producto)
+	_detalle_nombre.text = str(producto.get("nombre", "Objeto"))
+	_detalle_descripcion.text = str(producto.get("descripcion", ""))
+	var item_id := str(producto.get("item_id", producto.get("id", "")))
+	var precio := precio_venta if _modo == "vender" else maxi(1, int(producto.get("precio_tienda", 1)))
+	_detalle_precio.text = "%d ¤" % precio
+	if _modo == "comprar":
+		var stock_actual := int(_stock.get(item_id, 0))
+		_detalle_stock.text = "Existencias: %d" % stock_actual
+		_detalle_accion.text = "Comprar · %d ¤" % precio
+		_detalle_accion.disabled = stock_actual <= 0 or GameState.obtener_dinero() < precio
+	else:
+		_detalle_stock.text = "En mochila: ×%d" % maxi(1, int(producto.get("cantidad", 1)))
+		_detalle_accion.text = "Vender · %d ¤" % precio
+		_detalle_accion.disabled = indice < 0
+
+
+func _ejecutar_accion_detalle() -> void:
+	if _producto_seleccionado.is_empty():
+		return
+	if _modo == "comprar":
+		_comprar_producto(_producto_seleccionado)
+	else:
+		_vender_producto(_indice_venta_seleccionado, str(_producto_seleccionado.get("item_id", _producto_seleccionado.get("id", ""))), maxi(1, int(_precio_venta(_producto_seleccionado))))
+
 
 
 func _crear_fila_mueble_cocina() -> void:
@@ -417,11 +525,7 @@ func _crear_lista_venta() -> void:
 		cantidad_vendible += 1
 		var item_id := str(objeto.get("item_id", objeto.get("id", "")))
 		var precio := _precio_venta(objeto)
-		var fila = COMMERCE_ROW.new()
-		fila.name = "ShopProductCard"
-		fila.configurar(objeto, "vender", precio, int(objeto.get("cantidad", 1)), indice)
-		fila.accion_solicitada.connect(_al_accion_fila.bind("vender"))
-		_lista.add_child(fila)
+		_crear_boton_producto(objeto, indice, precio)
 	if cantidad_vendible == 0:
 		_mostrar_estado("No tienes objetos que esta tienda pueda comprar.")
 
