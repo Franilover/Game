@@ -156,6 +156,7 @@ func _run() -> void:
 	_verificar_superficies_laboratorio()
 	_verificar_superficies_ium_lab()
 	_verificar_superficies_hud()
+	_verificar_superficies_servicios()
 	var superficie_panel := Panel.new()
 	raiz_layout.add_child(superficie_panel)
 	MENU_LAYOUT.aplicar_superficie(superficie_panel, "floating")
@@ -356,6 +357,31 @@ func _verificar_superficies_hud() -> void:
 		and codigo_misiones.contains('MENU_LAYOUT.crear_margen_interior(')
 		and codigo_misiones.contains('MENU_LAYOUT.SEPARACION_TARJETAS'),
 		"Las tarjetas de misión deben usar button_normal y las separaciones comunes."
+	)
+
+
+func _verificar_superficies_servicios() -> void:
+	var codigo_archivo := FileAccess.get_file_as_string("res://scripts/ui/services/royal_archive.gd")
+	_expect(
+		codigo_archivo.contains('MENU_LAYOUT.aplicar_superficie(_panel, "floating")')
+		and codigo_archivo.contains('MENU_LAYOUT.configurar_boton_cerrar(cerrar, Callable(self, "queue_free"))')
+		and codigo_archivo.contains('MENU_LAYOUT.aplicar_superficie(_panel_lista, "button")')
+		and codigo_archivo.contains('MENU_LAYOUT.aplicar_superficie(_panel_detalle, "button")')
+		and codigo_archivo.contains('MENU_LAYOUT.aplicar_superficie(tarjeta, "button")')
+		and codigo_archivo.contains('MENU_LAYOUT.crear_margen_interior(')
+		and not codigo_archivo.contains('cerrar.text = "Cerrar"')
+		and not codigo_archivo.contains('add_theme_stylebox_override("panel", fondo_button.duplicate())'),
+		"El Archivo Real debe usar superficies, márgenes y cierre compartidos."
+	)
+
+	var codigo_tienda := FileAccess.get_file_as_string("res://scripts/ui/commerce/shop_ui.gd")
+	_expect(
+		codigo_tienda.contains('MENU_LAYOUT.aplicar_superficie(_panel, "floating")')
+		and codigo_tienda.contains('MENU_LAYOUT.crear_margen_interior(')
+		and codigo_tienda.contains('MENU_LAYOUT.configurar_boton_cerrar(cerrar, Callable(self, "cerrar_tienda"))')
+		and codigo_tienda.contains('boton.custom_minimum_size = Vector2(32.0, 32.0)')
+		and not codigo_tienda.contains('cerrar.text = "Cerrar"'),
+		"La tienda debe conservar el cierre gráfico común también en resoluciones compactas."
 	)
 
 
