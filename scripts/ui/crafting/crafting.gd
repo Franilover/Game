@@ -24,7 +24,7 @@ var _render_recetas_pendiente: bool = false
 @onready var _anvil_inventory_sections: HBoxContainer = $Margin/Column/AnvilTopRow/AnvilInventoryPanel/AnvilInventoryMargin/AnvilInventoryColumn/AnvilInventoryScroll/AnvilInventorySections
 @onready var _anvil_recipes_content: HBoxContainer = $Margin/Column/AnvilRecipesPanel/AnvilRecipesMargin/AnvilRecipesContent
 @onready var _recipe_scroll_panel: ScrollContainer = $Margin/Column/Content/RecipeScroll
-@onready var _detalle_nombre: Label = $Margin/Column/AnvilRecipesPanel/AnvilRecipesMargin/AnvilRecipesContent/DetailPanel/DetailMargin/DetailColumn/RecipeName
+@onready var _detalle_nombre: Label = $Margin/Column/AnvilRecipesPanel/AnvilRecipesMargin/AnvilRecipesContent/DetailPanel/DetailMargin/DetailColumn/RecipeVisuals/RecipeName
 @onready var _detalle_icono: TextureRect = $Margin/Column/AnvilRecipesPanel/AnvilRecipesMargin/AnvilRecipesContent/DetailPanel/DetailMargin/DetailColumn/RecipeVisuals/OutputButton/RecipeIcon
 @onready var _boton_resultado: Button = $Margin/Column/AnvilRecipesPanel/AnvilRecipesMargin/AnvilRecipesContent/DetailPanel/DetailMargin/DetailColumn/RecipeVisuals/OutputButton
 @onready var _detalle_ingredientes: GridContainer = $Margin/Column/AnvilRecipesPanel/AnvilRecipesMargin/AnvilRecipesContent/DetailPanel/DetailMargin/DetailColumn/RecipeVisuals/Ingredients
@@ -561,8 +561,6 @@ func _renderizar_recetas_yunque() -> void:
 func _crear_tarjeta_receta(receta: Dictionary, rejilla: GridContainer) -> void:
 	var modo_tarjeta_yunque := _estacion_filtro == "forja"
 	var modo_tarjeta_horno := _estacion_filtro == "horno"
-	var tactil := DisplayServer.is_touchscreen_available() or get_viewport().get_visible_rect().size.x < 760.0
-
 	var resultado_variant: Variant = receta.get("resultado", {})
 	var resultado: Dictionary = resultado_variant as Dictionary if resultado_variant is Dictionary else {}
 	var nombre_resultado := str(resultado.get("nombre", receta.get("nombre", "Objeto"))).strip_edges()
@@ -727,7 +725,7 @@ func _rellenar_huecos_materiales() -> void:
 			0,
 			false,
 			null,
-			MENU_LAYOUT.TAMANO_TARJETA_CATALOGO,
+			Vector2(44.0, 48.0),
 			false,
 			false,
 			"",
