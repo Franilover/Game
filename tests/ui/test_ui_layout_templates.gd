@@ -38,6 +38,8 @@ func _run() -> void:
 		errors.append("El encabezado de escena no enlaza el saldo.")
 	if close_button == null or talk_button == null or not talk_button.visible:
 		errors.append("El encabezado debe exponer cierre y acción opcional de diálogo.")
+	if close_button != null and close_button.custom_minimum_size.x < 36.0:
+		errors.append("El botón de cierre compartido debe tener un tamaño ligeramente mayor.")
 
 	var catalog: Dictionary = MENU_LAYOUT.crear_selector_dos_paneles(
 		host,
