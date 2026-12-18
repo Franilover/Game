@@ -666,7 +666,7 @@ func _mostrar_menu_posada(vista: String = "principal") -> void:
 			if not tiene_habitacion:
 				_menu_posada_estado.text = "Primero debes alquilar tu habitación en el pasillo."
 			else:
-				_menu_posada_estado.text = "Muebles para tu habitación."
+				_menu_posada_estado.text = "Muebles"
 				_menu_posada_panel.custom_minimum_size = Vector2(660, 0)
 				_construir_tienda_muebles_posada()
 		"ampliar":
@@ -1002,7 +1002,7 @@ func _crear_panel_inventario_muebles_posada(raiz: Control) -> void:
 	contenido_encabezado.add_child(titulo)
 
 	var ayuda := Label.new()
-	ayuda.text = "Clic: colocar · derecho: guardar"
+	ayuda.text = "Clic: colocar · clic derecho: guardar"
 	ayuda.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	ayuda.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	ayuda.add_theme_font_size_override("font_size", 10)
