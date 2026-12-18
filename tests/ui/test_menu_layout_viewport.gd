@@ -162,6 +162,7 @@ func _run() -> void:
 	_verificar_superficies_estaciones()
 	_verificar_superficies_almacen_y_expediciones()
 	_verificar_superficies_configuracion()
+	_verificar_superficies_selector_guardado()
 	var superficie_panel := Panel.new()
 	raiz_layout.add_child(superficie_panel)
 	MENU_LAYOUT.aplicar_superficie(superficie_panel, "floating")
@@ -532,6 +533,18 @@ func _verificar_superficies_configuracion() -> void:
 		and codigo_configuracion.contains('lista.add_theme_constant_override("separation", MENU_LAYOUT.SEPARACION_LISTA_COMPACTA)')
 		and codigo_configuracion.contains('MENU_LAYOUT.SEPARACION_TARJETAS if compacto else MENU_LAYOUT.SEPARACION_SECCIONES'),
 		"Configuración debe utilizar los tokens comunes para secciones, columnas y listas."
+	)
+
+
+func _verificar_superficies_selector_guardado() -> void:
+	var codigo_guardado := FileAccess.get_file_as_string("res://scripts/ui/menus/save_selector.gd")
+	_expect(
+		codigo_guardado.contains('MENU_LAYOUT.SEPARACION_TARJETAS if get_viewport_rect().size.x < 560.0 else MENU_LAYOUT.SEPARACION_SECCIONES')
+		and codigo_guardado.contains('MENU_LAYOUT.SEPARACION_COMPONENTES if compacto else MENU_LAYOUT.SEPARACION_COLUMNAS')
+		and codigo_guardado.contains('_editor_form.add_theme_constant_override("separation", MENU_LAYOUT.SEPARACION_COMPONENTES)')
+		and codigo_guardado.contains('datos_fila.add_theme_constant_override("separation", MENU_LAYOUT.SEPARACION_COLUMNAS)')
+		and codigo_guardado.contains('botones.add_theme_constant_override("separation", MENU_LAYOUT.SEPARACION_COMPONENTES)'),
+		"El selector de partidas debe mantener sus separaciones responsivas mediante los tokens comunes."
 	)
 
 
