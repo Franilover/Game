@@ -19,6 +19,7 @@ func _run() -> void:
 	_comprobar_catalogo_armas(ui, "wood-sword-v1", "stone-sword-v1", errores)
 	_comprobar_titulos_plantillas(ui, errores)
 	_comprobar_servicios_reactivados(errores)
+	_comprobar_servicios_visibles_en_admin(errores)
 
 	# Simula la actualización del catálogo canónico: el servicio debe resolver
 	# las nuevas identidades sin conservar UUID anteriores en su código.
@@ -59,6 +60,31 @@ func _comprobar_servicios_reactivados(errores: Array[String]) -> void:
 		errores.append("Los servicios existentes no deben quedar bloqueados por la antigua desactivación temporal.")
 	if codigo_reino.contains('tipo in ["pasaje_exterior", "taberna", "escuela", "biblioteca", "clinica"]'):
 		errores.append("Biblioteca, clínica, taberna y escuela deben permitir abrir sus interfaces.")
+
+
+func _comprobar_servicios_visibles_en_admin(errores: Array[String]) -> void:
+	var codigo_admin := FileAccess.get_file_as_string("res://scripts/ui/admin/admin_inventory.gd")
+	for servicio in [
+		'"servicio":"panaderia"',
+		'"servicio":"cuartel_armas"',
+		'"servicio":"cuartel_entrenamiento"',
+		'"servicio":"cuartel_licencia"',
+		'"servicio":"carpinteria"',
+		'"servicio":"herbolario_elaboracion"',
+		'"servicio":"herbolario_procesamiento"',
+		'"servicio":"biblioteca"',
+		'"servicio":"clinica"',
+		'"servicio":"taberna"',
+		'"servicio":"escuela"'
+	]:
+		if not codigo_admin.contains(servicio):
+			errores.append("El panel Admin debe ofrecer el acceso al servicio " + servicio + ".")
+	if not codigo_admin.contains('"cuartel_armas"') or not codigo_admin.contains('"cuartel_entrenamiento"'):
+		errores.append("El Cuartel debe exponer sus interfaces de Arsenal y entrenamiento.")
+	if not codigo_admin.contains('"panaderia"'):
+		errores.append("La Panadería debe abrir su interfaz de servicio desde Admin.")
+	if not codigo_admin.contains('"horno"'):
+		errores.append("El registro de servicios Admin debe reconocer el horno.")
 
 
 func _cargar_catalogo_prueba(
