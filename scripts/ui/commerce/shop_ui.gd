@@ -522,6 +522,9 @@ func _crear_lista_venta() -> void:
 		return
 	var objetos: Array[Dictionary] = _inventario.obtener_objetos()
 	var cantidad_vendible := 0
+	var primer_objeto: Dictionary = {}
+	var primer_indice := -1
+	var primer_precio := 1
 	for indice in range(objetos.size()):
 		var objeto: Dictionary = objetos[indice]
 		if objeto.is_empty() or not _es_comerciable(objeto) or not _producto_aceptado_por_tienda(objeto):
@@ -529,13 +532,15 @@ func _crear_lista_venta() -> void:
 		cantidad_vendible += 1
 		var item_id := str(objeto.get("item_id", objeto.get("id", "")))
 		var precio := _precio_venta(objeto)
+		if primer_objeto.is_empty():
+			primer_objeto = objeto.duplicate(true)
+			primer_indice = indice
+			primer_precio = precio
 		_crear_boton_producto(objeto, indice, precio)
 	if cantidad_vendible == 0:
 		_mostrar_estado("No tienes objetos que esta tienda pueda comprar.")
-	elif _lista.get_child_count() > 0:
-		var primer_boton := _lista.get_child(0) as Button
-		if is_instance_valid(primer_boton):
-			primer_boton.pressed.emit()
+	else:
+		_seleccionar_producto(primer_objeto, primer_indice, primer_precio)
 
 func _vender_producto(indice: int, item_id: String, precio: int) -> void:
 	var existencias_reservadas := false
