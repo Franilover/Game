@@ -353,13 +353,21 @@ static func _crear_panel_catalogo(nombre: String, tamano_minimo: Vector2) -> Pan
 static func crear_margen_interior(
 	padre: Control,
 	cantidad: int = MARGEN_PANEL_INTERNO,
-	nombre: String = ""
+	nombre: String = "",
+	margen_superior: int = -1,
+	margen_derecho: int = -1,
+	margen_inferior: int = -1
 ) -> MarginContainer:
 	var margen := MarginContainer.new()
 	if not nombre.strip_edges().is_empty():
 		margen.name = nombre
-	for lado in ["left", "top", "right", "bottom"]:
-		margen.add_theme_constant_override("margin_" + lado, cantidad)
+	var superior := cantidad if margen_superior < 0 else margen_superior
+	var derecho := cantidad if margen_derecho < 0 else margen_derecho
+	var inferior := cantidad if margen_inferior < 0 else margen_inferior
+	margen.add_theme_constant_override("margin_left", cantidad)
+	margen.add_theme_constant_override("margin_top", superior)
+	margen.add_theme_constant_override("margin_right", derecho)
+	margen.add_theme_constant_override("margin_bottom", inferior)
 	margen.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	margen.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	padre.add_child(margen)

@@ -60,12 +60,16 @@ func _crear_interfaz() -> void:
 	_panel.mouse_filter = Control.MOUSE_FILTER_STOP
 	raiz.add_child(_panel)
 
-	var margen := MarginContainer.new()
-	margen.add_theme_constant_override("margin_left", 10)
-	margen.add_theme_constant_override("margin_right", 10)
-	margen.add_theme_constant_override("margin_top", 8)
-	margen.add_theme_constant_override("margin_bottom", 8)
-	_panel.add_child(margen)
+	var margen := MENU_LAYOUT.crear_margen_interior(
+		_panel,
+		10,
+		"MargenCofrePrincipal",
+		8,
+		10,
+		8
+	)
+	margen.size_flags_horizontal = Control.SIZE_FILL
+	margen.size_flags_vertical = Control.SIZE_FILL
 
 	var columna := VBoxContainer.new()
 	columna.add_theme_constant_override("separation", 8)

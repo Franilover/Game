@@ -128,6 +128,22 @@ func _run() -> void:
 		var etiqueta_tarjeta := contenido_tarjeta.get_child(1) as Label
 		_expect(etiqueta_tarjeta.text == "Madera ×4", "La tarjeta debe mostrar nombre y cantidad sin etiquetas redundantes.")
 
+	var margen_personalizado := MENU_LAYOUT.crear_margen_interior(
+		raiz_layout,
+		10,
+		"CustomSideMargin",
+		8,
+		10,
+		8
+	)
+	var lados_esperados := {"margin_left": 10, "margin_top": 8, "margin_right": 10, "margin_bottom": 8}
+	for lado in lados_esperados:
+		_expect(
+			margen_personalizado.has_theme_constant_override(lado)
+			and int(margen_personalizado.get_theme_constant(lado)) == int(lados_esperados[lado]),
+			"El margen configurable debe conservar cada lado sin redondear ni uniformar."
+		)
+
 	var contenido_seccion: VBoxContainer = MENU_LAYOUT.crear_superficie_contenido(raiz_layout, "LayoutContractSection")
 	var panel_seccion := contenido_seccion.get_parent().get_parent() as PanelContainer
 	_expect(

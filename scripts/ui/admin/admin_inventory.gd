@@ -2,6 +2,7 @@ extends Control
 class_name AdminInventory
 
 const PIXEL_UI_THEME: Script = preload("res://scripts/ui/pixel_ui_theme.gd")
+const MENU_LAYOUT: Script = preload("res://scripts/ui/menu_layout.gd")
 const STORY_CATALOG: Script = preload("res://scripts/ui/story/story_catalog.gd")
 const DIALOGUE_INSPECTOR: Script = preload("res://scripts/ui/admin/admin_dialogue_inspector.gd")
 const NARRATIVE_INSPECTOR_SCRIPT: Script = preload("res://scripts/ui/admin/admin_narrative_inspector.gd")
@@ -1103,12 +1104,16 @@ func _cargar_aldeanos() -> void:
 		seccion.name = "Kingdom_" + clave_reino
 		seccion.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		seccion.add_theme_stylebox_override("panel", PIXEL_UI_THEME.button_surface_style())
-		var margen := MarginContainer.new()
-		margen.add_theme_constant_override("margin_left", 8)
-		margen.add_theme_constant_override("margin_top", 6)
-		margen.add_theme_constant_override("margin_right", 8)
-		margen.add_theme_constant_override("margin_bottom", 7)
-		seccion.add_child(margen)
+		var margen := MENU_LAYOUT.crear_margen_interior(
+			seccion,
+			8,
+			"KingdomMargin",
+			6,
+			8,
+			7
+		)
+		margen.size_flags_horizontal = Control.SIZE_FILL
+		margen.size_flags_vertical = Control.SIZE_FILL
 		var contenido := VBoxContainer.new()
 		contenido.add_theme_constant_override("separation", 6)
 		margen.add_child(contenido)

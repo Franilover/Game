@@ -144,6 +144,14 @@ func _run() -> void:
 		errores.append("El cofre no mostró todos los slots del inventario ampliado.")
 	if cofre_ui.find_child("ScrollJugador", true, false) == null:
 		errores.append("La lista ampliada del jugador no tiene desplazamiento.")
+	var margen_principal := cofre_ui.find_child("MargenCofrePrincipal", true, false) as MarginContainer
+	if not is_instance_valid(margen_principal):
+		errores.append("El cofre debe crear su margen exterior mediante el helper compartido.")
+	else:
+		var margenes_principales := {"margin_left": 10, "margin_top": 8, "margin_right": 10, "margin_bottom": 8}
+		for lado in margenes_principales:
+			if int(margen_principal.get_theme_constant(lado)) != int(margenes_principales[lado]):
+				errores.append("El cofre alteró su margen exterior original en " + lado + ".")
 	var fondo_jugador_ui := cofre_ui.find_child("FondoJugador", true, false) as PanelContainer
 	var fondo_cofre_ui := cofre_ui.find_child("FondoCofre", true, false) as PanelContainer
 	if not is_instance_valid(fondo_jugador_ui) or not is_instance_valid(fondo_cofre_ui):
