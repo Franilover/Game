@@ -172,7 +172,7 @@ static func _crear_panel_interior(nombre: String, tamano_minimo: Vector2) -> Pan
 	var panel := PanelContainer.new()
 	panel.name = nombre
 	panel.custom_minimum_size = tamano_minimo
-	aplicar_superficie(panel, "floating")
+	aplicar_superficie(panel, "button")
 	return panel
 
 
