@@ -640,6 +640,7 @@ func _verificar_superficies_almacen_y_expediciones() -> void:
 	_expect(
 		codigo_crafteo_layout.contains('MENU_LAYOUT.ANCHO_LISTA_SERVICIO')
 		and codigo_crafteo_layout.contains('MENU_LAYOUT.ANCHO_DETALLE_SERVICIO')
+		and codigo_crafteo_layout.contains('MENU_LAYOUT.ALTO_SELECTOR_SERVICIO')
 		and codigo_crafteo_layout.contains('Control.SIZE_EXPAND_FILL')
 		and codigo_crafteo_layout.contains('var mostrar_nombre := false')
 		and codigo_crafteo_layout.contains('Vector2(44.0, 48.0)')
