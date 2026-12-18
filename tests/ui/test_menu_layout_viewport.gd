@@ -266,6 +266,9 @@ func _verificar_cierres_menus() -> void:
 	_expect(
 		codigo_editor_admin.contains('MENU_LAYOUT.aplicar_superficie(panel, "floating")')
 		and codigo_editor_admin.contains('MENU_LAYOUT.crear_boton_cerrar(encabezado, Callable(self, "_cerrar")')
+		and codigo_editor_admin.contains('"AdminPlayerStatsSurface"')
+		and codigo_editor_admin.contains('"AdminPlayerPermissionsSurface"')
+		and codigo_editor_admin.contains("MENU_LAYOUT.crear_margen_interior(")
 		and not codigo_editor_admin.contains('cancelar.text = "Cancelar"'),
 		"El editor administrativo debe compartir ventana flotante y X, sin un Cancelar duplicado."
 	)

@@ -58,10 +58,10 @@ func _crear_ui() -> void:
 	add_child(panel)
 
 	var margen := MarginContainer.new()
-	margen.add_theme_constant_override("margin_left", 26)
-	margen.add_theme_constant_override("margin_right", 26)
-	margen.add_theme_constant_override("margin_top", 20)
-	margen.add_theme_constant_override("margin_bottom", 20)
+	margen.add_theme_constant_override("margin_left", 14)
+	margen.add_theme_constant_override("margin_right", 14)
+	margen.add_theme_constant_override("margin_top", 12)
+	margen.add_theme_constant_override("margin_bottom", 12)
 	panel.add_child(margen)
 
 	var columna := VBoxContainer.new()
@@ -81,15 +81,24 @@ func _crear_ui() -> void:
 
 	var contenido := HBoxContainer.new()
 	contenido.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	contenido.add_theme_constant_override("separation", 28)
+	contenido.add_theme_constant_override("separation", MENU_LAYOUT.SEPARACION_COMPONENTES)
 	columna.add_child(contenido)
+
+	var superficie_atributos := PanelContainer.new()
+	superficie_atributos.name = "AdminPlayerStatsSurface"
+	superficie_atributos.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	superficie_atributos.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	MENU_LAYOUT.aplicar_superficie(superficie_atributos, "button")
+	contenido.add_child(superficie_atributos)
+	var margen_atributos: MarginContainer = MENU_LAYOUT.crear_margen_interior(superficie_atributos, MENU_LAYOUT.MARGEN_PANEL_INTERNO, "AdminPlayerStatsMargin")
+	superficie_atributos.add_child(margen_atributos)
 
 	var scroll_izquierda := ScrollContainer.new()
 	scroll_izquierda.custom_minimum_size = Vector2(390, 0)
 	scroll_izquierda.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
 	scroll_izquierda.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	scroll_izquierda.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	contenido.add_child(scroll_izquierda)
+	margen_atributos.add_child(scroll_izquierda)
 
 	var izquierda := VBoxContainer.new()
 	izquierda.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -122,12 +131,21 @@ func _crear_ui() -> void:
 	defaults.pressed.connect(_restaurar_defaults)
 	izquierda.add_child(defaults)
 
+	var superficie_permisos := PanelContainer.new()
+	superficie_permisos.name = "AdminPlayerPermissionsSurface"
+	superficie_permisos.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	superficie_permisos.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	MENU_LAYOUT.aplicar_superficie(superficie_permisos, "button")
+	contenido.add_child(superficie_permisos)
+	var margen_permisos: MarginContainer = MENU_LAYOUT.crear_margen_interior(superficie_permisos, MENU_LAYOUT.MARGEN_PANEL_INTERNO, "AdminPlayerPermissionsMargin")
+	superficie_permisos.add_child(margen_permisos)
+
 	var scroll_derecha := ScrollContainer.new()
 	scroll_derecha.custom_minimum_size = Vector2(390, 0)
 	scroll_derecha.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
 	scroll_derecha.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	scroll_derecha.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	contenido.add_child(scroll_derecha)
+	margen_permisos.add_child(scroll_derecha)
 
 	var derecha := VBoxContainer.new()
 	derecha.size_flags_horizontal = Control.SIZE_EXPAND_FILL
