@@ -1025,7 +1025,11 @@ func _mostrar_detalle_edificio() -> void:
 	var teletransporte := Button.new()
 	teletransporte.name = "TeletransportarEdificioAdmin"
 	teletransporte.text = "Teletransporte"
+	# Evitar que las etiquetas largas desborden los botones del panel.
+	
 	teletransporte.custom_minimum_size = Vector2(0, 26)
+	teletransporte.clip_text = true
+	teletransporte.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	teletransporte.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	teletransporte.pressed.connect(_teletransportar_a_edificio_admin.bind(_edificio_seleccionado, ""))
 	PIXEL_UI_THEME.apply(teletransporte, false)
@@ -1033,8 +1037,12 @@ func _mostrar_detalle_edificio() -> void:
 	if _edificio_tiene_tienda(_edificio_seleccionado):
 		var ver_tienda := Button.new()
 		ver_tienda.name = "VerTiendaAdmin"
-		ver_tienda.text = "Ver tienda"
+		ver_tienda.text = "Tienda"
+		# Evitar que las etiquetas largas desborden los botones del panel.
+		
 		ver_tienda.custom_minimum_size = Vector2(0, 26)
+		ver_tienda.clip_text = true
+		ver_tienda.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 		ver_tienda.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		ver_tienda.pressed.connect(_abrir_tienda_edificio_admin.bind(_edificio_seleccionado))
 		PIXEL_UI_THEME.apply(ver_tienda, false)
@@ -1052,7 +1060,11 @@ func _mostrar_detalle_edificio() -> void:
 				continue
 			var boton := Button.new()
 			boton.text = str(accion.get("nombre", "Abrir"))
+			# Evitar que las etiquetas largas desborden los botones del panel.
+			
 			boton.custom_minimum_size = Vector2(0, 26)
+			boton.clip_text = true
+			boton.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 			boton.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			boton.pressed.connect(_teletransportar_a_edificio_admin.bind(_edificio_seleccionado, str(accion.get("servicio", ""))))
 			PIXEL_UI_THEME.apply(boton, false)
