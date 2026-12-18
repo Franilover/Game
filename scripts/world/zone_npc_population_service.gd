@@ -57,7 +57,7 @@ func materializar_npcs_froslia() -> void:
 
 	# El catálogo y la configuración espacial/visual se leen desde Supabase.
 	# El script sólo materializa las entidades que el reino declara.
-	var reino := WorldData.buscar_reino_game_por_clave("froslia")
+	var reino: Dictionary = WorldData.buscar_reino_game_por_clave("froslia")
 	if reino.is_empty():
 		push_warning("Main: Froslia todavía no está disponible en el catálogo remoto reinos_game.")
 		return
@@ -109,7 +109,7 @@ func materializar_npcs_froslia() -> void:
 		var personaje: Dictionary = personajes_por_id[personaje_game_id]
 		var nombre := str(personaje.get("nombre", "")).strip_edges()
 		var criatura_id := str(personaje.get("criatura_id", "")).strip_edges()
-		var criatura := WorldData.obtener_criatura(criatura_id)
+		var criatura: Dictionary = WorldData.obtener_criatura(criatura_id)
 		var nombre_criatura := str(criatura.get("nombre", "")).strip_edges()
 		if nombre.is_empty() or criatura_id.is_empty() or nombre_criatura.is_empty():
 			push_warning("Main: el registro canónico de '%s' no contiene identidad o especie resoluble." % personaje_game_id)
@@ -321,14 +321,14 @@ func materializar_npcs_reino_torres() -> void:
 				if not bool(npc_existente.get_meta("hogar_inicializado", false)):
 					npc_existente.global_position = zona.to_global(hogar_existente)
 					npc_existente.set_meta("hogar_inicializado", true)
-				var dialogo_actualizado := WorldData.obtener_dialogo_game(personaje_id)
+				var dialogo_actualizado: Dictionary = WorldData.obtener_dialogo_game(personaje_id)
 				if not dialogo_actualizado.is_empty():
 					npc_existente.datos["dialogo"] = dialogo_actualizado
 				npc_existente.set_meta("rutina_firma", "")
 			continue
 
 		var criatura_id := str(personaje.get("criatura_id", "")).strip_edges()
-		var criatura_data := WorldData.obtener_criatura(criatura_id).duplicate(true)
+		var criatura_data: Dictionary = WorldData.obtener_criatura(criatura_id).duplicate(true)
 		if criatura_data.is_empty():
 			push_warning("Main: no se pudo resolver el cuerpo humano del NPC " + nombre)
 			continue
@@ -341,7 +341,7 @@ func materializar_npcs_reino_torres() -> void:
 		criatura_data["hogar_clave"] = NPC_SCHEDULE_SYSTEM_SCRIPT.obtener_clave_hogar(nombre, "plaza")
 		criatura_data["rutinas"] = rutinas_actualizadas
 
-		var dialogo := WorldData.obtener_dialogo_game(personaje_id)
+		var dialogo: Dictionary = WorldData.obtener_dialogo_game(personaje_id)
 		if not dialogo.is_empty():
 			criatura_data["dialogo"] = dialogo
 
