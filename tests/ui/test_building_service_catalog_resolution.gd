@@ -18,6 +18,7 @@ func _run() -> void:
 	_comprobar_materiales_reparacion(ui, "wood-v1", "stone-v1", errores)
 	_comprobar_catalogo_armas(ui, "wood-sword-v1", "stone-sword-v1", errores)
 	_comprobar_titulos_plantillas(ui, errores)
+	_comprobar_plantillas_compartidas(ui, errores)
 	_comprobar_servicios_reactivados(errores)
 	_comprobar_servicios_visibles_en_admin(errores)
 
@@ -53,6 +54,37 @@ func _comprobar_titulos_plantillas(ui: BuildingServiceUI, errores: Array[String]
 		errores.append("Carpintería debe conservar su título en la plantilla compartida.")
 	if str(ui.call("_nombre_titulo_edificio", "cuartel_armas")) != "ARSENAL":
 		errores.append("El arsenal debe identificarse desde la barra superior.")
+
+func _comprobar_plantillas_compartidas(ui: BuildingServiceUI, errores: Array[String]) -> void:
+	var codigo_servicios := FileAccess.get_file_as_string("res://scripts/ui/services/building_service_ui.gd")
+	var codigo_tiendas := FileAccess.get_file_as_string("res://scripts/ui/commerce/shop_layout.gd")
+	if not codigo_servicios.contains('const SHOP_LAYOUT = preload("res://scripts/ui/commerce/shop_layout.gd")'):
+		errores.append("Los servicios deben usar la plantilla general de encabezado y tienda.")
+	if not codigo_servicios.contains("SHOP_LAYOUT.crear_encabezado("):
+		errores.append("Todos los servicios deben construir su encabezado con la plantilla común.")
+	if not codigo_servicios.contains("SHOP_LAYOUT.crear_cuerpo("):
+		errores.append("Los selectores de edificios deben compartir las proporciones de tienda.")
+	if not codigo_tiendas.contains("ShopCloseButton"):
+		errores.append("El encabezado común debe conservar el botón de cierre al extremo derecho.")
+	var admin := load("res://scripts/ui/admin/admin_inventory.gd") as Script
+	if admin == null:
+		errores.append("No se pudo cargar el clasificador de plantillas del Admin.")
+		return
+	var instancia := admin.new()
+	for caso in [
+		[{"id":"panaderia", "acciones":[]}, "tienda"],
+		[{"id":"carpinteria", "acciones":[]}, "tienda"],
+		[{"id":"herbolario", "acciones":[]}, "tienda"],
+		[{"id":"biblioteca", "acciones":[{"servicio":"biblioteca"}]}, "dos_paneles"],
+		[{"id":"archivo_real", "acciones":[{"servicio":"archivo_historia"}]}, "personalizada"],
+		[{"id":"castillo", "acciones":[]}, "sin_menu"]
+	]:
+		var edificio: Dictionary = caso[0]
+		var esperado: String = caso[1]
+		if str(instancia.call("_obtener_plantilla_edificio", edificio)) != esperado:
+			errores.append("Clasificación incorrecta de plantilla para " + str(edificio.get("id", "")) + ".")
+	instancia.free()
+
 
 func _comprobar_servicios_reactivados(errores: Array[String]) -> void:
 	var codigo_reino := FileAccess.get_file_as_string("res://scripts/world/kingdoms/reino_torres.gd")
