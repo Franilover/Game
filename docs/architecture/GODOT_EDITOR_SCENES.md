@@ -13,6 +13,20 @@ Abre el proyecto en Godot y usa **Escena > Abrir escena**:
 
 Para ejecutar una vista previa, abre la escena y pulsa **F6** (Ejecutar escena actual). También puedes inspeccionar y modificar sus nodos directamente en el árbol de escena.
 
+## Plantillas de UI editables
+
+Las estructuras compartidas de las tiendas y servicios ahora tienen escenas propias. Ábrelas directamente para editar nodos, tamaños, márgenes, tipografía, distribución y estilos:
+
+- `scenes/ui/components/shop_header.tscn`: encabezado compartido, con título, acción opcional de diálogo, saldo y cierre.
+- `scenes/ui/components/two_panel_catalog.tscn`: selector común de dos paneles, con catálogo en cuadrícula y panel de detalle.
+- `scenes/previews/ui_layout_templates_preview.tscn`: muestra ambas plantillas con contenido de ejemplo. Ejecuta con F6 para revisar el resultado.
+
+`ui_header_layout.gd` y `MenuLayout.crear_selector_dos_paneles()` instancian estas escenas y conectan datos o acciones. No reconstruyen su árbol visual. Por eso, los cambios de estructura realizados en las escenas compartidas llegan tanto a las tiendas como a los servicios que reutilizan esas plantillas.
+
+Las pantallas que ya tienen escenas completas también se editan directamente desde el árbol de Godot: `scenes/ui/menus/start_menu.tscn`, `pause_menu.tscn`, `save_selector.tscn`, `scenes/ui/hud/hud.tscn`, `scenes/ui/inventory/inventory.tscn` y `scenes/ui/crafting/crafting_panel.tscn`. Sus scripts conservan acciones, estado y datos de juego.
+
+Regla de separación: la escena define jerarquía, geometría y presentación; el script conecta señales y actualiza datos; los servicios de dominio conservan operaciones, inventario, misiones y transacciones. Las vistas previas usan datos de muestra y no escriben en Supabase.
+
 ## Diseños manuales de Abismo
 
 La expedición conserva su generación procedural cuando `layout_autorado` está vacío. Para crear y revisar una variante fija sin alterar la escena jugable:
