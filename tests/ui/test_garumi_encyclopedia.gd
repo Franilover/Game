@@ -42,6 +42,22 @@ func _run() -> void:
 	add_child(hub)
 	await get_tree().process_frame
 	_check(hub.is_in_group("garumi_hub"), "La interfaz independiente debe registrarse para recibir resultados de amistad.")
+	var panel_garumis := hub.find_child("PanelGarumis", true, false) as PanelContainer
+	var margen_garumis := panel_garumis.get_child(0) as MarginContainer if is_instance_valid(panel_garumis) else null
+	_check(
+		is_instance_valid(panel_garumis)
+		and str(panel_garumis.get_meta("ui_background_role", "")) == "floating",
+		"La mesa de Garumis debe usar el fondo flotante principal."
+	)
+	_check(is_instance_valid(margen_garumis), "La mesa de Garumis debe tener el margen común.")
+	if is_instance_valid(margen_garumis):
+		for lado in ["margin_left", "margin_top", "margin_right", "margin_bottom"]:
+			var esperado := 6 if lado == "margin_top" or lado == "margin_bottom" else 8
+			_check(
+				margen_garumis.has_theme_constant_override(lado)
+				and int(margen_garumis.get_theme_constant(lado)) == esperado,
+				"El panel de Garumis debe conservar los márgenes originales 8/6/8/6."
+			)
 	_check(hub.has_method("mostrar_resultado_amistad_garumi"), "La mesa debe conservar los avisos de amistad.")
 	_check(hub.has_method("actualizar"), "La mesa debe mostrar los vínculos y amistades guardados.")
 	hub.queue_free()

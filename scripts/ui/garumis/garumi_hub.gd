@@ -2,6 +2,7 @@ extends Control
 class_name GarumiHub
 
 const PIXEL_UI_THEME: Script = preload("res://scripts/ui/pixel_ui_theme.gd")
+const MENU_LAYOUT: Script = preload("res://scripts/ui/menu_layout.gd")
 const TEXTO := Color(0.90, 0.79, 0.58, 1.0)
 const SECUNDARIO := Color(0.65, 0.52, 0.35, 1.0)
 const BORDE := Color(0.29, 0.19, 0.12, 1.0)
@@ -54,13 +55,16 @@ func _crear_interfaz() -> void:
 	panel.custom_minimum_size = Vector2(600, 340)
 	panel.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	panel.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	MENU_LAYOUT.aplicar_superficie(panel, "floating")
 	centrador.add_child(panel)
-	var margen := MarginContainer.new()
-	margen.add_theme_constant_override("margin_left", 8)
-	margen.add_theme_constant_override("margin_top", 6)
-	margen.add_theme_constant_override("margin_right", 8)
-	margen.add_theme_constant_override("margin_bottom", 6)
-	panel.add_child(margen)
+	var margen: MarginContainer = MENU_LAYOUT.crear_margen_interior(
+		panel,
+		8,
+		"GarumiHubMargin",
+		6,
+		8,
+		6
+	)
 	var columna := VBoxContainer.new()
 	columna.add_theme_constant_override("separation", 5)
 	margen.add_child(columna)
@@ -189,8 +193,7 @@ func _agregar_fila(contenedor: GridContainer, registro: Dictionary, estado_regis
 		etiqueta_origen.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 		etiqueta_origen.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		etiqueta_origen.clip_text = true
-		etiqueta_origen.tooltip_text = "Origen: " + origen
-		etiqueta_origen.add_theme_font_size_override("font_size", 8)
+				etiqueta_origen.add_theme_font_size_override("font_size", 8)
 		etiqueta_origen.add_theme_color_override("font_color", SECUNDARIO)
 		celda.add_child(etiqueta_origen)
 
@@ -272,7 +275,7 @@ func _mostrar_detalle(registro: Dictionary, estado_registro: String) -> void:
 	boton_accion.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_estilizar_boton_accion(boton_accion)
 	if estado_registro == "Vinculado":
-		boton_accion.text = "Quitar vínculo"
+		boton_accion.text = "Desvincular"
 		boton_accion.pressed.connect(_quitar_vinculo.bind(registro.duplicate(true)))
 	else:
 		boton_accion.text = "Vincular"
