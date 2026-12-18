@@ -563,9 +563,11 @@ func _verificar_superficies_estaciones() -> void:
 	)
 	_expect(
 		codigo_carpinteria.find('detalle.add_child(nombre)') < codigo_carpinteria.find('detalle.add_child(fila_coste)')
-		and codigo_carpinteria.contains('fila_coste.add_child(icono_madera)')
-		and codigo_carpinteria.contains('fila_coste.add_child(coste)'),
-		"Los materiales de Carpintería deben aparecer en una fila debajo del nombre del mueble."
+		and codigo_carpinteria.contains('fila_coste.add_child(coste)')
+		and codigo_carpinteria.contains('coste.add_child(icono_madera)')
+		and codigo_carpinteria.contains('MENU_LAYOUT.agregar_cantidad(coste, cantidad_madera)')
+		and not codigo_carpinteria.contains('coste.text = "Madera'),
+		"Carpintería debe mostrar el material sólo con sprite, fondo y cantidad debajo del nombre."
 	)
 	var codigo_cocina := FileAccess.get_file_as_string("res://scripts/ui/cooking/kitchen_cooking_minigame.gd")
 	_expect(
@@ -635,6 +637,17 @@ func _verificar_superficies_almacen_y_expediciones() -> void:
 		and codigo_crafteo_layout.contains("MENU_LAYOUT.SEPARACION_TARJETAS"),
 		"Crafteo debe aplicar los márgenes y separaciones compartidos a sus paneles de receta y materiales."
 	)
+	_expect(
+		codigo_crafteo_layout.contains('MENU_LAYOUT.ANCHO_LISTA_SERVICIO')
+		and codigo_crafteo_layout.contains('MENU_LAYOUT.ANCHO_DETALLE_SERVICIO')
+		and codigo_crafteo_layout.contains('Control.SIZE_EXPAND_FILL')
+		and codigo_crafteo_layout.contains('var mostrar_nombre := false')
+		and codigo_crafteo_layout.contains('Vector2(44.0, 48.0)')
+		and escena_crafteo.contains('type="VBoxContainer" parent="Margin/Column/AnvilRecipesPanel/AnvilRecipesMargin/AnvilRecipesContent/DetailPanel/DetailMargin/DetailColumn"')
+		and escena_crafteo.contains('name="RecipeName" type="Label" parent="Margin/Column/AnvilRecipesPanel/AnvilRecipesMargin/AnvilRecipesContent/DetailPanel/DetailMargin/DetailColumn/RecipeVisuals"')
+		and escena_crafteo.contains('columns = 4'),
+		"Crafteo debe compartir las dos columnas, tarjetas de sprites y detalle vertical del Herbolario."
+	)
 	var codigo_carpinteria := FileAccess.get_file_as_string("res://scripts/ui/services/carpentry_service_panel.gd")
 	_expect(
 		codigo_carpinteria.contains('_crear_selector.call(')
@@ -642,7 +655,9 @@ func _verificar_superficies_almacen_y_expediciones() -> void:
 		and codigo_carpinteria.contains('MENU_LAYOUT.crear_boton_catalogo(')
 		and codigo_carpinteria.contains('false,\n\t\t\tfalse')
 		and codigo_carpinteria.contains('buscar_item_por_nombre("Madera")')
-		and codigo_carpinteria.contains('coste.text = "Madera ×%d"')
+		and codigo_carpinteria.contains('coste.name = "CarpentryWoodCost"')
+		and codigo_carpinteria.contains('MENU_LAYOUT.agregar_cantidad(coste, cantidad_madera)')
+		and codigo_carpinteria.contains('MENU_LAYOUT.agregar_cantidad(boton, _contar_mueble_posada(id))')
 		and not codigo_carpinteria.contains('GameState.obtener_dinero()')
 		and not codigo_carpinteria.contains('GameState.modificar_dinero(')
 		and not codigo_carpinteria.contains('"precio"'),
