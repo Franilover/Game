@@ -678,6 +678,7 @@ func _verificar_superficies_almacen_y_expediciones() -> void:
 		"Los grupos de inventario del minijuego de Forja deben usar márgenes y separaciones compartidos."
 	)
 	var codigo_crafteo_layout := FileAccess.get_file_as_string("res://scripts/ui/crafting/crafting.gd")
+	var escena_crafteo := FileAccess.get_file_as_string("res://scenes/ui/crafting/crafting_panel.tscn")
 	_expect(
 		codigo_crafteo_layout.contains("func _aplicar_espaciado_compartido()")
 		and codigo_crafteo_layout.contains("MENU_LAYOUT.MARGEN_PANEL_INTERNO")
