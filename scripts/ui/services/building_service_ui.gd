@@ -4,6 +4,7 @@ class_name BuildingServiceUI
 const PIXEL_UI_THEME = preload("res://scripts/ui/pixel_ui_theme.gd")
 const MENU_LAYOUT = preload("res://scripts/ui/menu_layout.gd")
 const SHOP_LAYOUT = preload("res://scripts/ui/commerce/shop_layout.gd")
+const UI_HEADER_LAYOUT = preload("res://scripts/ui/ui_header_layout.gd")
 const MENU_MOTION = preload("res://scripts/ui/menu_motion.gd")
 const ITEM_ICON_RESOLVER = preload("res://scripts/ui/item_icon_resolver.gd")
 const BARRACKS_TRAINING_SCRIPT = preload("res://scripts/gameplay/barracks_training_session.gd")
@@ -117,7 +118,7 @@ func _crear_interfaz() -> void:
 	_barra_superior.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 	columna_principal.add_child(_barra_superior)
 
-	var encabezado := SHOP_LAYOUT.crear_encabezado_general(
+	var encabezado := UI_HEADER_LAYOUT.crear_encabezado(
 		_barra_superior,
 		"",
 		"¤ %d" % GameState.obtener_dinero(),
