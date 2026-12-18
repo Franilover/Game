@@ -249,7 +249,7 @@ func _actualizar() -> void:
 		var etiqueta := nodo as Label
 		etiqueta.add_theme_color_override("font_color", Color("#FFF3D6"))
 		etiqueta.add_theme_color_override("font_outline_color", Color("#302014"))
-		etiqueta.add_theme_constant_override("outline_size", 2)
+		etiqueta.add_theme_constant_override("outline_size", 1)
 	call_deferred("_ajustar_menu_al_viewport")
 
 func _abrir_afiliaciones() -> void:
