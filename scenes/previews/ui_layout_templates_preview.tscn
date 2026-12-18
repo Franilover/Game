@@ -1,0 +1,83 @@
+[gd_scene load_steps=4 format=3]
+
+[ext_resource type="PackedScene" path="res://scenes/ui/components/shop_header.tscn" id="1_header"]
+[ext_resource type="PackedScene" path="res://scenes/ui/components/two_panel_catalog.tscn" id="2_catalog"]
+[ext_resource type="Script" path="res://scripts/dev/ui_layout_templates_preview.gd" id="3_preview"]
+
+[node name="UILayoutTemplatesPreview" type="Control"]
+custom_minimum_size = Vector2(1280, 720)
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("3_preview")
+
+[node name="Background" type="ColorRect" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+color = Color(0.075, 0.05, 0.035, 1)
+
+[node name="Header" parent="." instance=ExtResource("1_header")]
+offset_left = 32.0
+offset_top = 28.0
+offset_right = 1248.0
+offset_bottom = 72.0
+
+[node name="ShopTitle" parent="Header/ShopHeaderLeft" index="0"]
+text = "SERVICIO · ENCABEZADO COMPARTIDO"
+
+[node name="ShopBalance" parent="Header/ShopHeaderRight/ShopBalancePanel/ShopBalanceMargin" index="0"]
+text = "¤ 240"
+
+[node name="Catalog" parent="." instance=ExtResource("2_catalog")]
+offset_left = 32.0
+offset_top = 112.0
+offset_right = 1248.0
+offset_bottom = 688.0
+
+[node name="Wood" type="Button" parent="Catalog/CatalogListPanel/CatalogListMargin/CatalogListScroll/CatalogGrid"]
+custom_minimum_size = Vector2(68, 76)
+layout_mode = 2
+text = "MADERA"
+
+[node name="Stone" type="Button" parent="Catalog/CatalogListPanel/CatalogListMargin/CatalogListScroll/CatalogGrid"]
+custom_minimum_size = Vector2(68, 76)
+layout_mode = 2
+text = "PIEDRA"
+
+[node name="Herb" type="Button" parent="Catalog/CatalogListPanel/CatalogListMargin/CatalogListScroll/CatalogGrid"]
+custom_minimum_size = Vector2(68, 76)
+layout_mode = 2
+text = "HIERBA"
+
+[node name="Ore" type="Button" parent="Catalog/CatalogListPanel/CatalogListMargin/CatalogListScroll/CatalogGrid"]
+custom_minimum_size = Vector2(68, 76)
+layout_mode = 2
+text = "MINERAL"
+
+[node name="DetailTitle" type="Label" parent="Catalog/CatalogDetailPanel/CatalogDetailMargin/CatalogDetailScroll/CatalogDetailContent"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 16
+text = "Madera"
+
+[node name="DetailDescription" type="Label" parent="Catalog/CatalogDetailPanel/CatalogDetailMargin/CatalogDetailScroll/CatalogDetailContent"]
+custom_minimum_size = Vector2(0, 110)
+layout_mode = 2
+size_flags_vertical = 3
+autowrap_mode = 2
+text = "Material de construcción y fabricación. Este espacio recibe la descripción del artículo seleccionado."
+
+[node name="DetailPrice" type="Label" parent="Catalog/CatalogDetailPanel/CatalogDetailMargin/CatalogDetailScroll/CatalogDetailContent"]
+layout_mode = 2
+text = "Precio · ¤ 12"
+
+[node name="DetailAction" type="Button" parent="Catalog/CatalogDetailPanel/CatalogDetailMargin/CatalogDetailScroll/CatalogDetailContent"]
+custom_minimum_size = Vector2(0, 38)
+layout_mode = 2
+text = "Comprar"
