@@ -276,16 +276,15 @@ func _comprar(item_id: String) -> void:
 		return
 	var cantidad_stock := int(_stock.get(item_id, 0))
 	if cantidad_stock <= 0:
-		_estado.text = "Ese producto ya se agotó."
-		_actualizar_lista()
+		_actualizar_lista("No quedan productos")
 		return
 	var producto := _world_items.buscar_item_por_id(item_id)
 	if producto.is_empty():
-		_estado.text = "El catálogo ya no contiene ese objeto."
+		MENU_LAYOUT.actualizar_mensaje_button(_estado, "El catálogo ya no contiene ese objeto.")
 		return
 	var pan_de_saira := _es_pan(item_id) and str(_tienda_config.get("ubicacion", "")).strip_edges().to_lower() == "casa_comercio"
 	if pan_de_saira and not bool(_game_state.call("ajustar_existencias_edificio", "casa_comercio", item_id, -1)):
-		_estado.text = "El pan ya no está disponible. Actualizando existencias."
+		MENU_LAYOUT.actualizar_mensaje_button(_estado, "El pan ya no está disponible. Actualizando existencias.")
 		_cargar_stock_persistente()
 		_actualizar_lista()
 		return
@@ -313,7 +312,7 @@ func _vender(indice: int, item_id: String, precio: int) -> void:
 		return
 	var pan_de_saira := _es_pan(item_id) and str(_tienda_config.get("ubicacion", "")).strip_edges().to_lower() == "casa_comercio"
 	if pan_de_saira and not bool(_game_state.call("ajustar_existencias_edificio", "casa_comercio", item_id, 1)):
-		_estado.text = "No se pudo añadir el pan a las existencias."
+		MENU_LAYOUT.actualizar_mensaje_button(_estado, "No se pudo añadir el pan a las existencias.")
 		return
 	var resultado: Dictionary = COMMERCE_SERVICE.ejecutar_venta(_inventario, _game_state, indice, item_id, precio)
 	if not bool(resultado.get("ok", false)):
@@ -486,19 +485,19 @@ func _clave_tienda() -> String:
 func _mostrar_error_transaccion(error: String) -> void:
 	match error:
 		"fondos_insuficientes":
-			_estado.text = "No tienes suficientes monedas."
+			MENU_LAYOUT.actualizar_mensaje_button(_estado, "No tienes suficientes monedas.")
 		"inventario_lleno":
-			_estado.text = "No tienes espacio en el inventario."
+			MENU_LAYOUT.actualizar_mensaje_button(_estado, "No tienes espacio en el inventario.")
 		"inventario_cambio":
-			_estado.text = "El inventario cambió. Inténtalo otra vez."
+			MENU_LAYOUT.actualizar_mensaje_button(_estado, "El inventario cambió. Inténtalo otra vez.")
 		"producto_invalido":
-			_estado.text = "El objeto ya no está disponible."
+			MENU_LAYOUT.actualizar_mensaje_button(_estado, "El objeto ya no está disponible.")
 		"pago_rechazado":
-			_estado.text = "No se pudo completar la transacción."
+			MENU_LAYOUT.actualizar_mensaje_button(_estado, "No se pudo completar la transacción.")
 		"retiro_rechazado":
-			_estado.text = "No se pudo retirar el objeto."
+			MENU_LAYOUT.actualizar_mensaje_button(_estado, "No se pudo retirar el objeto.")
 		_:
-			_estado.text = "No se pudo completar la transacción."
+			MENU_LAYOUT.actualizar_mensaje_button(_estado, "No se pudo completar la transacción.")
 
 
 func _obtener_saldo() -> int:
