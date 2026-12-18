@@ -62,5 +62,5 @@ static func crear_superficie_detalle(
 		tamano_icono,
 		"FurniturePreviewSurface",
 		"FurniturePreview",
-		6
+		MENU_LAYOUT.MARGEN_VISTA_PREVIA
 	)
