@@ -546,6 +546,8 @@ func _verificar_superficies_estaciones() -> void:
 		codigo_encabezado_compartido.contains("HEADER_SCENE.instantiate()")
 		and escena_encabezado_compartido.contains('[node name="ShopHeader" type="HBoxContainer"]')
 		and escena_encabezado_compartido.contains('[node name="ShopHeaderRight" type="HBoxContainer" parent="."]')
+		and escena_encabezado_compartido.contains('[node name="ShopTitlePanel" type="PanelContainer" parent="ShopHeaderLeft"]')
+		and escena_encabezado_compartido.contains('metadata/ui_background_role = "button"')
 		and escena_encabezado_compartido.contains('[node name="ShopCloseButton" type="Button" parent="ShopHeaderRight"]'),
 		"El encabezado compartido debe proceder de su escena editable y mantener el cierre al extremo derecho."
 	)
