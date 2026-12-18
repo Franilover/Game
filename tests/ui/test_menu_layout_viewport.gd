@@ -152,21 +152,7 @@ func _run() -> void:
 		"Las secciones reutilizables deben usar el fondo de botón."
 	)
 
-	# El inventario conserva una única superficie flotante exterior y usa
-	# superficies button en sus secciones interiores, sin modificar su layout.
-	var inventario := INVENTORY_SCENE.instantiate()
-	var ventana_inventario := inventario.get_node("Window") as PanelContainer
-	var detalle_inventario := inventario.get_node("Window/Margin/Column/Tabs/Inventario/InventoryContent/LeftPanel/DetailBlock") as PanelContainer
-	var marco_icono := inventario.get_node("Window/Margin/Column/Tabs/Inventario/InventoryContent/LeftPanel/DetailBlock/DetailContent/InfoPanel/ItemIconFrame") as PanelContainer
-	var vista_personaje := inventario.get_node("Window/Margin/Column/Tabs/Inventario/InventoryContent/RightPanel/EquipmentArea/SkinPanel") as PanelContainer
-	_expect(str(ventana_inventario.get_meta("ui_background_role", "")) == "floating", "La ventana del inventario debe conservar background_flotante.")
-	_expect(
-		str(detalle_inventario.get_meta("ui_background_role", "")) == "button"
-		and str(marco_icono.get_meta("ui_background_role", "")) == "button"
-		and str(vista_personaje.get_meta("ui_background_role", "")) == "button",
-		"Los bloques interiores del inventario deben compartir button_normal."
-	)
-	inventario.free()
+	_verificar_superficies_inventario()
 
 	raiz_layout.queue_free()
 	viewport.queue_free()
@@ -175,6 +161,23 @@ func _run() -> void:
 		return
 	print("MenuLayoutViewportContract: PASS")
 	get_tree().quit(0)
+
+
+func _verificar_superficies_inventario() -> void:
+	# El ámbito auxiliar libera sus referencias antes de que la prueba cierre.
+	var inventario: Control = INVENTORY_SCENE.instantiate() as Control
+	var ventana := inventario.get_node("Window") as PanelContainer
+	var detalle := inventario.get_node("Window/Margin/Column/Tabs/Inventario/InventoryContent/LeftPanel/DetailBlock") as PanelContainer
+	var marco_icono := inventario.get_node("Window/Margin/Column/Tabs/Inventario/InventoryContent/LeftPanel/DetailBlock/DetailContent/InfoPanel/ItemIconFrame") as PanelContainer
+	var vista_personaje := inventario.get_node("Window/Margin/Column/Tabs/Inventario/InventoryContent/RightPanel/EquipmentArea/SkinPanel") as PanelContainer
+	_expect(str(ventana.get_meta("ui_background_role", "")) == "floating", "La ventana del inventario debe conservar background_flotante.")
+	_expect(
+		str(detalle.get_meta("ui_background_role", "")) == "button"
+		and str(marco_icono.get_meta("ui_background_role", "")) == "button"
+		and str(vista_personaje.get_meta("ui_background_role", "")) == "button",
+		"Los bloques interiores del inventario deben compartir button_normal."
+	)
+	inventario.free()
 
 
 func _verificar_ajuste(panel: Control, viewport: SubViewport, resolucion: String) -> void:
