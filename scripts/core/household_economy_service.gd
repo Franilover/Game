@@ -111,12 +111,7 @@ static func ejecutar_compra(
 	var cuenta_pagador_variant: Variant = pagadores.get(clave_pagador, {})
 	var cuenta_pagador: Dictionary = cuenta_pagador_variant.duplicate(true) if cuenta_pagador_variant is Dictionary else {}
 	var caja_actual := maxi(0, int(cuenta_pagador.get("saldo", 0)))
-	if caja_actual + total > MAXIMO:
-		return {"ok": false, "error": "caja_comercio_llena"}
-	cuenta_pagador["saldo"] = caja_actual + total
-	cuenta_pagador["tipo"] = "negocio"
-	cuenta_pagador["clave"] = pagador_id
-	cuenta_pagador["ingresos_ventas"] = int(cuenta_pagador.get("ingresos_ventas", 0)) + total
+	var deuda_compras := maxi(0, int(cuenta_pagador.get("deuda_compras_jugador", 0)))
 	var proveedor_id := proveedor_clave.strip_edges().to_lower()
 	var importe_proveedor := cantidad * importe_proveedor_unitario
 	if proveedor_id.is_empty():
@@ -128,16 +123,15 @@ static func ejecutar_compra(
 		var clave_proveedor := "negocio:" + proveedor_id
 		var proveedor_variant: Variant = pagadores.get(clave_proveedor, {})
 		var cuenta_proveedor: Dictionary = proveedor_variant.duplicate(true) if proveedor_variant is Dictionary else {}
-		var saldo_proveedor := int(cuenta_proveedor.get("saldo", 0))
+		var saldo_proveedor := maxi(0, int(cuenta_proveedor.get("saldo", 0)))
 		if saldo_proveedor + importe_proveedor > MAXIMO:
 			return {"ok": false, "error": "caja_proveedor_llena"}
-		cuenta_pagador["saldo"] = int(cuenta_pagador["saldo"]) - importe_proveedor
-		cuenta_pagador["gastos_proveedores"] = int(cuenta_pagador.get("gastos_proveedores", 0)) + importe_proveedor
 		cuenta_proveedor["saldo"] = saldo_proveedor + importe_proveedor
 		cuenta_proveedor["tipo"] = "negocio"
 		cuenta_proveedor["clave"] = proveedor_id
 		cuenta_proveedor["ingresos_ventas"] = int(cuenta_proveedor.get("ingresos_ventas", 0)) + importe_proveedor
 		pagadores[clave_proveedor] = cuenta_proveedor
+		cuenta_pagador["gastos_proveedores"] = int(cuenta_pagador.get("gastos_proveedores", 0)) + importe_proveedor
 		var transferencias_variant: Variant = economia_pagadores.get("transferencias_negocio", {})
 		var transferencias: Dictionary = transferencias_variant.duplicate(true) if transferencias_variant is Dictionary else {}
 		var referencia_proveedor := dia.strip_edges() + "|compra_hogar:" + id
@@ -150,6 +144,16 @@ static func ejecutar_compra(
 			"origen": "compra_hogar"
 		}
 		economia_pagadores["transferencias_negocio"] = transferencias
+	var margen_comercio := total - importe_proveedor
+	var pago_deuda_comercio := mini(margen_comercio, deuda_compras)
+	var ingreso_caja_comercio := margen_comercio - pago_deuda_comercio
+	if caja_actual + ingreso_caja_comercio > MAXIMO:
+		return {"ok": false, "error": "caja_comercio_llena"}
+	cuenta_pagador["saldo"] = caja_actual + ingreso_caja_comercio
+	cuenta_pagador["deuda_compras_jugador"] = deuda_compras - pago_deuda_comercio
+	cuenta_pagador["tipo"] = "negocio"
+	cuenta_pagador["clave"] = pagador_id
+	cuenta_pagador["ingresos_ventas"] = int(cuenta_pagador.get("ingresos_ventas", 0)) + total
 	pagadores[clave_pagador] = cuenta_pagador
 	economia_pagadores["pagadores"] = pagadores
 	propuesta["economia_pagadores_v1"] = economia_pagadores
@@ -168,7 +172,8 @@ static func ejecutar_compra(
 		"vendedor": pagador_id,
 		"proveedor": proveedor_id,
 		"importe_proveedor": importe_proveedor,
-		"margen_comercio": total - importe_proveedor,
+		"margen_comercio": margen_comercio,
+		"deuda_compras_jugador_pagada": pago_deuda_comercio,
 		"saldo_restante": saldo - total
 	}
 	transacciones[clave_transaccion] = registro
@@ -339,14 +344,21 @@ static func registrar_ingreso_negocio(
 	var cuenta_variant: Variant = pagadores.get(cuenta_id, {})
 	var cuenta: Dictionary = cuenta_variant.duplicate(true) if cuenta_variant is Dictionary else {}
 	var saldo := maxi(0, int(cuenta.get("saldo", 0)))
-	if saldo + importe > MAXIMO:
+	var deuda_compras := maxi(0, int(cuenta.get("deuda_compras_jugador", 0)))
+	var pago_deuda := mini(importe, deuda_compras)
+	var ingreso_disponible := importe - pago_deuda
+	if saldo + ingreso_disponible > MAXIMO:
 		return {"ok": false, "error": "caja_comercio_llena"}
-	cuenta["saldo"] = saldo + importe
+	cuenta["saldo"] = saldo + ingreso_disponible
+	cuenta["deuda_compras_jugador"] = deuda_compras - pago_deuda
 	cuenta["tipo"] = "negocio"
 	cuenta["clave"] = negocio
 	cuenta["ingresos_ventas"] = int(cuenta.get("ingresos_ventas", 0)) + importe
 	pagadores[cuenta_id] = cuenta
-	var registro := {"id": ref, "negocio": negocio, "dia": fecha, "importe": importe}
+	var registro := {
+		"id": ref, "negocio": negocio, "dia": fecha, "importe": importe,
+		"deuda_compras_pagada": pago_deuda, "saldo_acreditado": ingreso_disponible
+	}
 	ingresos[clave_ref] = registro
 	economia["pagadores"] = pagadores
 	economia["ingresos_ventas"] = ingresos
@@ -388,15 +400,23 @@ static func registrar_gasto_negocio(
 	var cuenta_id := "negocio:" + negocio
 	var cuenta_variant: Variant = pagadores.get(cuenta_id, {})
 	var cuenta: Dictionary = cuenta_variant.duplicate(true) if cuenta_variant is Dictionary else {}
-	var saldo := int(cuenta.get("saldo", 0))
-	if saldo - importe < -MAXIMO:
+	var saldo := maxi(0, int(cuenta.get("saldo", 0)))
+	var deuda_previa := maxi(0, int(cuenta.get("deuda_compras_jugador", 0)))
+	var pago_desde_caja := mini(saldo, importe)
+	var deuda_nueva := deuda_previa + importe - pago_desde_caja
+	if deuda_nueva > MAXIMO:
 		return {"ok": false, "error": "deuda_maxima_excedida"}
-	cuenta["saldo"] = saldo - importe
+	cuenta["saldo"] = saldo - pago_desde_caja
+	cuenta["deuda_compras_jugador"] = deuda_nueva
 	cuenta["tipo"] = "negocio"
 	cuenta["clave"] = negocio
 	cuenta["gastos_compras_jugador"] = int(cuenta.get("gastos_compras_jugador", 0)) + importe
 	pagadores[cuenta_id] = cuenta
-	var registro := {"id": ref, "negocio": negocio, "dia": fecha, "importe": importe, "saldo_restante": saldo - importe}
+	var registro := {
+		"id": ref, "negocio": negocio, "dia": fecha, "importe": importe,
+		"pago_desde_caja": pago_desde_caja, "deuda_restante": deuda_nueva,
+		"saldo_restante": saldo - pago_desde_caja
+	}
 	gastos[clave_ref] = registro
 	economia["pagadores"] = pagadores
 	economia["gastos_compras_jugador"] = gastos
