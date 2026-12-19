@@ -686,7 +686,7 @@ func _verificar_superficies_almacen_y_expediciones() -> void:
 		and codigo_registro_pasajes.contains('func _obtener_reinos_con_pasaje()')
 		and codigo_registro_pasajes.contains('func _emitir_solicitud_destino_viaje(clave: String)')
 		and codigo_registro_pasajes.contains('TravelToKingdom_')
-		and codigo_registro_pasajes.contains('"centro_expediciones", "taberna", "posada", "pasaje_exterior"')
+		and codigo_registro_pasajes.contains('"centro_expediciones", "posada", "pasaje_exterior"')
 		and not codigo_registro_pasajes.contains('"ExpeditionKingdomFroslia"')
 		and codigo_servicio_pasajes.contains('const PRECIO_LICENCIA_SALIDA := 50')
 		and codigo_servicio_pasajes.contains('const PRECIO_PASAJE_REINO := 10')
