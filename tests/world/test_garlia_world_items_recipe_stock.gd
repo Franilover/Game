@@ -85,6 +85,21 @@ func _run() -> void:
 	if not ingredientes_sin_actividad.is_empty():
 		errores.append("El abastecimiento aceptó ingredientes de una receta sin actividad ejecutable.")
 
+	var stock_objetivo_saira := EconomyServiceScript.calcular_stock_objetivo_importado(
+		"a515ec84-46f3-4e41-ac1c-0e56769ad705", "1:primavera:2"
+	)
+	if stock_objetivo_saira < 2 or stock_objetivo_saira > 5:
+		errores.append("La Casa de Comercio debe recibir entre dos y cinco unidades de cada producto al día.")
+	var faltante_saira := EconomyServiceScript.calcular_faltante_stock_importado(
+		"a515ec84-46f3-4e41-ac1c-0e56769ad705", "1:primavera:2", 0
+	)
+	if faltante_saira != stock_objetivo_saira:
+		errores.append("Una Casa de Comercio sin stock debe importar el lote diario completo.")
+	if EconomyServiceScript.calcular_faltante_stock_importado(
+		"a515ec84-46f3-4e41-ac1c-0e56769ad705", "1:primavera:2", stock_objetivo_saira
+	) != 0:
+		errores.append("La reposición de Saira no debe superar el objetivo diario.")
+
 	var recetas_forja: Array[Dictionary] = [
 		{"ingredientes": [{"item_id": "lingote", "cantidad": 1}], "resultado": {"item_id": "punta_hacha", "cantidad": 1}},
 		{"ingredientes": [{"item_id": "lingote", "cantidad": 1}], "resultado": {"item_id": "punta_azada", "cantidad": 1}},
