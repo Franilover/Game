@@ -523,7 +523,8 @@ func _verificar_superficies_estaciones() -> void:
 	var codigo_reparacion := FileAccess.get_file_as_string("res://scripts/ui/services/forge_repair_panel.gd")
 	_expect(
 		codigo_reparacion.contains("MENU_LAYOUT.crear_selector_dos_paneles(")
-		and codigo_reparacion.contains("MENU_LAYOUT.COLUMNAS_CATALOGO_SERVICIO")
+		and codigo_reparacion.contains("SHOP_LAYOUT.COLUMNAS_CATALOGO")
+		and codigo_reparacion.contains("SHOP_LAYOUT.rellenar_espacios_catalogo(lista)")
 		and codigo_reparacion.contains("MENU_LAYOUT.crear_superficie_vista_previa(")
 		and codigo_reparacion.contains("ForgeRepairPreviewSurface")
 		and codigo_reparacion.contains("texto_durabilidad.text")
