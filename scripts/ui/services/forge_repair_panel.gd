@@ -95,6 +95,11 @@ func construir(contenido: VBoxContainer) -> void:
 	var maximo := maxi(1, int(propiedades.get("durabilidad", 1)))
 	var actual := clampi(int(herramienta.get("durabilidad_actual", maximo)), 0, maximo)
 
+	var nombre_herramienta := Label.new()
+	nombre_herramienta.text = str(herramienta.get("nombre", "Herramienta"))
+	nombre_herramienta.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	nombre_herramienta.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	detalle.add_child(nombre_herramienta)
 	var vista_previa: TextureRect = MENU_LAYOUT.crear_superficie_vista_previa(
 		detalle,
 		Vector2(88.0, 88.0),
@@ -103,11 +108,6 @@ func construir(contenido: VBoxContainer) -> void:
 		MENU_LAYOUT.MARGEN_VISTA_PREVIA
 	)
 	vista_previa.texture = ITEM_ICON_RESOLVER.obtener_icono(herramienta)
-	var nombre_herramienta := Label.new()
-	nombre_herramienta.text = str(herramienta.get("nombre", "Herramienta"))
-	nombre_herramienta.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	nombre_herramienta.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	detalle.add_child(nombre_herramienta)
 	var texto_durabilidad := Label.new()
 	texto_durabilidad.text = "%d / %d" % [actual, maximo]
 	texto_durabilidad.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
