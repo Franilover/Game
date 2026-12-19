@@ -785,21 +785,21 @@ func _cargar_edificios() -> void:
 		{"reino":"Torres","id":"castillo","nombre":"Castillo de Torres","sprite":"Castillo.png","acciones":[]},
 		{"reino":"Torres","id":"panaderia","nombre":"Panadería","sprite":"Panaderia.png","acciones":[{"nombre":"Mostrador","servicio":"panaderia"}]},
 		{"reino":"Torres","id":"posada","nombre":"Posada","sprite":"Posada.png","acciones":[{"nombre":"Recepción","servicio":"posada"}]},
-		{"reino":"Torres","id":"forja","nombre":"Forja","sprite":"Forja.png","acciones":[{"nombre":"Yunque","servicio":"forja"}]},
+		{"reino":"Torres","id":"forja","nombre":"Forja","sprite":"Forja.png","acciones":[{"nombre":"Forja","servicio":"forja"},{"nombre":"Fundir minerales","servicio":"horno"},{"nombre":"Yunque","servicio":"yunque"}]},
 		{"reino":"Torres","id":"casa_estudio","nombre":"Estudio Oris","sprite":"Casa_de_Estudio_Oris.png","acciones":[]},
 		{"reino":"Torres","id":"carpinteria","nombre":"Carpintería","sprite":"Carpinteria.png","acciones":[{"nombre":"Carpintería","servicio":"carpinteria"}]},
 		{"reino":"Torres","id":"herbolario","nombre":"Herbolario","sprite":"Herbolario.png","acciones":[{"nombre":"Elaboración","servicio":"herbolario_elaboracion"},{"nombre":"Procesamiento","servicio":"herbolario_procesamiento"}]},
 		{"reino":"Torres","id":"vivero","nombre":"Vivero","sprite":"Vivero.png","acciones":[]},
 		{"reino":"Torres","id":"biblioteca","nombre":"Biblioteca","sprite":"Biblioteca.png","acciones":[]},
 		{"reino":"Torres","id":"archivo_real","nombre":"Archivo Real","sprite":"Archivo_Real.png","acciones":[]},
-		{"reino":"Torres","id":"centro_expediciones","nombre":"Centro de Expediciones","sprite":"Centro de Expediciones.png","acciones":[{"nombre":"Expediciones","servicio":"centro_expediciones"}]},
+		{"reino":"Torres","id":"centro_expediciones","nombre":"Centro de Expediciones","sprite":"Centro de Expediciones.png","acciones":[{"nombre":"Expediciones","servicio":"centro_expediciones"},{"nombre":"Viajar entre reinos","servicio":"viaje_reinos"}]},
 		{"reino":"Torres","id":"clinica","nombre":"Clínica","sprite":"Clinica.png","acciones":[{"nombre":"Tienda","servicio":"clinica"}]},
 		{"reino":"Torres","id":"cuartel","nombre":"Cuartel de la Guardia","sprite":"Cuartel_de_la_Guardia.png","acciones":[{"nombre":"Arsenal","servicio":"cuartel_armas"},{"nombre":"Entrenamiento","servicio":"cuartel_entrenamiento"}]},
 		{"reino":"Torres","id":"casa_comercio","nombre":"Casa de Comercio","sprite":"Casa_de_Comercio.png","acciones":[]},
 		{"reino":"Torres","id":"taberna","nombre":"Taberna","sprite":"Taberna.png","acciones":[{"nombre":"Tienda","servicio":"taberna"}]},
 		{"reino":"Torres","id":"escuela","nombre":"Escuela de Oficios","sprite":"Escuela.png","acciones":[]},
 		{"reino":"Torres","id":"registro","nombre":"Registro de la Puerta","sprite":"Registro_de_la_Puerta.png","acciones":[{"nombre":"Pasaje exterior","servicio":"pasaje_exterior"}]},
-		{"reino":"Torres","id":"sala_consejo","nombre":"Sala del Consejo","sprite":"Sala_del_Consejo.png","acciones":[]},
+		{"reino":"Torres","id":"sala_consejo","nombre":"Sala del Consejo","sprite":"Sala_del_Consejo.png","acciones":[{"nombre":"Registro del Consejo","servicio":"consejo"}]},
 		{"reino":"Torres","id":"reparaciones","nombre":"Taller de Reparaciones","sprite":"Taller_de_Reparaciones.png","acciones":[]},
 		{"reino":"Torres","id":"granero","nombre":"Granero","sprite":"Granero.png","acciones":[]},
 		{"reino":"Torres","id":"molino","nombre":"Molino","sprite":"Molino.png","acciones":[]},
@@ -964,9 +964,9 @@ func _obtener_plantilla_edificio(edificio: Dictionary) -> String:
 
 func _servicio_tiene_interfaz_registrada(servicio: String) -> bool:
 	return servicio in [
-		"posada", "forja", "horno", "panaderia",
+		"posada", "forja", "horno", "yunque", "panaderia",
 		"carpinteria", "herbolario", "herbolario_elaboracion", "herbolario_procesamiento",
-		"centro_expediciones", "cuartel", "cuartel_licencia",
+		"centro_expediciones", "viaje_reinos", "cuartel", "cuartel_licencia",
 		"cuartel_armas", "cuartel_entrenamiento", "consejo", "taberna",
 		"pasaje_exterior"
 	]
