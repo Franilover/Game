@@ -1036,8 +1036,6 @@ func teletransportar_admin_a_edificio(edificio_id: String, servicio: String = ""
 	if servicio.is_empty() or servicio == "cuartel":
 		return
 	match servicio:
-		"laboratorio_forja":
-			call_deferred("_interactuar_estacion_laboratorio", _jugador, "forja_inspeccion")
 		"archivo_personajes":
 			call_deferred("_abrir_archivo_desde_admin", "documentos_personajes")
 		"archivo_historia":
@@ -1048,37 +1046,10 @@ func teletransportar_admin_a_edificio(edificio_id: String, servicio: String = ""
 			_obtener_posada_system().call_deferred("_mostrar_menu_posada", "principal")
 		"cocina":
 			call_deferred("_abrir_minijuego_cocina_admin")
-		"laboratorio_forja":
-			call_deferred("_abrir_laboratorio_forja_admin")
 		"yunque":
 			call_deferred("_abrir_minijuego_yunque_admin")
-		"taberna_sala":
-			call_deferred("_abrir_menu_servicio_edificio", "taberna_sala")
-		"viaje_reinos":
-			call_deferred("_abrir_viaje_reinos_desde_admin")
 		_:
 			call_deferred("_abrir_menu_servicio_edificio", servicio)
-
-
-func _abrir_laboratorio_forja_admin() -> void:
-	if not GarliaAuth.es_admin():
-		return
-	if get_tree().get_first_node_in_group("research_lab_ui") != null:
-		return
-	var inventario_ui := get_tree().get_first_node_in_group("inventory")
-	if not is_instance_valid(inventario_ui):
-		Events.notification_pushed.emit("No se pudo acceder al inventario para abrir la inspección de equipo.")
-		return
-	var inventario := inventario_ui.get("inventory_controller") as InventoryController
-	if not is_instance_valid(inventario):
-		Events.notification_pushed.emit("No se encontró el controlador del inventario.")
-		return
-	var interfaz := RESEARCH_LAB_UI_SCENE.instantiate() as CanvasLayer
-	if not is_instance_valid(interfaz):
-		push_error("ReinoTorres: no se pudo crear la inspección de armas y herramientas.")
-		return
-	get_tree().root.add_child(interfaz)
-	interfaz.call("configurar", inventario, "forja_inspeccion")
 
 
 func _abrir_minijuego_cocina_admin() -> void:
@@ -1108,14 +1079,6 @@ func _abrir_minijuego_cocina_admin() -> void:
 	minijuego.add_to_group("admin_kitchen_cooking")
 	minijuego.call("configurar", inventario, world_items, jugador)
 	escena_actual.add_child(minijuego)
-
-
-func _abrir_viaje_reinos_desde_admin() -> void:
-	var main := get_tree().root.find_child("Main", true, false)
-	if is_instance_valid(main) and main.has_method("_abrir_menu_viaje_reinos"):
-		main.call("_abrir_menu_viaje_reinos")
-	else:
-		Events.notification_pushed.emit("No se encontró el selector de viajes entre reinos.")
 
 
 func _abrir_minijuego_yunque_admin() -> void:
@@ -1747,8 +1710,6 @@ func _abrir_tienda_servicio(ubicacion: String) -> void:
 
 func _abrir_menu_servicio_edificio(tipo: String) -> void:
 	var servicio := tipo.strip_edges().to_lower()
-	if servicio == "taberna_sala" and not GarliaAuth.es_admin():
-		return
 	if servicio == "registro":
 		servicio = "pasaje_exterior"
 	if servicio in ["biblioteca", "escuela", "archivo_personajes", "archivo_historia", "vivero"]:
@@ -1756,10 +1717,9 @@ func _abrir_menu_servicio_edificio(tipo: String) -> void:
 	if servicio in ["taberna", "clinica"]:
 		_abrir_tienda_servicio(servicio)
 		return
-	# Admin puede abrir la pantalla de sala común sin sustituir la tienda física.
 	# Acepta tanto el ID de entrada usado por el panel Admin como la clave
 	# canónica que consume BuildingServiceUI.
-	var tipo_interfaz := "taberna" if servicio == "taberna_sala" else ("consejo" if servicio == "sala_consejo" else servicio)
+	var tipo_interfaz := "consejo" if servicio == "sala_consejo" else servicio
 	if get_tree().get_first_node_in_group("building_service_ui") != null:
 		return
 	var sistema := get_tree().get_first_node_in_group("interaction_system")
