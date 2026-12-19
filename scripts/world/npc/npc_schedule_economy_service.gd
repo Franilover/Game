@@ -4,12 +4,15 @@ class_name NPCScheduleEconomyService
 const NPC_SCHEDULE_RULES = preload("res://scripts/world/npc/npc_schedule_rules.gd")
 const COMMERCE_SERVICE = preload("res://scripts/ui/commerce/commerce_service.gd")
 const MAX_PRODUCCIONES_POR_BLOQUE := 48
+const PANES_POR_HABITANTE_DIA := 2
+const RESERVA_PANADERIA := 10
 
 var _world_atmosphere: WorldAtmosphere = null
 var _world_items: GarliaWorldItems = null
 var _obtener_fecha_actual: Callable = Callable()
 var _es_ubicacion_hogar: Callable = Callable()
-var _ultima_importacion_harina_dia := ""
+var _ultima_reposicion_pan_dia := ""
+var _ultima_importacion_forja_dia := ""
 # La agenda se ejecuta cada medio segundo; salarios y perfiles económicos
 # sólo cambian por jornada, no requieren consultar GameState en cada tick.
 var _perfiles_economicos_cache: Dictionary = {}
@@ -297,7 +300,9 @@ func registrar_produccion_actividad_interior(
 	if not is_instance_valid(npc):
 		return
 	var edificio := edificio_id.strip_edges().to_lower()
-	if edificio != "panaderia" and edificio != "forja":
+	# La Panadería funciona como comercio abastecido: no depende de una
+	# estación de horno ni de completar una receta para tener existencias.
+	if edificio != "forja":
 		return
 	if not is_instance_valid(_world_items):
 		npc.set_meta("rutina_ultima_produccion", NPC_SCHEDULE_RULES.crear_diagnostico_produccion(
@@ -360,25 +365,6 @@ func registrar_produccion_actividad_interior(
 			break
 
 	var estado := "completada" if producciones_realizadas > 0 else motivo
-	# El excedente pasa al almacén minorista de Saira. La Panadería conserva
-	# siempre una unidad para venta directa, incluso cuando Saira está vacía.
-	if producciones_realizadas > 0 and es_actividad_horneado_pan(edificio, actividad, ultima_receta):
-		var pan := _world_items.buscar_item_por_nombre("Pan")
-		var pan_id := str(pan.get("item_id", "")).strip_edges()
-		var stock_panaderia: Dictionary = game_state.call("obtener_existencias_edificio", "panaderia")
-		var cantidad_entrega := BuildingStockTransferService.calcular_cantidad_mayorista(
-			int(stock_panaderia.get(pan_id, 0)) if not pan_id.is_empty() else 0, 2
-		)
-		if cantidad_entrega > 0 and game_state.has_method("transferir_existencias_entre_edificios"):
-			var referencia_entrega := "torres:elian:saira:pan:%s:%d" % [fecha, minutos]
-			var entrega: Dictionary = game_state.call(
-				"transferir_existencias_entre_edificios",
-				"panaderia", "casa_comercio", pan_id, cantidad_entrega, referencia_entrega
-			)
-			if not bool(entrega.get("ok", false)):
-				push_warning("NPCScheduleSystem: Elian no pudo entregar pan a Saira: %s" % str(entrega.get("error", "desconocido")))
-			else:
-				npc.set_meta("rutina_ultima_entrega_saira", entrega.get("traslado", {}).duplicate(true))
 	npc.set_meta("rutina_ultima_produccion", NPC_SCHEDULE_RULES.crear_diagnostico_produccion(
 		edificio, actividad, minutos, estado, ultima_receta
 	))
@@ -400,8 +386,9 @@ func sincronizar_stock_pan_saira() -> void:
 	var stock_saira: Dictionary = game_state.call("obtener_existencias_edificio", "casa_comercio")
 	var cantidad_panaderia := int(stock_panaderia.get(pan_id, 0))
 	var cantidad_saira := int(stock_saira.get(pan_id, 0))
-	# Elian conserva dos panes para venta directa; el resto se entrega a Saira.
-	var reserva_minorista := 2
+	# La Panadería conserva una reserva visible para las compras directas;
+	# Saira recibe el excedente para abastecer las compras de los habitantes.
+	var reserva_minorista := RESERVA_PANADERIA
 	var cantidad_entrega := BuildingStockTransferService.calcular_cantidad_mayorista(
 		cantidad_panaderia, reserva_minorista
 	)
@@ -421,27 +408,52 @@ func sincronizar_stock_pan_saira() -> void:
 
 
 
-func registrar_importacion_diaria_harina_saira(npcs: Array) -> void:
+func registrar_reposicion_diaria_comercios(npcs: Array) -> void:
 	var dia := _fecha_actual()
-	if dia.is_empty() or dia == _ultima_importacion_harina_dia:
-		return
-	if not is_instance_valid(_world_items):
+	if dia.is_empty() or not is_instance_valid(_world_items):
 		return
 	var game_state := _obtener_game_state()
 	if not is_instance_valid(game_state) or not game_state.has_method("registrar_importacion_edificio"):
 		return
-	var habitantes := 0
-	for npc_variant in npcs:
-		if npc_variant is Creature and is_instance_valid(npc_variant) and (npc_variant as Creature).is_alive:
-			habitantes += 1
 
-	var harina := _world_items.buscar_item_por_nombre("Harina")
-	var harina_id := str(harina.get("item_id", "")).strip_edges()
-	var harina_ok := harina_id.is_empty() or _asegurar_importacion_saira(
-		game_state, harina_id, habitantes * 4, dia, "saira:importacion:harina:" + dia
-	)
-	# Saira también abastece la cadena de herramientas de Bruna: cuatro
-	# lingotes y ocho unidades de madera permiten fabricar un juego de útiles.
+	# Panadería recibe producto terminado de un proveedor. La disponibilidad
+	# no depende de una receta, de harina ni de que el jugador cargue el interior.
+	if _ultima_reposicion_pan_dia != dia:
+		var pan := _world_items.buscar_item_por_nombre("Pan")
+		var pan_id := str(pan.get("item_id", "")).strip_edges()
+		if not pan_id.is_empty():
+			var habitantes := 0
+			for npc_variant in npcs:
+				if npc_variant is Creature and is_instance_valid(npc_variant) and (npc_variant as Creature).is_alive:
+					habitantes += 1
+			var stock_panaderia: Dictionary = game_state.call("obtener_existencias_edificio", "panaderia")
+			var stock_saira: Dictionary = game_state.call("obtener_existencias_edificio", "casa_comercio")
+			var faltante := calcular_faltante_pan_diario(
+				int(stock_panaderia.get(pan_id, 0)),
+				int(stock_saira.get(pan_id, 0)),
+				habitantes
+			)
+			var reposicion_ok := true
+			if faltante > 0:
+				var reposicion: Dictionary = game_state.call(
+					"registrar_importacion_edificio",
+					"panaderia",
+					pan_id,
+					faltante,
+					"Torres",
+					dia,
+					"proveedor:panaderia:pan:" + dia
+				)
+				reposicion_ok = bool(reposicion.get("ok", false))
+				if not reposicion_ok:
+					push_warning("NPCScheduleSystem: no se pudo reponer el pan de Panadería: %s" % str(reposicion.get("error", "desconocido")))
+			if reposicion_ok:
+				_ultima_reposicion_pan_dia = dia
+
+	# La Forja conserva su cadena de fabricación: Saira importa los materiales
+	# que necesita Bruna para poder producir herramientas reales.
+	if _ultima_importacion_forja_dia == dia:
+		return
 	var hierro := _world_items.buscar_item_por_nombre("Lingote de Hierro")
 	var hierro_id := str(hierro.get("item_id", "")).strip_edges()
 	var hierro_ok := hierro_id.is_empty() or _asegurar_importacion_saira(
@@ -452,8 +464,23 @@ func registrar_importacion_diaria_harina_saira(npcs: Array) -> void:
 	var madera_ok := madera_id.is_empty() or _asegurar_importacion_saira(
 		game_state, madera_id, 8, dia, "saira:importacion:forja:madera:" + dia
 	)
-	if harina_ok and hierro_ok and madera_ok:
-		_ultima_importacion_harina_dia = dia
+	if hierro_ok and madera_ok:
+		_ultima_importacion_forja_dia = dia
+
+
+static func calcular_faltante_pan_diario(
+	stock_panaderia: int,
+	stock_saira: int,
+	habitantes: int,
+	reserva_panaderia: int = RESERVA_PANADERIA
+) -> int:
+	var reserva := maxi(0, reserva_panaderia)
+	var stock_pan := maxi(0, stock_panaderia)
+	var stock_minorista := maxi(0, stock_saira)
+	var objetivo_total := reserva + maxi(0, habitantes) * PANES_POR_HABITANTE_DIA
+	var faltante_total := maxi(0, objetivo_total - stock_pan - stock_minorista)
+	var faltante_reserva := maxi(0, reserva - stock_pan)
+	return maxi(faltante_total, faltante_reserva)
 
 
 func _asegurar_importacion_saira(
@@ -514,10 +541,6 @@ func _abastecer_ingredientes_desde_saira(
 	for item_id_variant in requeridos.keys():
 		var item_id := str(item_id_variant)
 		var objetivo := int(requeridos.get(item_id, 0))
-		# La reserva diaria de harina cubre dos panes por habitante; se transfiere
-		# la harina disponible para que el bloque pueda hornear en lote.
-		if edificio_id == "panaderia":
-			objetivo *= MAX_PRODUCCIONES_POR_BLOQUE
 		var faltante := maxi(0, objetivo - int(stock_destino.get(item_id, 0)))
 		var cantidad := mini(faltante, maxi(0, int(stock_saira.get(item_id, 0))))
 		if cantidad <= 0:
@@ -536,15 +559,3 @@ func _abastecer_ingredientes_desde_saira(
 			push_warning("NPCScheduleSystem: no se pudo abastecer %s desde Saira: %s" % [
 				item_id, str(traslado.get("error", "desconocido"))
 			])
-
-
-
-static func es_actividad_horneado_pan(edificio_id: String, actividad: String, receta: Dictionary) -> bool:
-	if edificio_id.strip_edges().to_lower() != "panaderia":
-		return false
-	var actividad_produccion := actividad.strip_edges().to_lower()
-	var propiedades_variant: Variant = receta.get("propiedades", {})
-	var propiedades: Dictionary = propiedades_variant if propiedades_variant is Dictionary else {}
-	var actividad_receta := str(propiedades.get("actividad_clave", "")).strip_edges().to_lower()
-	return actividad_produccion in ["hornear", "hornear_pan"] or actividad_receta == "hornear_pan"
-
