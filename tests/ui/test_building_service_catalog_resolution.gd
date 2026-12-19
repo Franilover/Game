@@ -188,6 +188,21 @@ func _comprobar_servicios_reactivados(errores: Array[String]) -> void:
 func _comprobar_servicios_visibles_en_admin(errores: Array[String]) -> void:
 	var codigo_admin := FileAccess.get_file_as_string("res://scripts/ui/admin/admin_inventory.gd")
 	var codigo_posada := FileAccess.get_file_as_string("res://scripts/world/kingdoms/posada_system.gd")
+	var codigo_carpinteria := FileAccess.get_file_as_string("res://scripts/ui/services/carpentry_service_panel.gd")
+	var codigo_catalogo_muebles := FileAccess.get_file_as_string("res://scripts/world/kingdoms/posada_furniture_catalog.gd")
+	var codigo_tienda := FileAccess.get_file_as_string("res://scripts/ui/commerce/shop_ui.gd")
+	if codigo_posada.contains("Tienda de muebles") or codigo_posada.contains("func _comprar_mueble_posada("):
+		errores.append("La Posada ya no debe vender muebles ni conservar su transacción de compra.")
+	if codigo_tienda.contains("ShopKitchenFurnitureCard") or codigo_tienda.contains("func _comprar_mueble_cocina("):
+		errores.append("Forja tampoco debe vender la cocina como excepción de la tienda.")
+	if not codigo_catalogo_muebles.contains('"id": "escritorio"') or not codigo_catalogo_muebles.contains('"id": COCINA_ID') or not codigo_catalogo_muebles.contains('"madera": 5') or not codigo_catalogo_muebles.contains("COCINA_MADERA := 8"):
+		errores.append("El catálogo compartido debe incluir escritorio y cocina con sus costes de madera.")
+	if not codigo_carpinteria.contains("CATALOGO_CARPINTERIA: Array[Dictionary] = POSADA_FURNITURE_CATALOG.CATALOGO_MUEBLES"):
+		errores.append("Carpintería debe usar el catálogo canónico de muebles de Posada.")
+	if not codigo_carpinteria.contains('encargar.text = "Crear"') or not codigo_carpinteria.contains('disponibles[mueble_id] = maxi(0, int(disponibles.get(mueble_id, 0))) + 1'):
+		errores.append("Carpintería debe fabricar muebles y entregarlos al almacén de la habitación.")
+	if not codigo_carpinteria.contains('"escritorio": return MUEBLE_ESCRITORIO') or not codigo_carpinteria.contains('"cocina": return MUEBLE_COCINA'):
+		errores.append("Escritorio y Cocina deben tener sprites en el catálogo de Carpintería.")
 	if not codigo_admin.contains('if edificio_id == "posada" and servicio in ["posada", "cocina"]') or not codigo_admin.contains("_inventario.cerrar()"):
 		errores.append("La interfaz Admin debe cerrarse antes de abrir la ventana independiente de Posada.")
 	if not codigo_posada.contains("MENU_LAYOUT.ANCHO_MODAL_TIENDA") or not codigo_posada.contains("MENU_LAYOUT.ALTO_MODAL_TIENDA"):
