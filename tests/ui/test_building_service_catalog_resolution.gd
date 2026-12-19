@@ -211,7 +211,7 @@ func _comprobar_servicios_visibles_en_admin(errores: Array[String]) -> void:
 		errores.append("Las vistas de Posada no deben conservar tamaños independientes de la plantilla Tienda.")
 	for servicio in [
 		'"nombre":"Reparar y fabricar","servicio":"forja"',
-		'"nombre":"Inspección de armas y herramientas","servicio":"laboratorio_forja"',
+		'"nombre":"Inspección de equipo","servicio":"laboratorio_forja"',
 		'"nombre":"Sala común","servicio":"taberna_sala"',
 		'"nombre":"Fundir minerales","servicio":"horno"',
 		'"nombre":"Cocina","servicio":"cocina"',
