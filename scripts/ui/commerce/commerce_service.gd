@@ -88,7 +88,10 @@ static func ejecutar_compra(
 	inventario: Object,
 	game_state: Object,
 	producto: Dictionary,
-	precio: int
+	precio: int,
+	negocio_id: String = "",
+	dia: String = "",
+	referencia: String = ""
 ) -> Dictionary:
 	if not is_instance_valid(inventario) or not is_instance_valid(game_state):
 		return {"ok": false, "error": "servicio_no_disponible"}
@@ -107,6 +110,20 @@ static func ejecutar_compra(
 		if indice >= 0:
 			_quitar_cantidad(inventario, indice, 1)
 		return {"ok": false, "error": "pago_rechazado"}
+	if not negocio_id.strip_edges().is_empty():
+		if dia.strip_edges().is_empty() or referencia.strip_edges().is_empty() or not game_state.has_method("registrar_ingreso_negocio"):
+			game_state.call("modificar_dinero", precio)
+			var item_agregado := _buscar_ultimo_item(inventario, item_id)
+			if item_agregado >= 0:
+				_quitar_cantidad(inventario, item_agregado, 1)
+			return {"ok": false, "error": "contabilidad_no_disponible"}
+		var ingreso: Dictionary = game_state.call("registrar_ingreso_negocio", negocio_id, precio, dia, referencia)
+		if not bool(ingreso.get("ok", false)):
+			game_state.call("modificar_dinero", precio)
+			var item_agregado := _buscar_ultimo_item(inventario, item_id)
+			if item_agregado >= 0:
+				_quitar_cantidad(inventario, item_agregado, 1)
+			return {"ok": false, "error": "registro_comercial_fallido", "detalle": ingreso}
 	return {"ok": true, "item_id": item_id, "precio": precio}
 
 
@@ -115,7 +132,10 @@ static func ejecutar_venta(
 	game_state: Object,
 	indice: int,
 	item_id: String,
-	precio: int
+	precio: int,
+	negocio_id: String = "",
+	dia: String = "",
+	referencia: String = ""
 ) -> Dictionary:
 	if not is_instance_valid(inventario) or not is_instance_valid(game_state):
 		return {"ok": false, "error": "servicio_no_disponible"}
@@ -132,6 +152,20 @@ static func ejecutar_venta(
 		rollback["cantidad"] = 1
 		inventario.call("agregar_objeto_desde_ui", rollback)
 		return {"ok": false, "error": "pago_rechazado"}
+	if not negocio_id.strip_edges().is_empty():
+		if dia.strip_edges().is_empty() or referencia.strip_edges().is_empty() or not game_state.has_method("registrar_gasto_negocio"):
+			game_state.call("modificar_dinero", -precio)
+			var rollback_contable := actual.duplicate(true)
+			rollback_contable["cantidad"] = 1
+			inventario.call("agregar_objeto_desde_ui", rollback_contable)
+			return {"ok": false, "error": "contabilidad_no_disponible"}
+		var gasto: Dictionary = game_state.call("registrar_gasto_negocio", negocio_id, precio, dia, referencia)
+		if not bool(gasto.get("ok", false)):
+			game_state.call("modificar_dinero", -precio)
+			var rollback_contable := actual.duplicate(true)
+			rollback_contable["cantidad"] = 1
+			inventario.call("agregar_objeto_desde_ui", rollback_contable)
+			return {"ok": false, "error": "registro_gasto_comercial_fallido", "detalle": gasto}
 	return {"ok": true, "item_id": item_id, "precio": precio}
 
 
