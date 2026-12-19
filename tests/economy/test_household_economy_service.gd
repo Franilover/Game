@@ -158,6 +158,44 @@ func _ready() -> void:
 	if not bool(ingreso_legacy_comercial.get("ok", false)) or int(caja_legacy_comercial.get("deuda_compras_jugador", -1)) != 0 or int(caja_legacy_comercial.get("saldo", -1)) != 4:
 		errores.append("Un saldo comercial negativo heredado debe convertirse en deuda y liquidarse con ingresos")
 
+	# Simulación de la demanda diaria de las seis rutinas de compra activas en Supabase.
+	var flags_ciclo_diario: Dictionary = {"existencias_edificios": {"casa_comercio": {"pan": 12}}}
+	for indice_hogar in range(6):
+		var hogar_id := "hogar_rutina_%d" % indice_hogar
+		Households.configurar_cuenta(flags_ciclo_diario, hogar_id, 8)
+		var compra_diaria := Households.ejecutar_compra(
+			flags_ciclo_diario, hogar_id, "casa_comercio", "pan", 2, 4,
+			"Torres", "1:primavera:1", "rutina_pan:%s" % hogar_id,
+			"saira", "panaderia", 2
+		)
+		if not bool(compra_diaria.get("ok", false)):
+			errores.append("Cada hogar de la rutina diaria debe comprar dos panes si tiene saldo y stock")
+			break
+	var stock_ciclo: Dictionary = flags_ciclo_diario.get("existencias_edificios", {}).get("casa_comercio", {})
+	var economia_ciclo: Dictionary = flags_ciclo_diario.get("economia_pagadores_v1", {})
+	var pagadores_ciclo: Dictionary = economia_ciclo.get("pagadores", {})
+	var caja_saira_ciclo: Dictionary = pagadores_ciclo.get("negocio:saira", {})
+	var caja_panaderia_ciclo: Dictionary = pagadores_ciclo.get("negocio:panaderia", {})
+	if int(stock_ciclo.get("pan", 0)) != 0 or int(caja_saira_ciclo.get("saldo", -1)) != 24 or int(caja_panaderia_ciclo.get("saldo", -1)) != 24:
+		errores.append("Seis compras deben liquidar 24 monedas a Saira y 24 a Panadería sin perder stock")
+	for indice_hogar in range(6):
+		var hogar_id := "hogar_rutina_%d" % indice_hogar
+		var cena := Households.consumir(
+			flags_ciclo_diario, hogar_id, "pan", 1, "Torres",
+			"1:primavera:1", "cena:%s" % hogar_id
+		)
+		var desayuno := Households.consumir(
+			flags_ciclo_diario, hogar_id, "pan", 1, "Torres",
+			"1:primavera:2", "desayuno:%s" % hogar_id
+		)
+		if not bool(cena.get("ok", false)) or not bool(desayuno.get("ok", false)):
+			errores.append("Cada hogar debe consumir la reserva en cena y desayuno sin compras extra")
+			break
+	var consumo_cena := Ledger.obtener_balance(flags_ciclo_diario, "Torres", "1:primavera:1", "pan")
+	var consumo_desayuno := Ledger.obtener_balance(flags_ciclo_diario, "Torres", "1:primavera:2", "pan")
+	if int(consumo_cena.get("consumo", -1)) != 6 or int(consumo_desayuno.get("consumo", -1)) != 6:
+		errores.append("El consumo de los seis hogares debe quedar registrado en el día correspondiente")
+
 	# Liquidación mayorista: la compra minorista de Saira paga al proveedor
 	# Panadería sin crear dinero y de forma idempotente.
 	var flags_mayorista: Dictionary = {}
