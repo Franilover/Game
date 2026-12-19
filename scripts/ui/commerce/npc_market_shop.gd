@@ -642,17 +642,10 @@ func _registrar_ingreso_vendedor(cantidad: int) -> void:
 
 
 func _clave_negocio_vendedor() -> String:
-	var ubicacion := str(_tienda_config.get("ubicacion", "")).strip_edges().to_lower()
-	if ubicacion == "panaderia":
-		return "panaderia"
-	if ubicacion == "forja":
-		return "forja"
-	# Casa de Comercio es el negocio de Saira: su caja usa la clave estable
-	# "saira", aunque el NPC que atienda tenga un UUID canónico distinto.
-	if ubicacion == "casa_comercio":
-		return "saira"
-	var vendedor := _id_comerciante()
-	return "saira" if vendedor == "saira" else vendedor
+	return NPC_SHOP_CATALOG.clave_negocio_para_ubicacion(
+		str(_tienda_config.get("ubicacion", "")),
+		_id_comerciante()
+	)
 
 
 func _obtener_ingresos_vendedor() -> int:
