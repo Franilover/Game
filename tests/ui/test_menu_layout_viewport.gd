@@ -731,7 +731,7 @@ func _verificar_superficies_estaciones() -> void:
 		and codigo_procesamiento_selector.contains('Callable(self, "_es_muestra_botanica")')
 		and codigo_procesamiento_selector.contains("_al_soltar_muestra_botanica")
 		and codigo_procesamiento_selector.contains("_selector_layout.crear_rejilla_opciones(6)")
-		and codigo_procesamiento_selector.contains("_seleccionar_proceso(receta.duplicate(true))"),
+		and codigo_procesamiento_selector.contains("_seleccionar_proceso.bind(receta.duplicate(true))"),
 		"Procesamiento del Herbolario debe usar el inventario completo de Selector y filtrar las muestras botánicas compatibles."
 	)
 
