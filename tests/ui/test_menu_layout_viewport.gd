@@ -665,9 +665,9 @@ func _verificar_superficies_estaciones() -> void:
 		and codigo_cabecera_tienda.contains("alignment = 1")
 		and codigo_header_layout.contains('var centro := encabezado.get_node("ShopHeaderCenter") as HBoxContainer')
 		and codigo_header_layout.contains('"center": centro')
-		and codigo_building_service.contains('var pestañas_forja := encabezado.get("center") as HBoxContainer')
-		and codigo_building_service.contains('pestañas_forja.add_child(_tab_reparacion_forja)')
-		and codigo_building_service.contains('pestañas_forja.add_child(_tab_fabricacion_forja)'),
+		and codigo_building_service.contains('var tabs_forja := encabezado.get("center") as HBoxContainer')
+		and codigo_building_service.contains('tabs_forja.add_child(_tab_reparacion_forja)')
+		and codigo_building_service.contains('tabs_forja.add_child(_tab_fabricacion_forja)'),
 		"Las pestañas de Forja deben quedar centradas y el saldo/cierre en el extremo derecho del encabezado."
 	)
 	_expect(
