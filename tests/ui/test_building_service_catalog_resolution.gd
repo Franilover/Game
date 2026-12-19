@@ -80,10 +80,18 @@ func _comprobar_plantillas_compartidas(ui: BuildingServiceUI, errores: Array[Str
 		errores.append("Los ingredientes del Herbolario deben ocupar cuatro espacios en dos columnas dentro del detalle.")
 	if not codigo_herbolario.contains('HerbalistOutputAndIngredients') or not codigo_herbolario.contains('MENU_LAYOUT.TAMANO_SPRITE_DETALLE_MATERIALES'):
 		errores.append("El resultado del Herbolario debe quedar al lado de la matriz de materiales.")
+	if codigo_herbolario.find('columna.add_child(titulo)') > codigo_herbolario.find('columna.add_child(fila_visuales)'):
+		errores.append("El nombre de la fabricación del Herbolario debe aparecer antes de sprites y materiales.")
+	if codigo_herbolario.contains('_aplicar_fondo.call(tarjeta)') or codigo_herbolario.contains('aplicar_fondo'):
+		errores.append("El Herbolario no debe envolver todo el detalle en un fondo adicional.")
+	if not codigo_servicios.contains('MENU_LAYOUT.aplicar_superficie(panel_detalle, "transparent")'):
+		errores.append("El panel derecho del Herbolario debe permanecer transparente.")
 	if not codigo_carpinteria.contains('fila_coste.columns = 2') or not codigo_carpinteria.contains('MENU_LAYOUT.rellenar_huecos_materiales('):
 		errores.append("El coste de Carpintería debe ocupar cuatro espacios en dos columnas dentro del detalle.")
 	if not codigo_carpinteria.contains('CarpentryPreviewAndMaterials') or not codigo_carpinteria.contains('MENU_LAYOUT.TAMANO_SPRITE_DETALLE_MATERIALES'):
 		errores.append("La vista previa de Carpintería debe quedar al lado de la matriz de materiales.")
+	if codigo_carpinteria.find('detalle.add_child(nombre)') > codigo_carpinteria.find('detalle.add_child(fila_vista_materiales)'):
+		errores.append("El nombre del mueble debe aparecer antes del sprite y los materiales.")
 	if not codigo_tiendas.contains('columnas: int = MENU_LAYOUT.COLUMNAS_CATALOGO_SERVICIO') or codigo_tiendas.contains('rellenar_huecos_materiales('):
 		errores.append("El catálogo izquierdo de las tiendas debe conservar su distribución anterior.")
 	if codigo_tienda_ui.contains("_detalle_descripcion"):
@@ -97,8 +105,12 @@ func _comprobar_plantillas_compartidas(ui: BuildingServiceUI, errores: Array[Str
 		errores.append("Los productos agotados deben quedar deshabilitados y mostrar el mensaje común.")
 	if not codigo_mercado_npc.contains("configurar_boton_accion_precio(_detalle_accion"):
 		errores.append("El mercado de NPC debe alinear Comprar y su precio.")
+	if codigo_mercado_npc.find('_detalle.add_child(_detalle_nombre)') > codigo_mercado_npc.find('_detalle_icono = MENU_LAYOUT.crear_superficie_vista_previa('):
+		errores.append("El Mercado NPC debe mostrar el nombre del producto antes del sprite.")
 	if not codigo_tienda_ui.contains('str(_tienda.get("nombre", "Tienda"))'):
 		errores.append("La cabecera de tienda debe mostrar el nombre del establecimiento.")
+	if codigo_tienda_ui.find('_detalle.add_child(_detalle_nombre)') > codigo_tienda_ui.find('_detalle_icono = MENU_LAYOUT.crear_superficie_vista_previa('):
+		errores.append("La tienda debe mostrar el nombre del producto antes del sprite.")
 	if codigo_tienda_ui.contains('str(_tienda.get("nombre", "Tienda")) + " · "'):
 		errores.append("El nombre del vendedor no debe aparecer junto al nombre de la tienda.")
 	var codigo_admin := FileAccess.get_file_as_string("res://scripts/ui/admin/admin_inventory.gd")
