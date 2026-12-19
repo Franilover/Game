@@ -5766,6 +5766,346 @@
           ]
         }
       }
+    },
+    {
+      "item": {
+        "id": "11b67c47-503a-45c3-a5d4-8bfbbc759924",
+        "nombre": "Guiso de hongos",
+        "origen": "Artificial",
+        "creador_id": null,
+        "descripcion": "Un guiso espeso preparado con hongos del bosque y hierbas aromáticas. Devuelve fuerzas después de una jornada de trabajo.",
+        "material_id": null,
+        "tipo_objeto": null,
+        "estado_fisico": "sin_materiales",
+        "geometria_fisica": {},
+        "propiedades_fisicas": {
+          "estado": "sin_materiales",
+          "modelo": "objeto_canonico_v222",
+          "volumen": null,
+          "fuente_fisica": "ninguna",
+          "volumen_estado": "no_disponible",
+          "factor_geometrico": null,
+          "volumen_calculado": null,
+          "volumen_declarado": null,
+          "volumen_comparacion": {
+            "estado": "sin_volumen",
+            "tolerancia": null,
+            "diferencia_si": null,
+            "diferencia_relativa": null
+          },
+          "volumen_trazabilidad": null,
+          "volumen_declarado_unidad": null
+        },
+        "descripcion_detallada": "La Taberna cocina los hongos recolectados en los alrededores de Torres con hierbas y caldo. Es una comida abundante que ayuda a recuperar salud y resistencia.",
+        "publicado": false
+      },
+      "tipo": "recurso",
+      "item_id": "11b67c47-503a-45c3-a5d4-8bfbbc759924",
+      "categoria": {
+        "clave": "alimentos_bebidas",
+        "orden": 1,
+        "nombre": "Alimentos y bebidas",
+        "descripcion": "Comidas, ingredientes alimentarios y bebidas."
+      },
+      "max_stack": 16,
+      "propiedades": {
+        "uso": {
+          "tipo": "consumir",
+          "efectos": [
+            {
+              "recurso": "vida",
+              "magnitud": 12
+            },
+            {
+              "recurso": "stamina",
+              "magnitud": 8
+            }
+          ],
+          "permitido": true
+        },
+        "precio_compra": 12,
+        "origen_comercial": "taberna"
+      }
+    },
+    {
+      "item": {
+        "id": "f1366359-bb7d-4378-bcc0-f8e86c6a5d2e",
+        "nombre": "Pastel de manzana",
+        "origen": "Artificial",
+        "creador_id": null,
+        "descripcion": "Una porción de masa horneada con manzana, servida como postre en la Taberna.",
+        "material_id": null,
+        "tipo_objeto": null,
+        "estado_fisico": "sin_materiales",
+        "geometria_fisica": {},
+        "propiedades_fisicas": {
+          "estado": "sin_materiales",
+          "modelo": "objeto_canonico_v222",
+          "volumen": null,
+          "fuente_fisica": "ninguna",
+          "volumen_estado": "no_disponible",
+          "factor_geometrico": null,
+          "volumen_calculado": null,
+          "volumen_declarado": null,
+          "volumen_comparacion": {
+            "estado": "sin_volumen",
+            "tolerancia": null,
+            "diferencia_si": null,
+            "diferencia_relativa": null
+          },
+          "volumen_trazabilidad": null,
+          "volumen_declarado_unidad": null
+        },
+        "descripcion_detallada": "La manzana se cuece dentro de una masa dulce hasta quedar tierna. Es fácil de transportar y recupera parte de la salud.",
+        "publicado": false
+      },
+      "tipo": "recurso",
+      "item_id": "f1366359-bb7d-4378-bcc0-f8e86c6a5d2e",
+      "categoria": {
+        "clave": "alimentos_bebidas",
+        "orden": 1,
+        "nombre": "Alimentos y bebidas",
+        "descripcion": "Comidas, ingredientes alimentarios y bebidas."
+      },
+      "max_stack": 16,
+      "propiedades": {
+        "uso": {
+          "tipo": "consumir",
+          "efectos": [
+            {
+              "recurso": "vida",
+              "magnitud": 10
+            }
+          ],
+          "permitido": true
+        },
+        "precio_compra": 10,
+        "origen_comercial": "taberna"
+      }
+    },
+    {
+      "item": {
+        "id": "452c762d-ff5b-4efa-a163-ccfc062a5ba0",
+        "nombre": "Infusión de pétalos",
+        "origen": "Artificial",
+        "creador_id": null,
+        "descripcion": "Una bebida caliente preparada con pétalos aromáticos. Ayuda a recuperar el aliento.",
+        "material_id": null,
+        "tipo_objeto": null,
+        "estado_fisico": "sin_materiales",
+        "geometria_fisica": {},
+        "propiedades_fisicas": {
+          "estado": "sin_materiales",
+          "modelo": "objeto_canonico_v222",
+          "volumen": null,
+          "fuente_fisica": "ninguna",
+          "volumen_estado": "no_disponible",
+          "factor_geometrico": null,
+          "volumen_calculado": null,
+          "volumen_declarado": null,
+          "volumen_comparacion": {
+            "estado": "sin_volumen",
+            "tolerancia": null,
+            "diferencia_si": null,
+            "diferencia_relativa": null
+          },
+          "volumen_trazabilidad": null,
+          "volumen_declarado_unidad": null
+        },
+        "descripcion_detallada": "La Taberna prepara esta infusión con pétalos secos y agua caliente. Su efecto es suave y se nota principalmente en la resistencia.",
+        "publicado": false
+      },
+      "tipo": "recurso",
+      "item_id": "452c762d-ff5b-4efa-a163-ccfc062a5ba0",
+      "categoria": {
+        "clave": "alimentos_bebidas",
+        "orden": 1,
+        "nombre": "Alimentos y bebidas",
+        "descripcion": "Comidas, ingredientes alimentarios y bebidas."
+      },
+      "max_stack": 16,
+      "propiedades": {
+        "uso": {
+          "tipo": "consumir",
+          "efectos": [
+            {
+              "recurso": "stamina",
+              "magnitud": 22
+            }
+          ],
+          "permitido": true
+        },
+        "precio_compra": 8,
+        "origen_comercial": "taberna"
+      }
+    },
+    {
+      "item": {
+        "id": "fbdb62c3-b0d2-416e-be02-f1cd5bc6652f",
+        "nombre": "Ungüento cicatrizante",
+        "origen": "Artificial",
+        "creador_id": null,
+        "descripcion": "Un ungüento espeso de uso externo que ayuda a cerrar heridas leves.",
+        "material_id": null,
+        "tipo_objeto": null,
+        "estado_fisico": "sin_materiales",
+        "geometria_fisica": {},
+        "propiedades_fisicas": {
+          "estado": "sin_materiales",
+          "modelo": "objeto_canonico_v222",
+          "volumen": null,
+          "fuente_fisica": "ninguna",
+          "volumen_estado": "no_disponible",
+          "factor_geometrico": null,
+          "volumen_calculado": null,
+          "volumen_declarado": null,
+          "volumen_comparacion": {
+            "estado": "sin_volumen",
+            "tolerancia": null,
+            "diferencia_si": null,
+            "diferencia_relativa": null
+          },
+          "volumen_trazabilidad": null,
+          "volumen_declarado_unidad": null
+        },
+        "descripcion_detallada": "La Clínica prepara este ungüento a partir de extractos vegetales concentrados. Se aplica sobre heridas y favorece la recuperación de salud.",
+        "publicado": false
+      },
+      "tipo": "recurso",
+      "item_id": "fbdb62c3-b0d2-416e-be02-f1cd5bc6652f",
+      "categoria": {
+        "clave": "medicina_preparados",
+        "orden": 7,
+        "nombre": "Medicina y preparados",
+        "descripcion": "Remedios, sustancias y preparados con efectos sobre seres vivos."
+      },
+      "max_stack": 8,
+      "propiedades": {
+        "uso": {
+          "tipo": "consumir",
+          "efectos": [
+            {
+              "recurso": "vida",
+              "magnitud": 24
+            }
+          ],
+          "permitido": true
+        },
+        "precio_compra": 20,
+        "origen_comercial": "clinica"
+      }
+    },
+    {
+      "item": {
+        "id": "b4e4dc56-ad0f-4bd9-9096-c395a2f342f3",
+        "nombre": "Tónico vigorizante",
+        "origen": "Artificial",
+        "creador_id": null,
+        "descripcion": "Un preparado medicinal que ayuda a recuperar la resistencia cuando el cuerpo está agotado.",
+        "material_id": null,
+        "tipo_objeto": null,
+        "estado_fisico": "sin_materiales",
+        "geometria_fisica": {},
+        "propiedades_fisicas": {
+          "estado": "sin_materiales",
+          "modelo": "objeto_canonico_v222",
+          "volumen": null,
+          "fuente_fisica": "ninguna",
+          "volumen_estado": "no_disponible",
+          "factor_geometrico": null,
+          "volumen_calculado": null,
+          "volumen_declarado": null,
+          "volumen_comparacion": {
+            "estado": "sin_volumen",
+            "tolerancia": null,
+            "diferencia_si": null,
+            "diferencia_relativa": null
+          },
+          "volumen_trazabilidad": null,
+          "volumen_declarado_unidad": null
+        },
+        "descripcion_detallada": "La Clínica elabora este tónico con componentes vegetales procesados. Se utiliza para recuperar resistencia y continuar con la actividad.",
+        "publicado": false
+      },
+      "tipo": "recurso",
+      "item_id": "b4e4dc56-ad0f-4bd9-9096-c395a2f342f3",
+      "categoria": {
+        "clave": "medicina_preparados",
+        "orden": 7,
+        "nombre": "Medicina y preparados",
+        "descripcion": "Remedios, sustancias y preparados con efectos sobre seres vivos."
+      },
+      "max_stack": 8,
+      "propiedades": {
+        "uso": {
+          "tipo": "consumir",
+          "efectos": [
+            {
+              "recurso": "stamina",
+              "magnitud": 28
+            }
+          ],
+          "permitido": true
+        },
+        "precio_compra": 18,
+        "origen_comercial": "clinica"
+      }
+    },
+    {
+      "item": {
+        "id": "96cb2f63-82fc-4dec-8eef-9921325815d2",
+        "nombre": "Ampolla de Eterium",
+        "origen": "Artificial",
+        "creador_id": null,
+        "descripcion": "Un preparado concentrado que ayuda a recuperar parte del Eterium gastado.",
+        "material_id": null,
+        "tipo_objeto": null,
+        "estado_fisico": "sin_materiales",
+        "geometria_fisica": {},
+        "propiedades_fisicas": {
+          "estado": "sin_materiales",
+          "modelo": "objeto_canonico_v222",
+          "volumen": null,
+          "fuente_fisica": "ninguna",
+          "volumen_estado": "no_disponible",
+          "factor_geometrico": null,
+          "volumen_calculado": null,
+          "volumen_declarado": null,
+          "volumen_comparacion": {
+            "estado": "sin_volumen",
+            "tolerancia": null,
+            "diferencia_si": null,
+            "diferencia_relativa": null
+          },
+          "volumen_trazabilidad": null,
+          "volumen_declarado_unidad": null
+        },
+        "descripcion_detallada": "La Clínica conserva una pequeña dosis de preparado en una ampolla sellada. Está destinada a recuperar una porción de la reserva de Eterium del usuario.",
+        "publicado": false
+      },
+      "tipo": "recurso",
+      "item_id": "96cb2f63-82fc-4dec-8eef-9921325815d2",
+      "categoria": {
+        "clave": "medicina_preparados",
+        "orden": 7,
+        "nombre": "Medicina y preparados",
+        "descripcion": "Remedios, sustancias y preparados con efectos sobre seres vivos."
+      },
+      "max_stack": 8,
+      "propiedades": {
+        "uso": {
+          "tipo": "consumir",
+          "efectos": [
+            {
+              "recurso": "eterium",
+              "magnitud": 20
+            }
+          ],
+          "permitido": true
+        },
+        "precio_compra": 26,
+        "origen_comercial": "clinica"
+      }
     }
   ],
   "recetas_game": [
