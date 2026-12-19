@@ -3,6 +3,7 @@ class_name KitchenCookingMinigame
 
 const PIXEL_UI_THEME = preload("res://scripts/ui/pixel_ui_theme.gd")
 const MENU_LAYOUT = preload("res://scripts/ui/menu_layout.gd")
+const UI_HEADER_LAYOUT = preload("res://scripts/ui/ui_header_layout.gd")
 const ITEM_ICON_RESOLVER = preload("res://scripts/ui/item_icon_resolver.gd")
 const VUELTAS_AMASADO := TAU * 1.25
 const INTENTOS_CALOR_MAXIMOS := 5
@@ -247,19 +248,16 @@ func _construir_interfaz() -> void:
 	columna.add_theme_constant_override("separation", MENU_LAYOUT.SEPARACION_COMPONENTES)
 	margen.add_child(columna)
 
-	var encabezado := HBoxContainer.new()
-	columna.add_child(encabezado)
-	var titulo := Label.new()
-	titulo.text = "COCINA"
-	titulo.add_theme_font_size_override("font_size", 18)
-	titulo.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	encabezado.add_child(titulo)
-	_boton_cerrar = Button.new()
-	_boton_cerrar.name = "CloseButton"
-	MENU_LAYOUT.configurar_boton_cerrar(_boton_cerrar, Callable(self, "cerrar"))
-	encabezado.add_child(_boton_cerrar)
-
-	columna.add_child(HSeparator.new())
+	var encabezado := UI_HEADER_LAYOUT.crear_encabezado(
+		columna,
+		"COCINA",
+		"",
+		Callable(self, "cerrar")
+	)
+	_boton_cerrar = encabezado.get("close") as Button
+	var panel_saldo := encabezado.get("balance_panel") as Control
+	if is_instance_valid(panel_saldo):
+		panel_saldo.visible = false
 	_contenido = VBoxContainer.new()
 	_contenido.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_contenido.add_theme_constant_override("separation", MENU_LAYOUT.SEPARACION_COMPONENTES)
