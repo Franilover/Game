@@ -253,7 +253,7 @@ func _comprobar_servicios_visibles_en_admin(errores: Array[String]) -> void:
 	if not codigo_admin.contains('"id":"panaderia","nombre":"Panadería","sprite":"Panaderia.png","acciones":[]'):
 		errores.append("La Panadería debe conservar únicamente su tienda, sin recuperar Mostrador/Producción.")
 	if not codigo_admin.contains('"forja"') or not codigo_admin.contains('if _edificio_tiene_tienda(_edificio_seleccionado) and servicio_accion == _edificio_seleccionado and servicio_accion in ["taberna", "clinica"]'):
-		errores.append("Admin no debe ocultar Reparación y fabricación de Forja detrás del botón Tienda.")
+		errores.append("Admin no debe ocultar el acceso de Forja detrás del botón Tienda.")
 	if not codigo_admin.contains('"laboratorio_forja"') or not codigo_admin.contains('"taberna_sala"'):
 		errores.append("Admin debe mostrar la inspección del Estudio Oris y la Sala común de la Taberna.")
 	if not codigo_admin.contains('"horno"'):
