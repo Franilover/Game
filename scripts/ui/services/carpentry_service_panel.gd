@@ -141,7 +141,7 @@ func construir() -> void:
 	icono_madera.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	icono_madera.texture = ITEM_ICON_RESOLVER.obtener_icono(_world_items.buscar_item_por_nombre("Madera")) if is_instance_valid(_world_items) else null
 	coste.add_child(icono_madera)
-	MENU_LAYOUT.rellenar_huecos_catalogo(
+	MENU_LAYOUT.rellenar_huecos_materiales(
 		fila_coste,
 		4,
 		"CarpentryMaterialPlaceholder",
