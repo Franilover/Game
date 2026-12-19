@@ -137,16 +137,13 @@ func _ready() -> void:
 func _actualizar_titulo_menu() -> void:
 	if not is_instance_valid(_titulo_menu):
 		return
-	# Horno ya aparece en la barra externa del servicio; ocultar el título interno duplicado.
-	_titulo_menu.visible = _estacion_filtro != "horno"
-	if _estacion_filtro == "horno":
+	# Forja y Horno ya aparecen en la barra externa del servicio.
+	var titulo_externo: bool = _estacion_filtro in ["forja", "horno"]
+	_titulo_menu.visible = not titulo_externo
+	if titulo_externo:
 		_titulo_menu.text = ""
 		return
-	match _estacion_filtro:
-		"forja":
-			_titulo_menu.text = "Forja"
-		_:
-			_titulo_menu.text = "Crafteo"
+	_titulo_menu.text = "Crafteo"
 
 
 func refresh_ui_theme() -> void:
@@ -196,7 +193,10 @@ func _compactar_distribucion_vertical_forja() -> void:
 
 	var panel_recetas := get_node_or_null("Margin/Column/AnvilRecipesPanel") as Control
 	if is_instance_valid(panel_recetas):
-		panel_recetas.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+		# Esta sección debe ocupar el alto libre desde que se abre Fabricación.
+		# Si se encoge cuando no hay receta seleccionada, deja un hueco abajo
+		# y cambia de tamaño al mostrar el detalle.
+		panel_recetas.size_flags_vertical = Control.SIZE_EXPAND_FILL
 
 	_anvil_recipes_content.size_flags_vertical = Control.SIZE_FILL
 	_panel_detalle.size_flags_vertical = Control.SIZE_FILL
