@@ -63,6 +63,12 @@ func _ready() -> void:
 	set_meta("ui_background_role", "transparent")
 	_crear_interfaz()
 	PIXEL_UI_THEME.apply(self, false)
+	# configurar() se invoca antes de add_child(). En ese instante no existe
+	# WorldAtmosphere accesible desde este nodo y _dia_clave queda provisional.
+	# Al entrar al árbol debemos cambiar a la clave real antes de mostrar stock.
+	var dia_mundo_actual := _obtener_dia_clave()
+	if not dia_mundo_actual.is_empty() and dia_mundo_actual != _dia_clave:
+		_dia_clave = dia_mundo_actual
 	if not get_viewport().size_changed.is_connected(_ajustar_menu_al_viewport):
 		get_viewport().size_changed.connect(_ajustar_menu_al_viewport)
 	call_deferred("_ajustar_menu_al_viewport")
@@ -78,6 +84,11 @@ func _ready() -> void:
 		# hará la misma actualización sin obligar a cerrar y reabrir la tienda.
 		if _world_items.catalogo_disponible:
 			_regenerar_catalogo_personal()
+		else:
+			# No persistir ni presentar el stock provisional calculado antes de
+			# que el catálogo y el reloj del mundo estén disponibles.
+			_productos.clear()
+			_stock.clear()
 	_actualizar_lista()
 
 
@@ -653,16 +664,31 @@ func _obtener_ingresos_vendedor() -> int:
 
 
 func _obtener_dia_clave() -> String:
-	var atmosfera := get_tree().root.find_child("WorldAtmosphere", true, false)
+	if not is_inside_tree():
+		return COMMERCE_SERVICE.clave_dia_mundo({})
+	var arbol := get_tree()
+	if arbol == null or arbol.root == null:
+		return COMMERCE_SERVICE.clave_dia_mundo({})
+	var atmosfera := arbol.root.find_child("WorldAtmosphere", true, false)
 	if not is_instance_valid(atmosfera) or not atmosfera.has_method("obtener_tiempo"):
 		return COMMERCE_SERVICE.clave_dia_mundo({})
 	var tiempo: Dictionary = atmosfera.call("obtener_tiempo")
 	return COMMERCE_SERVICE.clave_dia_mundo(tiempo)
 
 
+static func clave_stock_diario(ubicacion: String, vendedor_id: String, dia_clave: String) -> String:
+	var tipo_tienda := ubicacion.strip_edges().to_lower()
+	var vendedor := vendedor_id.strip_edges().to_lower()
+	var dia := dia_clave.strip_edges()
+	return "tienda:%s:%s:%s" % [tipo_tienda, vendedor, dia]
+
+
 func _clave_stock() -> String:
-	var tipo_tienda := str(_tienda_config.get("ubicacion", "mercado")).strip_edges().to_lower()
-	return "tienda:%s:%s:%s" % [tipo_tienda, _id_comerciante(), _dia_clave]
+	return clave_stock_diario(
+		str(_tienda_config.get("ubicacion", "mercado")),
+		_id_comerciante(),
+		_dia_clave
+	)
 
 
 func _obtener_flags_partida() -> Dictionary:
