@@ -6,7 +6,6 @@ class_name HerbalistStationPanel
 
 const PIXEL_UI_THEME = preload("res://scripts/ui/pixel_ui_theme.gd")
 const MENU_LAYOUT = preload("res://scripts/ui/menu_layout.gd")
-const SHOP_LAYOUT = preload("res://scripts/ui/commerce/shop_layout.gd")
 const ITEM_ICON_RESOLVER = preload("res://scripts/ui/item_icon_resolver.gd")
 const HERBALIST_RECIPE_RULES = preload("res://scripts/ui/services/herbalist_recipe_rules.gd")
 
@@ -57,6 +56,9 @@ func construir_elaboracion() -> void:
 	for receta in _world_items.obtener_recetas():
 		if _receta_es_de_estacion(receta, "herbolario_elaboracion") or _receta_es_de_estacion(receta, "herbolario"):
 			recetas.append(receta)
+	if recetas.is_empty():
+		_agregar_texto.call("Sin fórmulas disponibles.")
+		return
 	var layout_variant: Variant = _crear_selector.call(MENU_LAYOUT.ANCHO_LISTA_SERVICIO, MENU_LAYOUT.ALTO_SELECTOR_SERVICIO)
 	if not layout_variant is Dictionary:
 		_agregar_texto.call("No se pudo construir la mesa del Herbolario.")
@@ -64,13 +66,6 @@ func construir_elaboracion() -> void:
 	var layout: Dictionary = layout_variant
 	var lista := layout["list_content"] as GridContainer
 	var detalle := layout["detail_content"] as VBoxContainer
-	if recetas.is_empty():
-		var aviso := Label.new()
-		aviso.text = "Sin fórmulas disponibles."
-		aviso.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		detalle.add_child(aviso)
-		SHOP_LAYOUT.rellenar_espacios_catalogo(lista)
-		return
 	var grupo := ButtonGroup.new()
 	var seleccion_valida := false
 	for receta in recetas:
@@ -92,7 +87,6 @@ func construir_elaboracion() -> void:
 		)
 		boton.pressed.connect(seleccionar_receta.bind(id))
 		lista.add_child(boton)
-	SHOP_LAYOUT.rellenar_espacios_catalogo(lista)
 	if not seleccion_valida:
 		_receta_seleccionada = str(recetas[0].get("id", recetas[0].get("nombre", "")))
 	mostrar_detalle_receta_elaboracion(detalle)
@@ -165,13 +159,13 @@ func construir_procesamiento() -> void:
 			lista.add_child(boton)
 
 	if vistos.is_empty():
-		var aviso := Label.new()
-		aviso.text = "Sin materiales."
-		aviso.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		detalle.add_child(aviso)
+		var vacio := Label.new()
+		vacio.text = "Sin materiales"
+		vacio.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		vacio.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		lista.add_child(vacio)
 	else:
 		mostrar_procesos_item(id_inicial, seleccion_inicial, detalle)
-	SHOP_LAYOUT.rellenar_espacios_catalogo(lista)
 
 
 func mostrar_procesos_item(item_id: String, item: Dictionary, detalle: VBoxContainer) -> void:
