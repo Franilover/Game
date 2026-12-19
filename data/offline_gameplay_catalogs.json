@@ -6100,6 +6100,116 @@
         "precio_compra": 26,
         "origen_comercial": "clinica"
       }
+    },
+    {
+      "item": {
+        "id": "cc3d3571-57dd-43df-b9cf-06b52f30d61a",
+        "nombre": "Cerveza",
+        "origen": "Artificial",
+        "creador_id": null,
+        "descripcion": "Una cerveza de elaboración local, servida fresca en la Taberna.",
+        "material_id": null,
+        "tipo_objeto": null,
+        "estado_fisico": "sin_materiales",
+        "geometria_fisica": {},
+        "propiedades_fisicas": {
+          "estado": "sin_materiales",
+          "modelo": "objeto_canonico_v222",
+          "volumen": null,
+          "fuente_fisica": "ninguna",
+          "volumen_estado": "no_disponible",
+          "factor_geometrico": null,
+          "volumen_calculado": null,
+          "volumen_declarado": null,
+          "volumen_comparacion": {
+            "estado": "sin_volumen",
+            "tolerancia": null,
+            "diferencia_si": null,
+            "diferencia_relativa": null
+          },
+          "volumen_trazabilidad": null,
+          "volumen_declarado_unidad": null
+        },
+        "descripcion_detallada": "Bebida fermentada de sabor intenso y espuma ligera. La Taberna la sirve en porciones individuales; al consumirla, recupera una pequeña cantidad de resistencia."
+      },
+      "tipo": "recurso",
+      "item_id": "cc3d3571-57dd-43df-b9cf-06b52f30d61a",
+      "categoria": {
+        "clave": "alimentos_bebidas",
+        "orden": 1,
+        "nombre": "Alimentos y bebidas",
+        "descripcion": "Comidas, ingredientes alimentarios y bebidas."
+      },
+      "max_stack": 16,
+      "propiedades": {
+        "uso": {
+          "tipo": "consumir",
+          "efectos": [
+            {
+              "recurso": "stamina",
+              "magnitud": 8
+            }
+          ],
+          "permitido": true
+        },
+        "precio_compra": 7,
+        "origen_comercial": "taberna"
+      }
+    },
+    {
+      "item": {
+        "id": "1829c6ee-d89f-4f37-a6cc-c6cca2872e65",
+        "nombre": "Vino",
+        "origen": "Artificial",
+        "creador_id": null,
+        "descripcion": "Un vino de mesa elaborado con fruta fermentada y reservado para acompañar las comidas.",
+        "material_id": null,
+        "tipo_objeto": null,
+        "estado_fisico": "sin_materiales",
+        "geometria_fisica": {},
+        "propiedades_fisicas": {
+          "estado": "sin_materiales",
+          "modelo": "objeto_canonico_v222",
+          "volumen": null,
+          "fuente_fisica": "ninguna",
+          "volumen_estado": "no_disponible",
+          "factor_geometrico": null,
+          "volumen_calculado": null,
+          "volumen_declarado": null,
+          "volumen_comparacion": {
+            "estado": "sin_volumen",
+            "tolerancia": null,
+            "diferencia_si": null,
+            "diferencia_relativa": null
+          },
+          "volumen_trazabilidad": null,
+          "volumen_declarado_unidad": null
+        },
+        "descripcion_detallada": "Bebida fermentada que se sirve en una copa. Es más costosa que la cerveza y ayuda a recuperar un poco más de resistencia."
+      },
+      "tipo": "recurso",
+      "item_id": "1829c6ee-d89f-4f37-a6cc-c6cca2872e65",
+      "categoria": {
+        "clave": "alimentos_bebidas",
+        "orden": 1,
+        "nombre": "Alimentos y bebidas",
+        "descripcion": "Comidas, ingredientes alimentarios y bebidas."
+      },
+      "max_stack": 16,
+      "propiedades": {
+        "uso": {
+          "tipo": "consumir",
+          "efectos": [
+            {
+              "recurso": "stamina",
+              "magnitud": 10
+            }
+          ],
+          "permitido": true
+        },
+        "precio_compra": 12,
+        "origen_comercial": "taberna"
+      }
     }
   ],
   "recetas_game": [
