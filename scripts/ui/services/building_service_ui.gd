@@ -684,7 +684,7 @@ func _crear_selector_edificio(ancho_lista: float = 148.0, alto: float = 250.0) -
 	if _tipo in ["herbolario", "herbolario_elaboracion", "herbolario_procesamiento"]:
 		var panel_detalle := selector.get("detail_panel") as PanelContainer
 		if is_instance_valid(panel_detalle):
-			MENU_LAYOUT.aplicar_superficie(panel_detalle, "transparent")
+			MENU_LAYOUT.aplicar_superficie(panel_detalle, "button")
 	return selector
 
 func _agregar_opcion_selector(lista: GridContainer, texto: String, seleccionado: bool, accion: Callable, grupo: ButtonGroup = null) -> Button:
