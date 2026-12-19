@@ -34,7 +34,9 @@ func _run() -> void:
 	var resultado_unico := receta_valida.duplicate(true)
 	resultado_unico["resultado"] = {"item_id": "herramienta", "cantidad": 1}
 	if WorldItemsScript.receta_compatible_con_existencias(resultado_unico, catalogo):
-		errores.append("Aceptó un resultado único que el stock por cantidades no puede representar.")
+		errores.append("Aceptó un resultado único sin habilitar el inventario de herramientas.")
+	if not WorldItemsScript.receta_compatible_con_existencias(resultado_unico, catalogo, true):
+		errores.append("El stock de un edificio debe poder contar herramientas únicas como unidades.")
 
 	var ingrediente_unico := receta_valida.duplicate(true)
 	ingrediente_unico["ingredientes"].append({"item_id": "herramienta", "cantidad": 1})
@@ -81,6 +83,18 @@ func _run() -> void:
 	)
 	if not ingredientes_sin_actividad.is_empty():
 		errores.append("El abastecimiento aceptó ingredientes de una receta sin actividad ejecutable.")
+
+	var receta_herramienta := {
+		"id": "forjar_herramienta",
+		"ingredientes": [{"item_id": "leña", "cantidad": 2}],
+		"resultado": {"item_id": "herramienta", "cantidad": 1},
+		"propiedades": {"edificio_id": "forja", "actividad_clave": "forjar"}
+	}
+	var ingredientes_forja_herramientas := WorldItemsScript.obtener_ids_ingredientes_para_edificio(
+		[receta_herramienta], "forja", catalogo
+	)
+	if ingredientes_forja_herramientas.size() != 1 or not ingredientes_forja_herramientas.has("leña"):
+		errores.append("La Forja debe reconocer las materias primas de recetas que entregan herramientas únicas.")
 
 	if not errores.is_empty():
 		for error in errores:

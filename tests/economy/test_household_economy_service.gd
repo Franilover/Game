@@ -110,6 +110,27 @@ func _ready() -> void:
 	if not bool(compra_saira.get("ok", false)) or int(caja_saira.get("saldo", -1)) != 8:
 		errores.append("La compra minorista debe acreditar ocho monedas a Saira")
 
+	# Liquidación mayorista: la compra minorista de Saira paga al proveedor
+	# Panadería sin crear dinero y de forma idempotente.
+	var flags_mayorista: Dictionary = {}
+	var caja_inicial_saira := Households.registrar_ingreso_negocio(
+		flags_mayorista, "saira", 8, "1:primavera:1", "venta_minorista:prueba"
+	)
+	var pago_mayorista := Households.transferir_fondos_negocios(
+		flags_mayorista, "saira", "panaderia", 4, "1:primavera:1", "saira:proveedor:pan:prueba"
+	)
+	var pago_mayorista_duplicado := Households.transferir_fondos_negocios(
+		flags_mayorista, "saira", "panaderia", 4, "1:primavera:1", "saira:proveedor:pan:prueba"
+	)
+	var economia_mayorista: Dictionary = flags_mayorista.get("economia_pagadores_v1", {})
+	var pagadores_mayorista: Dictionary = economia_mayorista.get("pagadores", {})
+	var caja_mayorista_saira: Dictionary = pagadores_mayorista.get("negocio:saira", {})
+	var caja_mayorista_panaderia: Dictionary = pagadores_mayorista.get("negocio:panaderia", {})
+	if not bool(caja_inicial_saira.get("ok", false)) or not bool(pago_mayorista.get("ok", false)) or not bool(pago_mayorista_duplicado.get("duplicado", false)):
+		errores.append("La compra mayorista entre Saira y Panadería debe quedar registrada una sola vez.")
+	if int(caja_mayorista_saira.get("saldo", -1)) != 4 or int(caja_mayorista_panaderia.get("saldo", -1)) != 4:
+		errores.append("El pago mayorista debe descontar la caja de Saira y acreditar la de Panadería.")
+
 	# Ventas directas del jugador también llegan a caja y no se duplican.
 	var ingreso_saira := Households.registrar_ingreso_negocio(
 		flags_compra_saira, "saira", 5, "1:primavera:1", "venta_jugador:prueba"
@@ -241,6 +262,25 @@ func _ready() -> void:
 	caja_forja = pagadores.get("negocio:forja", {})
 	if not bool(nomina_repetida.get("duplicado", false)) or int(cuenta_nomina.get("saldo", -1)) != 24 or int(caja_forja.get("saldo", 0)) != 0 or int(caja_forja.get("deuda_nomina", 0)) != 24:
 		errores.append("Una nómina repetida no debe duplicar salario ni deuda")
+
+	# Los ingresos posteriores amortizan deuda antigua y cubren la nómina nueva.
+	var venta_forja := Households.registrar_ingreso_negocio(
+		flags_nomina, "forja", 30, "1:primavera:2", "venta_tienda_forja:dia2"
+	)
+	var nomina_con_caja := Payroll.pagar_salario_diario(
+		flags_nomina, "npc-bruna", "negocio", "forja", 24,
+		"Torres", "1:primavera:2", "nomina:npc-bruna:1:primavera:2"
+	)
+	economia_pagadores = flags_nomina.get("economia_pagadores_v1", {})
+	pagadores = economia_pagadores.get("pagadores", {})
+	caja_forja = pagadores.get("negocio:forja", {})
+	var detalle_nomina: Dictionary = nomina_con_caja.get("nomina", {})
+	if not bool(venta_forja.get("ok", false)) or not bool(nomina_con_caja.get("ok", false)):
+		errores.append("La caja del negocio debe aceptar ingresos y usarlos para pagar nóminas.")
+	if int(caja_forja.get("saldo", -1)) != 0 or int(caja_forja.get("deuda_nomina", -1)) != 18:
+		errores.append("El efectivo de Forja debe reducir la deuda salarial acumulada.")
+	if int(detalle_nomina.get("deuda_anterior_pagada", 0)) != 24 or int(detalle_nomina.get("importe_cubierto_por_caja", 0)) != 6:
+		errores.append("La nómina debe mostrar cuánto pagó de deuda anterior y del salario actual.")
 	# Bono diario de Ivo: se acredita aparte del salario y no se duplica por tick.
 	var flags_bono: Dictionary = {}
 	var bono := Payroll.pagar_salario_diario(

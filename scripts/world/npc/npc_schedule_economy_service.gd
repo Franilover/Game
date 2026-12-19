@@ -3,6 +3,7 @@ class_name NPCScheduleEconomyService
 
 const NPC_SCHEDULE_RULES = preload("res://scripts/world/npc/npc_schedule_rules.gd")
 const COMMERCE_SERVICE = preload("res://scripts/ui/commerce/commerce_service.gd")
+const MAX_PRODUCCIONES_POR_BLOQUE := 48
 
 var _world_atmosphere: WorldAtmosphere = null
 var _world_items: GarliaWorldItems = null
@@ -121,6 +122,17 @@ func registrar_compra_habitante(npc: Creature, edificio_id: String) -> void:
 			compras[dia + "|" + actividad] = resultado.get("transaccion", {}).duplicate(true)
 			npc.set_meta("compras_realizadas", compras)
 			npc.datos["ultima_compra_verificada"] = resultado.get("transaccion", {}).duplicate(true)
+			# Saira liquida al panadero la parte mayorista cuando el pan se vende
+			# realmente a un hogar; así el ingreso llega a la caja de Panadería.
+			var precio_mayorista := COMMERCE_SERVICE.calcular_precio_venta(precio)
+			var pago_proveedor := cantidad_a_comprar * precio_mayorista
+			if pago_proveedor > 0 and GameState.has_method("transferir_fondos_negocios"):
+				var pago: Dictionary = GameState.transferir_fondos_negocios(
+					"saira", "panaderia", pago_proveedor, dia,
+					"saira:proveedor:panaderia:%s:%s" % [personaje_id, dia]
+				)
+				if not bool(pago.get("ok", false)):
+					push_warning("NPCScheduleSystem: Saira no pudo liquidar al panadero: %s" % str(pago.get("error", "desconocido")))
 		return
 
 	# Otras rutinas aún representan una visita/intención: no se registran como
@@ -284,65 +296,81 @@ func registrar_produccion_actividad_interior(
 ) -> void:
 	if not is_instance_valid(npc):
 		return
-	if edificio_id != "panaderia" and edificio_id != "forja":
+	var edificio := edificio_id.strip_edges().to_lower()
+	if edificio != "panaderia" and edificio != "forja":
 		return
 	if not is_instance_valid(_world_items):
 		npc.set_meta("rutina_ultima_produccion", NPC_SCHEDULE_RULES.crear_diagnostico_produccion(
-			edificio_id, actividad, minutos, "catalogo_no_disponible"
+			edificio, actividad, minutos, "catalogo_no_disponible"
 		))
 		return
-	var receta := _world_items.buscar_receta_para_actividad(edificio_id, actividad)
-	if receta.is_empty():
+	var recetas: Array[Dictionary] = _world_items.buscar_recetas_para_actividad(edificio, actividad)
+	if recetas.is_empty():
 		npc.set_meta("rutina_ultima_produccion", NPC_SCHEDULE_RULES.crear_diagnostico_produccion(
-			edificio_id, actividad, minutos, "receta_no_configurada"
+			edificio, actividad, minutos, "receta_no_configurada"
 		))
 		return
 	var game_state := _obtener_game_state()
-	if is_instance_valid(game_state) and es_actividad_horneado_pan(edificio_id, actividad, receta):
-		_abastecer_ingredientes_desde_saira(game_state, receta, minutos)
 	if not is_instance_valid(game_state) or not game_state.has_method("ejecutar_receta_en_existencias_edificio"):
 		npc.set_meta("rutina_ultima_produccion", NPC_SCHEDULE_RULES.crear_diagnostico_produccion(
-			edificio_id, actividad, minutos, "game_state_no_disponible", receta
+			edificio, actividad, minutos, "game_state_no_disponible", recetas[0]
 		))
 		return
-	if game_state.has_method("diagnosticar_receta_en_existencias_edificio"):
-		var diagnostico_variant: Variant = game_state.call(
-			"diagnosticar_receta_en_existencias_edificio", edificio_id, receta
-		)
-		if diagnostico_variant is Dictionary and not bool((diagnostico_variant as Dictionary).get("valida", false)):
-			var motivo := str((diagnostico_variant as Dictionary).get("motivo", "ejecucion_rechazada"))
-			npc.set_meta("rutina_ultima_produccion", NPC_SCHEDULE_RULES.crear_diagnostico_produccion(
-				edificio_id, actividad, minutos, motivo, receta
-			))
-			return
-	var completada := bool(game_state.call("ejecutar_receta_en_existencias_edificio", edificio_id, receta))
-	var estado := "completada" if completada else "ejecucion_rechazada"
-	if completada and game_state.has_method("registrar_produccion_receta_economica"):
-		var personaje_id := npc.get_personaje_game_id().strip_edges().to_lower()
-		var fecha := _fecha_actual()
-		var clave_evento := "torres:produccion:%s:%s:%s:%d" % [personaje_id, fecha, actividad.strip_edges().to_lower(), minutos]
-		var contabilidad: Dictionary = game_state.call(
-			"registrar_produccion_receta_economica", "Torres", fecha, clave_evento, receta
-		)
-		if not bool(contabilidad.get("ok", false)):
-			push_warning("NPCScheduleSystem: producción completada sin registro económico (%s): %s" % [clave_evento, str(contabilidad.get("error", "desconocido"))])
 
-	# Elian entrega a Saira el pan recién producido. Es un traslado de stock,
-	# no una venta ficticia: las unidades salen de la panadería y entran en
-	# Casa de Comercio de forma atómica y con referencia idempotente.
-	if completada and es_actividad_horneado_pan(edificio_id, actividad, receta):
+	_abastecer_ingredientes_desde_saira(game_state, edificio, recetas, minutos)
+	var producciones_realizadas := 0
+	var motivo := "insumos_insuficientes"
+	var ultima_receta: Dictionary = recetas[0]
+	var personaje_id := npc.get_personaje_game_id().strip_edges().to_lower()
+	var fecha := _fecha_actual()
+
+	# Una actividad puede completar varias recetas. En Forja se ejecutan primero
+	# las piezas que tienen materiales y, en pasadas siguientes, sus ensamblajes.
+	for pasada in range(MAX_PRODUCCIONES_POR_BLOQUE):
+		var hubo_produccion := false
+		for receta in recetas:
+			ultima_receta = receta
+			var diagnostico_variant: Variant = game_state.call(
+				"diagnosticar_receta_en_existencias_edificio", edificio, receta
+			) if game_state.has_method("diagnosticar_receta_en_existencias_edificio") else {}
+			if diagnostico_variant is Dictionary and not bool((diagnostico_variant as Dictionary).get("valida", false)):
+				motivo = str((diagnostico_variant as Dictionary).get("motivo", "insumos_insuficientes"))
+				continue
+			var completada := bool(game_state.call("ejecutar_receta_en_existencias_edificio", edificio, receta))
+			if not completada:
+				motivo = "ejecucion_rechazada"
+				continue
+			hubo_produccion = true
+			producciones_realizadas += 1
+			if game_state.has_method("registrar_produccion_receta_economica"):
+				var receta_id := str(receta.get("id", "receta"))
+				var clave_evento := "torres:produccion:%s:%s:%s:%s:%d:%d" % [
+					personaje_id, fecha, edificio, receta_id, minutos, producciones_realizadas
+				]
+				var contabilidad: Dictionary = game_state.call(
+					"registrar_produccion_receta_economica", "Torres", fecha, clave_evento, receta
+				)
+				if not bool(contabilidad.get("ok", false)):
+					push_warning("NPCScheduleSystem: producción completada sin registro económico (%s): %s" % [
+						clave_evento, str(contabilidad.get("error", "desconocido"))
+					])
+			if producciones_realizadas >= MAX_PRODUCCIONES_POR_BLOQUE:
+				break
+		if not hubo_produccion or producciones_realizadas >= MAX_PRODUCCIONES_POR_BLOQUE:
+			break
+
+	var estado := "completada" if producciones_realizadas > 0 else motivo
+	# El excedente pasa al almacén minorista de Saira. La Panadería conserva
+	# siempre una unidad para venta directa, incluso cuando Saira está vacía.
+	if producciones_realizadas > 0 and es_actividad_horneado_pan(edificio, actividad, ultima_receta):
 		var pan := _world_items.buscar_item_por_nombre("Pan")
 		var pan_id := str(pan.get("item_id", "")).strip_edges()
-		var stock_panaderia := game_state.call("obtener_existencias_edificio", "panaderia") as Dictionary
-		# Elian conserva dos panes para venta directa; sólo el excedente pasa
-		# al inventario minorista de Saira.
+		var stock_panaderia: Dictionary = game_state.call("obtener_existencias_edificio", "panaderia")
 		var cantidad_entrega := BuildingStockTransferService.calcular_cantidad_mayorista(
-			int(stock_panaderia.get(pan_id, 0)) if not pan_id.is_empty() else 0,
-			1
+			int(stock_panaderia.get(pan_id, 0)) if not pan_id.is_empty() else 0, 1
 		)
 		if cantidad_entrega > 0 and game_state.has_method("transferir_existencias_entre_edificios"):
-			var fecha_entrega := _fecha_actual()
-			var referencia_entrega := "torres:elian:saira:pan:%s:%d" % [fecha_entrega, minutos]
+			var referencia_entrega := "torres:elian:saira:pan:%s:%d" % [fecha, minutos]
 			var entrega: Dictionary = game_state.call(
 				"transferir_existencias_entre_edificios",
 				"panaderia", "casa_comercio", pan_id, cantidad_entrega, referencia_entrega
@@ -352,9 +380,8 @@ func registrar_produccion_actividad_interior(
 			else:
 				npc.set_meta("rutina_ultima_entrega_saira", entrega.get("traslado", {}).duplicate(true))
 	npc.set_meta("rutina_ultima_produccion", NPC_SCHEDULE_RULES.crear_diagnostico_produccion(
-		edificio_id, actividad, minutos, estado, receta
+		edificio, actividad, minutos, estado, ultima_receta
 	))
-
 
 ## Animaciones discretas según la tarea actual. No sustituyen sprites ni
 ## inventan gestos complejos: dan vida a las tareas mientras el NPC trabaja.
@@ -373,9 +400,9 @@ func sincronizar_stock_pan_saira() -> void:
 	var stock_saira: Dictionary = game_state.call("obtener_existencias_edificio", "casa_comercio")
 	var cantidad_panaderia := int(stock_panaderia.get(pan_id, 0))
 	var cantidad_saira := int(stock_saira.get(pan_id, 0))
-	# La primera entrega abastece a Saira; después se conserva una unidad en
-	# la panadería para la venta directa de Elian.
-	var reserva_minorista := 1 if cantidad_saira > 0 else 0
+	# Siempre se conserva una unidad en Panadería para venta directa.
+	# El resto puede reponerse en el mostrador de Saira.
+	var reserva_minorista := 1
 	var cantidad_entrega := BuildingStockTransferService.calcular_cantidad_mayorista(
 		cantidad_panaderia, reserva_minorista
 	)
@@ -404,61 +431,112 @@ func registrar_importacion_diaria_harina_saira(npcs: Array) -> void:
 	var game_state := _obtener_game_state()
 	if not is_instance_valid(game_state) or not game_state.has_method("registrar_importacion_edificio"):
 		return
-	var harina := _world_items.buscar_item_por_nombre("Harina")
-	var harina_id := str(harina.get("item_id", "")).strip_edges()
-	if harina_id.is_empty():
-		return
 	var habitantes := 0
 	for npc_variant in npcs:
 		if npc_variant is Creature and is_instance_valid(npc_variant) and (npc_variant as Creature).is_alive:
 			habitantes += 1
-	if habitantes <= 0:
-		return
-	# Dos panes por habitante y dos unidades de harina por receta: la importación
-	# cubre una jornada de demanda y se repone sólo hasta el objetivo pendiente.
-	var objetivo_diario := habitantes * 4
-	var stock_saira: Dictionary = game_state.call("obtener_existencias_edificio", "casa_comercio")
-	var faltante := maxi(0, objetivo_diario - int(stock_saira.get(harina_id, 0)))
-	if faltante <= 0:
-		_ultima_importacion_harina_dia = dia
-		return
-	var resultado: Dictionary = game_state.call(
-		"registrar_importacion_edificio",
-		"casa_comercio", harina_id, faltante, "Torres", dia,
-		"saira:importacion:harina:" + dia
+
+	var harina := _world_items.buscar_item_por_nombre("Harina")
+	var harina_id := str(harina.get("item_id", "")).strip_edges()
+	var harina_ok := harina_id.is_empty() or _asegurar_importacion_saira(
+		game_state, harina_id, habitantes * 4, dia, "saira:importacion:harina:" + dia
 	)
-	if bool(resultado.get("ok", false)):
+	# Saira también abastece la cadena de herramientas de Bruna: cuatro
+	# lingotes y ocho unidades de madera permiten fabricar un juego de útiles.
+	var hierro := _world_items.buscar_item_por_nombre("Lingote de Hierro")
+	var hierro_id := str(hierro.get("item_id", "")).strip_edges()
+	var hierro_ok := hierro_id.is_empty() or _asegurar_importacion_saira(
+		game_state, hierro_id, 4, dia, "saira:importacion:forja:hierro:" + dia
+	)
+	var madera := _world_items.buscar_item_por_nombre("Madera")
+	var madera_id := str(madera.get("item_id", "")).strip_edges()
+	var madera_ok := madera_id.is_empty() or _asegurar_importacion_saira(
+		game_state, madera_id, 8, dia, "saira:importacion:forja:madera:" + dia
+	)
+	if harina_ok and hierro_ok and madera_ok:
 		_ultima_importacion_harina_dia = dia
-	else:
-		push_warning("NPCScheduleSystem: Saira no pudo recibir harina importada: %s" % str(resultado.get("error", "desconocido")))
 
 
-
-func _abastecer_ingredientes_desde_saira(game_state: Node, receta: Dictionary, minutos: int) -> void:
-	var ingredientes_variant: Variant = receta.get("ingredientes", [])
-	if not ingredientes_variant is Array:
-		return
-	var stock_panaderia: Dictionary = game_state.call("obtener_existencias_edificio", "panaderia")
+func _asegurar_importacion_saira(
+	game_state: Node,
+	item_id: String,
+	objetivo: int,
+	dia: String,
+	referencia: String
+) -> bool:
+	if item_id.strip_edges().is_empty() or objetivo <= 0:
+		return true
 	var stock_saira: Dictionary = game_state.call("obtener_existencias_edificio", "casa_comercio")
-	for ingrediente_variant in ingredientes_variant as Array:
-		if not ingrediente_variant is Dictionary:
+	var faltante := maxi(0, objetivo - int(stock_saira.get(item_id, 0)))
+	if faltante <= 0:
+		return true
+	var resultado: Dictionary = game_state.call(
+		"registrar_importacion_edificio", "casa_comercio", item_id, faltante,
+		"Torres", dia, referencia
+	)
+	if not bool(resultado.get("ok", false)):
+		push_warning("NPCScheduleSystem: Saira no pudo importar %s: %s" % [
+			item_id, str(resultado.get("error", "desconocido"))
+		])
+		return false
+	return true
+
+
+func _abastecer_ingredientes_desde_saira(
+	game_state: Node,
+	edificio_id: String,
+	recetas: Array[Dictionary],
+	minutos: int
+) -> void:
+	var resultados_receta: Dictionary = {}
+	var requeridos: Dictionary = {}
+	for receta in recetas:
+		var resultado_variant: Variant = receta.get("resultado", {})
+		if resultado_variant is Dictionary:
+			var resultado_id := str((resultado_variant as Dictionary).get("item_id", "")).strip_edges()
+			if not resultado_id.is_empty():
+				resultados_receta[resultado_id] = true
+	for receta in recetas:
+		var ingredientes_variant: Variant = receta.get("ingredientes", [])
+		if not ingredientes_variant is Array:
 			continue
-		var ingrediente: Dictionary = ingrediente_variant
-		var item_id := str(ingrediente.get("item_id", "")).strip_edges()
-		var requerido := maxi(0, int(ingrediente.get("cantidad", 0)))
-		if item_id.is_empty() or requerido <= 0:
+		for ingrediente_variant in ingredientes_variant as Array:
+			if not ingrediente_variant is Dictionary:
+				continue
+			var ingrediente := ingrediente_variant as Dictionary
+			var item_id := str(ingrediente.get("item_id", "")).strip_edges()
+			var cantidad := maxi(0, int(ingrediente.get("cantidad", 0)))
+			if item_id.is_empty() or cantidad <= 0 or resultados_receta.has(item_id):
+				continue
+			requeridos[item_id] = int(requeridos.get(item_id, 0)) + cantidad
+
+	var stock_destino: Dictionary = game_state.call("obtener_existencias_edificio", edificio_id)
+	var stock_saira: Dictionary = game_state.call("obtener_existencias_edificio", "casa_comercio")
+	for item_id_variant in requeridos.keys():
+		var item_id := str(item_id_variant)
+		var objetivo := int(requeridos.get(item_id, 0))
+		# La reserva diaria de harina cubre dos panes por habitante; se transfiere
+		# la harina disponible para que el bloque pueda hornear en lote.
+		if edificio_id == "panaderia":
+			objetivo *= MAX_PRODUCCIONES_POR_BLOQUE
+		var faltante := maxi(0, objetivo - int(stock_destino.get(item_id, 0)))
+		var cantidad := mini(faltante, maxi(0, int(stock_saira.get(item_id, 0))))
+		if cantidad <= 0:
 			continue
-		var faltante := maxi(0, requerido - int(stock_panaderia.get(item_id, 0)))
-		if faltante <= 0 or int(stock_saira.get(item_id, 0)) < faltante:
-			continue
-		var referencia := "saira:mayorista:elian:%s:%d:%s" % [_fecha_actual(), minutos, item_id]
+		var referencia := "saira:mayorista:%s:%s:%d:%s" % [
+			edificio_id, _fecha_actual(), minutos, item_id
+		]
 		var traslado: Dictionary = game_state.call(
 			"transferir_existencias_entre_edificios",
-			"casa_comercio", "panaderia", item_id, faltante, referencia
+			"casa_comercio", edificio_id, item_id, cantidad, referencia
 		)
-		if bool(traslado.get("ok", false)) and not bool(traslado.get("duplicado", false)):
-			stock_panaderia[item_id] = int(stock_panaderia.get(item_id, 0)) + faltante
-			stock_saira[item_id] = int(stock_saira.get(item_id, 0)) - faltante
+		if bool(traslado.get("ok", false)):
+			stock_destino[item_id] = int(stock_destino.get(item_id, 0)) + cantidad
+			stock_saira[item_id] = int(stock_saira.get(item_id, 0)) - cantidad
+		else:
+			push_warning("NPCScheduleSystem: no se pudo abastecer %s desde Saira: %s" % [
+				item_id, str(traslado.get("error", "desconocido"))
+			])
 
 
 

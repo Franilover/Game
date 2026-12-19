@@ -318,6 +318,82 @@ static func registrar_ingreso_negocio(
 	return {"ok": true, "duplicado": false, "ingreso": registro}
 
 
+## Liquida una compra mayorista entre dos negocios. El dinero no se crea:
+## sale de la caja compradora y entra en la caja proveedora en la misma operación.
+static func transferir_fondos_negocios(
+	flags: Dictionary,
+	comprador_id: String,
+	vendedor_id: String,
+	importe: int,
+	dia: String,
+	referencia: String
+) -> Dictionary:
+	var comprador := comprador_id.strip_edges().to_lower()
+	var vendedor := vendedor_id.strip_edges().to_lower()
+	var fecha := dia.strip_edges()
+	var ref := referencia.strip_edges()
+	if comprador.is_empty() or vendedor.is_empty() or comprador == vendedor or fecha.is_empty() or ref.is_empty():
+		return {"ok": false, "error": "identificador_incompleto"}
+	if importe <= 0 or importe > MAXIMO:
+		return {"ok": false, "error": "importe_invalido"}
+
+	var propuesta := flags.duplicate(true)
+	var economia_variant: Variant = propuesta.get("economia_pagadores_v1", {})
+	var economia: Dictionary = economia_variant.duplicate(true) if economia_variant is Dictionary else {}
+	var transferencias_variant: Variant = economia.get("transferencias_negocio", {})
+	var transferencias: Dictionary = transferencias_variant.duplicate(true) if transferencias_variant is Dictionary else {}
+	var clave_ref := fecha + "|" + ref
+	if transferencias.has(clave_ref):
+		var previa: Variant = transferencias[clave_ref]
+		return {"ok": true, "duplicado": true, "transferencia": previa.duplicate(true) if previa is Dictionary else {}}
+
+	var pagadores_variant: Variant = economia.get("pagadores", {})
+	var pagadores: Dictionary = pagadores_variant.duplicate(true) if pagadores_variant is Dictionary else {}
+	var comprador_key := "negocio:" + comprador
+	var vendedor_key := "negocio:" + vendedor
+	var comprador_variant: Variant = pagadores.get(comprador_key, {})
+	var vendedor_variant: Variant = pagadores.get(vendedor_key, {})
+	var cuenta_comprador: Dictionary = comprador_variant.duplicate(true) if comprador_variant is Dictionary else {}
+	var cuenta_vendedor: Dictionary = vendedor_variant.duplicate(true) if vendedor_variant is Dictionary else {}
+	var saldo_comprador_variant: Variant = cuenta_comprador.get("saldo", 0)
+	var saldo_vendedor_variant: Variant = cuenta_vendedor.get("saldo", 0)
+	if not (saldo_comprador_variant is int or saldo_comprador_variant is float) or not (saldo_vendedor_variant is int or saldo_vendedor_variant is float):
+		return {"ok": false, "error": "saldo_negocio_invalido"}
+	var saldo_comprador := int(saldo_comprador_variant)
+	var saldo_vendedor := int(saldo_vendedor_variant)
+	if saldo_comprador < importe:
+		return {"ok": false, "error": "fondos_insuficientes"}
+	if saldo_vendedor + importe > MAXIMO:
+		return {"ok": false, "error": "caja_comercio_llena"}
+
+	cuenta_comprador["saldo"] = saldo_comprador - importe
+	cuenta_comprador["tipo"] = "negocio"
+	cuenta_comprador["clave"] = comprador
+	cuenta_comprador["gastos_proveedores"] = int(cuenta_comprador.get("gastos_proveedores", 0)) + importe
+	cuenta_vendedor["saldo"] = saldo_vendedor + importe
+	cuenta_vendedor["tipo"] = "negocio"
+	cuenta_vendedor["clave"] = vendedor
+	cuenta_vendedor["ingresos_ventas"] = int(cuenta_vendedor.get("ingresos_ventas", 0)) + importe
+	pagadores[comprador_key] = cuenta_comprador
+	pagadores[vendedor_key] = cuenta_vendedor
+	var registro := {
+		"id": ref,
+		"dia": fecha,
+		"comprador": comprador,
+		"vendedor": vendedor,
+		"importe": importe,
+		"saldo_comprador": saldo_comprador - importe,
+		"saldo_vendedor": saldo_vendedor + importe
+	}
+	transferencias[clave_ref] = registro
+	economia["pagadores"] = pagadores
+	economia["transferencias_negocio"] = transferencias
+	propuesta["economia_pagadores_v1"] = economia
+	flags.clear()
+	flags.merge(propuesta, true)
+	return {"ok": true, "duplicado": false, "transferencia": registro.duplicate(true)}
+
+
 static func _obtener_economia(flags: Dictionary) -> Dictionary:
 	return _obtener_diccionario(flags.get(FLAG_KEY, {}))
 

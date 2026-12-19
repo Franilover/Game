@@ -1271,6 +1271,16 @@ func acreditar_ingreso_hogar(
 	return resultado
 
 
+## Mueve el pago mayorista entre dos cajas de negocio sin crear dinero.
+func transferir_fondos_negocios(comprador_id: String, vendedor_id: String, importe: int, dia: String, referencia: String) -> Dictionary:
+	var resultado: Dictionary = HOUSEHOLD_ECONOMY.transferir_fondos_negocios(
+		world_state.flags, comprador_id, vendedor_id, importe, dia, referencia
+	)
+	if bool(resultado.get("ok", false)) and not bool(resultado.get("duplicado", false)):
+		_al_cambio_guardable()
+	return resultado
+
+
 ## Registra ingresos de una venta del jugador en la caja real del negocio.
 func registrar_ingreso_negocio(negocio_id: String, importe: int, dia: String, referencia: String) -> Dictionary:
 	var resultado: Dictionary = HOUSEHOLD_ECONOMY.registrar_ingreso_negocio(

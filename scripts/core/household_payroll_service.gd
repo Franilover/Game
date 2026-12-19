@@ -49,8 +49,14 @@ static func pagar_salario_diario(
 	var saldo_legacy := int(cuenta_pagador.get("saldo", 0))
 	if saldo_legacy < 0:
 		deuda_nomina = mini(MAXIMO, deuda_nomina + absi(saldo_legacy))
-	var pago_desde_caja := mini(saldo_pagador, importe)
-	var nueva_deuda := deuda_nomina + (importe - pago_desde_caja)
+	# Primero se liquida la deuda salarial antigua. El efectivo restante cubre
+	# la jornada actual; cualquier parte no cubierta se suma a la deuda.
+	var pago_deuda_anterior := mini(saldo_pagador, deuda_nomina)
+	var deuda_pendiente := deuda_nomina - pago_deuda_anterior
+	var saldo_tras_deuda := saldo_pagador - pago_deuda_anterior
+	var pago_desde_caja := mini(saldo_tras_deuda, importe)
+	var nueva_deuda := deuda_pendiente + (importe - pago_desde_caja)
+	var saldo_final := saldo_tras_deuda - pago_desde_caja
 	if nueva_deuda > MAXIMO:
 		return {"ok": false, "error": "limite_deuda_nomina"}
 
@@ -71,13 +77,14 @@ static func pagar_salario_diario(
 		"dia": fecha,
 		"region": zona,
 		"importe": importe,
-		"saldo_pagador": saldo_pagador - pago_desde_caja,
+		"saldo_pagador": saldo_final,
 		"deuda_nomina": nueva_deuda,
+		"deuda_anterior_pagada": pago_deuda_anterior,
 		"importe_cubierto_por_caja": pago_desde_caja,
 		"importe_pendiente": importe - pago_desde_caja,
 		"estado": "pagada_con_deuda" if importe > pago_desde_caja else "pagada"
 	}
-	cuenta_pagador["saldo"] = saldo_pagador - pago_desde_caja
+	cuenta_pagador["saldo"] = saldo_final
 	cuenta_pagador["deuda_nomina"] = nueva_deuda
 	cuenta_pagador["tipo"] = tipo
 	cuenta_pagador["clave"] = pagador

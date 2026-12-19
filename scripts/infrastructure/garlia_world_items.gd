@@ -443,10 +443,18 @@ func _reintentar_recetas(mensaje: String) -> void:
 ## Sólo devuelve recetas cuyo metadata declara explícitamente edificio y actividad.
 ## No deduce recetas por nombre/categoría ni inventa equivalencias de canon.
 func buscar_receta_para_actividad(edificio_id: String, actividad_clave: String) -> Dictionary:
+	var encontradas := buscar_recetas_para_actividad(edificio_id, actividad_clave)
+	return encontradas[0].duplicate(true) if not encontradas.is_empty() else {}
+
+
+## Devuelve todas las recetas canónicas de la tarea. Los objetos únicos se
+## cuentan en stock como unidades, y conservan sus propiedades al entrar al inventario.
+func buscar_recetas_para_actividad(edificio_id: String, actividad_clave: String) -> Array[Dictionary]:
 	var edificio := edificio_id.strip_edges().to_lower()
 	var actividad := actividad_clave.strip_edges().to_lower()
+	var encontradas: Array[Dictionary] = []
 	if edificio.is_empty() or actividad.is_empty() or not recetas_disponibles:
-		return {}
+		return encontradas
 	for receta in recetas:
 		var propiedades_variant: Variant = receta.get("propiedades", {})
 		if not propiedades_variant is Dictionary:
@@ -456,10 +464,10 @@ func buscar_receta_para_actividad(edificio_id: String, actividad_clave: String) 
 			continue
 		if str(propiedades.get("actividad_clave", "")).strip_edges().to_lower() != actividad:
 			continue
-		if not receta_compatible_con_existencias(receta, _items_por_id):
+		if not receta_compatible_con_existencias(receta, _items_por_id, true):
 			continue
-		return receta.duplicate(true)
-	return {}
+		encontradas.append(receta.duplicate(true))
+	return encontradas
 
 
 ## Devuelve sólo ingredientes declarados por recetas asignadas explícitamente
@@ -486,7 +494,7 @@ static func obtener_ids_ingredientes_para_edificio(
 		# El mismo par edificio/actividad habilita producción en NPCs y recepción de insumos.
 		if str(propiedades.get("actividad_clave", "")).strip_edges().is_empty():
 			continue
-		if not receta_compatible_con_existencias(receta, catalogo_por_id):
+		if not receta_compatible_con_existencias(receta, catalogo_por_id, true):
 			continue
 		var ingredientes_variant: Variant = receta.get("ingredientes", [])
 		for ingrediente_variant in ingredientes_variant as Array:
@@ -501,9 +509,13 @@ func obtener_ingredientes_aceptados_para_edificio(edificio_id: String) -> Array[
 	return obtener_ids_ingredientes_para_edificio(recetas, edificio_id, _items_por_id)
 
 
-## El stock por edificio representa cantidades de materiales apilables.
-## Rechaza recetas con IDs ausentes o resultados únicos que requieren estado propio.
-static func receta_compatible_con_existencias(receta: Dictionary, catalogo_por_id: Dictionary) -> bool:
+## Los almacenes cuentan unidades. Las herramientas únicas pueden estar en stock
+## sin apilarse; al venderlas se crea el objeto desde el catálogo canónico.
+static func receta_compatible_con_existencias(
+	receta: Dictionary,
+	catalogo_por_id: Dictionary,
+	permitir_resultado_unico: bool = false
+) -> bool:
 	if receta.is_empty() or catalogo_por_id.is_empty():
 		return false
 	var ingredientes_variant: Variant = receta.get("ingredientes", null)
@@ -513,12 +525,14 @@ static func receta_compatible_con_existencias(receta: Dictionary, catalogo_por_i
 	if not resultado_variant is Dictionary:
 		return false
 	var resultado := resultado_variant as Dictionary
-	if not _item_apilable_en_catalogo(
-		str(resultado.get("item_id", "")).strip_edges(),
-		int(resultado.get("cantidad", 0)),
-		catalogo_por_id
-	):
-		return false
+	var item_resultado := str(resultado.get("item_id", "")).strip_edges()
+	var cantidad_resultado := int(resultado.get("cantidad", 0))
+	if not _item_apilable_en_catalogo(item_resultado, cantidad_resultado, catalogo_por_id):
+		if not permitir_resultado_unico or cantidad_resultado != 1:
+			return false
+		var resultado_unico: Variant = catalogo_por_id.get(item_resultado, {})
+		if not resultado_unico is Dictionary or int((resultado_unico as Dictionary).get("max_stack", 1)) != 1:
+			return false
 	for ingrediente_variant in ingredientes_variant as Array:
 		if not ingrediente_variant is Dictionary:
 			return false

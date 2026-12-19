@@ -348,6 +348,18 @@ func _comprar_producto(producto: Dictionary) -> void:
 		return
 	item_id = str(resultado.get("item_id", item_id))
 	if _usa_existencias_edificio():
+		var negocio_id := str(_tienda.get("ubicacion", "")).strip_edges().to_lower()
+		var referencia_ingreso := "venta_jugador_tienda:%s:%s:%d" % [
+			negocio_id, _dia_clave, Time.get_ticks_usec()
+		]
+		var ingreso: Dictionary = GameState.registrar_ingreso_negocio(
+			negocio_id, precio, _dia_clave, referencia_ingreso
+		)
+		if not bool(ingreso.get("ok", false)):
+			push_warning("GarliaShopUI: no se pudo acreditar la venta a %s: %s" % [
+				negocio_id, str(ingreso.get("error", "desconocido"))
+			])
+	if _usa_existencias_edificio():
 		_cargar_stock_persistente()
 	else:
 		_stock[item_id] = maxi(0, int(_stock.get(item_id, 0)) - 1)
