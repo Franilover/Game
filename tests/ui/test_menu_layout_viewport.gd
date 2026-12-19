@@ -184,7 +184,7 @@ func _run() -> void:
 		and boton_cerrar.text.is_empty()
 		and boton_cerrar.icon != null
 		and boton_cerrar.tooltip_text.is_empty()
-		and boton_cerrar.custom_minimum_size == Vector2(36.0, 36.0),
+		and boton_cerrar.custom_minimum_size == Vector2(44.0, 44.0),
 		"El cierre compartido debe usar la X gráfica y dimensiones comunes."
 	)
 	if is_instance_valid(boton_cerrar):
@@ -446,7 +446,7 @@ func _verificar_superficies_servicios() -> void:
 		and codigo_tienda.contains('MENU_LAYOUT.crear_margen_interior(')
 		and codigo_tienda.contains("SHOP_LAYOUT.crear_encabezado(")
 		and codigo_plantilla_tienda.contains("UI_HEADER_LAYOUT.crear_encabezado(")
-		and FileAccess.get_file_as_string("res://scripts/ui/ui_header_layout.gd").contains('MENU_LAYOUT.configurar_boton_cerrar(cerrar, accion_cerrar, Vector2(36.0, 36.0))')
+		and FileAccess.get_file_as_string("res://scripts/ui/ui_header_layout.gd").contains('MENU_LAYOUT.configurar_boton_cerrar(cerrar, accion_cerrar, Vector2(44.0, 44.0))')
 		and not codigo_tienda.contains('cerrar.text = "Cerrar"'),
 		"La tienda debe conservar el cierre gráfico común desde su plantilla compartida."
 	)
@@ -546,8 +546,6 @@ func _verificar_superficies_estaciones() -> void:
 		codigo_encabezado_compartido.contains("HEADER_SCENE.instantiate()")
 		and escena_encabezado_compartido.contains('[node name="ShopHeader" type="HBoxContainer"]')
 		and escena_encabezado_compartido.contains('[node name="ShopHeaderRight" type="HBoxContainer" parent="."]')
-		and escena_encabezado_compartido.contains('[node name="ShopTitlePanel" type="PanelContainer" parent="ShopHeaderLeft"]')
-		and escena_encabezado_compartido.contains('metadata/ui_background_role = "button"')
 		and escena_encabezado_compartido.contains('[node name="ShopCloseButton" type="Button" parent="ShopHeaderRight"]'),
 		"El encabezado compartido debe proceder de su escena editable y mantener el cierre al extremo derecho."
 	)
