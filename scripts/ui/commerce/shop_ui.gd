@@ -59,6 +59,9 @@ func configurar_vista_admin(ubicacion: String, inventario: InventoryController, 
 
 
 func _ready() -> void:
+	# La configuración Admin puede ocurrir antes de add_child(); recalcular
+	# el día cuando la tienda ya pertenece al árbol.
+	_dia_clave = _obtener_dia_clave()
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	add_to_group("modal_ui")
 	_construir_interfaz()
@@ -461,7 +464,15 @@ func _precio_base(item: Dictionary) -> int:
 
 
 func _obtener_dia_clave() -> String:
-	var atmosfera := get_tree().root.find_child("WorldAtmosphere", true, false)
+	# configurar_vista_admin() se invoca antes de agregar esta capa al árbol.
+	# En ese momento get_tree() es null; usamos una clave provisional y _ready()
+	# la reemplaza por la fecha real al entrar en el árbol.
+	if not is_inside_tree():
+		return COMMERCE_SERVICE.clave_dia_mundo({})
+	var arbol := get_tree()
+	if arbol == null or arbol.root == null:
+		return COMMERCE_SERVICE.clave_dia_mundo({})
+	var atmosfera := arbol.root.find_child("WorldAtmosphere", true, false)
 	if not is_instance_valid(atmosfera) or not atmosfera.has_method("obtener_tiempo"):
 		return COMMERCE_SERVICE.clave_dia_mundo({})
 	var tiempo: Dictionary = atmosfera.call("obtener_tiempo")
