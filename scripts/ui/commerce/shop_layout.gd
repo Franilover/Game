@@ -7,9 +7,6 @@ class_name GarliaShopLayout
 const MENU_LAYOUT = preload("res://scripts/ui/menu_layout.gd")
 const UI_HEADER_LAYOUT = preload("res://scripts/ui/ui_header_layout.gd")
 
-const COLUMNAS_CATALOGO := 2
-const ESPACIOS_CATALOGO := 4
-
 
 static func crear_encabezado_general(
 	padre: Control,
@@ -41,7 +38,7 @@ static func crear_cuerpo(
 	prefijo: String = "Shop",
 	ancho_lista: float = MENU_LAYOUT.ANCHO_LISTA_SERVICIO,
 	alto: float = MENU_LAYOUT.ALTO_SELECTOR_SERVICIO,
-	columnas: int = COLUMNAS_CATALOGO,
+	columnas: int = MENU_LAYOUT.COLUMNAS_CATALOGO_SERVICIO,
 	ancho_detalle: float = MENU_LAYOUT.ANCHO_DETALLE_SERVICIO
 ) -> Dictionary:
 	return MENU_LAYOUT.crear_selector_dos_paneles(
@@ -52,12 +49,4 @@ static func crear_cuerpo(
 		columnas,
 		ancho_detalle,
 		prefijo
-	)
-
-
-static func rellenar_espacios_catalogo(rejilla: GridContainer) -> void:
-	MENU_LAYOUT.rellenar_huecos_catalogo(
-		rejilla,
-		ESPACIOS_CATALOGO,
-		"ShopSlotPlaceholder"
 	)
