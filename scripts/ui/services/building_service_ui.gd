@@ -468,9 +468,6 @@ func _ajustar_menu_al_viewport() -> void:
 			margen.add_theme_constant_override("margin_bottom", espacio)
 	MENU_LAYOUT.vigilar_panel_centrado(_panel, MENU_LAYOUT.MARGEN_MODAL_SEGURIDAD)
 
-func _aplicar_fondo_seccion_boton(panel: PanelContainer) -> void:
-	MENU_LAYOUT.aplicar_superficie(panel, "button")
-
 func _construir_horno() -> void:
 	if not is_instance_valid(_inventario) or not is_instance_valid(_world_items):
 		_agregar_texto("No se pudo acceder al inventario.")
@@ -636,7 +633,6 @@ func _herbalist_station_panel() -> RefCounted:
 				"contar_item": Callable(self, "_contar_item"),
 				"mostrar_estado": Callable(self, "_mostrar_estado"),
 				"actualizar": Callable(self, "_actualizar"),
-				"aplicar_fondo": Callable(self, "_aplicar_fondo_seccion_boton"),
 				"solicitar_recetas": Callable(self, "_solicitar_recetas_herbolario")
 			}
 		)
@@ -677,7 +673,7 @@ func _crear_selector_edificio(ancho_lista: float = 148.0, alto: float = 250.0) -
 			minf(680.0, maxf(300.0, viewport_size.y - 48.0))
 		)
 	# Todas las interfaces de catálogo comparten la misma geometría que las tiendas.
-	return SHOP_LAYOUT.crear_cuerpo(
+	var selector := SHOP_LAYOUT.crear_cuerpo(
 		_contenido,
 		"Building",
 		ancho_lista,
@@ -685,6 +681,11 @@ func _crear_selector_edificio(ancho_lista: float = 148.0, alto: float = 250.0) -
 		MENU_LAYOUT.COLUMNAS_CATALOGO_SERVICIO,
 		ancho_lista
 	)
+	if _tipo in ["herbolario", "herbolario_elaboracion", "herbolario_procesamiento"]:
+		var panel_detalle := selector.get("detail_panel") as PanelContainer
+		if is_instance_valid(panel_detalle):
+			MENU_LAYOUT.aplicar_superficie(panel_detalle, "transparent")
+	return selector
 
 func _agregar_opcion_selector(lista: GridContainer, texto: String, seleccionado: bool, accion: Callable, grupo: ButtonGroup = null) -> Button:
 	var boton := Button.new()
