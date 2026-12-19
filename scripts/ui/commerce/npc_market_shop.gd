@@ -70,6 +70,14 @@ func _ready() -> void:
 		var callback := Callable(self, "_al_cambiar_existencias_edificio")
 		if not _game_state.is_connected("existencias_edificio_cambiadas", callback):
 			_game_state.connect("existencias_edificio_cambiadas", callback)
+	if is_instance_valid(_world_items):
+		if not _world_items.catalogo_cargado.is_connected(_al_catalogo_cargado):
+			_world_items.catalogo_cargado.connect(_al_catalogo_cargado)
+		# configurar() puede ejecutarse antes de que WorldItems termine su carga.
+		# Si el catálogo ya llegó, reconstruimos aquí; si llega después, la señal
+		# hará la misma actualización sin obligar a cerrar y reabrir la tienda.
+		if _world_items.catalogo_disponible:
+			_regenerar_catalogo_personal()
 	_actualizar_lista()
 
 
@@ -78,6 +86,20 @@ func _exit_tree() -> void:
 		var callback := Callable(self, "_al_cambiar_existencias_edificio")
 		if _game_state.is_connected("existencias_edificio_cambiadas", callback):
 			_game_state.disconnect("existencias_edificio_cambiadas", callback)
+	if is_instance_valid(_world_items) and _world_items.catalogo_cargado.is_connected(_al_catalogo_cargado):
+		_world_items.catalogo_cargado.disconnect(_al_catalogo_cargado)
+
+
+func _al_catalogo_cargado(_items: Array) -> void:
+	if not is_inside_tree():
+		return
+	_regenerar_catalogo_personal()
+	_actualizar_lista()
+
+
+func _regenerar_catalogo_personal() -> void:
+	_generar_catalogo_personal()
+	_cargar_stock_persistente()
 
 
 func _al_cambiar_existencias_edificio(edificio_id: String) -> void:
@@ -239,6 +261,13 @@ func _actualizar_lista(mensaje_estado: String = "") -> void:
 	MENU_LAYOUT.actualizar_mensaje_button(_estado, "")
 	var grupo := ButtonGroup.new()
 	if _modo == "comprar":
+		if _productos.is_empty():
+			var catalogo_pendiente := is_instance_valid(_world_items) and not _world_items.catalogo_disponible
+			MENU_LAYOUT.actualizar_mensaje_button(
+				_estado,
+				"Cargando productos…" if catalogo_pendiente else "No quedan productos"
+			)
+			return
 		var disponibles := 0
 		for producto in _productos:
 			var item_id := str(producto.get("item_id", ""))
@@ -517,14 +546,20 @@ func _perfil_comerciante() -> Array[String]:
 	return ["comida", "material", "herramienta"]
 
 
-func _es_comerciable(item: Dictionary) -> bool:
-	if not ItemIconResolver.tiene_icono(item):
+static func producto_comerciable(item: Dictionary) -> bool:
+	if item.is_empty():
 		return false
 	var propiedades_variant: Variant = item.get("propiedades_game", {})
 	var propiedades: Dictionary = propiedades_variant as Dictionary if propiedades_variant is Dictionary else {}
 	if not bool(propiedades.get("comerciable", true)) or bool(propiedades.get("objeto_de_mision", false)) or bool(propiedades.get("no_vendible", false)):
 		return false
 	return not str(item.get("item_id", item.get("id", ""))).strip_edges().is_empty()
+
+
+func _es_comerciable(item: Dictionary) -> bool:
+	# La presencia del sprite no determina si un objeto existe o puede venderse.
+	# La tarjeta conserva el nombre y la acción aunque el recurso gráfico falte.
+	return producto_comerciable(item)
 
 
 func _precio_base(item: Dictionary) -> int:
