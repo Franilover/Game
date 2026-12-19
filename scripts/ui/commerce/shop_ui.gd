@@ -194,9 +194,7 @@ func _actualizar_catalogo() -> void:
 		var coincide := nombre_busqueda in palabras
 		if not coincide:
 			continue
-		var textura := ITEM_ICON_RESOLVER.obtener_icono(item)
-		if textura == null:
-			continue
+		# No ocultar un producto canónico sólo porque todavía no tenga sprite.
 		item["precio_tienda"] = _obtener_precio(item)
 		_productos.append(item)
 
