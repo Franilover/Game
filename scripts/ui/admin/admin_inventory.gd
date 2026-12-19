@@ -625,8 +625,7 @@ func _obtener_stock_tienda_admin(tienda: Dictionary) -> Dictionary:
 		var nombre := str(item.get("nombre", "")).strip_edges().to_lower()
 		if nombre not in nombres_producto:
 			continue
-		if ITEM_ICON_RESOLVER.obtener_icono(item) == null:
-			continue
+		# El inventario comercial depende del catálogo, no de que exista un PNG.
 		var item_id := str(item.get("item_id", item.get("id", ""))).strip_edges()
 		if not item_id.is_empty() and not item_ids.has(item_id):
 			item_ids.append(item_id)
