@@ -215,6 +215,7 @@ func _actualizar_lista(mensaje_estado: String = "") -> void:
 
 	if not mensaje_estado.strip_edges().is_empty():
 		MENU_LAYOUT.actualizar_mensaje_button(_estado, mensaje_estado)
+	SHOP_LAYOUT.rellenar_espacios_catalogo(_lista)
 
 
 func _crear_fila_producto(producto: Dictionary, stock: int, grupo: ButtonGroup) -> void:
