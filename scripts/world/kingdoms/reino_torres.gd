@@ -34,6 +34,7 @@ const TORRES_EXTERIOR_AMBIENCE_SCRIPT: Script = preload("res://scripts/world/kin
 const POSICIONES_NPC_CASTILLO_INTERIOR: Array[Vector2] = TORRES_INTERIOR_CONTROLLER_SCRIPT.POSICIONES_NPC_CASTILLO_INTERIOR
 const POSICIONES_NPC_INTERIOR: Array[Vector2] = TORRES_INTERIOR_CONTROLLER_SCRIPT.POSICIONES_NPC_INTERIOR
 const RESEARCH_LAB_UI_SCENE: PackedScene = preload("res://scenes/ui/research_lab/research_lab.tscn")
+const ANVIL_FORGING_MINIGAME_SCENE: PackedScene = preload("res://scenes/ui/crafting/anvil_forging_minigame.tscn")
 const BUILDING_SERVICE_UI_SCRIPT: Script = preload("res://scripts/ui/services/building_service_ui.gd")
 const SHOP_UI_SCRIPT: Script = preload("res://scripts/ui/commerce/shop_ui.gd")
 const EXPEDITION_GUILD_PANEL_SCRIPT: Script = preload("res://scripts/world/kingdoms/expedition_guild_panel.gd")
@@ -1044,8 +1045,90 @@ func teletransportar_admin_a_edificio(edificio_id: String, servicio: String = ""
 			call_deferred("_abrir_menu_servicio_edificio", "pasaje_exterior")
 		"posada":
 			_obtener_posada_system().call_deferred("_mostrar_menu_posada", "principal")
+		"yunque":
+			call_deferred("_abrir_minijuego_yunque_admin")
+		"viaje_reinos":
+			call_deferred("_abrir_viaje_reinos_desde_admin")
 		_:
 			call_deferred("_abrir_menu_servicio_edificio", servicio)
+
+
+func _abrir_viaje_reinos_desde_admin() -> void:
+	var main := get_tree().root.find_child("Main", true, false)
+	if is_instance_valid(main) and main.has_method("_abrir_menu_viaje_reinos"):
+		main.call("_abrir_menu_viaje_reinos")
+	else:
+		Events.notification_pushed.emit("No se encontró el selector de viajes entre reinos.")
+
+
+func _abrir_minijuego_yunque_admin() -> void:
+	if not GarliaAuth.es_admin():
+		return
+	if get_tree().get_first_node_in_group("admin_anvil_forging") != null:
+		return
+	var minijuego := ANVIL_FORGING_MINIGAME_SCENE.instantiate() as Control
+	if not is_instance_valid(minijuego):
+		push_error("ReinoTorres: no se pudo crear la prueba del yunque.")
+		return
+
+	var jugador_admin: Node = _jugador if is_instance_valid(_jugador) else get_tree().get_first_node_in_group("player")
+	var estado_jugador := {
+		"jugador": jugador_admin,
+		"fisica": jugador_admin.is_physics_processing() if is_instance_valid(jugador_admin) else true,
+		"input": jugador_admin.is_processing_input() if is_instance_valid(jugador_admin) else true,
+		"unhandled": jugador_admin.is_processing_unhandled_input() if is_instance_valid(jugador_admin) else true
+	}
+	if is_instance_valid(jugador_admin):
+		jugador_admin.set_physics_process(false)
+		jugador_admin.set_process_input(false)
+		jugador_admin.set_process_unhandled_input(false)
+
+	var capa := CanvasLayer.new()
+	capa.name = "AdminAnvilForgingLayer"
+	capa.layer = 80
+	capa.add_to_group("admin_anvil_forging")
+	capa.add_to_group("modal_ui")
+	minijuego.name = "AdminAnvilForgingMinigame"
+	minijuego.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	minijuego.call("configurar", "Pieza de prueba del yunque")
+	minijuego.connect(
+		"resuelto",
+		Callable(self, "_al_resolver_minijuego_yunque_admin").bind(capa, estado_jugador)
+	)
+	minijuego.connect(
+		"cancelado",
+		Callable(self, "_al_cancelar_minijuego_yunque_admin").bind(capa, estado_jugador)
+	)
+	get_tree().root.add_child(capa)
+	capa.add_child(minijuego)
+
+
+func _al_resolver_minijuego_yunque_admin(
+	calidad: String,
+	precision: int,
+	_temperatura: float,
+	capa: CanvasLayer,
+	estado_jugador: Dictionary
+) -> void:
+	Events.notification_pushed.emit(
+		"Prueba del yunque: %s · precisión %d/8." % [calidad.capitalize(), precision]
+	)
+	_restaurar_estado_minijuego_yunque_admin(capa, estado_jugador)
+
+
+func _al_cancelar_minijuego_yunque_admin(capa: CanvasLayer, estado_jugador: Dictionary) -> void:
+	_restaurar_estado_minijuego_yunque_admin(capa, estado_jugador)
+
+
+func _restaurar_estado_minijuego_yunque_admin(capa: CanvasLayer, estado_jugador: Dictionary) -> void:
+	var jugador_variant: Variant = estado_jugador.get("jugador")
+	if jugador_variant is Node and is_instance_valid(jugador_variant):
+		var jugador := jugador_variant as Node
+		jugador.set_physics_process(bool(estado_jugador.get("fisica", true)))
+		jugador.set_process_input(bool(estado_jugador.get("input", true)))
+		jugador.set_process_unhandled_input(bool(estado_jugador.get("unhandled", true)))
+	if is_instance_valid(capa):
+		capa.queue_free()
 
 
 func _obtener_entrada_por_id(entrada_id: String) -> Dictionary:
