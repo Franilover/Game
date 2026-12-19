@@ -1052,6 +1052,8 @@ func teletransportar_admin_a_edificio(edificio_id: String, servicio: String = ""
 			call_deferred("_abrir_laboratorio_forja_admin")
 		"yunque":
 			call_deferred("_abrir_minijuego_yunque_admin")
+		"taberna_sala":
+			call_deferred("_abrir_menu_servicio_edificio", "taberna_sala")
 		"viaje_reinos":
 			call_deferred("_abrir_viaje_reinos_desde_admin")
 		_:
