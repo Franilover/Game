@@ -1155,6 +1155,7 @@ func ejecutar_receta_en_existencias_edificio(edificio_id: String, receta: Dictio
 	todas[edificio] = (nuevo_stock_variant as Dictionary).duplicate(true)
 	world_state.flags["existencias_edificios"] = todas
 	_notificar_cambio_existencias_edificio(edificio)
+	_al_cambio_guardable()
 	return true
 
 
