@@ -7,6 +7,9 @@ class_name GarliaShopLayout
 const MENU_LAYOUT = preload("res://scripts/ui/menu_layout.gd")
 const UI_HEADER_LAYOUT = preload("res://scripts/ui/ui_header_layout.gd")
 
+const COLUMNAS_CATALOGO := 2
+const ESPACIOS_CATALOGO := 4
+
 
 static func crear_encabezado_general(
 	padre: Control,
