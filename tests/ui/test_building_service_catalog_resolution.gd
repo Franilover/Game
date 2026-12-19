@@ -68,6 +68,13 @@ func _comprobar_plantillas_compartidas(ui: BuildingServiceUI, errores: Array[Str
 		errores.append("Todos los servicios deben construir su encabezado con la plantilla común.")
 	if not codigo_servicios.contains("SHOP_LAYOUT.crear_cuerpo("):
 		errores.append("Los selectores de edificios deben compartir las proporciones de tienda.")
+	var inicio_expediciones := codigo_servicios.find("func _construir_centro_expediciones()")
+	var fin_expediciones := codigo_servicios.find("\nfunc _construir_registro_pasajes()", inicio_expediciones)
+	var cuerpo_expediciones := codigo_servicios.substr(inicio_expediciones, fin_expediciones - inicio_expediciones)
+	if inicio_expediciones < 0 or not cuerpo_expediciones.contains('panel_expediciones.name = "ExpeditionsSection"') or not cuerpo_expediciones.contains('panel_biomas.name = "BiomeDestinations"'):
+		errores.append("Expediciones y Biomas deben tener contenedores independientes.")
+	if not cuerpo_expediciones.contains('MENU_LAYOUT.aplicar_superficie(panel_expediciones, "button")') or not cuerpo_expediciones.contains('MENU_LAYOUT.aplicar_superficie(panel_biomas, "button")'):
+		errores.append("Las secciones completas de Expediciones y Biomas deben usar el fondo button.")
 	var inicio_detalle_arsenal := codigo_servicios.find("func _mostrar_detalle_arma(")
 	var fin_detalle_arsenal := codigo_servicios.find("\nfunc _construir_cuartel_entrenamiento", inicio_detalle_arsenal)
 	var cuerpo_detalle_arsenal := codigo_servicios.substr(inicio_detalle_arsenal, fin_detalle_arsenal - inicio_detalle_arsenal)
