@@ -102,13 +102,19 @@ func _ready() -> void:
 	Households.configurar_cuenta(flags_compra_saira, "aldeano", 8)
 	var compra_saira := Households.ejecutar_compra(
 		flags_compra_saira, "aldeano", "casa_comercio", "pan", 2, 4,
-		"Torres", "1:primavera:1", "aldeano:pan:saira", "saira"
+		"Torres", "1:primavera:1", "aldeano:pan:saira", "saira", "panaderia", 2
 	)
 	var economia_saira: Dictionary = flags_compra_saira.get("economia_pagadores_v1", {})
 	var pagadores_saira: Dictionary = economia_saira.get("pagadores", {})
 	var caja_saira: Dictionary = pagadores_saira.get("negocio:saira", {})
-	if not bool(compra_saira.get("ok", false)) or int(caja_saira.get("saldo", -1)) != 8:
-		errores.append("La compra minorista debe acreditar ocho monedas a Saira")
+	var caja_panaderia_saira: Dictionary = pagadores_saira.get("negocio:panaderia", {})
+	if not bool(compra_saira.get("ok", false)) or int(caja_saira.get("saldo", -1)) != 4:
+		errores.append("Saira debe conservar sólo el margen minorista de la compra")
+	if int(caja_panaderia_saira.get("saldo", -1)) != 4:
+		errores.append("Panadería debe recibir el pago mayorista dentro de la misma compra")
+	var transaccion_saira: Dictionary = compra_saira.get("transaccion", {})
+	if int(transaccion_saira.get("importe_proveedor", -1)) != 4 or int(transaccion_saira.get("margen_comercio", -1)) != 4:
+		errores.append("La transacción doméstica debe conservar coste mayorista y margen comercial")
 
 	# Liquidación mayorista: la compra minorista de Saira paga al proveedor
 	# Panadería sin crear dinero y de forma idempotente.
