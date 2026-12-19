@@ -146,6 +146,31 @@ func _run() -> void:
 				if str(propiedades.get("edificio_id", "")) != "forja" or str(propiedades.get("actividad_clave", "")) != "forjar":
 					errores.append("El snapshot offline debe asignar las recetas de espada a la actividad de Forja.")
 
+			var cache_antigua: Array = [
+				{
+					"id": "c92a5a28-3820-42f2-9f8e-31937035d55a",
+					"propiedades": {}
+				},
+				{"id": "receta_externa", "propiedades": {"actividad_clave": "otra"}}
+			]
+			var cache_fusionada := WorldItemsScript.fusionar_metadatos_forja_en_cache(cache_antigua, recetas_snapshot)
+			var forja_fusionada := 0
+			var espada_madera_fusionada := false
+			var receta_externa_conservada := false
+			for fila in cache_fusionada:
+				var propiedades_variant: Variant = fila.get("propiedades", {})
+				var propiedades: Dictionary = propiedades_variant as Dictionary if propiedades_variant is Dictionary else {}
+				if str(propiedades.get("edificio_id", "")).to_lower() == "forja" and str(propiedades.get("actividad_clave", "")).to_lower() == "forjar":
+					forja_fusionada += 1
+					if str(fila.get("id", "")) == "c92a5a28-3820-42f2-9f8e-31937035d55a":
+						espada_madera_fusionada = true
+				if str(fila.get("id", "")) == "receta_externa" and str(propiedades.get("actividad_clave", "")) == "otra":
+					receta_externa_conservada = true
+			if forja_fusionada != 10 or not espada_madera_fusionada:
+				errores.append("Una caché antigua debe recuperar las diez recetas y metadatos canónicos de Forja.")
+			if not receta_externa_conservada:
+				errores.append("La corrección de caché no debe alterar recetas ajenas a la Forja.")
+
 			var recetas_forja_snapshot: Array[Dictionary] = []
 			for receta_variant in recetas_snapshot:
 				if not receta_variant is Dictionary:
