@@ -587,21 +587,24 @@ func _verificar_superficies_estaciones() -> void:
 		"Herbolario y Carpintería deben tener el mismo tamaño responsive que las tiendas."
 	)
 	_expect(
-		codigo_herbolario.contains('ingredientes.name = "RecipeIngredientsRow"')
-		and codigo_herbolario.contains('scroll_ingredientes.name = "RecipeIngredientsScroll"')
-		and codigo_herbolario.find('columna.add_child(titulo)') < codigo_herbolario.find('columna.add_child(scroll_ingredientes)')
-		and codigo_herbolario.find('columna.add_child(scroll_ingredientes)') < codigo_herbolario.find('boton.text = "Procesar"')
-		and codigo_herbolario.contains('ingredientes.alignment = BoxContainer.ALIGNMENT_CENTER')
-		and codigo_herbolario.contains('columna.add_theme_constant_override("separation", MENU_LAYOUT.SEPARACION_TARJETAS)'),
-		"Los ingredientes del Herbolario deben aparecer en una sola fila debajo del nombre."
+		codigo_herbolario.contains('fila_visuales.name = "HerbalistOutputAndIngredients"')
+		and codigo_herbolario.contains('ingredientes.name = "RecipeIngredientsGrid"')
+		and codigo_herbolario.find('fila_visuales.add_child(salida)') < codigo_herbolario.find('fila_visuales.add_child(ingredientes)')
+		and codigo_herbolario.contains('salida.custom_minimum_size = MENU_LAYOUT.TAMANO_SPRITE_DETALLE_MATERIALES')
+		and codigo_herbolario.contains('ingredientes.columns = 2')
+		and codigo_herbolario.contains('MENU_LAYOUT.TAMANO_CUADRADO_MATERIAL'),
+		"El Herbolario debe mostrar sprite y cuatro materiales en una matriz cuadrada de igual tamaño."
 	)
 	_expect(
-		codigo_carpinteria.find('detalle.add_child(nombre)') < codigo_carpinteria.find('detalle.add_child(fila_coste)')
-		and codigo_carpinteria.contains('fila_coste.add_child(coste)')
+		codigo_carpinteria.contains('fila_vista_materiales.name = "CarpentryPreviewAndMaterials"')
+		and codigo_carpinteria.find('fila_vista_materiales.add_child(fila_coste)') > codigo_carpinteria.find('var fila_coste := GridContainer.new()')
+		and codigo_carpinteria.contains('fila_coste.columns = 2')
+		and codigo_carpinteria.contains('coste.custom_minimum_size = MENU_LAYOUT.TAMANO_CUADRADO_MATERIAL')
+		and codigo_carpinteria.contains('MENU_LAYOUT.TAMANO_SPRITE_DETALLE_MATERIALES')
 		and codigo_carpinteria.contains('coste.add_child(icono_madera)')
 		and codigo_carpinteria.contains('MENU_LAYOUT.agregar_cantidad(coste, cantidad_madera)')
 		and not codigo_carpinteria.contains('coste.text = "Madera'),
-		"Carpintería debe mostrar el material sólo con sprite, fondo y cantidad debajo del nombre."
+		"Carpintería debe colocar el sprite junto al bloque cuadrado de materiales."
 	)
 	var codigo_cocina := FileAccess.get_file_as_string("res://scripts/ui/cooking/kitchen_cooking_minigame.gd")
 	_expect(
@@ -697,11 +700,13 @@ func _verificar_superficies_almacen_y_expediciones() -> void:
 		and codigo_crafteo_layout.contains('MENU_LAYOUT.ALTO_SELECTOR_SERVICIO')
 		and codigo_crafteo_layout.contains('Control.SIZE_EXPAND_FILL')
 		and codigo_crafteo_layout.contains('var mostrar_nombre := false')
-		and codigo_crafteo_layout.contains('Vector2(44.0, 48.0)')
+		and codigo_crafteo_layout.contains('MENU_LAYOUT.TAMANO_CUADRADO_MATERIAL')
 		and escena_crafteo.contains('type="VBoxContainer" parent="Margin/Column/AnvilRecipesPanel/AnvilRecipesMargin/AnvilRecipesContent/DetailPanel/DetailMargin/DetailColumn"')
+		and escena_crafteo.contains('name="RecipeOutputAndIngredients" type="HBoxContainer"')
+		and escena_crafteo.contains('name="OutputButton" type="Button" parent="Margin/Column/AnvilRecipesPanel/AnvilRecipesMargin/AnvilRecipesContent/DetailPanel/DetailMargin/DetailColumn/RecipeVisuals/RecipeOutputAndIngredients"')
 		and escena_crafteo.contains('name="RecipeName" type="Label" parent="Margin/Column/AnvilRecipesPanel/AnvilRecipesMargin/AnvilRecipesContent/DetailPanel/DetailMargin/DetailColumn/RecipeVisuals"')
 		and escena_crafteo.contains('columns = 2'),
-		"Crafteo debe compartir las dos columnas, tarjetas de sprites y detalle vertical del Herbolario."
+		"Crafteo debe mostrar sprite y matriz de cuatro materiales lado a lado, manteniendo el catálogo separado."
 	)
 	var codigo_carpinteria := FileAccess.get_file_as_string("res://scripts/ui/services/carpentry_service_panel.gd")
 	_expect(
