@@ -10,6 +10,14 @@ const ADMIN_TIME_CONTROL_PANEL_SCRIPT: Script = preload("res://scripts/ui/admin/
 const ADMIN_ADVENTURE_TRAVEL_SCRIPT: Script = preload("res://scripts/ui/admin/admin_adventure_travel_controller.gd")
 const ADMIN_VILLAGER_DETAIL_INSPECTOR: Script = preload("res://scripts/ui/admin/admin_villager_detail_inspector.gd")
 
+const TIENDAS_ECONOMIA_ADMIN: Array[Dictionary] = [
+	{"id": "panaderia", "nombre": "Panadería"},
+	{"id": "forja", "nombre": "Forja"},
+	{"id": "taberna", "nombre": "Taberna"},
+	{"id": "clinica", "nombre": "Clínica"},
+	{"id": "casa_comercio", "nombre": "Casa de Comercio"}
+]
+
 var _jugador: Player = null
 var _world_entity_spawner: WorldEntitySpawner = null
 var _inventario: GarliaInventory = null
@@ -547,15 +555,6 @@ func _actualizar_panel_economia_admin() -> void:
 				]
 				contenido.add_child(fila_pagador)
 	_agregar_seccion_existencias_tiendas_admin(contenido)
-
-
-const TIENDAS_ECONOMIA_ADMIN: Array[Dictionary] = [
-	{"id": "panaderia", "nombre": "Panadería"},
-	{"id": "forja", "nombre": "Forja"},
-	{"id": "taberna", "nombre": "Taberna"},
-	{"id": "clinica", "nombre": "Clínica"},
-	{"id": "casa_comercio", "nombre": "Casa de Comercio"}
-]
 
 
 static func resumir_existencias_tienda(stock: Dictionary, nombres_items: Dictionary) -> Dictionary:
