@@ -7,6 +7,7 @@ const StockTransfers = preload("res://scripts/core/building_stock_transfer_servi
 const Payroll = preload("res://scripts/core/household_payroll_service.gd")
 const NPCSchedule = preload("res://scripts/world/npc/npc_schedule_economy_service.gd")
 const BuildingImports = preload("res://scripts/core/building_import_service.gd")
+const CommerceTax = preload("res://scripts/core/commerce_tax_service.gd")
 
 
 func _ready() -> void:
@@ -422,6 +423,54 @@ func _ready() -> void:
 	)
 	if bool(nomina_invalida.get("ok", false)):
 		errores.append("La nómina debe rechazar importes no positivos")
+
+	# Impuesto comercial: ventas finales acumuladas, liquidación semanal e idempotencia.
+	var flags_impuestos: Dictionary = {"economia_pagadores_v1": {"pagadores": {
+		"negocio:saira": {"saldo": 50},
+		"negocio:forja": {"saldo": 2},
+		"negocio:panaderia": {"saldo": 1},
+		"reino:torres": {"saldo": 0}
+	}}}
+	var venta_impuesto_1 := CommerceTax.registrar_venta_gravable(
+		flags_impuestos, "saira", 25, "1:primavera:1", "venta:saira:1"
+	)
+	var venta_impuesto_2 := CommerceTax.registrar_venta_gravable(
+		flags_impuestos, "saira", 25, "1:primavera:2", "venta:saira:2"
+	)
+	var venta_impuesto_duplicada := CommerceTax.registrar_venta_gravable(
+		flags_impuestos, "saira", 25, "1:primavera:2", "venta:saira:2"
+	)
+	var venta_forja_impuesto := CommerceTax.registrar_venta_gravable(
+		flags_impuestos, "forja", 20, "1:primavera:3", "venta:forja:1"
+	)
+	var venta_panaderia_impuesto := CommerceTax.registrar_venta_gravable(
+		flags_impuestos, "panaderia", 100, "1:primavera:4", "venta:panaderia:1"
+	)
+	if not bool(venta_impuesto_1.get("ok", false)) or not bool(venta_impuesto_2.get("ok", false)) or not bool(venta_forja_impuesto.get("ok", false)) or not bool(venta_panaderia_impuesto.get("ok", false)):
+		errores.append("Las ventas finales deben acumular su base imponible.")
+	if not bool(venta_impuesto_duplicada.get("duplicado", false)):
+		errores.append("Una venta repetida no debe aumentar la base imponible.")
+	var liquidacion_impuestos := CommerceTax.liquidar_periodo(
+		flags_impuestos, "1:primavera:5", 1000, "reino:torres"
+	)
+	var economia_impuestos: Dictionary = flags_impuestos.get("economia_pagadores_v1", {})
+	var pagadores_impuestos: Dictionary = economia_impuestos.get("pagadores", {})
+	var caja_saira_impuesto: Dictionary = pagadores_impuestos.get("negocio:saira", {})
+	var caja_forja_impuesto: Dictionary = pagadores_impuestos.get("negocio:forja", {})
+	var caja_panaderia_impuesto: Dictionary = pagadores_impuestos.get("negocio:panaderia", {})
+	var tesoro_impuesto: Dictionary = pagadores_impuestos.get("reino:torres", {})
+	var detalle_liquidacion: Dictionary = liquidacion_impuestos.get("liquidacion", {})
+	if not bool(liquidacion_impuestos.get("ok", false)) or int(detalle_liquidacion.get("base_imponible", -1)) != 170 or int(detalle_liquidacion.get("impuesto_calculado", -1)) != 17:
+		errores.append("La liquidación semanal debe calcular el 10 % sobre las ventas finales acumuladas.")
+	if int(caja_saira_impuesto.get("saldo", -1)) != 45 or int(caja_forja_impuesto.get("saldo", -1)) != 0:
+		errores.append("El impuesto debe descontarse de la caja de cada comercio sin dejar saldos negativos.")
+	if int(caja_panaderia_impuesto.get("deuda_impuestos", -1)) != 9 or int(tesoro_impuesto.get("saldo", -1)) != 8:
+		errores.append("La falta de efectivo debe quedar como deuda tributaria y sólo el dinero cobrado entra al tesoro.")
+	var liquidacion_repetida := CommerceTax.liquidar_periodo(
+		flags_impuestos, "1:primavera:5", 1000, "reino:torres"
+	)
+	if not bool(liquidacion_repetida.get("duplicado", false)) or int(tesoro_impuesto.get("saldo", -1)) != 8:
+		errores.append("La liquidación del mismo quinto día no debe volver a cobrar ni duplicar ingresos del tesoro.")
 
 	var serializado := JSON.stringify(flags)
 	var restaurado: Variant = JSON.parse_string(serializado)
