@@ -565,6 +565,22 @@ func _verificar_superficies_estaciones() -> void:
 		and codigo_plantilla_muebles.contains("MENU_LAYOUT.ANCHO_DETALLE_SERVICIO"),
 		"Herbolario y Carpintería deben compartir lista, detalle y tarjetas del selector de estaciones."
 	)
+	var codigo_selector_edificio := FileAccess.get_file_as_string("res://scripts/ui/services/building_service_ui.gd")
+	var codigo_selector_template := FileAccess.get_file_as_string("res://scripts/ui/selector_layout.gd")
+	_expect(
+		codigo_selector_edificio.contains('return SELECTOR_LAYOUT.crear(_contenido, "HerbalistProcessing")')
+		and codigo_selector_edificio.contains("usar_plantilla_selector: bool = false")
+		and codigo_herbolario.contains("MENU_LAYOUT.ALTO_SELECTOR_SERVICIO,\n\t\ttrue")
+		and codigo_herbolario.contains('layout.get("inventory_content") as GridContainer')
+		and codigo_herbolario.contains('layout.get("selected_item_content") as VBoxContainer')
+		and codigo_herbolario.contains('layout.get("options_content") as GridContainer')
+		and codigo_herbolario.contains('layout.get("detail_content") as VBoxContainer')
+		and codigo_herbolario.contains("func _seleccionar_proceso(")
+		and codigo_selector_template.contains('"inventory_content": contenido_inventario')
+		and codigo_selector_template.contains('"options_content": contenido_opciones')
+		and codigo_selector_template.contains('"detail_content": contenido_detalle'),
+		"Procesamiento del Herbolario debe utilizar la misma plantilla Selector de cuatro secciones que Fabricación."
+	)
 	var codigo_servicio_edificio := FileAccess.get_file_as_string("res://scripts/ui/services/building_service_ui.gd")
 	var codigo_pixel_ui_theme := FileAccess.get_file_as_string("res://scripts/ui/pixel_ui_theme.gd")
 	var codigo_menu_layout_superficies := FileAccess.get_file_as_string("res://scripts/ui/menu_layout.gd")
@@ -689,15 +705,15 @@ func _verificar_superficies_estaciones() -> void:
 
 	var codigo_crafteo_forja := FileAccess.get_file_as_string("res://scripts/ui/crafting/crafting.gd")
 	var codigo_servicio_forja := FileAccess.get_file_as_string("res://scripts/ui/services/building_service_ui.gd")
+	var codigo_plantilla_selector := FileAccess.get_file_as_string("res://scripts/ui/selector_layout.gd")
 	_expect(
-		codigo_crafteo_forja.contains("func _compactar_distribucion_vertical_forja()")
-		and codigo_crafteo_forja.contains("columna_principal.add_theme_constant_override(\"separation\", MENU_LAYOUT.SEPARACION_COMPACTA)")
-		and codigo_crafteo_forja.contains("panel_recetas.size_flags_vertical = Control.SIZE_EXPAND_FILL")
-		and codigo_crafteo_forja.contains("_panel_detalle.custom_minimum_size = Vector2(MENU_LAYOUT.ANCHO_DETALLE_SERVICIO, 0)")
-		and codigo_crafteo_forja.contains("marco.custom_minimum_size = Vector2(136, 104)")
-		and codigo_crafteo_forja.contains("MENU_LAYOUT.SEPARACION_INTERIOR_GRUPO")
+		codigo_crafteo_forja.contains("SELECTOR_LAYOUT.aplicar_a_fabricacion(self)")
+		and codigo_plantilla_selector.contains("static func aplicar_a_fabricacion(raiz: Control)")
+		and codigo_plantilla_selector.contains("panel_trabajo.size_flags_vertical = Control.SIZE_EXPAND_FILL")
+		and codigo_plantilla_selector.contains("fila_inventario.size_flags_vertical = Control.SIZE_SHRINK_BEGIN")
+		and codigo_plantilla_selector.contains("MENU_LAYOUT.SEPARACION_COMPACTA")
 		and codigo_servicio_forja.contains("panel.custom_minimum_size = Vector2(0, 350)"),
-		"Fabricación debe compactar sus secciones interiores sin cambiar la altura exterior de su contenedor."
+		"Fabricación debe aplicar la plantilla Selector, manteniendo compacta la fila superior y expansible la inferior sin cambiar el contenedor exterior."
 	)
 
 
