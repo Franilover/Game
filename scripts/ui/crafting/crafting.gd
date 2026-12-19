@@ -725,25 +725,20 @@ func _limpiar_detalle_materiales() -> void:
 
 
 func _rellenar_huecos_materiales() -> void:
-	while _detalle_ingredientes.get_child_count() < 4:
-		var hueco: Button = MENU_LAYOUT.crear_boton_catalogo(
-			null,
-			"",
-			0,
-			false,
-			null,
-			Vector2(44.0, 48.0),
-			false,
-			false,
-			"",
-			Color("#BBA98A"),
-			true
-		)
-		hueco.name = "RecipeIngredientPlaceholder"
-		hueco.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	MENU_LAYOUT.rellenar_huecos_catalogo(
+		_detalle_ingredientes,
+		4,
+		"RecipeIngredientPlaceholder",
+		Vector2(44.0, 48.0)
+	)
+	for hueco_variant in _detalle_ingredientes.get_children():
+		var hueco := hueco_variant as Button
+		if not is_instance_valid(hueco):
+			continue
+		if not hueco.name.begins_with("RecipeIngredientPlaceholder"):
+			hueco.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 		for icono_variant in hueco.find_children("*", "TextureRect", true, false):
 			(icono_variant as TextureRect).custom_minimum_size.y = 25.0
-		_detalle_ingredientes.add_child(hueco)
 
 
 func _agregar_fila_material(requisito: Dictionary, inventario: Array[Dictionary]) -> void:
