@@ -415,6 +415,18 @@ func _vender_producto(indice: int, item_id: String, precio: int) -> void:
 		_actualizar_catalogo()
 		return
 	if _usa_existencias_edificio():
+		var negocio_id := clave_negocio_para_ubicacion(str(_tienda.get("ubicacion", "")))
+		var referencia_gasto := "compra_jugador_tienda:%s:%s:%d" % [
+			negocio_id, _dia_clave, Time.get_ticks_usec()
+		]
+		var gasto: Dictionary = GameState.registrar_gasto_negocio(
+			negocio_id, precio, _dia_clave, referencia_gasto
+		)
+		if not bool(gasto.get("ok", false)):
+			push_warning("GarliaShopUI: no se pudo contabilizar la compra de mercancía de %s: %s" % [
+				negocio_id, str(gasto.get("error", "desconocido"))
+			])
+	if _usa_existencias_edificio():
 		_cargar_stock_persistente()
 	else:
 		_stock[item_id] = mini(STOCK_MAXIMO * 2, int(_stock.get(item_id, 0)) + 1)
