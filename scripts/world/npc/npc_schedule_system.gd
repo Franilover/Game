@@ -776,7 +776,7 @@ func _actualizar_tick(delta: float) -> void:
 		if candidato is Creature and npc_en_arbol_y_no_eliminado(candidato):
 			_npcs_actualizacion.append(candidato)
 	var inicio_importacion_usec := Time.get_ticks_usec()
-	_registrar_importacion_diaria_harina_saira(_npcs_actualizacion)
+	_registrar_reposicion_diaria_comercios(_npcs_actualizacion)
 	_registrar_medicion_seccion("NPCSchedule/EconomyImport", inicio_importacion_usec)
 	_actualizacion_en_curso = true
 	_tiempo_mundo_actualizacion = tiempo
@@ -2148,9 +2148,9 @@ func _registrar_produccion_actividad_interior(
 func _sincronizar_stock_pan_saira() -> void:
 	if is_instance_valid(_economy_service):
 		_economy_service.sincronizar_stock_pan_saira()
-func _registrar_importacion_diaria_harina_saira(npcs: Array) -> void:
+func _registrar_reposicion_diaria_comercios(npcs: Array) -> void:
 	if is_instance_valid(_economy_service):
-		_economy_service.registrar_importacion_diaria_harina_saira(npcs)
+		_economy_service.registrar_reposicion_diaria_comercios(npcs)
 func _actualizar_animacion_actividad_interior(npc: Creature) -> void:
 	_presentador_animacion().call("actualizar_animacion_actividad_interior", npc)
 static func _actividad_usa_puesto_de_trabajo(actividad: String) -> bool:
