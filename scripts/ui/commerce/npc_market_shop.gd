@@ -679,6 +679,8 @@ func _guardar_stock_persistente() -> void:
 		stock_guardable.erase(pan_id)
 	todos[_clave_stock()] = stock_guardable
 	flags["mercado_stock"] = todos
+	if _game_state.has_signal("mercado_stock_cambiado"):
+		_game_state.emit_signal("mercado_stock_cambiado")
 	_game_state.call_deferred("_ejecutar_guardado_rapido")
 
 
