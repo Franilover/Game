@@ -53,3 +53,11 @@ static func crear_cuerpo(
 		ancho_detalle,
 		prefijo
 	)
+
+
+static func rellenar_espacios_catalogo(rejilla: GridContainer) -> void:
+	MENU_LAYOUT.rellenar_huecos_catalogo(
+		rejilla,
+		ESPACIOS_CATALOGO,
+		"ShopSlotPlaceholder"
+	)
