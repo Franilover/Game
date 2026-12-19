@@ -41,7 +41,9 @@ static func ejecutar_compra(
 	region: String,
 	dia: String,
 	transaccion_id: String,
-	pagador_clave: String = ""
+	pagador_clave: String = "",
+	proveedor_clave: String = "",
+	importe_proveedor_unitario: int = 0
 ) -> Dictionary:
 	var hogar := hogar_id.strip_edges()
 	var edificio := edificio_id.strip_edges().to_lower()
@@ -115,6 +117,39 @@ static func ejecutar_compra(
 	cuenta_pagador["tipo"] = "negocio"
 	cuenta_pagador["clave"] = pagador_id
 	cuenta_pagador["ingresos_ventas"] = int(cuenta_pagador.get("ingresos_ventas", 0)) + total
+	var proveedor_id := proveedor_clave.strip_edges().to_lower()
+	var importe_proveedor := cantidad * importe_proveedor_unitario
+	if proveedor_id.is_empty():
+		if importe_proveedor_unitario != 0:
+			return {"ok": false, "error": "proveedor_no_configurado"}
+	elif proveedor_id == pagador_id or importe_proveedor_unitario <= 0 or importe_proveedor_unitario > precio_unitario or importe_proveedor > total:
+		return {"ok": false, "error": "liquidacion_proveedor_invalida"}
+	else:
+		var clave_proveedor := "negocio:" + proveedor_id
+		var proveedor_variant: Variant = pagadores.get(clave_proveedor, {})
+		var cuenta_proveedor: Dictionary = proveedor_variant.duplicate(true) if proveedor_variant is Dictionary else {}
+		var saldo_proveedor := int(cuenta_proveedor.get("saldo", 0))
+		if saldo_proveedor + importe_proveedor > MAXIMO:
+			return {"ok": false, "error": "caja_proveedor_llena"}
+		cuenta_pagador["saldo"] = int(cuenta_pagador["saldo"]) - importe_proveedor
+		cuenta_pagador["gastos_proveedores"] = int(cuenta_pagador.get("gastos_proveedores", 0)) + importe_proveedor
+		cuenta_proveedor["saldo"] = saldo_proveedor + importe_proveedor
+		cuenta_proveedor["tipo"] = "negocio"
+		cuenta_proveedor["clave"] = proveedor_id
+		cuenta_proveedor["ingresos_ventas"] = int(cuenta_proveedor.get("ingresos_ventas", 0)) + importe_proveedor
+		pagadores[clave_proveedor] = cuenta_proveedor
+		var transferencias_variant: Variant = economia_pagadores.get("transferencias_negocio", {})
+		var transferencias: Dictionary = transferencias_variant.duplicate(true) if transferencias_variant is Dictionary else {}
+		var referencia_proveedor := dia.strip_edges() + "|compra_hogar:" + id
+		transferencias[referencia_proveedor] = {
+			"id": "compra_hogar:" + id,
+			"dia": dia.strip_edges(),
+			"comprador": pagador_id,
+			"vendedor": proveedor_id,
+			"importe": importe_proveedor,
+			"origen": "compra_hogar"
+		}
+		economia_pagadores["transferencias_negocio"] = transferencias
 	pagadores[clave_pagador] = cuenta_pagador
 	economia_pagadores["pagadores"] = pagadores
 	propuesta["economia_pagadores_v1"] = economia_pagadores
@@ -131,6 +166,9 @@ static func ejecutar_compra(
 		"precio_unitario": precio_unitario,
 		"total": total,
 		"vendedor": pagador_id,
+		"proveedor": proveedor_id,
+		"importe_proveedor": importe_proveedor,
+		"margen_comercio": total - importe_proveedor,
 		"saldo_restante": saldo - total
 	}
 	transacciones[clave_transaccion] = registro
