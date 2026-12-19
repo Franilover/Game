@@ -55,6 +55,9 @@ func _ready() -> void:
 	var clave_stock_dia_2 := NPC_MARKET_SHOP_SCRIPT.clave_stock_diario("casa_comercio", "saira", "1:primavera:2")
 	_comprobar(clave_stock_sin_reloj != clave_stock_dia_1, "El stock provisional sin reloj no debe reutilizarse como stock del día real.", errores)
 	_comprobar(clave_stock_dia_1 != clave_stock_dia_2, "Cada día debe tener una clave comercial distinta para renovar el stock.", errores)
+	_comprobar(clave_stock_dia_1.begins_with("tienda_v2:"), "La Casa de Comercio debe dejar de reutilizar el stock histórico defectuoso.", errores)
+	var clave_tienda_general := SHOP_UI_SCRIPT.clave_stock_diario("taberna", "1:primavera:1")
+	_comprobar(clave_tienda_general.begins_with("tienda_normal_v2:"), "Las tiendas normales deben iniciar un stock limpio tras corregir el sistema.", errores)
 
 	var productos_comercio: Array = NPC_SHOP_CATALOG.TIENDAS["casa_comercio"]["productos"]
 	_comprobar(productos_comercio.has("cartas aoris"), "La Casa de Comercio debe usar el nombre canónico Cartas Aoris.", errores)
