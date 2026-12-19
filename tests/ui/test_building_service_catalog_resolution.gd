@@ -162,7 +162,10 @@ func _comprobar_plantillas_compartidas(ui: BuildingServiceUI, errores: Array[Str
 		[{"id":"biblioteca", "acciones":[]}, "sin_menu"],
 		[{"id":"archivo_real", "acciones":[]}, "sin_menu"],
 		[{"id":"escuela", "acciones":[]}, "sin_menu"],
-		[{"id":"castillo", "acciones":[]}, "sin_menu"]
+		[{"id":"castillo", "acciones":[]}, "sin_menu"],
+		[{"id":"forja", "acciones":[{"servicio":"horno"}, {"servicio":"yunque"}]}, "dos_paneles"],
+		[{"id":"centro_expediciones", "acciones":[{"servicio":"viaje_reinos"}]}, "dos_paneles"],
+		[{"id":"sala_consejo", "acciones":[{"servicio":"consejo"}]}, "personalizada"]
 	]:
 		var edificio: Dictionary = caso[0]
 		var esperado: String = caso[1]
@@ -190,6 +193,10 @@ func _comprobar_servicios_visibles_en_admin(errores: Array[String]) -> void:
 		errores.append("Las vistas de Posada no deben conservar tamaños independientes de la plantilla Tienda.")
 	for servicio in [
 		'"servicio":"panaderia"',
+		'"nombre":"Fundir minerales","servicio":"horno"',
+		'"nombre":"Yunque","servicio":"yunque"',
+		'"nombre":"Viajar entre reinos","servicio":"viaje_reinos"',
+		'"nombre":"Registro del Consejo","servicio":"consejo"',
 		'"servicio":"cuartel_armas"',
 		'"servicio":"cuartel_entrenamiento"',
 		'"servicio":"carpinteria"',
@@ -226,6 +233,15 @@ func _comprobar_servicios_visibles_en_admin(errores: Array[String]) -> void:
 		errores.append("La Panadería debe abrir su interfaz de servicio desde Admin.")
 	if not codigo_admin.contains('"horno"'):
 		errores.append("El registro de servicios Admin debe reconocer el horno.")
+	var codigo_reino := FileAccess.get_file_as_string("res://scripts/world/kingdoms/reino_torres.gd")
+	if not codigo_reino.contains('const ANVIL_FORGING_MINIGAME_SCENE: PackedScene = preload("res://scenes/ui/crafting/anvil_forging_minigame.tscn")'):
+		errores.append("El yunque debe reutilizar su escena real de minijuego.")
+	if not codigo_reino.contains('call_deferred("_abrir_minijuego_yunque_admin")') or not codigo_reino.contains("func _abrir_minijuego_yunque_admin()"):
+		errores.append("Admin debe poder abrir directamente el minijuego del yunque.")
+	if not codigo_reino.contains('call_deferred("_abrir_viaje_reinos_desde_admin")') or not codigo_reino.contains("func _abrir_viaje_reinos_desde_admin()"):
+		errores.append("Admin debe abrir el selector de viaje entre reinos desde Expediciones.")
+	if not codigo_reino.contains("_al_resolver_minijuego_yunque_admin") or not codigo_reino.contains("_al_cancelar_minijuego_yunque_admin") or not codigo_reino.contains("_restaurar_estado_minijuego_yunque_admin"):
+		errores.append("El minijuego de prueba debe restaurar el control del jugador al terminar o cancelar.")
 	for servicio_retirado in ['"servicio":"biblioteca"', '"servicio":"archivo_historia"', '"servicio":"escuela"']:
 		if codigo_admin.contains(servicio_retirado):
 			errores.append("El Admin no debe ofrecer interfaces retiradas: " + servicio_retirado + ".")
