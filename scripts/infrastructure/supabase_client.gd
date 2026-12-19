@@ -17,6 +17,7 @@ signal especie_eterium_game_cargado(reglas: Array)
 signal personaje_social_cargado(reglas: Array)
 signal personaje_regalos_cargados(regalos: Array)
 signal perfiles_economicos_cargados(perfiles: Array)
+signal reglas_economia_cargadas(reglas: Dictionary)
 signal habilidades_dominios_game_cargadas(habilidades: Array)
 signal error_conexion(mensaje: String)
 signal request_completed(request_id: int, resultado: int, codigo_http: int, cabeceras: PackedStringArray, cuerpo: PackedByteArray)
@@ -103,6 +104,9 @@ var _perfiles_economicos: Array = []
 var _perfiles_economicos_cargados: bool = false
 var _perfiles_economicos_remoto_cargado := false
 var _request_perfiles_economicos_id: int = -1
+var _reglas_economia: Dictionary = {}
+var _reglas_economia_remotas_cargadas := false
+var _request_reglas_economia_id: int = -1
 var _relaciones_ecologicas: Array = []
 var _relaciones_ecologicas_remotas_cargadas := false
 var _reinos_game: Array = []
@@ -198,6 +202,10 @@ func _cargar_cache_catalogos_remotos() -> void:
 		_perfiles_economicos = (perfiles as Array).duplicate(true)
 		_perfiles_economicos_cargados = true
 		perfiles_economicos_cargados.emit(_perfiles_economicos.duplicate(true))
+	var reglas_economia: Variant = _leer_cache_catalogo_remoto("reglas_economia", "dictionary")
+	if reglas_economia is Dictionary and not (reglas_economia as Dictionary).is_empty():
+		_reglas_economia = (reglas_economia as Dictionary).duplicate(true)
+		reglas_economia_cargadas.emit(_reglas_economia.duplicate(true))
 	var ecologia: Variant = _leer_cache_catalogo_remoto("relaciones_ecologicas", "array")
 	if ecologia is Array and not (ecologia as Array).is_empty():
 		_relaciones_ecologicas = (ecologia as Array).duplicate(true)
@@ -278,6 +286,7 @@ func establecer_modo_offline_prueba(activar: bool) -> bool:
 	if activar:
 		_solicitud_en_curso = false
 		_request_perfiles_economicos_id = -1
+		_request_reglas_economia_id = -1
 		_request_habilidades_dominios_id = -1
 		_request_personajes_game_id = -1
 		for request in [
@@ -307,10 +316,12 @@ func forzar_actualizacion_catalogos_remotos() -> void:
 	_relaciones_ecologicas_remotas_cargadas = false
 	_reinos_game_remotos_cargados = false
 	_perfiles_economicos_remoto_cargado = false
+	_reglas_economia_remotas_cargadas = false
 	_ultima_actualizacion_catalogos_ms = Time.get_ticks_msec()
 	_cargar_catalogos_autenticados()
 	cargar_especies_jugables()
 	cargar_perfiles_economicos()
+	cargar_reglas_economia()
 	cargar_habilidades_dominios_game()
 
 
@@ -358,6 +369,7 @@ func _cargar_catalogos_autenticados() -> void:
 	cargar_relaciones_ecologicas()
 	cargar_reinos_game()
 	cargar_personajes_game()
+	cargar_reglas_economia()
 
 
 ## Catálogo canónico de habilidades: independiente del snapshot geográfico.
@@ -409,6 +421,64 @@ func _al_completar_habilidades_dominios_game(
 
 
 ## Perfiles económicos canónicos: oficio, salario y consumo.
+## Reglas económicas canónicas editables en Supabase.
+## La última respuesta válida se conserva para partidas offline.
+func cargar_reglas_economia() -> void:
+	if _simular_offline_prueba or _reglas_economia_remotas_cargadas or _request_reglas_economia_id >= 0:
+		return
+	if not _esta_configurado():
+		return
+	_request_reglas_economia_id = get_rest(
+		"game_economy_rules_v1",
+		"select=rule_key,rule_value&rule_key=eq.torres_commerce_tax"
+	)
+	if _request_reglas_economia_id < 0:
+		_request_reglas_economia_id = -1
+
+
+func _al_completar_reglas_economia(
+	request_id: int,
+	resultado: int,
+	codigo_http: int,
+	_cabeceras: PackedStringArray,
+	cuerpo: PackedByteArray
+) -> void:
+	if request_id != _request_reglas_economia_id:
+		return
+	_request_reglas_economia_id = -1
+	if _simular_offline_prueba:
+		return
+	if resultado != HTTPRequest.RESULT_SUCCESS or codigo_http < 200 or codigo_http >= 300:
+		push_warning("SupabaseClient: no se pudieron cargar las reglas económicas (HTTP %d). Se conserva la última caché válida." % codigo_http)
+		return
+	var json := JSON.new()
+	if json.parse(cuerpo.get_string_from_utf8()) != OK or not json.data is Array:
+		push_warning("SupabaseClient: las reglas económicas recibidas no tienen formato válido.")
+		return
+	var reglas_nuevas: Dictionary = {}
+	for fila_variant in json.data as Array:
+		if not fila_variant is Dictionary:
+			continue
+		var fila := fila_variant as Dictionary
+		var clave := str(fila.get("rule_key", "")).strip_edges()
+		var valor: Variant = fila.get("rule_value", null)
+		if clave.is_empty() or not valor is Dictionary:
+			continue
+		reglas_nuevas[clave] = (valor as Dictionary).duplicate(true)
+	if reglas_nuevas.is_empty():
+		push_warning("SupabaseClient: Supabase no devolvió reglas económicas válidas; no se reemplaza la caché.")
+		return
+	_reglas_economia = reglas_nuevas
+	_reglas_economia_remotas_cargadas = true
+	_guardar_cache_catalogo_remoto("reglas_economia", _reglas_economia)
+	reglas_economia_cargadas.emit(_reglas_economia.duplicate(true))
+
+
+func obtener_regla_economia(clave: String) -> Dictionary:
+	var valor: Variant = _reglas_economia.get(clave.strip_edges(), {})
+	return (valor as Dictionary).duplicate(true) if valor is Dictionary else {}
+
+
 func cargar_perfiles_economicos() -> void:
 	if _simular_offline_prueba:
 		return
@@ -513,6 +583,7 @@ func _ready() -> void:
 	call_deferred("cargar_reinos_game")
 	call_deferred("cargar_perfiles_economicos")
 	request_completed.connect(_al_completar_request_perfiles_economicos)
+	request_completed.connect(_al_completar_reglas_economia)
 	request_completed.connect(_al_completar_habilidades_dominios_game)
 	request_completed.connect(_al_completar_personajes_game)
 	call_deferred("cargar_habilidades_dominios_game")
@@ -1554,6 +1625,7 @@ func _actualizar_catalogos_remotos_si_corresponde() -> void:
 		_relaciones_ecologicas_remotas_cargadas = false
 		_reinos_game_remotos_cargados = false
 		_perfiles_economicos_remoto_cargado = false
+		_reglas_economia_remotas_cargadas = false
 		_ultima_actualizacion_catalogos_ms = ahora
 	_cargar_catalogos_autenticados()
 	cargar_perfiles_economicos()
