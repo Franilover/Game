@@ -344,7 +344,11 @@ func _comprar_producto(producto: Dictionary) -> void:
 			_actualizar_catalogo()
 			return
 		existencias_reservadas = true
-	var resultado: Dictionary = COMMERCE_SERVICE.ejecutar_compra(_inventario, GameState, producto, precio)
+	var negocio_compra := clave_negocio_para_ubicacion(str(_tienda.get("ubicacion", ""))) if _usa_existencias_edificio() else ""
+	var referencia_compra := "venta_jugador_tienda:%s:%s:%d" % [negocio_compra, _dia_clave, Time.get_ticks_usec()] if not negocio_compra.is_empty() else ""
+	var resultado: Dictionary = COMMERCE_SERVICE.ejecutar_compra(
+		_inventario, GameState, producto, precio, negocio_compra, _dia_clave, referencia_compra
+	)
 	if not bool(resultado.get("ok", false)):
 		if existencias_reservadas:
 			GameState.ajustar_existencias_edificio(str(_tienda.get("ubicacion", "")), item_id, 1)
@@ -352,18 +356,6 @@ func _comprar_producto(producto: Dictionary) -> void:
 		_actualizar_catalogo()
 		return
 	item_id = str(resultado.get("item_id", item_id))
-	if _usa_existencias_edificio():
-		var negocio_id := clave_negocio_para_ubicacion(str(_tienda.get("ubicacion", "")))
-		var referencia_ingreso := "venta_jugador_tienda:%s:%s:%d" % [
-			negocio_id, _dia_clave, Time.get_ticks_usec()
-		]
-		var ingreso: Dictionary = GameState.registrar_ingreso_negocio(
-			negocio_id, precio, _dia_clave, referencia_ingreso
-		)
-		if not bool(ingreso.get("ok", false)):
-			push_warning("GarliaShopUI: no se pudo acreditar la venta a %s: %s" % [
-				negocio_id, str(ingreso.get("error", "desconocido"))
-			])
 	if _usa_existencias_edificio():
 		_cargar_stock_persistente()
 	else:
@@ -407,25 +399,17 @@ func _vender_producto(indice: int, item_id: String, precio: int) -> void:
 			_mostrar_estado("No se pudieron actualizar las existencias de la tienda.")
 			return
 		existencias_reservadas = true
-	var resultado: Dictionary = COMMERCE_SERVICE.ejecutar_venta(_inventario, GameState, indice, item_id, precio)
+	var negocio_venta := clave_negocio_para_ubicacion(str(_tienda.get("ubicacion", ""))) if _usa_existencias_edificio() else ""
+	var referencia_venta := "compra_jugador_tienda:%s:%s:%d" % [negocio_venta, _dia_clave, Time.get_ticks_usec()] if not negocio_venta.is_empty() else ""
+	var resultado: Dictionary = COMMERCE_SERVICE.ejecutar_venta(
+		_inventario, GameState, indice, item_id, precio, negocio_venta, _dia_clave, referencia_venta
+	)
 	if not bool(resultado.get("ok", false)):
 		if existencias_reservadas:
 			GameState.ajustar_existencias_edificio(str(_tienda.get("ubicacion", "")), item_id, -1)
 		_mostrar_error_comercio(str(resultado.get("error", "")))
 		_actualizar_catalogo()
 		return
-	if _usa_existencias_edificio():
-		var negocio_id := clave_negocio_para_ubicacion(str(_tienda.get("ubicacion", "")))
-		var referencia_gasto := "compra_jugador_tienda:%s:%s:%d" % [
-			negocio_id, _dia_clave, Time.get_ticks_usec()
-		]
-		var gasto: Dictionary = GameState.registrar_gasto_negocio(
-			negocio_id, precio, _dia_clave, referencia_gasto
-		)
-		if not bool(gasto.get("ok", false)):
-			push_warning("GarliaShopUI: no se pudo contabilizar la compra de mercancía de %s: %s" % [
-				negocio_id, str(gasto.get("error", "desconocido"))
-			])
 	if _usa_existencias_edificio():
 		_cargar_stock_persistente()
 	else:
