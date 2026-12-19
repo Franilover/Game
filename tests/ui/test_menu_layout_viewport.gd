@@ -681,9 +681,10 @@ func _verificar_superficies_estaciones() -> void:
 		"Forja, Horno y Casa de Comercio deben compartir el tamaño responsive de Tienda."
 	)
 	_expect(
-		codigo_crafteo_horno.contains('_titulo_menu.visible = _estacion_filtro != "horno"')
-		and codigo_crafteo_horno.contains('if _estacion_filtro == "horno":\n\t\t_titulo_menu.text = ""'),
-		"Horno no debe repetir su nombre debajo de la barra de título."
+		codigo_crafteo_horno.contains('var titulo_externo: bool = _estacion_filtro in ["forja", "horno"]')
+		and codigo_crafteo_horno.contains('_titulo_menu.visible = not titulo_externo')
+		and codigo_crafteo_horno.contains('_titulo_menu.text = ""'),
+		"Forja y Horno no deben repetir su nombre debajo de la barra de título."
 	)
 
 	var codigo_crafteo_forja := FileAccess.get_file_as_string("res://scripts/ui/crafting/crafting.gd")
@@ -691,7 +692,7 @@ func _verificar_superficies_estaciones() -> void:
 	_expect(
 		codigo_crafteo_forja.contains("func _compactar_distribucion_vertical_forja()")
 		and codigo_crafteo_forja.contains("columna_principal.add_theme_constant_override(\"separation\", MENU_LAYOUT.SEPARACION_COMPACTA)")
-		and codigo_crafteo_forja.contains("panel_recetas.size_flags_vertical = Control.SIZE_SHRINK_BEGIN")
+		and codigo_crafteo_forja.contains("panel_recetas.size_flags_vertical = Control.SIZE_EXPAND_FILL")
 		and codigo_crafteo_forja.contains("_panel_detalle.custom_minimum_size = Vector2(MENU_LAYOUT.ANCHO_DETALLE_SERVICIO, 0)")
 		and codigo_crafteo_forja.contains("marco.custom_minimum_size = Vector2(136, 104)")
 		and codigo_crafteo_forja.contains("MENU_LAYOUT.SEPARACION_INTERIOR_GRUPO")
