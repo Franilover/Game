@@ -6,6 +6,7 @@ signal cancelado
 
 const PIXEL_UI_THEME = preload("res://scripts/ui/pixel_ui_theme.gd")
 const MENU_LAYOUT = preload("res://scripts/ui/menu_layout.gd")
+const UI_HEADER_LAYOUT = preload("res://scripts/ui/ui_header_layout.gd")
 const YUNQUE_TEXTURE: Texture2D = preload("res://assets/art/kingdom/Torres/Edificios/Muebles/Yunque.png")
 const MARTILLO_TEXTURE: Texture2D = preload("res://assets/art/items/Herramientas/Martillo Forja.png")
 
