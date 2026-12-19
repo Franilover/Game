@@ -1100,13 +1100,13 @@ func _mostrar_detalle_arma(detalle: VBoxContainer, armas: Array[Dictionary]) -> 
 	if definicion.is_empty():
 		return
 	var objeto: Dictionary = _world_items.buscar_item_por_id(_arma_seleccionada) if is_instance_valid(_world_items) else {"nombre": str(definicion.get("nombre", ""))}
+	_agregar_titulo_detalle(detalle, str(definicion.get("nombre", "Arma")))
 	var icono := TextureRect.new()
 	icono.texture = ITEM_ICON_RESOLVER.obtener_icono(objeto)
 	icono.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	icono.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	icono.custom_minimum_size = Vector2(0, 150)
 	detalle.add_child(icono)
-	_agregar_titulo_detalle(detalle, str(definicion.get("nombre", "Arma")))
 	var precio := int(definicion.get("precio", 0))
 	_agregar_boton_detalle(
 		detalle,
