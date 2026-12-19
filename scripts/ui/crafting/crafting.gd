@@ -729,7 +729,7 @@ func _limpiar_detalle_materiales() -> void:
 
 
 func _rellenar_huecos_materiales() -> void:
-	MENU_LAYOUT.rellenar_huecos_catalogo(
+	MENU_LAYOUT.rellenar_huecos_materiales(
 		_detalle_ingredientes,
 		4,
 		"RecipeIngredientPlaceholder",
