@@ -30,6 +30,7 @@ var _detalle: VBoxContainer
 var _detalle_icono: TextureRect
 var _detalle_nombre: Label
 var _detalle_accion: Button
+var _panel_modal: PanelContainer
 var _producto_seleccionado: Dictionary = {}
 var _indice_seleccionado := -1
 var _precio_seleccionado := 1
@@ -54,14 +55,17 @@ func configurar(
 
 func _ready() -> void:
 	set_anchors_preset(Control.PRESET_FULL_RECT)
-	offset_left = 8.0
-	offset_top = 8.0
-	offset_right = -8.0
-	offset_bottom = -8.0
+	offset_left = 0.0
+	offset_top = 0.0
+	offset_right = 0.0
+	offset_bottom = 0.0
 	mouse_filter = Control.MOUSE_FILTER_STOP
+	set_meta("ui_background_role", "transparent")
 	_crear_interfaz()
-	set_meta("ui_background_role", "floating")
 	PIXEL_UI_THEME.apply(self, false)
+	if not get_viewport().size_changed.is_connected(_ajustar_menu_al_viewport):
+		get_viewport().size_changed.connect(_ajustar_menu_al_viewport)
+	call_deferred("_ajustar_menu_al_viewport")
 	if is_instance_valid(_game_state) and _game_state.has_signal("existencias_edificio_cambiadas"):
 		var callback := Callable(self, "_al_cambiar_existencias_edificio")
 		if not _game_state.is_connected("existencias_edificio_cambiadas", callback):
@@ -92,12 +96,32 @@ func _refrescar_stock_casa_comercio() -> void:
 
 
 func _crear_interfaz() -> void:
-	var margen := MarginContainer.new()
-	margen.add_theme_constant_override("margin_left", MENU_LAYOUT.MARGEN_PANEL_INTERNO)
-	margen.add_theme_constant_override("margin_top", MENU_LAYOUT.MARGEN_PANEL_INTERNO)
-	margen.add_theme_constant_override("margin_right", MENU_LAYOUT.MARGEN_PANEL_INTERNO)
-	margen.add_theme_constant_override("margin_bottom", MENU_LAYOUT.MARGEN_PANEL_INTERNO)
-	add_child(margen)
+	var capa_contenido := Control.new()
+	capa_contenido.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	add_child(capa_contenido)
+
+	var fondo := ColorRect.new()
+	fondo.color = Color(0.025, 0.02, 0.015, 0.78)
+	fondo.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	fondo.mouse_filter = Control.MOUSE_FILTER_STOP
+	capa_contenido.add_child(fondo)
+
+	var centro := CenterContainer.new()
+	centro.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	fondo.add_child(centro)
+
+	_panel_modal = PanelContainer.new()
+	_panel_modal.custom_minimum_size = Vector2(MENU_LAYOUT.ANCHO_MODAL_TIENDA, MENU_LAYOUT.ALTO_MODAL_TIENDA)
+	_panel_modal.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	_panel_modal.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	centro.add_child(_panel_modal)
+	MENU_LAYOUT.aplicar_superficie(_panel_modal, "floating")
+
+	var margen: MarginContainer = MENU_LAYOUT.crear_margen_interior(
+		_panel_modal,
+		MENU_LAYOUT.MARGEN_PANEL_INTERNO,
+		"NPCMarketShopMargin"
+	)
 	var contenido := VBoxContainer.new()
 	contenido.add_theme_constant_override("separation", MENU_LAYOUT.SEPARACION_COMPONENTES)
 	margen.add_child(contenido)
@@ -118,6 +142,29 @@ func _crear_interfaz() -> void:
 	_crear_panel_detalle()
 
 	_estado = MENU_LAYOUT.crear_mensaje_button(contenido, "NPCShopStatus", 10)
+
+
+func _ajustar_menu_al_viewport() -> void:
+	if not is_instance_valid(_panel_modal) or not _panel_modal.is_inside_tree():
+		return
+	var viewport_size := get_viewport().get_visible_rect().size
+	var compacto := viewport_size.x < 600.0
+	_panel_modal.custom_minimum_size = Vector2(
+		minf(MENU_LAYOUT.ANCHO_MODAL_TIENDA, maxf(MENU_LAYOUT.ANCHO_MODAL_TIENDA_MINIMO, viewport_size.x - 24.0)),
+		minf(MENU_LAYOUT.ALTO_MODAL_TIENDA, maxf(MENU_LAYOUT.ALTO_MODAL_TIENDA_MINIMO, viewport_size.y - 24.0))
+	)
+	var margen := _panel_modal.get_child(0) as MarginContainer if _panel_modal.get_child_count() > 0 else null
+	if is_instance_valid(margen):
+		var espacio := MENU_LAYOUT.MARGEN_INTERIOR_COMPACTO if compacto else MENU_LAYOUT.MARGEN_PANEL_INTERNO
+		margen.add_theme_constant_override("margin_left", espacio)
+		margen.add_theme_constant_override("margin_right", espacio)
+		margen.add_theme_constant_override("margin_top", espacio)
+		margen.add_theme_constant_override("margin_bottom", espacio)
+	for boton_nombre in ["ShopTalkButton", "ShopCloseButton"]:
+		var boton := _panel_modal.find_child(boton_nombre, true, false) as Button
+		if is_instance_valid(boton):
+			boton.custom_minimum_size = Vector2(36.0, 36.0)
+	MENU_LAYOUT.vigilar_panel_centrado(_panel_modal, MENU_LAYOUT.MARGEN_MODAL_SEGURIDAD)
 
 
 func _cerrar_tienda() -> void:
