@@ -127,15 +127,15 @@ func _cerrar_tienda() -> void:
 func _crear_panel_detalle() -> void:
 	if not is_instance_valid(_detalle):
 		return
+	_detalle_nombre = Label.new()
+	_detalle_nombre.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_detalle_nombre.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_detalle.add_child(_detalle_nombre)
 	_detalle_icono = MENU_LAYOUT.crear_superficie_vista_previa(
 		_detalle, Vector2(112.0, 112.0), "NPCShopItemPreviewSurface", "NPCShopItemPreview",
 		MENU_LAYOUT.MARGEN_INTERIOR_COMPACTO
 	)
 	_detalle_icono.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	_detalle_nombre = Label.new()
-	_detalle_nombre.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_detalle_nombre.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_detalle.add_child(_detalle_nombre)
 	_detalle_accion = Button.new()
 	_detalle_accion.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_detalle_accion.custom_minimum_size.y = 38.0
