@@ -288,8 +288,8 @@ func registrar_consumo_pan_habitante(npc: Creature, edificio_id: String, activid
 	}
 
 
-## Evita que Ivo programe la compra de pan cuando Elian no trabaja
-## en la panadería en ese tramo. No modifica la rutina del panadero.
+## La panadería recibe producto terminado diariamente. La fabricación con
+## recetas permanece activa en edificios de oficio como la Forja.
 
 func registrar_produccion_actividad_interior(
 	npc: Creature,
