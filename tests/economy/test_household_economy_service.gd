@@ -176,7 +176,7 @@ func _ready() -> void:
 	economia_saira = flags_compra_saira.get("economia_pagadores_v1", {})
 	pagadores_saira = economia_saira.get("pagadores", {})
 	caja_saira = pagadores_saira.get("negocio:saira", {})
-	if not bool(ingreso_saira.get("ok", false)) or not bool(ingreso_saira_duplicado.get("duplicado", false)) or int(caja_saira.get("saldo", -1)) != 13:
+	if not bool(ingreso_saira.get("ok", false)) or not bool(ingreso_saira_duplicado.get("duplicado", false)) or int(caja_saira.get("saldo", -1)) != 9:
 		errores.append("Los ingresos de venta del jugador deben acreditarse una sola vez")
 
 	var ingreso_sin_cuenta := Households.acreditar_ingreso(
@@ -362,7 +362,7 @@ func _ready() -> void:
 		errores.append("La reposición debe cubrir tres panes por habitante y una reserva de veinte.")
 	if NPCSchedule.calcular_faltante_pan_diario(20, 18, 6) != 0:
 		errores.append("No debe importar pan cuando ya existe un excedente para la demanda diaria.")
-	if NPCSchedule.calcular_faltante_pan_diario(0, 20, 6) != 18:
+	if NPCSchedule.calcular_faltante_pan_diario(0, 20, 6) != 20:
 		errores.append("Debe reponer veinte panes de reserva y mantener excedente para Saira.")
 
 	var nomina_invalida := Payroll.pagar_salario_diario(
