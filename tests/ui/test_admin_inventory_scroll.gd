@@ -27,7 +27,7 @@ func _run() -> void:
 		"Clínica debe ofrecer preparados medicinales con usos propios."
 	)
 	var stock_taberna: Dictionary = ADMIN_INVENTORY_SCRIPT.completar_stock_diario_tienda(
-		{"guiso_hongos": 1}, ["guiso_hongos", "pastel_manzana", "infusion_pet alos"], "1:primavera:2"
+		{"guiso_hongos": 1}, ["guiso_hongos", "pastel_manzana", "infusion_petalos"], "1:primavera:2"
 	)
 	var stock_clinica: Dictionary = ADMIN_INVENTORY_SCRIPT.completar_stock_diario_tienda(
 		{}, ["unguento_cicatrizante", "tonico_vigorizante", "ampolla_eterium"], "1:primavera:2"
@@ -37,8 +37,8 @@ func _run() -> void:
 		int(stock_taberna.get("guiso_hongos", 0)) == 1
 		and int(stock_taberna.get("pastel_manzana", 0)) >= 2
 		and int(stock_taberna.get("pastel_manzana", 0)) <= 5
-		and int(stock_taberna.get("infusion_pet alos", 0)) >= 2
-		and int(stock_taberna.get("infusion_pet alos", 0)) <= 5,
+		and int(stock_taberna.get("infusion_petalos", 0)) >= 2
+		and int(stock_taberna.get("infusion_petalos", 0)) <= 5,
 		"Las tiendas de stock diario deben respetar las existencias guardadas y generar faltantes del día."
 	)
 	_expect(
