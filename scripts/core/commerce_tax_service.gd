@@ -76,10 +76,20 @@ static func liquidar_periodo(
 	var total_pagado := 0
 	var total_deuda := 0
 	var detalle: Dictionary = {}
+	var negocios_a_liquidar: Dictionary = {}
 	for negocio_variant in ventas.keys():
+		negocios_a_liquidar[str(negocio_variant).strip_edges().to_lower()] = true
+	for cuenta_id_variant in pagadores.keys():
+		var cuenta_id_texto := str(cuenta_id_variant)
+		if not cuenta_id_texto.begins_with("negocio:"):
+			continue
+		var cuenta_existente: Dictionary = _diccionario(pagadores[cuenta_id_variant])
+		if int(cuenta_existente.get("deuda_impuestos", 0)) > 0:
+			negocios_a_liquidar[cuenta_id_texto.trim_prefix("negocio:")] = true
+	for negocio_variant in negocios_a_liquidar.keys():
 		var negocio := str(negocio_variant).strip_edges().to_lower()
-		var base := maxi(0, int(ventas[negocio_variant]))
-		if negocio.is_empty() or base <= 0:
+		var base := maxi(0, int(ventas.get(negocio, 0)))
+		if negocio.is_empty():
 			continue
 		var clave_negocio := "negocio:" + negocio
 		var cuenta: Dictionary = _diccionario(pagadores.get(clave_negocio, {}))
