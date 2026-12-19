@@ -1,0 +1,138 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/ui/selector_layout.gd" id="1_selector"]
+[ext_resource type="Script" path="res://scripts/ui/crafting/anvil_drop_slot.gd" id="2_drop_slot"]
+
+[node name="SelectorLayout" type="MarginContainer"]
+clip_contents = true
+layout_mode = 2
+theme_override_constants/margin_left = 12
+theme_override_constants/margin_top = 8
+theme_override_constants/margin_right = 12
+theme_override_constants/margin_bottom = 8
+script = ExtResource("1_selector")
+
+[node name="Column" type="VBoxContainer" parent="."]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+theme_override_constants/separation = 4
+
+[node name="AnvilTopRow" type="HBoxContainer" parent="Column"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 0
+theme_override_constants/separation = 4
+
+[node name="AnvilInventoryPanel" type="PanelContainer" parent="Column/AnvilTopRow"]
+custom_minimum_size = Vector2(0, 116)
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 1
+metadata/ui_background_role = "button"
+
+[node name="AnvilInventoryMargin" type="MarginContainer" parent="Column/AnvilTopRow/AnvilInventoryPanel"]
+layout_mode = 2
+theme_override_constants/margin_left = 8
+theme_override_constants/margin_top = 4
+theme_override_constants/margin_right = 8
+theme_override_constants/margin_bottom = 4
+
+[node name="AnvilInventoryColumn" type="VBoxContainer" parent="Column/AnvilTopRow/AnvilInventoryPanel/AnvilInventoryMargin"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+theme_override_constants/separation = 3
+
+[node name="AnvilInventoryScroll" type="ScrollContainer" parent="Column/AnvilTopRow/AnvilInventoryPanel/AnvilInventoryMargin/AnvilInventoryColumn"]
+clip_contents = true
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+horizontal_scroll_mode = 0
+vertical_scroll_mode = 0
+
+[node name="AnvilInventorySections" type="HBoxContainer" parent="Column/AnvilTopRow/AnvilInventoryPanel/AnvilInventoryMargin/AnvilInventoryColumn/AnvilInventoryScroll"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 3
+
+[node name="AnvilSelectorPanel" type="PanelContainer" parent="Column/AnvilTopRow"]
+custom_minimum_size = Vector2(78, 0)
+layout_mode = 2
+size_flags_horizontal = 0
+size_flags_vertical = 1
+metadata/ui_background_role = "button"
+
+[node name="AnvilSelectorMargin" type="MarginContainer" parent="Column/AnvilTopRow/AnvilSelectorPanel"]
+layout_mode = 2
+theme_override_constants/margin_left = 8
+theme_override_constants/margin_top = 4
+theme_override_constants/margin_right = 8
+theme_override_constants/margin_bottom = 4
+
+[node name="AnvilSelectorColumn" type="VBoxContainer" parent="Column/AnvilTopRow/AnvilSelectorPanel/AnvilSelectorMargin"]
+layout_mode = 2
+theme_override_constants/separation = 4
+
+[node name="AnvilSelectorTitle" type="Label" parent="Column/AnvilTopRow/AnvilSelectorPanel/AnvilSelectorMargin/AnvilSelectorColumn"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 9
+text = "MUESTRA"
+horizontal_alignment = 1
+
+[node name="AnvilDropSlot" type="Button" parent="Column/AnvilTopRow/AnvilSelectorPanel/AnvilSelectorMargin/AnvilSelectorColumn"]
+custom_minimum_size = Vector2(64, 64)
+layout_mode = 2
+text = "Muestra"
+script = ExtResource("2_drop_slot")
+
+[node name="AnvilRecipesPanel" type="PanelContainer" parent="Column"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+metadata/ui_background_role = "button"
+
+[node name="AnvilRecipesMargin" type="MarginContainer" parent="Column/AnvilRecipesPanel"]
+layout_mode = 2
+theme_override_constants/margin_left = 8
+theme_override_constants/margin_top = 4
+theme_override_constants/margin_right = 8
+theme_override_constants/margin_bottom = 4
+
+[node name="AnvilRecipesContent" type="HBoxContainer" parent="Column/AnvilRecipesPanel/AnvilRecipesMargin"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+theme_override_constants/separation = 4
+
+[node name="AnvilRecipesScroll" type="ScrollContainer" parent="Column/AnvilRecipesPanel/AnvilRecipesMargin/AnvilRecipesContent"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 1
+vertical_scroll_mode = 1
+horizontal_scroll_mode = 0
+
+[node name="AnvilRecipesList" type="VBoxContainer" parent="Column/AnvilRecipesPanel/AnvilRecipesMargin/AnvilRecipesContent/AnvilRecipesScroll"]
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="DetailPanel" type="PanelContainer" parent="Column/AnvilRecipesPanel/AnvilRecipesMargin/AnvilRecipesContent"]
+custom_minimum_size = Vector2(220, 0)
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 1
+metadata/ui_background_role = "button"
+
+[node name="DetailMargin" type="MarginContainer" parent="Column/AnvilRecipesPanel/AnvilRecipesMargin/AnvilRecipesContent/DetailPanel"]
+layout_mode = 2
+theme_override_constants/margin_left = 8
+theme_override_constants/margin_top = 4
+theme_override_constants/margin_right = 8
+theme_override_constants/margin_bottom = 4
+
+[node name="DetailColumn" type="VBoxContainer" parent="Column/AnvilRecipesPanel/AnvilRecipesMargin/AnvilRecipesContent/DetailPanel/DetailMargin"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+theme_override_constants/separation = 4
