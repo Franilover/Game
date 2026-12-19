@@ -377,7 +377,13 @@ func _comprar(item_id: String) -> void:
 		_actualizar_lista("Ese producto ya no está disponible. Actualizando existencias.")
 		return
 	var precio := _precio_producto(item_id)
-	var resultado: Dictionary = COMMERCE_SERVICE.ejecutar_compra(_inventario, _game_state, producto, precio)
+	var negocio_compra := _clave_negocio_vendedor()
+	var referencia_compra := "venta_jugador:%s:%s:%d:%d" % [
+		_id_comerciante(), _dia_clave, Time.get_ticks_usec(), precio
+	]
+	var resultado: Dictionary = COMMERCE_SERVICE.ejecutar_compra(
+		_inventario, _game_state, producto, precio, negocio_compra, _dia_clave, referencia_compra
+	)
 	if not bool(resultado.get("ok", false)):
 		if usa_stock_edificio:
 			_game_state.call("ajustar_existencias_edificio", "casa_comercio", item_id, 1)
@@ -403,23 +409,19 @@ func _vender(indice: int, item_id: String, precio: int) -> void:
 	if usa_stock_edificio and not bool(_game_state.call("ajustar_existencias_edificio", "casa_comercio", item_id, 1)):
 		MENU_LAYOUT.actualizar_mensaje_button(_estado, "No se pudo añadir el producto a las existencias.")
 		return
-	var resultado: Dictionary = COMMERCE_SERVICE.ejecutar_venta(_inventario, _game_state, indice, item_id, precio)
+	var negocio_venta := _clave_negocio_vendedor() if usa_stock_edificio else ""
+	var referencia_venta := "compra_jugador:%s:%s:%s:%d" % [
+		negocio_venta, _id_comerciante(), _dia_clave, Time.get_ticks_usec()
+	] if usa_stock_edificio else ""
+	var resultado: Dictionary = COMMERCE_SERVICE.ejecutar_venta(
+		_inventario, _game_state, indice, item_id, precio, negocio_venta, _dia_clave, referencia_venta
+	)
 	if not bool(resultado.get("ok", false)):
 		if usa_stock_edificio:
 			_game_state.call("ajustar_existencias_edificio", "casa_comercio", item_id, -1)
 		var mensaje_error := _mostrar_error_transaccion(str(resultado.get("error", "")))
 		_actualizar_lista(mensaje_error)
 		return
-	if usa_stock_edificio:
-		var negocio := _clave_negocio_vendedor()
-		var referencia_gasto := "compra_jugador:%s:%s:%s:%d" % [
-			negocio, _id_comerciante(), _dia_clave, Time.get_ticks_usec()
-		]
-		var gasto: Dictionary = _game_state.call(
-			"registrar_gasto_negocio", negocio, precio, _dia_clave, referencia_gasto
-		) if _game_state.has_method("registrar_gasto_negocio") else {"ok": false, "error": "metodo_no_disponible"}
-		if not bool(gasto.get("ok", false)):
-			push_warning("NPCMarketShop: no se pudo contabilizar la compra de mercancía de %s: %s" % [negocio, str(gasto.get("error", "desconocido"))])
 	if usa_stock_edificio:
 		_cargar_stock_persistente()
 	else:
@@ -633,16 +635,6 @@ func _obtener_saldo() -> int:
 func _registrar_ingreso_vendedor(cantidad: int) -> void:
 	if cantidad <= 0:
 		return
-	var negocio := _clave_negocio_vendedor()
-	if is_instance_valid(_game_state) and _game_state.has_method("registrar_ingreso_negocio"):
-		var referencia := "venta_jugador:%s:%s:%d:%d" % [
-			_id_comerciante(), _dia_clave, Time.get_ticks_msec(), cantidad
-		]
-		var ingreso: Dictionary = _game_state.call(
-			"registrar_ingreso_negocio", negocio, cantidad, _dia_clave, referencia
-		)
-		if not bool(ingreso.get("ok", false)):
-			push_warning("NPCMarketShop: no se pudo acreditar la venta a %s: %s" % [negocio, str(ingreso.get("error", "desconocido"))])
 	var flags := _obtener_flags_partida()
 	var ingresos_variant: Variant = flags.get("mercado_ingresos_vendedores", {})
 	var ingresos: Dictionary = ingresos_variant.duplicate(true) if ingresos_variant is Dictionary else {}
