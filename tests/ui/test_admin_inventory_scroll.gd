@@ -1,6 +1,7 @@
 extends Node
 
 const ADMIN_INVENTORY_SCRIPT: Script = preload("res://scripts/ui/admin/admin_inventory.gd")
+const NPC_SHOP_CATALOG_SCRIPT: Script = preload("res://scripts/ui/commerce/npc_shop_catalog.gd")
 
 var _failed := false
 
@@ -15,24 +16,38 @@ func _run() -> void:
 		{"pan": "Pan", "harina": "Harina"}
 	)
 	var productos_stock: Array = resumen_stock.get("productos", [])
+	var taberna_productos: Array = NPC_SHOP_CATALOG_SCRIPT.TIENDAS["taberna"]["productos"]
+	var clinica_productos: Array = NPC_SHOP_CATALOG_SCRIPT.TIENDAS["clinica"]["productos"]
+	_expect(
+		taberna_productos == ["guiso de hongos", "pastel de manzana", "infusión de pétalos"],
+		"Taberna debe ofrecer comida y bebida preparada, no ingredientes básicos."
+	)
+	_expect(
+		clinica_productos == ["ungüento cicatrizante", "tónico vigorizante", "ampolla de eterium"],
+		"Clínica debe ofrecer preparados medicinales con usos propios."
+	)
 	var stock_taberna: Dictionary = ADMIN_INVENTORY_SCRIPT.completar_stock_diario_tienda(
-		{"pan": 1}, ["pan", "manzana"], "1:primavera:2"
+		{"guiso_hongos": 1}, ["guiso_hongos", "pastel_manzana", "infusion_pet alos"], "1:primavera:2"
 	)
 	var stock_clinica: Dictionary = ADMIN_INVENTORY_SCRIPT.completar_stock_diario_tienda(
-		{}, ["extracto_vegetal", "petalos_secos"], "1:primavera:2"
+		{}, ["unguento_cicatrizante", "tonico_vigorizante", "ampolla_eterium"], "1:primavera:2"
 	)
 	_expect(int(resumen_stock.get("total_unidades", 0)) == 20, "El resumen debe sumar únicamente las unidades disponibles.")
 	_expect(
-		int(stock_taberna.get("pan", 0)) == 1
-		and int(stock_taberna.get("manzana", 0)) >= 2
-		and int(stock_taberna.get("manzana", 0)) <= 5,
+		int(stock_taberna.get("guiso_hongos", 0)) == 1
+		and int(stock_taberna.get("pastel_manzana", 0)) >= 2
+		and int(stock_taberna.get("pastel_manzana", 0)) <= 5
+		and int(stock_taberna.get("infusion_pet alos", 0)) >= 2
+		and int(stock_taberna.get("infusion_pet alos", 0)) <= 5,
 		"Las tiendas de stock diario deben respetar las existencias guardadas y generar faltantes del día."
 	)
 	_expect(
-		int(stock_clinica.get("extracto_vegetal", 0)) >= 2
-		and int(stock_clinica.get("extracto_vegetal", 0)) <= 5
-		and int(stock_clinica.get("petalos_secos", 0)) >= 2
-		and int(stock_clinica.get("petalos_secos", 0)) <= 5,
+		int(stock_clinica.get("unguento_cicatrizante", 0)) >= 2
+		and int(stock_clinica.get("unguento_cicatrizante", 0)) <= 5
+		and int(stock_clinica.get("tonico_vigorizante", 0)) >= 2
+		and int(stock_clinica.get("tonico_vigorizante", 0)) <= 5
+		and int(stock_clinica.get("ampolla_eterium", 0)) >= 2
+		and int(stock_clinica.get("ampolla_eterium", 0)) <= 5,
 		"Los productos de Clínica deben recibir su stock diario generado."
 	)
 	_expect(productos_stock.size() == 2, "El resumen debe omitir productos agotados o con cantidades negativas.")
