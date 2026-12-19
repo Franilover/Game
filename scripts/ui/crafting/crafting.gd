@@ -4,6 +4,7 @@ class_name CraftingUI
 
 const PIXEL_UI_THEME = preload("res://scripts/ui/pixel_ui_theme.gd")
 const MENU_LAYOUT = preload("res://scripts/ui/menu_layout.gd")
+const SELECTOR_LAYOUT = preload("res://scripts/ui/selector_layout.gd")
 const ITEM_ICON_RESOLVER = preload("res://scripts/ui/item_icon_resolver.gd")
 const ANVIL_MINIGAME_SCENE: PackedScene = preload("res://scenes/ui/crafting/anvil_forging_minigame.tscn")
 const INVENTORY_SLOT_SCENE: PackedScene = preload("res://scenes/ui/inventory/inventory_slot.tscn")
@@ -175,49 +176,9 @@ func _aplicar_espaciado_compartido() -> void:
 
 
 func _compactar_distribucion_vertical_forja() -> void:
-	# La altura exterior de CraftingUI se mantiene; sólo se evita que sus
-	# bloques internos se expandan para ocupar y separar todo el espacio vertical.
-	var columna_principal := get_node_or_null("Margin/Column") as VBoxContainer
-	if is_instance_valid(columna_principal):
-		columna_principal.add_theme_constant_override("separation", MENU_LAYOUT.SEPARACION_COMPACTA)
-
-	_anvil_top_row.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
-	_anvil_inventory_panel.custom_minimum_size = Vector2(0, 116)
-	# El detalle normal reserva 260 px; Fabricación usa sólo el alto de su contenido.
-	_panel_detalle.custom_minimum_size = Vector2(MENU_LAYOUT.ANCHO_DETALLE_SERVICIO, 0)
-	_anvil_inventory_panel.size_flags_vertical = Control.SIZE_FILL
-
-	var panel_selector := get_node_or_null("Margin/Column/AnvilTopRow/AnvilSelectorPanel") as Control
-	if is_instance_valid(panel_selector):
-		panel_selector.size_flags_vertical = Control.SIZE_FILL
-
-	var panel_recetas := get_node_or_null("Margin/Column/AnvilRecipesPanel") as Control
-	if is_instance_valid(panel_recetas):
-		# Esta sección debe ocupar el alto libre desde que se abre Fabricación.
-		# Si se encoge cuando no hay receta seleccionada, deja un hueco abajo
-		# y cambia de tamaño al mostrar el detalle.
-		panel_recetas.size_flags_vertical = Control.SIZE_EXPAND_FILL
-
-	_anvil_recipes_content.size_flags_vertical = Control.SIZE_FILL
-	_panel_detalle.size_flags_vertical = Control.SIZE_FILL
-
-	var scroll_recetas := get_node_or_null("Margin/Column/AnvilRecipesPanel/AnvilRecipesMargin/AnvilRecipesContent/AnvilRecipesScroll") as ScrollContainer
-	if is_instance_valid(scroll_recetas):
-		scroll_recetas.size_flags_vertical = Control.SIZE_FILL
-
-	var lista_recetas := _anvil_recipes_list
-	if is_instance_valid(lista_recetas):
-		lista_recetas.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
-		lista_recetas.add_theme_constant_override("separation", MENU_LAYOUT.SEPARACION_COMPACTA)
-
-	var columna_inventario := get_node_or_null("Margin/Column/AnvilTopRow/AnvilInventoryPanel/AnvilInventoryMargin/AnvilInventoryColumn") as VBoxContainer
-	if is_instance_valid(columna_inventario):
-		columna_inventario.add_theme_constant_override("separation", MENU_LAYOUT.SEPARACION_INTERIOR_GRUPO)
-
-	_anvil_inventory_sections.add_theme_constant_override("separation", MENU_LAYOUT.SEPARACION_INTERIOR_GRUPO)
-	_anvil_recipes_content.add_theme_constant_override("separation", MENU_LAYOUT.SEPARACION_COMPACTA)
-	_anvil_top_row.add_theme_constant_override("separation", MENU_LAYOUT.SEPARACION_COMPACTA)
-	_detalle_visuales.add_theme_constant_override("separation", MENU_LAYOUT.SEPARACION_COMPACTA)
+	# Fabricación utiliza la plantilla común Selector; la escena aporta contenido
+	# propio de Forja y la plantilla define cómo se reparte el espacio.
+	SELECTOR_LAYOUT.aplicar_a_fabricacion(self)
 
 
 func _aplicar_estilos_superficie_tema() -> void:
