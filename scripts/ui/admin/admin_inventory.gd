@@ -1115,7 +1115,7 @@ func _teletransportar_a_edificio_admin(edificio_id: String, servicio: String) ->
 		return
 	# La Posada abre su propia ventana; cerrar el inventario/Admin evita que
 	# ambas interfaces queden apiladas una dentro de la otra.
-	if edificio_id == "posada" and servicio == "posada" and is_instance_valid(_inventario):
+	if edificio_id == "posada" and servicio in ["posada", "cocina"] and is_instance_valid(_inventario):
 		_inventario.cerrar()
 	reino.call("teletransportar_admin_a_edificio", edificio_id, servicio)
 	if servicio.is_empty():
