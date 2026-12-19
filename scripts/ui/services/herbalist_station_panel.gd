@@ -15,7 +15,7 @@ var _world_items: GarliaWorldItems
 var _receta_seleccionada := ""
 var _item_procesamiento_seleccionado := ""
 var _receta_proceso_seleccionada := ""
-var _selector_layout: SelectorLayout = null
+var _selector_layout: Control = null
 var _crear_selector: Callable
 var _agregar_texto: Callable
 var _limpiar_detalle: Callable
@@ -134,7 +134,7 @@ func construir_procesamiento() -> void:
 		_agregar_texto.call("No se pudo construir la mesa del Herbolario.")
 		return
 	var layout: Dictionary = layout_variant
-	_selector_layout = layout.get("selector") as SelectorLayout
+	_selector_layout = layout.get("selector") as Control
 	var lista_procesos := layout.get("options_list") as VBoxContainer
 	var detalle_proceso := layout.get("detail_content") as VBoxContainer
 	if (
@@ -145,18 +145,19 @@ func construir_procesamiento() -> void:
 		_agregar_texto.call("La plantilla Selector no contiene todas sus secciones.")
 		return
 
-	_selector_layout.configurar_inventario(
+	_selector_layout.call("configurar_inventario",
 		_inventario,
 		Callable(self, "_es_muestra_botanica"),
 		Callable(_world_items, "buscar_item_por_id"),
 		"MUESTRA",
 		"Muestra"
 	)
-	if not _selector_layout.objeto_recibido.is_connected(_al_soltar_muestra_botanica):
-		_selector_layout.objeto_recibido.connect(_al_soltar_muestra_botanica)
+	var callback_muestra := Callable(self, "_al_soltar_muestra_botanica")
+	if not _selector_layout.is_connected("objeto_recibido", callback_muestra):
+		_selector_layout.connect("objeto_recibido", callback_muestra)
 
-	_selector_layout.mostrar_mensaje_opciones("Arrastra una muestra botánica del inventario.")
-	_selector_layout.mostrar_mensaje_detalle("Selecciona un proceso.")
+	_selector_layout.call("mostrar_mensaje_opciones", "Arrastra una muestra botánica del inventario.")
+	_selector_layout.call("mostrar_mensaje_detalle", "Selecciona un proceso.")
 
 	# Al refrescar después de procesar se conserva la muestra mientras siga en
 	# el inventario. Al abrir por primera vez, el selector queda esperando un arrastre.
@@ -184,7 +185,7 @@ func _al_soltar_muestra_botanica(datos: Dictionary) -> void:
 	if item_id != _item_procesamiento_seleccionado:
 		_receta_proceso_seleccionada = ""
 	_item_procesamiento_seleccionado = item_id
-	_selector_layout.establecer_objeto_seleccionado(muestra, "Muestra")
+	_selector_layout.call("establecer_objeto_seleccionado", muestra, "Muestra")
 	mostrar_procesos_item(item_id, muestra)
 
 
@@ -216,8 +217,8 @@ func mostrar_procesos_item(item_id: String, _item: Dictionary) -> void:
 
 	if recetas_proceso.is_empty():
 		_receta_proceso_seleccionada = ""
-		_selector_layout.mostrar_mensaje_opciones("No hay procesos disponibles para esta muestra.")
-		_selector_layout.mostrar_mensaje_detalle("Selecciona otra muestra.")
+		_selector_layout.call("mostrar_mensaje_opciones", "No hay procesos disponibles para esta muestra.")
+		_selector_layout.call("mostrar_mensaje_detalle", "Selecciona otra muestra.")
 		return
 
 	var seleccion_valida := false
@@ -230,9 +231,9 @@ func mostrar_procesos_item(item_id: String, _item: Dictionary) -> void:
 			break
 	if not seleccion_valida:
 		_receta_proceso_seleccionada = ""
-		_selector_layout.mostrar_mensaje_detalle("Selecciona un proceso.")
+		_selector_layout.call("mostrar_mensaje_detalle", "Selecciona un proceso.")
 
-	var rejilla := _selector_layout.crear_rejilla_opciones(6)
+	var rejilla := _selector_layout.call("crear_rejilla_opciones", 6) as GridContainer
 	var grupo_procesos := ButtonGroup.new()
 	for receta in recetas_proceso:
 		var id_receta := str(receta.get("id", receta.get("nombre", "")))
@@ -262,7 +263,7 @@ func _seleccionar_proceso(receta: Dictionary) -> void:
 	if not is_instance_valid(_selector_layout):
 		return
 	_receta_proceso_seleccionada = str(receta.get("id", receta.get("nombre", "")))
-	var detalle := _selector_layout.obtener_detalle()
+	var detalle := _selector_layout.call("obtener_detalle") as VBoxContainer
 	_limpiar_detalle.call(detalle)
 	agregar_tarjeta_receta(receta, detalle)
 
