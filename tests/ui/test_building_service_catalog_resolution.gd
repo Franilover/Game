@@ -279,6 +279,8 @@ func _comprobar_servicios_visibles_en_admin(errores: Array[String]) -> void:
 		errores.append("Admin debe abrir la inspección de armas y herramientas sin habilitar la estación normal.")
 	if not codigo_reino.contains('call_deferred("_abrir_menu_servicio_edificio", "taberna_sala")') or not codigo_reino.contains('"taberna" if servicio == "taberna_sala"'):
 		errores.append("Admin debe abrir la Sala común de la Taberna sin reemplazar la tienda.")
+	if not codigo_reino.contains('if servicio == "taberna_sala" and not GarliaAuth.es_admin():'):
+		errores.append("La Sala común de Admin debe rechazar llamadas de cuentas sin permisos administrativos.")
 	if not codigo_reino.contains('call_deferred("_abrir_viaje_reinos_desde_admin")') or not codigo_reino.contains("func _abrir_viaje_reinos_desde_admin()"):
 		errores.append("Admin debe abrir el selector de viaje entre reinos desde Expediciones.")
 	if not codigo_reino.contains("_al_resolver_minijuego_yunque_admin") or not codigo_reino.contains("_al_cancelar_minijuego_yunque_admin") or not codigo_reino.contains("_restaurar_estado_minijuego_yunque_admin"):
