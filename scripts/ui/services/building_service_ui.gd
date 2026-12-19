@@ -682,7 +682,7 @@ func _crear_selector_edificio(ancho_lista: float = 148.0, alto: float = 250.0) -
 		"Building",
 		ancho_lista,
 		alto,
-		MENU_LAYOUT.COLUMNAS_CATALOGO_SERVICIO,
+		SHOP_LAYOUT.COLUMNAS_CATALOGO,
 		ancho_lista
 	)
 
@@ -1053,7 +1053,7 @@ func _construir_cuartel_armas() -> void:
 	)
 	var lista := layout["list_content"] as GridContainer
 	var detalle := layout["detail_content"] as VBoxContainer
-	lista.columns = MENU_LAYOUT.COLUMNAS_CATALOGO_SERVICIO
+	lista.columns = SHOP_LAYOUT.COLUMNAS_CATALOGO
 	var grupo := ButtonGroup.new()
 	var armas := _obtener_catalogo_armas_cuartel()
 	if armas.is_empty():
@@ -1061,6 +1061,7 @@ func _construir_cuartel_armas() -> void:
 		aviso.text = "El catálogo de armas no está disponible."
 		aviso.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		detalle.add_child(aviso)
+		SHOP_LAYOUT.rellenar_espacios_catalogo(lista)
 		return
 	var seleccion_valida := false
 	for arma in armas:
@@ -1080,6 +1081,7 @@ func _construir_cuartel_armas() -> void:
 		)
 		boton.pressed.connect(_seleccionar_arma.bind(item_id))
 		lista.add_child(boton)
+	SHOP_LAYOUT.rellenar_espacios_catalogo(lista)
 	if not seleccion_valida:
 		_arma_seleccionada = str(armas[0].get("id", ""))
 		if lista.get_child_count() > 0:
