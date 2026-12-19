@@ -570,12 +570,12 @@ func _verificar_superficies_estaciones() -> void:
 	var escena_selector_template := FileAccess.get_file_as_string("res://scenes/ui/components/selector_layout.tscn")
 	_expect(
 		codigo_selector_edificio.contains("var selector: Control = SELECTOR_LAYOUT_SCENE.instantiate() as Control")
-		and codigo_selector_edificio.contains("selector.call("obtener_referencias")")
+		and codigo_selector_edificio.contains('selector.call("obtener_referencias")')
 		and codigo_selector_edificio.contains("usar_plantilla_selector: bool = false")
 		and codigo_herbolario.contains("MENU_LAYOUT.ALTO_SELECTOR_SERVICIO,\n\t\ttrue")
 		and codigo_herbolario.contains('layout.get("selector") as Control')
-		and codigo_herbolario.contains("_selector_layout.call("configurar_inventario",")
-		and codigo_herbolario.contains("_selector_layout.call("crear_rejilla_opciones", 6) as GridContainer")
+		and codigo_herbolario.contains('_selector_layout.call("configurar_inventario",')
+		and codigo_herbolario.contains('_selector_layout.call("crear_rejilla_opciones", 6) as GridContainer')
 		and codigo_herbolario.contains("func _seleccionar_proceso(")
 		and codigo_selector_template.contains('nombres_grupo := ["MANO IZQUIERDA", "MOCHILA", "MANO DERECHA"]')
 		and codigo_selector_template.contains("INVENTORY_SLOT_SCENE.instantiate()")
@@ -731,10 +731,10 @@ func _verificar_superficies_estaciones() -> void:
 	)
 	var codigo_procesamiento_selector := FileAccess.get_file_as_string("res://scripts/ui/services/herbalist_station_panel.gd")
 	_expect(
-		codigo_procesamiento_selector.contains("_selector_layout.call("configurar_inventario",")
+		codigo_procesamiento_selector.contains('_selector_layout.call("configurar_inventario",')
 		and codigo_procesamiento_selector.contains('Callable(self, "_es_muestra_botanica")')
 		and codigo_procesamiento_selector.contains("_al_soltar_muestra_botanica")
-		and codigo_procesamiento_selector.contains("_selector_layout.call("crear_rejilla_opciones", 6) as GridContainer")
+		and codigo_procesamiento_selector.contains('_selector_layout.call("crear_rejilla_opciones", 6) as GridContainer')
 		and codigo_procesamiento_selector.contains("_seleccionar_proceso.bind(receta.duplicate(true))"),
 		"Procesamiento del Herbolario debe usar el inventario completo de Selector y filtrar las muestras botánicas compatibles."
 	)
