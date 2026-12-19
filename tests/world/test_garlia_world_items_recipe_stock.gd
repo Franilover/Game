@@ -97,6 +97,10 @@ func _run() -> void:
 		{"ingredientes": [{"item_id": "madera", "cantidad": 3}], "resultado": {"item_id": "espada_madera", "cantidad": 1}},
 		{"ingredientes": [{"item_id": "madera", "cantidad": 2}, {"item_id": "piedra", "cantidad": 3}], "resultado": {"item_id": "espada_piedra", "cantidad": 1}}
 	]
+	var productos_finales_forja := EconomyServiceScript.obtener_ids_productos_finales_recetas(recetas_forja)
+	if productos_finales_forja.size() != 6 or productos_finales_forja.has("punta_hacha"):
+		errores.append("El stock de apertura debe evaluar las seis herramientas/armas finales, no las puntas intermedias.")
+
 	var requerimientos_forja := EconomyServiceScript.obtener_requerimientos_insumos_recetas(recetas_forja)
 	if int(requerimientos_forja.get("lingote", 0)) != 4:
 		errores.append("El abastecimiento de Forja debe cubrir los cuatro lingotes requeridos.")
