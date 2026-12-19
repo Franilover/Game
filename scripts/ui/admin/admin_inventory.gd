@@ -786,7 +786,7 @@ func _cargar_edificios() -> void:
 		{"reino":"Torres","id":"panaderia","nombre":"Panadería","sprite":"Panaderia.png","acciones":[]},
 		{"reino":"Torres","id":"posada","nombre":"Posada","sprite":"Posada.png","acciones":[{"nombre":"Recepción","servicio":"posada"},{"nombre":"Cocina","servicio":"cocina"}]},
 		{"reino":"Torres","id":"forja","nombre":"Forja","sprite":"Forja.png","acciones":[{"nombre":"Reparar y fabricar","servicio":"forja"},{"nombre":"Fundir minerales","servicio":"horno"},{"nombre":"Yunque","servicio":"yunque"}]},
-		{"reino":"Torres","id":"casa_estudio","nombre":"Estudio Oris","sprite":"Casa_de_Estudio_Oris.png","acciones":[{"nombre":"Inspección de armas y herramientas","servicio":"laboratorio_forja"}]},
+		{"reino":"Torres","id":"casa_estudio","nombre":"Estudio Oris","sprite":"Casa_de_Estudio_Oris.png","acciones":[{"nombre":"Inspección de equipo","servicio":"laboratorio_forja"}]},
 		{"reino":"Torres","id":"carpinteria","nombre":"Carpintería","sprite":"Carpinteria.png","acciones":[{"nombre":"Carpintería","servicio":"carpinteria"}]},
 		{"reino":"Torres","id":"herbolario","nombre":"Herbolario","sprite":"Herbolario.png","acciones":[{"nombre":"Elaboración","servicio":"herbolario_elaboracion"},{"nombre":"Procesamiento","servicio":"herbolario_procesamiento"}]},
 		{"reino":"Torres","id":"vivero","nombre":"Vivero","sprite":"Vivero.png","acciones":[]},
