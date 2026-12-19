@@ -95,7 +95,7 @@ func construir_preparacion_equipo(contenedor: VBoxContainer) -> void:
 
 	var rejilla := GridContainer.new()
 	rejilla.name = "ExpeditionLoadoutGrid"
-	rejilla.columns = 3
+	rejilla.columns = 2
 	rejilla.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	rejilla.add_theme_constant_override("h_separation", MENU_LAYOUT.SEPARACION_TARJETAS)
 	rejilla.add_theme_constant_override("v_separation", MENU_LAYOUT.SEPARACION_TARJETAS)
@@ -109,7 +109,7 @@ func construir_preparacion_equipo(contenedor: VBoxContainer) -> void:
 		var vacio := Label.new()
 		vacio.text = "Mochila vacía."
 		vacio.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		rejilla.add_child(vacio)
+		selector.add_child(vacio)
 	else:
 		for item_id in ids:
 			var datos: Dictionary = disponibles[item_id]
@@ -129,6 +129,13 @@ func construir_preparacion_equipo(contenedor: VBoxContainer) -> void:
 			check.toggled.connect(_al_cambiar_seleccion.bind(item_id))
 			rejilla.add_child(check)
 			_seleccion[item_id] = seleccionado
+
+	MENU_LAYOUT.rellenar_huecos_catalogo(
+		rejilla,
+		4,
+		"ExpeditionLoadoutPlaceholder",
+		Vector2(68.0, 76.0)
+	)
 
 	var boton_guardar: Button = _agregar_boton.call(
 		contenedor,
