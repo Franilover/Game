@@ -1072,7 +1072,7 @@ func _mostrar_detalle_edificio() -> void:
 			var servicio_accion := str(accion.get("servicio", "")).strip_edges().to_lower()
 			# Si la acción solo abre la tienda del mismo edificio, el botón
 			# "Ver tienda" ya cubre esa función. Evitar mostrarla dos veces.
-			if _edificio_tiene_tienda(_edificio_seleccionado) and servicio_accion == _edificio_seleccionado:
+			if _edificio_tiene_tienda(_edificio_seleccionado) and servicio_accion == _edificio_seleccionado and servicio_accion in ["taberna", "clinica"]:
 				continue
 			var boton := Button.new()
 			boton.text = str(accion.get("nombre", "Abrir"))
