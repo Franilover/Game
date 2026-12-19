@@ -477,8 +477,12 @@ func _obtener_dia_clave() -> String:
 	return COMMERCE_SERVICE.clave_dia_mundo(tiempo)
 
 
+static func clave_stock_diario(ubicacion: String, dia_clave: String) -> String:
+	return "tienda_normal_v2:%s:%s" % [ubicacion.strip_edges().to_lower(), dia_clave.strip_edges()]
+
+
 func _clave_stock() -> String:
-	return "tienda_normal:%s:%s" % [str(_tienda.get("ubicacion", "comercio")).strip_edges().to_lower(), _dia_clave]
+	return clave_stock_diario(str(_tienda.get("ubicacion", "comercio")), _dia_clave)
 
 
 func _obtener_flags_partida() -> Dictionary:
