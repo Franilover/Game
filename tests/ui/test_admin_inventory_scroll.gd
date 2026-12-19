@@ -15,7 +15,26 @@ func _run() -> void:
 		{"pan": "Pan", "harina": "Harina"}
 	)
 	var productos_stock: Array = resumen_stock.get("productos", [])
+	var stock_taberna := ADMIN_INVENTORY_SCRIPT.completar_stock_diario_tienda(
+		{"pan": 1}, ["pan", "manzana"], "1:primavera:2"
+	)
+	var stock_clinica := ADMIN_INVENTORY_SCRIPT.completar_stock_diario_tienda(
+		{}, ["extracto_vegetal", "petalos_secos"], "1:primavera:2"
+	)
 	_expect(int(resumen_stock.get("total_unidades", 0)) == 20, "El resumen debe sumar únicamente las unidades disponibles.")
+	_expect(
+		int(stock_taberna.get("pan", 0)) == 1
+		and int(stock_taberna.get("manzana", 0)) >= 2
+		and int(stock_taberna.get("manzana", 0)) <= 5,
+		"Las tiendas de stock diario deben respetar las existencias guardadas y generar faltantes del día."
+	)
+	_expect(
+		int(stock_clinica.get("extracto_vegetal", 0)) >= 2
+		and int(stock_clinica.get("extracto_vegetal", 0)) <= 5
+		and int(stock_clinica.get("petalos_secos", 0)) >= 2
+		and int(stock_clinica.get("petalos_secos", 0)) <= 5,
+		"Los productos de Clínica deben recibir su stock diario generado."
+	)
 	_expect(productos_stock.size() == 2, "El resumen debe omitir productos agotados o con cantidades negativas.")
 	_expect(
 		productos_stock.size() == 2
