@@ -770,12 +770,15 @@ func _actualizar_tick(delta: float) -> void:
 
 	var dia_semana := posmod(int(tiempo.get("dia", 1)) - 1, 5)
 	var minutos := clampi(int(floor(float(tiempo.get("hora_del_dia", 0.0)) * 60.0)), 0, 1439)
-	if dia_semana == 4:
+	var game_state_impuestos := get_node_or_null("/root/GameState")
+	var dia_liquidacion_impuestos := 4
+	if is_instance_valid(game_state_impuestos) and game_state_impuestos.has_method("obtener_dia_semana_liquidacion_impuestos"):
+		dia_liquidacion_impuestos = int(game_state_impuestos.call("obtener_dia_semana_liquidacion_impuestos"))
+	if dia_semana == dia_liquidacion_impuestos:
 		var fecha_liquidacion := _clave_fecha_actual()
 		if not fecha_liquidacion.is_empty() and fecha_liquidacion != _ultima_liquidacion_impuestos_dia:
-			var game_state := get_node_or_null("/root/GameState")
-			if is_instance_valid(game_state) and game_state.has_method("liquidar_impuestos_comerciales"):
-				var liquidacion: Dictionary = game_state.call("liquidar_impuestos_comerciales", fecha_liquidacion)
+			if is_instance_valid(game_state_impuestos) and game_state_impuestos.has_method("liquidar_impuestos_comerciales"):
+				var liquidacion: Dictionary = game_state_impuestos.call("liquidar_impuestos_comerciales", fecha_liquidacion)
 				if bool(liquidacion.get("ok", false)):
 					_ultima_liquidacion_impuestos_dia = fecha_liquidacion
 				elif str(liquidacion.get("error", "")) != "impuesto_no_configurado":
