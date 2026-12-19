@@ -13,6 +13,8 @@ var _tipo := ""
 var _inventario: InventoryController
 var _world_items: GarliaWorldItems
 var _receta_seleccionada := ""
+var _item_procesamiento_seleccionado := ""
+var _receta_proceso_seleccionada := ""
 var _crear_selector: Callable
 var _agregar_texto: Callable
 var _limpiar_detalle: Callable
@@ -32,6 +34,8 @@ func configurar(
 	_inventario = inventario
 	_world_items = world_items
 	_receta_seleccionada = ""
+	_item_procesamiento_seleccionado = ""
+	_receta_proceso_seleccionada = ""
 	_crear_selector = callbacks.get("crear_selector", Callable())
 	_agregar_texto = callbacks.get("agregar_texto", Callable())
 	_limpiar_detalle = callbacks.get("limpiar_detalle", Callable())
@@ -117,17 +121,35 @@ func construir_procesamiento() -> void:
 			_solicitar_recetas.call()
 		return
 
-	var layout_variant: Variant = _crear_selector.call(MENU_LAYOUT.ANCHO_LISTA_SERVICIO, MENU_LAYOUT.ALTO_SELECTOR_SERVICIO)
+	# Procesamiento usa la misma plantilla Selector que Fabricación de Forja:
+	# inventario y muestra seleccionada arriba; procesos y detalle abajo.
+	var layout_variant: Variant = _crear_selector.call(
+		MENU_LAYOUT.ANCHO_LISTA_SERVICIO,
+		MENU_LAYOUT.ALTO_SELECTOR_SERVICIO,
+		true
+	)
 	if not layout_variant is Dictionary:
 		_agregar_texto.call("No se pudo construir la mesa del Herbolario.")
 		return
 	var layout: Dictionary = layout_variant
-	var lista := layout["list_content"] as GridContainer
-	var detalle := layout["detail_content"] as VBoxContainer
+	var inventario_lista := layout.get("inventory_content") as GridContainer
+	var detalle_muestra := layout.get("selected_item_content") as VBoxContainer
+	var lista_procesos := layout.get("options_content") as GridContainer
+	var detalle_proceso := layout.get("detail_content") as VBoxContainer
+	if (
+		not is_instance_valid(inventario_lista)
+		or not is_instance_valid(detalle_muestra)
+		or not is_instance_valid(lista_procesos)
+		or not is_instance_valid(detalle_proceso)
+	):
+		_agregar_texto.call("La plantilla Selector no contiene todas sus secciones.")
+		return
 
+	for seccion in [inventario_lista, detalle_muestra, lista_procesos, detalle_proceso]:
+		_limpiar_contenedor_selector(seccion)
+
+	var items_botanicos: Array[Dictionary] = []
 	var vistos: Dictionary = {}
-	var seleccion_inicial: Dictionary = {}
-	var id_inicial := ""
 	if is_instance_valid(_inventario):
 		for objeto_variant in _inventario.runtime.state.items:
 			if not objeto_variant is Dictionary:
@@ -135,74 +157,165 @@ func construir_procesamiento() -> void:
 			var objeto := objeto_variant as Dictionary
 			if objeto.is_empty() or not _es_muestra_botanica(objeto):
 				continue
-			var item_id := str(objeto.get("item_id", objeto.get("id", "")))
+			var item_id := str(objeto.get("item_id", objeto.get("id", ""))).strip_edges()
 			if item_id.is_empty() or vistos.has(item_id):
 				continue
 			var item_catalogo: Dictionary = _world_items.buscar_item_por_id(item_id)
 			if item_catalogo.is_empty():
 				continue
 			vistos[item_id] = true
-			if seleccion_inicial.is_empty():
-				seleccion_inicial = item_catalogo
-				id_inicial = item_id
-			var boton: Button = MENU_LAYOUT.crear_boton_catalogo(
-				ITEM_ICON_RESOLVER.obtener_icono(item_catalogo),
-				str(item_catalogo.get("nombre", item_id)),
-				int(_contar_item.call(item_id)),
-				false,
-				null,
-				MENU_LAYOUT.TAMANO_TARJETA_CATALOGO
-			)
-			boton.pressed.connect(mostrar_procesos_item.bind(item_id, item_catalogo, detalle))
-			lista.add_child(boton)
+			items_botanicos.append({
+				"id": item_id,
+				"item": item_catalogo
+			})
 
-	if vistos.is_empty():
-		var vacio := Label.new()
-		vacio.text = "Sin materiales"
-		vacio.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		vacio.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-		lista.add_child(vacio)
-	else:
-		mostrar_procesos_item(id_inicial, seleccion_inicial, detalle)
+	if items_botanicos.is_empty():
+		_agregar_mensaje_selector(inventario_lista, "Sin materiales")
+		_agregar_mensaje_selector(detalle_muestra, "Selecciona una muestra")
+		_agregar_mensaje_selector(lista_procesos, "Sin procesos")
+		_agregar_mensaje_selector(detalle_proceso, "No hay procesos disponibles.")
+		_item_procesamiento_seleccionado = ""
+		_receta_proceso_seleccionada = ""
+		return
+
+	var seleccion_encontrada := false
+	for registro in items_botanicos:
+		if str(registro.get("id", "")) == _item_procesamiento_seleccionado:
+			seleccion_encontrada = true
+			break
+	if not seleccion_encontrada:
+		_item_procesamiento_seleccionado = str(items_botanicos[0].get("id", ""))
+
+	var grupo_inventario := ButtonGroup.new()
+	var item_inicial: Dictionary = {}
+	for registro in items_botanicos:
+		var item_id := str(registro.get("id", ""))
+		var item_catalogo: Dictionary = registro.get("item", {})
+		var seleccionado := item_id == _item_procesamiento_seleccionado
+		if seleccionado:
+			item_inicial = item_catalogo
+		var boton: Button = MENU_LAYOUT.crear_boton_catalogo(
+			ITEM_ICON_RESOLVER.obtener_icono(item_catalogo),
+			str(item_catalogo.get("nombre", item_id)),
+			int(_contar_item.call(item_id)),
+			seleccionado,
+			grupo_inventario,
+			MENU_LAYOUT.TAMANO_TARJETA_CATALOGO
+		)
+		boton.pressed.connect(mostrar_procesos_item.bind(item_id, item_catalogo, layout))
+		inventario_lista.add_child(boton)
+
+	if not item_inicial.is_empty():
+		mostrar_procesos_item(_item_procesamiento_seleccionado, item_inicial, layout)
 
 
-func mostrar_procesos_item(item_id: String, item: Dictionary, detalle: VBoxContainer) -> void:
-	_limpiar_detalle.call(detalle)
+func mostrar_procesos_item(item_id: String, item: Dictionary, layout: Dictionary) -> void:
+	_item_procesamiento_seleccionado = item_id
+	var detalle_muestra := layout.get("selected_item_content") as VBoxContainer
+	var lista_procesos := layout.get("options_content") as GridContainer
+	var detalle_proceso := layout.get("detail_content") as VBoxContainer
+	if (
+		not is_instance_valid(detalle_muestra)
+		or not is_instance_valid(lista_procesos)
+		or not is_instance_valid(detalle_proceso)
+	):
+		return
+
+	_limpiar_contenedor_selector(detalle_muestra)
+	_limpiar_contenedor_selector(lista_procesos)
+	_limpiar_contenedor_selector(detalle_proceso)
+
 	var nombre_item := Label.new()
 	nombre_item.text = str(item.get("nombre", "Material"))
 	nombre_item.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	nombre_item.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	detalle.add_child(nombre_item)
-	var cabecera := HBoxContainer.new()
-	cabecera.alignment = BoxContainer.ALIGNMENT_CENTER
-	cabecera.add_theme_constant_override("separation", MENU_LAYOUT.SEPARACION_COMPONENTES)
-	detalle.add_child(cabecera)
+	detalle_muestra.add_child(nombre_item)
+
 	var icono: TextureRect = MENU_LAYOUT.crear_superficie_vista_previa(
-		cabecera,
-		Vector2(76.0, 76.0),
+		detalle_muestra,
+		Vector2(68.0, 68.0),
 		"HerbalistItemPreviewSurface",
 		"HerbalistItemPreview",
-		6
+		MENU_LAYOUT.MARGEN_INTERIOR_COMPACTO
 	)
 	icono.texture = ITEM_ICON_RESOLVER.obtener_icono(item)
-	var encabezado := VBoxContainer.new()
-	encabezado.alignment = BoxContainer.ALIGNMENT_CENTER
-	cabecera.add_child(encabezado)
+
 	var cantidad := Label.new()
 	cantidad.text = "x%d" % _contar_item.call(item_id)
-	encabezado.add_child(cantidad)
-	var procesos := 0
+	cantidad.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	detalle_muestra.add_child(cantidad)
+
+	var recetas_proceso: Array[Dictionary] = []
 	for receta in _world_items.obtener_recetas():
 		var estacion_proceso := _receta_es_de_estacion(receta, "herbolario_secado")
 		if not _receta_es_botanica(receta) or not estacion_proceso or not _receta_usa_item(receta, item_id):
 			continue
-		procesos += 1
-		agregar_tarjeta_receta(receta, detalle)
-	if procesos == 0:
-		var sin_procesos := Label.new()
-		sin_procesos.text = "—"
-		sin_procesos.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		detalle.add_child(sin_procesos)
+		recetas_proceso.append(receta)
+
+	if recetas_proceso.is_empty():
+		_receta_proceso_seleccionada = ""
+		_agregar_mensaje_selector(lista_procesos, "Sin procesos")
+		_agregar_mensaje_selector(detalle_proceso, "Esta muestra no tiene procesos disponibles.")
+		return
+
+	var seleccion_valida := false
+	for receta in recetas_proceso:
+		var id_receta := str(receta.get("id", receta.get("nombre", "")))
+		if id_receta == _receta_proceso_seleccionada:
+			seleccion_valida = true
+			break
+	if not seleccion_valida:
+		_receta_proceso_seleccionada = str(recetas_proceso[0].get("id", recetas_proceso[0].get("nombre", "")))
+
+	var grupo_procesos := ButtonGroup.new()
+	var receta_inicial: Dictionary = {}
+	for receta in recetas_proceso:
+		var id_receta := str(receta.get("id", receta.get("nombre", "")))
+		var resultado_variant: Variant = receta.get("resultado", {})
+		var resultado: Dictionary = resultado_variant if resultado_variant is Dictionary else {}
+		var item_resultado: Dictionary = _world_items.buscar_item_por_id(str(resultado.get("item_id", "")))
+		var nombre_resultado := str(receta.get("nombre", item_resultado.get("nombre", "Proceso")))
+		var seleccionado := id_receta == _receta_proceso_seleccionada
+		if seleccionado:
+			receta_inicial = receta
+		var boton: Button = MENU_LAYOUT.crear_boton_catalogo(
+			ITEM_ICON_RESOLVER.obtener_icono(item_resultado),
+			nombre_resultado,
+			0,
+			seleccionado,
+			grupo_procesos,
+			MENU_LAYOUT.TAMANO_TARJETA_CATALOGO,
+			false,
+			false
+		)
+		boton.pressed.connect(_seleccionar_proceso.bind(receta.duplicate(true), detalle_proceso))
+		lista_procesos.add_child(boton)
+
+	if not receta_inicial.is_empty():
+		_seleccionar_proceso(receta_inicial, detalle_proceso)
+
+
+func _seleccionar_proceso(receta: Dictionary, detalle: VBoxContainer) -> void:
+	_receta_proceso_seleccionada = str(receta.get("id", receta.get("nombre", "")))
+	_limpiar_detalle.call(detalle)
+	agregar_tarjeta_receta(receta, detalle)
+
+
+func _limpiar_contenedor_selector(contenedor: Control) -> void:
+	for hijo in contenedor.get_children():
+		contenedor.remove_child(hijo)
+		hijo.queue_free()
+
+
+func _agregar_mensaje_selector(contenedor: Control, texto: String) -> void:
+	var mensaje := Label.new()
+	mensaje.text = texto
+	mensaje.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	mensaje.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	mensaje.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	mensaje.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	mensaje.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	contenedor.add_child(mensaje)
 
 
 func _receta_es_de_estacion(receta: Dictionary, estacion_buscada: String) -> bool:
