@@ -1099,6 +1099,7 @@ func ajustar_existencias_edificio(edificio_id: String, item_id: String, variacio
 	todas[edificio] = stock
 	world_state.flags["existencias_edificios"] = todas
 	_notificar_cambio_existencias_edificio(edificio)
+	_al_cambio_guardable()
 	return true
 
 
