@@ -680,7 +680,9 @@ static func clave_stock_diario(ubicacion: String, vendedor_id: String, dia_clave
 	var tipo_tienda := ubicacion.strip_edges().to_lower()
 	var vendedor := vendedor_id.strip_edges().to_lower()
 	var dia := dia_clave.strip_edges()
-	return "tienda:%s:%s:%s" % [tipo_tienda, vendedor, dia]
+	# v2 descarta una vez las claves históricas creadas antes de que la tienda
+	# pudiera leer el día del mundo; esas claves podían quedar agotadas a perpetuidad.
+	return "tienda_v2:%s:%s:%s" % [tipo_tienda, vendedor, dia]
 
 
 func _clave_stock() -> String:
