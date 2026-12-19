@@ -381,14 +381,63 @@ func cargar_recetas() -> void:
 
 
 func _cargar_recetas_local() -> void:
+	var snapshot := _leer_catalogo_incluido("recetas_game")
 	var datos := _leer_cache_catalogo(RECIPES_CACHE_PATH)
 	var origen := "caché local"
 	if datos.is_empty():
-		datos = _leer_catalogo_incluido("recetas_game")
+		datos = snapshot
 		origen = "snapshot incluido"
 	if datos.is_empty():
 		return
+	# Una caché vieja podía conservar las recetas, pero no sus metadatos de
+	# edificio/actividad. El snapshot incluido corrige sólo las recetas de Forja
+	# y añade las que falten, sin reemplazar otros datos de la caché.
+	if not snapshot.is_empty():
+		datos = fusionar_metadatos_forja_en_cache(datos, snapshot)
 	_procesar_recetas(datos, origen, false)
+
+
+static func fusionar_metadatos_forja_en_cache(cache: Array, snapshot: Array) -> Array[Dictionary]:
+	var canonicas: Dictionary = {}
+	for fila_variant in snapshot:
+		if not fila_variant is Dictionary:
+			continue
+		var fila := fila_variant as Dictionary
+		var propiedades_variant: Variant = fila.get("propiedades", {})
+		if not propiedades_variant is Dictionary:
+			continue
+		var propiedades := propiedades_variant as Dictionary
+		if str(propiedades.get("edificio_id", "")).strip_edges().to_lower() != "forja":
+			continue
+		if str(propiedades.get("actividad_clave", "")).strip_edges().to_lower() != "forjar":
+			continue
+		var item_id := str(fila.get("id", "")).strip_edges()
+		if not item_id.is_empty():
+			canonicas[item_id] = fila.duplicate(true)
+
+	var resultado: Array[Dictionary] = []
+	var presentes: Dictionary = {}
+	for fila_variant in cache:
+		if not fila_variant is Dictionary:
+			continue
+		var fila := (fila_variant as Dictionary).duplicate(true)
+		var item_id := str(fila.get("id", "")).strip_edges()
+		if canonicas.has(item_id):
+			var canonica: Dictionary = canonicas[item_id]
+			var propiedades_variant: Variant = canonica.get("propiedades", {})
+			if propiedades_variant is Dictionary:
+				fila["propiedades"] = (propiedades_variant as Dictionary).duplicate(true)
+			presentes[item_id] = true
+		resultado.append(fila)
+
+	# Si la caché se creó antes de que existieran recetas de Forja, incorpora
+	# los registros canónicos ausentes para que el juego nunca pierda el catálogo.
+	for item_id_variant in canonicas.keys():
+		var item_id := str(item_id_variant)
+		if presentes.has(item_id):
+			continue
+		resultado.append((canonicas[item_id] as Dictionary).duplicate(true))
+	return resultado
 
 
 func _al_recibir_recetas(resultado: int, response_code: int, _headers: PackedStringArray, body: PackedByteArray) -> void:
