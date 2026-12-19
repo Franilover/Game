@@ -571,10 +571,10 @@ func _verificar_superficies_estaciones() -> void:
 	var codigo_admin_edificios := FileAccess.get_file_as_string("res://scripts/ui/admin/admin_inventory.gd")
 	var codigo_reino_torres := FileAccess.get_file_as_string("res://scripts/world/kingdoms/reino_torres.gd")
 	_expect(
-		codigo_admin_edificios.contains('{"nombre":"Reparación y fabricación","servicio":"forja"}')
+		codigo_admin_edificios.contains('{"nombre":"Reparar y fabricar","servicio":"forja"}')
 		and codigo_admin_edificios.contains('{"nombre":"Fundir minerales","servicio":"horno"}')
 		and codigo_admin_edificios.contains('{"nombre":"Yunque","servicio":"yunque"}')
-		and codigo_admin_edificios.contains('{"nombre":"Inspección de armas y herramientas","servicio":"laboratorio_forja"}')
+		and codigo_admin_edificios.contains('{"nombre":"Inspección de equipo","servicio":"laboratorio_forja"}')
 		and not codigo_admin_edificios.contains('"nombre":"Análisis"')
 		and not codigo_admin_edificios.contains('"nombre":"Cultivos","servicio":"vivero"')
 		and codigo_admin_edificios.contains('"id":"vivero","nombre":"Vivero","sprite":"Vivero.png","acciones":[]')
