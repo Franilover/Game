@@ -610,7 +610,7 @@ func _agregar_seccion_existencias_tiendas_admin(contenido: VBoxContainer) -> voi
 		tarjeta.name = "AdminStoreStock_" + tienda_id
 		tarjeta.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		tarjeta.add_theme_stylebox_override("panel", PIXEL_UI_THEME.button_surface_style())
-		var margen := MENU_LAYOUT.crear_margen_interior(
+		var margen: MarginContainer = MENU_LAYOUT.crear_margen_interior(
 			tarjeta, 7, "AdminStoreStockMargin", 4, 7, 4
 		)
 		var contenido_tienda := VBoxContainer.new()
@@ -644,7 +644,7 @@ func _agregar_seccion_existencias_tiendas_admin(contenido: VBoxContainer) -> voi
 				cantidad_producto.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 				cantidad_producto.add_theme_font_size_override("font_size", 8)
 				fila.add_child(cantidad_producto)
-			contenido_tienda.add_child(fila)
+				contenido_tienda.add_child(fila)
 
 		contenido.add_child(tarjeta)
 
