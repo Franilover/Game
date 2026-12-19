@@ -3,6 +3,7 @@ class_name BuildingServiceUI
 
 const PIXEL_UI_THEME = preload("res://scripts/ui/pixel_ui_theme.gd")
 const MENU_LAYOUT = preload("res://scripts/ui/menu_layout.gd")
+const SELECTOR_LAYOUT = preload("res://scripts/ui/selector_layout.gd")
 const SHOP_LAYOUT = preload("res://scripts/ui/commerce/shop_layout.gd")
 const UI_HEADER_LAYOUT = preload("res://scripts/ui/ui_header_layout.gd")
 const KINGDOM_TRAVEL_PASS_SERVICE = preload("res://scripts/world/kingdom_travel_pass_service.gd")
@@ -656,7 +657,7 @@ func _al_recetas_herbolario_cargadas(_recetas: Array) -> void:
 	if is_inside_tree() and _tipo in ["herbolario_procesamiento", "herbolario_elaboracion"]:
 		_actualizar()
 
-func _crear_selector_edificio(ancho_lista: float = 148.0, alto: float = 250.0) -> Dictionary:
+func _crear_selector_edificio(ancho_lista: float = 148.0, alto: float = 250.0, usar_plantilla_selector: bool = false) -> Dictionary:
 	var viewport_size := get_viewport().get_visible_rect().size
 	if _tipo in ["carpinteria", "herbolario", "herbolario_elaboracion", "herbolario_procesamiento"]:
 		# Estas dos estaciones usan exactamente el tamaño responsive de las tiendas.
@@ -669,7 +670,9 @@ func _crear_selector_edificio(ancho_lista: float = 148.0, alto: float = 250.0) -
 			minf(900.0, maxf(320.0, viewport_size.x - 48.0)),
 			minf(680.0, maxf(300.0, viewport_size.y - 48.0))
 		)
-	# Todas las interfaces de catálogo comparten la misma geometría que las tiendas.
+	if usar_plantilla_selector:
+		return SELECTOR_LAYOUT.crear(_contenido, "HerbalistProcessing")
+	# Las interfaces de catálogo de dos columnas mantienen la plantilla de tiendas.
 	var selector := SHOP_LAYOUT.crear_cuerpo(
 		_contenido,
 		"Building",
