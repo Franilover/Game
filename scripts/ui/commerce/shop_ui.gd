@@ -477,6 +477,10 @@ func _obtener_dia_clave() -> String:
 	return COMMERCE_SERVICE.clave_dia_mundo(tiempo)
 
 
+static func ubicacion_usa_existencias_edificio(ubicacion: String) -> bool:
+	return ubicacion.strip_edges().to_lower() in ["panaderia", "forja", "casa_comercio"]
+
+
 static func clave_stock_diario(ubicacion: String, dia_clave: String) -> String:
 	return "tienda_normal_v2:%s:%s" % [ubicacion.strip_edges().to_lower(), dia_clave.strip_edges()]
 
@@ -494,8 +498,7 @@ func _obtener_flags_partida() -> Dictionary:
 
 
 func _usa_existencias_edificio() -> bool:
-	var ubicacion := str(_tienda.get("ubicacion", "")).strip_edges().to_lower()
-	return ubicacion == "panaderia" or ubicacion == "forja"
+	return ubicacion_usa_existencias_edificio(str(_tienda.get("ubicacion", "")))
 
 
 func _cargar_stock_persistente() -> void:
