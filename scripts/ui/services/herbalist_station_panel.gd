@@ -313,7 +313,7 @@ func agregar_tarjeta_receta(receta: Dictionary, contenedor: VBoxContainer) -> vo
 			if disponible < requerido:
 				suficientes = false
 			materiales_mostrados += 1
-	MENU_LAYOUT.rellenar_huecos_catalogo(
+	MENU_LAYOUT.rellenar_huecos_materiales(
 		ingredientes,
 		4,
 		"HerbalistIngredientPlaceholder",
