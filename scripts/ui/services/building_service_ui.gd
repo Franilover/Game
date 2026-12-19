@@ -191,7 +191,6 @@ func _actualizar() -> void:
 		"herbolario": _construir_elaboracion_herbolario()
 		"centro_expediciones": _construir_centro_expediciones()
 		"pasaje_exterior": _construir_registro_pasajes()
-		"taberna": _construir_taberna()
 
 	var superficie_estado_variant: Variant = _estado.get_meta("ui_message_surface", null)
 	if superficie_estado_variant is Control:
@@ -220,7 +219,6 @@ func _nombre_titulo_edificio(tipo: String) -> String:
 		"consejo": return "CONSEJO"
 		"afiliaciones": return "AFILIACIONES"
 		"centro_expediciones": return "EXPEDICIONES"
-		"taberna": return "TABERNA"
 		"posada": return "POSADA"
 		"archivo_personajes", "archivo_historia": return "ARCHIVO REAL"
 		"pasaje_exterior": return "REGISTRO DE LA PUERTA"
@@ -452,7 +450,7 @@ func _volver_de_afiliaciones() -> void:
 func _ajustar_menu_al_viewport() -> void:
 	if not is_instance_valid(_panel) or not _panel.is_inside_tree():
 		return
-	if _tipo in ["cuartel_armas", "cuartel_licencia", "cuartel_entrenamiento", "centro_expediciones", "taberna", "posada", "pasaje_exterior", "comercio", "casa_comercio", "carpinteria", "herbolario", "herbolario_elaboracion", "herbolario_procesamiento"]:
+	if _tipo in ["cuartel_armas", "cuartel_licencia", "cuartel_entrenamiento", "centro_expediciones", "posada", "pasaje_exterior", "comercio", "casa_comercio", "carpinteria", "herbolario", "herbolario_elaboracion", "herbolario_procesamiento"]:
 		var viewport_size := get_viewport().get_visible_rect().size
 		_panel.custom_minimum_size = Vector2(
 			minf(MENU_LAYOUT.ANCHO_MODAL_TIENDA, maxf(MENU_LAYOUT.ANCHO_MODAL_TIENDA_MINIMO, viewport_size.x - 24.0)),
@@ -934,49 +932,6 @@ func _emitir_solicitud_destino_viaje(clave: String) -> void:
 		return
 	cerrar_interfaz()
 	solicitar_destino_viaje.emit(clave)
-
-func _construir_taberna() -> void:
-
-	var layout := _crear_selector_edificio(142.0, 260.0)
-	var lista := layout["list_content"] as GridContainer
-	lista.columns = 1
-	var grupo := ButtonGroup.new()
-	var detalle := layout["detail_content"] as VBoxContainer
-	_agregar_opcion_selector(lista, "Sala común", true, _mostrar_detalle_taberna.bind("sala", detalle), grupo)
-	_agregar_opcion_selector(lista, "Voces de Torres", false, _mostrar_detalle_taberna.bind("voces", detalle), grupo)
-	_mostrar_detalle_taberna("sala", detalle)
-
-func _mostrar_detalle_taberna(seccion: String, detalle: VBoxContainer) -> void:
-	_limpiar_detalle(detalle)
-	if seccion == "voces":
-		_agregar_titulo_detalle(detalle, "Voces de Torres")
-		var conocidos := 0
-		for nodo in get_tree().get_nodes_in_group("torres_game_npc"):
-			if not is_instance_valid(nodo) or not nodo is Creature:
-				continue
-			var npc := nodo as Creature
-			if not npc.is_alive:
-				continue
-			var nombre := npc.get_nombre_visual().strip_edges()
-			if nombre.is_empty():
-				continue
-			var linea := Label.new()
-			linea.text = nombre
-			linea.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-			detalle.add_child(linea)
-			conocidos += 1
-		if conocidos == 0:
-			_agregar_texto_detalle(detalle, "Todavía no hay viajeros conocidos para registrar.")
-		else:
-			_agregar_texto_detalle(detalle, "%d habitantes" % conocidos)
-	else:
-		_agregar_titulo_detalle(detalle, "Sala común")
-
-func _agregar_texto_detalle(contenedor: VBoxContainer, texto: String) -> void:
-	var etiqueta := Label.new()
-	etiqueta.text = texto
-	etiqueta.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	contenedor.add_child(etiqueta)
 
 func _emitir_solicitud_expedicion_saltus() -> void:
 	cerrar_interfaz()
