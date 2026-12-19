@@ -582,7 +582,7 @@ func _crear_interfaz_posada() -> void:
 
 	_menu_posada_panel = PanelContainer.new()
 	_menu_posada_panel.name = "PanelPosada"
-	_menu_posada_panel.custom_minimum_size = Vector2(310, 0)
+	_menu_posada_panel.custom_minimum_size = Vector2(MENU_LAYOUT.ANCHO_MODAL_TIENDA, MENU_LAYOUT.ALTO_MODAL_TIENDA)
 	_menu_posada_panel.set_meta("ui_background_role", "floating")
 	PIXEL_UI_THEME.apply(_menu_posada_panel, false)
 	centrador.add_child(_menu_posada_panel)
