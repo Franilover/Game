@@ -10,6 +10,20 @@ func _ready() -> void:
 
 
 func _run() -> void:
+	var resumen_stock := ADMIN_INVENTORY_SCRIPT.resumir_existencias_tienda(
+		{"pan": 12, "harina": 8, "agotado": 0, "negativo": -3},
+		{"pan": "Pan", "harina": "Harina"}
+	)
+	var productos_stock: Array = resumen_stock.get("productos", [])
+	_expect(int(resumen_stock.get("total_unidades", 0)) == 20, "El resumen debe sumar únicamente las unidades disponibles.")
+	_expect(productos_stock.size() == 2, "El resumen debe omitir productos agotados o con cantidades negativas.")
+	_expect(
+		productos_stock.size() == 2
+		and str(productos_stock[0].get("nombre", "")) == "Harina"
+		and str(productos_stock[1].get("nombre", "")) == "Pan",
+		"Los productos de cada tienda deben ordenarse por nombre y resolverse desde el catálogo."
+	)
+
 	var admin := ADMIN_INVENTORY_SCRIPT.new() as Control
 	add_child(admin)
 	await get_tree().process_frame
@@ -114,6 +128,18 @@ func _run() -> void:
 		await get_tree().process_frame
 		_expect(is_instance_valid(list_scroll), "El ScrollContainer de la lista debe seguir existiendo después de seleccionar una fila.")
 		_expect(list_scroll.get_parent() == list_parent_before, "Seleccionar una fila no debe reemplazar ni mover el contenedor de scroll.")
+
+	admin.call("_cambiar_modo", "economia")
+	await get_tree().process_frame
+	_expect(
+		admin.find_child("AdminStoreStockSectionTitle", true, false) is Label,
+		"La pestaña Economía debe incluir una sección de existencias por tienda."
+	)
+	for tienda_id in ["panaderia", "forja", "taberna", "clinica", "casa_comercio"]:
+		_expect(
+			admin.find_child("AdminStoreStock_" + tienda_id, true, false) is PanelContainer,
+			"La pestaña Economía debe mostrar existencias para la tienda " + tienda_id + "."
+		)
 
 	admin.queue_free()
 	if _failed:
