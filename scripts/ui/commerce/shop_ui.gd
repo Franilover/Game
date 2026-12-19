@@ -150,7 +150,7 @@ func _construir_interfaz() -> void:
 		"Shop",
 		MENU_LAYOUT.ANCHO_LISTA_SERVICIO,
 		MENU_LAYOUT.ALTO_SELECTOR_SERVICIO,
-		SHOP_LAYOUT.COLUMNAS_CATALOGO,
+		MENU_LAYOUT.COLUMNAS_CATALOGO_SERVICIO,
 		MENU_LAYOUT.ANCHO_DETALLE_SERVICIO
 	)
 	_lista = selector.get("list_content") as GridContainer
@@ -171,7 +171,6 @@ func _actualizar_catalogo() -> void:
 	if not is_instance_valid(_lista):
 		return
 	for hijo in _lista.get_children():
-		_lista.remove_child(hijo)
 		hijo.queue_free()
 	_producto_seleccionado.clear()
 	_indice_venta_seleccionado = -1
@@ -186,11 +185,9 @@ func _actualizar_catalogo() -> void:
 
 	if not is_instance_valid(_world_items):
 		_mostrar_estado("No se pudo cargar el catálogo de la tienda.")
-		SHOP_LAYOUT.rellenar_espacios_catalogo(_lista)
 		return
 	if _world_items.obtener_catalogo().is_empty():
 		_mostrar_estado("Cargando productos…")
-		SHOP_LAYOUT.rellenar_espacios_catalogo(_lista)
 		return
 
 	var palabras: Array = _tienda.get("productos", [])
@@ -221,7 +218,6 @@ func _actualizar_catalogo() -> void:
 				_mostrar_estado("Todavía no hay pan registrado en el catálogo del juego.")
 			else:
 				_mostrar_estado("Esta tienda todavía no tiene productos disponibles.")
-			SHOP_LAYOUT.rellenar_espacios_catalogo(_lista)
 			return
 		for producto in _productos:
 			producto["precio_tienda"] = _precio_dinamico(producto)
@@ -241,7 +237,6 @@ func _actualizar_catalogo() -> void:
 	else:
 		_crear_lista_venta()
 	_actualizar_balance()
-	SHOP_LAYOUT.rellenar_espacios_catalogo(_lista)
 
 
 func _todos_productos_agotados() -> bool:
