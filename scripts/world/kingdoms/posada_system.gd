@@ -1,10 +1,9 @@
 extends Node
-## Gestiona la habitación del jugador, el alquiler, la tienda y el editor de muebles de la Posada.
+## Gestiona la habitación del jugador, el alquiler y el editor de muebles de la Posada.
 ## ReinoTorres conserva el ciclo de interiores y delega aquí la lógica propia de la Posada.
 
 const CONTEXTUAL_ACTION_TARGET_SCRIPT = preload("res://scripts/gameplay/interaction/contextual_action_target.gd")
 const WORLD_INTERACTABLE_SCRIPT: Script = preload("res://scripts/gameplay/interaction/world_interactable.gd")
-const POSADA_FURNITURE_CATALOG = preload("res://scripts/world/kingdoms/posada_furniture_catalog.gd")
 const PIXEL_UI_THEME: Script = preload("res://scripts/ui/pixel_ui_theme.gd")
 const MENU_LAYOUT: Script = preload("res://scripts/ui/menu_layout.gd")
 const FURNITURE_MENU_LAYOUT = preload("res://scripts/ui/furniture_menu_layout.gd")
@@ -90,8 +89,6 @@ var _menu_posada_layer: CanvasLayer = null
 var _menu_posada_panel: PanelContainer = null
 var _menu_posada_contenido: VBoxContainer = null
 var _menu_posada_estado: Label = null
-var _menu_posada_vista := "principal"
-var _posada_mueble_seleccionado := "mesa"
 var _posada_editor_layer: CanvasLayer = null
 var _posada_editor_boton: Button = null
 var _posada_editor_panel: PanelContainer = null
@@ -616,7 +613,6 @@ func _mostrar_menu_posada(vista: String = "principal") -> void:
 	_crear_interfaz_posada()
 	if not is_instance_valid(_menu_posada_contenido):
 		return
-	_menu_posada_vista = vista
 	for hijo in _menu_posada_contenido.get_children():
 		hijo.queue_free()
 
@@ -646,28 +642,20 @@ func _mostrar_menu_posada(vista: String = "principal") -> void:
 	match vista:
 		"principal":
 			if es_propietario_permanente:
-				_menu_posada_estado.text = "Tu habitación es propia y permanente. Está al final del pasillo, a la derecha.\nCama: descanso nocturno · Cofre: almacenamiento · Escritorio: calendario."
-				_crear_boton_posada("Tienda de muebles", Callable(self, "_mostrar_menu_posada").bind("muebles"))
+				_menu_posada_estado.text = "Tu habitación es propia y permanente. Está al final del pasillo, a la derecha.\nCama: descanso nocturno · Cofre: almacenamiento · Escritorio: calendario.\nLos muebles se crean en Carpintería y luego puedes colocarlos aquí."
 				_crear_boton_posada("Ampliar habitación", Callable(self, "_mostrar_menu_posada").bind("ampliar"))
 			elif tiene_habitacion:
 				var dia_actual := _obtener_dia_mundo_absoluto()
 				var dias_restantes := maxi(0, int(estado.get("proximo_cobro_dia", dia_actual + 30)) - dia_actual) if dia_actual >= 0 else 30
 				var deuda := maxi(0, int(estado.get("alquiler_deuda", 0)))
-				_menu_posada_estado.text = "Tu habitación está disponible. El primer mes fue gratuito; después cuesta 100 monedas cada 30 días. Próximo cobro en %d días.\nCama: descanso nocturno · Cofre: almacenamiento · Escritorio: calendario." % dias_restantes
+				_menu_posada_estado.text = "Tu habitación está disponible. El primer mes fue gratuito; después cuesta 100 monedas cada 30 días. Próximo cobro en %d días.\nCama: descanso nocturno · Cofre: almacenamiento · Escritorio: calendario.\nLos muebles se crean en Carpintería y luego puedes colocarlos aquí." % dias_restantes
 				if deuda > 0:
 					_menu_posada_estado.text += "\nAlquiler pendiente: %d monedas." % deuda
-				_crear_boton_posada("Tienda de muebles", Callable(self, "_mostrar_menu_posada").bind("muebles"))
 				_crear_boton_posada("Ampliar habitación", Callable(self, "_mostrar_menu_posada").bind("ampliar"))
 			else:
 				_menu_posada_estado.text = "La habitación central está disponible. El primer mes es gratis; después el alquiler cuesta 100 monedas cada 30 días."
 		"comprar":
 			_menu_posada_estado.text = "Recorre el pasillo de la derecha y alquila la habitación central. El primer mes es gratuito."
-		"muebles":
-			if not tiene_habitacion:
-				_menu_posada_estado.text = "Primero debes alquilar tu habitación en el pasillo."
-			else:
-				_menu_posada_estado.text = "Muebles"
-				_construir_tienda_muebles_posada()
 		"ampliar":
 			var nivel_ampliacion := _obtener_nivel_ampliacion_posada()
 			if nivel_ampliacion >= POSADA_MAX_NIVEL_AMPLIACION:
@@ -716,110 +704,9 @@ func _obtener_textura_mueble_posada(mueble_id: String) -> Texture2D:
 	return null
 
 
-func _construir_tienda_muebles_posada() -> void:
-	var layout: Dictionary = FURNITURE_MENU_LAYOUT.crear_selector_dos_paneles(
-		_menu_posada_contenido,
-		232.0,
-		270.0,
-		3
-	)
-	var lista := layout.get("list_content") as GridContainer
-	var detalle := layout.get("detail_content") as VBoxContainer
-	if not is_instance_valid(lista) or not is_instance_valid(detalle):
-		return
-
-	var grupo := ButtonGroup.new()
-	var seleccion_valida := false
-	var catalogo_muebles := POSADA_FURNITURE_CATALOG.obtener_catalogo_muebles()
-	for mueble: Dictionary in catalogo_muebles:
-		var id := str(mueble.get("id", ""))
-		if id == POSADA_FURNITURE_CATALOG.COCINA_ID:
-			continue # La cocina se compra exclusivamente en la Forja.
-		var nombre: String = str(mueble.get("nombre", id.capitalize()))
-		var seleccionado := id == _posada_mueble_seleccionado
-		seleccion_valida = seleccion_valida or seleccionado
-		var boton: Button = FURNITURE_MENU_LAYOUT.crear_boton_mueble(
-			_obtener_textura_mueble_posada(id),
-			nombre,
-			0,
-			seleccionado,
-			grupo
-		)
-		boton.pressed.connect(_seleccionar_mueble_posada.bind(id))
-		lista.add_child(boton)
-
-	if not seleccion_valida:
-		for mueble: Dictionary in catalogo_muebles:
-			var id := str(mueble.get("id", ""))
-			if id != POSADA_FURNITURE_CATALOG.COCINA_ID:
-				_posada_mueble_seleccionado = id
-				break
-	_mostrar_detalle_mueble_posada(detalle)
-
-
-func _seleccionar_mueble_posada(mueble_id: String) -> void:
-	_posada_mueble_seleccionado = mueble_id
-	_mostrar_menu_posada("muebles")
-
-
-func _mostrar_detalle_mueble_posada(detalle: VBoxContainer) -> void:
-	for hijo in detalle.get_children():
-		hijo.queue_free()
-	var definicion := POSADA_FURNITURE_CATALOG.obtener_mueble(_posada_mueble_seleccionado)
-	if definicion.is_empty():
-		return
-
-	var imagen: TextureRect = FURNITURE_MENU_LAYOUT.crear_superficie_detalle(detalle, Vector2(116.0, 116.0))
-	imagen.texture = _obtener_textura_mueble_posada(_posada_mueble_seleccionado)
-	var nombre := Label.new()
-	nombre.text = str(definicion.get("nombre", "Mueble"))
-	nombre.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	nombre.add_theme_font_size_override("font_size", 13)
-	detalle.add_child(nombre)
-
-	var info := Label.new()
-	info.text = "%d monedas · En habitación: %d" % [
-		int(definicion.get("precio", 0)),
-		_obtener_stock_mueble_posada(_posada_mueble_seleccionado)
-	]
-	info.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	info.add_theme_font_size_override("font_size", 11)
-	detalle.add_child(info)
-
-	var comprar := Button.new()
-	comprar.text = "Comprar"
-	comprar.custom_minimum_size = Vector2(0.0, 36.0)
-	comprar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	comprar.disabled = GameState.obtener_dinero() < int(definicion.get("precio", 0))
-	comprar.pressed.connect(_comprar_mueble_posada.bind(_posada_mueble_seleccionado))
-	detalle.add_child(comprar)
-	PIXEL_UI_THEME.apply(comprar, false)
-
-
 func _cerrar_menu_posada() -> void:
 	if is_instance_valid(_menu_posada_layer):
 		_menu_posada_layer.visible = false
-
-
-func _comprar_mueble_posada(mueble_id: String) -> void:
-	var definicion := POSADA_FURNITURE_CATALOG.obtener_mueble(mueble_id)
-	var precio := int(definicion.get("precio", -1))
-	if precio < 0:
-		push_warning("Posada: intento de compra con un mueble desconocido: " + mueble_id)
-		return
-	if not GameState.modificar_dinero(-precio):
-		if is_instance_valid(_menu_posada_estado):
-			_menu_posada_estado.text = "No tienes suficientes monedas."
-		return
-	var estado := _obtener_estado_posada()
-	var disponibles_variant: Variant = estado.get("muebles_disponibles", {})
-	var disponibles: Dictionary = disponibles_variant.duplicate(true) if disponibles_variant is Dictionary else {}
-	disponibles[mueble_id] = maxi(0, int(disponibles.get(mueble_id, 0))) + 1
-	estado["muebles_disponibles"] = disponibles
-	_guardar_estado_posada(estado)
-	if is_instance_valid(_menu_posada_estado):
-		_menu_posada_estado.text = "Compraste: " + mueble_id.capitalize() + ". Ya está disponible para colocar."
-	_mostrar_menu_posada("muebles")
 
 
 func _agregar_muro_pasillo_posada(padre: Node, nombre: String, posicion: Vector2, dimensiones: Vector2) -> void:
