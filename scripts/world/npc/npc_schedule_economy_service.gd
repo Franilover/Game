@@ -525,6 +525,33 @@ static func obtener_requerimientos_insumos_recetas(recetas: Array[Dictionary]) -
 	return requeridos
 
 
+static func obtener_ids_productos_finales_recetas(recetas: Array[Dictionary]) -> Array[String]:
+	var resultados: Dictionary = {}
+	var consumidos: Dictionary = {}
+	for receta in recetas:
+		var resultado_variant: Variant = receta.get("resultado", {})
+		if resultado_variant is Dictionary:
+			var item_resultado := str((resultado_variant as Dictionary).get("item_id", "")).strip_edges()
+			if not item_resultado.is_empty():
+				resultados[item_resultado] = true
+		var ingredientes_variant: Variant = receta.get("ingredientes", [])
+		if ingredientes_variant is Array:
+			for ingrediente_variant in ingredientes_variant as Array:
+				if not ingrediente_variant is Dictionary:
+					continue
+				var item_consumido := str((ingrediente_variant as Dictionary).get("item_id", "")).strip_edges()
+				if not item_consumido.is_empty():
+					consumidos[item_consumido] = true
+
+	var finales: Array[String] = []
+	for item_variant in resultados.keys():
+		var item_id := str(item_variant)
+		if not consumidos.has(item_id):
+			finales.append(item_id)
+	finales.sort()
+	return finales
+
+
 func _asegurar_stock_apertura_forja(
 	game_state: Node,
 	npcs: Array,
@@ -543,14 +570,7 @@ func _asegurar_stock_apertura_forja(
 	if recetas.is_empty():
 		return
 
-	var productos_ids: Array[String] = []
-	for receta in recetas:
-		var resultado_variant: Variant = receta.get("resultado", {})
-		if not resultado_variant is Dictionary:
-			continue
-		var item_id := str((resultado_variant as Dictionary).get("item_id", "")).strip_edges()
-		if not item_id.is_empty() and not productos_ids.has(item_id):
-			productos_ids.append(item_id)
+	var productos_ids := obtener_ids_productos_finales_recetas(recetas)
 	if productos_ids.is_empty():
 		return
 
