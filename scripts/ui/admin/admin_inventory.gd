@@ -1092,15 +1092,15 @@ func _abrir_tienda_edificio_admin(edificio_id: String) -> void:
 
 
 func _teletransportar_a_edificio_admin(edificio_id: String, servicio: String) -> void:
-	# La Posada abre su propia ventana; cerrar el inventario/Admin evita que
-	# ambas interfaces queden apiladas una dentro de la otra.
-	if edificio_id == "posada" and servicio == "posada" and is_instance_valid(_inventario):
-		_inventario.cerrar()
 	var grupo_reino := "froslia_reino" if _reino_edificio_seleccionado == "Froslia" else "torres_reino"
 	var reino := get_tree().get_first_node_in_group(grupo_reino)
 	if not is_instance_valid(reino) or not reino.has_method("teletransportar_admin_a_edificio"):
 		Events.notification_pushed.emit("No se encontró el reino activo de " + _reino_edificio_seleccionado + ".")
 		return
+	# La Posada abre su propia ventana; cerrar el inventario/Admin evita que
+	# ambas interfaces queden apiladas una dentro de la otra.
+	if edificio_id == "posada" and servicio == "posada" and is_instance_valid(_inventario):
+		_inventario.cerrar()
 	reino.call("teletransportar_admin_a_edificio", edificio_id, servicio)
 	if servicio.is_empty():
 		Events.notification_pushed.emit("Te has trasladado a " + edificio_id.replace("_", " ") + ".")
