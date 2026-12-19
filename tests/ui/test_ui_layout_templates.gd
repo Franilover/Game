@@ -29,7 +29,7 @@ func _run() -> void:
 		Callable(self, "_noop")
 	)
 	var title := header.get("title") as Label
-		var balance := header.get("balance") as Label
+	var balance := header.get("balance") as Label
 	var close_button := header.get("close") as Button
 	var talk_button := header.get("talk") as Button
 	if title == null or title.text != "Prueba":
