@@ -154,7 +154,7 @@ func _comprobar_plantillas_compartidas(ui: BuildingServiceUI, errores: Array[Str
 		errores.append("No se pudo cargar el clasificador de plantillas del Admin.")
 		return
 	var instancia: Object = admin.new()
-	for servicio in ["yunque", "viaje_reinos", "consejo"]:
+	for servicio in ["yunque", "viaje_reinos", "consejo", "cocina"]:
 		if not bool(instancia.call("_servicio_tiene_interfaz_registrada", servicio)):
 			errores.append("El panel Admin debe reconocer el servicio " + servicio + ".")
 	for caso in [
@@ -188,7 +188,7 @@ func _comprobar_servicios_reactivados(errores: Array[String]) -> void:
 func _comprobar_servicios_visibles_en_admin(errores: Array[String]) -> void:
 	var codigo_admin := FileAccess.get_file_as_string("res://scripts/ui/admin/admin_inventory.gd")
 	var codigo_posada := FileAccess.get_file_as_string("res://scripts/world/kingdoms/posada_system.gd")
-	if not codigo_admin.contains('if edificio_id == "posada" and servicio == "posada"') or not codigo_admin.contains("_inventario.cerrar()"):
+	if not codigo_admin.contains('if edificio_id == "posada" and servicio in ["posada", "cocina"]') or not codigo_admin.contains("_inventario.cerrar()"):
 		errores.append("La interfaz Admin debe cerrarse antes de abrir la ventana independiente de Posada.")
 	if not codigo_posada.contains("MENU_LAYOUT.ANCHO_MODAL_TIENDA") or not codigo_posada.contains("MENU_LAYOUT.ALTO_MODAL_TIENDA"):
 		errores.append("Las vistas de Posada deben compartir las dimensiones responsive de la plantilla Tienda.")
@@ -197,6 +197,7 @@ func _comprobar_servicios_visibles_en_admin(errores: Array[String]) -> void:
 	for servicio in [
 		'"servicio":"panaderia"',
 		'"nombre":"Fundir minerales","servicio":"horno"',
+		'"nombre":"Cocina","servicio":"cocina"',
 		'"nombre":"Yunque","servicio":"yunque"',
 		'"nombre":"Viajar entre reinos","servicio":"viaje_reinos"',
 		'"nombre":"Registro del Consejo","servicio":"consejo"',
@@ -246,6 +247,8 @@ func _comprobar_servicios_visibles_en_admin(errores: Array[String]) -> void:
 			errores.append("Admin debe incluir el interior de " + vivienda_id + ".")
 		if not codigo_reino.contains('"id":"' + vivienda_id + '","nombre"'):
 			errores.append("Torres debe conservar la entrada física de " + vivienda_id + ".")
+	if not codigo_reino.contains('const KITCHEN_COOKING_MINIGAME_SCENE: PackedScene = preload("res://scenes/ui/cooking/kitchen_cooking_minigame.tscn")') or not codigo_reino.contains('call_deferred("_abrir_minijuego_cocina_admin")') or not codigo_reino.contains("func _abrir_minijuego_cocina_admin()"):
+		errores.append("Admin debe poder abrir el minijuego real de la cocina en Posada.")
 	if not codigo_reino.contains('const ANVIL_FORGING_MINIGAME_SCENE: PackedScene = preload("res://scenes/ui/crafting/anvil_forging_minigame.tscn")'):
 		errores.append("El yunque debe reutilizar su escena real de minijuego.")
 	if not codigo_reino.contains('call_deferred("_abrir_minijuego_yunque_admin")') or not codigo_reino.contains("func _abrir_minijuego_yunque_admin()"):
