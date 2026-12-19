@@ -28,17 +28,33 @@ func _ready() -> void:
 
 	npc.set_meta("rutina_ubicacion", "taberna")
 	var tienda_taberna := NPC_SHOP_CATALOG.tienda_para_npc(npc)
+	var productos_taberna: Array = tienda_taberna.get("productos", [])
 	_comprobar(tienda_taberna.get("ubicacion", "") == "taberna", "La Taberna debe resolver como una tienda.", errores)
-	_comprobar((tienda_taberna.get("productos", []) as Array).has("pan"), "La Taberna debe ofrecer comida registrada.", errores)
-	_comprobar((tienda_taberna.get("productos", []) as Array).has("manzana"), "La Taberna debe ofrecer alimentos registrados.", errores)
+	for nombre_producto in ["guiso de hongos", "pastel de manzana", "infusión de pétalos", "cerveza", "vino"]:
+		_comprobar(productos_taberna.has(nombre_producto), "La Taberna debe ofrecer " + nombre_producto + ".", errores)
+	_comprobar(
+		ITEM_ICON_RESOLVER.ruta_sprite_canonica("Guiso de hongos") == "res://assets/art/items/Guiso de Hongos.png",
+		"El guiso debe resolver su sprite propio.",
+		errores
+	)
 	npc.set_meta("rutina_ubicacion", "clinica")
 	var tienda_clinica := NPC_SHOP_CATALOG.tienda_para_npc(npc)
+	var productos_clinica: Array = tienda_clinica.get("productos", [])
 	_comprobar(tienda_clinica.get("ubicacion", "") == "clinica", "La Clínica debe resolver como una tienda.", errores)
-	_comprobar((tienda_clinica.get("productos", []) as Array).has("extracto vegetal"), "La Clínica debe ofrecer Extracto vegetal del catálogo canónico.", errores)
-	_comprobar((tienda_clinica.get("productos", []) as Array).has("pétalos secos"), "La Clínica debe ofrecer Pétalos secos del catálogo canónico.", errores)
-	_comprobar(ITEM_ICON_RESOLVER.obtener_icono({"nombre": "Extracto vegetal"}) != null, "Extracto vegetal debe tener un sprite disponible para la tienda.", errores)
-	_comprobar(ITEM_ICON_RESOLVER.obtener_icono({"nombre": "Pétalos secos"}) != null, "Pétalos secos debe reutilizar el sprite canónico de pétalo.", errores)
+	for nombre_producto in ["ungüento cicatrizante", "tónico vigorizante", "ampolla de eterium"]:
+		_comprobar(productos_clinica.has(nombre_producto), "La Clínica debe ofrecer " + nombre_producto + ".", errores)
+	_comprobar(
+		ITEM_ICON_RESOLVER.ruta_sprite_canonica("Ampolla de Eterium") == "res://assets/art/items/Ampolla de Eterium.png",
+		"La ampolla debe resolver su sprite propio.",
+		errores
+	)
 	npc.set_meta("rutina_ubicacion", "panaderia")
+
+	var clave_stock_sin_reloj := NPC_MARKET_SHOP_SCRIPT.clave_stock_diario("casa_comercio", "saira", "sin_reloj")
+	var clave_stock_dia_1 := NPC_MARKET_SHOP_SCRIPT.clave_stock_diario("casa_comercio", "saira", "1:primavera:1")
+	var clave_stock_dia_2 := NPC_MARKET_SHOP_SCRIPT.clave_stock_diario("casa_comercio", "saira", "1:primavera:2")
+	_comprobar(clave_stock_sin_reloj != clave_stock_dia_1, "El stock provisional sin reloj no debe reutilizarse como stock del día real.", errores)
+	_comprobar(clave_stock_dia_1 != clave_stock_dia_2, "Cada día debe tener una clave comercial distinta para renovar el stock.", errores)
 
 	var productos_comercio: Array = NPC_SHOP_CATALOG.TIENDAS["casa_comercio"]["productos"]
 	_comprobar(productos_comercio.has("cartas aoris"), "La Casa de Comercio debe usar el nombre canónico Cartas Aoris.", errores)
