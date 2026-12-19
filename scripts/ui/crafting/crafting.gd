@@ -162,8 +162,8 @@ func _aplicar_espaciado_compartido() -> void:
 		if not is_instance_valid(margen):
 			continue
 		for lado in ["margin_left", "margin_top", "margin_right", "margin_bottom"]:
-			var vertical_compacta := _estacion_filtro == "forja" and lado in ["margin_top", "margin_bottom"]
-			var valor := MENU_LAYOUT.MARGEN_INTERIOR_COMPACTO if vertical_compacta else MENU_LAYOUT.MARGEN_PANEL_INTERNO
+			var vertical_compacta: bool = _estacion_filtro == "forja" and lado in ["margin_top", "margin_bottom"]
+			var valor: int = MENU_LAYOUT.MARGEN_INTERIOR_COMPACTO if vertical_compacta else MENU_LAYOUT.MARGEN_PANEL_INTERNO
 			margen.add_theme_constant_override(lado, valor)
 	for nombre in ["AnvilRecipesContent", "Content", "AnvilTopRow"]:
 		var fila := find_child(nombre, true, false) as BoxContainer
