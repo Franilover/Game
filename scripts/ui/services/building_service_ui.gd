@@ -671,7 +671,9 @@ func _crear_selector_edificio(ancho_lista: float = 148.0, alto: float = 250.0, u
 			minf(680.0, maxf(300.0, viewport_size.y - 48.0))
 		)
 	if usar_plantilla_selector:
-		var selector := SELECTOR_LAYOUT_SCENE.instantiate() as SelectorLayout
+		# La escena lleva su propio script. No dependemos del registro global
+		# class_name, que puede no estar disponible durante la primera carga.
+		var selector: Control = SELECTOR_LAYOUT_SCENE.instantiate() as Control
 		if not is_instance_valid(selector):
 			return {}
 		selector.name = "HerbalistProcessingSelector"
@@ -679,7 +681,8 @@ func _crear_selector_edificio(ancho_lista: float = 148.0, alto: float = 250.0, u
 		selector.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		selector.size_flags_vertical = Control.SIZE_EXPAND_FILL
 		_contenido.add_child(selector)
-		return selector.obtener_referencias()
+		var referencias: Variant = selector.call("obtener_referencias")
+		return referencias if referencias is Dictionary else {}
 	# Las interfaces de catálogo de dos columnas mantienen la plantilla de tiendas.
 	var selector := SHOP_LAYOUT.crear_cuerpo(
 		_contenido,
