@@ -9,6 +9,8 @@ const MULTIPLICADOR_MAXIMO := 1.8
 const PRECIOS_BASE: Dictionary = {
 	"pan": 4,
 	"manzana": 3,
+	"cerveza": 7,
+	"vino": 12,
 	"espada de madera": 20,
 	"espada de piedra": 35,
 	"flecha de madera": 2,
