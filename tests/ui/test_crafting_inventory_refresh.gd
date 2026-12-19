@@ -111,6 +111,10 @@ func _run() -> void:
 		errores.append("El detalle mostró datos de una receta antes de seleccionarla.")
 	if ui._detalle_ingredientes.columns != 2:
 		errores.append("Los ingredientes deben distribuirse en dos columnas.")
+	if ui._detalle_nombre.get_index() >= ui._detalle_ingredientes.get_parent().get_index():
+		errores.append("El nombre del producto debe aparecer sobre el sprite y los materiales.")
+	if ui._boton_craftear.get_index() <= ui._detalle_visuales.get_index():
+		errores.append("El botón Fabricar debe aparecer después del bloque visual del producto y sus materiales.")
 	var fila_visual_receta := ui._detalle_ingredientes.get_parent() as HBoxContainer
 	if not is_instance_valid(fila_visual_receta) or fila_visual_receta.name != "RecipeOutputAndIngredients":
 		errores.append("El sprite y la cuadrícula de materiales deben compartir una fila horizontal.")
