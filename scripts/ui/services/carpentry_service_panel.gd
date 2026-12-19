@@ -114,10 +114,12 @@ func construir() -> void:
 	nombre.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	nombre.add_theme_font_size_override("font_size", 13)
 	detalle.add_child(nombre)
-	var fila_coste := HBoxContainer.new()
-	fila_coste.name = "CarpentryMaterialRow"
-	fila_coste.alignment = BoxContainer.ALIGNMENT_CENTER
-	fila_coste.add_theme_constant_override("separation", MENU_LAYOUT.SEPARACION_TARJETAS)
+	var fila_coste := GridContainer.new()
+	fila_coste.name = "CarpentryMaterialGrid"
+	fila_coste.columns = 2
+	fila_coste.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	fila_coste.add_theme_constant_override("h_separation", MENU_LAYOUT.SEPARACION_TARJETAS)
+	fila_coste.add_theme_constant_override("v_separation", MENU_LAYOUT.SEPARACION_TARJETAS)
 	detalle.add_child(fila_coste)
 	# El coste se representa sólo con el sprite del material y su cantidad.
 	var coste := Button.new()
@@ -139,6 +141,12 @@ func construir() -> void:
 	icono_madera.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	icono_madera.texture = ITEM_ICON_RESOLVER.obtener_icono(_world_items.buscar_item_por_nombre("Madera")) if is_instance_valid(_world_items) else null
 	coste.add_child(icono_madera)
+	MENU_LAYOUT.rellenar_huecos_catalogo(
+		fila_coste,
+		4,
+		"CarpentryMaterialPlaceholder",
+		Vector2(54.0, 54.0)
+	)
 	var encargar := Button.new()
 	encargar.text = "Crear"
 	encargar.custom_minimum_size = Vector2(0.0, 36.0)
