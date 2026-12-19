@@ -115,6 +115,35 @@ func _ready() -> void:
 	var transaccion_saira: Dictionary = compra_saira.get("transaccion", {})
 	if int(transaccion_saira.get("importe_proveedor", -1)) != 4 or int(transaccion_saira.get("margen_comercio", -1)) != 4:
 		errores.append("La transacción doméstica debe conservar coste mayorista y margen comercial")
+	var compra_saira_repetida := Households.ejecutar_compra(
+		flags_compra_saira, "aldeano", "casa_comercio", "pan", 2, 4,
+		"Torres", "1:primavera:1", "aldeano:pan:saira", "saira", "panaderia", 2
+	)
+	economia_saira = flags_compra_saira.get("economia_pagadores_v1", {})
+	pagadores_saira = economia_saira.get("pagadores", {})
+	caja_saira = pagadores_saira.get("negocio:saira", {})
+	caja_panaderia_saira = pagadores_saira.get("negocio:panaderia", {})
+	if not bool(compra_saira_repetida.get("duplicado", false)) or int(caja_saira.get("saldo", -1)) != 4 or int(caja_panaderia_saira.get("saldo", -1)) != 4:
+		errores.append("Reintentar la compra no debe duplicar ni el margen ni el pago mayorista")
+
+	# Las compras de jugador sin caja suficiente generan una deuda separada.
+	var flags_deuda_comercial: Dictionary = {}
+	var gasto_comercial := Households.registrar_gasto_negocio(
+		flags_deuda_comercial, "forja", 10, "1:primavera:1", "compra_jugador:forja:prueba"
+	)
+	var economia_deuda: Dictionary = flags_deuda_comercial.get("economia_pagadores_v1", {})
+	var pagadores_deuda: Dictionary = economia_deuda.get("pagadores", {})
+	var caja_deuda_forja: Dictionary = pagadores_deuda.get("negocio:forja", {})
+	if not bool(gasto_comercial.get("ok", false)) or int(caja_deuda_forja.get("saldo", -1)) != 0 or int(caja_deuda_forja.get("deuda_compras_jugador", -1)) != 10:
+		errores.append("Una compra sin efectivo debe registrar deuda sin negativizar la caja")
+	var ingreso_deuda := Households.registrar_ingreso_negocio(
+		flags_deuda_comercial, "forja", 14, "1:primavera:2", "venta_forja:amortizar"
+	)
+	economia_deuda = flags_deuda_comercial.get("economia_pagadores_v1", {})
+	pagadores_deuda = economia_deuda.get("pagadores", {})
+	caja_deuda_forja = pagadores_deuda.get("negocio:forja", {})
+	if not bool(ingreso_deuda.get("ok", false)) or int(caja_deuda_forja.get("deuda_compras_jugador", -1)) != 0 or int(caja_deuda_forja.get("saldo", -1)) != 4:
+		errores.append("Los ingresos posteriores deben pagar primero la deuda comercial y acreditar sólo el excedente")
 
 	# Liquidación mayorista: la compra minorista de Saira paga al proveedor
 	# Panadería sin crear dinero y de forma idempotente.
