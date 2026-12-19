@@ -1058,6 +1058,27 @@ func teletransportar_admin_a_edificio(edificio_id: String, servicio: String = ""
 			call_deferred("_abrir_menu_servicio_edificio", servicio)
 
 
+func _abrir_laboratorio_forja_admin() -> void:
+	if not GarliaAuth.es_admin():
+		return
+	if get_tree().get_first_node_in_group("research_lab_ui") != null:
+		return
+	var inventario_ui := get_tree().get_first_node_in_group("inventory")
+	if not is_instance_valid(inventario_ui):
+		Events.notification_pushed.emit("No se pudo acceder al inventario para abrir la inspección de equipo.")
+		return
+	var inventario := inventario_ui.get("inventory_controller") as InventoryController
+	if not is_instance_valid(inventario):
+		Events.notification_pushed.emit("No se encontró el controlador del inventario.")
+		return
+	var interfaz := RESEARCH_LAB_UI_SCENE.instantiate() as CanvasLayer
+	if not is_instance_valid(interfaz):
+		push_error("ReinoTorres: no se pudo crear la inspección de armas y herramientas.")
+		return
+	get_tree().root.add_child(interfaz)
+	interfaz.call("configurar", inventario, "forja_inspeccion")
+
+
 func _abrir_minijuego_cocina_admin() -> void:
 	if not GarliaAuth.es_admin():
 		return
