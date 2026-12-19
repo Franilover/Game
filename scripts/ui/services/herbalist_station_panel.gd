@@ -19,7 +19,6 @@ var _limpiar_detalle: Callable
 var _contar_item: Callable
 var _mostrar_estado: Callable
 var _actualizar: Callable
-var _aplicar_fondo: Callable
 var _solicitar_recetas: Callable
 
 
@@ -39,7 +38,6 @@ func configurar(
 	_contar_item = callbacks.get("contar_item", Callable())
 	_mostrar_estado = callbacks.get("mostrar_estado", Callable())
 	_actualizar = callbacks.get("actualizar", Callable())
-	_aplicar_fondo = callbacks.get("aplicar_fondo", Callable())
 	_solicitar_recetas = callbacks.get("solicitar_recetas", Callable())
 
 
@@ -170,6 +168,11 @@ func construir_procesamiento() -> void:
 
 func mostrar_procesos_item(item_id: String, item: Dictionary, detalle: VBoxContainer) -> void:
 	_limpiar_detalle.call(detalle)
+	var nombre_item := Label.new()
+	nombre_item.text = str(item.get("nombre", "Material"))
+	nombre_item.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	nombre_item.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	detalle.add_child(nombre_item)
 	var cabecera := HBoxContainer.new()
 	cabecera.alignment = BoxContainer.ALIGNMENT_CENTER
 	cabecera.add_theme_constant_override("separation", MENU_LAYOUT.SEPARACION_COMPONENTES)
@@ -185,10 +188,6 @@ func mostrar_procesos_item(item_id: String, item: Dictionary, detalle: VBoxConta
 	var encabezado := VBoxContainer.new()
 	encabezado.alignment = BoxContainer.ALIGNMENT_CENTER
 	cabecera.add_child(encabezado)
-	var nombre := Label.new()
-	nombre.text = str(item.get("nombre", "Material"))
-	nombre.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	encabezado.add_child(nombre)
 	var cantidad := Label.new()
 	cantidad.text = "x%d" % _contar_item.call(item_id)
 	encabezado.add_child(cantidad)
@@ -225,8 +224,9 @@ func _obtener_requisitos_receta_estacion(receta: Dictionary) -> Dictionary:
 func agregar_tarjeta_receta(receta: Dictionary, contenedor: VBoxContainer) -> void:
 	var tarjeta := PanelContainer.new()
 	tarjeta.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	tarjeta.set_meta("ui_background_role", "transparent")
+	PIXEL_UI_THEME.apply(tarjeta, false)
 	contenedor.add_child(tarjeta)
-	_aplicar_fondo.call(tarjeta)
 	var columna := VBoxContainer.new()
 	columna.add_theme_constant_override("separation", MENU_LAYOUT.SEPARACION_TARJETAS)
 	tarjeta.add_child(columna)
@@ -237,6 +237,11 @@ func agregar_tarjeta_receta(receta: Dictionary, contenedor: VBoxContainer) -> vo
 	var requisitos := _obtener_requisitos_receta_estacion(receta)
 	var suficientes := bool(requisitos.get("valida", false))
 	var tiene_iconos := suficientes
+	var titulo := Label.new()
+	titulo.text = str(receta.get("nombre", item_resultado.get("nombre", "Producto")))
+	titulo.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	titulo.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	columna.add_child(titulo)
 	# El producto y sus cuatro materiales comparten una fila cuadrada equilibrada.
 	var fila_visuales := HBoxContainer.new()
 	fila_visuales.name = "HerbalistOutputAndIngredients"
@@ -316,11 +321,7 @@ func agregar_tarjeta_receta(receta: Dictionary, contenedor: VBoxContainer) -> vo
 			if disponible < requerido:
 				suficientes = false
 			materiales_mostrados += 1
-	var titulo := Label.new()
-	titulo.text = str(receta.get("nombre", item_resultado.get("nombre", "Producto")))
-	titulo.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	titulo.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	columna.add_child(titulo)
+
 
 	MENU_LAYOUT.rellenar_huecos_materiales(
 		ingredientes,
