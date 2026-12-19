@@ -529,6 +529,8 @@ func _guardar_stock_persistente() -> void:
 	var todos: Dictionary = todos_variant.duplicate(true) if todos_variant is Dictionary else {}
 	todos[_clave_stock()] = _stock.duplicate(true)
 	flags["mercado_stock"] = todos
+	if GameState.has_signal("mercado_stock_cambiado"):
+		GameState.emit_signal("mercado_stock_cambiado")
 	GameState.call_deferred("_ejecutar_guardado_rapido")
 
 
