@@ -686,6 +686,18 @@ func _verificar_superficies_estaciones() -> void:
 		"Horno no debe repetir su nombre debajo de la barra de título."
 	)
 
+	var codigo_crafteo_forja := FileAccess.get_file_as_string("res://scripts/ui/crafting/crafting.gd")
+	var codigo_servicio_forja := FileAccess.get_file_as_string("res://scripts/ui/services/building_service_ui.gd")
+	_expect(
+		codigo_crafteo_forja.contains("func _compactar_distribucion_vertical_forja()")
+		and codigo_crafteo_forja.contains("columna_principal.add_theme_constant_override(\"separation\", MENU_LAYOUT.SEPARACION_COMPACTA)")
+		and codigo_crafteo_forja.contains("panel_recetas.size_flags_vertical = Control.SIZE_SHRINK_BEGIN")
+		and codigo_crafteo_forja.contains("marco.custom_minimum_size = Vector2(136, 104)")
+		and codigo_crafteo_forja.contains("MENU_LAYOUT.SEPARACION_INTERIOR_GRUPO")
+		and codigo_servicio_forja.contains("panel.custom_minimum_size = Vector2(0, 350)"),
+		"Fabricación debe compactar sus secciones interiores sin cambiar la altura exterior de su contenedor."
+	)
+
 
 func _verificar_superficies_almacen_y_expediciones() -> void:
 	var codigo_almacen := FileAccess.get_file_as_string("res://scripts/ui/services/building_stock_panel.gd")
