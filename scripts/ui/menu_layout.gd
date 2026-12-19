@@ -331,7 +331,7 @@ static func actualizar_mensaje_button(etiqueta: Label, texto: String) -> void:
 static func configurar_boton_cerrar(
 	boton: Button,
 	accion: Callable,
-	tamano: Vector2 = Vector2(36.0, 36.0)
+	tamano: Vector2 = Vector2(44.0, 44.0)
 ) -> Button:
 	if not is_instance_valid(boton):
 		return null
@@ -342,7 +342,7 @@ static func configurar_boton_cerrar(
 	boton.expand_icon = true
 	boton.tooltip_text = ""
 	boton.focus_mode = Control.FOCUS_NONE
-	boton.custom_minimum_size = Vector2(maxf(36.0, tamano.x), maxf(36.0, tamano.y))
+	boton.custom_minimum_size = Vector2(maxf(44.0, tamano.x), maxf(44.0, tamano.y))
 	boton.size_flags_horizontal = Control.SIZE_SHRINK_END
 	boton.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	if accion.is_valid() and not boton.pressed.is_connected(accion):
@@ -355,7 +355,7 @@ static func crear_boton_cerrar(
 	padre: Control,
 	accion: Callable,
 	nombre: String = "CloseButton",
-	tamano: Vector2 = Vector2(32.0, 32.0)
+	tamano: Vector2 = Vector2(44.0, 44.0)
 ) -> Button:
 	if not is_instance_valid(padre):
 		return null
