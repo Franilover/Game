@@ -7,7 +7,7 @@ class_name NpcShopCatalog
 const TIENDAS: Dictionary = {
 	"taberna": {
 		"nombre": "Taberna",
-		"productos": ["guiso de hongos", "pastel de manzana", "infusión de pétalos"],
+		"productos": ["guiso de hongos", "pastel de manzana", "infusión de pétalos", "cerveza", "vino"],
 		"actividades": ["atender"]
 	},
 	"clinica": {
