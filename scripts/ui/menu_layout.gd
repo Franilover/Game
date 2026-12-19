@@ -239,7 +239,8 @@ static func aplicar_superficie(panel: Control, rol: String = "floating") -> void
 	if rol_normalizado not in ["fixed", "floating", "button", "transparent"]:
 		rol_normalizado = "floating"
 	panel.set_meta("ui_background_role", rol_normalizado)
-	PIXEL_UI_THEME.apply(panel, false)
+	# Un rol puede cambiar sobre un panel ya tematizado (p. ej. el detalle del Herbolario).
+	PIXEL_UI_THEME.apply(panel, false, true)
 
 
 static func configurar_boton_accion_precio(
