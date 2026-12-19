@@ -210,7 +210,7 @@ func _comprobar_servicios_visibles_en_admin(errores: Array[String]) -> void:
 	if codigo_posada.contains("Vector2(310, 0)") or codigo_posada.contains("Vector2(660, 0)"):
 		errores.append("Las vistas de Posada no deben conservar tamaños independientes de la plantilla Tienda.")
 	for servicio in [
-		'"nombre":"Reparación y fabricación","servicio":"forja"',
+		'"nombre":"Reparar y fabricar","servicio":"forja"',
 		'"nombre":"Inspección de armas y herramientas","servicio":"laboratorio_forja"',
 		'"nombre":"Sala común","servicio":"taberna_sala"',
 		'"nombre":"Fundir minerales","servicio":"horno"',
