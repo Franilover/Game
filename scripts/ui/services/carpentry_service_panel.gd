@@ -6,6 +6,7 @@ class_name CarpentryServicePanel
 
 const PIXEL_UI_THEME = preload("res://scripts/ui/pixel_ui_theme.gd")
 const MENU_LAYOUT: Script = preload("res://scripts/ui/menu_layout.gd")
+const SHOP_LAYOUT = preload("res://scripts/ui/commerce/shop_layout.gd")
 const ITEM_ICON_RESOLVER = preload("res://scripts/ui/item_icon_resolver.gd")
 
 const CATALOGO_CARPINTERIA: Array[Dictionary] = [
