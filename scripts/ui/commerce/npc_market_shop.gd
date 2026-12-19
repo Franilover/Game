@@ -349,6 +349,8 @@ func _comprar(item_id: String) -> void:
 	else:
 		_stock[item_id] = cantidad_stock - 1
 	_registrar_ingreso_vendedor(precio)
+	if pan_de_saira:
+		_liquidar_proveedor_pan(precio)
 	_guardar_stock_persistente()
 	_actualizar_lista("Compraste %s." % str(producto.get("nombre", "el objeto")))
 
@@ -374,6 +376,27 @@ func _vender(indice: int, item_id: String, precio: int) -> void:
 		_stock[item_id] = mini(STOCK_MAXIMO * 2, int(_stock.get(item_id, 0)) + 1)
 	_guardar_stock_persistente()
 	_actualizar_lista("Vendiste %s." % str(resultado.get("item_id", "el objeto")))
+
+## Saira liquida a Panadería el precio mayorista de cada pan vendido
+## al jugador, igual que cuando lo compran los hogares.
+func _liquidar_proveedor_pan(precio_minorista: int) -> void:
+	if precio_minorista <= 0 or not is_instance_valid(_game_state):
+		return
+	if not _game_state.has_method("transferir_fondos_negocios"):
+		return
+	var importe := COMMERCE_SERVICE.calcular_precio_venta(precio_minorista)
+	if importe <= 0:
+		return
+	var referencia := "saira:proveedor:pan:jugador:%s:%d" % [
+		_dia_clave, Time.get_ticks_usec()
+	]
+	var pago: Dictionary = _game_state.call(
+		"transferir_fondos_negocios", "saira", "panaderia", importe,
+		_dia_clave, referencia
+	)
+	if not bool(pago.get("ok", false)):
+		push_warning("NPCMarketShop: Saira no pudo liquidar el pan vendido al jugador: %s" % str(pago.get("error", "desconocido")))
+
 
 func _buscar_ultimo_item(item_id: String) -> int:
 	if not is_instance_valid(_inventario):
