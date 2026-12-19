@@ -6,6 +6,15 @@ const MENU_LAYOUT = preload("res://scripts/ui/menu_layout.gd")
 
 func _ready() -> void:
 	var errores: Array[String] = []
+	# Admin configura la tienda antes de add_child(); no debe consultar get_tree().root.
+	var tienda_admin_sin_arbol := GarliaShopUI.new()
+	tienda_admin_sin_arbol.configurar_vista_admin("panaderia", null, null, null)
+	_comprobar(
+		str(tienda_admin_sin_arbol.get("_dia_clave")) == "sin_reloj",
+		"La configuración Admin fuera del árbol debe usar una clave provisional segura.",
+		errores
+	)
+	tienda_admin_sin_arbol.free()
 	var raiz := VBoxContainer.new()
 	add_child(raiz)
 	var encabezado := SHOP_LAYOUT.crear_encabezado(
