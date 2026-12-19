@@ -29,14 +29,13 @@ func _run() -> void:
 		Callable(self, "_noop")
 	)
 	var title := header.get("title") as Label
-	var title_panel := header.get("title_panel") as PanelContainer
-	var balance := header.get("balance") as Label
+		var balance := header.get("balance") as Label
 	var close_button := header.get("close") as Button
 	var talk_button := header.get("talk") as Button
 	if title == null or title.text != "Prueba":
 		errors.append("El encabezado de escena no enlaza el título.")
-	if title_panel == null or str(title_panel.get_meta("ui_background_role", "")) != "button":
-		errors.append("El título debe tener una superficie button compacta propia.")
+	if title == null or title.get_parent() is PanelContainer:
+		errors.append("El título debe mostrarse directamente, sin fondo button.")
 	if balance == null or balance.text != "¤ 100":
 		errors.append("El encabezado de escena no enlaza el saldo.")
 	if close_button == null or talk_button == null or not talk_button.visible:
@@ -65,6 +64,8 @@ func _run() -> void:
 	var status_surface := status_label.get_meta("ui_message_surface") as PanelContainer
 	if status_surface == null or not status_surface.visible:
 		errors.append("Los mensajes deben mostrarse sobre una superficie button.")
+	elif status_surface.size_flags_horizontal != Control.SIZE_EXPAND_FILL:
+		errors.append("La superficie del mensaje debe expandirse a todo el ancho disponible.")
 	MENU_LAYOUT.actualizar_mensaje_button(status_label, "")
 	if status_surface != null and status_surface.visible:
 		errors.append("La superficie del mensaje debe ocultarse cuando no hay texto.")
