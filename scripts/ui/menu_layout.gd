@@ -236,7 +236,7 @@ static func aplicar_superficie(panel: Control, rol: String = "floating") -> void
 	if not is_instance_valid(panel) or not (panel is Panel or panel is PanelContainer):
 		return
 	var rol_normalizado := rol.strip_edges().to_lower()
-	if rol_normalizado not in ["fixed", "floating", "button"]:
+	if rol_normalizado not in ["fixed", "floating", "button", "transparent"]:
 		rol_normalizado = "floating"
 	panel.set_meta("ui_background_role", rol_normalizado)
 	PIXEL_UI_THEME.apply(panel, false)
