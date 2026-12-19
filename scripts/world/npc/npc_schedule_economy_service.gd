@@ -367,7 +367,7 @@ func registrar_produccion_actividad_interior(
 		var pan_id := str(pan.get("item_id", "")).strip_edges()
 		var stock_panaderia: Dictionary = game_state.call("obtener_existencias_edificio", "panaderia")
 		var cantidad_entrega := BuildingStockTransferService.calcular_cantidad_mayorista(
-			int(stock_panaderia.get(pan_id, 0)) if not pan_id.is_empty() else 0, 1
+			int(stock_panaderia.get(pan_id, 0)) if not pan_id.is_empty() else 0, 2
 		)
 		if cantidad_entrega > 0 and game_state.has_method("transferir_existencias_entre_edificios"):
 			var referencia_entrega := "torres:elian:saira:pan:%s:%d" % [fecha, minutos]
@@ -400,9 +400,8 @@ func sincronizar_stock_pan_saira() -> void:
 	var stock_saira: Dictionary = game_state.call("obtener_existencias_edificio", "casa_comercio")
 	var cantidad_panaderia := int(stock_panaderia.get(pan_id, 0))
 	var cantidad_saira := int(stock_saira.get(pan_id, 0))
-	# Siempre se conserva una unidad en Panadería para venta directa.
-	# El resto puede reponerse en el mostrador de Saira.
-	var reserva_minorista := 1
+	# Elian conserva dos panes para venta directa; el resto se entrega a Saira.
+	var reserva_minorista := 2
 	var cantidad_entrega := BuildingStockTransferService.calcular_cantidad_mayorista(
 		cantidad_panaderia, reserva_minorista
 	)

@@ -178,13 +178,15 @@ func _ready() -> void:
 	if not bool(otro_hogar.get("ok", false)) or int(Households.obtener_cuenta(flags, "mara").get("saldo", -1)) != 7:
 		errores.append("Cada hogar debe mantener su propio saldo")
 
-	# Elian conserva una unidad para venta directa y entrega el excedente a Saira.
-	if StockTransfers.calcular_cantidad_mayorista(1, 1) != 0:
-		errores.append("La primera unidad debe quedar disponible en la panadería")
-	if StockTransfers.calcular_cantidad_mayorista(2, 1) != 1:
-		errores.append("La segunda unidad debe abastecer el comercio de Saira")
-	if StockTransfers.calcular_cantidad_mayorista(8, 1) != 7:
-		errores.append("Sólo debe reservarse una unidad para la venta directa de Elian")
+	# Elian conserva dos panes para venta directa y entrega sólo el excedente.
+	if StockTransfers.calcular_cantidad_mayorista(1, 2) != 0:
+		errores.append("Con menos de dos panes, no debe retirarse stock de la Panadería")
+	if StockTransfers.calcular_cantidad_mayorista(2, 2) != 0:
+		errores.append("Las dos primeras unidades deben quedar disponibles en Panadería")
+	if StockTransfers.calcular_cantidad_mayorista(3, 2) != 1:
+		errores.append("El excedente de la tercera unidad debe abastecer a Saira")
+	if StockTransfers.calcular_cantidad_mayorista(8, 2) != 6:
+		errores.append("Deben reservarse dos unidades para la venta directa de Elian")
 
 	# La importación añade stock y balance regional una sola vez.
 	var flags_importacion: Dictionary = {"existencias_edificios": {"casa_comercio": {}}}
