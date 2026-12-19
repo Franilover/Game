@@ -321,12 +321,14 @@ func _ready() -> void:
 	if not bool(nomina_legacy.get("ok", false)) or int(caja_legacy.get("saldo", -1)) != 0 or int(caja_legacy.get("deuda_nomina", 0)) != 66:
 		errores.append("Un saldo negativo antiguo debe migrar a deuda positiva sin volver a negativizar caja")
 
-	# La rutina de Elian usa "hornear", mientras la receta usa "hornear_pan".
-	var receta_pan := {"propiedades": {"actividad_clave": "hornear_pan"}}
-	if not NPCSchedule.es_actividad_horneado_pan("panaderia", "hornear", receta_pan):
-		errores.append("La rutina canónica hornear debe activar la entrega mayorista de pan")
-	if NPCSchedule.es_actividad_horneado_pan("forja", "hornear", receta_pan):
-		errores.append("Una rutina de forja no debe activar la entrega de pan")
+	# La panadería se abastece con producto terminado sin depender de una
+	# estación de horno. Debe cubrir la reserva de tienda y la demanda diaria.
+	if NPCSchedule.calcular_faltante_pan_diario(0, 0, 6) != 22:
+		errores.append("La primera reposición debe cubrir dos panes por habitante y diez para venta directa.")
+	if NPCSchedule.calcular_faltante_pan_diario(10, 12, 6) != 0:
+		errores.append("No debe importar pan cuando la reserva y la demanda ya están cubiertas.")
+	if NPCSchedule.calcular_faltante_pan_diario(0, 15, 6) != 10:
+		errores.append("Debe reponer la reserva de Panadería aunque Saira conserve existencias.")
 
 	var nomina_invalida := Payroll.pagar_salario_diario(
 		flags_nomina, "npc-bruna", "negocio", "forja", 0,
