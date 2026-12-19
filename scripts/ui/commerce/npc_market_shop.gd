@@ -411,6 +411,16 @@ func _vender(indice: int, item_id: String, precio: int) -> void:
 		_actualizar_lista(mensaje_error)
 		return
 	if usa_stock_edificio:
+		var negocio := _clave_negocio_vendedor()
+		var referencia_gasto := "compra_jugador:%s:%s:%s:%d" % [
+			negocio, _id_comerciante(), _dia_clave, Time.get_ticks_usec()
+		]
+		var gasto: Dictionary = _game_state.call(
+			"registrar_gasto_negocio", negocio, precio, _dia_clave, referencia_gasto
+		) if _game_state.has_method("registrar_gasto_negocio") else {"ok": false, "error": "metodo_no_disponible"}
+		if not bool(gasto.get("ok", false)):
+			push_warning("NPCMarketShop: no se pudo contabilizar la compra de mercancía de %s: %s" % [negocio, str(gasto.get("error", "desconocido"))])
+	if usa_stock_edificio:
 		_cargar_stock_persistente()
 	else:
 		_stock[item_id] = mini(STOCK_MAXIMO * 2, int(_stock.get(item_id, 0)) + 1)
