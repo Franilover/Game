@@ -100,10 +100,9 @@ func _run() -> void:
 		and int(stock_clinica.get("unguento_cicatrizante", 0)) <= 5
 		and int(stock_clinica.get("tonico_vigorizante", 0)) >= 2
 		and int(stock_clinica.get("tonico_vigorizante", 0)) <= 5
-		and int(stock_clinica.get("ampolla_eterium", 0)) >= 2
 		and int(stock_clinica.get("ampolla_eterium", -1)) == 0
 		and not stock_clinica.has("extracto_vegetal_viejo"),
-		"Los productos de Clínica deben recibir su stock diario generado."
+		"Las existencias de Clínica deben generar nuevos productos y conservar agotados y limpiar IDs retirados."
 	)
 	_expect(productos_stock.size() == 2, "El resumen debe omitir productos agotados o con cantidades negativas.")
 	_expect(
