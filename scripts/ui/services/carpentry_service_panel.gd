@@ -103,6 +103,11 @@ func construir() -> void:
 		return
 	rejilla.name = "CarpentryFurnitureGrid"
 
+	var nombre := Label.new()
+	nombre.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	nombre.add_theme_font_size_override("font_size", 13)
+	detalle.add_child(nombre)
+
 	var fila_vista_materiales := HBoxContainer.new()
 	fila_vista_materiales.name = "CarpentryPreviewAndMaterials"
 	fila_vista_materiales.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -150,10 +155,6 @@ func construir() -> void:
 		"CarpentryMaterialPlaceholder",
 		MENU_LAYOUT.TAMANO_CUADRADO_MATERIAL
 	)
-	var nombre := Label.new()
-	nombre.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	nombre.add_theme_font_size_override("font_size", 13)
-	detalle.add_child(nombre)
 	var encargar := Button.new()
 	encargar.text = "Crear"
 	encargar.custom_minimum_size = Vector2(0.0, 36.0)
