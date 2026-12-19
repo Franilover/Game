@@ -465,6 +465,29 @@ static func crear_boton_catalogo(
 	PIXEL_UI_THEME.apply(boton, false)
 	return boton
 
+
+## Mantiene una base visible de cuatro espacios en cuadrículas de objetos.
+## Si hay más elementos, conserva todos; sólo completa los huecos que faltan.
+static func rellenar_huecos_catalogo(
+	rejilla: GridContainer,
+	cantidad_minima: int = 4,
+	nombre_base: String = "CatalogSlotPlaceholder",
+	tamano: Vector2 = TAMANO_TARJETA_CATALOGO
+) -> void:
+	if not is_instance_valid(rejilla):
+		return
+	var objetivo := maxi(0, cantidad_minima)
+	while rejilla.get_child_count() < objetivo:
+		var indice := rejilla.get_child_count()
+		var hueco: Button = crear_boton_catalogo(
+			null, "", 0, false, null, tamano, false, false, "", Color("#BBA98A"), true
+		)
+		hueco.name = nombre_base + "_" + str(indice)
+		hueco.focus_mode = Control.FOCUS_NONE
+		hueco.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		rejilla.add_child(hueco)
+
+
 static func crear_superficie_vista_previa(
 	padre: Control,
 	tamano: Vector2 = Vector2(108.0, 108.0),
