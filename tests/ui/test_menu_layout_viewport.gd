@@ -567,19 +567,23 @@ func _verificar_superficies_estaciones() -> void:
 	)
 	var codigo_selector_edificio := FileAccess.get_file_as_string("res://scripts/ui/services/building_service_ui.gd")
 	var codigo_selector_template := FileAccess.get_file_as_string("res://scripts/ui/selector_layout.gd")
+	var escena_selector_template := FileAccess.get_file_as_string("res://scenes/ui/components/selector_layout.tscn")
 	_expect(
-		codigo_selector_edificio.contains('return SELECTOR_LAYOUT.crear(_contenido, "HerbalistProcessing")')
+		codigo_selector_edificio.contains("SELECTOR_LAYOUT_SCENE.instantiate() as SelectorLayout")
+		and codigo_selector_edificio.contains("return selector.obtener_referencias()")
 		and codigo_selector_edificio.contains("usar_plantilla_selector: bool = false")
 		and codigo_herbolario.contains("MENU_LAYOUT.ALTO_SELECTOR_SERVICIO,\n\t\ttrue")
-		and codigo_herbolario.contains('layout.get("inventory_content") as GridContainer')
-		and codigo_herbolario.contains('layout.get("selected_item_content") as VBoxContainer')
-		and codigo_herbolario.contains('layout.get("options_content") as GridContainer')
-		and codigo_herbolario.contains('layout.get("detail_content") as VBoxContainer')
+		and codigo_herbolario.contains('layout.get("selector") as SelectorLayout')
+		and codigo_herbolario.contains("_selector_layout.configurar_inventario(")
+		and codigo_herbolario.contains("_selector_layout.crear_rejilla_opciones(6)")
 		and codigo_herbolario.contains("func _seleccionar_proceso(")
-		and codigo_selector_template.contains('"inventory_content": contenido_inventario')
-		and codigo_selector_template.contains('"options_content": contenido_opciones')
-		and codigo_selector_template.contains('"detail_content": contenido_detalle'),
-		"Procesamiento del Herbolario debe utilizar la misma plantilla Selector de cuatro secciones que Fabricación."
+		and codigo_selector_template.contains('nombres_grupo := ["MANO IZQUIERDA", "MOCHILA", "MANO DERECHA"]')
+		and codigo_selector_template.contains("INVENTORY_SLOT_SCENE.instantiate()")
+		and codigo_selector_template.contains("Color(1, 1, 1, 0.18)")
+		and escena_selector_template.contains('custom_minimum_size = Vector2(78, 0)')
+		and escena_selector_template.contains('custom_minimum_size = Vector2(220, 0)')
+		and escena_selector_template.contains('custom_minimum_size = Vector2(0, 116)'),
+		"Procesamiento del Herbolario debe utilizar la plantilla completa de Forja con inventario compatible, arrastre y sus mismas dimensiones."
 	)
 	var codigo_servicio_edificio := FileAccess.get_file_as_string("res://scripts/ui/services/building_service_ui.gd")
 	var codigo_pixel_ui_theme := FileAccess.get_file_as_string("res://scripts/ui/pixel_ui_theme.gd")
