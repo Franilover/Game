@@ -72,9 +72,15 @@ func _comprobar_recetas_y_calidad() -> void:
 
 	var codigo_posada := FileAccess.get_file_as_string("res://scripts/world/kingdoms/posada_system.gd")
 	var codigo_carpinteria := FileAccess.get_file_as_string("res://scripts/ui/services/carpentry_service_panel.gd")
+	var codigo_tienda := FileAccess.get_file_as_string("res://scripts/ui/commerce/shop_ui.gd")
 	_comprobar(not codigo_posada.contains("Tienda de muebles"), "La Posada no debe ofrecer compras de mobiliario.")
 	_comprobar(not codigo_posada.contains("func _comprar_mueble_posada("), "La Posada no debe conservar una transacción de compra de muebles.")
+	_comprobar(not codigo_tienda.contains("func _comprar_mueble_cocina(") and not codigo_tienda.contains("ShopKitchenFurnitureCard"), "Forja no debe vender la cocina como una compra especial.")
 	_comprobar(codigo_carpinteria.contains('encargar.text = "Crear"') and codigo_carpinteria.contains('disponibles[mueble_id] = maxi(0, int(disponibles.get(mueble_id, 0))) + 1'), "Carpintería debe fabricar y depositar los muebles en el almacén de la Posada.")
+	var panel_carpinteria := CarpentryServicePanel.new()
+	_comprobar(panel_carpinteria.call("_obtener_icono_mueble", "escritorio", "Escritorio") != null, "El escritorio debe tener un sprite en el catálogo de Carpintería.")
+	_comprobar(panel_carpinteria.call("_obtener_icono_mueble", "cocina", "Cocina") != null, "La cocina debe tener un sprite en el catálogo de Carpintería.")
+	panel_carpinteria.free()
 
 
 func _comprobar_interaccion_cocina() -> void:
