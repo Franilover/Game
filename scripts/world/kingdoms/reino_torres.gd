@@ -1754,9 +1754,10 @@ func _abrir_menu_servicio_edificio(tipo: String) -> void:
 	if servicio in ["taberna", "clinica"]:
 		_abrir_tienda_servicio(servicio)
 		return
+	# Admin puede abrir la pantalla de sala común sin sustituir la tienda física.
 	# Acepta tanto el ID de entrada usado por el panel Admin como la clave
 	# canónica que consume BuildingServiceUI.
-	var tipo_interfaz := "consejo" if servicio == "sala_consejo" else servicio
+	var tipo_interfaz := "taberna" if servicio == "taberna_sala" else ("consejo" if servicio == "sala_consejo" else servicio)
 	if get_tree().get_first_node_in_group("building_service_ui") != null:
 		return
 	var sistema := get_tree().get_first_node_in_group("interaction_system")
