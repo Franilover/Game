@@ -35,6 +35,7 @@ const POSICIONES_NPC_CASTILLO_INTERIOR: Array[Vector2] = TORRES_INTERIOR_CONTROL
 const POSICIONES_NPC_INTERIOR: Array[Vector2] = TORRES_INTERIOR_CONTROLLER_SCRIPT.POSICIONES_NPC_INTERIOR
 const RESEARCH_LAB_UI_SCENE: PackedScene = preload("res://scenes/ui/research_lab/research_lab.tscn")
 const ANVIL_FORGING_MINIGAME_SCENE: PackedScene = preload("res://scenes/ui/crafting/anvil_forging_minigame.tscn")
+const KITCHEN_COOKING_MINIGAME_SCENE: PackedScene = preload("res://scenes/ui/cooking/kitchen_cooking_minigame.tscn")
 const BUILDING_SERVICE_UI_SCRIPT: Script = preload("res://scripts/ui/services/building_service_ui.gd")
 const SHOP_UI_SCRIPT: Script = preload("res://scripts/ui/commerce/shop_ui.gd")
 const EXPEDITION_GUILD_PANEL_SCRIPT: Script = preload("res://scripts/world/kingdoms/expedition_guild_panel.gd")
@@ -1045,12 +1046,43 @@ func teletransportar_admin_a_edificio(edificio_id: String, servicio: String = ""
 			call_deferred("_abrir_menu_servicio_edificio", "pasaje_exterior")
 		"posada":
 			_obtener_posada_system().call_deferred("_mostrar_menu_posada", "principal")
+		"cocina":
+			call_deferred("_abrir_minijuego_cocina_admin")
 		"yunque":
 			call_deferred("_abrir_minijuego_yunque_admin")
 		"viaje_reinos":
 			call_deferred("_abrir_viaje_reinos_desde_admin")
 		_:
 			call_deferred("_abrir_menu_servicio_edificio", servicio)
+
+
+func _abrir_minijuego_cocina_admin() -> void:
+	if not GarliaAuth.es_admin():
+		return
+	if get_tree().get_first_node_in_group("admin_kitchen_cooking") != null:
+	return
+	var inventario := get_tree().get_first_node_in_group("inventory")
+	var world_items := get_tree().root.find_child("WorldItems", true, false)
+	var jugador: Node = _jugador if is_instance_valid(_jugador) else get_tree().get_first_node_in_group("player")
+	if not is_instance_valid(inventario) or not is_instance_valid(world_items) or not is_instance_valid(jugador):
+		Events.notification_pushed.emit("No se encontró el inventario, catálogo o jugador para abrir la cocina.")
+		return
+	var minijuego := KITCHEN_COOKING_MINIGAME_SCENE.instantiate() as CanvasLayer
+	if not is_instance_valid(minijuego):
+		push_error("ReinoTorres: no se pudo crear la interfaz de cocina.")
+		return
+	if not minijuego.has_method("configurar"):
+		minijuego.free()
+		push_error("ReinoTorres: la interfaz de cocina no expone configurar().")
+		return
+	var escena_actual := get_tree().current_scene
+	if not is_instance_valid(escena_actual):
+		minijuego.free()
+		return
+	minijuego.name = "AdminKitchenCookingMinigame"
+	minijuego.add_to_group("admin_kitchen_cooking")
+	minijuego.call("configurar", inventario, world_items, jugador)
+	escena_actual.add_child(minijuego)
 
 
 func _abrir_viaje_reinos_desde_admin() -> void:
