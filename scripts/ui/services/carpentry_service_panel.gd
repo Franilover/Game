@@ -8,6 +8,8 @@ const PIXEL_UI_THEME = preload("res://scripts/ui/pixel_ui_theme.gd")
 const MENU_LAYOUT: Script = preload("res://scripts/ui/menu_layout.gd")
 const ITEM_ICON_RESOLVER = preload("res://scripts/ui/item_icon_resolver.gd")
 const POSADA_FURNITURE_CATALOG: Script = preload("res://scripts/world/kingdoms/posada_furniture_catalog.gd")
+const MUEBLE_ESCRITORIO: Texture2D = preload("res://assets/art/kingdom/Torres/Edificios/Muebles/mesa documentos.png")
+const MUEBLE_COCINA: Texture2D = preload("res://assets/art/kingdom/Torres/Edificios/Muebles/Cocina.png")
 
 const CATALOGO_CARPINTERIA: Array[Dictionary] = POSADA_FURNITURE_CATALOG.CATALOGO_MUEBLES
 
@@ -164,7 +166,7 @@ func construir() -> void:
 		var id := str(mueble.get("id", ""))
 		var nombre_mueble := str(mueble.get("nombre", "Mueble"))
 		var boton: Button = MENU_LAYOUT.crear_boton_catalogo(
-			ITEM_ICON_RESOLVER.obtener_icono({"nombre": nombre_mueble}),
+			_obtener_icono_mueble(id, nombre_mueble),
 			"",
 			0,
 			id == _mueble_seleccionado,
@@ -196,6 +198,13 @@ func construir() -> void:
 	_mostrar_detalle_mueble(definicion_inicial, vista_previa, nombre, coste, encargar)
 
 
+func _obtener_icono_mueble(mueble_id: String, nombre_mueble: String) -> Texture2D:
+	match mueble_id:
+		"escritorio": return MUEBLE_ESCRITORIO
+		"cocina": return MUEBLE_COCINA
+	return ITEM_ICON_RESOLVER.obtener_icono({"nombre": nombre_mueble})
+
+
 func _mostrar_detalle_mueble(
 	definicion: Dictionary,
 	vista_previa: TextureRect,
@@ -206,7 +215,7 @@ func _mostrar_detalle_mueble(
 	_mueble_seleccionado = str(definicion.get("id", ""))
 	var nombre_mueble := str(definicion.get("nombre", "Mueble"))
 	var cantidad_madera := int(definicion.get("madera", 0))
-	vista_previa.texture = ITEM_ICON_RESOLVER.obtener_icono({"nombre": nombre_mueble})
+	vista_previa.texture = _obtener_icono_mueble(str(definicion.get("id", "")), nombre_mueble)
 	nombre.text = nombre_mueble
 	for cantidad_anterior in coste.find_children("*", "Label", true, false):
 		cantidad_anterior.queue_free()
