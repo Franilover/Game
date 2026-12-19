@@ -2,6 +2,9 @@ extends Node
 
 const ADMIN_INVENTORY_SCRIPT: Script = preload("res://scripts/ui/admin/admin_inventory.gd")
 const NPC_SHOP_CATALOG_SCRIPT: Script = preload("res://scripts/ui/commerce/npc_shop_catalog.gd")
+const ITEM_ICON_RESOLVER_SCRIPT: Script = preload("res://scripts/ui/item_icon_resolver.gd")
+const INVENTORY_CONTROLLER_SCRIPT: Script = preload("res://scripts/gameplay/inventory/inventory_controller.gd")
+const COMMERCE_SERVICE_SCRIPT: Script = preload("res://scripts/ui/commerce/commerce_service.gd")
 
 var _failed := false
 
@@ -26,6 +29,43 @@ func _run() -> void:
 		clinica_productos == ["ungüento cicatrizante", "tónico vigorizante", "ampolla de eterium"],
 		"Clínica debe ofrecer preparados medicinales con usos propios."
 	)
+	var inventory_controller := INVENTORY_CONTROLLER_SCRIPT.new() as InventoryController
+	var nuevos_consumibles: Array[Dictionary] = [
+		{"nombre": "Guiso de hongos", "recurso": "vida", "magnitud": 12, "precio": 12},
+		{"nombre": "Pastel de manzana", "recurso": "vida", "magnitud": 10, "precio": 10},
+		{"nombre": "Infusión de pétalos", "recurso": "stamina", "magnitud": 22, "precio": 8},
+		{"nombre": "Ungüento cicatrizante", "recurso": "vida", "magnitud": 24, "precio": 20},
+		{"nombre": "Tónico vigorizante", "recurso": "stamina", "magnitud": 28, "precio": 18},
+		{"nombre": "Ampolla de Eterium", "recurso": "eterium", "magnitud": 20, "precio": 26}
+	]
+	for producto in nuevos_consumibles:
+		var item := {
+			"nombre": str(producto["nombre"]),
+			"propiedades_game": {
+				"precio_compra": int(producto["precio"]),
+				"uso": {
+					"tipo": "consumir",
+					"permitido": true,
+					"efectos": [{
+						"recurso": str(producto["recurso"]),
+						"magnitud": int(producto["magnitud"])
+					}]
+				}
+			}
+		}
+		_expect(
+			ITEM_ICON_RESOLVER_SCRIPT.tiene_icono(item),
+			"El nuevo producto debe tener un icono válido: " + str(producto["nombre"])
+		)
+		_expect(
+			inventory_controller.tiene_uso_valido(item),
+			"El nuevo producto debe usar el sistema de consumibles: " + str(producto["nombre"])
+		)
+		_expect(
+			COMMERCE_SERVICE_SCRIPT.precio_base_catalogo(item, 10) == int(producto["precio"]),
+			"El precio del catálogo debe respetar el precio propio del producto: " + str(producto["nombre"])
+		)
+
 	var stock_taberna: Dictionary = ADMIN_INVENTORY_SCRIPT.completar_stock_diario_tienda(
 		{"guiso_hongos": 1}, ["guiso_hongos", "pastel_manzana", "infusion_petalos"], "1:primavera:2"
 	)
