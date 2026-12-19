@@ -589,11 +589,16 @@ static func completar_stock_diario_tienda(
 	item_ids: Array,
 	dia_clave: String
 ) -> Dictionary:
-	var resultado := stock_guardado.duplicate(true)
+	# Sólo conserva las existencias de los productos que la tienda ofrece ahora.
+	# Así no reaparecen panes/manzanas antiguos tras sustituir el catálogo.
+	var resultado: Dictionary = {}
 	var semilla := absi(dia_clave.hash())
 	for item_id_variant in item_ids:
 		var item_id := str(item_id_variant).strip_edges()
-		if item_id.is_empty() or resultado.has(item_id):
+		if item_id.is_empty():
+			continue
+		if stock_guardado.has(item_id):
+			resultado[item_id] = maxi(0, int(stock_guardado.get(item_id, 0)))
 			continue
 		resultado[item_id] = COMMERCE_SERVICE.stock_inicial(
 			item_id, semilla, STOCK_MINIMO_TIENDA, STOCK_MAXIMO_TIENDA
