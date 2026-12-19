@@ -167,7 +167,7 @@ static func obtener_icono(
 	# Los dos recursos de hongo usan el arte mediano existente como icono
 	# representativo en el catálogo; las seis variantes siguen reservadas
 	# para la colocación ambiental en el bosque.
-	if clave in ["hongomarron", "guisodehongos"]:
+	if clave == "hongomarron":
 		return _cargar_textura(PROPS_ASSET_ROOT.path_join("Fungi/Hongo_Marron_Mediano.png"))
 	if clave == "hongoluminoso":
 		return _cargar_textura(PROPS_ASSET_ROOT.path_join("Fungi/Hongo_Luminoso_Mediano.png"))
@@ -180,11 +180,6 @@ static func obtener_icono(
 		var ruta_flor_verde := PROPS_ASSET_ROOT.path_join("Flor Verdel.png")
 		_rutas_por_nombre[clave] = ruta_flor_verde
 		return _cargar_textura(ruta_flor_verde)
-
-	if alias_sprite.has(clave):
-		var ruta_alias := ITEMS_ASSET_ROOT.path_join(str(alias_sprite[clave]))
-		_rutas_por_nombre[clave] = ruta_alias
-		return _cargar_textura(ruta_alias)
 
 	if _rutas_por_nombre.has(clave):
 		return _cargar_textura(str(_rutas_por_nombre[clave]))
