@@ -634,7 +634,7 @@ func _obtener_stock_tienda_admin(tienda: Dictionary) -> Dictionary:
 	var mercado_variant: Variant = flags.get("mercado_stock", {})
 	var mercado: Dictionary = mercado_variant as Dictionary if mercado_variant is Dictionary else {}
 	var dia_clave := _obtener_clave_dia_stock_admin()
-	var clave_stock := "tienda_normal:%s:%s" % [tienda_id, dia_clave]
+	var clave_stock := "tienda_normal_v2:%s:%s" % [tienda_id, dia_clave]
 	var stock_variant: Variant = mercado.get(clave_stock, {})
 	var stock_guardado: Dictionary = stock_variant as Dictionary if stock_variant is Dictionary else {}
 	return completar_stock_diario_tienda(stock_guardado, item_ids, dia_clave)
