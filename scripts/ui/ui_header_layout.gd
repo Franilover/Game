@@ -27,6 +27,7 @@ static func crear_encabezado(
 
 	var titulo := encabezado.get_node("ShopHeaderLeft/ShopTitle") as Label
 	var hablar := encabezado.get_node("ShopHeaderLeft/ShopTalkButton") as Button
+	var centro := encabezado.get_node("ShopHeaderCenter") as HBoxContainer
 	var saldo_panel := encabezado.get_node("ShopHeaderRight/ShopBalancePanel") as PanelContainer
 	var saldo := encabezado.get_node("ShopHeaderRight/ShopBalancePanel/ShopBalanceMargin/ShopBalance") as Label
 	var cerrar := encabezado.get_node("ShopHeaderRight/ShopCloseButton") as Button
@@ -48,6 +49,7 @@ static func crear_encabezado(
 		"title": titulo,
 		"balance": saldo,
 		"balance_panel": saldo_panel,
+		"center": centro,
 		"close": cerrar,
 		"talk": hablar
 	}
