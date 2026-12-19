@@ -7,8 +7,6 @@ const ITEM_ICON_RESOLVER = preload("res://scripts/ui/item_icon_resolver.gd")
 const COMMERCE_SERVICE = preload("res://scripts/ui/commerce/commerce_service.gd")
 const SHOP_LAYOUT = preload("res://scripts/ui/commerce/shop_layout.gd")
 const NPC_SHOP_CATALOG = preload("res://scripts/ui/commerce/npc_shop_catalog.gd")
-const POSADA_FURNITURE_CATALOG = preload("res://scripts/world/kingdoms/posada_furniture_catalog.gd")
-const MUEBLE_COCINA_TEXTURE: Texture2D = preload("res://assets/art/kingdom/Torres/Edificios/Muebles/Cocina.png")
 const STOCK_MINIMO := 2
 const STOCK_MAXIMO := 5
 
@@ -25,7 +23,6 @@ var _detalle_icono: TextureRect
 var _detalle_nombre: Label
 var _detalle_accion: Button
 var _producto_seleccionado: Dictionary = {}
-var _seleccion_cocina := false
 var _indice_venta_seleccionado := -1
 var _balance: Label
 var _estado: Label
@@ -174,14 +171,8 @@ func _actualizar_catalogo() -> void:
 		hijo.queue_free()
 	_producto_seleccionado.clear()
 	_indice_venta_seleccionado = -1
-	_seleccion_cocina = false
 	_limpiar_detalle_tienda()
 	_productos.clear()
-
-	# La cocina es mobiliario de la habitación, no un item de items_game.
-	# Se ofrece como producto propio de la Forja y se guarda en el stock de la Posada.
-	if _modo == "comprar" and str(_tienda.get("ubicacion", "")).to_lower() == "forja":
-		_crear_fila_mueble_cocina()
 
 	if not is_instance_valid(_world_items):
 		_mostrar_estado("No se pudo cargar el catálogo de la tienda.")
@@ -275,7 +266,6 @@ func _crear_panel_detalle_tienda() -> void:
 func _limpiar_detalle_tienda() -> void:
 	if not is_instance_valid(_detalle_nombre):
 		return
-	_seleccion_cocina = false
 	_detalle_icono.texture = null
 	_detalle_nombre.text = ""
 	MENU_LAYOUT.configurar_boton_accion_precio(_detalle_accion, "—")
@@ -303,7 +293,6 @@ func _crear_boton_producto(producto: Dictionary, indice: int = -1, precio_venta:
 func _seleccionar_producto(producto: Dictionary, indice: int, precio_venta: int) -> void:
 	_producto_seleccionado = producto.duplicate(true)
 	_indice_venta_seleccionado = indice
-	_seleccion_cocina = false
 	if not is_instance_valid(_detalle_nombre):
 		return
 	_detalle_icono.texture = ITEM_ICON_RESOLVER.obtener_icono(producto)
@@ -320,9 +309,6 @@ func _seleccionar_producto(producto: Dictionary, indice: int, precio_venta: int)
 
 
 func _ejecutar_accion_detalle() -> void:
-	if _seleccion_cocina:
-		_comprar_mueble_cocina()
-		return
 	if _producto_seleccionado.is_empty():
 		return
 	if _modo == "comprar":
@@ -330,47 +316,6 @@ func _ejecutar_accion_detalle() -> void:
 	else:
 		_vender_producto(_indice_venta_seleccionado, str(_producto_seleccionado.get("item_id", _producto_seleccionado.get("id", ""))), maxi(1, int(_precio_venta(_producto_seleccionado))))
 
-
-
-func _crear_fila_mueble_cocina() -> void:
-	var boton: Button = MENU_LAYOUT.crear_boton_catalogo(
-		MUEBLE_COCINA_TEXTURE,
-		POSADA_FURNITURE_CATALOG.COCINA_NOMBRE,
-		1,
-		false,
-		null,
-		MENU_LAYOUT.TAMANO_TARJETA_CATALOGO,
-		false,
-		false
-	)
-	boton.name = "ShopKitchenFurnitureCard"
-	boton.pressed.connect(_seleccionar_mueble_cocina)
-	_lista.add_child(boton)
-
-
-func _seleccionar_mueble_cocina() -> void:
-	_seleccion_cocina = true
-	_producto_seleccionado.clear()
-	_indice_venta_seleccionado = -1
-	_detalle_icono.texture = MUEBLE_COCINA_TEXTURE
-	_detalle_nombre.text = POSADA_FURNITURE_CATALOG.COCINA_NOMBRE
-	MENU_LAYOUT.configurar_boton_accion_precio(_detalle_accion, "Comprar", "¤ %d" % POSADA_FURNITURE_CATALOG.COCINA_PRECIO)
-	_detalle_accion.disabled = GameState.obtener_dinero() < POSADA_FURNITURE_CATALOG.COCINA_PRECIO
-
-
-func _comprar_mueble_cocina() -> void:
-	if _modo != "comprar" or str(_tienda.get("ubicacion", "")).strip_edges().to_lower() != "forja":
-		return
-	var precio := POSADA_FURNITURE_CATALOG.COCINA_PRECIO
-	if not GameState.modificar_dinero(-precio):
-		_mostrar_estado("No tienes suficientes monedas.")
-		return
-
-	POSADA_FURNITURE_CATALOG.agregar_unidad_cocina(GameState.world_state.flags)
-
-	_actualizar_catalogo()
-	_mostrar_estado("Compraste la cocina. Entra a Editar habitación para colocarla.")
-	Events.notification_pushed.emit("Compraste la cocina para tu habitación.")
 
 
 func _obtener_precio(item: Dictionary) -> int:
