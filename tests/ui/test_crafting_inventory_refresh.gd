@@ -192,6 +192,10 @@ func _run() -> void:
 	await get_tree().process_frame
 	if not ui._panel_detalle.visible:
 		errores.append("El panel de detalle no apareció al seleccionar una receta.")
+	if not ui._detalle_nombre.visible or ui._detalle_nombre.text != "Tabla":
+		errores.append("El nombre de la fabricación debe mostrarse encima del sprite y los materiales.")
+	if ui._detalle_nombre.get_parent() != ui._detalle_visuales or ui._detalle_visuales.get_child(0) != ui._detalle_nombre:
+		errores.append("El nombre de la fabricación debe ser el primer elemento del detalle.")
 	if ui._lista_scroll.size.x <= 0.0:
 		errores.append("La lista de recetas no recibió un ancho válido tras mostrar el detalle.")
 	if not _texto_contenido_etiquetas(ui._detalle_ingredientes).contains("0/2"):
