@@ -706,14 +706,33 @@ func _verificar_superficies_estaciones() -> void:
 	var codigo_crafteo_forja := FileAccess.get_file_as_string("res://scripts/ui/crafting/crafting.gd")
 	var codigo_servicio_forja := FileAccess.get_file_as_string("res://scripts/ui/services/building_service_ui.gd")
 	var codigo_plantilla_selector := FileAccess.get_file_as_string("res://scripts/ui/selector_layout.gd")
+	var escena_plantilla_selector := FileAccess.get_file_as_string("res://scenes/ui/components/selector_layout.tscn")
 	_expect(
-		codigo_crafteo_forja.contains("SELECTOR_LAYOUT.aplicar_a_fabricacion(self)")
-		and codigo_plantilla_selector.contains("static func aplicar_a_fabricacion(raiz: Control)")
-		and codigo_plantilla_selector.contains("panel_trabajo.size_flags_vertical = Control.SIZE_EXPAND_FILL")
-		and codigo_plantilla_selector.contains("fila_inventario.size_flags_vertical = Control.SIZE_SHRINK_BEGIN")
-		and codigo_plantilla_selector.contains("MENU_LAYOUT.SEPARACION_COMPACTA")
+		not codigo_crafteo_forja.contains("SELECTOR_LAYOUT")
+		and codigo_crafteo_forja.contains("marco.custom_minimum_size = Vector2(136, 104)")
+		and codigo_crafteo_forja.contains('nombres_grupo := ["MANO IZQUIERDA", "MOCHILA", "MANO DERECHA"]')
+		and codigo_crafteo_forja.contains("slot.modulate = Color(1, 1, 1, 1) if es_mineral else Color(1, 1, 1, 0.18)")
+		and codigo_crafteo_forja.contains("panel_recetas.size_flags_vertical = Control.SIZE_EXPAND_FILL")
+		and codigo_plantilla_selector.contains('nombres_grupo := ["MANO IZQUIERDA", "MOCHILA", "MANO DERECHA"]')
+		and codigo_plantilla_selector.contains("marco.custom_minimum_size = Vector2(136, 104)")
+		and codigo_plantilla_selector.contains("slot.modulate = Color(1, 1, 1, 1) if compatible else Color(1, 1, 1, 0.18)")
+		and codigo_plantilla_selector.contains('slot.set_meta("inventory_index", indice)')
+		and codigo_plantilla_selector.contains("INVENTORY_SLOT_SCENE.instantiate()")
+		and escena_plantilla_selector.contains('custom_minimum_size = Vector2(78, 0)')
+		and escena_plantilla_selector.contains('custom_minimum_size = Vector2(220, 0)')
+		and escena_plantilla_selector.contains('custom_minimum_size = Vector2(0, 116)')
+		and codigo_servicio_forja.contains("SELECTOR_LAYOUT_SCENE.instantiate() as SelectorLayout")
 		and codigo_servicio_forja.contains("panel.custom_minimum_size = Vector2(0, 350)"),
-		"Fabricación debe aplicar la plantilla Selector, manteniendo compacta la fila superior y expansible la inferior sin cambiar el contenedor exterior."
+		"Forja debe conservar su layout original; Selector debe reproducir sus tres secciones, slots arrastrables, opacidad por compatibilidad y medidas."
+	)
+	var codigo_procesamiento_selector := FileAccess.get_file_as_string("res://scripts/ui/services/herbalist_station_panel.gd")
+	_expect(
+		codigo_procesamiento_selector.contains("_selector_layout.configurar_inventario(")
+		and codigo_procesamiento_selector.contains('Callable(self, "_es_muestra_botanica")')
+		and codigo_procesamiento_selector.contains("_al_soltar_muestra_botanica")
+		and codigo_procesamiento_selector.contains("_selector_layout.crear_rejilla_opciones(6)")
+		and codigo_procesamiento_selector.contains("_seleccionar_proceso(receta.duplicate(true))"),
+		"Procesamiento del Herbolario debe usar el inventario completo de Selector y filtrar las muestras botánicas compatibles."
 	)
 
 
