@@ -85,24 +85,42 @@ func _comprobar_plantillas_compartidas(ui: BuildingServiceUI, errores: Array[Str
 		errores.append("Los ingredientes del Herbolario deben ocupar cuatro espacios en dos columnas dentro del detalle.")
 	if not codigo_herbolario.contains('HerbalistOutputAndIngredients') or not codigo_herbolario.contains('MENU_LAYOUT.TAMANO_SPRITE_DETALLE_MATERIALES'):
 		errores.append("El resultado del Herbolario debe quedar al lado de la matriz de materiales.")
-	if codigo_herbolario.find('columna.add_child(titulo)') > codigo_herbolario.find('columna.add_child(fila_visuales)'):
+	if codigo_herbolario.find('columna.add_child(titulo)') < 0 or codigo_herbolario.find('columna.add_child(titulo)') > codigo_herbolario.find('columna.add_child(fila_visuales)'):
 		errores.append("El nombre de la fabricación del Herbolario debe aparecer antes de sprites y materiales.")
+	if codigo_herbolario.find('columna.add_child(fila_visuales)') > codigo_herbolario.find('columna.add_child(boton)'):
+		errores.append("El botón Procesar del Herbolario debe quedar debajo de los materiales.")
 	if codigo_herbolario.contains('_aplicar_fondo.call(tarjeta)') or codigo_herbolario.contains('aplicar_fondo'):
 		errores.append("El Herbolario no debe envolver todo el detalle en un fondo adicional.")
+	if not codigo_herbolario.contains('PIXEL_UI_THEME.apply(salida, false)') or not codigo_herbolario.contains('PIXEL_UI_THEME.apply(slot, false)'):
+		errores.append("El Herbolario debe conservar los fondos individuales del sprite y de cada material.")
 	if not codigo_servicios.contains('MENU_LAYOUT.aplicar_superficie(panel_detalle, "transparent")'):
 		errores.append("El panel derecho del Herbolario debe permanecer transparente.")
 	if not codigo_carpinteria.contains('fila_coste.columns = 2') or not codigo_carpinteria.contains('MENU_LAYOUT.rellenar_huecos_materiales('):
 		errores.append("El coste de Carpintería debe ocupar cuatro espacios en dos columnas dentro del detalle.")
 	if not codigo_carpinteria.contains('CarpentryPreviewAndMaterials') or not codigo_carpinteria.contains('MENU_LAYOUT.TAMANO_SPRITE_DETALLE_MATERIALES'):
 		errores.append("La vista previa de Carpintería debe quedar al lado de la matriz de materiales.")
-	if codigo_carpinteria.find('detalle.add_child(nombre)') > codigo_carpinteria.find('detalle.add_child(fila_vista_materiales)'):
+	if codigo_carpinteria.find('detalle.add_child(nombre)') < 0 or codigo_carpinteria.find('detalle.add_child(nombre)') > codigo_carpinteria.find('detalle.add_child(fila_vista_materiales)'):
 		errores.append("El nombre del mueble debe aparecer antes del sprite y los materiales.")
+	if codigo_carpinteria.find('detalle.add_child(fila_vista_materiales)') > codigo_carpinteria.find('detalle.add_child(encargar)'):
+		errores.append("El botón Crear de Carpintería debe quedar debajo del sprite y los materiales.")
 	if not codigo_tiendas.contains('columnas: int = MENU_LAYOUT.COLUMNAS_CATALOGO_SERVICIO') or codigo_tiendas.contains('rellenar_huecos_materiales('):
 		errores.append("El catálogo izquierdo de las tiendas debe conservar su distribución anterior.")
+	var orden_tienda_nombre := codigo_tienda_ui.find("_detalle.add_child(_detalle_nombre)")
+	var orden_tienda_sprite := codigo_tienda_ui.find("MENU_LAYOUT.crear_superficie_vista_previa(")
+	var orden_tienda_accion := codigo_tienda_ui.find("_detalle.add_child(_detalle_accion)")
+	if orden_tienda_nombre < 0 or orden_tienda_sprite <= orden_tienda_nombre or orden_tienda_accion <= orden_tienda_sprite:
+		errores.append("La tienda debe ordenar nombre, sprite y acción con precio en el panel derecho.")
 	if codigo_tienda_ui.contains("_detalle_descripcion"):
 		errores.append("La tienda no debe mostrar una descripción en la columna derecha.")
 	if not codigo_tienda_ui.contains('configurar_boton_accion_precio(_detalle_accion, "Comprar"'):
 		errores.append("El botón de compra debe separar acción y precio.")
+	var orden_mercado_nombre := codigo_mercado_npc.find("_detalle.add_child(_detalle_nombre)")
+	var orden_mercado_sprite := codigo_mercado_npc.find("MENU_LAYOUT.crear_superficie_vista_previa(")
+	var orden_mercado_accion := codigo_mercado_npc.find("_detalle.add_child(_detalle_accion)")
+	if orden_mercado_nombre < 0 or orden_mercado_sprite <= orden_mercado_nombre or orden_mercado_accion <= orden_mercado_sprite:
+		errores.append("El mercado NPC debe ordenar nombre, sprite y acción con precio en el panel derecho.")
+	if not codigo_mercado_npc.contains('configurar_boton_accion_precio(_detalle_accion, accion'):
+		errores.append("El mercado NPC debe conservar el precio junto a Comprar o Vender.")
 	var codigo_mercado_npc := FileAccess.get_file_as_string("res://scripts/ui/commerce/npc_market_shop.gd")
 	if codigo_mercado_npc.contains("_detalle_descripcion") or codigo_mercado_npc.contains('"%s · %s"'):
 		errores.append("El mercado de NPC debe compartir título limpio y detalle sin descripción.")
