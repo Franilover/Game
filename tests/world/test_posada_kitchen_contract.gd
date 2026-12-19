@@ -4,6 +4,7 @@ const KitchenScript = preload("res://scripts/ui/cooking/kitchen_cooking_minigame
 const WorldInteractableScript = preload("res://scripts/gameplay/interaction/world_interactable.gd")
 const ReinoTorresScript = preload("res://scripts/world/kingdoms/reino_torres.gd")
 const PosadaFurnitureCatalog = preload("res://scripts/world/kingdoms/posada_furniture_catalog.gd")
+const CarpentryServicePanel = preload("res://scripts/ui/services/carpentry_service_panel.gd")
 const ItemIconResolver = preload("res://scripts/ui/item_icon_resolver.gd")
 
 var _errores: Array[String] = []
@@ -51,23 +52,29 @@ func _comprobar_recetas_y_calidad() -> void:
 	_comprobar(KitchenScript.calcular_calidad(TAU * 1.25, 3, 430.0) == "defectuosa", "Un formado incompleto debe reducir la calidad.")
 	_comprobar(KitchenScript.calcular_calidad(TAU * 1.25, 3, 520.0) == "buena", "Un formado suficiente pero impreciso debe limitar la calidad.")
 	_comprobar(KitchenScript.calcular_calidad(TAU * 1.25, 3, 620.0) == "excelente", "Un formado completo y un horneado perfecto deben producir calidad excelente.")
-	_comprobar(PosadaFurnitureCatalog.COCINA_PRECIO == 120, "El precio de la cocina debe mantenerse centralizado en el catálogo compartido.")
 	var catalogo_muebles: Array[Dictionary] = PosadaFurnitureCatalog.obtener_catalogo_muebles()
-	_comprobar(catalogo_muebles.size() == 6, "El catálogo compartido debe conservar las seis definiciones actuales de mobiliario.")
+	_comprobar(catalogo_muebles.size() == 6, "El catálogo de Carpintería debe ofrecer seis muebles para la Posada.")
+	var ids_carpinteria: Dictionary = {}
+	for mueble: Dictionary in CarpentryServicePanel.CATALOGO_CARPINTERIA:
+		var id := str(mueble.get("id", ""))
+		ids_carpinteria[id] = true
+		_comprobar(int(mueble.get("madera", 0)) > 0, "Cada mueble debe tener un coste positivo en madera: " + id)
+	for id in ["silla", "mesa", "cofre", "armario", "escritorio", PosadaFurnitureCatalog.COCINA_ID]:
+		_comprobar(ids_carpinteria.has(id), "La Carpintería debe fabricar y almacenar el mueble " + id + ".")
+	var cocina := PosadaFurnitureCatalog.obtener_mueble(PosadaFurnitureCatalog.COCINA_ID)
+	_comprobar(int(cocina.get("madera", 0)) == PosadaFurnitureCatalog.COCINA_MADERA, "La cocina debe usar el coste de madera centralizado.")
 	var mesa := PosadaFurnitureCatalog.obtener_mueble("mesa")
-	_comprobar(str(mesa.get("nombre", "")) == "Mesa" and int(mesa.get("precio", -1)) == 35, "La definición de Mesa debe proceder del catálogo compartido.")
+	_comprobar(str(mesa.get("nombre", "")) == "Mesa" and int(mesa.get("madera", -1)) == 3, "La definición de Mesa debe proceder del catálogo compartido.")
 	var copia_catalogo := PosadaFurnitureCatalog.obtener_catalogo_muebles()
-	copia_catalogo[0]["precio"] = 0
-	_comprobar(int(PosadaFurnitureCatalog.obtener_mueble("mesa").get("precio", -1)) == 35, "Modificar una copia del catálogo no debe alterar su definición canónica.")
+	copia_catalogo[0]["madera"] = 0
+	_comprobar(int(PosadaFurnitureCatalog.obtener_mueble("silla").get("madera", -1)) == 2, "Modificar una copia del catálogo no debe alterar su definición canónica.")
 	_comprobar(PosadaFurnitureCatalog.obtener_mueble("mueble_inexistente").is_empty(), "El catálogo debe devolver una definición vacía para identificadores desconocidos.")
-	var flags: Dictionary = {"dia_actual": 3, "posada_estado": {"muebles_disponibles": {"mesa": 2}}}
-	PosadaFurnitureCatalog.agregar_unidad_cocina(flags)
-	PosadaFurnitureCatalog.agregar_unidad_cocina(flags)
-	var estado: Dictionary = flags.get(PosadaFurnitureCatalog.POSADA_ESTADO_FLAG, {})
-	var muebles: Dictionary = estado.get("muebles_disponibles", {})
-	_comprobar(int(muebles.get(PosadaFurnitureCatalog.COCINA_ID, 0)) == 2, "Cada compra debe añadirse al inventario persistente de muebles de la Posada.")
-	_comprobar(int(muebles.get("mesa", 0)) == 2, "Comprar la cocina no debe reemplazar ni perder otros muebles guardados.")
-	_comprobar(int(flags.get("dia_actual", 0)) == 3, "Comprar la cocina debe conservar el resto de flags de la partida.")
+
+	var codigo_posada := FileAccess.get_file_as_string("res://scripts/world/kingdoms/posada_system.gd")
+	var codigo_carpinteria := FileAccess.get_file_as_string("res://scripts/ui/services/carpentry_service_panel.gd")
+	_comprobar(not codigo_posada.contains("Tienda de muebles"), "La Posada no debe ofrecer compras de mobiliario.")
+	_comprobar(not codigo_posada.contains("func _comprar_mueble_posada("), "La Posada no debe conservar una transacción de compra de muebles.")
+	_comprobar(codigo_carpinteria.contains('encargar.text = "Crear"') and codigo_carpinteria.contains('disponibles[mueble_id] = maxi(0, int(disponibles.get(mueble_id, 0))) + 1'), "Carpintería debe fabricar y depositar los muebles en el almacén de la Posada.")
 
 
 func _comprobar_interaccion_cocina() -> void:
