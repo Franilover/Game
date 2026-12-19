@@ -122,27 +122,26 @@ func _crear_interfaz() -> void:
 	_saldo_superior = encabezado.get("balance") as Label
 	_panel_saldo_superior = encabezado.get("balance_panel") as Control
 
-	# Las pestañas específicas de Forja viven dentro del mismo encabezado común.
+	# Las pestañas de Forja ocupan el espacio central; saldo y cierre permanecen a la derecha.
+	var pestañas_forja := encabezado.get("center") as HBoxContainer
 	_tab_reparacion_forja = Button.new()
 	_tab_reparacion_forja.text = "Reparación"
-	_tab_reparacion_forja.custom_minimum_size = Vector2(0, 32)
-	_tab_reparacion_forja.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_tab_reparacion_forja.custom_minimum_size = Vector2(116, 32)
+	_tab_reparacion_forja.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	_tab_reparacion_forja.visible = false
 	_tab_reparacion_forja.toggle_mode = true
 	_tab_reparacion_forja.pressed.connect(_seleccionar_seccion_forja.bind("reparacion"))
-	_barra_superior.add_child(_tab_reparacion_forja)
-	_barra_superior.move_child(_tab_reparacion_forja, 1)
+	pestañas_forja.add_child(_tab_reparacion_forja)
 	PIXEL_UI_THEME.apply(_tab_reparacion_forja, false)
 
 	_tab_fabricacion_forja = Button.new()
 	_tab_fabricacion_forja.text = "Fabricación"
-	_tab_fabricacion_forja.custom_minimum_size = Vector2(0, 32)
-	_tab_fabricacion_forja.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_tab_fabricacion_forja.custom_minimum_size = Vector2(116, 32)
+	_tab_fabricacion_forja.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	_tab_fabricacion_forja.visible = false
 	_tab_fabricacion_forja.toggle_mode = true
 	_tab_fabricacion_forja.pressed.connect(_seleccionar_seccion_forja.bind("fabricacion"))
-	_barra_superior.add_child(_tab_fabricacion_forja)
-	_barra_superior.move_child(_tab_fabricacion_forja, 2)
+	pestañas_forja.add_child(_tab_fabricacion_forja)
 	PIXEL_UI_THEME.apply(_tab_fabricacion_forja, false)
 
 	var scroll_contenido := ScrollContainer.new()
@@ -450,7 +449,7 @@ func _volver_de_afiliaciones() -> void:
 func _ajustar_menu_al_viewport() -> void:
 	if not is_instance_valid(_panel) or not _panel.is_inside_tree():
 		return
-	if _tipo in ["cuartel_armas", "cuartel_licencia", "cuartel_entrenamiento", "centro_expediciones", "posada", "pasaje_exterior", "comercio", "casa_comercio", "carpinteria", "herbolario", "herbolario_elaboracion", "herbolario_procesamiento"]:
+	if _tipo in ["forja", "horno", "cuartel_armas", "cuartel_licencia", "cuartel_entrenamiento", "centro_expediciones", "posada", "pasaje_exterior", "comercio", "casa_comercio", "carpinteria", "herbolario", "herbolario_elaboracion", "herbolario_procesamiento"]:
 		var viewport_size := get_viewport().get_visible_rect().size
 		_panel.custom_minimum_size = Vector2(
 			minf(MENU_LAYOUT.ANCHO_MODAL_TIENDA, maxf(MENU_LAYOUT.ANCHO_MODAL_TIENDA_MINIMO, viewport_size.x - 24.0)),
