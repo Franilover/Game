@@ -353,7 +353,7 @@ func _comprar_producto(producto: Dictionary) -> void:
 		return
 	item_id = str(resultado.get("item_id", item_id))
 	if _usa_existencias_edificio():
-		var negocio_id := str(_tienda.get("ubicacion", "")).strip_edges().to_lower()
+		var negocio_id := clave_negocio_para_ubicacion(str(_tienda.get("ubicacion", "")))
 		var referencia_ingreso := "venta_jugador_tienda:%s:%s:%d" % [
 			negocio_id, _dia_clave, Time.get_ticks_usec()
 		]
