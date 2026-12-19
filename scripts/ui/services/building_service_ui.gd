@@ -123,7 +123,7 @@ func _crear_interfaz() -> void:
 	_panel_saldo_superior = encabezado.get("balance_panel") as Control
 
 	# Las pestañas de Forja ocupan el espacio central; saldo y cierre permanecen a la derecha.
-	var pestañas_forja := encabezado.get("center") as HBoxContainer
+	var tabs_forja := encabezado.get("center") as HBoxContainer
 	_tab_reparacion_forja = Button.new()
 	_tab_reparacion_forja.text = "Reparación"
 	_tab_reparacion_forja.custom_minimum_size = Vector2(116, 32)
@@ -131,7 +131,7 @@ func _crear_interfaz() -> void:
 	_tab_reparacion_forja.visible = false
 	_tab_reparacion_forja.toggle_mode = true
 	_tab_reparacion_forja.pressed.connect(_seleccionar_seccion_forja.bind("reparacion"))
-	pestañas_forja.add_child(_tab_reparacion_forja)
+	tabs_forja.add_child(_tab_reparacion_forja)
 	PIXEL_UI_THEME.apply(_tab_reparacion_forja, false)
 
 	_tab_fabricacion_forja = Button.new()
@@ -141,7 +141,7 @@ func _crear_interfaz() -> void:
 	_tab_fabricacion_forja.visible = false
 	_tab_fabricacion_forja.toggle_mode = true
 	_tab_fabricacion_forja.pressed.connect(_seleccionar_seccion_forja.bind("fabricacion"))
-	pestañas_forja.add_child(_tab_fabricacion_forja)
+	tabs_forja.add_child(_tab_fabricacion_forja)
 	PIXEL_UI_THEME.apply(_tab_fabricacion_forja, false)
 
 	var scroll_contenido := ScrollContainer.new()
