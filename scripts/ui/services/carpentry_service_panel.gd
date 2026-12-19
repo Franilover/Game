@@ -169,6 +169,7 @@ func construir() -> void:
 		rejilla.add_child(boton)
 		botones[id] = boton
 
+	SHOP_LAYOUT.rellenar_espacios_catalogo(rejilla)
 	if CATALOGO_CARPINTERIA.is_empty():
 		return
 	var definicion_inicial: Dictionary = {}
