@@ -1284,6 +1284,16 @@ func transferir_fondos_negocios(comprador_id: String, vendedor_id: String, impor
 	return resultado
 
 
+## Lee una regla económica canónica cargada desde Supabase (o su caché offline).
+## No define valores de respaldo: la configuración del juego sigue perteneciendo a Supabase.
+func obtener_regla_economia(clave: String) -> Dictionary:
+	var cliente := get_node_or_null("/root/SupabaseClient")
+	if not is_instance_valid(cliente) or not cliente.has_method("obtener_regla_economia"):
+		return {}
+	var regla_variant: Variant = cliente.call("obtener_regla_economia", clave)
+	return (regla_variant as Dictionary).duplicate(true) if regla_variant is Dictionary else {}
+
+
 ## Registra ingresos de una venta del jugador en la caja real del negocio.
 func registrar_ingreso_negocio(negocio_id: String, importe: int, dia: String, referencia: String) -> Dictionary:
 	var resultado: Dictionary = HOUSEHOLD_ECONOMY.registrar_ingreso_negocio(
