@@ -344,6 +344,7 @@ func configurar_dependencias(auth: GarliaAuth) -> void:
 	if is_inside_tree():
 		call_deferred("cargar_especies_jugables")
 		call_deferred("cargar_perfiles_economicos")
+		call_deferred("cargar_reglas_economia")
 		if _auth.esta_autenticado():
 			call_deferred("_cargar_catalogos_autenticados")
 
