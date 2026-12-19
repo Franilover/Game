@@ -4,6 +4,7 @@ const ADMIN_INVENTORY_SCRIPT: Script = preload("res://scripts/ui/admin/admin_inv
 const NPC_SHOP_CATALOG_SCRIPT: Script = preload("res://scripts/ui/commerce/npc_shop_catalog.gd")
 const INVENTORY_CONTROLLER_SCRIPT: Script = preload("res://scripts/gameplay/inventory/inventory_controller.gd")
 const COMMERCE_SERVICE_SCRIPT: Script = preload("res://scripts/ui/commerce/commerce_service.gd")
+const ITEM_ICON_RESOLVER_SCRIPT: Script = preload("res://scripts/ui/item_icon_resolver.gd")
 
 var _failed := false
 
@@ -21,13 +22,29 @@ func _run() -> void:
 	var taberna_productos: Array = NPC_SHOP_CATALOG_SCRIPT.TIENDAS["taberna"]["productos"]
 	var clinica_productos: Array = NPC_SHOP_CATALOG_SCRIPT.TIENDAS["clinica"]["productos"]
 	_expect(
-		taberna_productos == ["guiso de hongos", "pastel de manzana", "infusión de pétalos"],
+		taberna_productos == ["guiso de hongos", "pastel de manzana", "infusión de pétalos", "cerveza", "vino"],
 		"Taberna debe ofrecer comida y bebida preparada, no ingredientes básicos."
 	)
 	_expect(
 		clinica_productos == ["ungüento cicatrizante", "tónico vigorizante", "ampolla de eterium"],
 		"Clínica debe ofrecer preparados medicinales con usos propios."
 	)
+	var sprites_tienda: Array[Dictionary] = [
+		{"nombre": "Guiso de hongos", "ruta": "res://assets/art/items/Guiso de Hongos.png"},
+		{"nombre": "Pastel de manzana", "ruta": "res://assets/art/items/Pastel de Manzana.png"},
+		{"nombre": "Infusión de pétalos", "ruta": "res://assets/art/items/Infusion de Petalos.png"},
+		{"nombre": "Ungüento cicatrizante", "ruta": "res://assets/art/items/Ungüento cicatrizante.png"},
+		{"nombre": "Tónico vigorizante", "ruta": "res://assets/art/items/Tónico vigorizante.png"},
+		{"nombre": "Ampolla de Eterium", "ruta": "res://assets/art/items/Ampolla de Eterium.png"},
+		{"nombre": "Cerveza", "ruta": "res://assets/art/items/Cerveza.png"},
+		{"nombre": "Vino", "ruta": "res://assets/art/items/Vino.png"}
+	]
+	for sprite in sprites_tienda:
+		_expect(
+			ITEM_ICON_RESOLVER_SCRIPT.ruta_sprite_canonica(str(sprite["nombre"])) == str(sprite["ruta"]),
+			"El catálogo debe usar el sprite específico de " + str(sprite["nombre"])
+		)
+
 	var inventory_controller := INVENTORY_CONTROLLER_SCRIPT.new() as InventoryController
 	var offline_file := FileAccess.open("res://data/offline_gameplay_catalogs.json", FileAccess.READ)
 	_expect(offline_file != null, "El catálogo offline incluido debe estar disponible.")
@@ -43,7 +60,9 @@ func _run() -> void:
 		{"id": "452c762d-ff5b-4efa-a163-ccfc062a5ba0", "nombre": "Infusión de pétalos", "categoria": "alimentos_bebidas", "recurso": "stamina", "magnitud": 22, "precio": 8},
 		{"id": "fbdb62c3-b0d2-416e-be02-f1cd5bc6652f", "nombre": "Ungüento cicatrizante", "categoria": "medicina_preparados", "recurso": "vida", "magnitud": 24, "precio": 20},
 		{"id": "b4e4dc56-ad0f-4bd9-9096-c395a2f342f3", "nombre": "Tónico vigorizante", "categoria": "medicina_preparados", "recurso": "stamina", "magnitud": 28, "precio": 18},
-		{"id": "96cb2f63-82fc-4dec-8eef-9921325815d2", "nombre": "Ampolla de Eterium", "categoria": "medicina_preparados", "recurso": "eterium", "magnitud": 20, "precio": 26}
+		{"id": "96cb2f63-82fc-4dec-8eef-9921325815d2", "nombre": "Ampolla de Eterium", "categoria": "medicina_preparados", "recurso": "eterium", "magnitud": 20, "precio": 26},
+		{"id": "cc3d3571-57dd-43df-b9cf-06b52f30d61a", "nombre": "Cerveza", "categoria": "alimentos_bebidas", "recurso": "stamina", "magnitud": 8, "precio": 7},
+		{"id": "1829c6ee-d89f-4f37-a6cc-c6cca2872e65", "nombre": "Vino", "categoria": "alimentos_bebidas", "recurso": "stamina", "magnitud": 10, "precio": 12}
 	]
 	for producto in nuevos_consumibles:
 		var fila_offline: Dictionary = {}
@@ -80,7 +99,7 @@ func _run() -> void:
 	inventory_controller.free()
 
 	var stock_taberna: Dictionary = ADMIN_INVENTORY_SCRIPT.completar_stock_diario_tienda(
-		{"guiso_hongos": 1, "pan_viejo": 4}, ["guiso_hongos", "pastel_manzana", "infusion_petalos"], "1:primavera:2"
+		{"guiso_hongos": 1, "cerveza": 0, "pan_viejo": 4}, ["guiso_hongos", "pastel_manzana", "infusion_petalos", "cerveza", "vino"], "1:primavera:2"
 	)
 	var stock_clinica: Dictionary = ADMIN_INVENTORY_SCRIPT.completar_stock_diario_tienda(
 		{"ampolla_eterium": 0, "extracto_vegetal_viejo": 4}, ["unguento_cicatrizante", "tonico_vigorizante", "ampolla_eterium"], "1:primavera:2"
@@ -92,6 +111,9 @@ func _run() -> void:
 		and int(stock_taberna.get("pastel_manzana", 0)) <= 5
 		and int(stock_taberna.get("infusion_petalos", 0)) >= 2
 		and int(stock_taberna.get("infusion_petalos", 0)) <= 5
+		and int(stock_taberna.get("cerveza", -1)) == 0
+		and int(stock_taberna.get("vino", 0)) >= 2
+		and int(stock_taberna.get("vino", 0)) <= 5
 		and not stock_taberna.has("pan_viejo"),
 		"Las tiendas de stock diario deben respetar las existencias guardadas y generar faltantes del día."
 	)
