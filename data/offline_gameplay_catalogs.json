@@ -6323,7 +6323,12 @@
       "created_at": "2026-10-03T22:25:28.414017+00:00",
       "updated_at": "2026-10-03T22:25:28.414017+00:00",
       "descripcion": "Una espada sencilla tallada en madera.",
-      "propiedades": {},
+      "propiedades": {
+        "estacion": "forja",
+        "edificio_id": "forja",
+        "tipo_proceso": "montaje",
+        "actividad_clave": "forjar"
+      },
       "ingredientes": [
         {
           "item_id": "768a51e5-e34b-4f11-92e7-a6e7dd3bf55c",
@@ -6343,7 +6348,12 @@
       "created_at": "2026-10-03T22:25:28.414017+00:00",
       "updated_at": "2026-10-03T22:25:28.414017+00:00",
       "descripcion": "Una espada sencilla fabricada con piedra y madera.",
-      "propiedades": {},
+      "propiedades": {
+        "estacion": "forja",
+        "edificio_id": "forja",
+        "tipo_proceso": "montaje",
+        "actividad_clave": "forjar"
+      },
       "ingredientes": [
         {
           "item_id": "768a51e5-e34b-4f11-92e7-a6e7dd3bf55c",
