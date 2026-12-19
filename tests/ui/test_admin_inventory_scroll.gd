@@ -66,7 +66,7 @@ func _run() -> void:
 		{"guiso_hongos": 1, "pan_viejo": 4}, ["guiso_hongos", "pastel_manzana", "infusion_petalos"], "1:primavera:2"
 	)
 	var stock_clinica: Dictionary = ADMIN_INVENTORY_SCRIPT.completar_stock_diario_tienda(
-		{}, ["unguento_cicatrizante", "tonico_vigorizante", "ampolla_eterium"], "1:primavera:2"
+		{"ampolla_eterium": 0, "extracto_vegetal_viejo": 4}, ["unguento_cicatrizante", "tonico_vigorizante", "ampolla_eterium"], "1:primavera:2"
 	)
 	_expect(int(resumen_stock.get("total_unidades", 0)) == 20, "El resumen debe sumar únicamente las unidades disponibles.")
 	_expect(
