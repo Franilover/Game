@@ -59,6 +59,22 @@ func _ready() -> void:
 	var clave_tienda_general := SHOP_UI_SCRIPT.clave_stock_diario("taberna", "1:primavera:1")
 	_comprobar(clave_tienda_general.begins_with("tienda_normal_v2:"), "Las tiendas normales deben iniciar un stock limpio tras corregir el sistema.", errores)
 
+	_comprobar(
+		NPC_MARKET_SHOP_SCRIPT.usa_existencias_edificio("casa_comercio"),
+		"La Casa de Comercio debe leer y modificar existencias físicas del edificio, no reservas locales antiguas.",
+		errores
+	)
+	_comprobar(
+		not NPC_MARKET_SHOP_SCRIPT.usa_existencias_edificio("taberna"),
+		"Las tiendas normales deben conservar su stock diario propio.",
+		errores
+	)
+	_comprobar(
+		SHOP_UI_SCRIPT.ubicacion_usa_existencias_edificio("casa_comercio"),
+		"La vista de tiendas también debe mostrar el inventario físico de la Casa de Comercio.",
+		errores
+	)
+
 	var productos_comercio: Array = NPC_SHOP_CATALOG.TIENDAS["casa_comercio"]["productos"]
 	_comprobar(productos_comercio.has("cartas aoris"), "La Casa de Comercio debe usar el nombre canónico Cartas Aoris.", errores)
 	_comprobar(productos_comercio.has("plumas aoris"), "La Casa de Comercio debe usar el nombre canónico Plumas Aoris.", errores)
