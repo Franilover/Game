@@ -91,6 +91,24 @@ func _ready() -> void:
 		errores
 	)
 
+	# Todas las interfaces deben resolver un mismo identificador de caja por negocio.
+	_comprobar(
+		NPC_SHOP_CATALOG.clave_negocio_para_ubicacion("casa_comercio", "Saira") == "saira",
+		"La Casa de Comercio debe acreditar siempre la caja de Saira.",
+		errores
+	)
+	_comprobar(
+		SHOP_UI_SCRIPT.clave_negocio_para_ubicacion("casa_comercio") == "saira",
+		"La interfaz de tienda debe usar la misma caja canónica de Saira.",
+		errores
+	)
+	_comprobar(
+		NPC_SHOP_CATALOG.clave_negocio_para_ubicacion("panaderia") == "panaderia"
+		and NPC_SHOP_CATALOG.clave_negocio_para_ubicacion("forja") == "forja",
+		"Panadería y Forja deben conservar sus identificadores de negocio.",
+		errores
+	)
+
 	# La interfaz conserva su función pública, pero delega en el resolver separado.
 	var compatibilidad := SHOP_UI_SCRIPT.tienda_para_npc(npc)
 	_comprobar(compatibilidad == catalogo, "La API pública de GarliaShopUI debe devolver el mismo catálogo.", errores)
