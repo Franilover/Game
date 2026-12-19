@@ -7,6 +7,7 @@ const ITEM_ICON_RESOLVER = preload("res://scripts/ui/item_icon_resolver.gd")
 const COMMERCE_SERVICE = preload("res://scripts/ui/commerce/commerce_service.gd")
 const COMMERCE_ROW = preload("res://scripts/ui/commerce/commerce_row.gd")
 const SHOP_LAYOUT = preload("res://scripts/ui/commerce/shop_layout.gd")
+const NPC_SHOP_CATALOG = preload("res://scripts/ui/commerce/npc_shop_catalog.gd")
 const MAX_PRODUCTOS := 7
 const STOCK_MINIMO := 2
 const STOCK_MAXIMO := 5
