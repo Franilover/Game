@@ -710,9 +710,13 @@ func _actualizar_panel_detalle() -> void:
 		inventario_disponible = _inventory.obtener_objetos()
 	_limpiar_detalle_materiales()
 	if bool(requisitos.get("valida", false)):
+		var materiales_mostrados := 0
 		for requisito_variant in requisitos.get("requisitos", []) as Array:
+			if materiales_mostrados >= 4:
+				break
 			var requisito := requisito_variant as Dictionary
 			_agregar_fila_material(requisito, inventario_disponible)
+			materiales_mostrados += 1
 	_rellenar_huecos_materiales()
 	var ingredientes_ilustrados := _receta_ingredientes_tienen_sprites(_receta_seleccionada)
 	_boton_craftear.disabled = _inventory == null or not bool(requisitos.get("valida", false)) or not ingredientes_ilustrados or not _puede_craftear(_receta_seleccionada, inventario_disponible)
