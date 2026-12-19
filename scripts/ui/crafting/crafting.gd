@@ -186,6 +186,8 @@ func _compactar_distribucion_vertical_forja() -> void:
 
 	_anvil_top_row.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 	_anvil_inventory_panel.custom_minimum_size = Vector2(0, 116)
+	# El detalle normal reserva 260 px; Fabricación usa sólo el alto de su contenido.
+	_panel_detalle.custom_minimum_size = Vector2(MENU_LAYOUT.ANCHO_DETALLE_SERVICIO, 0)
 	_anvil_inventory_panel.size_flags_vertical = Control.SIZE_FILL
 
 	var panel_selector := get_node_or_null("Margin/Column/AnvilTopRow/AnvilSelectorPanel") as Control
