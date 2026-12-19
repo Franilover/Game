@@ -8,7 +8,6 @@ class_name ForgeRepairPanel
 const PIXEL_UI_THEME = preload("res://scripts/ui/pixel_ui_theme.gd")
 const ITEM_ICON_RESOLVER = preload("res://scripts/ui/item_icon_resolver.gd")
 const MENU_LAYOUT = preload("res://scripts/ui/menu_layout.gd")
-const SHOP_LAYOUT = preload("res://scripts/ui/commerce/shop_layout.gd")
 
 const PRECIO_REPARACION_BRUNA := 15
 
@@ -39,7 +38,7 @@ func construir(contenido: VBoxContainer) -> void:
 		MENU_LAYOUT.ANCHO_LISTA_SERVICIO,
 		MENU_LAYOUT.ALTO_SELECTOR_SERVICIO,
 		MENU_LAYOUT.SEPARACION_COMPONENTES,
-		SHOP_LAYOUT.COLUMNAS_CATALOGO,
+		MENU_LAYOUT.COLUMNAS_CATALOGO_SERVICIO,
 		MENU_LAYOUT.ANCHO_DETALLE_SERVICIO,
 		"ForgeRepair"
 	)
@@ -55,18 +54,24 @@ func construir(contenido: VBoxContainer) -> void:
 			indices.append(indice)
 
 	if indices.is_empty():
+		var vacio := Label.new()
+		vacio.text = "No tienes nada que reparar."
+		vacio.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		vacio.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		vacio.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		vacio.size_flags_vertical = Control.SIZE_EXPAND_FILL
+		lista.add_child(vacio)
 		var instruccion := Label.new()
-		instruccion.text = "No tienes nada que reparar."
+		instruccion.text = "Selecciona una herramienta para ver su reparación."
 		instruccion.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		detalle.add_child(instruccion)
-		SHOP_LAYOUT.rellenar_espacios_catalogo(lista)
 		return
 
 	if not indices.has(_herramienta_seleccionada):
 		_herramienta_seleccionada = indices[0]
 
 	var rejilla := lista
-	rejilla.columns = SHOP_LAYOUT.COLUMNAS_CATALOGO
+	rejilla.columns = MENU_LAYOUT.COLUMNAS_CATALOGO_SERVICIO
 	rejilla.add_theme_constant_override("h_separation", MENU_LAYOUT.SEPARACION_TARJETAS)
 	rejilla.add_theme_constant_override("v_separation", MENU_LAYOUT.SEPARACION_TARJETAS)
 
@@ -84,7 +89,6 @@ func construir(contenido: VBoxContainer) -> void:
 		)
 		boton_icono.pressed.connect(seleccionar_herramienta.bind(indice))
 		rejilla.add_child(boton_icono)
-	SHOP_LAYOUT.rellenar_espacios_catalogo(rejilla)
 
 	var herramienta: Dictionary = _inventario.runtime.state.items[_herramienta_seleccionada]
 	var propiedades: Dictionary = herramienta.get("propiedades_game", {})
