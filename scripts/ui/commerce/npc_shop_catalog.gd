@@ -27,7 +27,7 @@ const TIENDAS: Dictionary = {
 	},
 	"casa_comercio": {
 		"nombre": "Casa de comercio",
-		"productos": ["carta aoris", "pluma aoris", "arco aoris", "espada aoris", "casco aoris", "pechera aoris"],
+		"productos": ["cartas aoris", "plumas aoris", "arco aoris", "espada aoris", "casco aoris", "pechera aoris"],
 		"actividades": ["comerciar"]
 	}
 }
