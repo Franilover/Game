@@ -256,7 +256,7 @@ static func _background_role_for(control: Control) -> String:
 	while current != null:
 		if current.has_meta("ui_background_role"):
 			var role := str(current.get_meta("ui_background_role")).strip_edges().to_lower()
-			if role in ["fixed", "floating", "button"]:
+			if role in ["fixed", "floating", "button", "transparent"]:
 				return role
 		current = current.get_parent()
 	return "fixed"
@@ -340,18 +340,21 @@ static func _apply_control(control: Control, use_pixel_titles: bool = true, forc
 
 	if control is Panel or control is PanelContainer:
 		var background_role := _background_role_for(control)
-		var background_file := "background.png"
-		match background_role:
-			"floating":
-				background_file = "background_flotante.png"
-			"button":
-				background_file = "button_normal.png"
-		# El fondo flotante usa el mismo margen de nueve sectores que button_normal:
-		# conserva sus bordes y escala el centro sin deformar el marco.
-		var background_margins := 5 if background_role in ["floating", "button"] else 0
-		var panel_background := _texture_style(background_file, background_margins)
-		if panel_background != null:
-			control.add_theme_stylebox_override("panel", panel_background)
+		if background_role == "transparent":
+			control.add_theme_stylebox_override("panel", StyleBoxEmpty.new())
+		else:
+			var background_file := "background.png"
+			match background_role:
+				"floating":
+					background_file = "background_flotante.png"
+				"button":
+					background_file = "button_normal.png"
+			# El fondo flotante usa el mismo margen de nueve sectores que button_normal:
+			# conserva sus bordes y escala el centro sin deformar el marco.
+			var background_margins := 5 if background_role in ["floating", "button"] else 0
+			var panel_background := _texture_style(background_file, background_margins)
+			if panel_background != null:
+				control.add_theme_stylebox_override("panel", panel_background)
 
 	if control is LineEdit:
 		var input_style := _texture_style("input_frame.png", 4)
