@@ -74,6 +74,14 @@ func _comprobar_plantillas_compartidas(ui: BuildingServiceUI, errores: Array[Str
 		errores.append("El botón de cierre debe quedar después del saldo.")
 	if not codigo_encabezado.contains('get_node("ShopHeaderLeft/ShopTitle")') or codigo_encabezado.contains("ShopTitlePanel"):
 		errores.append("El encabezado debe mostrar el título sin fondo adicional.")
+	var codigo_herbolario := FileAccess.get_file_as_string("res://scripts/ui/services/herbalist_station_panel.gd")
+	var codigo_carpinteria := FileAccess.get_file_as_string("res://scripts/ui/services/carpentry_service_panel.gd")
+	if not codigo_herbolario.contains('ingredientes.columns = 2') or not codigo_herbolario.contains('MENU_LAYOUT.rellenar_huecos_materiales('):
+		errores.append("Los ingredientes del Herbolario deben ocupar cuatro espacios en dos columnas dentro del detalle.")
+	if not codigo_carpinteria.contains('fila_coste.columns = 2') or not codigo_carpinteria.contains('MENU_LAYOUT.rellenar_huecos_materiales('):
+		errores.append("El coste de Carpintería debe ocupar cuatro espacios en dos columnas dentro del detalle.")
+	if not codigo_tiendas.contains('columnas: int = MENU_LAYOUT.COLUMNAS_CATALOGO_SERVICIO') or codigo_tiendas.contains('rellenar_huecos_materiales('):
+		errores.append("El catálogo izquierdo de las tiendas debe conservar su distribución anterior.")
 	if codigo_tienda_ui.contains("_detalle_descripcion"):
 		errores.append("La tienda no debe mostrar una descripción en la columna derecha.")
 	if not codigo_tienda_ui.contains('configurar_boton_accion_precio(_detalle_accion, "Comprar"'):
