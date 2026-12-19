@@ -509,13 +509,20 @@ func _cargar_stock_persistente() -> void:
 	var todos_variant: Variant = flags.get("mercado_stock", {})
 	var todos: Dictionary = todos_variant as Dictionary if todos_variant is Dictionary else {}
 	var stock_variant: Variant = todos.get(_clave_stock(), {})
-	_stock = stock_variant.duplicate(true) if stock_variant is Dictionary else {}
+	var stock_guardado: Dictionary = stock_variant as Dictionary if stock_variant is Dictionary else {}
+	_stock.clear()
 	var cambio := false
 	for producto in _productos:
 		var item_id := str(producto.get("item_id", "")).strip_edges()
-		if item_id.is_empty() or _stock.has(item_id):
+		if item_id.is_empty():
+			continue
+		if stock_guardado.has(item_id):
+			_stock[item_id] = maxi(0, int(stock_guardado.get(item_id, 0)))
 			continue
 		_stock[item_id] = COMMERCE_SERVICE.stock_inicial(item_id, absi(_dia_clave.hash()), STOCK_MINIMO, STOCK_MAXIMO)
+		cambio = true
+	# Si el catálogo cambió, descarta del guardado IDs de los productos retirados.
+	if stock_guardado.size() != _stock.size():
 		cambio = true
 	if cambio:
 		_guardar_stock_persistente()
