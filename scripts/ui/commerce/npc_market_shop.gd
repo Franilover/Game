@@ -601,6 +601,10 @@ func _clave_negocio_vendedor() -> String:
 		return "panaderia"
 	if ubicacion == "forja":
 		return "forja"
+	# Casa de Comercio es el negocio de Saira: su caja usa la clave estable
+	# "saira", aunque el NPC que atienda tenga un UUID canónico distinto.
+	if ubicacion == "casa_comercio":
+		return "saira"
 	var vendedor := _id_comerciante()
 	return "saira" if vendedor == "saira" else vendedor
 
