@@ -160,20 +160,15 @@ func _construir_interfaz() -> void:
 	columna.add_theme_constant_override("separation", MENU_LAYOUT.SEPARACION_COMPONENTES)
 	margen.add_child(columna)
 
-	var encabezado := HBoxContainer.new()
-	encabezado.add_theme_constant_override("separation", MENU_LAYOUT.SEPARACION_COMPONENTES)
-	columna.add_child(encabezado)
-	var titulo := Label.new()
-	titulo.text = "FORJA · " + _nombre_pieza.to_upper()
-	titulo.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	titulo.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	titulo.add_theme_font_size_override("font_size", 15)
-	titulo.add_theme_color_override("font_color", Color("#E6D0A6"))
-	encabezado.add_child(titulo)
-	var boton_cerrar := Button.new()
-	boton_cerrar.name = "CloseButton"
-	MENU_LAYOUT.configurar_boton_cerrar(boton_cerrar, Callable(self, "_cancelar"))
-	encabezado.add_child(boton_cerrar)
+	var encabezado := UI_HEADER_LAYOUT.crear_encabezado(
+		columna,
+		"FORJA · " + _nombre_pieza.to_upper(),
+		"",
+		Callable(self, "_cancelar")
+	)
+	var panel_saldo := encabezado.get("balance_panel") as Control
+	if is_instance_valid(panel_saldo):
+		panel_saldo.visible = false
 
 	var subtitulo := Label.new()
 	subtitulo.text = "1. MIRA LA ZONA MARCADA   ·   2. MANTÉN CLIC Y ARRASTRA SOBRE EL METAL"
