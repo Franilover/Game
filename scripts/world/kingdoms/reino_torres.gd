@@ -1048,6 +1048,8 @@ func teletransportar_admin_a_edificio(edificio_id: String, servicio: String = ""
 			_obtener_posada_system().call_deferred("_mostrar_menu_posada", "principal")
 		"cocina":
 			call_deferred("_abrir_minijuego_cocina_admin")
+		"laboratorio_forja":
+			call_deferred("_abrir_laboratorio_forja_admin")
 		"yunque":
 			call_deferred("_abrir_minijuego_yunque_admin")
 		"viaje_reinos":
