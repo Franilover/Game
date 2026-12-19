@@ -1294,6 +1294,17 @@ func registrar_ingreso_negocio(negocio_id: String, importe: int, dia: String, re
 	return resultado
 
 
+
+## Registra el gasto de un comercio al comprarle mercancía al jugador.
+func registrar_gasto_negocio(negocio_id: String, importe: int, dia: String, referencia: String) -> Dictionary:
+	var resultado: Dictionary = HOUSEHOLD_ECONOMY.registrar_gasto_negocio(
+		world_state.flags, negocio_id, importe, dia, referencia
+	)
+	if bool(resultado.get("ok", false)) and not bool(resultado.get("duplicado", false)):
+		_al_cambio_guardable()
+	return resultado
+
+
 ## Registra el consumo cuando el hogar utiliza un bien que ya tenía almacenado.
 func consumir_inventario_hogar(
 	hogar_id: String,
