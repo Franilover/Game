@@ -41,7 +41,7 @@ static func crear_cuerpo(
 	prefijo: String = "Shop",
 	ancho_lista: float = MENU_LAYOUT.ANCHO_LISTA_SERVICIO,
 	alto: float = MENU_LAYOUT.ALTO_SELECTOR_SERVICIO,
-	columnas: int = MENU_LAYOUT.COLUMNAS_CATALOGO_SERVICIO,
+	columnas: int = COLUMNAS_CATALOGO,
 	ancho_detalle: float = MENU_LAYOUT.ANCHO_DETALLE_SERVICIO
 ) -> Dictionary:
 	return MENU_LAYOUT.crear_selector_dos_paneles(
