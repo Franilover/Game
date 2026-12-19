@@ -304,7 +304,7 @@ func registrar_produccion_actividad_interior(
 	# La Panadería funciona como comercio abastecido: no depende de una
 	# estación de horno ni de completar una receta para tener existencias.
 	if edificio != "forja":
-		return
+		return 0
 	if not is_instance_valid(_world_items):
 		npc.set_meta("rutina_ultima_produccion", NPC_SCHEDULE_RULES.crear_diagnostico_produccion(
 			edificio, actividad, minutos, "catalogo_no_disponible"
@@ -562,8 +562,8 @@ func _asegurar_stock_apertura_forja(
 			break
 	if todos_disponibles:
 		flags["forja_stock_apertura_dia"] = dia
-		if game_state.has_method("_ejecutar_guardado_rapido"):
-			game_state.call_deferred("_ejecutar_guardado_rapido")
+		if game_state.has_method("_al_cambio_guardable"):
+			game_state.call("_al_cambio_guardable")
 		return
 
 	var ahora_ms := Time.get_ticks_msec()
@@ -593,8 +593,8 @@ func _asegurar_stock_apertura_forja(
 		return
 
 	flags["forja_stock_apertura_dia"] = dia
-	if game_state.has_method("_ejecutar_guardado_rapido"):
-		game_state.call_deferred("_ejecutar_guardado_rapido")
+	if game_state.has_method("_al_cambio_guardable"):
+		game_state.call("_al_cambio_guardable")
 
 
 func _asegurar_importacion_saira(
