@@ -5796,8 +5796,7 @@
           "volumen_trazabilidad": null,
           "volumen_declarado_unidad": null
         },
-        "descripcion_detallada": "La Taberna cocina los hongos recolectados en los alrededores de Torres con hierbas y caldo. Es una comida abundante que ayuda a recuperar salud y resistencia.",
-        "publicado": false
+        "descripcion_detallada": "La Taberna cocina los hongos recolectados en los alrededores de Torres con hierbas y caldo. Es una comida abundante que ayuda a recuperar salud y resistencia."
       },
       "tipo": "recurso",
       "item_id": "11b67c47-503a-45c3-a5d4-8bfbbc759924",
@@ -5856,8 +5855,7 @@
           "volumen_trazabilidad": null,
           "volumen_declarado_unidad": null
         },
-        "descripcion_detallada": "La manzana se cuece dentro de una masa dulce hasta quedar tierna. Es fácil de transportar y recupera parte de la salud.",
-        "publicado": false
+        "descripcion_detallada": "La manzana se cuece dentro de una masa dulce hasta quedar tierna. Es fácil de transportar y recupera parte de la salud."
       },
       "tipo": "recurso",
       "item_id": "f1366359-bb7d-4378-bcc0-f8e86c6a5d2e",
@@ -5912,8 +5910,7 @@
           "volumen_trazabilidad": null,
           "volumen_declarado_unidad": null
         },
-        "descripcion_detallada": "La Taberna prepara esta infusión con pétalos secos y agua caliente. Su efecto es suave y se nota principalmente en la resistencia.",
-        "publicado": false
+        "descripcion_detallada": "La Taberna prepara esta infusión con pétalos secos y agua caliente. Su efecto es suave y se nota principalmente en la resistencia."
       },
       "tipo": "recurso",
       "item_id": "452c762d-ff5b-4efa-a163-ccfc062a5ba0",
@@ -5968,8 +5965,7 @@
           "volumen_trazabilidad": null,
           "volumen_declarado_unidad": null
         },
-        "descripcion_detallada": "La Clínica prepara este ungüento a partir de extractos vegetales concentrados. Se aplica sobre heridas y favorece la recuperación de salud.",
-        "publicado": false
+        "descripcion_detallada": "La Clínica prepara este ungüento a partir de extractos vegetales concentrados. Se aplica sobre heridas y favorece la recuperación de salud."
       },
       "tipo": "recurso",
       "item_id": "fbdb62c3-b0d2-416e-be02-f1cd5bc6652f",
@@ -6024,8 +6020,7 @@
           "volumen_trazabilidad": null,
           "volumen_declarado_unidad": null
         },
-        "descripcion_detallada": "La Clínica elabora este tónico con componentes vegetales procesados. Se utiliza para recuperar resistencia y continuar con la actividad.",
-        "publicado": false
+        "descripcion_detallada": "La Clínica elabora este tónico con componentes vegetales procesados. Se utiliza para recuperar resistencia y continuar con la actividad."
       },
       "tipo": "recurso",
       "item_id": "b4e4dc56-ad0f-4bd9-9096-c395a2f342f3",
@@ -6080,8 +6075,7 @@
           "volumen_trazabilidad": null,
           "volumen_declarado_unidad": null
         },
-        "descripcion_detallada": "La Clínica conserva una pequeña dosis de preparado en una ampolla sellada. Está destinada a recuperar una porción de la reserva de Eterium del usuario.",
-        "publicado": false
+        "descripcion_detallada": "La Clínica conserva una pequeña dosis de preparado en una ampolla sellada. Está destinada a recuperar una porción de la reserva de Eterium del usuario."
       },
       "tipo": "recurso",
       "item_id": "96cb2f63-82fc-4dec-8eef-9921325815d2",
