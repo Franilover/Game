@@ -153,7 +153,7 @@ static func obtener_icono(
 	# Los dos recursos de hongo usan el arte mediano existente como icono
 	# representativo en el catálogo; las seis variantes siguen reservadas
 	# para la colocación ambiental en el bosque.
-	if clave == "hongomarron":
+	if clave in ["hongomarron", "guisodehongos"]:
 		return _cargar_textura(PROPS_ASSET_ROOT.path_join("Fungi/Hongo_Marron_Mediano.png"))
 	if clave == "hongoluminoso":
 		return _cargar_textura(PROPS_ASSET_ROOT.path_join("Fungi/Hongo_Luminoso_Mediano.png"))
@@ -167,6 +167,11 @@ static func obtener_icono(
 		"semillasdeflorverde": "Semillas Flor Verde.png",
 		"semillasdetrigo": "Semillas Trigo.png",
 		"petalossecos": "Petalo.png",
+		"pasteldemanzana": "Manzana.png",
+		"infusiondepetalos": "Petalo.png",
+		"tonicovigorizante": "Petalo.png",
+		"unguentocicatrizante": "Extracto Vegetal.png",
+		"ampolladeeterium": "Extracto Vegetal.png",
 		"botasaoris": "Botas de Aoris.png",
 		"botasdeaoris": "Botas de Aoris.png",
 		"cartasaoris": "Carta Aoris.png",
