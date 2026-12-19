@@ -242,9 +242,9 @@ func _comprobar_servicios_visibles_en_admin(errores: Array[String]) -> void:
 		"casa_vacia_01", "casa_vacia_02", "casa_vacia_03", "casa_vacia_04", "casa_vacia_05",
 		"casa_vacia_06", "casa_vacia_07", "casa_vacia_08", "casa_vacia_10", "casa_vacia_11"
 	]:
-		if not codigo_admin.contains('"id":"' + vivienda_id + '"reino":') and not codigo_admin.contains('"id":"' + vivienda_id + '","nombre"'):
+		if not codigo_admin.contains('"id":"' + vivienda_id + '","nombre"'):
 			errores.append("Admin debe incluir el interior de " + vivienda_id + ".")
-		if not codigo_reino.contains('"id":"' + vivienda_id + '"nombre"'):
+		if not codigo_reino.contains('"id":"' + vivienda_id + '","nombre"'):
 			errores.append("Torres debe conservar la entrada física de " + vivienda_id + ".")
 	if not codigo_reino.contains('const ANVIL_FORGING_MINIGAME_SCENE: PackedScene = preload("res://scenes/ui/crafting/anvil_forging_minigame.tscn")'):
 		errores.append("El yunque debe reutilizar su escena real de minijuego.")
