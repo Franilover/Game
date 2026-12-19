@@ -323,12 +323,12 @@ func _ready() -> void:
 
 	# La panadería se abastece con producto terminado sin depender de una
 	# estación de horno. Debe cubrir la reserva de tienda y la demanda diaria.
-	if NPCSchedule.calcular_faltante_pan_diario(0, 0, 6) != 22:
-		errores.append("La primera reposición debe cubrir dos panes por habitante y diez para venta directa.")
-	if NPCSchedule.calcular_faltante_pan_diario(10, 12, 6) != 0:
-		errores.append("No debe importar pan cuando la reserva y la demanda ya están cubiertas.")
-	if NPCSchedule.calcular_faltante_pan_diario(0, 15, 6) != 10:
-		errores.append("Debe reponer la reserva de Panadería aunque Saira conserve existencias.")
+	if NPCSchedule.calcular_faltante_pan_diario(0, 0, 6) != 38:
+		errores.append("La reposición debe cubrir tres panes por habitante y una reserva de veinte.")
+	if NPCSchedule.calcular_faltante_pan_diario(20, 18, 6) != 0:
+		errores.append("No debe importar pan cuando ya existe un excedente para la demanda diaria.")
+	if NPCSchedule.calcular_faltante_pan_diario(0, 20, 6) != 18:
+		errores.append("Debe reponer veinte panes de reserva y mantener excedente para Saira.")
 
 	var nomina_invalida := Payroll.pagar_salario_diario(
 		flags_nomina, "npc-bruna", "negocio", "forja", 0,
