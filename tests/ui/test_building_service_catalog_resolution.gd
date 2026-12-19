@@ -186,6 +186,8 @@ func _comprobar_servicios_visibles_en_admin(errores: Array[String]) -> void:
 		errores.append("La interfaz Admin debe cerrarse antes de abrir la ventana independiente de Posada.")
 	if not codigo_posada.contains("MENU_LAYOUT.ANCHO_MODAL_TIENDA") or not codigo_posada.contains("MENU_LAYOUT.ALTO_MODAL_TIENDA"):
 		errores.append("Las vistas de Posada deben compartir las dimensiones responsive de la plantilla Tienda.")
+	if codigo_posada.contains("Vector2(310, 0)") or codigo_posada.contains("Vector2(660, 0)"):
+		errores.append("Las vistas de Posada no deben conservar tamaños independientes de la plantilla Tienda.")
 	for servicio in [
 		'"servicio":"panaderia"',
 		'"servicio":"cuartel_armas"',
