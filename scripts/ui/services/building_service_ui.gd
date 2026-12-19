@@ -675,6 +675,7 @@ func _crear_selector_edificio(ancho_lista: float = 148.0, alto: float = 250.0, u
 		if not is_instance_valid(selector):
 			return {}
 		selector.name = "HerbalistProcessingSelector"
+		selector.custom_minimum_size = Vector2(0.0, 350.0)
 		selector.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		selector.size_flags_vertical = Control.SIZE_EXPAND_FILL
 		_contenido.add_child(selector)
