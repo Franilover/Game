@@ -34,9 +34,13 @@ func _drop_data(_position: Vector2, data: Variant) -> void:
 
 
 func establecer_mineral(datos: Dictionary) -> void:
+	establecer_objeto(datos, "Mineral")
+
+
+func establecer_objeto(datos: Dictionary, texto_vacio: String = "Objeto") -> void:
 	if datos.is_empty():
 		icon = null
-		text = "Mineral"
+		text = texto_vacio
 		return
 	icon = ITEM_ICON_RESOLVER.obtener_icono(datos)
 	text = ""
