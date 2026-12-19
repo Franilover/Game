@@ -751,23 +751,41 @@ func _agregar_fila_material(requisito: Dictionary, inventario: Array[Dictionary]
 	var disponible := _obtener_cantidad_item(inventario, item_id)
 	var item := _buscar_item_catalogo(item_id)
 	var color_estado := Color("#91B58A") if disponible >= cantidad else Color("#D58B72")
-	var material: Button = MENU_LAYOUT.crear_boton_catalogo(
-		ITEM_ICON_RESOLVER.obtener_icono(item),
-		str(item.get("nombre", item_id)),
-		0,
-		false,
-		null,
-		MENU_LAYOUT.TAMANO_CUADRADO_MATERIAL,
-		false,
-		false,
-		"%d/%d" % [disponible, cantidad],
-		color_estado,
-		true
-	)
+	var material := Button.new()
 	material.name = "RecipeIngredientSlot"
-	material.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
-	for icono_variant in material.find_children("*", "TextureRect", true, false):
-		(icono_variant as TextureRect).custom_minimum_size.y = 25.0
+	material.custom_minimum_size = MENU_LAYOUT.TAMANO_CUADRADO_MATERIAL
+	material.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	material.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	material.disabled = true
+	material.text = ""
+	material.set_meta("menu_catalog_tile", true)
+	var contenido := VBoxContainer.new()
+	contenido.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	contenido.offset_left = 2.0
+	contenido.offset_top = 2.0
+	contenido.offset_right = -2.0
+	contenido.offset_bottom = -2.0
+	contenido.alignment = BoxContainer.ALIGNMENT_CENTER
+	contenido.add_theme_constant_override("separation", 0)
+	contenido.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	material.add_child(contenido)
+	var icono := TextureRect.new()
+	icono.custom_minimum_size = Vector2(0.0, 21.0)
+	icono.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	icono.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	icono.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	icono.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	icono.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	icono.texture = ITEM_ICON_RESOLVER.obtener_icono(item)
+	contenido.add_child(icono)
+	var cantidad_material := Label.new()
+	cantidad_material.text = "%d/%d" % [disponible, cantidad]
+	cantidad_material.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	cantidad_material.add_theme_font_size_override("font_size", 9)
+	cantidad_material.add_theme_color_override("font_color", color_estado)
+	cantidad_material.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	contenido.add_child(cantidad_material)
+	PIXEL_UI_THEME.apply(material, false)
 	_detalle_ingredientes.add_child(material)
 
 
