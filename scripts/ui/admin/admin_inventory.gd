@@ -984,7 +984,7 @@ func _servicio_tiene_interfaz_registrada(servicio: String) -> bool:
 		"carpinteria", "herbolario", "herbolario_elaboracion", "herbolario_procesamiento",
 		"centro_expediciones", "viaje_reinos", "cuartel", "cuartel_licencia",
 		"cuartel_armas", "cuartel_entrenamiento", "consejo", "taberna",
-		"pasaje_exterior"
+		"taberna_sala", "laboratorio_forja", "pasaje_exterior"
 	]
 
 
