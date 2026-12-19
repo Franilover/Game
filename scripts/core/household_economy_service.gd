@@ -1,7 +1,7 @@
 extends RefCounted
+class_name HouseholdEconomyService
 
 const COMMERCE_TAX := preload("res://scripts/core/commerce_tax_service.gd")
-class_name HouseholdEconomyService
 ## Cuentas monetarias e inventario de hogares. No asigna riqueza inicial:
 ## una cuenta sólo existe después de una configuración explícita.
 
