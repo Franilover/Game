@@ -22,10 +22,11 @@ static func construir(
 			_mueble(reino, cuarto, texturas, "ArmarioCastilloOeste", "armario", Vector2(-205, -125), Vector2(0.9, 0.9), 1)
 			_mueble(reino, cuarto, texturas, "ArmarioCastilloEste", "armario", Vector2(205, -125), Vector2(0.9, 0.9), 1)
 		"panaderia":
-			# La panadería queda como local de venta y exhibición; no incluye
-			# mostrador ni una zona de producción jugable.
+			# Comercio de producto terminado: las estanterías exhiben el pan
+			# recibido del proveedor y Elian atiende desde un mostrador. No usa horno.
 			for i in range(4):
 				_mueble(reino, cuarto, texturas, "EstanteriaPan%d" % i, "estanteria_pan", Vector2(-99 + i * 66, -122), Vector2(1.35, 1.35), 1)
+			_mueble(reino, cuarto, texturas, "MostradorPanaderia", "mesa", Vector2(0, 18), Vector2(1.5, 0.9), 1)
 		"posada":
 			# Vestíbulo compacto a la izquierda, sin invadir el corredor.
 			_mueble(reino, cuarto, texturas, "MostradorRecepcion", "mesa", Vector2(-150, -112), Vector2(1.5, 0.9), 1)
