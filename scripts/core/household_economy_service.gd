@@ -110,8 +110,11 @@ static func ejecutar_compra(
 	var clave_pagador := "negocio:" + pagador_id
 	var cuenta_pagador_variant: Variant = pagadores.get(clave_pagador, {})
 	var cuenta_pagador: Dictionary = cuenta_pagador_variant.duplicate(true) if cuenta_pagador_variant is Dictionary else {}
-	var caja_actual := maxi(0, int(cuenta_pagador.get("saldo", 0)))
+	var saldo_comercial_legacy := int(cuenta_pagador.get("saldo", 0))
+	var caja_actual := maxi(0, saldo_comercial_legacy)
 	var deuda_compras := maxi(0, int(cuenta_pagador.get("deuda_compras_jugador", 0)))
+	if saldo_comercial_legacy < 0:
+		deuda_compras = mini(MAXIMO, deuda_compras + absi(saldo_comercial_legacy))
 	var proveedor_id := proveedor_clave.strip_edges().to_lower()
 	var importe_proveedor := cantidad * importe_proveedor_unitario
 	if proveedor_id.is_empty():
@@ -343,8 +346,11 @@ static func registrar_ingreso_negocio(
 	var cuenta_id := "negocio:" + negocio
 	var cuenta_variant: Variant = pagadores.get(cuenta_id, {})
 	var cuenta: Dictionary = cuenta_variant.duplicate(true) if cuenta_variant is Dictionary else {}
-	var saldo := maxi(0, int(cuenta.get("saldo", 0)))
+	var saldo_legacy := int(cuenta.get("saldo", 0))
+	var saldo := maxi(0, saldo_legacy)
 	var deuda_compras := maxi(0, int(cuenta.get("deuda_compras_jugador", 0)))
+	if saldo_legacy < 0:
+		deuda_compras = mini(MAXIMO, deuda_compras + absi(saldo_legacy))
 	var pago_deuda := mini(importe, deuda_compras)
 	var ingreso_disponible := importe - pago_deuda
 	if saldo + ingreso_disponible > MAXIMO:
@@ -400,8 +406,11 @@ static func registrar_gasto_negocio(
 	var cuenta_id := "negocio:" + negocio
 	var cuenta_variant: Variant = pagadores.get(cuenta_id, {})
 	var cuenta: Dictionary = cuenta_variant.duplicate(true) if cuenta_variant is Dictionary else {}
-	var saldo := maxi(0, int(cuenta.get("saldo", 0)))
+	var saldo_legacy := int(cuenta.get("saldo", 0))
+	var saldo := maxi(0, saldo_legacy)
 	var deuda_previa := maxi(0, int(cuenta.get("deuda_compras_jugador", 0)))
+	if saldo_legacy < 0:
+		deuda_previa = mini(MAXIMO, deuda_previa + absi(saldo_legacy))
 	var pago_desde_caja := mini(saldo, importe)
 	var deuda_nueva := deuda_previa + importe - pago_desde_caja
 	if deuda_nueva > MAXIMO:
