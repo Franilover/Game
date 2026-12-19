@@ -264,22 +264,19 @@ func agregar_tarjeta_receta(receta: Dictionary, contenedor: VBoxContainer) -> vo
 	titulo.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	columna.add_child(titulo)
 
-	# Ingredientes en una sola fila debajo del nombre del producto.
-	var scroll_ingredientes := ScrollContainer.new()
-	scroll_ingredientes.name = "RecipeIngredientsScroll"
-	scroll_ingredientes.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	scroll_ingredientes.custom_minimum_size = Vector2(0.0, 50.0)
-	scroll_ingredientes.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
-	scroll_ingredientes.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	columna.add_child(scroll_ingredientes)
-	var ingredientes := HBoxContainer.new()
-	ingredientes.name = "RecipeIngredientsRow"
+	# Ingredientes debajo del producto, en dos columnas y cuatro espacios fijos.
+	var ingredientes := GridContainer.new()
+	ingredientes.name = "RecipeIngredientsGrid"
+	ingredientes.columns = 2
 	ingredientes.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	ingredientes.alignment = BoxContainer.ALIGNMENT_CENTER
-	ingredientes.add_theme_constant_override("separation", MENU_LAYOUT.SEPARACION_TARJETAS)
-	scroll_ingredientes.add_child(ingredientes)
+	ingredientes.add_theme_constant_override("h_separation", MENU_LAYOUT.SEPARACION_TARJETAS)
+	ingredientes.add_theme_constant_override("v_separation", MENU_LAYOUT.SEPARACION_TARJETAS)
+	columna.add_child(ingredientes)
 	if suficientes:
+		var materiales_mostrados := 0
 		for requisito_variant in requisitos.get("requisitos", []) as Array:
+			if materiales_mostrados >= 4:
+				break
 			var requisito := requisito_variant as Dictionary
 			var ingrediente_id := str(requisito.get("item_id", ""))
 			var requerido := int(requisito.get("cantidad", 0))
@@ -315,11 +312,13 @@ func agregar_tarjeta_receta(receta: Dictionary, contenedor: VBoxContainer) -> vo
 				tiene_iconos = false
 			if disponible < requerido:
 				suficientes = false
-	else:
-		var invalido := Label.new()
-		invalido.text = "—"
-		invalido.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-		ingredientes.add_child(invalido)
+			materiales_mostrados += 1
+	MENU_LAYOUT.rellenar_huecos_catalogo(
+		ingredientes,
+		4,
+		"HerbalistIngredientPlaceholder",
+		Vector2(44.0, 48.0)
+	)
 
 	var boton := Button.new()
 	boton.text = "Procesar"
