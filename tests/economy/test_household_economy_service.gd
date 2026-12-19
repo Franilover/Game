@@ -145,6 +145,19 @@ func _ready() -> void:
 	if not bool(ingreso_deuda.get("ok", false)) or int(caja_deuda_forja.get("deuda_compras_jugador", -1)) != 0 or int(caja_deuda_forja.get("saldo", -1)) != 4:
 		errores.append("Los ingresos posteriores deben pagar primero la deuda comercial y acreditar sólo el excedente")
 
+	# Saldos negativos guardados por versiones anteriores se migran a deuda comercial.
+	var flags_deuda_legacy: Dictionary = {"economia_pagadores_v1": {"pagadores": {
+		"negocio:forja": {"saldo": -6}
+	}}}
+	var ingreso_legacy_comercial := Households.registrar_ingreso_negocio(
+		flags_deuda_legacy, "forja", 10, "1:primavera:2", "venta_forja:legacy"
+	)
+	var economia_legacy_comercial: Dictionary = flags_deuda_legacy.get("economia_pagadores_v1", {})
+	var pagadores_legacy_comercial: Dictionary = economia_legacy_comercial.get("pagadores", {})
+	var caja_legacy_comercial: Dictionary = pagadores_legacy_comercial.get("negocio:forja", {})
+	if not bool(ingreso_legacy_comercial.get("ok", false)) or int(caja_legacy_comercial.get("deuda_compras_jugador", -1)) != 0 or int(caja_legacy_comercial.get("saldo", -1)) != 4:
+		errores.append("Un saldo comercial negativo heredado debe convertirse en deuda y liquidarse con ingresos")
+
 	# Liquidación mayorista: la compra minorista de Saira paga al proveedor
 	# Panadería sin crear dinero y de forma idempotente.
 	var flags_mayorista: Dictionary = {}
