@@ -93,8 +93,8 @@ func _comprobar_plantillas_compartidas(ui: BuildingServiceUI, errores: Array[Str
 		errores.append("El Herbolario no debe envolver todo el detalle en un fondo adicional.")
 	if not codigo_herbolario.contains('PIXEL_UI_THEME.apply(salida, false)') or not codigo_herbolario.contains('PIXEL_UI_THEME.apply(slot, false)'):
 		errores.append("El Herbolario debe conservar los fondos individuales del sprite y de cada material.")
-	if not codigo_servicios.contains('MENU_LAYOUT.aplicar_superficie(panel_detalle, "transparent")'):
-		errores.append("El panel derecho del Herbolario debe permanecer transparente.")
+	if not codigo_servicios.contains('MENU_LAYOUT.aplicar_superficie(panel_detalle, "button")'):
+		errores.append("El panel derecho del Herbolario debe conservar el fondo button a todo su tamaño, igual que el catálogo izquierdo.")
 	if not codigo_carpinteria.contains('fila_coste.columns = 2') or not codigo_carpinteria.contains('MENU_LAYOUT.rellenar_huecos_materiales('):
 		errores.append("El coste de Carpintería debe ocupar cuatro espacios en dos columnas dentro del detalle.")
 	if not codigo_carpinteria.contains('CarpentryPreviewAndMaterials') or not codigo_carpinteria.contains('MENU_LAYOUT.TAMANO_SPRITE_DETALLE_MATERIALES'):
