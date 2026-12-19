@@ -154,7 +154,7 @@ func _comprobar_plantillas_compartidas(ui: BuildingServiceUI, errores: Array[Str
 		errores.append("No se pudo cargar el clasificador de plantillas del Admin.")
 		return
 	var instancia: Object = admin.new()
-	for servicio in ["yunque", "viaje_reinos", "consejo", "cocina", "laboratorio_forja", "taberna_sala"]:
+	for servicio in ["yunque", "viaje_reinos", "consejo", "cocina"]:
 		if not bool(instancia.call("_servicio_tiene_interfaz_registrada", servicio)):
 			errores.append("El panel Admin debe reconocer el servicio " + servicio + ".")
 	for caso in [
@@ -211,12 +211,9 @@ func _comprobar_servicios_visibles_en_admin(errores: Array[String]) -> void:
 		errores.append("Las vistas de Posada no deben conservar tamaños independientes de la plantilla Tienda.")
 	for servicio in [
 		'"nombre":"Reparar y fabricar","servicio":"forja"',
-		'"nombre":"Inspección de equipo","servicio":"laboratorio_forja"',
-		'"nombre":"Sala común","servicio":"taberna_sala"',
 		'"nombre":"Fundir minerales","servicio":"horno"',
 		'"nombre":"Cocina","servicio":"cocina"',
 		'"nombre":"Yunque","servicio":"yunque"',
-		'"nombre":"Viajar entre reinos","servicio":"viaje_reinos"',
 		'"nombre":"Registro del Consejo","servicio":"consejo"',
 		'"servicio":"cuartel_armas"',
 		'"servicio":"cuartel_entrenamiento"',
@@ -254,8 +251,14 @@ func _comprobar_servicios_visibles_en_admin(errores: Array[String]) -> void:
 		errores.append("La Panadería debe conservar únicamente su tienda, sin recuperar Mostrador/Producción.")
 	if not codigo_admin.contains('"forja"') or not codigo_admin.contains('if _edificio_tiene_tienda(_edificio_seleccionado) and servicio_accion == _edificio_seleccionado and servicio_accion in ["taberna", "clinica"]'):
 		errores.append("Admin no debe ocultar el acceso de Forja detrás del botón Tienda.")
-	if not codigo_admin.contains('"laboratorio_forja"') or not codigo_admin.contains('"taberna_sala"'):
-		errores.append("Admin debe mostrar la inspección del Estudio Oris y la Sala común de la Taberna.")
+	if codigo_admin.contains('"laboratorio_forja"') or codigo_admin.contains('"taberna_sala"') or codigo_admin.contains('"nombre":"Viajar entre reinos"'):
+		errores.append("Admin no debe ofrecer inspección de Estudio Oris, viaje entre reinos ni Sala común de Taberna.")
+	if not codigo_admin.contains('"id":"casa_estudio","nombre":"Estudio Oris","sprite":"Casa_de_Estudio_Oris.png","acciones":[]'):
+		errores.append("El Estudio Oris debe quedar sin el acceso de inspección en Admin.")
+	if not codigo_admin.contains('"id":"centro_expediciones","nombre":"Centro de Expediciones","sprite":"Centro de Expediciones.png","acciones":[{"nombre":"Expediciones","servicio":"centro_expediciones"}]'):
+		errores.append("Centro de Expediciones debe conservar Expediciones y quitar Viajar entre reinos del panel Admin.")
+	if not codigo_admin.contains('"id":"taberna","nombre":"Taberna","sprite":"Taberna.png","acciones":[{"nombre":"Tienda","servicio":"taberna"}]'):
+		errores.append("Taberna debe conservar únicamente su tienda en el panel Admin.")
 	if not codigo_admin.contains('"horno"'):
 		errores.append("El registro de servicios Admin debe reconocer el horno.")
 	var codigo_reino := FileAccess.get_file_as_string("res://scripts/world/kingdoms/reino_torres.gd")
@@ -274,14 +277,10 @@ func _comprobar_servicios_visibles_en_admin(errores: Array[String]) -> void:
 		errores.append("El yunque debe reutilizar su escena real de minijuego.")
 	if not codigo_reino.contains('call_deferred("_abrir_minijuego_yunque_admin")') or not codigo_reino.contains("func _abrir_minijuego_yunque_admin()"):
 		errores.append("Admin debe poder abrir directamente el minijuego del yunque.")
-	if not codigo_reino.contains('call_deferred("_abrir_laboratorio_forja_admin")') or not codigo_reino.contains("func _abrir_laboratorio_forja_admin()"):
-		errores.append("Admin debe abrir la inspección de armas y herramientas sin habilitar la estación normal.")
-	if not codigo_reino.contains('call_deferred("_abrir_menu_servicio_edificio", "taberna_sala")') or not codigo_reino.contains('"taberna" if servicio == "taberna_sala"'):
-		errores.append("Admin debe abrir la Sala común de la Taberna sin reemplazar la tienda.")
-	if not codigo_reino.contains('if servicio == "taberna_sala" and not GarliaAuth.es_admin():'):
-		errores.append("La Sala común de Admin debe rechazar llamadas de cuentas sin permisos administrativos.")
-	if not codigo_reino.contains('call_deferred("_abrir_viaje_reinos_desde_admin")') or not codigo_reino.contains("func _abrir_viaje_reinos_desde_admin()"):
-		errores.append("Admin debe abrir el selector de viaje entre reinos desde Expediciones.")
+	if codigo_reino.contains("_abrir_laboratorio_forja_admin") or codigo_reino.contains("_abrir_viaje_reinos_desde_admin") or codigo_reino.contains("taberna_sala"):
+		errores.append("No deben quedar rutas administrativas para inspección, viaje entre reinos ni Sala común.")
+	if not codigo_reino.contains('if tipo == "viaje_reinos":') or not codigo_reino.contains('main.call("_abrir_menu_viaje_reinos")'):
+		errores.append("El acceso físico normal al viaje entre reinos debe mantenerse en el Centro de Expediciones.")
 	if not codigo_reino.contains("_al_resolver_minijuego_yunque_admin") or not codigo_reino.contains("_al_cancelar_minijuego_yunque_admin") or not codigo_reino.contains("_restaurar_estado_minijuego_yunque_admin"):
 		errores.append("El minijuego de prueba debe restaurar el control del jugador al terminar o cancelar.")
 	var codigo_yunque := FileAccess.get_file_as_string("res://scripts/ui/crafting/anvil_forging_minigame.gd")
@@ -291,6 +290,8 @@ func _comprobar_servicios_visibles_en_admin(errores: Array[String]) -> void:
 			errores.append("Los minijuegos de Yunque y Cocina deben usar el encabezado común.")
 		if not codigo_minijuego.contains("panel_saldo.visible = false"):
 			errores.append("Los minijuegos sin economía no deben mostrar un saldo vacío en su encabezado.")
+	if codigo_servicios.contains('"taberna": _construir_taberna()') or codigo_servicios.contains("func _construir_taberna()") or codigo_servicios.contains("Sala común"):
+		errores.append("La pantalla Sala común de la Taberna debe retirarse de BuildingServiceUI.")
 	for servicio_retirado in ['"servicio":"biblioteca"', '"servicio":"archivo_historia"', '"servicio":"escuela"']:
 		if codigo_admin.contains(servicio_retirado):
 			errores.append("El Admin no debe ofrecer interfaces retiradas: " + servicio_retirado + ".")
