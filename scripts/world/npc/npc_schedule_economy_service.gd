@@ -118,9 +118,10 @@ func registrar_compra_habitante(npc: Creature, edificio_id: String) -> void:
 			}
 			return
 		var transaccion_id := "rutina:%s:%s:comprar_pan" % [personaje_id, dia]
+		var precio_mayorista := COMMERCE_SERVICE.calcular_precio_venta(precio)
 		var resultado: Dictionary = GameState.ejecutar_compra_hogar(
 			personaje_id, edificio_id, item_id, cantidad_a_comprar, precio,
-			"Torres", dia, transaccion_id, "saira"
+			"Torres", dia, transaccion_id, "saira", "panaderia", precio_mayorista
 		)
 		npc.datos["ultima_intencion_compra"] = {
 			"dia": dia, "tienda": edificio_id, "actividad": actividad,
@@ -132,17 +133,7 @@ func registrar_compra_habitante(npc: Creature, edificio_id: String) -> void:
 			compras[dia + "|" + actividad] = resultado.get("transaccion", {}).duplicate(true)
 			npc.set_meta("compras_realizadas", compras)
 			npc.datos["ultima_compra_verificada"] = resultado.get("transaccion", {}).duplicate(true)
-			# Saira liquida al panadero la parte mayorista cuando el pan se vende
-			# realmente a un hogar; así el ingreso llega a la caja de Panadería.
-			var precio_mayorista := COMMERCE_SERVICE.calcular_precio_venta(precio)
-			var pago_proveedor := cantidad_a_comprar * precio_mayorista
-			if pago_proveedor > 0 and GameState.has_method("transferir_fondos_negocios"):
-				var pago: Dictionary = GameState.transferir_fondos_negocios(
-					"saira", "panaderia", pago_proveedor, dia,
-					"saira:proveedor:panaderia:%s:%s" % [personaje_id, dia]
-				)
-				if not bool(pago.get("ok", false)):
-					push_warning("NPCScheduleSystem: Saira no pudo liquidar al panadero: %s" % str(pago.get("error", "desconocido")))
+			# El pago mayorista ya quedó liquidado junto con la compra doméstica.
 		return
 
 	# Otras rutinas aún representan una visita/intención: no se registran como
