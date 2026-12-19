@@ -76,6 +76,18 @@ func _ready() -> void:
 		WorldData.mundo_listo.connect(_al_catalogo_personajes_actualizado)
 	if not WorldData.mundo_actualizado.is_connected(_al_catalogo_personajes_actualizado):
 		WorldData.mundo_actualizado.connect(_al_catalogo_personajes_actualizado)
+	if is_instance_valid(GameState) and GameState.has_signal("existencias_edificio_cambiadas"):
+		var callback_stock := Callable(self, "_al_existencias_edificio_cambiadas")
+		if not GameState.is_connected("existencias_edificio_cambiadas", callback_stock):
+			GameState.connect("existencias_edificio_cambiadas", callback_stock)
+
+
+func _al_existencias_edificio_cambiadas(_edificio_id: String) -> void:
+	if not visible or _modo != "economia":
+		return
+	if not is_instance_valid(_panel_economia_admin) or not _panel_economia_admin.visible:
+		return
+	_actualizar_panel_economia_admin()
 
 
 func _process(_delta: float) -> void:
@@ -534,6 +546,108 @@ func _actualizar_panel_economia_admin() -> void:
 					_formatear_monedas(deuda_nomina)
 				]
 				contenido.add_child(fila_pagador)
+	_agregar_seccion_existencias_tiendas_admin(contenido)
+
+
+const TIENDAS_ECONOMIA_ADMIN: Array[Dictionary] = [
+	{"id": "panaderia", "nombre": "Panadería"},
+	{"id": "forja", "nombre": "Forja"},
+	{"id": "taberna", "nombre": "Taberna"},
+	{"id": "clinica", "nombre": "Clínica"},
+	{"id": "casa_comercio", "nombre": "Casa de Comercio"}
+]
+
+
+static func resumir_existencias_tienda(stock: Dictionary, nombres_items: Dictionary) -> Dictionary:
+	var productos: Array[Dictionary] = []
+	var total_unidades := 0
+	for item_id_variant in stock.keys():
+		var item_id := str(item_id_variant).strip_edges()
+		var cantidad := maxi(0, int(stock.get(item_id_variant, 0)))
+		if item_id.is_empty() or cantidad <= 0:
+			continue
+		total_unidades += cantidad
+		var nombre := str(nombres_items.get(item_id, item_id)).strip_edges()
+		if nombre.is_empty():
+			nombre = item_id
+		productos.append({
+			"item_id": item_id,
+			"nombre": nombre,
+			"cantidad": cantidad
+		})
+	productos.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+		return str(a.get("nombre", "")).to_lower() < str(b.get("nombre", "")).to_lower()
+	)
+	return {
+		"total_unidades": total_unidades,
+		"productos": productos
+	}
+
+
+func _agregar_seccion_existencias_tiendas_admin(contenido: VBoxContainer) -> void:
+	var subtitulo := Label.new()
+	subtitulo.name = "AdminStoreStockSectionTitle"
+	subtitulo.text = "PRODUCTOS EN TIENDAS"
+	subtitulo.add_theme_font_size_override("font_size", 10)
+	contenido.add_child(subtitulo)
+
+	var nombres_items: Dictionary = {}
+	if is_instance_valid(_world_items):
+		for item in _world_items.obtener_catalogo():
+			var item_id := str(item.get("item_id", item.get("id", ""))).strip_edges()
+			if item_id.is_empty():
+				continue
+			nombres_items[item_id] = str(item.get("nombre", item_id))
+
+	for tienda in TIENDAS_ECONOMIA_ADMIN:
+		var tienda_id := str(tienda.get("id", ""))
+		var nombre_tienda := str(tienda.get("nombre", tienda_id))
+		var stock: Dictionary = GameState.obtener_existencias_edificio(tienda_id)
+		var resumen := resumir_existencias_tienda(stock, nombres_items)
+		var productos: Array = resumen.get("productos", [])
+		var total_unidades := int(resumen.get("total_unidades", 0))
+
+		var tarjeta := PanelContainer.new()
+		tarjeta.name = "AdminStoreStock_" + tienda_id
+		tarjeta.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		tarjeta.add_theme_stylebox_override("panel", PIXEL_UI_THEME.button_surface_style())
+		var margen := MENU_LAYOUT.crear_margen_interior(
+			tarjeta, 7, "AdminStoreStockMargin", 4, 7, 4
+		)
+		var contenido_tienda := VBoxContainer.new()
+		contenido_tienda.add_theme_constant_override("separation", 3)
+		margen.add_child(contenido_tienda)
+
+		var encabezado := Label.new()
+		encabezado.text = "%s  ·  %s unidades  ·  %d tipos" % [
+			nombre_tienda, _formatear_monedas(total_unidades), productos.size()
+		]
+		encabezado.add_theme_font_size_override("font_size", 9)
+		encabezado.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		contenido_tienda.add_child(encabezado)
+
+		if productos.is_empty():
+			var vacio := Label.new()
+			vacio.text = "Sin existencias"
+			vacio.add_theme_font_size_override("font_size", 8)
+			contenido_tienda.add_child(vacio)
+		else:
+			for producto in productos:
+				var fila := HBoxContainer.new()
+				fila.add_theme_constant_override("separation", 8)
+				var nombre_producto := Label.new()
+				nombre_producto.text = str(producto.get("nombre", "Producto"))
+				nombre_producto.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+				nombre_producto.add_theme_font_size_override("font_size", 8)
+				fila.add_child(nombre_producto)
+				var cantidad_producto := Label.new()
+				cantidad_producto.text = str(int(producto.get("cantidad", 0)))
+				cantidad_producto.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+				cantidad_producto.add_theme_font_size_override("font_size", 8)
+				fila.add_child(cantidad_producto)
+			contenido_tienda.add_child(fila)
+
+		contenido.add_child(tarjeta)
 
 
 func _crear_panel_aventuras() -> void:
@@ -1197,6 +1311,8 @@ func _cargar_objetos() -> void:
 func _al_catalogo_objetos_disponible(_items: Array) -> void:
 	if _modo == "objetos" and visible:
 		_cargar_objetos()
+	elif _modo == "economia" and visible:
+		_actualizar_panel_economia_admin()
 
 
 func _cargar_aldeanos() -> void:
