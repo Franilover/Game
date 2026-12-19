@@ -737,23 +737,41 @@ func _construir_centro_expediciones() -> void:
 	columnas.add_theme_constant_override("separation", MENU_LAYOUT.SEPARACION_COLUMNAS)
 	_contenido.add_child(columnas)
 
-	var columna_expediciones := VBoxContainer.new()
+	var panel_expediciones := PanelContainer.new()
+	panel_expediciones.name = "ExpeditionsSection"
+	panel_expediciones.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	panel_expediciones.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	MENU_LAYOUT.aplicar_superficie(panel_expediciones, "button")
+	columnas.add_child(panel_expediciones)
+	var columna_expediciones := MENU_LAYOUT.crear_margen_interior(
+		panel_expediciones, MENU_LAYOUT.MARGEN_PANEL_INTERNO, "ExpeditionsSectionMargin"
+	).get_child(0) as VBoxContainer
+	if not is_instance_valid(columna_expediciones):
+		columna_expediciones = VBoxContainer.new()
+		panel_expediciones.add_child(columna_expediciones)
 	columna_expediciones.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	columna_expediciones.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	columna_expediciones.add_theme_constant_override("separation", MENU_LAYOUT.SEPARACION_SECCIONES)
-	columnas.add_child(columna_expediciones)
 	_agregar_titulo_detalle(columna_expediciones, "Expediciones")
 	_agregar_boton_detalle(columna_expediciones, "Mundo abierto", _emitir_solicitud_destino_viaje.bind("mundo_abierto"))
 	_agregar_boton_detalle(columna_expediciones, "Saltus", _emitir_solicitud_expedicion_saltus)
 	_agregar_boton_detalle(columna_expediciones, "Expedición al Abismo", _emitir_solicitud_expedicion_abismo)
 	_agregar_boton_detalle(columna_expediciones, "Desconocido (3D)", _emitir_solicitud_exploracion_3d)
 
+	var panel_biomas := PanelContainer.new()
+	panel_biomas.name = "BiomeDestinations"
+	panel_biomas.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	panel_biomas.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	MENU_LAYOUT.aplicar_superficie(panel_biomas, "button")
+	columnas.add_child(panel_biomas)
 	var columna_biomas := VBoxContainer.new()
-	columna_biomas.name = "BiomeDestinations"
+	columna_biomas.name = "BiomeDestinationsContent"
 	columna_biomas.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	columna_biomas.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	columna_biomas.add_theme_constant_override("separation", MENU_LAYOUT.SEPARACION_SECCIONES)
-	columnas.add_child(columna_biomas)
+	MENU_LAYOUT.crear_margen_interior(
+		panel_biomas, MENU_LAYOUT.MARGEN_PANEL_INTERNO, "BiomeDestinationsMargin"
+	).add_child(columna_biomas)
 	_agregar_titulo_detalle(columna_biomas, "Biomas")
 	_agregar_boton_detalle(columna_biomas, "Bosque", _emitir_solicitud_destino_viaje.bind("bioma_bosque"))
 
