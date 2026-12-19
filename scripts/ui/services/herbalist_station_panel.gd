@@ -6,6 +6,7 @@ class_name HerbalistStationPanel
 
 const PIXEL_UI_THEME = preload("res://scripts/ui/pixel_ui_theme.gd")
 const MENU_LAYOUT = preload("res://scripts/ui/menu_layout.gd")
+const SHOP_LAYOUT = preload("res://scripts/ui/commerce/shop_layout.gd")
 const ITEM_ICON_RESOLVER = preload("res://scripts/ui/item_icon_resolver.gd")
 const HERBALIST_RECIPE_RULES = preload("res://scripts/ui/services/herbalist_recipe_rules.gd")
 
@@ -87,6 +88,7 @@ func construir_elaboracion() -> void:
 		)
 		boton.pressed.connect(seleccionar_receta.bind(id))
 		lista.add_child(boton)
+	SHOP_LAYOUT.rellenar_espacios_catalogo(lista)
 	if not seleccion_valida:
 		_receta_seleccionada = str(recetas[0].get("id", recetas[0].get("nombre", "")))
 	mostrar_detalle_receta_elaboracion(detalle)
@@ -159,13 +161,10 @@ func construir_procesamiento() -> void:
 			lista.add_child(boton)
 
 	if vistos.is_empty():
-		var vacio := Label.new()
-		vacio.text = "Sin materiales"
-		vacio.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		vacio.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-		lista.add_child(vacio)
+		SHOP_LAYOUT.rellenar_espacios_catalogo(lista)
 	else:
 		mostrar_procesos_item(id_inicial, seleccion_inicial, detalle)
+		SHOP_LAYOUT.rellenar_espacios_catalogo(lista)
 
 
 func mostrar_procesos_item(item_id: String, item: Dictionary, detalle: VBoxContainer) -> void:
