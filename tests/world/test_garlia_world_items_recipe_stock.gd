@@ -145,6 +145,29 @@ func _run() -> void:
 				var propiedades: Dictionary = propiedades_variant as Dictionary if propiedades_variant is Dictionary else {}
 				if str(propiedades.get("edificio_id", "")) != "forja" or str(propiedades.get("actividad_clave", "")) != "forjar":
 					errores.append("El snapshot offline debe asignar las recetas de espada a la actividad de Forja.")
+
+			var recetas_forja_snapshot: Array[Dictionary] = []
+			for receta_variant in recetas_snapshot:
+				if not receta_variant is Dictionary:
+					continue
+				var receta := receta_variant as Dictionary
+				var propiedades_variant: Variant = receta.get("propiedades", {})
+				if not propiedades_variant is Dictionary:
+					continue
+				var propiedades := propiedades_variant as Dictionary
+				if str(propiedades.get("edificio_id", "").to_lower()) == "forja" and str(propiedades.get("actividad_clave", "").to_lower()) == "forjar":
+					recetas_forja_snapshot.append(receta)
+			if recetas_forja_snapshot.size() != 10:
+				errores.append("El snapshot offline debe incluir las diez recetas asignadas a la Forja.")
+			var insumos_snapshot := EconomyServiceScript.obtener_requerimientos_insumos_recetas(recetas_forja_snapshot)
+			if int(insumos_snapshot.get("c1000000-0000-4000-8000-000000000004", 0)) != 4:
+				errores.append("El snapshot offline debe pedir cuatro lingotes para completar el lote de Forja.")
+			if int(insumos_snapshot.get("768a51e5-e34b-4f11-92e7-a6e7dd3bf55c", 0)) != 13:
+				errores.append("El snapshot offline debe pedir trece maderas para completar el lote de Forja.")
+			if int(insumos_snapshot.get("0117d138-51ff-4b1b-a317-f8318bf161fa", 0)) != 3:
+				errores.append("El snapshot offline debe pedir tres piedras para completar el lote de Forja.")
+			if EconomyServiceScript.obtener_ids_productos_finales_recetas(recetas_forja_snapshot).size() != 6:
+				errores.append("La Forja debe reconocer seis productos finales en el snapshot offline.")
 		else:
 			errores.append("El snapshot offline de recetas no contiene un objeto válido.")
 
