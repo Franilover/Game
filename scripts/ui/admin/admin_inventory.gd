@@ -9,13 +9,18 @@ const NARRATIVE_INSPECTOR_SCRIPT: Script = preload("res://scripts/ui/admin/admin
 const ADMIN_TIME_CONTROL_PANEL_SCRIPT: Script = preload("res://scripts/ui/admin/admin_time_control_panel.gd")
 const ADMIN_ADVENTURE_TRAVEL_SCRIPT: Script = preload("res://scripts/ui/admin/admin_adventure_travel_controller.gd")
 const ADMIN_VILLAGER_DETAIL_INSPECTOR: Script = preload("res://scripts/ui/admin/admin_villager_detail_inspector.gd")
+const COMMERCE_SERVICE: Script = preload("res://scripts/ui/commerce/commerce_service.gd")
+const NPC_SHOP_CATALOG: Script = preload("res://scripts/ui/commerce/npc_shop_catalog.gd")
+const ITEM_ICON_RESOLVER: Script = preload("res://scripts/ui/item_icon_resolver.gd")
+const STOCK_MINIMO_TIENDA := 2
+const STOCK_MAXIMO_TIENDA := 5
 
 const TIENDAS_ECONOMIA_ADMIN: Array[Dictionary] = [
-	{"id": "panaderia", "nombre": "Panadería"},
-	{"id": "forja", "nombre": "Forja"},
-	{"id": "taberna", "nombre": "Taberna"},
-	{"id": "clinica", "nombre": "Clínica"},
-	{"id": "casa_comercio", "nombre": "Casa de Comercio"}
+	{"id": "panaderia", "nombre": "Panadería", "fuente": "edificio"},
+	{"id": "forja", "nombre": "Forja", "fuente": "edificio"},
+	{"id": "taberna", "nombre": "Taberna", "fuente": "mercado_diario"},
+	{"id": "clinica", "nombre": "Clínica", "fuente": "mercado_diario"},
+	{"id": "casa_comercio", "nombre": "Casa de Comercio", "fuente": "edificio"}
 ]
 
 var _jugador: Player = null
@@ -88,9 +93,21 @@ func _ready() -> void:
 		var callback_stock := Callable(self, "_al_existencias_edificio_cambiadas")
 		if not GameState.is_connected("existencias_edificio_cambiadas", callback_stock):
 			GameState.connect("existencias_edificio_cambiadas", callback_stock)
+	if is_instance_valid(GameState) and GameState.has_signal("mercado_stock_cambiado"):
+		var callback_mercado := Callable(self, "_al_mercado_stock_cambiado")
+		if not GameState.is_connected("mercado_stock_cambiado", callback_mercado):
+			GameState.connect("mercado_stock_cambiado", callback_mercado)
 
 
 func _al_existencias_edificio_cambiadas(_edificio_id: String) -> void:
+	if not visible or _modo != "economia":
+		return
+	if not is_instance_valid(_panel_economia_admin) or not _panel_economia_admin.visible:
+		return
+	_actualizar_panel_economia_admin()
+
+
+func _al_mercado_stock_cambiado() -> void:
 	if not visible or _modo != "economia":
 		return
 	if not is_instance_valid(_panel_economia_admin) or not _panel_economia_admin.visible:
@@ -557,6 +574,68 @@ func _actualizar_panel_economia_admin() -> void:
 	_agregar_seccion_existencias_tiendas_admin(contenido)
 
 
+func _obtener_clave_dia_stock_admin() -> String:
+	var atmosfera: Node = _atmosfera
+	if not is_instance_valid(atmosfera) and is_inside_tree():
+		atmosfera = get_tree().root.find_child("WorldAtmosphere", true, false)
+	if is_instance_valid(atmosfera) and atmosfera.has_method("obtener_tiempo"):
+		var tiempo: Dictionary = atmosfera.call("obtener_tiempo")
+		return COMMERCE_SERVICE.clave_dia_mundo(tiempo)
+	return COMMERCE_SERVICE.clave_dia_mundo({})
+
+
+static func completar_stock_diario_tienda(
+	stock_guardado: Dictionary,
+	item_ids: Array,
+	dia_clave: String
+) -> Dictionary:
+	var resultado := stock_guardado.duplicate(true)
+	var semilla := absi(dia_clave.hash())
+	for item_id_variant in item_ids:
+		var item_id := str(item_id_variant).strip_edges()
+		if item_id.is_empty() or resultado.has(item_id):
+			continue
+		resultado[item_id] = COMMERCE_SERVICE.stock_inicial(
+			item_id, semilla, STOCK_MINIMO_TIENDA, STOCK_MAXIMO_TIENDA
+		)
+	return resultado
+
+
+func _obtener_stock_tienda_admin(tienda: Dictionary) -> Dictionary:
+	var tienda_id := str(tienda.get("id", "")).strip_edges().to_lower()
+	if str(tienda.get("fuente", "edificio")) != "mercado_diario":
+		return GameState.obtener_existencias_edificio(tienda_id)
+	if not is_instance_valid(_world_items):
+		return {}
+
+	var definicion_variant: Variant = NPC_SHOP_CATALOG.TIENDAS.get(tienda_id, {})
+	if not definicion_variant is Dictionary:
+		return {}
+	var nombres_producto_variant: Variant = (definicion_variant as Dictionary).get("productos", [])
+	if not nombres_producto_variant is Array:
+		return {}
+	var nombres_producto: Array = nombres_producto_variant
+	var item_ids: Array[String] = []
+	for item in _world_items.obtener_catalogo():
+		var nombre := str(item.get("nombre", "")).strip_edges().to_lower()
+		if nombre not in nombres_producto:
+			continue
+		if ITEM_ICON_RESOLVER.obtener_icono(item) == null:
+			continue
+		var item_id := str(item.get("item_id", item.get("id", ""))).strip_edges()
+		if not item_id.is_empty() and not item_ids.has(item_id):
+			item_ids.append(item_id)
+
+	var flags: Dictionary = GameState.world_state.flags
+	var mercado_variant: Variant = flags.get("mercado_stock", {})
+	var mercado: Dictionary = mercado_variant as Dictionary if mercado_variant is Dictionary else {}
+	var dia_clave := _obtener_clave_dia_stock_admin()
+	var clave_stock := "tienda_normal:%s:%s" % [tienda_id, dia_clave]
+	var stock_variant: Variant = mercado.get(clave_stock, {})
+	var stock_guardado: Dictionary = stock_variant as Dictionary if stock_variant is Dictionary else {}
+	return completar_stock_diario_tienda(stock_guardado, item_ids, dia_clave)
+
+
 static func resumir_existencias_tienda(stock: Dictionary, nombres_items: Dictionary) -> Dictionary:
 	var productos: Array[Dictionary] = []
 	var total_unidades := 0
@@ -601,7 +680,7 @@ func _agregar_seccion_existencias_tiendas_admin(contenido: VBoxContainer) -> voi
 	for tienda in TIENDAS_ECONOMIA_ADMIN:
 		var tienda_id := str(tienda.get("id", ""))
 		var nombre_tienda := str(tienda.get("nombre", tienda_id))
-		var stock: Dictionary = GameState.obtener_existencias_edificio(tienda_id)
+		var stock: Dictionary = _obtener_stock_tienda_admin(tienda)
 		var resumen := resumir_existencias_tienda(stock, nombres_items)
 		var productos: Array = resumen.get("productos", [])
 		var total_unidades := int(resumen.get("total_unidades", 0))
