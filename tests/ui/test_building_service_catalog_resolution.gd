@@ -72,8 +72,8 @@ func _comprobar_plantillas_compartidas(ui: BuildingServiceUI, errores: Array[Str
 		errores.append("El encabezado común debe conservar saldo y botón de cierre al extremo derecho.")
 	if codigo_encabezado.find("ShopBalancePanel") > codigo_encabezado.find("ShopCloseButton"):
 		errores.append("El botón de cierre debe quedar después del saldo.")
-	if not codigo_encabezado.contains('get_node("ShopHeaderLeft/ShopTitlePanel")'):
-		errores.append("El encabezado debe aplicar fondo button solo al título.")
+	if not codigo_encabezado.contains('get_node("ShopHeaderLeft/ShopTitle")') or codigo_encabezado.contains("ShopTitlePanel"):
+		errores.append("El encabezado debe mostrar el título sin fondo adicional.")
 	if codigo_tienda_ui.contains("_detalle_descripcion"):
 		errores.append("La tienda no debe mostrar una descripción en la columna derecha.")
 	if not codigo_tienda_ui.contains('configurar_boton_accion_precio(_detalle_accion, "Comprar"'):
