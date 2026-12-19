@@ -81,6 +81,7 @@ var _npc_mind_dias_habitos: Dictionary = {}
 var _revision_planificador := 0
 var _destinos_ubicacion_locales_tick: Dictionary = {}
 var _ultima_sincronizacion_stock_ms := -1
+var _ultima_liquidacion_impuestos_dia := ""
 
 
 ## Devuelve la instantánea estable del tick actual o consulta el grupo fuera de él.
@@ -769,6 +770,16 @@ func _actualizar_tick(delta: float) -> void:
 
 	var dia_semana := posmod(int(tiempo.get("dia", 1)) - 1, 5)
 	var minutos := clampi(int(floor(float(tiempo.get("hora_del_dia", 0.0)) * 60.0)), 0, 1439)
+	if dia_semana == 4:
+		var fecha_liquidacion := _clave_fecha_actual()
+		if not fecha_liquidacion.is_empty() and fecha_liquidacion != _ultima_liquidacion_impuestos_dia:
+			var game_state := get_node_or_null("/root/GameState")
+			if is_instance_valid(game_state) and game_state.has_method("liquidar_impuestos_comerciales"):
+				var liquidacion: Dictionary = game_state.call("liquidar_impuestos_comerciales", fecha_liquidacion)
+				if bool(liquidacion.get("ok", false)):
+					_ultima_liquidacion_impuestos_dia = fecha_liquidacion
+				elif str(liquidacion.get("error", "")) != "impuesto_no_configurado":
+					push_warning("NPCSchedule: no se pudo liquidar el impuesto comercial: %s" % str(liquidacion.get("error", "desconocido")))
 	_preparar_destinos_ubicacion_tick()
 
 	_npcs_actualizacion.clear()
