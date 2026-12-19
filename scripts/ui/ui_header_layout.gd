@@ -25,8 +25,7 @@ static func crear_encabezado(
 		return {}
 	padre.add_child(encabezado)
 
-	var titulo_panel := encabezado.get_node("ShopHeaderLeft/ShopTitlePanel") as PanelContainer
-	var titulo := encabezado.get_node("ShopHeaderLeft/ShopTitlePanel/ShopTitleMargin/ShopTitle") as Label
+	var titulo := encabezado.get_node("ShopHeaderLeft/ShopTitle") as Label
 	var hablar := encabezado.get_node("ShopHeaderLeft/ShopTalkButton") as Button
 	var saldo_panel := encabezado.get_node("ShopHeaderRight/ShopBalancePanel") as PanelContainer
 	var saldo := encabezado.get_node("ShopHeaderRight/ShopBalancePanel/ShopBalanceMargin/ShopBalance") as Label
@@ -41,15 +40,12 @@ static func crear_encabezado(
 	if hablar.visible:
 		PIXEL_UI_THEME.apply(hablar, false)
 
-	MENU_LAYOUT.aplicar_superficie(titulo_panel, "button")
-	PIXEL_UI_THEME.apply(titulo_panel, false)
 	MENU_LAYOUT.aplicar_superficie(saldo_panel, "button")
 	PIXEL_UI_THEME.apply(saldo_panel, false)
 	MENU_LAYOUT.configurar_boton_cerrar(cerrar, accion_cerrar, Vector2(36.0, 36.0))
 
 	return {
 		"title": titulo,
-		"title_panel": titulo_panel,
 		"balance": saldo,
 		"balance_panel": saldo_panel,
 		"close": cerrar,
