@@ -154,6 +154,9 @@ func _comprobar_plantillas_compartidas(ui: BuildingServiceUI, errores: Array[Str
 		errores.append("No se pudo cargar el clasificador de plantillas del Admin.")
 		return
 	var instancia: Object = admin.new()
+	for servicio in ["yunque", "viaje_reinos", "consejo"]:
+		if not bool(instancia.call("_servicio_tiene_interfaz_registrada", servicio)):
+			errores.append("El panel Admin debe reconocer el servicio " + servicio + ".")
 	for caso in [
 		[{"id":"panaderia", "acciones":[]}, "tienda"],
 		[{"id":"carpinteria", "acciones":[]}, "tienda"],
