@@ -655,6 +655,37 @@ func _verificar_superficies_estaciones() -> void:
 		"El minijuego de Forja debe compartir la estructura de márgenes y separaciones de Cocina."
 	)
 
+	var codigo_cabecera_tienda := FileAccess.get_file_as_string("res://scenes/ui/components/shop_header.tscn")
+	var codigo_header_layout := FileAccess.get_file_as_string("res://scripts/ui/ui_header_layout.gd")
+	var codigo_building_service := FileAccess.get_file_as_string("res://scripts/ui/services/building_service_ui.gd")
+	var codigo_mercado_casa := FileAccess.get_file_as_string("res://scripts/ui/commerce/npc_market_shop.gd")
+	var codigo_crafteo_horno := FileAccess.get_file_as_string("res://scripts/ui/crafting/crafting.gd")
+	_expect(
+		codigo_cabecera_tienda.contains('[node name="ShopHeaderCenter" type="HBoxContainer" parent="."]')
+		and codigo_cabecera_tienda.contains("alignment = 1")
+		and codigo_header_layout.contains('var centro := encabezado.get_node("ShopHeaderCenter") as HBoxContainer')
+		and codigo_header_layout.contains('"center": centro')
+		and codigo_building_service.contains('var pestañas_forja := encabezado.get("center") as HBoxContainer')
+		and codigo_building_service.contains('pestañas_forja.add_child(_tab_reparacion_forja)')
+		and codigo_building_service.contains('pestañas_forja.add_child(_tab_fabricacion_forja)'),
+		"Las pestañas de Forja deben quedar centradas y el saldo/cierre en el extremo derecho del encabezado."
+	)
+	_expect(
+		codigo_building_service.contains('if _tipo in ["forja", "horno",')
+		and codigo_building_service.contains("MENU_LAYOUT.ANCHO_MODAL_TIENDA")
+		and codigo_building_service.contains("MENU_LAYOUT.ALTO_MODAL_TIENDA")
+		and codigo_mercado_casa.contains("CenterContainer.new()")
+		and codigo_mercado_casa.contains("MENU_LAYOUT.ANCHO_MODAL_TIENDA")
+		and codigo_mercado_casa.contains("MENU_LAYOUT.ALTO_MODAL_TIENDA")
+		and codigo_mercado_casa.contains("vigilar_panel_centrado(_panel_modal, MENU_LAYOUT.MARGEN_MODAL_SEGURIDAD)"),
+		"Forja, Horno y Casa de Comercio deben compartir el tamaño responsive de Tienda."
+	)
+	_expect(
+		codigo_crafteo_horno.contains('_titulo_menu.visible = _estacion_filtro != "horno"')
+		and codigo_crafteo_horno.contains('if _estacion_filtro == "horno":\n\t\t_titulo_menu.text = ""'),
+		"Horno no debe repetir su nombre debajo de la barra de título."
+	)
+
 
 func _verificar_superficies_almacen_y_expediciones() -> void:
 	var codigo_almacen := FileAccess.get_file_as_string("res://scripts/ui/services/building_stock_panel.gd")
