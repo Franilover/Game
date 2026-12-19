@@ -318,6 +318,56 @@ static func registrar_ingreso_negocio(
 	return {"ok": true, "duplicado": false, "ingreso": registro}
 
 
+
+## Registra el coste de los objetos que un negocio compra al jugador.
+## La caja puede quedar negativa: representa crédito/deuda pendiente, no dinero creado.
+## La referencia diaria hace idempotente la contabilización ante reintentos de UI.
+static func registrar_gasto_negocio(
+	flags: Dictionary,
+	negocio_id: String,
+	importe: int,
+	dia: String,
+	referencia: String
+) -> Dictionary:
+	var negocio := negocio_id.strip_edges().to_lower()
+	var fecha := dia.strip_edges()
+	var ref := referencia.strip_edges()
+	if negocio.is_empty() or fecha.is_empty() or ref.is_empty():
+		return {"ok": false, "error": "identificador_incompleto"}
+	if importe <= 0 or importe > MAXIMO:
+		return {"ok": false, "error": "importe_invalido"}
+	var propuesta := flags.duplicate(true)
+	var economia_variant: Variant = propuesta.get("economia_pagadores_v1", {})
+	var economia: Dictionary = economia_variant.duplicate(true) if economia_variant is Dictionary else {}
+	var pagadores_variant: Variant = economia.get("pagadores", {})
+	var pagadores: Dictionary = pagadores_variant.duplicate(true) if pagadores_variant is Dictionary else {}
+	var gastos_variant: Variant = economia.get("gastos_compras_jugador", {})
+	var gastos: Dictionary = gastos_variant.duplicate(true) if gastos_variant is Dictionary else {}
+	var clave_ref := fecha + "|" + ref
+	if gastos.has(clave_ref):
+		var previa: Variant = gastos[clave_ref]
+		return {"ok": true, "duplicado": true, "gasto": previa.duplicate(true) if previa is Dictionary else {}}
+	var cuenta_id := "negocio:" + negocio
+	var cuenta_variant: Variant = pagadores.get(cuenta_id, {})
+	var cuenta: Dictionary = cuenta_variant.duplicate(true) if cuenta_variant is Dictionary else {}
+	var saldo := int(cuenta.get("saldo", 0))
+	if saldo - importe < -MAXIMO:
+		return {"ok": false, "error": "deuda_maxima_excedida"}
+	cuenta["saldo"] = saldo - importe
+	cuenta["tipo"] = "negocio"
+	cuenta["clave"] = negocio
+	cuenta["gastos_compras_jugador"] = int(cuenta.get("gastos_compras_jugador", 0)) + importe
+	pagadores[cuenta_id] = cuenta
+	var registro := {"id": ref, "negocio": negocio, "dia": fecha, "importe": importe, "saldo_restante": saldo - importe}
+	gastos[clave_ref] = registro
+	economia["pagadores"] = pagadores
+	economia["gastos_compras_jugador"] = gastos
+	propuesta["economia_pagadores_v1"] = economia
+	flags.clear()
+	flags.merge(propuesta, true)
+	return {"ok": true, "duplicado": false, "gasto": registro}
+
+
 ## Liquida una compra mayorista entre dos negocios. El dinero no se crea:
 ## sale de la caja compradora y entra en la caja proveedora en la misma operación.
 static func transferir_fondos_negocios(
