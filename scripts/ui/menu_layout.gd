@@ -466,9 +466,8 @@ static func crear_boton_catalogo(
 	return boton
 
 
-## Mantiene una base visible de cuatro espacios en cuadrículas de objetos.
-## Si hay más elementos, conserva todos; sólo completa los huecos que faltan.
-static func rellenar_huecos_catalogo(
+## Mantiene cuatro espacios para los materiales del panel de detalle.
+static func rellenar_huecos_materiales(
 	rejilla: GridContainer,
 	cantidad_minima: int = 4,
 	nombre_base: String = "CatalogSlotPlaceholder",
