@@ -743,12 +743,11 @@ func _construir_centro_expediciones() -> void:
 	panel_expediciones.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	MENU_LAYOUT.aplicar_superficie(panel_expediciones, "button")
 	columnas.add_child(panel_expediciones)
-	var columna_expediciones := MENU_LAYOUT.crear_margen_interior(
+	var margen_expediciones := MENU_LAYOUT.crear_margen_interior(
 		panel_expediciones, MENU_LAYOUT.MARGEN_PANEL_INTERNO, "ExpeditionsSectionMargin"
-	).get_child(0) as VBoxContainer
-	if not is_instance_valid(columna_expediciones):
-		columna_expediciones = VBoxContainer.new()
-		panel_expediciones.add_child(columna_expediciones)
+	)
+	var columna_expediciones := VBoxContainer.new()
+	margen_expediciones.add_child(columna_expediciones)
 	columna_expediciones.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	columna_expediciones.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	columna_expediciones.add_theme_constant_override("separation", MENU_LAYOUT.SEPARACION_SECCIONES)
