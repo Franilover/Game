@@ -1326,6 +1326,11 @@ func registrar_gasto_negocio(negocio_id: String, importe: int, dia: String, refe
 
 
 ## Liquida el impuesto comercial semanal usando la regla canónica de Supabase.
+func obtener_dia_semana_liquidacion_impuestos() -> int:
+	var regla := obtener_regla_economia("torres_commerce_tax")
+	return clampi(int(regla.get("settlement_day_of_week", 4)), 0, 4)
+
+
 func liquidar_impuestos_comerciales(dia: String) -> Dictionary:
 	var tasa := _obtener_tasa_impuesto_comercial_puntos_base()
 	if tasa <= 0:
