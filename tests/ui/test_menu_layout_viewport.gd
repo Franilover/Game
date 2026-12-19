@@ -284,15 +284,18 @@ func _verificar_cierres_menus() -> void:
 	)
 	var codigo_cocina := FileAccess.get_file_as_string("res://scripts/ui/cooking/kitchen_cooking_minigame.gd")
 	_expect(
-		codigo_cocina.contains('MENU_LAYOUT.configurar_boton_cerrar(_boton_cerrar, Callable(self, "cerrar"')
+		codigo_cocina.contains('UI_HEADER_LAYOUT.crear_encabezado(')
+		and codigo_cocina.contains('Callable(self, "cerrar")')
+		and codigo_cocina.contains('_boton_cerrar = encabezado.get("close") as Button')
 		and not codigo_cocina.contains('salir.text = "Cerrar"'),
-		"Cocina debe compartir la X y evitar un segundo botón Cerrar al terminar."
+		"Cocina debe compartir la cabecera con X y evitar un segundo botón Cerrar al terminar."
 	)
 	var codigo_forja := FileAccess.get_file_as_string("res://scripts/ui/crafting/anvil_forging_minigame.gd")
 	_expect(
-		codigo_forja.contains('MENU_LAYOUT.configurar_boton_cerrar(boton_cerrar, Callable(self, "_cancelar"')
+		codigo_forja.contains('UI_HEADER_LAYOUT.crear_encabezado(')
+		and codigo_forja.contains('Callable(self, "_cancelar")')
 		and not codigo_forja.contains('volver.text = "Volver"'),
-		"El minijuego de forja debe usar la X común y quitar el Volver duplicado."
+		"El minijuego de forja debe usar la cabecera compartida y quitar el Volver duplicado."
 	)
 	var codigo_servidores := FileAccess.get_file_as_string("res://scripts/ui/multiplayer/community_server_manager.gd")
 	_expect(
@@ -568,17 +571,17 @@ func _verificar_superficies_estaciones() -> void:
 	var codigo_admin_edificios := FileAccess.get_file_as_string("res://scripts/ui/admin/admin_inventory.gd")
 	var codigo_reino_torres := FileAccess.get_file_as_string("res://scripts/world/kingdoms/reino_torres.gd")
 	_expect(
-		codigo_admin_edificios.contains('{"nombre":"Forja","servicio":"forja"}')
+		codigo_admin_edificios.contains('{"nombre":"Reparación y fabricación","servicio":"forja"}')
 		and codigo_admin_edificios.contains('{"nombre":"Fundir minerales","servicio":"horno"}')
 		and codigo_admin_edificios.contains('{"nombre":"Yunque","servicio":"yunque"}')
+		and codigo_admin_edificios.contains('{"nombre":"Inspección de armas y herramientas","servicio":"laboratorio_forja"}')
 		and not codigo_admin_edificios.contains('"nombre":"Análisis"')
 		and not codigo_admin_edificios.contains('"nombre":"Cultivos","servicio":"vivero"')
-		and not codigo_admin_edificios.contains('"laboratorio_forja"')
 		and codigo_admin_edificios.contains('"id":"vivero","nombre":"Vivero","sprite":"Vivero.png","acciones":[]')
 		and not codigo_servicio_edificio.contains("func _construir_vivero()")
 		and not codigo_servicio_edificio.contains("func _mostrar_detalle_bancal_vivero(")
 		and codigo_reino_torres.contains('"archivo_personajes", "archivo_historia", "vivero"'),
-		"Admin debe exponer las estaciones de Forja y Vivero debe quedar sin interfaz de cultivos ni acceso de servicio."
+		"Admin debe exponer reparación, fundición, Yunque e inspección de equipo; Vivero debe seguir sin interfaz de cultivos."
 	)
 	_expect(
 		not codigo_servicio_edificio.contains('"vivero": _construir_vivero()')
