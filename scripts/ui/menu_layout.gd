@@ -289,12 +289,12 @@ static func crear_mensaje_button(padre: Control, nombre: String, tamano_fuente: 
 	fila.name = nombre + "Row"
 	fila.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	fila.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	fila.alignment = BoxContainer.ALIGNMENT_CENTER
+	fila.alignment = BoxContainer.ALIGNMENT_BEGIN
 	padre.add_child(fila)
 
 	var superficie := PanelContainer.new()
 	superficie.name = nombre + "Surface"
-	superficie.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	superficie.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	superficie.visible = false
 	aplicar_superficie(superficie, "button")
 	fila.add_child(superficie)
@@ -308,6 +308,7 @@ static func crear_mensaje_button(padre: Control, nombre: String, tamano_fuente: 
 
 	var etiqueta := Label.new()
 	etiqueta.name = nombre + "Label"
+	etiqueta.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	etiqueta.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	etiqueta.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	etiqueta.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
