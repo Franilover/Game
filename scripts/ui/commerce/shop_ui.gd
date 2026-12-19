@@ -35,6 +35,10 @@ static func tienda_para_npc(npc: Node) -> Dictionary:
 	return NPC_SHOP_CATALOG.tienda_para_npc(npc)
 
 
+static func clave_negocio_para_ubicacion(ubicacion: String) -> String:
+	return NPC_SHOP_CATALOG.clave_negocio_para_ubicacion(ubicacion)
+
+
 func configurar(vendedor: Node, inventario: InventoryController, world_items: GarliaWorldItems, jugador: Node) -> void:
 	_vendedor = vendedor
 	_inventario = inventario
