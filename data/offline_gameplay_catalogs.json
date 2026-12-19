@@ -6402,7 +6402,8 @@
       "propiedades": {
         "estacion": "forja",
         "edificio_id": "forja",
-        "tipo_proceso": "forjado"
+        "tipo_proceso": "forjado",
+        "actividad_clave": "forjar"
       },
       "ingredientes": [
         {
@@ -6426,7 +6427,8 @@
       "propiedades": {
         "estacion": "forja",
         "edificio_id": "forja",
-        "tipo_proceso": "forjado"
+        "tipo_proceso": "forjado",
+        "actividad_clave": "forjar"
       },
       "ingredientes": [
         {
@@ -6450,7 +6452,8 @@
       "propiedades": {
         "estacion": "forja",
         "edificio_id": "forja",
-        "tipo_proceso": "forjado"
+        "tipo_proceso": "forjado",
+        "actividad_clave": "forjar"
       },
       "ingredientes": [
         {
@@ -6474,7 +6477,8 @@
       "propiedades": {
         "estacion": "forja",
         "edificio_id": "forja",
-        "tipo_proceso": "forjado"
+        "tipo_proceso": "forjado",
+        "actividad_clave": "forjar"
       },
       "ingredientes": [
         {
@@ -6661,7 +6665,8 @@
       "propiedades": {
         "estacion": "forja",
         "edificio_id": "forja",
-        "tipo_proceso": "montaje"
+        "tipo_proceso": "montaje",
+        "actividad_clave": "forjar"
       },
       "ingredientes": [
         {
@@ -6689,7 +6694,8 @@
       "propiedades": {
         "estacion": "forja",
         "edificio_id": "forja",
-        "tipo_proceso": "montaje"
+        "tipo_proceso": "montaje",
+        "actividad_clave": "forjar"
       },
       "ingredientes": [
         {
@@ -6717,7 +6723,8 @@
       "propiedades": {
         "estacion": "forja",
         "edificio_id": "forja",
-        "tipo_proceso": "montaje"
+        "tipo_proceso": "montaje",
+        "actividad_clave": "forjar"
       },
       "ingredientes": [
         {
@@ -6745,7 +6752,8 @@
       "propiedades": {
         "estacion": "forja",
         "edificio_id": "forja",
-        "tipo_proceso": "montaje"
+        "tipo_proceso": "montaje",
+        "actividad_clave": "forjar"
       },
       "ingredientes": [
         {
