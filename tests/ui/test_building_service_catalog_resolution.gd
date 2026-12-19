@@ -181,6 +181,11 @@ func _comprobar_servicios_reactivados(errores: Array[String]) -> void:
 
 func _comprobar_servicios_visibles_en_admin(errores: Array[String]) -> void:
 	var codigo_admin := FileAccess.get_file_as_string("res://scripts/ui/admin/admin_inventory.gd")
+	var codigo_posada := FileAccess.get_file_as_string("res://scripts/world/kingdoms/posada_system.gd")
+	if not codigo_admin.contains('if edificio_id == "posada" and servicio == "posada"') or not codigo_admin.contains("_inventario.cerrar()"):
+		errores.append("La interfaz Admin debe cerrarse antes de abrir la ventana independiente de Posada.")
+	if not codigo_posada.contains("MENU_LAYOUT.ANCHO_MODAL_TIENDA") or not codigo_posada.contains("MENU_LAYOUT.ALTO_MODAL_TIENDA"):
+		errores.append("Las vistas de Posada deben compartir las dimensiones responsive de la plantilla Tienda.")
 	for servicio in [
 		'"servicio":"panaderia"',
 		'"servicio":"cuartel_armas"',
