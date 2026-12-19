@@ -1,4 +1,6 @@
 extends RefCounted
+
+const COMMERCE_TAX := preload("res://scripts/core/commerce_tax_service.gd")
 class_name HouseholdEconomyService
 ## Cuentas monetarias e inventario de hogares. No asigna riqueza inicial:
 ## una cuenta sólo existe después de una configuración explícita.
@@ -43,7 +45,8 @@ static func ejecutar_compra(
 	transaccion_id: String,
 	pagador_clave: String = "",
 	proveedor_clave: String = "",
-	importe_proveedor_unitario: int = 0
+	importe_proveedor_unitario: int = 0,
+	tasa_impuesto_puntos_base: int = 0
 ) -> Dictionary:
 	var hogar := hogar_id.strip_edges()
 	var edificio := edificio_id.strip_edges().to_lower()
@@ -160,6 +163,12 @@ static func ejecutar_compra(
 	pagadores[clave_pagador] = cuenta_pagador
 	economia_pagadores["pagadores"] = pagadores
 	propuesta["economia_pagadores_v1"] = economia_pagadores
+	if tasa_impuesto_puntos_base > 0:
+		var impuesto_registrado := COMMERCE_TAX.registrar_venta_gravable(
+			propuesta, pagador_id, total, dia, "compra_hogar:" + id
+		)
+		if not bool(impuesto_registrado.get("ok", false)):
+			return {"ok": false, "error": "registro_impuesto_fallido", "detalle": impuesto_registrado}
 	inventario[item] = nueva_cantidad
 	cuenta["inventario"] = inventario
 	var registro := {
@@ -324,7 +333,8 @@ static func registrar_ingreso_negocio(
 	negocio_id: String,
 	importe: int,
 	dia: String,
-	referencia: String
+	referencia: String,
+	tasa_impuesto_puntos_base: int = 0
 ) -> Dictionary:
 	var negocio := negocio_id.strip_edges().to_lower()
 	var fecha := dia.strip_edges()
@@ -369,6 +379,12 @@ static func registrar_ingreso_negocio(
 	economia["pagadores"] = pagadores
 	economia["ingresos_ventas"] = ingresos
 	propuesta["economia_pagadores_v1"] = economia
+	if tasa_impuesto_puntos_base > 0:
+		var impuesto_registrado := COMMERCE_TAX.registrar_venta_gravable(
+			propuesta, negocio, importe, fecha, ref
+		)
+		if not bool(impuesto_registrado.get("ok", false)):
+			return {"ok": false, "error": "registro_impuesto_fallido", "detalle": impuesto_registrado}
 	flags.clear()
 	flags.merge(propuesta, true)
 	return {"ok": true, "duplicado": false, "ingreso": registro}
