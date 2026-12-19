@@ -568,7 +568,9 @@ func _verificar_superficies_estaciones() -> void:
 	var codigo_admin_edificios := FileAccess.get_file_as_string("res://scripts/ui/admin/admin_inventory.gd")
 	var codigo_reino_torres := FileAccess.get_file_as_string("res://scripts/world/kingdoms/reino_torres.gd")
 	_expect(
-		codigo_admin_edificios.contains('{"nombre":"Yunque","servicio":"forja"}')
+		codigo_admin_edificios.contains('{"nombre":"Forja","servicio":"forja"}')
+		and codigo_admin_edificios.contains('{"nombre":"Fundir minerales","servicio":"horno"}')
+		and codigo_admin_edificios.contains('{"nombre":"Yunque","servicio":"yunque"}')
 		and not codigo_admin_edificios.contains('"nombre":"Análisis"')
 		and not codigo_admin_edificios.contains('"nombre":"Cultivos","servicio":"vivero"')
 		and not codigo_admin_edificios.contains('"laboratorio_forja"')
@@ -576,7 +578,7 @@ func _verificar_superficies_estaciones() -> void:
 		and not codigo_servicio_edificio.contains("func _construir_vivero()")
 		and not codigo_servicio_edificio.contains("func _mostrar_detalle_bancal_vivero(")
 		and codigo_reino_torres.contains('"archivo_personajes", "archivo_historia", "vivero"'),
-		"Admin debe conservar solo Yunque en Forja y Vivero debe quedar sin interfaz de cultivos ni acceso de servicio."
+		"Admin debe exponer las estaciones de Forja y Vivero debe quedar sin interfaz de cultivos ni acceso de servicio."
 	)
 	_expect(
 		not codigo_servicio_edificio.contains('"vivero": _construir_vivero()')
@@ -592,7 +594,7 @@ func _verificar_superficies_estaciones() -> void:
 		"Herbolario y Carpintería deben tener el mismo tamaño responsive que las tiendas."
 	)
 	_expect(
-		codigo_servicio_edificio.contains('MENU_LAYOUT.aplicar_superficie(panel_detalle, "transparent")')
+		codigo_servicio_edificio.contains('MENU_LAYOUT.aplicar_superficie(panel_detalle, "button")')
 		and codigo_menu_layout_superficies.contains('"transparent"')
 		and codigo_pixel_ui_theme.contains('background_role == "transparent"')
 		and codigo_pixel_ui_theme.contains('StyleBoxEmpty.new()')
