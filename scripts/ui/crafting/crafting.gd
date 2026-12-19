@@ -681,6 +681,7 @@ func _actualizar_panel_detalle() -> void:
 		_panel_detalle.visible = true
 		_detalle_visuales.visible = _estacion_filtro != "forja"
 		_boton_craftear.visible = _estacion_filtro != "forja"
+		_detalle_nombre.visible = false
 		_detalle_nombre.text = ""
 		_detalle_icono.texture = null
 		_limpiar_detalle_materiales()
@@ -689,6 +690,7 @@ func _actualizar_panel_detalle() -> void:
 		return
 	_panel_detalle.visible = true
 	_detalle_visuales.visible = true
+	_detalle_nombre.visible = true
 	_boton_craftear.visible = true
 
 	var resultado_variant: Variant = _receta_seleccionada.get("resultado", {})
