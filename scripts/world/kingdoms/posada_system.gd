@@ -667,7 +667,6 @@ func _mostrar_menu_posada(vista: String = "principal") -> void:
 				_menu_posada_estado.text = "Primero debes alquilar tu habitación en el pasillo."
 			else:
 				_menu_posada_estado.text = "Muebles"
-				_menu_posada_panel.custom_minimum_size = Vector2(660, 0)
 				_construir_tienda_muebles_posada()
 		"ampliar":
 			var nivel_ampliacion := _obtener_nivel_ampliacion_posada()
@@ -678,8 +677,6 @@ func _mostrar_menu_posada(vista: String = "principal") -> void:
 				_menu_posada_estado.text = "Nivel actual: %d/%d. La ampliación añade 80 píxeles de profundidad y conserva tus muebles. Coste: %d monedas." % [nivel_ampliacion, POSADA_MAX_NIVEL_AMPLIACION, coste]
 				_crear_boton_posada("Ampliar por %d monedas" % coste, Callable(self, "_comprar_ampliacion_posada"), GameState.obtener_dinero() < coste)
 
-	if vista != "muebles":
-		_menu_posada_panel.custom_minimum_size = Vector2(310, 0)
 	var barra_posada := HBoxContainer.new()
 	barra_posada.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	barra_posada.alignment = BoxContainer.ALIGNMENT_END
@@ -696,8 +693,16 @@ func _mostrar_menu_posada(vista: String = "principal") -> void:
 
 
 func _ajustar_panel_posada() -> void:
-	if is_instance_valid(_menu_posada_panel) and _menu_posada_panel.is_inside_tree():
-		MENU_LAYOUT.vigilar_panel_centrado(_menu_posada_panel, 18.0)
+	if not is_instance_valid(_menu_posada_panel) or not _menu_posada_panel.is_inside_tree():
+		return
+	var viewport_size := get_viewport().get_visible_rect().size
+	_menu_posada_panel.custom_minimum_size = Vector2(
+		minf(MENU_LAYOUT.ANCHO_MODAL_TIENDA, maxf(MENU_LAYOUT.ANCHO_MODAL_TIENDA_MINIMO, viewport_size.x - 24.0)),
+		minf(MENU_LAYOUT.ALTO_MODAL_TIENDA, maxf(MENU_LAYOUT.ALTO_MODAL_TIENDA_MINIMO, viewport_size.y - 24.0))
+	)
+	_menu_posada_panel.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	_menu_posada_panel.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	MENU_LAYOUT.vigilar_panel_centrado(_menu_posada_panel, 18.0)
 
 
 func _obtener_textura_mueble_posada(mueble_id: String) -> Texture2D:
