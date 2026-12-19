@@ -32,6 +32,7 @@ var _buscar_catalogo: Callable = Callable()
 
 func _ready() -> void:
 	_aplicar_distribucion_base()
+	_slot_selector.call("establecer_objeto", {}, "Muestra")
 	if _slot_selector.has_signal("objeto_recibido"):
 		_slot_selector.connect("objeto_recibido", _al_soltar_objeto)
 
