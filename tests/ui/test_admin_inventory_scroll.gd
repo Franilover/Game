@@ -63,7 +63,7 @@ func _run() -> void:
 	inventory_controller.free()
 
 	var stock_taberna: Dictionary = ADMIN_INVENTORY_SCRIPT.completar_stock_diario_tienda(
-		{"guiso_hongos": 1}, ["guiso_hongos", "pastel_manzana", "infusion_petalos"], "1:primavera:2"
+		{"guiso_hongos": 1, "pan_viejo": 4}, ["guiso_hongos", "pastel_manzana", "infusion_petalos"], "1:primavera:2"
 	)
 	var stock_clinica: Dictionary = ADMIN_INVENTORY_SCRIPT.completar_stock_diario_tienda(
 		{}, ["unguento_cicatrizante", "tonico_vigorizante", "ampolla_eterium"], "1:primavera:2"
@@ -74,7 +74,8 @@ func _run() -> void:
 		and int(stock_taberna.get("pastel_manzana", 0)) >= 2
 		and int(stock_taberna.get("pastel_manzana", 0)) <= 5
 		and int(stock_taberna.get("infusion_petalos", 0)) >= 2
-		and int(stock_taberna.get("infusion_petalos", 0)) <= 5,
+		and int(stock_taberna.get("infusion_petalos", 0)) <= 5
+		and not stock_taberna.has("pan_viejo"),
 		"Las tiendas de stock diario deben respetar las existencias guardadas y generar faltantes del día."
 	)
 	_expect(
@@ -83,7 +84,8 @@ func _run() -> void:
 		and int(stock_clinica.get("tonico_vigorizante", 0)) >= 2
 		and int(stock_clinica.get("tonico_vigorizante", 0)) <= 5
 		and int(stock_clinica.get("ampolla_eterium", 0)) >= 2
-		and int(stock_clinica.get("ampolla_eterium", 0)) <= 5,
+		and int(stock_clinica.get("ampolla_eterium", -1)) == 0
+		and not stock_clinica.has("extracto_vegetal_viejo"),
 		"Los productos de Clínica deben recibir su stock diario generado."
 	)
 	_expect(productos_stock.size() == 2, "El resumen debe omitir productos agotados o con cantidades negativas.")
