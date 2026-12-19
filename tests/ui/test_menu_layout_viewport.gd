@@ -700,7 +700,7 @@ func _verificar_superficies_almacen_y_expediciones() -> void:
 		and codigo_crafteo_layout.contains('Vector2(44.0, 48.0)')
 		and escena_crafteo.contains('type="VBoxContainer" parent="Margin/Column/AnvilRecipesPanel/AnvilRecipesMargin/AnvilRecipesContent/DetailPanel/DetailMargin/DetailColumn"')
 		and escena_crafteo.contains('name="RecipeName" type="Label" parent="Margin/Column/AnvilRecipesPanel/AnvilRecipesMargin/AnvilRecipesContent/DetailPanel/DetailMargin/DetailColumn/RecipeVisuals"')
-		and escena_crafteo.contains('columns = 4'),
+		and escena_crafteo.contains('columns = 2'),
 		"Crafteo debe compartir las dos columnas, tarjetas de sprites y detalle vertical del Herbolario."
 	)
 	var codigo_carpinteria := FileAccess.get_file_as_string("res://scripts/ui/services/carpentry_service_panel.gd")
