@@ -78,8 +78,12 @@ func _comprobar_plantillas_compartidas(ui: BuildingServiceUI, errores: Array[Str
 	var codigo_carpinteria := FileAccess.get_file_as_string("res://scripts/ui/services/carpentry_service_panel.gd")
 	if not codigo_herbolario.contains('ingredientes.columns = 2') or not codigo_herbolario.contains('MENU_LAYOUT.rellenar_huecos_materiales('):
 		errores.append("Los ingredientes del Herbolario deben ocupar cuatro espacios en dos columnas dentro del detalle.")
+	if not codigo_herbolario.contains('HerbalistOutputAndIngredients') or not codigo_herbolario.contains('MENU_LAYOUT.TAMANO_SPRITE_DETALLE_MATERIALES'):
+		errores.append("El resultado del Herbolario debe quedar al lado de la matriz de materiales.")
 	if not codigo_carpinteria.contains('fila_coste.columns = 2') or not codigo_carpinteria.contains('MENU_LAYOUT.rellenar_huecos_materiales('):
 		errores.append("El coste de Carpintería debe ocupar cuatro espacios en dos columnas dentro del detalle.")
+	if not codigo_carpinteria.contains('CarpentryPreviewAndMaterials') or not codigo_carpinteria.contains('MENU_LAYOUT.TAMANO_SPRITE_DETALLE_MATERIALES'):
+		errores.append("La vista previa de Carpintería debe quedar al lado de la matriz de materiales.")
 	if not codigo_tiendas.contains('columnas: int = MENU_LAYOUT.COLUMNAS_CATALOGO_SERVICIO') or codigo_tiendas.contains('rellenar_huecos_materiales('):
 		errores.append("El catálogo izquierdo de las tiendas debe conservar su distribución anterior.")
 	if codigo_tienda_ui.contains("_detalle_descripcion"):

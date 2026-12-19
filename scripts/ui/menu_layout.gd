@@ -42,6 +42,9 @@ const SEPARACION_INTERIOR_GRUPO := 3
 const SEPARACION_LISTA_COMPACTA := 5
 const CLOSE_BUTTON_TEXTURE: Texture2D = preload("res://assets/art/UI/Menus/Default/X Button.png")
 const TAMANO_TARJETA_CATALOGO := Vector2(68.0, 76.0)
+const TAMANO_SPRITE_DETALLE_MATERIALES := Vector2(96.0, 96.0)
+const TAMANO_CUADRADO_MATERIAL := Vector2(46.0, 46.0)
+const SEPARACION_CUADRADOS_MATERIAL := 4
 const COLUMNAS_CATALOGO_SERVICIO := 3
 const ALTO_ICONO_CATALOGO := 44.0
 
@@ -484,6 +487,12 @@ static func rellenar_huecos_materiales(
 		hueco.name = nombre_base + "_" + str(indice)
 		hueco.focus_mode = Control.FOCUS_NONE
 		hueco.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		# Los espacios vacíos no necesitan una imagen interna: así conservan
+		# exactamente el tamaño de la celda y no heredan el alto del icono de catálogo.
+		for icono_variant in hueco.find_children("*", "TextureRect", true, false):
+			var icono := icono_variant as TextureRect
+			icono.custom_minimum_size = Vector2.ZERO
+			icono.visible = false
 		rejilla.add_child(hueco)
 
 

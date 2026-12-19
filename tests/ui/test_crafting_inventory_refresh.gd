@@ -111,6 +111,15 @@ func _run() -> void:
 		errores.append("El detalle mostró datos de una receta antes de seleccionarla.")
 	if ui._detalle_ingredientes.columns != 2:
 		errores.append("Los ingredientes deben distribuirse en dos columnas.")
+	var fila_visual_receta := ui._detalle_ingredientes.get_parent() as HBoxContainer
+	if not is_instance_valid(fila_visual_receta) or fila_visual_receta.name != "RecipeOutputAndIngredients":
+		errores.append("El sprite y la cuadrícula de materiales deben compartir una fila horizontal.")
+	if ui._boton_resultado.custom_minimum_size != MENU_LAYOUT.TAMANO_SPRITE_DETALLE_MATERIALES:
+		errores.append("El sprite de salida debe usar el tamaño cuadrado de referencia.")
+	var lado_material := MENU_LAYOUT.TAMANO_CUADRADO_MATERIAL
+	var lado_salida := MENU_LAYOUT.TAMANO_SPRITE_DETALLE_MATERIALES
+	if not is_equal_approx(lado_material.x * 2.0 + MENU_LAYOUT.SEPARACION_CUADRADOS_MATERIAL, lado_salida.x) or not is_equal_approx(lado_material.y * 2.0 + MENU_LAYOUT.SEPARACION_CUADRADOS_MATERIAL, lado_salida.y):
+		errores.append("Los cuatro materiales deben formar un bloque del mismo ancho y alto que el sprite.")
 	var codigo_crafteo := FileAccess.get_file_as_string("res://scripts/ui/crafting/crafting.gd")
 	if not codigo_crafteo.contains("if materiales_mostrados >= 4"):
 		errores.append("El detalle de Crafteo debe mostrar como máximo cuatro materiales.")
@@ -123,6 +132,8 @@ func _run() -> void:
 		if not is_instance_valid(espacio) or not espacio.disabled or not espacio.name.begins_with("RecipeIngredientPlaceholder"):
 			errores.append("Los espacios de ingredientes vacíos deben mostrarse como botones deshabilitados.")
 			break
+		if espacio.custom_minimum_size != MENU_LAYOUT.TAMANO_CUADRADO_MATERIAL:
+			errores.append("Cada espacio de material debe ser un cuadrado del tamaño compartido.")
 	ui._limpiar_detalle_materiales()
 	var ingrediente_prueba := Button.new()
 	ingrediente_prueba.name = "RecipeIngredientSlot"
@@ -185,8 +196,8 @@ func _run() -> void:
 	if not is_instance_valid(ingrediente_visual):
 		errores.append("El ingrediente debe usar la tarjeta de catálogo compartida.")
 	else:
-		if ingrediente_visual.custom_minimum_size != Vector2(44.0, 48.0):
-			errores.append("Los ingredientes deben compartir las dimensiones de las tarjetas del catálogo.")
+		if ingrediente_visual.custom_minimum_size != MENU_LAYOUT.TAMANO_CUADRADO_MATERIAL:
+			errores.append("Los ingredientes deben usar el tamaño cuadrado compartido.")
 		if not bool(ingrediente_visual.get_meta("menu_catalog_tile", false)):
 			errores.append("El ingrediente no quedó conectado a MenuLayout.")
 	var margen_detalle_crafteo := ui._panel_detalle.get_child(0) as MarginContainer

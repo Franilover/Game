@@ -27,7 +27,7 @@ var _render_recetas_pendiente: bool = false
 @onready var _detalle_nombre: Label = $Margin/Column/AnvilRecipesPanel/AnvilRecipesMargin/AnvilRecipesContent/DetailPanel/DetailMargin/DetailColumn/RecipeVisuals/RecipeName
 @onready var _detalle_icono: TextureRect = $Margin/Column/AnvilRecipesPanel/AnvilRecipesMargin/AnvilRecipesContent/DetailPanel/DetailMargin/DetailColumn/RecipeVisuals/OutputButton/RecipeIcon
 @onready var _boton_resultado: Button = $Margin/Column/AnvilRecipesPanel/AnvilRecipesMargin/AnvilRecipesContent/DetailPanel/DetailMargin/DetailColumn/RecipeVisuals/OutputButton
-@onready var _detalle_ingredientes: GridContainer = $Margin/Column/AnvilRecipesPanel/AnvilRecipesMargin/AnvilRecipesContent/DetailPanel/DetailMargin/DetailColumn/RecipeVisuals/Ingredients
+@onready var _detalle_ingredientes: GridContainer = $Margin/Column/AnvilRecipesPanel/AnvilRecipesMargin/AnvilRecipesContent/DetailPanel/DetailMargin/DetailColumn/RecipeVisuals/RecipeOutputAndIngredients/Ingredients
 @onready var _boton_craftear: Button = $Margin/Column/AnvilRecipesPanel/AnvilRecipesMargin/AnvilRecipesContent/DetailPanel/DetailMargin/DetailColumn/CraftButton
 @onready var _panel_detalle: PanelContainer = $Margin/Column/AnvilRecipesPanel/AnvilRecipesMargin/AnvilRecipesContent/DetailPanel
 @onready var _detalle_visuales: VBoxContainer = $Margin/Column/AnvilRecipesPanel/AnvilRecipesMargin/AnvilRecipesContent/DetailPanel/DetailMargin/DetailColumn/RecipeVisuals
@@ -733,7 +733,7 @@ func _rellenar_huecos_materiales() -> void:
 		_detalle_ingredientes,
 		4,
 		"RecipeIngredientPlaceholder",
-		Vector2(44.0, 48.0)
+		MENU_LAYOUT.TAMANO_CUADRADO_MATERIAL
 	)
 	for hueco_variant in _detalle_ingredientes.get_children():
 		var hueco := hueco_variant as Button
@@ -757,7 +757,7 @@ func _agregar_fila_material(requisito: Dictionary, inventario: Array[Dictionary]
 		0,
 		false,
 		null,
-		Vector2(44.0, 48.0),
+		MENU_LAYOUT.TAMANO_CUADRADO_MATERIAL,
 		false,
 		false,
 		"%d/%d" % [disponible, cantidad],

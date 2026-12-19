@@ -103,28 +103,31 @@ func construir() -> void:
 		return
 	rejilla.name = "CarpentryFurnitureGrid"
 
+	var fila_vista_materiales := HBoxContainer.new()
+	fila_vista_materiales.name = "CarpentryPreviewAndMaterials"
+	fila_vista_materiales.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	fila_vista_materiales.alignment = BoxContainer.ALIGNMENT_CENTER
+	fila_vista_materiales.add_theme_constant_override("separation", MENU_LAYOUT.SEPARACION_CUADRADOS_MATERIAL)
+	detalle.add_child(fila_vista_materiales)
 	var vista_previa: TextureRect = MENU_LAYOUT.crear_superficie_vista_previa(
-		detalle,
-		Vector2(112.0, 112.0),
+		fila_vista_materiales,
+		MENU_LAYOUT.TAMANO_SPRITE_DETALLE_MATERIALES,
 		"CarpentryFurniturePreviewSurface",
 		"CarpentryFurniturePreview",
 		MENU_LAYOUT.MARGEN_INTERIOR_COMPACTO
 	)
-	var nombre := Label.new()
-	nombre.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	nombre.add_theme_font_size_override("font_size", 13)
-	detalle.add_child(nombre)
 	var fila_coste := GridContainer.new()
 	fila_coste.name = "CarpentryMaterialGrid"
 	fila_coste.columns = 2
 	fila_coste.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	fila_coste.add_theme_constant_override("h_separation", MENU_LAYOUT.SEPARACION_TARJETAS)
-	fila_coste.add_theme_constant_override("v_separation", MENU_LAYOUT.SEPARACION_TARJETAS)
-	detalle.add_child(fila_coste)
+	fila_coste.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	fila_coste.add_theme_constant_override("h_separation", MENU_LAYOUT.SEPARACION_CUADRADOS_MATERIAL)
+	fila_coste.add_theme_constant_override("v_separation", MENU_LAYOUT.SEPARACION_CUADRADOS_MATERIAL)
+	fila_vista_materiales.add_child(fila_coste)
 	# El coste se representa sólo con el sprite del material y su cantidad.
 	var coste := Button.new()
 	coste.name = "CarpentryWoodCost"
-	coste.custom_minimum_size = Vector2(54.0, 54.0)
+	coste.custom_minimum_size = MENU_LAYOUT.TAMANO_CUADRADO_MATERIAL
 	coste.text = ""
 	coste.disabled = true
 	fila_coste.add_child(coste)
@@ -145,8 +148,12 @@ func construir() -> void:
 		fila_coste,
 		4,
 		"CarpentryMaterialPlaceholder",
-		Vector2(54.0, 54.0)
+		MENU_LAYOUT.TAMANO_CUADRADO_MATERIAL
 	)
+	var nombre := Label.new()
+	nombre.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	nombre.add_theme_font_size_override("font_size", 13)
+	detalle.add_child(nombre)
 	var encargar := Button.new()
 	encargar.text = "Crear"
 	encargar.custom_minimum_size = Vector2(0.0, 36.0)
