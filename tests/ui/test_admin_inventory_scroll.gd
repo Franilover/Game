@@ -29,36 +29,53 @@ func _run() -> void:
 		"Clínica debe ofrecer preparados medicinales con usos propios."
 	)
 	var inventory_controller := INVENTORY_CONTROLLER_SCRIPT.new() as InventoryController
+	var offline_file := FileAccess.open("res://data/offline_gameplay_catalogs.json", FileAccess.READ)
+	_expect(offline_file != null, "El catálogo offline incluido debe estar disponible.")
+	var offline_items: Array = []
+	if offline_file != null:
+		var offline_data_variant: Variant = JSON.parse_string(offline_file.get_as_text())
+		if offline_data_variant is Dictionary:
+			offline_items = (offline_data_variant as Dictionary).get("items_game", [])
+		offline_file.close()
 	var nuevos_consumibles: Array[Dictionary] = [
-		{"nombre": "Guiso de hongos", "recurso": "vida", "magnitud": 12, "precio": 12},
-		{"nombre": "Pastel de manzana", "recurso": "vida", "magnitud": 10, "precio": 10},
-		{"nombre": "Infusión de pétalos", "recurso": "stamina", "magnitud": 22, "precio": 8},
-		{"nombre": "Ungüento cicatrizante", "recurso": "vida", "magnitud": 24, "precio": 20},
-		{"nombre": "Tónico vigorizante", "recurso": "stamina", "magnitud": 28, "precio": 18},
-		{"nombre": "Ampolla de Eterium", "recurso": "eterium", "magnitud": 20, "precio": 26}
+		{"id": "11b67c47-503a-45c3-a5d4-8bfbbc759924", "nombre": "Guiso de hongos", "categoria": "alimentos_bebidas", "recurso": "vida", "magnitud": 12, "precio": 12},
+		{"id": "f1366359-bb7d-4378-bcc0-f8e86c6a5d2e", "nombre": "Pastel de manzana", "categoria": "alimentos_bebidas", "recurso": "vida", "magnitud": 10, "precio": 10},
+		{"id": "452c762d-ff5b-4efa-a163-ccfc062a5ba0", "nombre": "Infusión de pétalos", "categoria": "alimentos_bebidas", "recurso": "stamina", "magnitud": 22, "precio": 8},
+		{"id": "fbdb62c3-b0d2-416e-be02-f1cd5bc6652f", "nombre": "Ungüento cicatrizante", "categoria": "medicina_preparados", "recurso": "vida", "magnitud": 24, "precio": 20},
+		{"id": "b4e4dc56-ad0f-4bd9-9096-c395a2f342f3", "nombre": "Tónico vigorizante", "categoria": "medicina_preparados", "recurso": "stamina", "magnitud": 28, "precio": 18},
+		{"id": "96cb2f63-82fc-4dec-8eef-9921325815d2", "nombre": "Ampolla de Eterium", "categoria": "medicina_preparados", "recurso": "eterium", "magnitud": 20, "precio": 26}
 	]
 	for producto in nuevos_consumibles:
-		var item := {
-			"nombre": str(producto["nombre"]),
-			"propiedades_game": {
-				"precio_compra": int(producto["precio"]),
-				"uso": {
-					"tipo": "consumir",
-					"permitido": true,
-					"efectos": [{
-						"recurso": str(producto["recurso"]),
-						"magnitud": int(producto["magnitud"])
-					}]
-				}
-			}
-		}
+		var fila_offline: Dictionary = {}
+		for fila_variant in offline_items:
+			if not fila_variant is Dictionary:
+				continue
+			var fila := fila_variant as Dictionary
+			if str(fila.get("item_id", "")) == str(producto["id"]):
+				fila_offline = fila
+				break
 		_expect(
-			inventory_controller.tiene_uso_valido(item),
-			"El nuevo producto debe usar el sistema de consumibles: " + str(producto["nombre"])
+			not fila_offline.is_empty(),
+			"El artículo debe existir en el catálogo offline: " + str(producto["nombre"])
+		)
+		if fila_offline.is_empty():
+			continue
+		var item_offline: Dictionary = fila_offline.get("item", {})
+		var propiedades_game: Dictionary = fila_offline.get("propiedades", {})
+		item_offline["propiedades_game"] = propiedades_game
+		item_offline["categoria_clave"] = str((fila_offline.get("categoria", {}) as Dictionary).get("clave", ""))
+		_expect(
+			str(item_offline.get("nombre", "")) == str(producto["nombre"])
+			and str(item_offline.get("categoria_clave", "")) == str(producto["categoria"]),
+			"El catálogo offline debe conservar nombre y categoría del artículo: " + str(producto["nombre"])
 		)
 		_expect(
-			COMMERCE_SERVICE_SCRIPT.precio_base_catalogo(item, 10) == int(producto["precio"]),
-			"El precio del catálogo debe respetar el precio propio del producto: " + str(producto["nombre"])
+			inventory_controller.tiene_uso_valido(item_offline),
+			"El artículo offline debe usar el sistema de consumibles: " + str(producto["nombre"])
+		)
+		_expect(
+			COMMERCE_SERVICE_SCRIPT.precio_base_catalogo(item_offline, 10) == int(producto["precio"]),
+			"El catálogo offline debe conservar el precio propio: " + str(producto["nombre"])
 		)
 	inventory_controller.free()
 
