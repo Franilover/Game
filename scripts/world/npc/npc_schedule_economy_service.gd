@@ -13,6 +13,7 @@ var _obtener_fecha_actual: Callable = Callable()
 var _es_ubicacion_hogar: Callable = Callable()
 var _ultima_reposicion_pan_dia := ""
 var _ultima_importacion_forja_dia := ""
+var _ultimo_intento_stock_apertura_forja_ms := -1
 # La agenda se ejecuta cada medio segundo; salarios y perfiles económicos
 # sólo cambian por jornada, no requieren consultar GameState en cada tick.
 var _perfiles_economicos_cache: Dictionary = {}
@@ -296,9 +297,9 @@ func registrar_produccion_actividad_interior(
 	edificio_id: String,
 	actividad: String,
 	minutos: int
-) -> void:
+) -> int:
 	if not is_instance_valid(npc):
-		return
+		return 0
 	var edificio := edificio_id.strip_edges().to_lower()
 	# La Panadería funciona como comercio abastecido: no depende de una
 	# estación de horno ni de completar una receta para tener existencias.
@@ -308,19 +309,19 @@ func registrar_produccion_actividad_interior(
 		npc.set_meta("rutina_ultima_produccion", NPC_SCHEDULE_RULES.crear_diagnostico_produccion(
 			edificio, actividad, minutos, "catalogo_no_disponible"
 		))
-		return
+		return 0
 	var recetas: Array[Dictionary] = _world_items.buscar_recetas_para_actividad(edificio, actividad)
 	if recetas.is_empty():
 		npc.set_meta("rutina_ultima_produccion", NPC_SCHEDULE_RULES.crear_diagnostico_produccion(
 			edificio, actividad, minutos, "receta_no_configurada"
 		))
-		return
+		return 0
 	var game_state := _obtener_game_state()
 	if not is_instance_valid(game_state) or not game_state.has_method("ejecutar_receta_en_existencias_edificio"):
 		npc.set_meta("rutina_ultima_produccion", NPC_SCHEDULE_RULES.crear_diagnostico_produccion(
 			edificio, actividad, minutos, "game_state_no_disponible", recetas[0]
 		))
-		return
+		return 0
 
 	_abastecer_ingredientes_desde_saira(game_state, edificio, recetas, minutos)
 	var producciones_realizadas := 0
@@ -368,6 +369,7 @@ func registrar_produccion_actividad_interior(
 	npc.set_meta("rutina_ultima_produccion", NPC_SCHEDULE_RULES.crear_diagnostico_produccion(
 		edificio, actividad, minutos, estado, ultima_receta
 	))
+	return producciones_realizadas
 
 ## Animaciones discretas según la tarea actual. No sustituyen sprites ni
 ## inventan gestos complejos: dan vida a las tareas mientras el NPC trabaja.
@@ -450,22 +452,34 @@ func registrar_reposicion_diaria_comercios(npcs: Array) -> void:
 			if reposicion_ok:
 				_ultima_reposicion_pan_dia = dia
 
-	# La Forja conserva su cadena de fabricación: Saira importa los materiales
-	# que necesita Bruna para poder producir herramientas reales.
-	if _ultima_importacion_forja_dia == dia:
-		return
-	var hierro := _world_items.buscar_item_por_nombre("Lingote de Hierro")
-	var hierro_id := str(hierro.get("item_id", "")).strip_edges()
-	var hierro_ok := hierro_id.is_empty() or _asegurar_importacion_saira(
-		game_state, hierro_id, 4, dia, "saira:importacion:forja:hierro:" + dia
-	)
-	var madera := _world_items.buscar_item_por_nombre("Madera")
-	var madera_id := str(madera.get("item_id", "")).strip_edges()
-	var madera_ok := madera_id.is_empty() or _asegurar_importacion_saira(
-		game_state, madera_id, 8, dia, "saira:importacion:forja:madera:" + dia
-	)
-	if hierro_ok and madera_ok:
+	# La Forja conserva su fabricación real: los materiales se calculan desde
+	# todas las recetas asignadas (incluidas espadas y herramientas de hierro).
+	var recetas_forja := _world_items.buscar_recetas_para_actividad("forja", "forjar")
+	if _ultima_importacion_forja_dia != dia:
+		if recetas_forja.is_empty():
+			return
+		var requeridos := obtener_requerimientos_insumos_recetas(recetas_forja)
+		if requeridos.is_empty():
+			push_warning("NPCScheduleEconomyService: las recetas de Forja no declaran insumos base.")
+			return
+		var importaciones_ok := true
+		for item_id_variant in requeridos.keys():
+			var item_id := str(item_id_variant).strip_edges()
+			var objetivo := int(requeridos.get(item_id, 0))
+			if _world_items.buscar_item_por_id(item_id).is_empty():
+				push_warning("NPCScheduleEconomyService: la Forja requiere un material ausente del catálogo: " + item_id)
+				importaciones_ok = false
+				continue
+			var referencia := "saira:importacion:forja:recetas_v2:%s:%s" % [item_id, dia]
+			if not _asegurar_importacion_saira(game_state, item_id, objetivo, dia, referencia):
+				importaciones_ok = false
+		if not importaciones_ok:
+			return
 		_ultima_importacion_forja_dia = dia
+
+	# La tienda abre con el primer lote ya fabricado. Se ejecutan las recetas
+	# canónicas y se consumen los materiales importados; nunca se inventa stock.
+	_asegurar_stock_apertura_forja(game_state, npcs, dia, recetas_forja)
 
 
 static func calcular_faltante_pan_diario(
@@ -481,6 +495,106 @@ static func calcular_faltante_pan_diario(
 	var faltante_total := maxi(0, objetivo_total - stock_pan - stock_minorista)
 	var faltante_reserva := maxi(0, reserva - stock_pan)
 	return maxi(faltante_total, faltante_reserva)
+
+
+static func obtener_requerimientos_insumos_recetas(recetas: Array[Dictionary]) -> Dictionary:
+	var resultados: Dictionary = {}
+	for receta in recetas:
+		var resultado_variant: Variant = receta.get("resultado", {})
+		if not resultado_variant is Dictionary:
+			continue
+		var item_resultado := str((resultado_variant as Dictionary).get("item_id", "")).strip_edges()
+		if not item_resultado.is_empty():
+			resultados[item_resultado] = true
+
+	var requeridos: Dictionary = {}
+	for receta in recetas:
+		var ingredientes_variant: Variant = receta.get("ingredientes", [])
+		if not ingredientes_variant is Array:
+			continue
+		for ingrediente_variant in ingredientes_variant as Array:
+			if not ingrediente_variant is Dictionary:
+				continue
+			var ingrediente := ingrediente_variant as Dictionary
+			var item_id := str(ingrediente.get("item_id", "")).strip_edges()
+			var cantidad := maxi(0, int(ingrediente.get("cantidad", 0)))
+			# Los resultados intermedios (puntas) se fabrican en la misma Forja.
+			if item_id.is_empty() or cantidad <= 0 or resultados.has(item_id):
+				continue
+			requeridos[item_id] = int(requeridos.get(item_id, 0)) + cantidad
+	return requeridos
+
+
+func _asegurar_stock_apertura_forja(
+	game_state: Node,
+	npcs: Array,
+	dia: String,
+	recetas: Array[Dictionary]
+) -> void:
+	var estado_variant: Variant = game_state.get("world_state")
+	if not estado_variant is Object:
+		return
+	var flags_variant: Variant = (estado_variant as Object).get("flags")
+	if not flags_variant is Dictionary:
+		return
+	var flags: Dictionary = flags_variant
+	if str(flags.get("forja_stock_apertura_dia", "")) == dia:
+		return
+	if recetas.is_empty():
+		return
+
+	var productos_ids: Array[String] = []
+	for receta in recetas:
+		var resultado_variant: Variant = receta.get("resultado", {})
+		if not resultado_variant is Dictionary:
+			continue
+		var item_id := str((resultado_variant as Dictionary).get("item_id", "")).strip_edges()
+		if not item_id.is_empty() and not productos_ids.has(item_id):
+			productos_ids.append(item_id)
+	if productos_ids.is_empty():
+		return
+
+	var existencias: Dictionary = game_state.call("obtener_existencias_edificio", "forja")
+	var todos_disponibles := true
+	for item_id in productos_ids:
+		if int(existencias.get(item_id, 0)) <= 0:
+			todos_disponibles = false
+			break
+	if todos_disponibles:
+		flags["forja_stock_apertura_dia"] = dia
+		if game_state.has_method("_ejecutar_guardado_rapido"):
+			game_state.call_deferred("_ejecutar_guardado_rapido")
+		return
+
+	var ahora_ms := Time.get_ticks_msec()
+	if _ultimo_intento_stock_apertura_forja_ms >= 0 and ahora_ms - _ultimo_intento_stock_apertura_forja_ms < 5000:
+		return
+	_ultimo_intento_stock_apertura_forja_ms = ahora_ms
+
+	var bruna: Creature = null
+	for npc_variant in npcs:
+		if not npc_variant is Creature or not is_instance_valid(npc_variant):
+			continue
+		var candidata := npc_variant as Creature
+		var nombre := candidata.get_nombre_visual().strip_edges().to_lower()
+		var personaje_id := candidata.get_personaje_game_id().strip_edges().to_lower()
+		if nombre == "bruna" or personaje_id == "c84d2653-4244-40f5-a094-d19d14c308a0":
+			bruna = candidata
+			break
+	if not is_instance_valid(bruna):
+		return
+
+	var minutos := 0
+	if is_instance_valid(_world_atmosphere):
+		var tiempo := _world_atmosphere.obtener_tiempo()
+		minutos = clampi(int(floor(float(tiempo.get("hora_del_dia", 0.0)) * 60.0)), 0, 1439)
+	var producciones := registrar_produccion_actividad_interior(bruna, "forja", "forjar", minutos)
+	if producciones <= 0:
+		return
+
+	flags["forja_stock_apertura_dia"] = dia
+	if game_state.has_method("_ejecutar_guardado_rapido"):
+		game_state.call_deferred("_ejecutar_guardado_rapido")
 
 
 func _asegurar_importacion_saira(
@@ -514,27 +628,7 @@ func _abastecer_ingredientes_desde_saira(
 	recetas: Array[Dictionary],
 	minutos: int
 ) -> void:
-	var resultados_receta: Dictionary = {}
-	var requeridos: Dictionary = {}
-	for receta in recetas:
-		var resultado_variant: Variant = receta.get("resultado", {})
-		if resultado_variant is Dictionary:
-			var resultado_id := str((resultado_variant as Dictionary).get("item_id", "")).strip_edges()
-			if not resultado_id.is_empty():
-				resultados_receta[resultado_id] = true
-	for receta in recetas:
-		var ingredientes_variant: Variant = receta.get("ingredientes", [])
-		if not ingredientes_variant is Array:
-			continue
-		for ingrediente_variant in ingredientes_variant as Array:
-			if not ingrediente_variant is Dictionary:
-				continue
-			var ingrediente := ingrediente_variant as Dictionary
-			var item_id := str(ingrediente.get("item_id", "")).strip_edges()
-			var cantidad := maxi(0, int(ingrediente.get("cantidad", 0)))
-			if item_id.is_empty() or cantidad <= 0 or resultados_receta.has(item_id):
-				continue
-			requeridos[item_id] = int(requeridos.get(item_id, 0)) + cantidad
+	var requeridos := obtener_requerimientos_insumos_recetas(recetas)
 
 	var stock_destino: Dictionary = game_state.call("obtener_existencias_edificio", edificio_id)
 	var stock_saira: Dictionary = game_state.call("obtener_existencias_edificio", "casa_comercio")
