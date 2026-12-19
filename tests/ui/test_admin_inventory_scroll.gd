@@ -10,15 +10,15 @@ func _ready() -> void:
 
 
 func _run() -> void:
-	var resumen_stock := ADMIN_INVENTORY_SCRIPT.resumir_existencias_tienda(
+	var resumen_stock: Dictionary = ADMIN_INVENTORY_SCRIPT.resumir_existencias_tienda(
 		{"pan": 12, "harina": 8, "agotado": 0, "negativo": -3},
 		{"pan": "Pan", "harina": "Harina"}
 	)
 	var productos_stock: Array = resumen_stock.get("productos", [])
-	var stock_taberna := ADMIN_INVENTORY_SCRIPT.completar_stock_diario_tienda(
+	var stock_taberna: Dictionary = ADMIN_INVENTORY_SCRIPT.completar_stock_diario_tienda(
 		{"pan": 1}, ["pan", "manzana"], "1:primavera:2"
 	)
-	var stock_clinica := ADMIN_INVENTORY_SCRIPT.completar_stock_diario_tienda(
+	var stock_clinica: Dictionary = ADMIN_INVENTORY_SCRIPT.completar_stock_diario_tienda(
 		{}, ["extracto_vegetal", "petalos_secos"], "1:primavera:2"
 	)
 	_expect(int(resumen_stock.get("total_unidades", 0)) == 20, "El resumen debe sumar únicamente las unidades disponibles.")
