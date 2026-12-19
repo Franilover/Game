@@ -18,6 +18,7 @@ const GUARDADO_RAPIDO_INTERVALO_MINIMO_S: float = 15.0
 # ni, por consecuencia, todos los guardados locales.
 const RESTAURACION_VITAL_TIMEOUT_S: float = 5.0
 const TORRES_ECONOMY_LEDGER = preload("res://scripts/core/torres_economy_ledger.gd")
+const COMMERCE_TAX := preload("res://scripts/core/commerce_tax_service.gd")
 const HOUSEHOLD_ECONOMY = preload("res://scripts/core/household_economy_service.gd")
 const HOUSEHOLD_PAYROLL = preload("res://scripts/core/household_payroll_service.gd")
 const BUILDING_STOCK_TRANSFER = preload("res://scripts/core/building_stock_transfer_service.gd")
@@ -1295,9 +1296,18 @@ func obtener_regla_economia(clave: String) -> Dictionary:
 
 
 ## Registra ingresos de una venta del jugador en la caja real del negocio.
+func _obtener_tasa_impuesto_comercial_puntos_base() -> int:
+	var regla := obtener_regla_economia("torres_commerce_tax")
+	if not bool(regla.get("enabled", false)):
+		return 0
+	var tasa := int(regla.get("rate_basis_points", int(regla.get("rate_percent", 0)) * 100))
+	return clampi(tasa, 0, 10000)
+
+
 func registrar_ingreso_negocio(negocio_id: String, importe: int, dia: String, referencia: String) -> Dictionary:
 	var resultado: Dictionary = HOUSEHOLD_ECONOMY.registrar_ingreso_negocio(
-		world_state.flags, negocio_id, importe, dia, referencia
+		world_state.flags, negocio_id, importe, dia, referencia,
+		_obtener_tasa_impuesto_comercial_puntos_base()
 	)
 	if bool(resultado.get("ok", false)) and not bool(resultado.get("duplicado", false)):
 		_al_cambio_guardable()
@@ -1309,6 +1319,21 @@ func registrar_ingreso_negocio(negocio_id: String, importe: int, dia: String, re
 func registrar_gasto_negocio(negocio_id: String, importe: int, dia: String, referencia: String) -> Dictionary:
 	var resultado: Dictionary = HOUSEHOLD_ECONOMY.registrar_gasto_negocio(
 		world_state.flags, negocio_id, importe, dia, referencia
+	)
+	if bool(resultado.get("ok", false)) and not bool(resultado.get("duplicado", false)):
+		_al_cambio_guardable()
+	return resultado
+
+
+## Liquida el impuesto comercial semanal usando la regla canónica de Supabase.
+func liquidar_impuestos_comerciales(dia: String) -> Dictionary:
+	var tasa := _obtener_tasa_impuesto_comercial_puntos_base()
+	if tasa <= 0:
+		return {"ok": false, "error": "impuesto_no_configurado"}
+	var regla := obtener_regla_economia("torres_commerce_tax")
+	var tesoro := str(regla.get("treasury_account", "reino:torres")).strip_edges().to_lower()
+	var resultado: Dictionary = COMMERCE_TAX.liquidar_periodo(
+		world_state.flags, dia, tasa, tesoro
 	)
 	if bool(resultado.get("ok", false)) and not bool(resultado.get("duplicado", false)):
 		_al_cambio_guardable()
@@ -1350,7 +1375,8 @@ func ejecutar_compra_hogar(
 	var resultado: Dictionary = HOUSEHOLD_ECONOMY.ejecutar_compra(
 		world_state.flags, hogar_id, edificio_id, item_id, cantidad,
 		precio_unitario, region, dia, transaccion_id, pagador_clave,
-		proveedor_clave, importe_proveedor_unitario
+		proveedor_clave, importe_proveedor_unitario,
+		_obtener_tasa_impuesto_comercial_puntos_base()
 	)
 	if bool(resultado.get("ok", false)) and not bool(resultado.get("duplicado", false)):
 		_notificar_cambio_existencias_edificio(edificio_id.strip_edges().to_lower())
