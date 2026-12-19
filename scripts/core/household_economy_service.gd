@@ -370,8 +370,8 @@ static func registrar_ingreso_negocio(
 
 
 ## Registra el coste de los objetos que un negocio compra al jugador.
-## La caja puede quedar negativa: representa crédito/deuda pendiente, no dinero creado.
-## La referencia diaria hace idempotente la contabilización ante reintentos de UI.
+## La caja nunca queda negativa: el coste no cubierto se registra como deuda comercial.
+## Los ingresos posteriores amortizan esa deuda antes de aumentar el efectivo.
 static func registrar_gasto_negocio(
 	flags: Dictionary,
 	negocio_id: String,
