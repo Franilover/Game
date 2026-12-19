@@ -3,15 +3,21 @@ class_name NPCScheduleEconomyService
 
 const NPC_SCHEDULE_RULES = preload("res://scripts/world/npc/npc_schedule_rules.gd")
 const COMMERCE_SERVICE = preload("res://scripts/ui/commerce/commerce_service.gd")
+const NPC_SHOP_CATALOG = preload("res://scripts/ui/commerce/npc_shop_catalog.gd")
 const MAX_PRODUCCIONES_POR_BLOQUE := 48
 const PANES_POR_HABITANTE_DIA := 3
 const RESERVA_PANADERIA := 20
+const STOCK_MINIMO_CASA_COMERCIO := 2
+const STOCK_MAXIMO_CASA_COMERCIO := 5
 
 var _world_atmosphere: WorldAtmosphere = null
 var _world_items: GarliaWorldItems = null
 var _obtener_fecha_actual: Callable = Callable()
 var _es_ubicacion_hogar: Callable = Callable()
 var _ultima_reposicion_pan_dia := ""
+var _ultima_reposicion_casa_comercio_dia := ""
+var _items_repuestos_casa_comercio: Dictionary = {}
+var _avisos_items_casa_comercio: Dictionary = {}
 var _ultima_importacion_forja_dia := ""
 var _ultimo_intento_stock_apertura_forja_ms := -1
 # La agenda se ejecuta cada medio segundo; salarios y perfiles económicos
@@ -452,6 +458,10 @@ func registrar_reposicion_diaria_comercios(npcs: Array) -> void:
 			if reposicion_ok:
 				_ultima_reposicion_pan_dia = dia
 
+	# Saira importa mercancía terminada para su mostrador. El stock se conserva
+	# en existencias_edificios, no en el antiguo mercado_stock por NPC/día.
+	_reponer_stock_casa_comercio(game_state, dia)
+
 	# La Forja conserva su fabricación real: los materiales se calculan desde
 	# todas las recetas asignadas (incluidas espadas y herramientas de hierro).
 	var recetas_forja := _world_items.buscar_recetas_para_actividad("forja", "forjar")
@@ -480,6 +490,83 @@ func registrar_reposicion_diaria_comercios(npcs: Array) -> void:
 	# La tienda abre con el primer lote ya fabricado. Se ejecutan las recetas
 	# canónicas y se consumen los materiales importados; nunca se inventa stock.
 	_asegurar_stock_apertura_forja(game_state, npcs, dia, recetas_forja)
+
+
+static func calcular_stock_objetivo_importado(
+	item_id: String,
+	dia: String,
+	minimo: int = STOCK_MINIMO_CASA_COMERCIO,
+	maximo: int = STOCK_MAXIMO_CASA_COMERCIO
+) -> int:
+	if item_id.strip_edges().is_empty() or dia.strip_edges().is_empty():
+		return 0
+	return COMMERCE_SERVICE.stock_inicial(
+		item_id, absi(dia.hash()), minimo, maximo
+	)
+
+
+static func calcular_faltante_stock_importado(
+	item_id: String,
+	dia: String,
+	stock_actual: int,
+	minimo: int = STOCK_MINIMO_CASA_COMERCIO,
+	maximo: int = STOCK_MAXIMO_CASA_COMERCIO
+) -> int:
+	var objetivo := calcular_stock_objetivo_importado(item_id, dia, minimo, maximo)
+	return maxi(0, objetivo - maxi(0, stock_actual))
+
+
+func _reponer_stock_casa_comercio(game_state: Node, dia: String) -> void:
+	if _ultima_reposicion_casa_comercio_dia != dia:
+		_ultima_reposicion_casa_comercio_dia = dia
+		_items_repuestos_casa_comercio.clear()
+		_avisos_items_casa_comercio.clear()
+
+	var tienda_variant: Variant = NPC_SHOP_CATALOG.TIENDAS.get("casa_comercio", {})
+	if not tienda_variant is Dictionary:
+		return
+	var productos_variant: Variant = (tienda_variant as Dictionary).get("productos", [])
+	if not productos_variant is Array:
+		return
+
+	for nombre_variant in productos_variant as Array:
+		var nombre := str(nombre_variant).strip_edges()
+		var item := _world_items.buscar_item_por_nombre(nombre)
+		var item_id := str(item.get("item_id", "")).strip_edges()
+		if item_id.is_empty():
+			var clave_aviso := nombre.to_lower()
+			if not _avisos_items_casa_comercio.has(clave_aviso):
+				push_warning("NPCScheduleEconomyService: Saira no encuentra en el catálogo el producto '%s'." % nombre)
+				_avisos_items_casa_comercio[clave_aviso] = true
+			continue
+		if _items_repuestos_casa_comercio.has(item_id):
+			continue
+
+		var existencias: Dictionary = game_state.call(
+			"obtener_existencias_edificio", "casa_comercio"
+		)
+		var cantidad_actual := maxi(0, int(existencias.get(item_id, 0)))
+		var faltante := calcular_faltante_stock_importado(item_id, dia, cantidad_actual)
+		if faltante <= 0:
+			_items_repuestos_casa_comercio[item_id] = true
+			continue
+
+		var referencia := "proveedor:casa_comercio:%s:%s" % [dia, item_id]
+		var resultado: Dictionary = game_state.call(
+			"registrar_importacion_edificio",
+			"casa_comercio",
+			item_id,
+			faltante,
+			"Torres",
+			dia,
+			referencia
+		)
+		if bool(resultado.get("ok", false)):
+			_items_repuestos_casa_comercio[item_id] = true
+		else:
+			push_warning("NPCScheduleEconomyService: Saira no pudo reponer %s: %s" % [
+				nombre, str(resultado.get("error", "importacion_rechazada"))
+			])
 
 
 static func calcular_faltante_pan_diario(
