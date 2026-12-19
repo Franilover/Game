@@ -109,6 +109,26 @@ func _run() -> void:
 		errores.append("El detalle debe quedar reservado y sin receta seleccionada.")
 	if not ui._detalle_nombre.text.is_empty() or ui._detalle_icono.texture != null:
 		errores.append("El detalle mostró datos de una receta antes de seleccionarla.")
+	if ui._detalle_ingredientes.columns != 2:
+		errores.append("Los ingredientes deben distribuirse en dos columnas.")
+	ui._limpiar_detalle_materiales()
+	ui._rellenar_huecos_materiales()
+	if ui._detalle_ingredientes.get_child_count() != 4:
+		errores.append("El panel de ingredientes debe reservar siempre cuatro espacios.")
+	for espacio_variant in ui._detalle_ingredientes.get_children():
+		var espacio := espacio_variant as Button
+		if not is_instance_valid(espacio) or not espacio.disabled or not espacio.name.begins_with("RecipeIngredientPlaceholder"):
+			errores.append("Los espacios de ingredientes vacíos deben mostrarse como botones deshabilitados.")
+			break
+	ui._limpiar_detalle_materiales()
+	var ingrediente_prueba := Button.new()
+	ingrediente_prueba.name = "RecipeIngredientSlot"
+	ui._detalle_ingredientes.add_child(ingrediente_prueba)
+	ui._rellenar_huecos_materiales()
+	if ui._detalle_ingredientes.get_child_count() != 4:
+		errores.append("Una receta con menos de cuatro ingredientes debe conservar los cuatro espacios.")
+	ui._limpiar_detalle_materiales()
+	ui._rellenar_huecos_materiales()
 	var recetas_forja := [
 		{"nombre": "Forjar punta de hacha", "propiedades": {"estacion": "forja", "edificio_id": "forja"}},
 		{"nombre": "Forjar punta de azada", "propiedades": {"estacion": "forja", "edificio_id": "forja"}},
