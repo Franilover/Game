@@ -1747,6 +1747,8 @@ func _abrir_tienda_servicio(ubicacion: String) -> void:
 
 func _abrir_menu_servicio_edificio(tipo: String) -> void:
 	var servicio := tipo.strip_edges().to_lower()
+	if servicio == "taberna_sala" and not GarliaAuth.es_admin():
+		return
 	if servicio == "registro":
 		servicio = "pasaje_exterior"
 	if servicio in ["biblioteca", "escuela", "archivo_personajes", "archivo_historia", "vivero"]:
