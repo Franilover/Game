@@ -3,7 +3,7 @@ class_name BuildingServiceUI
 
 const PIXEL_UI_THEME = preload("res://scripts/ui/pixel_ui_theme.gd")
 const MENU_LAYOUT = preload("res://scripts/ui/menu_layout.gd")
-const SELECTOR_LAYOUT = preload("res://scripts/ui/selector_layout.gd")
+const SELECTOR_LAYOUT_SCENE: PackedScene = preload("res://scenes/ui/components/selector_layout.tscn")
 const SHOP_LAYOUT = preload("res://scripts/ui/commerce/shop_layout.gd")
 const UI_HEADER_LAYOUT = preload("res://scripts/ui/ui_header_layout.gd")
 const KINGDOM_TRAVEL_PASS_SERVICE = preload("res://scripts/world/kingdom_travel_pass_service.gd")
@@ -671,7 +671,14 @@ func _crear_selector_edificio(ancho_lista: float = 148.0, alto: float = 250.0, u
 			minf(680.0, maxf(300.0, viewport_size.y - 48.0))
 		)
 	if usar_plantilla_selector:
-		return SELECTOR_LAYOUT.crear(_contenido, "HerbalistProcessing")
+		var selector := SELECTOR_LAYOUT_SCENE.instantiate() as SelectorLayout
+		if not is_instance_valid(selector):
+			return {}
+		selector.name = "HerbalistProcessingSelector"
+		selector.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		selector.size_flags_vertical = Control.SIZE_EXPAND_FILL
+		_contenido.add_child(selector)
+		return selector.obtener_referencias()
 	# Las interfaces de catálogo de dos columnas mantienen la plantilla de tiendas.
 	var selector := SHOP_LAYOUT.crear_cuerpo(
 		_contenido,
