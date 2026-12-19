@@ -1,6 +1,7 @@
 extends Node
 
 const WorldItemsScript = preload("res://scripts/infrastructure/garlia_world_items.gd")
+const EconomyServiceScript = preload("res://scripts/world/npc/npc_schedule_economy_service.gd")
 
 
 func _ready() -> void:
@@ -84,6 +85,28 @@ func _run() -> void:
 	if not ingredientes_sin_actividad.is_empty():
 		errores.append("El abastecimiento aceptó ingredientes de una receta sin actividad ejecutable.")
 
+	var recetas_forja: Array[Dictionary] = [
+		{"ingredientes": [{"item_id": "lingote", "cantidad": 1}], "resultado": {"item_id": "punta_hacha", "cantidad": 1}},
+		{"ingredientes": [{"item_id": "lingote", "cantidad": 1}], "resultado": {"item_id": "punta_azada", "cantidad": 1}},
+		{"ingredientes": [{"item_id": "lingote", "cantidad": 1}], "resultado": {"item_id": "punta_pala", "cantidad": 1}},
+		{"ingredientes": [{"item_id": "lingote", "cantidad": 1}], "resultado": {"item_id": "punta_pico", "cantidad": 1}},
+		{"ingredientes": [{"item_id": "punta_hacha", "cantidad": 1}, {"item_id": "madera", "cantidad": 2}], "resultado": {"item_id": "hacha_hierro", "cantidad": 1}},
+		{"ingredientes": [{"item_id": "punta_azada", "cantidad": 1}, {"item_id": "madera", "cantidad": 2}], "resultado": {"item_id": "azada_hierro", "cantidad": 1}},
+		{"ingredientes": [{"item_id": "punta_pala", "cantidad": 1}, {"item_id": "madera", "cantidad": 2}], "resultado": {"item_id": "pala_hierro", "cantidad": 1}},
+		{"ingredientes": [{"item_id": "punta_pico", "cantidad": 1}, {"item_id": "madera", "cantidad": 2}], "resultado": {"item_id": "pico_hierro", "cantidad": 1}},
+		{"ingredientes": [{"item_id": "madera", "cantidad": 3}], "resultado": {"item_id": "espada_madera", "cantidad": 1}},
+		{"ingredientes": [{"item_id": "madera", "cantidad": 2}, {"item_id": "piedra", "cantidad": 3}], "resultado": {"item_id": "espada_piedra", "cantidad": 1}}
+	]
+	var requerimientos_forja := EconomyServiceScript.obtener_requerimientos_insumos_recetas(recetas_forja)
+	if int(requerimientos_forja.get("lingote", 0)) != 4:
+		errores.append("El abastecimiento de Forja debe cubrir los cuatro lingotes requeridos.")
+	if int(requerimientos_forja.get("madera", 0)) != 13:
+		errores.append("El abastecimiento de Forja debe sumar la madera de herramientas y espadas.")
+	if int(requerimientos_forja.get("piedra", 0)) != 3:
+		errores.append("El abastecimiento de Forja debe incluir la piedra de la espada.")
+	if requerimientos_forja.size() != 3 or requerimientos_forja.has("punta_hacha"):
+		errores.append("Los componentes intermedios no deben volver a importarse desde Saira.")
+
 	var receta_herramienta := {
 		"id": "forjar_herramienta",
 		"ingredientes": [{"item_id": "leña", "cantidad": 2}],
@@ -95,6 +118,31 @@ func _run() -> void:
 	)
 	if ingredientes_forja_herramientas.size() != 1 or not ingredientes_forja_herramientas.has("leña"):
 		errores.append("La Forja debe reconocer las materias primas de recetas que entregan herramientas únicas.")
+
+
+	var archivo_snapshot := FileAccess.open("res://data/offline_gameplay_catalogs.json", FileAccess.READ)
+	if archivo_snapshot == null:
+		errores.append("No se pudo abrir el snapshot offline para verificar las recetas de Forja.")
+	else:
+		var snapshot_variant: Variant = JSON.parse_string(archivo_snapshot.get_as_text())
+		if snapshot_variant is Dictionary:
+			var recetas_snapshot: Array = (snapshot_variant as Dictionary).get("recetas_game", [])
+			var recetas_espada: Dictionary = {}
+			for receta_variant in recetas_snapshot:
+				if not receta_variant is Dictionary:
+					continue
+				var receta := receta_variant as Dictionary
+				var receta_id := str(receta.get("id", ""))
+				if receta_id in ["c92a5a28-3820-42f2-9f8e-31937035d55a", "d8c2d9a0-37c7-4879-86ca-a033450ea152"]:
+					recetas_espada[receta_id] = receta
+			for receta_id in ["c92a5a28-3820-42f2-9f8e-31937035d55a", "d8c2d9a0-37c7-4879-86ca-a033450ea152"]:
+				var receta_variant: Variant = recetas_espada.get(receta_id, {})
+				var propiedades_variant: Variant = (receta_variant as Dictionary).get("propiedades", {}) if receta_variant is Dictionary else {}
+				var propiedades: Dictionary = propiedades_variant as Dictionary if propiedades_variant is Dictionary else {}
+				if str(propiedades.get("edificio_id", "")) != "forja" or str(propiedades.get("actividad_clave", "")) != "forjar":
+					errores.append("El snapshot offline debe asignar las recetas de espada a la actividad de Forja.")
+		else:
+			errores.append("El snapshot offline de recetas no contiene un objeto válido.")
 
 	if not errores.is_empty():
 		for error in errores:
