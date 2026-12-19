@@ -515,6 +515,8 @@ func _verificar_superficies_estaciones() -> void:
 		and FileAccess.get_file_as_string("res://scripts/ui/commerce/npc_market_shop.gd").contains("SHOP_LAYOUT.crear_cuerpo(")
 		and codigo_tienda_layout.contains("func _seleccionar_producto(")
 		and codigo_tienda_layout.contains("func _ejecutar_accion_detalle(")
+		and codigo_tienda_layout.find('_detalle.add_child(_detalle_nombre)') < codigo_tienda_layout.find('_detalle_icono = MENU_LAYOUT.crear_superficie_vista_previa(')
+		and FileAccess.get_file_as_string("res://scripts/ui/commerce/npc_market_shop.gd").find('_detalle.add_child(_detalle_nombre)') < FileAccess.get_file_as_string("res://scripts/ui/commerce/npc_market_shop.gd").find('_detalle_icono = MENU_LAYOUT.crear_superficie_vista_previa(')
 		and not codigo_tienda_layout.contains("HSeparator.new()")
 		and codigo_tienda_layout.contains("MENU_LAYOUT.TAMANO_TARJETA_CATALOGO,\n\t\tfalse,\n\t\tfalse")
 		and FileAccess.get_file_as_string("res://scripts/ui/commerce/npc_market_shop.gd").contains("MENU_LAYOUT.TAMANO_TARJETA_CATALOGO,\n\t\tfalse,\n\t\tfalse"),
@@ -526,6 +528,7 @@ func _verificar_superficies_estaciones() -> void:
 		and codigo_reparacion.contains("MENU_LAYOUT.COLUMNAS_CATALOGO_SERVICIO")
 		and codigo_reparacion.contains("MENU_LAYOUT.crear_superficie_vista_previa(")
 		and codigo_reparacion.contains("ForgeRepairPreviewSurface")
+		and codigo_reparacion.find('detalle.add_child(nombre_herramienta)') < codigo_reparacion.find('var vista_previa: TextureRect = MENU_LAYOUT.crear_superficie_vista_previa(')
 		and codigo_reparacion.contains("texto_durabilidad.text")
 		and codigo_reparacion.contains("var detalle := layout.get(\"detail_content\") as VBoxContainer"),
 		"La reparación de la Forja debe separar selección visual y detalle de la herramienta."
@@ -560,6 +563,8 @@ func _verificar_superficies_estaciones() -> void:
 		"Herbolario y Carpintería deben compartir lista, detalle y tarjetas del selector de estaciones."
 	)
 	var codigo_servicio_edificio := FileAccess.get_file_as_string("res://scripts/ui/services/building_service_ui.gd")
+	var codigo_pixel_ui_theme := FileAccess.get_file_as_string("res://scripts/ui/pixel_ui_theme.gd")
+	var codigo_menu_layout_superficies := FileAccess.get_file_as_string("res://scripts/ui/menu_layout.gd")
 	var codigo_admin_edificios := FileAccess.get_file_as_string("res://scripts/ui/admin/admin_inventory.gd")
 	var codigo_reino_torres := FileAccess.get_file_as_string("res://scripts/world/kingdoms/reino_torres.gd")
 	_expect(
@@ -587,7 +592,14 @@ func _verificar_superficies_estaciones() -> void:
 		"Herbolario y Carpintería deben tener el mismo tamaño responsive que las tiendas."
 	)
 	_expect(
-		codigo_herbolario.contains('fila_visuales.name = "HerbalistOutputAndIngredients"')
+		codigo_servicio_edificio.contains('MENU_LAYOUT.aplicar_superficie(panel_detalle, "transparent")')
+		and codigo_menu_layout_superficies.contains('"transparent"')
+		and codigo_pixel_ui_theme.contains('background_role == "transparent"')
+		and codigo_pixel_ui_theme.contains('StyleBoxEmpty.new()')
+		and codigo_herbolario.find('columna.add_child(titulo)') < codigo_herbolario.find('columna.add_child(fila_visuales)')
+		and codigo_herbolario.contains('tarjeta.set_meta("ui_background_role", "transparent")')
+		and not codigo_herbolario.contains('_aplicar_fondo.call(tarjeta)')
+		and codigo_herbolario.contains('fila_visuales.name = "HerbalistOutputAndIngredients"')
 		and codigo_herbolario.contains('ingredientes.name = "RecipeIngredientsGrid"')
 		and codigo_herbolario.find('fila_visuales.add_child(salida)') < codigo_herbolario.find('fila_visuales.add_child(ingredientes)')
 		and codigo_herbolario.contains('salida.custom_minimum_size = MENU_LAYOUT.TAMANO_SPRITE_DETALLE_MATERIALES')
@@ -596,7 +608,8 @@ func _verificar_superficies_estaciones() -> void:
 		"El Herbolario debe mostrar sprite y cuatro materiales en una matriz cuadrada de igual tamaño."
 	)
 	_expect(
-		codigo_carpinteria.contains('fila_vista_materiales.name = "CarpentryPreviewAndMaterials"')
+		codigo_carpinteria.find('detalle.add_child(nombre)') < codigo_carpinteria.find('detalle.add_child(fila_vista_materiales)')
+		and codigo_carpinteria.contains('fila_vista_materiales.name = "CarpentryPreviewAndMaterials"')
 		and codigo_carpinteria.find('fila_vista_materiales.add_child(fila_coste)') > codigo_carpinteria.find('var fila_coste := GridContainer.new()')
 		and codigo_carpinteria.contains('fila_coste.columns = 2')
 		and codigo_carpinteria.contains('coste.custom_minimum_size = MENU_LAYOUT.TAMANO_CUADRADO_MATERIAL')
