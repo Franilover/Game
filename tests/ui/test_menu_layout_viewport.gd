@@ -718,8 +718,13 @@ func _verificar_superficies_almacen_y_expediciones() -> void:
 		and escena_crafteo.contains('name="RecipeOutputAndIngredients" type="HBoxContainer"')
 		and escena_crafteo.contains('name="OutputButton" type="Button" parent="Margin/Column/AnvilRecipesPanel/AnvilRecipesMargin/AnvilRecipesContent/DetailPanel/DetailMargin/DetailColumn/RecipeVisuals/RecipeOutputAndIngredients"')
 		and escena_crafteo.contains('name="RecipeName" type="Label" parent="Margin/Column/AnvilRecipesPanel/AnvilRecipesMargin/AnvilRecipesContent/DetailPanel/DetailMargin/DetailColumn/RecipeVisuals"')
-		and escena_crafteo.contains('columns = 2'),
-		"Crafteo debe mostrar sprite y matriz de cuatro materiales lado a lado, manteniendo el catálogo separado."
+		and escena_crafteo.find('name="RecipeName" type="Label"') < escena_crafteo.find('name="RecipeOutputAndIngredients" type="HBoxContainer"')
+		and escena_crafteo.find('name="RecipeOutputAndIngredients" type="HBoxContainer"') < escena_crafteo.find('name="CraftButton" type="Button"')
+		and escena_crafteo.contains('columns = 2')
+		and codigo_crafteo_layout.contains('_detalle_nombre.visible = true')
+		and codigo_crafteo_layout.contains('_detalle_nombre.visible = false')
+		and codigo_crafteo_layout.contains('_boton_craftear.text = "Procesar" if _estacion_filtro == "horno" else "Fabricar"'),
+		"Crafteo debe mostrar nombre visible, sprite y cuatro materiales, y al final Fabricar o Procesar."
 	)
 	var codigo_carpinteria := FileAccess.get_file_as_string("res://scripts/ui/services/carpentry_service_panel.gd")
 	_expect(
