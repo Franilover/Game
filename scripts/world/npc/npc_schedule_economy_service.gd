@@ -4,8 +4,8 @@ class_name NPCScheduleEconomyService
 const NPC_SCHEDULE_RULES = preload("res://scripts/world/npc/npc_schedule_rules.gd")
 const COMMERCE_SERVICE = preload("res://scripts/ui/commerce/commerce_service.gd")
 const MAX_PRODUCCIONES_POR_BLOQUE := 48
-const PANES_POR_HABITANTE_DIA := 2
-const RESERVA_PANADERIA := 10
+const PANES_POR_HABITANTE_DIA := 3
+const RESERVA_PANADERIA := 20
 
 var _world_atmosphere: WorldAtmosphere = null
 var _world_items: GarliaWorldItems = null
