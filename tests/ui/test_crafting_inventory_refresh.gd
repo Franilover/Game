@@ -111,6 +111,9 @@ func _run() -> void:
 		errores.append("El detalle mostró datos de una receta antes de seleccionarla.")
 	if ui._detalle_ingredientes.columns != 2:
 		errores.append("Los ingredientes deben distribuirse en dos columnas.")
+	var codigo_crafteo := FileAccess.get_file_as_string("res://scripts/ui/crafting/crafting.gd")
+	if not codigo_crafteo.contains("if materiales_mostrados >= 4"):
+		errores.append("El detalle de Crafteo debe mostrar como máximo cuatro materiales.")
 	ui._limpiar_detalle_materiales()
 	ui._rellenar_huecos_materiales()
 	if ui._detalle_ingredientes.get_child_count() != 4:
