@@ -1,19 +1,15 @@
 extends RefCounted
 class_name CarpentryServicePanel
 
-## Catálogo y contratación de muebles para la Posada. Mantiene la migración
-## del inventario heredado y el almacén de habitación en un único componente.
+## Fabrica todos los muebles de la Posada con materiales del jugador y entrega
+## las unidades terminadas al almacén persistente de la habitación.
 
 const PIXEL_UI_THEME = preload("res://scripts/ui/pixel_ui_theme.gd")
 const MENU_LAYOUT: Script = preload("res://scripts/ui/menu_layout.gd")
 const ITEM_ICON_RESOLVER = preload("res://scripts/ui/item_icon_resolver.gd")
+const POSADA_FURNITURE_CATALOG: Script = preload("res://scripts/world/kingdoms/posada_furniture_catalog.gd")
 
-const CATALOGO_CARPINTERIA: Array[Dictionary] = [
-	{"id":"silla", "nombre":"Silla", "madera":2},
-	{"id":"mesa", "nombre":"Mesa", "madera":3},
-	{"id":"cofre", "nombre":"Cofre", "madera":4},
-	{"id":"armario", "nombre":"Armario", "madera":6}
-]
+const CATALOGO_CARPINTERIA: Array[Dictionary] = POSADA_FURNITURE_CATALOG.CATALOGO_MUEBLES
 
 var _inventario: InventoryController
 var _world_items: GarliaWorldItems
