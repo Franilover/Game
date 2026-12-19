@@ -82,6 +82,7 @@ signal garumis_amigos_actualizados
 signal personajes_conocidos_actualizados
 signal dinero_cambiado(cantidad: int)
 signal existencias_edificio_cambiadas(edificio_id: String)
+signal mercado_stock_cambiado
 
 var _debug_performance_node: Node = null
 
