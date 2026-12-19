@@ -783,7 +783,7 @@ func _cargar_lista() -> void:
 func _cargar_edificios() -> void:
 	_edificios_admin = [
 		{"reino":"Torres","id":"castillo","nombre":"Castillo de Torres","sprite":"Castillo.png","acciones":[]},
-		{"reino":"Torres","id":"panaderia","nombre":"Panadería","sprite":"Panaderia.png","acciones":[{"nombre":"Producción y existencias","servicio":"panaderia"}]},
+		{"reino":"Torres","id":"panaderia","nombre":"Panadería","sprite":"Panaderia.png","acciones":[]},
 		{"reino":"Torres","id":"posada","nombre":"Posada","sprite":"Posada.png","acciones":[{"nombre":"Recepción","servicio":"posada"},{"nombre":"Cocina","servicio":"cocina"}]},
 		{"reino":"Torres","id":"forja","nombre":"Forja","sprite":"Forja.png","acciones":[{"nombre":"Reparación y fabricación","servicio":"forja"},{"nombre":"Fundir minerales","servicio":"horno"},{"nombre":"Yunque","servicio":"yunque"}]},
 		{"reino":"Torres","id":"casa_estudio","nombre":"Estudio Oris","sprite":"Casa_de_Estudio_Oris.png","acciones":[{"nombre":"Inspección de armas y herramientas","servicio":"laboratorio_forja"}]},
