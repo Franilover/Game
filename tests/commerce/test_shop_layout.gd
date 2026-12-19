@@ -13,7 +13,7 @@ func _ready() -> void:
 	)
 	var barra := raiz.get_child(0) as HBoxContainer
 	var izquierda := barra.get_node_or_null("ShopHeaderLeft") as HBoxContainer
-		var derecha := barra.get_node_or_null("ShopHeaderRight") as HBoxContainer
+	var derecha := barra.get_node_or_null("ShopHeaderRight") as HBoxContainer
 	_comprobar(is_instance_valid(izquierda) and is_instance_valid(derecha), "La barra debe separar el nombre a la izquierda y dinero/cierre a la derecha.", errores)
 	if is_instance_valid(izquierda) and is_instance_valid(derecha):
 		_comprobar(izquierda.get_child_count() == 2 and izquierda.get_child(0) is Label and izquierda.get_child(1).name == "ShopTalkButton", "El título debe quedar sin fondo y el botón de diálogo conservarse en el grupo izquierdo.", errores)
