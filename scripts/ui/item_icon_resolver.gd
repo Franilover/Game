@@ -99,6 +99,20 @@ const TEXTURAS_INCLUIDAS: Array[Texture2D] = [
 ]
 
 
+# Sprites subidos recientemente. Se cargan si están presentes en el proyecto;
+# export_presets.cfg usa all_resources, por lo que también entran al PCK/APK.
+const TEXTURAS_ADICIONALES_RUTAS: Array[String] = [
+	"res://assets/art/items/Ampolla de Eterium.png",
+	"res://assets/art/items/Cerveza.png",
+	"res://assets/art/items/Guiso de Hongos.png",
+	"res://assets/art/items/Infusion de Petalos.png",
+	"res://assets/art/items/Pastel de Manzana.png",
+	"res://assets/art/items/Tónico vigorizante.png",
+	"res://assets/art/items/Ungüento cicatrizante.png",
+	"res://assets/art/items/Vino.png"
+]
+
+
 static var _indice_listo: bool = false
 static var _rutas_por_nombre: Dictionary = {}
 static var _nombres_sin_icono: Dictionary = {}
@@ -158,7 +172,35 @@ static func obtener_icono(
 	if clave == "hongoluminoso":
 		return _cargar_textura(PROPS_ASSET_ROOT.path_join("Fungi/Hongo_Luminoso_Mediano.png"))
 
-	# Nombres canónicos de Supabase que difieren ligeramente del archivo artístico.
+	var ruta_alias := ruta_sprite_canonica(nombre)
+	if not ruta_alias.is_empty():
+		_rutas_por_nombre[clave] = ruta_alias
+		return _cargar_textura(ruta_alias)
+	if clave == "florverde":
+		var ruta_flor_verde := PROPS_ASSET_ROOT.path_join("Flor Verdel.png")
+		_rutas_por_nombre[clave] = ruta_flor_verde
+		return _cargar_textura(ruta_flor_verde)
+
+	if alias_sprite.has(clave):
+		var ruta_alias := ITEMS_ASSET_ROOT.path_join(str(alias_sprite[clave]))
+		_rutas_por_nombre[clave] = ruta_alias
+		return _cargar_textura(ruta_alias)
+
+	if _rutas_por_nombre.has(clave):
+		return _cargar_textura(str(_rutas_por_nombre[clave]))
+
+	if _nombres_sin_icono.has(clave):
+		return null
+
+	# Sólo se aceptan coincidencias exactas o alias declarados arriba.
+	# Una similitud de palabras puede asignar el sprite de otro objeto (p. ej. hebillas).
+
+	_nombres_sin_icono[clave] = true
+	return null
+
+
+static func ruta_sprite_canonica(nombre: String) -> String:
+	var clave := _normalizar_nombre(nombre)
 	var alias_sprite := {
 		"hongomarron": "Hongo_Marron_Mediano.png",
 		"hongoluminoso": "Hongo_Luminoso_Mediano.png",
@@ -167,11 +209,14 @@ static func obtener_icono(
 		"semillasdeflorverde": "Semillas Flor Verde.png",
 		"semillasdetrigo": "Semillas Trigo.png",
 		"petalossecos": "Petalo.png",
-		"pasteldemanzana": "Manzana.png",
-		"infusiondepetalos": "Petalo.png",
-		"tonicovigorizante": "Petalo.png",
-		"unguentocicatrizante": "Extracto Vegetal.png",
-		"ampolladeeterium": "Extracto Vegetal.png",
+		"guisodehongos": "Guiso de Hongos.png",
+		"pasteldemanzana": "Pastel de Manzana.png",
+		"infusiondepetalos": "Infusion de Petalos.png",
+		"tonicovigorizante": "Tónico vigorizante.png",
+		"unguentocicatrizante": "Ungüento cicatrizante.png",
+		"ampolladeeterium": "Ampolla de Eterium.png",
+		"cerveza": "Cerveza.png",
+		"vino": "Vino.png",
 		"botasaoris": "Botas de Aoris.png",
 		"botasdeaoris": "Botas de Aoris.png",
 		"cartasaoris": "Carta Aoris.png",
@@ -206,27 +251,9 @@ static func obtener_icono(
 		"martillodeforja": "Herramientas/Martillo Forja.png",
 		"tenazas": "Herramientas/Tenazas.png"
 	}
-	if clave == "florverde":
-		var ruta_flor_verde := PROPS_ASSET_ROOT.path_join("Flor Verdel.png")
-		_rutas_por_nombre[clave] = ruta_flor_verde
-		return _cargar_textura(ruta_flor_verde)
-
-	if alias_sprite.has(clave):
-		var ruta_alias := ITEMS_ASSET_ROOT.path_join(str(alias_sprite[clave]))
-		_rutas_por_nombre[clave] = ruta_alias
-		return _cargar_textura(ruta_alias)
-
-	if _rutas_por_nombre.has(clave):
-		return _cargar_textura(str(_rutas_por_nombre[clave]))
-
-	if _nombres_sin_icono.has(clave):
-		return null
-
-	# Sólo se aceptan coincidencias exactas o alias declarados arriba.
-	# Una similitud de palabras puede asignar el sprite de otro objeto (p. ej. hebillas).
-
-	_nombres_sin_icono[clave] = true
-	return null
+	if not alias_sprite.has(clave):
+		return ""
+	return ITEMS_ASSET_ROOT.path_join(str(alias_sprite[clave]))
 
 
 static func tiene_icono(datos: Dictionary) -> bool:
@@ -246,6 +273,10 @@ static func _asegurar_indice() -> void:
 	# El manifiesto funciona también en APK/PCK, sin depender del listado del FS.
 	for textura in TEXTURAS_INCLUIDAS:
 		_indexar_textura_incluida(textura)
+	for ruta_adicional in TEXTURAS_ADICIONALES_RUTAS:
+		var textura_adicional := _cargar_textura(ruta_adicional)
+		if textura_adicional != null:
+			_indexar_textura_incluida(textura_adicional)
 
 	_indexar_directorio(
 		ITEMS_ASSET_ROOT
