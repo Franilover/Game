@@ -68,6 +68,11 @@ func _comprobar_plantillas_compartidas(ui: BuildingServiceUI, errores: Array[Str
 		errores.append("Todos los servicios deben construir su encabezado con la plantilla común.")
 	if not codigo_servicios.contains("SHOP_LAYOUT.crear_cuerpo("):
 		errores.append("Los selectores de edificios deben compartir las proporciones de tienda.")
+	var inicio_detalle_arsenal := codigo_servicios.find("func _mostrar_detalle_arma(")
+	var fin_detalle_arsenal := codigo_servicios.find("\nfunc _construir_cuartel_entrenamiento", inicio_detalle_arsenal)
+	var cuerpo_detalle_arsenal := codigo_servicios.substr(inicio_detalle_arsenal, fin_detalle_arsenal - inicio_detalle_arsenal)
+	if inicio_detalle_arsenal < 0 or cuerpo_detalle_arsenal.find("_agregar_titulo_detalle(detalle") > cuerpo_detalle_arsenal.find("var icono := TextureRect.new()"):
+		errores.append("El Arsenal debe mostrar primero el nombre del arma, luego su sprite y al final Comprar con su precio.")
 	if not codigo_encabezado.contains("ShopCloseButton") or not codigo_encabezado.contains("ShopBalancePanel"):
 		errores.append("El encabezado común debe conservar saldo y botón de cierre al extremo derecho.")
 	if codigo_encabezado.find("ShopBalancePanel") > codigo_encabezado.find("ShopCloseButton"):
