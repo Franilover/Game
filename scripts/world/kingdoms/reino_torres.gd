@@ -1060,7 +1060,7 @@ func _abrir_minijuego_cocina_admin() -> void:
 	if not GarliaAuth.es_admin():
 		return
 	if get_tree().get_first_node_in_group("admin_kitchen_cooking") != null:
-	return
+		return
 	var inventario := get_tree().get_first_node_in_group("inventory")
 	var world_items := get_tree().root.find_child("WorldItems", true, false)
 	var jugador: Node = _jugador if is_instance_valid(_jugador) else get_tree().get_first_node_in_group("player")
