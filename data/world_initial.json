@@ -11977,7 +11977,7 @@
       "rutinas": [
         {
           "id": "4e58f912-9756-4792-a401-e2d5a09d5ffb",
-          "clave": "preparar_pan",
+          "clave": "acomodar_pedidos_panaderia",
           "hora_fin": "10:00:00",
           "prioridad": 0,
           "condiciones": {
@@ -11993,7 +11993,7 @@
             6
           ],
           "hora_inicio": "06:00:00",
-          "actividad_clave": "hornear_pan",
+          "actividad_clave": "acomodar_pedidos",
           "ubicacion_clave": "panaderia"
         },
         {
