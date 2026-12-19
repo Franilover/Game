@@ -66,7 +66,7 @@ func construir(contenido: VBoxContainer) -> void:
 		_herramienta_seleccionada = indices[0]
 
 	var rejilla := lista
-	rejilla.columns = MENU_LAYOUT.COLUMNAS_CATALOGO_SERVICIO
+	rejilla.columns = SHOP_LAYOUT.COLUMNAS_CATALOGO
 	rejilla.add_theme_constant_override("h_separation", MENU_LAYOUT.SEPARACION_TARJETAS)
 	rejilla.add_theme_constant_override("v_separation", MENU_LAYOUT.SEPARACION_TARJETAS)
 
