@@ -166,7 +166,7 @@ func _comprobar_plantillas_compartidas(ui: BuildingServiceUI, errores: Array[Str
 		[{"id":"archivo_real", "acciones":[]}, "sin_menu"],
 		[{"id":"escuela", "acciones":[]}, "sin_menu"],
 		[{"id":"castillo", "acciones":[]}, "sin_menu"],
-		[{"id":"forja", "acciones":[{"servicio":"horno"}, {"servicio":"yunque"}]}, "dos_paneles"],
+		[{"id":"forja", "acciones":[{"servicio":"forja"}, {"servicio":"horno"}, {"servicio":"yunque"}]}, "tienda"],
 		[{"id":"centro_expediciones", "acciones":[{"servicio":"viaje_reinos"}]}, "dos_paneles"],
 		[{"id":"sala_consejo", "acciones":[{"servicio":"consejo"}]}, "personalizada"]
 	]:
