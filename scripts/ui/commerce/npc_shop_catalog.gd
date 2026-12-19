@@ -33,6 +33,20 @@ const TIENDAS: Dictionary = {
 }
 
 
+static func clave_negocio_para_ubicacion(ubicacion: String, vendedor_id: String = "") -> String:
+	var clave := ubicacion.strip_edges().to_lower()
+	match clave:
+		"casa_comercio":
+			return "saira"
+		"panaderia":
+			return "panaderia"
+		"forja":
+			return "forja"
+		_:
+			var vendedor := vendedor_id.strip_edges().to_lower()
+			return vendedor if not vendedor.is_empty() else clave
+
+
 static func tienda_para_npc(npc: Node) -> Dictionary:
 	if not is_instance_valid(npc):
 		return {}
