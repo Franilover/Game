@@ -71,6 +71,9 @@ func configurar(inventario: Node, world_items: GarliaWorldItems = null, estacion
 	)
 	_panel_detalle.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_anvil_drop_slot.visible = modo_yunque
+	_aplicar_espaciado_compartido()
+	if modo_yunque:
+		_compactar_distribucion_vertical_forja()
 	_detalle_visuales.visible = not modo_yunque
 	_boton_craftear.visible = not modo_yunque
 	if modo_yunque:
@@ -159,7 +162,9 @@ func _aplicar_espaciado_compartido() -> void:
 		if not is_instance_valid(margen):
 			continue
 		for lado in ["margin_left", "margin_top", "margin_right", "margin_bottom"]:
-			margen.add_theme_constant_override(lado, MENU_LAYOUT.MARGEN_PANEL_INTERNO)
+			var vertical_compacta := _estacion_filtro == "forja" and lado in ["margin_top", "margin_bottom"]
+			var valor := MENU_LAYOUT.MARGEN_INTERIOR_COMPACTO if vertical_compacta else MENU_LAYOUT.MARGEN_PANEL_INTERNO
+			margen.add_theme_constant_override(lado, valor)
 	for nombre in ["AnvilRecipesContent", "Content", "AnvilTopRow"]:
 		var fila := find_child(nombre, true, false) as BoxContainer
 		if is_instance_valid(fila):
@@ -170,6 +175,48 @@ func _aplicar_espaciado_compartido() -> void:
 	var columna_detalle := find_child("DetailColumn", true, false) as BoxContainer
 	if is_instance_valid(columna_detalle):
 		columna_detalle.add_theme_constant_override("separation", MENU_LAYOUT.SEPARACION_COMPACTA)
+
+
+func _compactar_distribucion_vertical_forja() -> void:
+	# La altura exterior de CraftingUI se mantiene; sólo se evita que sus
+	# bloques internos se expandan para ocupar y separar todo el espacio vertical.
+	var columna_principal := get_node_or_null("Margin/Column") as VBoxContainer
+	if is_instance_valid(columna_principal):
+		columna_principal.add_theme_constant_override("separation", MENU_LAYOUT.SEPARACION_COMPACTA)
+
+	_anvil_top_row.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	_anvil_inventory_panel.custom_minimum_size = Vector2(0, 116)
+	_anvil_inventory_panel.size_flags_vertical = Control.SIZE_FILL
+
+	var panel_selector := get_node_or_null("Margin/Column/AnvilTopRow/AnvilSelectorPanel") as Control
+	if is_instance_valid(panel_selector):
+		panel_selector.size_flags_vertical = Control.SIZE_FILL
+
+	var panel_recetas := get_node_or_null("Margin/Column/AnvilRecipesPanel") as Control
+	if is_instance_valid(panel_recetas):
+		panel_recetas.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+
+	_anvil_recipes_content.size_flags_vertical = Control.SIZE_FILL
+	_panel_detalle.size_flags_vertical = Control.SIZE_FILL
+
+	var scroll_recetas := get_node_or_null("Margin/Column/AnvilRecipesPanel/AnvilRecipesMargin/AnvilRecipesContent/AnvilRecipesScroll") as ScrollContainer
+	if is_instance_valid(scroll_recetas):
+		scroll_recetas.size_flags_vertical = Control.SIZE_FILL
+
+	var lista_recetas := _anvil_recipes_list
+	if is_instance_valid(lista_recetas):
+		lista_recetas.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+		lista_recetas.add_theme_constant_override("separation", MENU_LAYOUT.SEPARACION_COMPACTA)
+
+	var columna_inventario := get_node_or_null("Margin/Column/AnvilTopRow/AnvilInventoryPanel/AnvilInventoryMargin/AnvilInventoryColumn") as VBoxContainer
+	if is_instance_valid(columna_inventario):
+		columna_inventario.add_theme_constant_override("separation", MENU_LAYOUT.SEPARACION_INTERIOR_GRUPO)
+
+	_anvil_inventory_sections.add_theme_constant_override("separation", MENU_LAYOUT.SEPARACION_INTERIOR_GRUPO)
+	_anvil_recipes_content.add_theme_constant_override("separation", MENU_LAYOUT.SEPARACION_COMPACTA)
+	_anvil_top_row.add_theme_constant_override("separation", MENU_LAYOUT.SEPARACION_COMPACTA)
+	_panel_detalle.add_theme_constant_override("separation", MENU_LAYOUT.SEPARACION_COMPACTA)
+	_detalle_visuales.add_theme_constant_override("separation", MENU_LAYOUT.SEPARACION_COMPACTA)
 
 
 func _aplicar_estilos_superficie_tema() -> void:
@@ -378,7 +425,7 @@ func _renderizar_inventario_yunque() -> void:
 		marco.text = ""
 		marco.focus_mode = Control.FOCUS_NONE
 		marco.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		marco.custom_minimum_size = Vector2(136, 120)
+		marco.custom_minimum_size = Vector2(136, 104)
 		marco.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		marco.add_theme_stylebox_override("normal", PIXEL_UI_THEME.button_surface_style())
 		marco.add_theme_stylebox_override("hover", PIXEL_UI_THEME.button_hover_style())
@@ -388,9 +435,9 @@ func _renderizar_inventario_yunque() -> void:
 		var columna := VBoxContainer.new()
 		columna.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 		columna.offset_left = MENU_LAYOUT.MARGEN_INTERIOR_GRUPO
-		columna.offset_top = MENU_LAYOUT.MARGEN_INTERIOR_GRUPO
+		columna.offset_top = MENU_LAYOUT.SEPARACION_INTERIOR_GRUPO
 		columna.offset_right = -MENU_LAYOUT.MARGEN_INTERIOR_GRUPO
-		columna.offset_bottom = -MENU_LAYOUT.MARGEN_INTERIOR_GRUPO
+		columna.offset_bottom = -MENU_LAYOUT.SEPARACION_INTERIOR_GRUPO
 		columna.add_theme_constant_override("separation", MENU_LAYOUT.SEPARACION_INTERIOR_GRUPO)
 		columna.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		marco.add_child(columna)
@@ -403,7 +450,7 @@ func _renderizar_inventario_yunque() -> void:
 		var rejilla := GridContainer.new()
 		rejilla.columns = 3
 		rejilla.add_theme_constant_override("h_separation", 3)
-		rejilla.add_theme_constant_override("v_separation", 5)
+		rejilla.add_theme_constant_override("v_separation", MENU_LAYOUT.SEPARACION_INTERIOR_GRUPO)
 		columna.add_child(rejilla)
 		for posicion in range(6):
 			var indice := grupo * 6 + posicion
