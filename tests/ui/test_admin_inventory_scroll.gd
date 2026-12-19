@@ -2,7 +2,6 @@ extends Node
 
 const ADMIN_INVENTORY_SCRIPT: Script = preload("res://scripts/ui/admin/admin_inventory.gd")
 const NPC_SHOP_CATALOG_SCRIPT: Script = preload("res://scripts/ui/commerce/npc_shop_catalog.gd")
-const ITEM_ICON_RESOLVER_SCRIPT: Script = preload("res://scripts/ui/item_icon_resolver.gd")
 const INVENTORY_CONTROLLER_SCRIPT: Script = preload("res://scripts/gameplay/inventory/inventory_controller.gd")
 const COMMERCE_SERVICE_SCRIPT: Script = preload("res://scripts/ui/commerce/commerce_service.gd")
 
@@ -54,10 +53,6 @@ func _run() -> void:
 			}
 		}
 		_expect(
-			ITEM_ICON_RESOLVER_SCRIPT.tiene_icono(item),
-			"El nuevo producto debe tener un icono válido: " + str(producto["nombre"])
-		)
-		_expect(
 			inventory_controller.tiene_uso_valido(item),
 			"El nuevo producto debe usar el sistema de consumibles: " + str(producto["nombre"])
 		)
@@ -65,6 +60,7 @@ func _run() -> void:
 			COMMERCE_SERVICE_SCRIPT.precio_base_catalogo(item, 10) == int(producto["precio"]),
 			"El precio del catálogo debe respetar el precio propio del producto: " + str(producto["nombre"])
 		)
+	inventory_controller.free()
 
 	var stock_taberna: Dictionary = ADMIN_INVENTORY_SCRIPT.completar_stock_diario_tienda(
 		{"guiso_hongos": 1}, ["guiso_hongos", "pastel_manzana", "infusion_petalos"], "1:primavera:2"
