@@ -215,7 +215,6 @@ func _compactar_distribucion_vertical_forja() -> void:
 	_anvil_inventory_sections.add_theme_constant_override("separation", MENU_LAYOUT.SEPARACION_INTERIOR_GRUPO)
 	_anvil_recipes_content.add_theme_constant_override("separation", MENU_LAYOUT.SEPARACION_COMPACTA)
 	_anvil_top_row.add_theme_constant_override("separation", MENU_LAYOUT.SEPARACION_COMPACTA)
-	_panel_detalle.add_theme_constant_override("separation", MENU_LAYOUT.SEPARACION_COMPACTA)
 	_detalle_visuales.add_theme_constant_override("separation", MENU_LAYOUT.SEPARACION_COMPACTA)
 
 
