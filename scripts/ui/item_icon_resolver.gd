@@ -215,6 +215,7 @@ static func ruta_sprite_canonica(nombre: String) -> String:
 		"botasaoris": "Botas de Aoris.png",
 		"botasdeaoris": "Botas de Aoris.png",
 		"cartasaoris": "Carta Aoris.png",
+		"plumasaoris": "Pluma Aoris.png",
 		"espadatopacio": "Espada de Topacio.png",
 		"regadera": "regadera llena.png",
 		# Cada herramienta y arma utiliza su ilustración propia del catálogo.
