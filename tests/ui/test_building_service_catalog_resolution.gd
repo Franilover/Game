@@ -114,6 +114,7 @@ func _comprobar_plantillas_compartidas(ui: BuildingServiceUI, errores: Array[Str
 		errores.append("La tienda no debe mostrar una descripción en la columna derecha.")
 	if not codigo_tienda_ui.contains('configurar_boton_accion_precio(_detalle_accion, "Comprar"'):
 		errores.append("El botón de compra debe separar acción y precio.")
+	var codigo_mercado_npc := FileAccess.get_file_as_string("res://scripts/ui/commerce/npc_market_shop.gd")
 	var orden_mercado_nombre := codigo_mercado_npc.find("_detalle.add_child(_detalle_nombre)")
 	var orden_mercado_sprite := codigo_mercado_npc.find("MENU_LAYOUT.crear_superficie_vista_previa(")
 	var orden_mercado_accion := codigo_mercado_npc.find("_detalle.add_child(_detalle_accion)")
@@ -121,7 +122,6 @@ func _comprobar_plantillas_compartidas(ui: BuildingServiceUI, errores: Array[Str
 		errores.append("El mercado NPC debe ordenar nombre, sprite y acción con precio en el panel derecho.")
 	if not codigo_mercado_npc.contains('configurar_boton_accion_precio(_detalle_accion, accion'):
 		errores.append("El mercado NPC debe conservar el precio junto a Comprar o Vender.")
-	var codigo_mercado_npc := FileAccess.get_file_as_string("res://scripts/ui/commerce/npc_market_shop.gd")
 	if codigo_mercado_npc.contains("_detalle_descripcion") or codigo_mercado_npc.contains('"%s · %s"'):
 		errores.append("El mercado de NPC debe compartir título limpio y detalle sin descripción.")
 	if not codigo_mercado_npc.contains('stock <= 0') or not codigo_mercado_npc.contains('"No quedan productos"'):
