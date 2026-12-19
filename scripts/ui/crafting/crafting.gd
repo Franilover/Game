@@ -134,11 +134,14 @@ func _ready() -> void:
 func _actualizar_titulo_menu() -> void:
 	if not is_instance_valid(_titulo_menu):
 		return
+	# Horno ya aparece en la barra externa del servicio; ocultar el título interno duplicado.
+	_titulo_menu.visible = _estacion_filtro != "horno"
+	if _estacion_filtro == "horno":
+		_titulo_menu.text = ""
+		return
 	match _estacion_filtro:
 		"forja":
 			_titulo_menu.text = "Forja"
-		"horno":
-			_titulo_menu.text = "Horno"
 		_:
 			_titulo_menu.text = "Crafteo"
 
